@@ -307,8 +307,11 @@ function LicenceRow({ s, g, reload }: { s: SigningState; g: Signer; reload: () =
     if (!g.driver_id) return;
     const r0 = await pickPhoto({ camera, front: kind === 'selfie', name: `${kind}.jpg` });
     if (!r0.ok) { if (r0.message) setErr(r0.message); return; }
-    const r = await fn<{ retake: string | null }>('booking.staffLicenceUpload', { booking: s.booking_id, driver: g.driver_id, kind, file: wire(r0.file) });
-    setErr(r.ok ? (r.data?.retake ?? null) : r.message); if (r.ok) reload();
+    const r = await fn<{ check: string | null }>('booking.staffLicenceUpload', { booking: s.booking_id, driver: g.driver_id, kind, file: wire(r0.file) });
+    setErr(r.ok ? null : r.message); if (!r.ok) return;
+    reload();
+    // REQ-886: the licence read runs after the upload, never waited on
+    if (r.data?.check) void fn<{ retake: string | null }>('booking.staffLicenceCheck', { check: r.data.check }).then((c) => { if (c.ok && c.data?.retake) setErr(c.data.retake); }).catch(() => undefined);
   });
   return (
     <View testID="sn-licence-state" style={{ marginBottom: space.sm }}>

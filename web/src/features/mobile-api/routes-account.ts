@@ -59,6 +59,8 @@ export const ACCOUNT_ROUTES = {
   'link.driverLicence': send('POST', '/links/sign/driver/:token/licence', obj({ licence_number: str({ min: 1, max: 40, what: 'The licence number' }), licence_issuer: str({ min: 2, max: 10 }),
     licence_expiry: str({ max: 10, what: 'The expiry date' }) }), 'public'),
   'link.driverPhoto': linkPhoto('/links/sign/driver/:token/photo'),
+  // REQ-886: the licence read of a stored photo, after the upload answered (never waited on)
+  'link.driverCheck': send('POST', '/links/sign/driver/:token/check', obj({ check: str({ min: 20, max: 1000 }) }), 'public'),
   'link.owner': get('/links/sign/owner/:token', 'public'),
   'link.ownerSign': send('POST', '/links/sign/owner/:token', obj({ session: str({ min: 30, max: 40 }), method: oneOf('drawn', 'typed'), drawnPath: opt(str({ max: 300 })), typedName: opt(str({ max: 120 })),
     secondsToSign: num({ int: true, min: 0, max: 10_000_000 }) }), 'public'),
@@ -149,7 +151,8 @@ export interface AccountResponses {
   'link.driver': { valid: boolean; booking_number?: string; signer_name?: string; signed_at?: string | null; open?: boolean; sha?: string; blocks?: AccBlock[];
     statements?: Array<{ code: string; n: number; title: string; text: string }>; terms?: AccTerm[]; consents?: Record<string, string>;
     licence?: { licence: { complete: boolean; missing: string[]; expiry: string | null; expiry_ok: boolean; licence_front?: string | null; licence_back?: string | null; selfie?: string | null }; selfie_required: boolean } | null };
-  'link.driverPhoto': { retake: string | null };
+  'link.driverPhoto': { check: string | null };
+  'link.driverCheck': { retake: string | null };
   'link.owner': { valid: boolean; legal_name?: string; signer_name?: string; status?: string; docs?: Array<{ key: string; title: string; blocks: AccBlock[] }>; statements?: Array<{ code: string; text: string }>;
     terms?: AccTerm[]; consents?: Record<string, string>; consent?: string; button?: string };
   'link.ownerSign': { next?: string; signed: number; message?: string };

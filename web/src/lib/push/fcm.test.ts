@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fcmAccessToken, fcmAssertion, fcmMessage, fcmOutcomeOf, parseFcmAccount, resetFcmToken, sendFcm, type FcmAccount } from './fcm.ts';
+import { alertConvo } from '../../features/messenger/model.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the message is plain JSON read field by field
 type Msg = { message: Record<string, any> };
@@ -64,6 +65,14 @@ test('the message: a visible alert, its page in data.url, high priority, grouped
   const plain = fcmMessage({ token: 't', payload: { title: '', body: null } }) as Msg;
   assert.deepEqual(plain.message.notification, { title: 'CarmaCars' }); assert.equal(plain.message.data.url, '/');
   assert.equal(plain.message.apns.payload.aps['interruption-level'], undefined);
+  // REQ-778: an alert about a staff conversation offers Reply in the alert; any other keeps Open and Remind me
+  const msg = fcmMessage({ token: 't', payload: { title: 'Ana wrote', body: 'Is the car ready?', url: '/staff/messages?c=r:42', code: 'msg_renter_wrote' } }) as Msg;
+  assert.equal(msg.message.apns.payload.aps.category, 'ccm');
+  assert.equal((fcmMessage({ token: 't', payload: { url: '/admin/messages?filter=all&c=g%3A7' } }) as Msg).message.apns.payload.aps.category, 'ccm');
+  assert.equal((fcmMessage({ token: 't', payload: { url: '/account/messages?c=r:42' } }) as Msg).message.apns.payload.aps.category, 'cc');
+  assert.equal(alertConvo('/admin/messages?filter=all&c=g%3A7'), 'g:7');
+  assert.equal(alertConvo('/staff/messages'), null);
+  assert.equal(alertConvo(undefined), null);
 });
 
 test('what Firebase\'s answer means for the device', () => {

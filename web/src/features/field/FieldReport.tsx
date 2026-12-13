@@ -7,6 +7,7 @@ import { preparePhoto, uploads } from './queue';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { SpeakButton } from '@/features/dictation/SpeakButton';
 // The field report (06-field.md section 9): a car of today's jobs, what happened, details, photos (up to 10;
 // required for damage), and for a collision whether anyone is hurt (yes: "Call 911 now" above everything).
 const WHAT: Array<[string, string]> = [['new_damage', 'New damage found'], ['warning_light', 'Warning light'], ['collision', 'Collision while I was driving'],
@@ -49,7 +50,7 @@ export function FieldReport({ vehicles }: { vehicles: Array<{ id: string; name: 
       {what === 'collision' && <fieldset className="fd-form"><legend className="label">Is anyone hurt?</legend>
         <div className="fd-pick"><button type="button" className={`btn ${hurt === true ? 'btn--primary ad-btn--danger' : 'btn--ghost'}`} aria-pressed={hurt === true} onClick={() => setHurt(true)}>Yes</button>
           <button type="button" className={`btn ${hurt === false ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={hurt === false} onClick={() => setHurt(false)}>No</button></div></fieldset>}
-      <label className="field"><span className="label">Details</span><textarea className="textarea" value={details} onChange={(e) => setDetails(e.target.value)} minLength={10} maxLength={2000} data-testid="report-details" /></label>
+      <label className="field"><span className="label">Details</span><textarea className="textarea" value={details} onChange={(e) => setDetails(e.target.value)} minLength={10} maxLength={2000} data-testid="report-details" /><SpeakButton value={details} onText={setDetails} max={2000} testId="report-details-speak" /></label>
       <div className="stack"><p className="small">{photos.length} photo(s){what === 'new_damage' ? '; at least one for damage' : ''}.</p>
         <label className="btn btn--ghost fd-wide">{sending ? 'Sending' : 'Take a photo'}<input className="vh" type="file" accept={PHOTO_ACCEPT} multiple onChange={(e) => { void add(e.target.files); e.target.value = ''; }} data-testid="report-photo" /></label></div>
       {msg && !msg.ok && <p className="alert alert--error" role="alert"><span>{msg.text}</span></p>}

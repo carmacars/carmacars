@@ -3,7 +3,7 @@
 // Admin > Gemini studio into Gemini, then pastes the result back; the worker keys it onto the dealership (worker.ts makeR48).
 // This file turns a waiting view (public.server_studio_list, migration 5740) into exactly what makeR48 would have sent the
 // API: the same images in the same numbered order and the same words (r48Prompt). Pure; tested in studio.test.ts.
-import { DEALERSHIP_PLACE, R48_MAX_REFS, isDealership, r48Angle, r48Prompt, type R48Scene } from '../listing/r48.ts';
+import { DEALERSHIP_PLACE, R48_ANGLES, R48_MAX_REFS, isDealership, r48Angle, r48Prompt, type R48Scene } from '../listing/r48.ts';
 import { carName, isExterior, type CarFacts } from '../listing/r45.ts';
 import { keyFor } from '../listing/studio-gate.ts';
 import { studioMovePrompt } from '../listing/marketing-studio.ts';
@@ -19,6 +19,18 @@ export interface StudioSource { bucket: 'vehicle-originals' | 'condition-photos'
 export interface StudioItem { photoId: string; vehicleId: string; shot: string; label: string; car: string; slug: string | null; prompt: string; sources: StudioSource[]; refused: string | null }
 
 /** The buckets a source may come from: the car's own photos, its check-in and check-out photos, the site's guides and stock photos. */
+/** REQ-841 (Abbas, Dec 7: "Make sure I never need to repeat these instructions again"): the rules every view meets, listed
+ *  above the views on Admin > Gemini studio. A pasted view that breaks one is not pasted: it is made again in Gemini. */
+export const STUDIO_RULES: readonly string[] = [
+  `Every car gets every view, in this order: ${R48_ANGLES.map((a) => a.label.toLowerCase()).join(', ')}. Never skip a view because the source photos lack it.`,
+  'Each view has the sample photo\'s exact camera angle, height and framing, the same on every car. The source photos are almost never at that angle: make the car in that angle from them.',
+  'The same car as the source photos: the same paint colour, wheels, trim and badges. Never another car.',
+  'No licence plate shows.',
+  'Outside views: the car alone on the flat key colour the prompt names; the site puts it on the dealership backdrop.',
+  'Wrong angle, colour, wheels or a plate showing: do not paste it. Make it again in Gemini until it is right.',
+  'A view that meets every rule is pasted without asking the owner. The site adds the car name and the alt text to each photo and uses the same views on the car page, the home pages and the Marketplace kit.'
+];
+
 export const SOURCE_BUCKETS = ['vehicle-originals', 'condition-photos', 'vehicle-public'] as const;
 export const isSourcePath = (bucket: string, path: string) =>
   (SOURCE_BUCKETS as readonly string[]).includes(bucket) && /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,300}$/.test(path) && !path.includes('..');

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { storage } from '@/integrations/storage';
-import { readToken, sha256Hex } from '@/server/links';
+import { readToken, sha256Hex, signToken } from '@/server/links';
 import { readLicence } from '@/server/licence-read';
 import { imageSniff } from '@/lib/file-sniff';
 
@@ -19,7 +19,9 @@ async function signer(token: string): Promise<string> {
   return t.s;
 }
 
-export async function driverLicenceUpload(token: string, form: FormData): Promise<R<{ retake: string | null }>> {
+/** REQ-886: the upload answers once the photo is stored and registered; the licence read (barcode, OCR, then the server's
+ *  own model, which may take minutes) runs after, in driverLicenceCheck, so the person is never held on "Uploading". */
+export async function driverLicenceUpload(token: string, form: FormData): Promise<R<{ check: string | null }>> {
   try {
     const s = await signer(token);
     const kind = String(form.get('kind') ?? ''); const file = form.get('file');
@@ -34,9 +36,22 @@ export async function driverLicenceUpload(token: string, form: FormData): Promis
     try {
       await rpc('server_driver_register_upload', { p_signer: s, p_kind: kind, p_storage_path: key, p_sha256: await sha256Hex(bytes), p_mime_type: jpg ? 'image/jpeg' : 'image/png' }, SR);
     } catch (e) { await st.remove('identity', key).catch(() => undefined); throw e; }
-    const read = kind === 'selfie' ? null : await readLicence({ signer_id: s }, kind, bytes);
     revalidatePath(`/sign/driver/${token}`);
-    return { ok: true, data: { retake: read?.retake ?? null } };
+    return { ok: true, data: { check: kind === 'selfie' ? null : await signToken('licence-read', { s, k: kind, key }, 600) } };
+  } catch (e) { return fail(e); }
+}
+
+/** REQ-886: the read of one stored licence photo (the ticket from driverLicenceUpload): a photo it cannot use is taken again. */
+export async function driverLicenceCheck(token: string, check: string): Promise<R<{ retake: string | null }>> {
+  try {
+    const s = await signer(token);
+    const t = await readToken<{ s: string; k: string; key: string }>('licence-read', check);
+    if (!t || t.s !== s || !t.key.startsWith(`drivers/${s}/${t.k}-`)) return { ok: true, data: { retake: null } };
+    const bytes = await (await storage()).get('identity', t.key);
+    if (!bytes) return { ok: true, data: { retake: null } };
+    const read = await readLicence({ signer_id: s }, t.k, bytes);
+    if (read.retake) revalidatePath(`/sign/driver/${token}`);
+    return { ok: true, data: { retake: read.retake } };
   } catch (e) { return fail(e); }
 }
 

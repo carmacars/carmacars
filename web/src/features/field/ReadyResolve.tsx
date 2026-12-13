@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react';
 import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
 import { fieldAct } from '@/server/actions/field';
-import { staffLicenceUpload } from '@/server/actions/sign-now';
+import { staffLicenceCheck, staffLicenceUpload } from '@/server/actions/sign-now';
 import { startCardRequest } from '@/server/actions/offers';
 import { useCardPayments } from '@/features/money/useCardPayments';
 import { CardPausedNote } from '@/features/money/CardPausedNote';
@@ -16,6 +16,7 @@ import type { FieldJob, Resolve } from './types';
 import { DateInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { SpeakButton } from '@/features/dictation/SpeakButton';
 // The ready check resolved on the spot (0151): each line that is not ready says what field staff can do about it here,
 // instead of only "Stop". The database decides every step again (app.field_resolve) and records who did what.
 const money = (c: number) => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(c / 100);
@@ -80,8 +81,9 @@ function DriverCheck({ j, r, d }: { j: FieldJob; r: Resolve; d: Resolve['drivers
       fd.set('file', file);
       const x = await staffLicenceUpload(fd);
       if (!x.ok) { setMsg({ ok: false, text: x.message }); return; }
-      if (x.data?.retake) setMsg({ ok: false, text: x.data.retake });
       router.refresh();
+      // REQ-886: the licence read runs after the upload, never waited on
+      if (x.data?.check) void staffLicenceCheck(x.data.check).then((c) => { if (c.ok && c.data?.retake) setMsg({ ok: false, text: c.data.retake }); }).catch(() => undefined);
     });
   };
   const confirm = () => run(() => fieldAct('identity_in_person', { job: j.job.id, driver: d.driver_id, checks: c, licence_number: num || null, licence_expiry: exp || null }),
@@ -185,7 +187,7 @@ export function TrackerOverride({ j, r }: { j: FieldJob; r: Resolve }) {
       <summary>The car has to go anyway?</summary>
       <div className="stack">
         <p className="small">Say why. The car is released with the tracker recorded as not reporting, and an Admin gets an urgent task right away.</p>
-        <label className="field"><span className="label">Reason</span><textarea className="input" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="fix-tracker-reason" placeholder="Underground parking, no signal; the office confirmed by phone" /></label>
+        <label className="field"><span className="label">Reason</span><textarea className="input" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="fix-tracker-reason" placeholder="Underground parking, no signal; the office confirmed by phone" /><SpeakButton value={reason} onText={setReason} max={500} testId="fix-tracker-reason-speak" /></label>
         <><button type="button" className="btn btn--primary fd-wide" disabled={pending || reason.trim().length < 10}
           onClick={() => run(() => fieldAct('tracker_override', { job: j.job.id, reason: reason.trim() }), 'Recorded. An Admin was told. Go on.')} data-testid="fix-tracker-save" aria-describedby="why-readyresolve-183">{pending ? 'Saving' : 'Release without the tracker'}</button><WhyDisabled id="why-readyresolve-183" why={((reason.trim().length < 10)) ? 'Write the reason first (10 characters or more)' : null} /></>
         <Msg m={msg} />

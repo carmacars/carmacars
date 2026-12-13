@@ -4,7 +4,9 @@ import { useRouter } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { ago } from '@/logic/format';
 import { space, type } from '@/theme';
-import { Badge, Busy, Button, Card, Chip, Empty, Failed, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Badge, Busy, Button, Card, Chip, Empty, Failed, Notice, Row, Small, Wrap } from '@/ui/kit';
+import { PullActions } from '@/ui/screen/pull-actions';
+import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
 
 // Leads for Sales: the pool and my own, claimed with one tap (the database holds the claim rules and the cap). Phone
 // numbers are masked exactly as on the site; calling and texting go through the platform from the lead's screen.
@@ -24,8 +26,11 @@ export default function LeadsTab() {
   if (list.loading) return <Busy label="Loading leads" />;
   if (!list.data) return <Failed message={list.error ?? 'The leads could not be loaded.'} onRetry={list.reload} />;
   const d = list.data.leads;
+  // REQ-845: the website's lead tray (lists.ts), each action one of this list's views
+  const tray = PULL_LISTS['/staff/sales-leads']!.actions.filter((a) => VIEWS.some(([k]) => k === a.key))
+    .map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => setView(a.key) }));
   return (
-    <Screen onRefresh={list.reload} refreshing={list.refreshing} testID="leads">
+    <PullActions onRefresh={list.reload} refreshing={list.refreshing} actions={tray} testID="leads">
       <Wrap style={{ marginBottom: space.md }}>{VIEWS.map(([k, label]) => <Chip key={k} label={label} on={view === k} onPress={() => setView(k)} />)}</Wrap>
       <Small style={{ marginBottom: space.md }}>You hold {d.mine_active} of {d.max_active} leads{list.data.dashboard ? ` · ${list.data.dashboard.open_pool} in the pool · ${list.data.dashboard.today.won} won today` : ''}</Small>
       {error ? <Notice tone="bad">{error}</Notice> : null}
@@ -46,6 +51,6 @@ export default function LeadsTab() {
               : <Button label="Claim" onPress={() => void claim(l.id)} busy={busy === l.id} style={{ marginTop: space.md, marginBottom: 0 }} testID={`claim-${l.id}`} />}
         </Card>
       ))}
-    </Screen>
+    </PullActions>
   );
 }

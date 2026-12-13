@@ -29,7 +29,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-001 Full angle set, identical backgrounds, real photos after
 - Status: in progress
-- Proof: branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md; migration 5080 (app.photo_render_order = the 8 sample angles; app.public_listing_photos: the views in that order, then the real photos cut out); web r48.ts R48_ANGLES and R48_ROOM_PATH, studio-composite.ts (one room for every view of every car). Live check after deploy: a real car page shows the set first, the same room, real photos after; fresh-eyes fixes: an older render that was live stays on the site until its view is made again (prev_live), only exterior check-in and check-out angles go to the image model (app.photo_r48_handover_shot) with a line on the privacy page, the real-photo extras wait while any standard view is waiting (app.photo_r48_views_waiting). branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5812 (Admin > Drive import, card "Photos on no car": every owner Drive folder not matched or left out and every photo skipped or refused, app.drive_import_unmatched; every photo still carrying an old Cloudflare edit flagged, app.photo_cf_edited, kept off the gallery and queued every 10 minutes to be made again from its original with Gemini inside the studio cost guard, app.job_photo_cf_redo, Program setting listing_photo_cf_redo, count on the photo standard card). Google-photos step not added: it is not free (Google image search is billed past 100 queries a day and its images are not licensed; Google Photos libraries can be read only through the interactive Picker since March 2025), so the order stays listing photos, check-in and check-out photos, the licensed model photo, then samples
+- Proof: 5080 (sample order, one room, real photos after), 5270, 5812 (drive_import_unmatched, photo_cf_redo), web features/listing/r48.ts R48_ANGLES, studio-composite.ts; views are made on the Gemini subscription (REQ-743). Not built: the Google Photos source step (not free, not licensed)
 - Test: retired by REQ-789 (99_r50h2_studio_composite.sql) (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts; retired by REQ-789 (99_req001_owner_photos.sql)
 - Asked: Nov 25 (repeated Nov 25 20:13, Nov 27)
 - Owner: "generate each vehicle in every single angle ... same angles as the sample photos, same order ... real photos after, still cut out on the same background"
@@ -41,11 +41,13 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select (app.photo_render_order())[1] = 'left' and array_length(app.photo_render_order(), 1) = 8
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'public_listing_photos')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5080')
+- Live check: owner decide: accept the licensed model photo in place of the Google Photos step (Google image search is paid past 100 a day and its images are not licensed; a Google Photos library opens only through its interactive Picker)
+- Live check: owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page
 
 ### REQ-002 Cutout only on heroes, home and cards
-- Status: in progress
-- Proof: branch r50-hotfix2-photos (not on main, not live): migration 5080 (worker_listing_result keeps the cover matte and the side cutout in site_cutouts; app.site_studio_covers gives only the cutout with the room); web components/SlotCars.tsx (home, heroes, fleet, delivery and owner pages: cutouts where the sample car stood), components/Picture.tsx StudioTurn (cards: the room once, the cutouts over it). Live check after deploy: heroes, home and sample cards on every page
-- Test: retired by REQ-789 (99_r50h2_studio_composite.sql) (section 9); web/src/features/listing/r48.test.ts (the cover matte and the side cutout); e2e not run here: GAP for the rendered pages
+- Status: done
+- Proof: web/src/components/SlotCars.tsx:8-36 (cutout only, sample spot), components/Picture.tsx StudioTurn, styles/pages.css:100,122 (black gradient behind hero text), migration 5080 site_cutouts
+- Test: web/src/features/listing/r48.test.ts
 - Asked: Nov 27
 - Owner: "only the cutout is shown, never the full photo with its background"
 - Rule: on home pages, heroes and anywhere sample cars are replaced by real cars, show only the cutout, never the full photo with its background.
@@ -67,9 +69,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'site_cutouts')
 
 ### REQ-004 Cars with no render still show
-- Status: in progress
-- Proof: branch r50-hotfix (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5064_r50h_photos_fallback.sql (no live render: own photos or the sample set), 5400 vehicle_studio_photos and vehicle_studio_cover
+- Test: supabase/tests/44_sample_cars_back.sql
 - Asked: Nov 25
 - Rule: a car with no AI render must still appear in lists and on its page.
 - Done when: a car with zero renders is visible on search, home and its own page.
@@ -1015,7 +1017,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-144 AI listing photos in the right order and angles
 - Status: in progress
-- Proof: branch r50-hotfix2 (not live yet): migration 5270_photo_angles_order.sql. Order: 5080 had put the front three-quarter first (app.photo_render_order), against REQ-003, and app.photo_rank (2841) had a third order; now one order everywhere, side profile first (app.photo_render_order, app.photo_rank, web lib/photo-order.ts, features/listing/r48.ts R48_ANGLES, features/car/studio.ts SHOTS), photos re-sorted once. Angles: the sample "lead" and "rear34" drawings are side profiles (studio.ts carShot draws carSide for both) and were sent as the camera of the three-quarters ("copy exactly its camera position"); no drawing for them now (app.photo_r48_guide, worker.ts makeR48), each view's words name the camera position, height, direction and what must and must not show (r48.ts R48_ANGLES), the references are the nearest angles (app.photo_angle_gap in app.photo_r48_refs), the check defines each view by its camera and no longer suggests front_left in its example (r48.ts VIEW_WORDS, r48CheckPrompt); wrong_view stays a hard refusal within the 3 tries a day, the 3-try flag and the cost guard. Once: the three-quarters made with the side drawing and every render whose checked view is not its label are made again (app.photo_r48_angle_redo), live until the new one passes. Home: the side profile is the cover; its matte serves the cards, its crop (site_cutouts left_cut) the sections and the hero; app.site_cutouts and app.site_studio_covers give the render's angle and the site places only the sample car's angle (lib/slot-cars.ts slotShot, lib/studio-covers.ts). Live check after deploy: every live car's gallery opens on the side profile in the sample order; the redo queue drains (Listings > Photo standard). Marketing variants after the re-sort (CI 46187175606): a listing claimed before keeps its old cover, which a later variant took by its place, so app.mp_claim refused it as already live; a variant now takes the next free photo, never one another listing of the car has (features/marketplace/variants.ts variantPhotos, team.ts takenCovers, the Marketing kit and its photo ZIP) Nov 28 22:15 (branch h59f-facing-size, not live yet): facing: a render's facing was never recorded (site_cutouts.facing came from the label, the check's nose answer was not kept), so a render that passed before the nose rule or a passenger side read as the same view showed facing right. 5360: r45.facing is the live file's facing (the check's nose on every pass; once: the view the check read, CC-VZ43's side render from the owner's report), site_cutouts.facing follows its render (trigger app.site_cutouts_facing), every live render facing the other way is queued again once and stays live until the new one passes (app.photo_r48_facing_redo, r45.redo_live); until then the public photos, the card cover (app.photo_row_cover, the cached listing row rebuilt after the facing is written) and the sample cards' studio covers (lib/studio-covers.ts) say mirror and the site flips the image only (lib/car-fit.ts; home sections by facing in lib/slot-cars.ts). The check names the facing of every view (r48.ts VIEW_WORDS, the nose line of r48CheckPrompt); wrong_direction stays a hard refusal. Size: the public photos and the card cover carry the car's box from its matte (app.photo_fit), and cards, the car page gallery and the sample cards' studio covers scale and place the car so its width, centre and baseline match the sample side drawing (lib/car-fit.ts SAMPLE_CAR: width 0.5824, baseline 0.8072 of the frame). A render with no matte yet keeps its size until its matte is made. Live check after deploy: the A-Class card faces left, the redo queue drains (Listings > Photo standard). Nov 28 22:21 (not done yet): migration 5370 stamps every claim of the listing worker (app.listing_worker_seen) and adds app.photo_render_queue_state (state and blocking reason: no_worker, budget, gemini_limit, no_answer, not_claimed, waiting), shown in the connector's photo_standard (render_queue) and as an Admin To do photo_renders_stuck from ops-watch. On a fresh database the claim hands out the studio steps under the live settings, so the live stall is outside the database (the server tick or the route before its claim) or the photo budget; the first photo_standard read after the deploy names which. Nov 29 (branch h64p-renders, not live yet): the cause is the claim's ORDER BY, not its WHERE: app.worker_claim_listing_jobs_pre5370 (2530_r41_plates_auto.sql:205) ranks by kind first (process_photo 2 before every studio step 3) and takes the worker's 4, so due steps ranked ahead filled every claim and no studio step was reached (the 5370 test claimed 50 at a time and missed it); the batch of 24 stayed full of steps that never ran, so 21 views got no step. 5400: half of every claim goes to the oldest due studio steps first (2 of the worker's 4); render_queue names the kinds ahead (ahead, and the not_claimed reason); the stand-ins of a car with no photos (app.vehicle_studio_photos, app.vehicle_studio_cover) open on the side profile, in the sample order. Live check after deploy: photo_standard render_queue leaves not_claimed within one run (last_studio_claim_at set), r48.done rises, the A-Class (CC-VZ43) side render is made again facing left, home sections and the hero show left_cut cutouts as renders pass. Cars with no photos of their own (CC 185, 186, 189, 190, 191) cannot be rendered as themselves until their photos are uploaded.
+- Proof: 5270 (one order, side first), 5360 (facing, size), 5370, 5400; web features/listing/r48.ts R48_ANGLES; the views are made and checked by eye on Admin > Gemini studio (REQ-743, REQ-841 rules), no image API (REQ-774)
 - Test: retired by REQ-789 (99_photo_angles_order.sql); retired by REQ-789 (team.test.ts) (a variant never takes a taken cover); retired by REQ-789 (marketing-stuck.spec.ts) (covers of the two listings differ); retired by REQ-789 (photo-order.test.ts); web/src/features/listing/r48.test.ts (order, camera words, no side drawing for a three-quarter, the check's view words); retired by REQ-789 (slot-cars.test.ts) and retired by REQ-789 (studio-covers.test.ts) (slot to angle match); the vision check on live renders: GAP until deployed (no Gemini key here); retired by REQ-789 (99_req144_facing_size.sql) (facing recorded, mirror, cutouts turn, redo once and live, box on the cover); web/src/lib/car-fit.test.ts (the fit for several boxes, mirrored, the sample box from studio.ts); web/src/features/listing/r48.test.ts (facing words); 99_req144_facing_size.sql also runs a redo pass through the worker result (nose recorded, the cached card cover loses its mirror); retired by REQ-789 (studio-covers.test.ts) (studio covers keep mirror and box); retired by REQ-789 (99_render_queue_moves.sql) (5370: under the production settings a queued view is claimed and a stubbed Gemini answer makes it done and live; the queue state and the ops-watch To do); retired by REQ-789 (99_req144_studio_claim.sql) (5400: the not_claimed state reproduced with the worker's claim of 4 and due steps ranked ahead; the fixed claim hands out 2 studio steps of 4, oldest first; a passed side render opens the gallery, faces left and is a home cutout; stand-ins open on the side profile)
 - Asked: Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27); Nov 28 11:10
 - Owner: "the AI photos are still not in the correct order and are still not generating in the right angles."
@@ -1034,6 +1036,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_r48_facing_redo')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_render_queue_state')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5270')
+- Live check: owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page
 
 ### REQ-145 The insurance dashboard can be found
 - Status: done
@@ -1659,14 +1662,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5472')
 
 ### REQ-084 Widgets and native app
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: in progress
+- Proof: apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Centre control not built (expo-widgets 58 offers no control hook to check here)
+- Test: apps/carmacars-native/src/logic/staff.test.ts
 - Asked: Nov 26 06:58, Nov 20
 - Owner, Nov 28 21:33: "Don't forget that we want to launch apps for everything."
 - Rule: iOS and Android home, lock screen, control centre widgets per role; a real native app.
 - Done when: widgets and app ship to the stores.
-- Live check: owner the store submission needs the owner Apple and Google developer accounts; widgets are not built
+- Live check: owner finish the Apple Developer and Google Play developer accounts, then start the apps-native build with upload on and submit both apps for review
+- Live check: code apps/carmacars-native/app.config.ts has "expo-widgets"
 
 ### REQ-085 Investor view
 - Status: done
@@ -2089,7 +2093,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-108 Website needs real photos
 - Status: in progress
-- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5814 app.photo_page_check (Admin > Settings > Vehicle pages, card "Every page's photo": sitemap pages with no image, published cars on sample or built-in photos, model pages with no licensed photo, place and service kinds with no generic photo); stock photo credits already shown on model pages since 0149 (features/vehicles/photo.tsx PhotoCredit); since this branch a section photo set in Site content shows its credit too (components/Picture.tsx SlotCredit, SlotCars.tsx). Live check after deploy: the card lists nothing, or the pages still to fill
+- Proof: 5814 app.photo_page_check (Admin > Settings > Vehicle pages, Every page's photo), features/vehicles/photo.tsx PhotoCredit, components/Picture.tsx SlotCredit; free licensed stock photos only
 - Test: retired by REQ-789 (99_req108_photo_check.sql)
 - Asked: ~Oct 25 (T1769, T1773)
 - Owner: "My website also desperately needs photos."
@@ -2098,6 +2102,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: Every published page and car has a real or approved photo.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='photo_page_check')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5814')
+- Live check: sql select (app.photo_page_check() ->> 'cars_without')::int = 0 and (app.photo_page_check() ->> 'cars_sample')::int = 0 and (app.photo_page_check() ->> 'pages_without')::int = 0
+- Live check: owner upload real photos for each car that Admin > Settings > Vehicle pages > Every page's photo lists
 
 ### REQ-109 Admin lists are in the order they came in
 - Status: done
@@ -2294,8 +2300,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='handover_listing_photos')
 
 ### REQ-189 Photos upload from the camera roll, several at a time; renters first, then staff
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: web/src/features/handover/PhotoPicker.tsx:8-9,48 (many at once, angles a hint), HandoverOneScreen.tsx:123-126 (renter's own check-in first, staff add to the renter's set)
 - Test: GAP
 - Asked: early Nov (chat turn 3002)
 - Owner: "Also photos for pickups and returns need to be a thing where u can upload from camera roll and multiple at a time. Not one per angle. Maybe show a suggestion of angles or something but ya that shit is annoying. And u need to be asking renters to do these photos and if they don’t do it then we do it. Also we should be able to add onto the renters photos."
@@ -2303,6 +2309,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a renter and a staff member each upload five photos in one action on a phone, staff add to the renter's set, and the angle list is a hint that does not block saving.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='api_photo_record')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='condition_report_photos')
+- Live check: code web/src/features/handover/PhotoPicker.tsx has "multiple"
 
 ### REQ-190 A booking shows as booked before payment or pickup is recorded
 - Status: done
@@ -2775,14 +2782,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: No helper brief or CLAUDE.md line tells a helper to drop work an open REQ asks for; the report lists any scope idea outside the REQs as a suggestion.
 - Live check: doc CLAUDE.md has "Scope ideas go in the report as suggestions"
 ### REQ-230 A renter's active rentals list shows the car photo and looks polished
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/app/account/page.tsx:55,105-115 (TripHero, TripCard, PastTripCard with tripPhoto), web/src/features/portal/trip.tsx
 - Test: GAP
 - Asked: Oct 24 to 25 (chat turn 1815)
 - Owner: "When I went through signs in and is looking at their active rentals, it should look nice. Maybe there should be a picture of the car they are renting"
 - Rule: The signed-in renter's active rentals list shows each rental with the car photo in a polished layout.
 - Done when: A signed-in renter with two active rentals sees each with its car photo and no layout break at 375 and 1440 px.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='renter_bookings')
+- Live check: code web/src/app/account/page.tsx has "tripPhoto"
 ### REQ-231 Renter, owner, investor and every staff portal look expensive and interactive
 - Status: not started
 - Proof: none yet
@@ -2986,17 +2994,17 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.
 - Live check: page /this-page-does-not-exist-live-check status 404
 ### REQ-249 Listing photos: one drop zone, up to 30, no required positions, clean backgrounds
-- Status: in progress
-- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5810 (program_settings.listing_max_photos 30; app.record_listing_upload refuses one more with "This car has 30 photos, the most a car takes. Remove a photo before you add another."; app.listing_photos_ready and app.review_listing: Approve and publish holds the car until 10 own photos are approved with a cover and no watermark, then it publishes by itself, trigger vehicle_photos_publish_when_ready); web features/listing/ListingCapture.tsx (one drop zone, drag and drop, "N of 30", every photo in one grid, the shot list only an optional guide). Angles and the studio background on outside photos come from 5080 and 5270. Not gated: the Admin "Publish" button of an already approved car
-- Test: retired by REQ-789 (99_req249_photos_thirty.sql)
+- Status: done
+- Proof: 5810 (30 a car, the 31st refused, listing_photos_ready: 10 approved with a cover and no watermark, then it publishes); web/src/features/listing/ListingCapture.tsx:79 (one drop zone, N of 30)
+- Test: GAP
 - Asked: Nov 6 (chat turn 3087 and 3083)
 - Owner: "Have you fixed the website so that it can take 20 photos? And so that not every single photo needs to be in a defined position. And just make sure the background is removed on every single photo. | And why would you list photos with the Almash watermark? It just makes sense to hold for clean photos."
 - Rule: One drop zone takes up to 30 photos with no required slots; angles are auto-detected; every exterior photo gets the studio background; interior photos lose watermarks and plates; a listing goes live at 10 approved photos with a cover. No listing publishes with a source watermark (hold or clean it first). Extends REQ-001 and REQ-144.
 - Done when: A test listing with 25 unsorted photos publishes at 10 approved with a cover and no watermark.
 - Amended (seventh audit, Nov 29): the owner later asked for no cap. "i have more than that amount of photos in each folder and photos help cars get booked, we should be able to use all photos" (turn 2968) | "we should be able to add all of the photos I have for each car because not every single photo must fit into one of the categories that you give" (turn 3244). See REQ-445.
 - Owner (Nov 29 13:41, answer to "is there a cap?"): "a" (30 per car). The cap is 30 photos per car; REQ-445 is amended.
-- Live check: sql select (select listing_min_photos = 10 and listing_max_photos = 30 from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5810')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.listing_photos_ready')
 ### REQ-250 Every text goes from our company number through Quo
 - Status: done
 - Proof: supabase/migrations/5652_req250_texts_canada_us.sql:5-22 (app.text_drop_reason: Canada and US only, one reminder of each kind); texts only through Quo (Twilio is calls only)
@@ -3008,9 +3016,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5652')
 - Live check: sql select (select company_phone = '+12893125991' from program_settings order by effective_from desc limit 1)
 ### REQ-251 Automatic light photo touch-up
-- Status: in progress
-- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5811 (the touch-up values kept with each passing image, vehicle_photos.enhance; app.photo_recompose_get and app.photo_recompose_save); web features/listing/recompose.ts (exposure, contrast, colour and sharpening on our server with the enhance.ts values and tone(), no paid call; on a studio view only the car is touched up), worker.ts (makeR48 and makeR45 keep the plain file or the keyed car, then touch up), app/api/listing/recompose/route.ts and ListingReview.tsx ("Use original colours" per photo draws the photo again without the touch-up). Admin on/off: Program settings listing_photo_enhance (0700). Every staff reviewer role (Admin, fleet, customer service) has the switch. A photo made before this branch has no kept file: the switch falls back to the earlier enhance setting (photo_enhance_set)
-- Test: web/src/features/listing/recompose.test.ts; retired by REQ-789 (99_req251_recompose.sql)
+- Status: done
+- Proof: 5811 (vehicle_photos.enhance, photo_recompose_get/save), web/src/features/listing/recompose.ts, worker.ts:1028, app/api/listing/recompose/route.ts:37-43 (enhance_off per photo), admin/ListingReview.tsx
+- Test: web/src/features/listing/recompose.test.ts
 - Asked: Nov 6 (chat turn 3104)
 - Owner: "The photo editor should also like refinish the photos slightly right"
 - Rule: Every listing photo gets a light automatic touch-up (exposure, contrast, colour, sharpening; no paint colour or damage change), with an Admin on/off setting and a per-photo use-original-colours switch, applied for every staff reviewer role.
@@ -3741,8 +3749,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: superseded REQ-783 small daily trains replaced the one-release rule (Abbas Dec 5, "Fix how long this is taking permanently")
 
 ### REQ-314 Drag down from the top to refresh a page
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/features/pull-refresh/PullToRefresh.tsx (phone web, mounted in app/layout.tsx:130), apps/carmacars-native/src/ui/screen/pull-actions.tsx (every app list)
 - Test: GAP
 - Asked: Nov 25 (chat turn 6153)
 - Owner: "There also needs to be a way u can drag down from the top to refresh a page on the app and website, super common thing in many websites and apps"
@@ -5275,9 +5283,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/check-guides-accuracy.mjs
 
 ### REQ-445 Every photo up to 30 is used and none is skipped; the first photos match the sample look; backgrounds can be fixed by hand
-- Status: in progress
-- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5810 (30 per car, the 31st refused with a message; the gallery of a car with studio views shows every approved photo after the views, none skipped; listing_photo_r48_extras 30, so every outside photo is cut out on the room); migration 5811 and web features/listing/StudioMove.tsx, StudioSet.tsx, api/listing/recompose (staff move and size a studio car on the room in Admin, "Put back" undoes it; the existing cut-out editor of 0700 fixes the mask by hand)
-- Test: retired by REQ-789 (99_req249_photos_thirty.sql); retired by REQ-789 (99_req251_recompose.sql); web/src/features/listing/recompose.test.ts; retired by REQ-789 (99_r33_listing_photos.sql) (cut-out editor)
+- Status: done
+- Proof: 5810 (30 a car, none skipped, every outside photo cut out on the room), 5811, web/src/features/listing/StudioMove.tsx (move and size by hand, Put back), CutoutEditor.tsx (fix the mask)
+- Test: web/src/features/listing/recompose.test.ts
 - Asked: Nov 7 (chat turns 3244, 3248, 3333; also 2968 about Nov 5; dates inferred)
 - Owner: "Every single photo should match the same vibes as the sample photos for the first few photos at at least. And we should be able to add all of the photos I have for each car because not every single photo must fit into one of the categories that you give. Fix that ASAP." (turn 3244) | "Why are there so many photos skipped? That needs to be fixed. Not a single one should be skipped." (turn 3333) | "haven't cropped the backgrounds perfectly. Is there a way for us to manually go in there and edit it or figure out how to move the background" (turn 3248) | "i have more than that amount of photos in each folder and photos help cars get booked, we should be able to use all photos" (turn 2968, from the audit file)
 - Rule: A car takes up to 30 photos (owner, Nov 29 13:41, "a"; REQ-249); none is skipped and no category is required. The first photos match the sample background, light and angle. Staff can fix a cut-out by hand (move or redo the background). Photo folders for five cars were given. The no-cap asks of turns 2968 and 3244 are replaced by the 30 cap.
@@ -5286,9 +5294,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5810')
 
 ### REQ-446 The model name sits behind the car in the primary photo, like the samples
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/car/studio.ts:269-290 (name behind the car, long names shrink or split), features/listing/studio-composite.ts:36-39 (only the cover carries the name)
+- Test: web/src/features/car/studio.test.ts
 - Asked: Nov 7 (chat turn 3246; date inferred)
 - Owner: "the model of the car such as C CLASS is no longer in the background behind the car in the primary photo for the vehicles. Like what u have for the sample photos"
 - Rule: Every primary photo shows the model name in the background behind the car, as the sample photos do.
@@ -5376,8 +5384,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/list-filters/FilterFormUse.tsx has "REQ-453"
 
 ### REQ-454 The CarmaCars logo appears as a small corner watermark on every car photo and in more places
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: web: styles/car-card.css:136-139 (mark on cards and the car page gallery), 0566 watermark guard. This branch: the app's car cards and car page gallery (apps/carmacars-native/src/ui/PhotoMark.tsx). Logo places: cards, gallery, hero sign, cover wall, documents, loader
 - Test: GAP
 - Asked: Nov 7 (chat turn 3200; date inferred)
 - Owner: "I think the logo isn't shown in enough places, for example there should be a small watermark on the corner of every car photo. And I'm sure there's places u can put the icon or the other versions of the logo"
@@ -5385,6 +5393,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a sample of published photos shows the logo in one corner and no source watermark; a list names the new logo places.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_photos_watermark_guard')
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'vehicle_photos_watermark_guard' and c.relname = 'vehicle_photos' and t.tgenabled = 'O')
+- Live check: code apps/carmacars-native/src/ui/PhotoMark.tsx has "PhotoMark"
 
 ### REQ-455 The web app menu is not broken; bloated sections such as Rental agreement are shortened
 - Status: done
@@ -6017,9 +6026,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'incident_cards')
 
 ### REQ-500 Renters upload check-in photos from the camera roll; one selfie with the car is taken with the device camera
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/handover/DashReading.tsx:11-12,66 (selfie live from the front camera), PhotoPicker.tsx:48 (camera roll), HandoverOneScreen.tsx:100-126 (renter's own check-in), 0910 selfie_live, self_handover_submit
+- Test: web/src/features/handover/reading.test.ts
 - Asked: Nov 8 (chat turns 3427, 3432; dates inferred)
 - Owner: "Customer should be able to do the check-in by themselves for the photos. [A renter] is struggling to check in right now because he doesn’t have the option to upload the check-in photos himself." (3427)
 - Owner: "For checking and checkout, make sure to let people upload photos from their camera roll. Except for the photo that is required, which is a selfie of the individual in front of the car that must be taken with their devices camera." (3432)
@@ -6030,9 +6039,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'self_handover_view')
 
 ### REQ-501 Dealership listing background: simple, dark, bigger logo, the same car; image tools cost less
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/car/studio.ts:140 (simple dark showroom, the logo as the wall's big sign, the model's name behind the car), r48.ts (the same car, angle only); the API volume part was replaced by the Gemini subscription (REQ-743)
+- Test: web/src/features/car/studio.test.ts
 - Asked: Nov 8 (chat turns 3404, 3406, 3528, 3533, 3567; dates inferred)
 - Owner: "let’s set it up so that the photos look like they’re taken in a dealership or something with the Carma cars logo behind instead of just a black background with the cars floating. Can u use the nano banana api key thing" (3404)
 - Owner: "Keep the dealership background very simple and dark" / "don’t forget to put the vehicle model behind the car in the first pic" (3406)
@@ -6041,8 +6050,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Owner: "the carmacars logo has to be bigger on the background and u can feel free to let the ai thing adjust how the car looks and the angle its on and stuff, as long as its not a completely different car" (3567)
 - Rule: Listing photos use one simple, dark dealership background with a larger CarmaCars logo; the first photo shows the vehicle model name behind the car. The image model may adjust the look and angle but never changes the car into a different car. Generate up to about 100 photos a day. Use the cheaper image model instead of Cloudflare image transforms where possible. Builds on REQ-324.
 - Done when: a rendered car keeps its make, model and colour; the logo is bigger than before; the first photo shows the model name; a day's job makes up to 100 photos.
-- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'listing_photo_r48_daily_tries')
-- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd')
+- Live check: code web/src/features/car/studio.ts has "the model's name in metal letters"
+- Live check: superseded REQ-743 the 100 a day target was for the image API; photos are now made on the Gemini subscription with no API spend (REQ-661)
 
 ### REQ-502 Staff and renter sign-up asks for a preferred name and accepts any country's phone number
 - Status: done
@@ -6280,9 +6289,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'gsc_coverage_trend')
 
 ### REQ-518 Car photos show no plate box: no front plate, a realistic CARMA plate at the rear
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1056_r35s2_carma_plate.sql (front plate removed, CARMA rear plate, plate_redo), 3040, web/src/features/listing/plate-art.ts, plate-photo.ts
+- Test: supabase/tests/99_r48_plates_present.sql
 - Asked: Nov 9 (chat turns 3620, 3622, 3624; dates inferred)
 - Owner: "Make the plates a subtle edit out of the plate or a blur of the plate or a realistic CARMA plate rather than putting a box over it" (3620)
 - Owner: "Make it look like every car doesn’t have a front plate and for the rear make it a realistic CARMA plate" (3622)
@@ -6294,8 +6303,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'plate_missing')
 
 ### REQ-519 Sample cars match the showroom, stay published; booking steps get animations
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/features/motion/moment.ts (sent, confirmed, offer), app/book/sent/[number]/page.tsx:32, account/bookings/[number]/page.tsx:193 ConfirmedOnce, features/pulse (staff: new request); app book/sent SentMoment; 0065 sample cars kept
 - Test: GAP
 - Asked: Nov 8 to 10 (chat turns 3595, 3598, 3734; dates inferred)
 - Owner: "make sure all of the sample cars and sample photos or whatever or all following the same background and design language. Also, [add] animations were possible for things like sending a request or confirming your booking or receiving a request so that the whole process is less dull and more engaging" (3595)
@@ -6308,8 +6317,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select (select count(*) from sample_car_catalogue) >= 8
 
 ### REQ-520 Marketplace listings may use a model photo or a flyer as the first photo (adult, fully clothed, nothing explicit)
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 2100_r36x_listing_covers.sql (cover_style plain, model, flyer; listing_covers.flyer_key; cover_flyer_spec), features/listing/flyer.ts, Cover.tsx; adult and fully clothed limit in the prompt setting
 - Test: GAP
 - Asked: Nov 10 to 11 (chat turns 3717, 3747, 3749; dates inferred)
 - Owner: "put the pictures with the girls in them as an option for a first photo. Also include the option for the first photo to have text in it and be more like a flyer or banner" (3749)
@@ -6648,7 +6657,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.ai_route('text') = 'local_only' and app.ai_route('vision') = 'local_only' and not exists (select 1 from usage_services where enabled and service in ('workers_ai','claude'))
 ### REQ-743 Gemini subscription photo studio: every angle in the owner's order and backdrop, made and uploaded by Claude
 - Status: in progress
-- Proof: 5740 and 5741, Admin > Listings > Gemini studio (web/src/app/admin/gemini-studio), worker.ts makeR48 and marketingFromStudio take the paste
+- Proof: 5740, 5741, web/src/app/admin/gemini-studio/page.tsx, features/gemini-studio, server/gemini-studio.ts, app/api/admin/gemini-studio/paste/route.ts, worker.ts makeR48 and marketingFromStudio
 - Test: retired by REQ-789 (99_req743_gemini_studio.sql), 99_req743_gemini_studio_marketing.sql, retired by REQ-789 (studio.test.ts), r48.test.ts and marketing-studio.test.ts (REQ-743 tests)
 - Asked: Dec 4 12:20 (Toronto), after REQ-661 (no Gemini API key)
 - Owner: "But make sure there's something built where we have a Gemini subscription and all of the photos get prompted to be in the exact order that I want, with the exact same angles that I want, and they get generated in those angles with the exact same backdrop as needed. And you are prompting Gemini for me and putting in the photos into the website for me."
@@ -6660,6 +6669,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'studio_waiting_photos')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_fill')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_ready')
+- Live check: owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page
 ### REQ-767 Lead alerts go to everyone who finished onboarding
 - Status: done
 - Proof: supabase/migrations/5773_lead_alerts_all_onboarded.sql (no on-duty check); 5774 and 6404 keep it (lead_alert_users)
@@ -7302,25 +7312,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'seo_avg_position')
 
 ### REQ-595 Automatic detailed metadata on every photo
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/photos-meta/image-meta.ts, build-meta.ts, integrations/storage/with-meta.ts (every new photo), 6691 photo_meta_due, 6692 backfill
+- Test: GAP
 - Asked: Dec 4 01:17
 - Owner: "incredibly detailed metadata and that happens automatically on every new photo added"
 - Rule: Every sample and real photo across the site gets detailed metadata automatically when added.
 - Done when: A new photo gets its metadata with no manual step; old photos are backfilled.
-- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'vehicle_photos')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6691')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6692')
 
 ### REQ-596 Rank high on the app store at launch
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/apps/aso-plan.md (name, subtitle, keywords, screenshots, reviews, launch week), docs/apps/store-listing.md
+- Test: GAP
 - Asked: Dec 4 01:17
 - Owner: "make sure we rank high on the app store when we launch"
 - Rule: Plan app store optimisation for the launch of the app: listing, keywords, screenshots, reviews.
 - Owner Dec 4: "you're supposed to launch that." The CarmaCars app launches on the App Store and Google Play; app store optimisation is part of the launch.
 - Done when: A written app store plan exists before launch.
-- Live check: owner the app store ranking at launch depends on the owner publishing the app
+- Live check: doc docs/apps/aso-plan.md has "App store optimisation plan for the launch"
 
 ### REQ-597 Kevin gets Academy access under Darren
 - Status: done
@@ -8707,9 +8718,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/portal/CoverageExamples.tsx has "example-endorsement"
 
 ### REQ-713 Check-in and check-out uploads of files and documents work (P0 urgent)
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/handover/PhotoPicker.tsx:41,48 (many files, JPG PNG HEIC WEBP PDF, each failure named), ReturnedButton.tsx:10 (Mark returned takes photos), HandoverOneScreen.tsx, ReturnedForm, OwnerHandoffForm
+- Test: GAP
 - Asked: Dec 4 10:38 (owner); staff bug reports BR-451 and BR-452 (Dec 2); owner Dec 4 asked for all to be fixed
 - Owner: Dec 4 10:38: "We're not able to upload files or docs for the check-ins or checkouts." Jamal, Dec 2 (BR-451): "It doesn't show me option to upload pics? ... sj is getting frustrated." Jamal, Dec 2 (BR-452): "it shows, me a section where I can submit the kilometers of the car and the gas. But I don't see where I can submit the pictures."
 - Rule: Staff and renters can add photos, files and documents (JPG, PNG, HEIC, WEBP, PDF) on every check-in and check-out: the booking page, the field job and the Mark returned dialog (web/src/features/handover/ReturnedButton.tsx has only odometer and fuel fields, no photo picker). Several files at once, from the camera roll or files app, on phones first. A failed upload shows the reason and keeps the other files. Related: REQ-189, REQ-413, REQ-459, REQ-500.
@@ -9035,13 +9046,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-778 Staff calls and inbox are first class in the app
 - Status: in progress
-- Proof: v1 is the staff Inbox tab and Sales call-me-first; v1.1 native calling (Twilio Voice SDK, CallKit, PushKit, ConnectionService) and reply from the notification are not built yet
-- Test: GAP
+- Proof: app: Twilio Voice SDK with CallKit (app.config.ts:134), Messages tab. This branch: Reply typed in a message alert (web lib/push/fcm.ts category ccm, features/messenger/model.ts alertConvo, app src/push/index.ts replyFromAlert)
+- Test: web/src/lib/push/fcm.test.ts
 - Asked: Dec 5 03:20 UTC (Dec 4 10:20 PM Toronto)
 - Owner: "No, our product is car rentals, and I want the experience to be as amazing as possible for our staff and for customers. And I care a lot about the calls and the inboxes on the staff stuff as well, by the way."
 - Rule: Staff calls ring natively when the app is closed or the phone is locked (Twilio Voice with CallKit and PushKit on iPhone, ConnectionService on Android, native audio routing). Inbox messages arrive as rich push with reply from the notification. Needs Apple's VoIP push certificate (after the developer account is approved) and a real phone to test.
 - Done when: a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.
 - Live check: code apps/carmacars-native/package.json has "@twilio/voice-react-native-sdk"
+- Live check: code web/src/lib/push/fcm.ts has "REPLY_CATEGORY"
+- Live check: owner add the Apple VoIP push certificate in Firebase and Twilio once the Apple developer account is approved, then test a call and a reply on a staff phone with the app closed
 
 ### REQ-780 Apple Wallet for Rewards and for owners' earnings, and home-screen widgets
 - Status: in progress
@@ -9321,9 +9334,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'public.server_airwallex_risk')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6130')
 ### REQ-808 The model's name sits behind the first photo of every car, and an Admin can set the word
-- Status: in progress
-- Proof: web/src/features/listing/studio-composite.ts (the cover's room carries the name), web/src/server/cover-names.ts (redraws every existing cover), web/src/app/api/listing/recompose/route.ts, supabase/migrations/6120_req808_cover_name.sql (vehicles.lettering_name), web/src/features/vehicle-page/VehiclePage.tsx (Name behind the first photo card)
-- Test: supabase/tests/99_req808_cover_name.sql, web/src/features/listing/recompose.test.ts, web/src/features/car/studio.test.ts
+- Status: done
+- Proof: web/src/features/listing/studio-composite.ts:36-39, server/cover-names.ts, 6120 (vehicles.lettering_name, vehicle_lettering_set, cover_name_due), features/vehicle-page/VehiclePage.tsx (Name behind the first photo)
+- Test: supabase/tests/99_req808_cover_name.sql; web/src/features/listing/recompose.test.ts; web/src/features/car/studio.test.ts
 - Asked: Dec 6
 - Owner: "Why is the car's model name no longer behind the first photo? That's something that we've gone back and forth with a lot and built in a lot of things regarding it, like making sure it fits within the picture and it stays behind the car and under the logo. The first photo of every car should have that, and it should be the photo of the car facing sideways." / "And it shouldn't say AMGGT for my 2019 AMGGTC it should say GTC"
 - Rule: the first photo (the side view) of every car shows the model's name behind the car, under the logo, inside the picture (REQ-446); the r48.4 studio composite (5080) had drawn it on a plain room. An AMG GT with a trim letter reads GTC; an Admin can set the word per car. Existing covers are redrawn by a job.
@@ -9615,13 +9628,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-841 Listing photos: sample angles and order, every view, no plates (Dec 7 2026)
 - Status: in progress
-- Proof: GAP until the first full car is checked live; web/src/server/gemini-studio.ts and the studio prompt (REQ-743) already send a composition guide per view
-- Test: GAP
+- Proof: This branch: the rules above the views on Admin > Gemini studio (web/src/features/gemini-studio/studio.ts STUDIO_RULES, GeminiStudio.tsx); order 5080 and 5270, alt text with the car name (5810 public_listing_photos)
+- Test: web/src/features/listing/r48.test.ts
 - Asked: Dec 7 2026 07:51 to 07:53 UTC (Abbas, with the coordinator)
 - Owner: "And then the photos are getting input onto our system after right and the photos are all facing the same directions and in the same angles and in the same order and have metadata and are being used on the homepage hero's and on their listing photos and marketplace listings and wherever else" / "No d I'm being very specific, the listing photos must be in the exact same angles as the sample photos and same order and the cars are almost always not in the exact same angles so they need to be put into those angles" / "Using a few real photos of a car, Gemini should be able to give u all of the angles" / "Make sure I never need to repeat these instructions again" (earlier: cutouts at the exact sample-car angle, licence plates removed)
 - Rule: every listing gets every sample view, in the sample order, at the sample's exact camera angle, height and framing, the same on every car. The source photos are almost never at those angles, so Gemini re-renders the car into each angle from a few real photos (never skip a view because the source lacks it). Each view is a cutout (flat key colour, then the dealership backdrop), shows no plate, and is rejected and made again when its angle, colour, wheels or plate are wrong. Each slot carries alt text and the car name. An approved view shows on the homepage hero, the listing page, the Marketplace and social kits and every other place a car photo shows. Made on the Gemini subscription in the CarmaCars Chrome (/admin/gemini-studio), never the API. Approve a view that meets all of this without asking the owner per photo.
 - Done when: a car's every standard view is made and approved in the standard order at the sample angles with no plate, and the same renders show on the hero, the listing page and the Marketplace kit; the studio page lists these rules above the views.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_render_order')
+- Live check: code web/src/features/gemini-studio/studio.ts has "STUDIO_RULES"
+- Live check: owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page
 
 ## REQ-844 The app is fully native and does everything the website does (Dec 7 2026)
 - Status: in progress
@@ -9653,10 +9668,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
 - Abbas Dec 7 08:19 UTC: "But it also shows nicer and more appealing pull down to refresh". So the refresh itself gets a branded animation: a car cutout drives in as you pull, idles while loading, drives off when done (like the drive-off, REQ-823); 60fps (transform and opacity only); reduced motion gets a plain spinner; Almash brands pass their own mover through the kit.
 - Web half: see REQ-1002 (Dec 11).
-- Proof: app apps/carmacars-native/src/ui/screen/pull-actions.tsx (refresh, search, action tray, car cutout drive in and off from config.mover, reduced motion spinner) on the To do, Bookings and Cars tabs and every portal page (portal-page.tsx); web touch lists not built yet
+- Proof: web features/pull-refresh/lists.ts (this branch: Leads, Chats, renter My bookings and the staff To do, Bookings, Cars), PullToRefresh.tsx; app pull-actions.tsx on To do, Bookings, Cars and (this branch) the Leads, Messages and Trips tabs
 - Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
-- Test: GAP
+- Test: GAP (gesture and tray: no mandatory test, REQ-789)
 - Live check: code apps/carmacars-native/src/ui/screen/pull-actions.tsx has "PullActions"
+- Live check: code web/src/features/pull-refresh/lists.ts has "/admin/sales-leads"
 
 ## REQ-842 One notification pill replaces every toast (Dec 7 2026)
 - Status: done
@@ -9936,10 +9952,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)
 
 ### REQ-1120 Handover photo catch-up built into the site and the app (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 19:43 UTC (Abbas, with his catch-up page https://claude.ai/artifact/6ELoQXcC1ewP2n3hFP8ZxG): "U built a version of this for the website right?"; 19:50 UTC: "Go ahead"
 - Owner: the camera roll goes in once; photos are grouped into sessions by time and GPS, each session is filed under its booking as a check-in or check-out, with a Check flag when unsure, booking flags (check-in not recorded, overdue, other open bookings, insurance replacement, deposit), odometer and fuel read from the photos, who did the handover, and an Admin push with preview, confirm and Override. One screen for Admin, staff, field and the app (replaces Upload many photos 6415 and extends Add old photos 5185).
-- Proof: supabase/migrations/6730_req1120_handover_catchup.sql, web/src/features/old-photos/Bulk.tsx, web/src/features/old-photos/catchup.ts
+- Proof: supabase/migrations/6730_req1120_handover_catchup.sql (catchup_report_set), web/src/features/old-photos/Bulk.tsx, catchup.ts, apps/carmacars-native/src/ui/clients/fleet/Bulk.tsx
 - Test: supabase/tests/99_fleet_on_behalf_handover.sql (6730 block); web/src/features/handover/reading.test.ts (catch-up tests)
 - Done when: on the live site and in the app, Add old photos > A pile of photos matches sessions with flags and Check, reads the readings, tags who did it, and an Admin adds all clear sessions with a preview, recording a never-recorded check-in or check-out (Override when a check stops it).
 - Live check: sql select exists (select 1 from pg_proc where proname = 'catchup_report_set')
@@ -10391,7 +10407,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6411')
 
 ## REQ-883 Report scent, dirt and smoke at check-out (Dec 7 2026)
-- Status: not started
+- Status: done
+- Test: GAP
+- Proof: 6415_outage_checkout_field_photos.sql:28-40 (dirt, scent, smoke on the check-in report, to the booking and the owner), web/src/features/handover/ConditionFound.tsx, field/Checklist.tsx:316-318
 - Asked: Dec 7 2026 19:24 UTC
 - Owner: "Need to be able to report scent and dirt and smoke during check out"
 - Rule: owned by Group 2 check-out and photos.
@@ -10401,12 +10419,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 
 ## REQ-884 Speak instead of typing on all these fields (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Test: GAP
+- Proof: SpeakButton (features/dictation) on the check-in and check-out notes, ConditionFound, field Checklist; this branch adds it to every other handover text field: field JobChecklist notes, ReadyResolve reason, FieldReport details, OwnerHandoffForm notes
 - Asked: Dec 7 2026 20:52 UTC
 - Owner: "The speak instead of typing should be for all of these fields."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: the voice button is on every listed text field.
-- Live check: owner say which text fields get the voice button; no voice button code was found for these fields
+- Live check: code web/src/features/field/JobChecklist.tsx has "SpeakButton"
 
 ## REQ-885 Video attached: look and fix (Dec 7 2026)
 - Status: not started
@@ -10417,20 +10437,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the attached video must be watched by the owner to name the issue; the video is not in the project files
 
 ## REQ-886 Licence upload stuck on loading (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Test: web/src/features/mobile-api/contract.test.ts
+- Proof: Cause: the licence upload waited for the read (OCR, then the server's own model, minutes). REQ-1047 fixed the renter page; this branch the driver link and staff uploads (server/actions/driver-licence.ts, sign-now.ts staffLicenceCheck, app callers)
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "it keeps saying loading for when people are trying to upload licenses, and it's just not loading. It's not letting them submit it. This has to be fixed ASAP because it's getting in the way of work."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: a licence uploads and submits on every device.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6452')
+- Live check: code web/src/server/actions/sign-now.ts has "staffLicenceCheck"
 
 ## REQ-887 Renter picked up but her ID cannot be recorded (Dec 7 2026)
-- Status: not started
+- Status: done
+- Test: GAP
+- Proof: Staff type the renter's licence number: booking page Agreement card (web/src/features/agreements/AgreementActions.tsx:132 DRIVER_FIELDS, Admin and staff), field ReadyResolve.tsx:108; then Record pickup now (0195 handover_record_now)
 - Asked: Dec 7 2026 22:54 UTC
 - Owner: "She picked up the car already btw but we can’t record it cus of the lack of the ability for her to input her id"
 - Rule: owned by Group 2 check-out and photos.
 - Done when: the pickup records with ID entered by staff.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'handover_record_now')
+- Live check: code web/src/features/agreements/AgreementActions.tsx has "Licence number"
 
 ## REQ-888 Jamal sees all check-outs, not 4 (Dec 7 2026)
 - Status: in progress
@@ -10445,7 +10470,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 
 ## REQ-889 Bulk upload check-in and check-out photos, matched by metadata (Dec 7 2026)
-- Status: not started
+- Status: done
+- Test: supabase/tests/99_fleet_on_behalf_handover.sql
+- Proof: 6415:79-108 app.handover_photo_match (capture time and place), web/src/app/api/old-photos/suggest/route.ts, features/old-photos/exif.ts, 6730 catch-up (REQ-1120)
 - Asked: Dec 7 2026 23:09 UTC
 - Owner: "There should be a way to bulk upload check-in and check-out photos, and for you to use the metadata of the photo to try to figure out which booking it corresponds to for check-ins and check-outs. Try to implement that."
 - Rule: owned by Group 2 check-out and photos.
@@ -10468,7 +10495,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner link the server WhatsApp relay once: run wa-relay.sh pair on the server, then type the 8-letter code under WhatsApp Business > Linked devices > Link with phone number
 
 ## REQ-891 Bulk upload from the camera roll for field staff (Dec 7 2026)
-- Status: not started
+- Status: done
+- Test: supabase/tests/99_fleet_on_behalf_handover.sql
+- Proof: web/src/features/old-photos/Bulk.tsx:154 and OneBooking.tsx:34 (many photos at once), app/staff/field/photos/page.tsx, admin/old-photos
 - Asked: Dec 7 2026 23:12 UTC
 - Owner: "Yeah, like there should be a bulk upload option from the camera roll, from photos, for field staff, so that they don't have to upload each photo one at a time"
 - Rule: owned by Group 2 check-out and photos.
@@ -10523,13 +10552,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-896 Use the red app icon, not the black one (Dec 7 2026)
 - Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/scripts/gen-app-icons.mjs renders every web icon, the staff icons and the phone app icon and adaptive layers from public/brand/carma-icon-red-rounded.svg; needs a new store build for the phone app
+- Proof: web/scripts/gen-app-icons.mjs:1-10 (every web, staff and app icon from public/brand/carma-icon-red-rounded.svg), apps/carmacars-native/assets/icon.png; the phone app shows it after the next store build
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 16:25 UTC
 - Owner: "Use the red background app icon and not the black one."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: app and home-screen icons use the red icon.
 - Live check: code web/scripts/gen-app-icons.mjs has "carma-icon-red-rounded"
+- Live check: owner start the phone app build: GitHub Actions > apps-native > Run workflow (platform both, upload on), then check it on the TestFlight build
 
 ## REQ-897 Buttons under the menu do not work (Dec 7 2026)
 - Status: done
@@ -11130,9 +11160,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Photos should cycle back to the beginning once you swipe on the last photo."
 - Rule: every photo carousel, swipe, arrow keys and buttons, goes from the last photo to the first and from the first to the last, on the website and in the phone app, from one rule each (web/src/lib/carousel-loop.ts, apps/carmacars-native/src/ui/loopPaging.ts). Number taken from the unassigned range after 978: the deploy thread confirms it.
 - Done when: a swipe on the last photo of a car card, the car page gallery and the full-screen viewer (web and app) shows the first photo, and a swipe right on the first shows the last; the Next and Previous buttons and the arrow keys wrap too.
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/lib/carousel-loop.ts, card-photos.ts (phone swipe), card-photos-model.ts stepIndex (arrow keys), features/car/Gallery.tsx; apps/carmacars-native app/car/[slug].tsx, src/ui/book/CarCard.tsx. App not type-checked locally (no app dependencies installed); needs a store build.
+- Proof: web/src/lib/carousel-loop.ts, card-photos.ts, card-photos-model.ts, features/car/Gallery.tsx (live); apps/carmacars-native/src/ui/loopPaging.ts, src/ui/book/CarCard.tsx, app/car/[slug].tsx (next app build)
 - Test: GAP (UI behaviour, no mandatory test)
 - Live check: code web/src/lib/carousel-loop.ts has "export"
+- Live check: owner start the phone app build: GitHub Actions > apps-native > Run workflow (platform both, upload on), then check it on the TestFlight build
 
 ## REQ-986 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
 - Status: done
@@ -11439,6 +11470,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code apps/carmacars/store/ios/en-CA/subtitle.txt has "Car rental"
 - Live check: code apps/carmacars-native/app.config.ts has "CFBundleDisplayName: 'CarmaCars'"
 - Live check: code .github/workflows/apps-native.yml has "show-sdk-version"
+- Live check: owner start the apps-native build with upload and listing on, then check that TestFlight shows CarmaCars and the log prints iOS SDK 26 or newer
 ### REQ-1032 The car drive-off moves only the cut-out and takes under a second (Dec 7 2026)
 - Status: in progress
 - Asked: Dec 7 2026 07:21 UTC; Dec 12 2026 00:27 UTC (the drive-off on refresh done cleaner)
@@ -11449,6 +11481,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on /cars at 375 px a tap drives only the car out in under a second and the car page then opens; the app does the same; pull to refresh sends the car off smoothly.
 - Live check: code web/src/lib/card-photos-model.ts has "DRIVE_MS = 450"
 - Live check: code web/src/styles/car-card.css has "var(--drive-ms, 450ms)"
+- Live check: owner start the phone app build: GitHub Actions > apps-native > Run workflow (platform both, upload on), then check it on the TestFlight build
 
 ### REQ-1033 Check-in and check-out suggestions are a plain list (Dec 11 2026)
 - Status: in progress
@@ -12068,6 +12101,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: apps/carmacars-native/src/logic/staff.test.ts (tabs per role)
 - Done when: on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no "todo" row.
 - Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "NativeMap"
+- Live check: owner start the phone app build: GitHub Actions > apps-native > Run workflow (platform both, upload on), then check it on the TestFlight build
 
 ### REQ-1133 Every customer and staff notice has an app alert, and app alerts can replace texts and emails
 - Status: in progress

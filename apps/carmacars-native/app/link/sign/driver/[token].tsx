@@ -98,8 +98,11 @@ function DriverLicence({ token, l, selfie, onSaved }: { token: string; l: Lic; s
     setBusy(kind);
     const x = await api.upload('link.driverPhoto', { token }, shot.shot, { kind });
     setBusy(null);
-    // the licence is read straight away (release 31): a photo it cannot use is taken again now
-    if (!x.ok) setErr(x.message); else { setErr(x.data.retake ?? null); onSaved(); }
+    if (!x.ok) { setErr(x.message); return; }
+    setErr(null); onSaved();
+    // REQ-886: the licence read runs after the upload, never waited on; a photo it cannot use is asked for again then
+    const check = x.data.check;
+    if (check) void api.call('link.driverCheck', { params: { token }, body: { check } }).then((c) => { if (c.ok && c.data.retake) setErr(c.data.retake); }).catch(() => undefined);
   };
   const save = async () => {
     setErr(null); setBusy('save');
