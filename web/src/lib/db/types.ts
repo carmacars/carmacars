@@ -4720,6 +4720,8 @@ export type Database = {
           partner_cost_set_by: string | null;
           partner_cost_set_at: string | null;
           partner_cost_expense_id: string | null;
+          renter_pay_choice: string | null;
+          pay_choice_moved_deposit: boolean;
         };
         Insert: {
           id?: string;
@@ -4961,6 +4963,8 @@ export type Database = {
           partner_cost_set_by?: string | null;
           partner_cost_set_at?: string | null;
           partner_cost_expense_id?: string | null;
+          renter_pay_choice?: string | null;
+          pay_choice_moved_deposit?: boolean;
         };
         Update: {
           id?: string;
@@ -5202,6 +5206,8 @@ export type Database = {
           partner_cost_set_by?: string | null;
           partner_cost_set_at?: string | null;
           partner_cost_expense_id?: string | null;
+          renter_pay_choice?: string | null;
+          pay_choice_moved_deposit?: boolean;
         };
         Relationships: [];
       };
@@ -42631,6 +42637,7 @@ export type Database = {
       server_booking_addon_failed: { Args: { p_row: string; p_by: string; p_reason: string }; Returns: undefined };
       server_booking_addon_paid: { Args: { p_row: string; p_by: string; p_processor: Json; p_amount_cents: number }; Returns: Json };
       server_booking_calendar: { Args: { p_token: string }; Returns: Json };
+      server_booking_card_fee_sync: { Args: { p_booking: string }; Returns: number };
       server_booking_charge_reasons: { Args: { p_booking: string }; Returns: Json };
       server_booking_debit_deposit: { Args: { p_booking: string }; Returns: number };
       server_booking_deposit_options: { Args: { p_booking: string }; Returns: Json };
@@ -42676,9 +42683,6 @@ export type Database = {
       server_car_values_due: { Args: { p_limit?: number; p_vehicle?: string }; Returns: Json };
       server_card_coverage_preview: { Args: { p_booking: string; p_by: string; p_card?: string }; Returns: Json };
       server_card_off_prepare: { Args: { p_booking: string }; Returns: boolean };
-      server_booking_card_fee_sync: { Args: { p_booking: string }; Returns: number };
-      server_renter_pay_choice: { Args: { p_booking: string; p_user: string }; Returns: Json };
-      server_renter_pay_choose: { Args: { p_user: string; p: Json }; Returns: Json };
       server_card_payments_state: { Args: never; Returns: Json };
       server_card_processor_due: { Args: { p_provider: string }; Returns: boolean };
       server_card_processor_report: { Args: { p_provider: string; p_charges: boolean; p_payouts: boolean; p_reason?: string }; Returns: Json };
@@ -43124,6 +43128,8 @@ export type Database = {
       server_renter_etransfer_request: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_renter_etransfer_state: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_renter_handover_report: { Args: { p_booking: string; p_by: string }; Returns: Json };
+      server_renter_pay_choice: { Args: { p_booking: string; p_user: string }; Returns: Json };
+      server_renter_pay_choose: { Args: { p_user: string; p: Json }; Returns: Json };
       server_renter_readings: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_request_account_deletion: { Args: { p_user: string; p_reason?: string }; Returns: Json };
       server_request_failures: { Args: { p_by: string }; Returns: Json };
