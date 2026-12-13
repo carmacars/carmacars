@@ -350,7 +350,9 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       const day = ok.ok ? (await a.api.intents({ from_created_at: new Date(now.getTime() - 86_400_000).toISOString(), to_created_at: now.toISOString(), page_size: 100 }).catch(() => ({ items: [] }))).items : [];
       const disputes = ok.ok ? await a.api.disputes({ status: 'REQUIRES_RESPONSE', size: 100 }).then((l) => l.items.length).catch(() => null) : null;
       const settled = ok.ok ? (await a.api.settlements({ from_settled_at: new Date(now.getTime() - 30 * 86_400_000).toISOString().slice(0, 10), to_settled_at: now.toISOString().slice(0, 10), status: 'SETTLED', page_size: 10 }).catch(() => ({ items: [] }))).items : [];
-      return { ok: true, result: airwallexAccountView(ok.ok, ok.error, a.env, !!env().AIRWALLEX_WEBHOOK_SECRET, day, disputes, settled) };
+      const wallet = { balances: null as Awaited<ReturnType<typeof a.api.balances>> | null, error: null as string | null };
+      if (ok.ok) await a.api.balances().then((b) => { wallet.balances = b; }).catch((e: unknown) => { wallet.error = e instanceof Error ? e.message.slice(0, 200) : 'error'; });
+      return { ok: true, result: airwallexAccountView(ok.ok, ok.error, a.env, !!env().AIRWALLEX_WEBHOOK_SECRET, day, disputes, settled, wallet) };
     }
     if (run === 'airwallex_find') {
       const known = async (ids: string[]) => (await rpc('server_airwallex_known' as never, { p_ids: ids } as never, SR)) as unknown as AirwallexKnown;

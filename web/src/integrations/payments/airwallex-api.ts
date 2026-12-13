@@ -56,6 +56,8 @@ export interface AwxConsent {
   next_action?: { type?: string; email?: string; remaining_attempts?: number; micro_deposit_count?: number; url?: string };
   failure_reason?: { code?: string; details?: string; message?: string }; disable_reason?: string; metadata?: Record<string, string>;
 }
+/** One currency of the Airwallex wallet (GET /api/v1/balances/current, REQ-1125): amounts in dollars at Airwallex. */
+export interface AwxBalance { currency: string; available_amount?: number; pending_amount?: number; reserved_amount?: number; total_amount?: number }
 export interface AwxList<T> { items: T[]; has_more: boolean; page_after?: string }
 
 /** Dollars as Airwallex takes them, from our cents. */
@@ -126,6 +128,8 @@ export interface AirwallexApi {
   consent(id: string): Promise<AwxConsent>;
   disableConsent(id: string, r: { request_id: string }): Promise<AwxConsent>;
   settlements(q: { from_settled_at: string; to_settled_at: string; status: string; currency?: string; page_num?: number; page_size?: number }): Promise<AwxList<AwxSettlement>>;
+  /** The wallet balance per currency (needs the key's Balances read permission) */
+  balances(): Promise<AwxBalance[]>;
   settlementRecords(q: { settlement_id?: string; payment_intent_id?: string; page?: string; page_size?: number }): Promise<AwxList<AwxSettlementRecord>>;
 }
 
@@ -204,6 +208,7 @@ export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, n
     consent: (id) => call('GET', `/api/v1/pa/payment_consents/${encodeURIComponent(id)}`),
     disableConsent: (id, r) => call('POST', `/api/v1/pa/payment_consents/${encodeURIComponent(id)}/disable`, r),
     settlements: async (q) => list<AwxSettlement>(await call('GET', '/api/v1/pa/financial/settlements', undefined, q)),
+    balances: async () => { const b = await call<unknown>('GET', '/api/v1/balances/current'); return Array.isArray(b) ? (b as AwxBalance[]) : []; },
     settlementRecords: async (q) => list<AwxSettlementRecord>(await call('GET', '/api/v1/pa/settlement_records', undefined, q))
   };
 }

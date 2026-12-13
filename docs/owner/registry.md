@@ -33,6 +33,7 @@ when the train merges, which is the point: the release thread resolves it before
 | 6715-6719 | w6c5ck | REQ-1107 6715, 6718; REQ-1110 6716; REQ-1111/1112 6717; REQ-1115 authorized card kept 6719 |
 
 | 6715-6719 | w6c5ck | REQ-1107 pay choice 6715, guides 6718; REQ-1110 signature check 6716; REQ-1111/1112 e-Transfer matcher 6717 |
+| 6731 | vvvz8m | REQ-1125 Airwallex wallet balance and short-wallet payout guard |
 | 6722 | 4eSoUx (Sauga comparison) | REQ-1118 Sauga City Rentals comparison terms (data only) |
 
 ## Recent REQs
