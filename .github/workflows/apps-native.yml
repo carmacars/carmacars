@@ -264,7 +264,7 @@ jobs:
     # App Store screenshots (iPhone 6.9" and iPad 13") from a Simulator build of the real app, no signing, no secrets
     if: inputs.platform == 'screenshots'
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: apps/carmacars-native
