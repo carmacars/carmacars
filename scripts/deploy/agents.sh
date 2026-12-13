@@ -55,7 +55,9 @@ if [ -f $t/anthropic.env ] && grep -q '^CARMA_ANTHROPIC_KEY=.' $t/anthropic.env;
     echo "[agents] Anthropic key updated on the server"
   fi
 fi
-grep -q '^CARMA_SITE=' $APP/agents.env || { echo 'CARMA_SITE=https://carmacars.ca' >> $APP/agents.env; changed=1; }
+for kv in CARMA_SITE=https://carmacars.ca CARMA_CREDIT_USD=150; do
+  grep -q "^\${kv%%=*}=" $APP/agents.env || { echo "\$kv" >> $APP/agents.env; changed=1; }
+done
 grep -q '^CARMA_KEY_' $APP/agents.env || { APP=$APP ROLES="\$ROLES" $APP/make-keys.sh; changed=1; }
 rm -rf $t
 cd $APP
