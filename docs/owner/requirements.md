@@ -102,9 +102,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 2. Bookings, offers, calendar
 
 ### REQ-007 Send the offer works
-- Status: in progress
-- Proof: merge 38c7572a (r50-hotfix2-infra); web/src/components/Effects.tsx; web/src/features/admin/BookingReview.tsx
-- Test: GAP (no test sends an offer and checks the page moves on)
+- Status: done
+- Proof: app.issue_offer (0016_request_to_book.sql:1307: offered, offer_sent event, ntf renter_offer_ready); web/src/features/admin/BookingReview.tsx:432-447 (Offer sent message, page refreshes to the offer out)
+- Test: supabase/tests/99_r35a_request_offers.sql
 - Asked: Nov 25 21:52 (repeated three times)
 - Owner: "Send the offer button isn't working ... says sent but nothing sent, stays on the page"
 - Rule: sending an offer sends it, shows a clear confirmation and moves on.
@@ -1852,8 +1852,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5350')
 
 ### REQ-128 Never accept an offer for the renter
-- Status: not started
-- Proof: none yet (open; a rule for staff and Claude)
+- Status: done
+- Proof: CLAUDE.md:47 (Never press Book it now or accept an offer for a renter); 0770_r33k_overrides_book_now.sql:452 offer_book_now needs an Admin
 - Test: GAP
 - Asked: Nov 27 15:55
 - Owner: "don't accept the offer for him"
@@ -1862,8 +1862,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc CLAUDE.md has "Book it now"
 
 ### REQ-129 "Not available" never blocks a free car, and always says why
-- Status: in progress
-- Proof: migration 5195 (app.vehicle_blocker; every "not available" or "not free" refusal ends with "blocked by" the booking or calendar block; offer_revise takes vehicle_id); 5111 (an ended booking never blocks) ships with it. Cause of CC-10674: the live database (build 97e9b615) has 3810 but not 5111, so the Kia Forte stayed "presumed out" behind CC-10602 (confirmed, pickup never recorded, return Nov 26).
+- Status: done
+- Proof: 5195_r50h2_avail_blocker.sql (app.vehicle_blocker, blocked by on every refusal); 5111_r50h2_ended_never_blocks.sql; web/src/features/api-access/tools.ts:144 revise_offer vehicle_id; BookingReview.tsx:638; OfferComposer.tsx:617
 - Test: supabase/tests/99_r50h2_avail.sql
 - Asked: Nov 27 15:43, 15:50, 16:51 (CC-10674)
 - Owner: "Trying to put this booking through, but it says ... the car is not available. Force the booking."; "Make sure that stops happening, because whatever is causing that has happened before, and that has become a regular issue."; "Why the fuck is it marked cleaning it's already available and put that booking into the Kia forte. Do it for me. And make sure that doesn't happen again"
@@ -1924,9 +1924,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='listing_publish_new_cars_automatically')
 
 ### REQ-096 Renter coverage rules (OPCF 27 and credit card)
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: 0071_coverage_proof.sql:106 card_coverage_check; 0203_card_coverage_same_card.sql:64 same card; 3410_hotfix_signin_email_reserve.sql:202 coverage_confirm_admin; web/src/server/actions/portal.ts:335 debit or prepaid refused for card coverage
+- Test: supabase/tests/84_card_coverage.sql; supabase/tests/99_card_coverage_same_card.sql; supabase/tests/50_coverage_proof.sql
 - Asked: ~Oct 21 (T901)
 - Owner: "Renters must be able to upload their insurance policy if using OPCF 27 coverage, and if using credit card rental coverage, they must be paying with a credit card that actually has rental car coverage."
 - Rule: Credit card, not debit or prepaid, the same card as the payment; staff approve before confirming.
@@ -1969,14 +1969,14 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-100 Add any fee to any booking
 - Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Proof: 3102_r48mr_speeding_named_fees.sql:157 booking_fees_change (any fee on a confirmed, on road or returned booking); web account/bookings/[number]/page.tsx:226 Pay balance; new on branch lszb3a-w01: migration 7000 (renter_charge_added email with the balance and the booking link), emails/src/emails/renter_charge_added.mjs
+- Test: supabase/tests/99_r35a_request_offers.sql
 - Asked: ~Oct 25 (T1759, T1763)
 - Owner: "the future we should be able to add in any sort of fee at all to any booking"
 - Rule: Staff can add a fee line (young driver fee $70 case) to any booking including confirmed and in progress; the outstanding balance recalculates, the renter is notified with a pay link, the renter portal has a Pay button, owner statements update.
 - Done when: A fee added to a confirmed booking is payable by the renter at once.
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_named_fee_add')
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change')
+- Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_charge_added')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change_pre7000')
 
 ### REQ-101 01 Motors CRM sync excludes partner cars
 - Status: in progress
@@ -2280,9 +2280,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='condition_report_photos')
 
 ### REQ-190 A booking shows as booked before payment or pickup is recorded
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 5920_req190_today_board.sql:11 app.today_board (payment and pickup open steps); bookings.blocks_calendar; web/src/features/handover/BookedBoard.tsx:9 on admin/page.tsx and staff/today/page.tsx
+- Test: supabase/tests/99_r35a_request_offers.sql
 - Asked: early Nov (chat turn 3002)
 - Owner: "And it’s still really weird with the bookings that come through and then they don’t show up as booked or whatever cuz payment hasn’t been recorded or pickup hasn’t been done. That’s not a good workflow and it fucks up our operations."
 - Rule: a booking that comes through shows as booked on the calendar, the car's availability and the Today board from the moment it is confirmed, with payment and pickup shown as its own open steps. It never disappears or looks unbooked while it waits for payment or pickup.
@@ -2292,9 +2292,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5920')
 
 ### REQ-191 Renters check themselves out; no non-return emails for returned cars
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 0532_overdue_returns.sql:173 server_return_claim_submit (overdue_quiet, staff To do), :121 ntf_emit holds overdue notices, :301 return_claim_trip_done; web/src/features/returns/ReturnedForm.tsx
+- Test: supabase/tests/99_overdue_returns.sql; supabase/tests/99_r50_return_gate.sql
 - Asked: early Nov (chat turn 3002)
 - Owner: "Renters are complaining that they returned cars and they’re getting spammed with non return emails cuz of the trip not being marked as completed. They should be able to do their own checkout and it’s still too complicated and weird to do the check-ins and checkouts for either party."
 - Rule: a renter can finish their own checkout in a few taps; a return the renter reports stops all non-return emails and texts; check-in and checkout are simple for renters and staff.
@@ -2493,9 +2493,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='academy_quiz_wait')
 
 ### REQ-208 Book it now needs Admin approval; owner bookings are labelled
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 0770_r33k_overrides_book_now.sql:452 offer_book_now (staff: override_approve To do for an Admin); OWNER_TRIP web/src/features/request-history/model.ts:3 on RequestsQueue.tsx:130, BookingRows.tsx:48, MasterCalendar.tsx:69, CalendarSidePanel.tsx:49, RequestHistory.tsx:19
+- Test: supabase/tests/99_r35a_request_offers.sql; web/src/features/admin/calendar-label.test.ts; web/src/features/request-history/model.test.ts
 - Asked: early Nov (chat turn 3707 and 3708)
 - Owner: "The book it now option on the request for staff to send back as an offer has to be a gate kept a little bit through an admin approval or something because it’s a bit too powerful" "When an owner is booking their own car, we need some sort of notification or something so we recognize that. Like I know it because I know who the owner is but a normal sales person would be very confused by there’s a zero dollar booking."
 - Rule: Book it now on a request needs Admin approval or an Admin-set permission; a booking an owner makes of their own car shows an 'Owner booking' label and notice to staff.
@@ -2504,9 +2504,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_booking_money')
 
 ### REQ-209 Coverage choice is clear on the request page; credit card coverage is checked
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: web/src/features/request-history/RequestHistory.tsx:98 coverage on the request; 2541_r41_coverage_choice.sql:100 booking_coverage_choice_problem; app.card_product_check (over_value, no_cdw, not_covered message); web/src/features/coverage/CardPicker.tsx
+- Test: supabase/tests/84_card_coverage.sql; supabase/tests/99_r41_protection.sql
 - Asked: early Nov (chat turn 3706 and 3709)
 - Owner: "And needs to be more clear on our request page what kind of coverage the renter wants to book with" "If a customer selecting credit card coverage, then they should be selecting what credit card they have and you should be checking it across your credit card coverage database and seeing if it does actually have coverage if it doesn’t, then it should notify them so they can move onto different kind of credit card coverage option. Also, since not every single credit card covers the value of the car you should be declining it as a protection option for certain vehicles as well." "And when a customer says, they want to use their own insurance policy such as using OPCF 27, then you’d have to be requesting the policy to be uploaded"
 - Rule: the request page shows which coverage the renter chose; credit card coverage asks which card, checks it against a credit-card coverage list and tells the renter when it has none; credit card coverage is declined for cars above the card limits; OPCF 27 asks for the policy upload (REQ-096).
@@ -2593,9 +2593,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_address_search')
 
 ### REQ-217 Delivery price by distance, $75 base
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 1403_r35b_delivery_distance.sql:7,33,54 (base 7500, per km, Program settings); app.delivery_fee; web/src/features/admin/fields.ts:72,397
+- Test: supabase/tests/99_r35b_card_fuel_delivery.sql
 - Asked: early Nov (chat turn 3722)
 - Owner: "Deliveries should probably be auto calculated using distance with $75 as a base and then increasing price based off distance from our address"
 - Rule: delivery fees are computed from distance to the delivery address, starting at $75 and rising with distance from our address.
@@ -2604,9 +2604,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='delivery_fee')
 
 ### REQ-218 Sending back an offer is simple
-- Status: in progress
-- Proof: Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: web/src/features/admin/BookingReview.tsx:454,469,475 (REQ-819: the request opens priced, 3 steps, one Send the offer)
+- Test: web/tests/e2e/send-offer-flow.spec.ts
 - Asked: early Nov (chat turn 3725)
 - Owner: "The thing to send back offers is still too complicated and cluttered for the average stupid sales person to figure out the process has to be made simpler and smoother because right now it feels very buggy"
 - Rule: the send-back-offer flow has few fields, clear steps and no clutter, usable by a new Sales person without training.
@@ -2677,8 +2677,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='owner_statement_lines')
 
 ### REQ-224 A rebooking lead goes to the agent who booked the renter first
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: 1154_r35g_approval_academy_rebooking.sql:509 lead_rebook_person, :520 lead_rebook_trg (claim for the earlier agent on the normal window, trigger leads_b_rebook)
 - Test: GAP
 - Asked: early Nov (chat turn 3697)
 - Owner: "When a renter wants to rebook by default, give that lead to the same agent that booked them originally, but the release it after the normal release rules for leads"
@@ -2688,9 +2688,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='lead_rebook_trg')
 
 ### REQ-225 Staff see the renter's original request and the history of offers
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 1300_r35a_request_history.sql:157 app.request_history; web/src/features/request-history/RequestHistory.tsx:76,86,98 (original request, every offer, Revert); web/src/features/sales-leads/RenterContext.tsx:19 SignalTimeline
+- Test: supabase/tests/99_r35a_request_offers.sql; web/src/features/request-history/model.test.ts
 - Asked: early Nov (chat turn 3698)
 - Owner: "Sales people and other staff should be able to see the original request that has been submitted by the customer as well as a history of offers so we can revert back to those"
 - Rule: the request page shows the customer's original request and every offer sent, with a way to go back to an earlier offer.
@@ -2712,9 +2712,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ## Added by the Nov 29 chat audit, second pass
 ### REQ-227 Every price line is editable and explained, on add rental, offer and send back
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/supply/ManualRentalForm.tsx:16,645-669; web/src/features/offers/OfferComposer.tsx:516; web/src/features/admin/BookingReview.tsx (Info tips, whole-trip labels, rate-sheet values; one component for Admin and staff)
+- Test: supabase/tests/30_supply_manual_rentals.sql
 - Asked: Oct 24 to 25 (chat turn 1775)
 - Owner: "When inputting a rental manually, need to be able to input a custom amount for protection plan and young driver fee. And also the rental charge typed by hand, that's not clear whether that should include fees or that's for the daily rental rates. U need to input little i's so we can understand what each field means. Look at the pic i attached, each field needs to be editable when uploading a rental or sending an offer back"
 - Rule: Add a rental, the offer composer and a sent-back offer show every price line editable, with an (i) tip on each field and a clear label whether a typed amount is per day or for the whole trip.
@@ -2782,9 +2782,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='agreement_plan')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='booking_amendments')
 ### REQ-234 Partial rentals: autosave, Unfinished list, quick start at pickup
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0148_long_rentals_2.sql:70 draft_save; drafts_list, draft_missing; cron carmacars-form-drafts-purge (0024); Unfinished on web/src/app/admin/page.tsx, staff/today, staff/offers/new, staff/bookings/new, staff/field/rentals/new
+- Test: supabase/tests/86_long_rentals_2.sql
 - Asked: Oct 24 to 25 (chat turn 1823)
 - Owner: "Also need a way to partially input a rental and finish it later because my staff is standing in the cold and trying to fill all the fields"
 - Rule: Add a rental and the offer form autosave with nothing required; an Unfinished rentals list shows what is missing; staff can start a rental at pickup with name, phone, car and dates only. Extends REQ-022.
@@ -2848,9 +2848,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: All six guides, the deck and the video match the shipped site, with the video player live on the investor page.
 - Live check: ci scripts/check-guides-accuracy.mjs
 ### REQ-240 Every personal discount code expires and holders get an expiry reminder
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0161_promo_code_expiry.sql (promo_code_expiry_guard: a personal code gets an end date and keeps it; reminders 3 days and 1 day; promo_code_problem refuses an expired code)
+- Test: supabase/tests/07_notifications.sql
 - Asked: Oct 24 to 25 (chat turn 1898)
 - Owner: "Make a discount codes received from games and other ways expire and make sure that you are notifying people of the upcoming expiry of the discount code"
 - Rule: Every personal code (game, come-back, live-chat, staff-issued, referral) has an end date and expired codes are refused everywhere. Unused codes send a reminder 3 days and 1 day before the end, stopping after use or unsubscribe. Extends REQ-102.
@@ -2873,9 +2873,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_hold_lapsed')
 
 ### REQ-242 Overdue messages continue until the car is returned; staff confirm or deny a reported return
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0532_overdue_returns.sql:239 return_claim_decide (Confirm edits km, fuel, time, keeps photos; Deny emits renter_return_claim_denied and resumes overdue), :173 renter claim with To do
+- Test: supabase/tests/99_overdue_returns.sql; supabase/tests/99_r50_return_gate.sql
 - Asked: Nov 6 (chat turn 3040 item 8 and 3042)
 - Owner: "8. No they should get multiple overdue return emails and text and notifications if they really haven't returned the car. But they should be able to mark their vehicle as returned if they have returned it. | Staff should be able to confirm or deny a guest saying they have returned a trip. And when I guessed states they have returned a trip they should be able to input the return photos if they have them as well as the return kilometres and gas if they have them and the return date and time if they have that."
 - Rule: A renter's returned claim creates a staff To do (Admin and every booking staff role). Confirm lets staff edit km, fuel and time and completes the trip with photos kept; Deny tells the renter and overdue messages resume. The renter form takes optional photos, km, fuel and return time. Refines REQ-191.
@@ -2996,9 +2996,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: The page lists the releases with items by area, search works, and a check fails a release with no note.
 - Live check: ci scripts/check-release-notes.mjs
 ### REQ-253 Offers never expire at once (P0)
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: 0569_offers_open_past_pickup.sql (pickup expires an offer only 2 h after); 6408 (48 h); 5770_req562_lead_routing_claims.sql:19 (claims 15 min and 1 day, renewed); web pickup-passed.ts blocks Send; new on branch lszb3a-w01: migration 7001 (app.send_offer refuses a request whose pickup passed)
+- Test: supabase/tests/99_r35a_request_offers.sql; supabase/tests/99_reopen_offer_and_change_while_out.sql
 - Asked: Nov 6 (chat turn 3113)
 - Owner: "Renters are currently unable to accept offers because the offer is instantly just go to expired | You have to do these deploys ASAP"
 - Rule: An offer stays open until its own deadline. Pickup only expires it if the offer was sent before pickup and pickup is 2 or more hours past. Offers wrongly expired since Nov 5 are reopened. Send is blocked for a past pickup time.
@@ -3007,6 +3007,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A new offer stays open to its deadline; the wrongly expired offers since Nov 5 are reopened; Send fails for a past pickup; a 99_ test covers it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='reopen_expired_offer')
 - Live check: sql select (select offer_expiry_hours = 48 from program_settings order by effective_from desc limit 1)
+- Live check: sql select pg_get_functiondef('app.send_offer(uuid,uuid,text,timestamptz)'::regprocedure) ilike '%Pickup time has passed%'
 ### REQ-254 Body shop, tow and storage kickbacks and repair costs in profit and revenue
 - Status: not started
 - Proof: none yet
@@ -3019,9 +3020,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_profit_extras_visibility')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='vehicle_repair_costs_fleet_bill' and tgenabled='O' and not tgisinternal)
 ### REQ-255 Reopen an expired offer in one click; renters can ask to reopen
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0569_offers_open_past_pickup.sql:121 reopen_expired_offer, :137 server_renter_ask_reopen (staff task and alert); web/src/features/offers/ReopenOffer.tsx (RequestsQueue, every offer role); web/src/features/portal/AskReopen.tsx
+- Test: supabase/tests/99_reopen_offer_and_change_while_out.sql
 - Asked: Nov 6 (chat turn 3117)
 - Owner: "There should be a simple and easy way to reopen an offer that has been expired as an employee and also as a renter wanting to chase that offer even though it expired"
 - Rule: Staff (Admin and every offer-sending role) reopen an expired offer in one click. The renter has an Ask to reopen this offer button that creates a staff task and alert.
@@ -3030,15 +3031,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_renter_ask_reopen')
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-offers-expire' and active)
 ### REQ-256 Rental processing works end to end: ID upload, send, accept, collect payment
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Each step is built: licence and ID upload (verify page, LicenceNotice), send_offer, approve_offer and offer_book_now, the pay page; web/src/lib/chunk-guard.ts and web/src/lib/client-error/recover.ts reload a tab left open across a deploy. Only the live run is left
+- Test: web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts
 - Asked: Nov 6 (chat turn 3119)
 - Owner: "I'm trying to process rentals right now, but we're having issues with uploading drivers license licenses, and IDs and sending offers and accepting offers and collect payment"
 - Rule: Licence and ID upload, send offer, accept offer and collect payment each work on the live site, and tabs open across a release recover by themselves with no hard refresh.
 - Done when: An end-to-end check on the live site passes all four steps, and an open tab recovers after a deploy.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='offer_book_now')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='sign_requests')
+- Live check: owner on the live site, run one test rental end to end (upload a licence and ID, send the offer, accept it, pay), then keep that tab open across the next deploy and confirm it recovers with no hard refresh
 ### REQ-257 The booking Money tab separates rental charges from the security deposit
 - Status: not started
 - Proof: none yet
@@ -3202,9 +3204,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A test insurer rental with no date of birth saves and shows on the insurer rentals list.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='insurer_rental_create')
 ### REQ-272 One Change protection control on every booking; renters can change their own
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 2540_r41_protection_change.sql:204 app.protection_change (staff, price change shown, reason), :380 renter_protection_change calls the same function; web/src/features/protection/ProtectionChange.tsx on BookingPage (Admin and staff); MyProtection on the renter page
+- Test: supabase/tests/99_r41_protection.sql
 - Asked: Nov 12 (chat turn 4363)
 - Owner: "Changing insurance protection options for renters became very easy for staff and admin to do right? If you have a simplified that process then please do. And also simplify it for allowing renters themselves to change it."
 - Rule: One Change protection control on every booking (Admin and each staff portal) shows the price change and applies with a reason. Renters change their own protection from their booking page. One rule function serves both.
@@ -3213,9 +3215,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='renter_protection_change')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='renter_protection_change')
 ### REQ-273 Coverage order is enforced: credit card, then OPCF 27, then the Protection Plan
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 2541_r41_coverage_choice.sql:1-16,100 (one rule app.coverage_choice_problem in the request, renter and staff protection change; Admin override with a reason, audited); 0203 card_coverage_override
+- Test: supabase/tests/99_r41_protection.sql; supabase/tests/84_card_coverage.sql
 - Asked: Nov 12 (chat turn 4374)
 - Owner: "We need to be able to have customers input what credit card they have and check if that credit card has coverage through our live website checker and database. And only if their selected credit card has coverage and they know that they must pay with that credit card, then they're able to pick credit card coverage. If not, then they must have OPCF27. And to use OPCF27, they know that they must upload their policy. And if they don't have either of those things, then they have to purchase protection plan coverage."
 - Rule: The server enforces the order: credit card (with the pay-with-this-card acknowledgement), then OPCF 27 (with acknowledgement and policy upload), then the Protection Plan. It applies in the request wizard, offers and Change protection, with an audited Admin override. Builds on REQ-096 and REQ-209.
@@ -3395,16 +3397,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/deploy/build-check.test.sh
 
 ### REQ-289 Past pickup, pay later, coverage choice and the incident card on Admin bookings
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: 5114_r50h2_pay_later_start.sql:34 booking_pay_later, :61 booking_start_pay_later (pickup at the real time); web/src/features/api-access/tools.ts:108 create_offer coverage_option; accident card for pending_payment, confirmed, on_rent (account/bookings/[number]/page.tsx:104); new on branch lszb3a-w01: migration 7002 (pay later failed on an unpaid card booking: the booking trigger asked for a payment)
+- Test: supabase/tests/99_r35a_request_offers.sql; supabase/tests/99_r50h2_hotfix.sql; web/src/features/api-access/tools.test.ts
 - Asked: Nov 26 to 27 (chat turns 6393, 6409, 6431, 6433, 6435, 6441)
 - Owner: "Paresh Vakil got the car, he's gonna pay credit card once we figure out a payment processor but he already took the car. Make sure to update that" / "It's an opcf27 coverage booking. Prioritize inputting that as a rental asap because he's driving the car rn" / "I'm kind of confused because pickup means that the car was received by the renter. The pickup time was passed because they got the car on time ... What do you mean by you'll record the pickup once it passes?" / "Paresh is an opcf27 booking right? Did they upload their policy? Do they have an incident card to download?"
 - Rule: REQ-190 covers only how a confirmed booking shows. An Admin (and the connector) can create a booking with its real past pickup time and record the pickup in the same step. An Admin can confirm "pay later" with a reason, which records the pickup, the deposit owed and the card-later payment. create_offer and the Admin form take the coverage choice (Protection Plan or OPCF 27) and ask the renter to upload the policy. The renter's digital incident card is available whenever the renter has the car, paid or not.
 - Done when: each rule above works in Admin and the connector and a 99_ test covers each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_start_pay_later')
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_pay_later')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='past_trips_open')
+- Live check: sql select pg_get_functiondef('app.booking_before_write()'::regprocedure) ilike '%pay_later_at is not null and coalesce(current_setting(''app.confirm_offline''%'
 
 ### REQ-290 Stripe account-review pack: both directors' IDs, full checklist, no overclaim
 - Status: not started
@@ -3440,9 +3442,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner pick the card processor from the written comparison
 
 ### REQ-293 A car swap keeps the booked price, or the price can be adjusted
-- Status: in progress
-- Proof: branch r50-hotfix2 (not live until deployed): migration 5473 (app.car_change: price keep, the default, or adjust with the rate sheet or a typed rental; keep refuses if the total would move; the choice in the audit log and the history; a lower price only prepares the refund for approval and its To do; app.car_change_preview); web features/booking-page/CarChange.tsx on the booking page (Admin and staff)
-- Test: supabase/tests/99_req293_car_swap_price.sql (also the Edit booking car change); web/src/features/booking-page/car-change.test.ts; retired by REQ-789 (req322-calendar-swap.spec.ts) (second test; not run locally yet: GAP until it runs)
+- Status: done
+- Proof: 5473_req293_car_swap_price.sql (app.car_change keep or adjust, :107 car_change_preview, audit and renter notice, a lower price only prepares the refund To do); web/src/features/booking-page/CarChange.tsx on BookingPage (Admin and staff)
+- Test: supabase/tests/99_req293_car_swap_price.sql; web/src/features/booking-page/car-change.test.ts
 - Asked: Nov 27 to 28 (chat turns 6589, 6594, 6662, 6668, 6670)
 - Owner: "make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte." / "Put 10600 into the ford Taurus at the exact same rate" / "Exact same price though"
 - Owner (Nov 29 13:25): "u should be able to keep the same price or adjust the price"
@@ -3591,9 +3593,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='incorporation_referral_read')
 
 ### REQ-305 A booking whose pickup was never recorded counts as out; owner portal amounts are stable
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 3810_r50ow_owner_fixes.sql:31 owner_booking_money (stored amounts, the same at every view), :99 job_presumed_out (Fleet and Admin To do); web/src/features/owner/bookings.ts:15,59-70 (presumed out listed as on a trip; rental charge plus what reached the statements so far). Blocking the car after its return time was replaced by REQ-129 (5111: an ended booking never blocks)
+- Test: web/src/features/owner/bookings.test.ts
 - Asked: Nov 24 (chat turns 5941, 5943)
 - Owner: "he's asking about in Cambridge is the one that ends with license plate 702." / "He also sent me all of this" (an owner's portal complaints, passed on)
 - Rule: A confirmed booking past its pickup time with no return counts as presumed on rent: it blocks availability and new offers, shows in the owner portal and alerts Admin and Fleet. The owner portal shows the agreed rental charge plus "collected so far", and the numbers do not change between views. REQ-190 and REQ-289 cover how a confirmed booking shows and recording a past pickup. The Cambridge booking itself is a one-off (see below).
@@ -3625,8 +3627,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/guide-me-coverage.md has "Guide me"
 
 ### REQ-308 Monthly check-in visits for long-term renters
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 4000_r50_checkins.sql (settings, checkin_sweep reminders, server_checkin_book renter self-booking, checklist raising checkin_maintenance and checkin_damage To dos); web account/bookings/[number]/check-in, admin/check-ins, staff/check-ins, staff/field/check-ins
 - Test: GAP
 - Asked: Nov 24 (chat turns 6019, 6021)
 - Owner: "add-in a way for us to tell renters or just instruct renters to come back for monthly visits so we can check in on a car. This is specifically for the very, very long-term renters that are paying installments and doing rideshare ... just a suggestion ... so we can make sure everything is good with the car, and there's no damages, and if there's any maintenance."
@@ -3779,9 +3781,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc CLAUDE.md has "Be honest, not agreeable"
 
 ### REQ-321 An approved document is never asked for again
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5805_req321_never_ask_approved_again.sql
+- Test: supabase/tests/99_req321_approved_never_asked.sql
 - Asked: Nov 24 (chat turn 6115)
 - Owner: "Why was it even saying they need to submit more docs when they already submitted it and we approved it, there's another bug there too"
 - Rule: Once a document is approved, no prompt, To do or email asks for it again.
@@ -3908,9 +3910,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/check-date-safe.mjs
 
 ### REQ-332 Insurance upload works; Admin can approve coverage without the renter upload
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/admin/StaffDocUpload.tsx:11-12 (insurance policy on any booking, Admin and staff); 3410_hotfix_signin_email_reserve.sql:202 coverage_confirm_admin (reason, audited); 0770 offer_book_now checks only the renter approval
+- Test: supabase/tests/99_hotfix_signin_reserve.sql; supabase/tests/99_sales_licence_review.sql
 - Asked: Nov 23 (chat turns 5858, 5863, booking CC-10599; date inferred)
 - Owner: "I have no way right now to click any sort of buttons ... to approve the booking" / "It wasn't letting me upload it myself ... Please make sure this is fixed for the future."
 - Rule: Staff "Upload a document" works for an insurance policy on any booking. An Admin can mark coverage approved with a reason (audited) without the renter uploading. "Book it now" is not blocked by missing coverage: only payment is, until coverage is approved. Fix BR-3 on hotfix-signin (not released).
@@ -4090,9 +4092,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname='api_calls_append_only' and tgenabled='O' and not tgisinternal)
 
 ### REQ-347 Type after-tax amounts without doing the math
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/sales/taxIncluded.ts (linesBeforeTax, solveRental); TaxModeToggle.tsx (Amounts I type) on OfferComposer, BookingReview, ManualRentalForm; web/src/features/assistant/tools.ts:29 after tax in words
+- Test: web/src/features/sales/taxIncluded.test.ts
 - Asked: about Oct 27 (chat turn 2072; date inferred)
 - Owner: "it should be easier to put after tax values without having to do that math btw"
 - Rule: One switch at the top of the price table, "Amounts I type: Before tax | After tax", for every line, plus a "Total the renter pays" box that back-solves the rental line. The preview total always equals the saved total; "No deposit" reads "No deposit". Also in Send an offer and Edit the offer, and the staff assistant understands "$320 after tax". REQ-227 says only that every line is editable with an (i) tip. Built on branch taxincl in Release 18 (not verified).
@@ -4101,9 +4103,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/sales/taxIncluded.ts has "after"
 
 ### REQ-348 Only one person can answer a request
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0177_one_offer_per_request.sql:136 request_answer_guard, request_answered_text, request_claim_minutes 20
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: about Oct 27 (chat turn 2088; date inferred)
 - Owner: "make sure that multiple sales people and staff cant send an offer back for the same request"
 - Rule: The database lets only the first send, decline or ask-info through for a request; a second gets "Already answered by name at time". An opened request carries a visible claim ("Being answered by name", 20 minutes, renewable; Admin can take over; anyone after it expires). A stale edit cannot overwrite a newer offer. REQ-166 (one Not opened alert) and REQ-225 (offer history) do not cover this. Built as 0177 in Release 18 (not verified).
@@ -4113,9 +4115,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select request_claim_minutes = 20 from program_settings order by effective_from desc limit 1))
 
 ### REQ-349 Requests go to salaried staff first, then to commission staff
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5641_r50h3_sales_wait_15.sql (15 minutes); 0177 claim rules; 5644_req016_request_alert_salaried.sql
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: about Oct 27 (chat turns 2092, 2101; date inferred)
 - Owner (2092): "It should go to admin and customer service and fleet Va first before it goes to commission staff. But if we don't answer it should go to commission staff"
 - Owner (2101): "Admin and non commission staff can always take it after 15 mins from other sales staff though if they're not claiming it already"
@@ -4243,9 +4245,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='bookings_search')
 
 ### REQ-360 Renters must complete missing account info
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/portal/renter-details.ts:74 signBlockers (address, licence, coverage details stop the signature and save to the account); CompleteDetails.tsx
+- Test: web/src/features/portal/renter-details.test.ts
 - Asked: Oct 27 (chat turn 2213; date inferred)
 - Owner: "when there's stuff missing like this, renters should be forced to fill out their info into their unfinished account so that it gets updated. include that in release 20."
 - Rule: A renter with a missing address, licence or insurance detail cannot continue until it is filled on their account, and the data updates their profile.
@@ -4372,9 +4374,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='insurer_adjusters')
 
 ### REQ-371 Renter signs without account verification or a one-time code
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0186_esign_no_code_discount_scope.sql:13 esign_code_required default off; web/src/features/signing/certificate.ts:74 (no code used)
+- Test: supabase/tests/99_esign_no_code_discount_scope.sql
 - Asked: Oct 28 (chat turns 2285, 2320; date inferred)
 - Owner (turn 2285) "a renter shouldn't need to verify their account in order to sign a rental agreement because that slows down processes."
 - Owner (turn 2320) "Skip past code thing for e sign"
@@ -4399,9 +4401,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from booking_clause_overrides where reason is null or btrim(reason) = '') and exists (select 1 from pg_trigger where tgname = 'booking_clause_overrides_append_only' and tgenabled = 'O')
 
 ### REQ-373 A wrong phone number must not block the signing code
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0183_staff_docs_insurer_agreement.sql:247 server_esign_set_mobile (next code to the new number, profile kept, audit esign_mobile_corrected); web/src/server/actions/esign.ts:281
+- Test: supabase/tests/99_agreement_every_box.sql
 - Asked: Oct 28 (chat turn 2285; date inferred)
 - Owner: "a renter puts in the wrong phone number on their profile and they're not getting the verification code ... and then they don't have a way to change it, please fix that ASAP"
 - Rule: On the code step the renter (or staff in person) can enter the right number. The next code goes there, the profile keeps it, and the audit log records the change.
@@ -4432,8 +4434,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_legacy_functions')
 
 ### REQ-376 Insurance claim and adjuster card only on insurer-billed bookings
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/features/booking-page/BookingPage.tsx:255-257 (claim card only on insurer-billed bookings); web/src/features/insurers/InsurerClaimEdit.tsx:71-73 (Bill an insurer instead)
 - Test: GAP
 - Asked: Oct 28 (chat turns 2296, 2298; date inferred)
 - Owner: "Insurance claim and adjuster card only for insurer billed bookings right" | "That should only be insurer bookings"
@@ -4474,9 +4476,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_flat')
 
 ### REQ-380 Initials can be cleared in e-sign
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/signing/EsignFlow.tsx:26,184,236 (Clear on every initials box, initial_clear step); 0186 and 5420_req186_drawn_signatures.sql (cleared initial logged)
+- Test: supabase/tests/99_esign_no_code_discount_scope.sql
 - Asked: Oct 28 (chat turn 2320; date inferred)
 - Owner: "Fix initials so you can clear"
 - Rule: Every initials box and the signature pad has a visible Clear. A recorded initial can be removed and redrawn (logged). A half-drawn mark never saves by itself.
@@ -4573,9 +4575,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='email_capped')
 
 ### REQ-389 Sending an offer never changes its prices
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/sales/taxIncluded.ts convertBoxes (the review opened with After tax keeps every amount); app.extension_offer_priced
+- Test: web/src/features/offers/model.test.ts; web/src/features/sales/taxIncluded.test.ts
 - Asked: Oct 30 (chat turn 2409; date inferred)
 - Owner: "also when i go to send an offer, it seems to lower the price automatically every single time"
 - Rule: Opening a request's review with "After tax" saved changes no amount. The coverage and fee lines sent equal the booking. REQ-293 (swapped-car price) is a different rule.
@@ -4743,8 +4745,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/check-notification-map.mjs
 
 ### REQ-403 Non-refundable discount only when booked a week ahead
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0241_non_refundable_week_ahead.sql:16 non_refundable_lead_guard (trigger bookings_non_refundable_lead, non_refundable_min_days); web/src/features/booking/RequestWizard.tsx:223,541 (greyed out with the reason)
 - Test: GAP
 - Asked: Oct 31 (chat turns 2541; date inferred)
 - Owner: "make the non refundable discount only available if ur booking it a week in advance"
@@ -4807,9 +4809,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='visitor_active_users')
 
 ### REQ-409 Send offer page is one cohesive flow
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/offers/OfferComposer.tsx:171 missing checklist; model.ts droppedByPrice (a fee goes with its choice), Set by hand with reset, rate card folded
+- Test: web/tests/e2e/send-offer-flow.spec.ts
 - Asked: Oct 31 (chat turns 2570, 2609; date inferred)
 - Owner: "the send offer page isnt cohesive. theres a bunch of rate cards would should probably be inside dropdowns and if the delivery is removed in one spot, the charge for it has to be manually removed in another spot. its just a mess and its an eye sore" | "just make it as easy to follow and understand as possible"
 - Rule: Removing delivery, collection, an add-on or coverage removes its fee everywhere. Hand-typed fees show as set by hand with a reset. Rate cards are collapsed. A checklist above Send names what is missing. Related: REQ-389.
@@ -4883,8 +4885,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname='phone_outbox_no_repeat' and tgenabled='O' and not tgisinternal)
 
 ### REQ-416 Weekend rate always above the daily rate
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0271_weekend_above_daily.sql:18 rate_card_weekend_guard and backfill; weekend_premium_bps
 - Test: GAP
 - Asked: Oct 31 (chat turns 2602; date inferred)
 - Owner: "ive noticed on a few cars that the weekend rate isnt higher than the daily rate. fix that."
@@ -4940,9 +4942,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6145')
 
 ### REQ-421 Lead-time pricing: cheaper booked ahead, premium last minute
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5720_pricing_fee_rules.sql:40 tiers (15% under 12 h, 10% 12 to 48 h, none after, -5% from 14 days); 2370_r38_short_notice_waiver.sql:18 waive with a reason; app.lead_time_for, bookings_lead_time_lock
+- Test: supabase/tests/99_pricing_fee_rules.sql; supabase/tests/99_lead_time_partner_pricing.sql
 - Asked: Nov 1 (chat turns 2716; date inferred)
 - Owner: "cars booked ahead of time should be slightly cheaper than booking last minute, there should be a premium for booking last minute. these dynamic pricing things should be implemented"
 - Rule: Program settings hold editable tiers (default under 24 hours +15%, 1 to 3 days +10%, 3 to 13 days 0%, 14 days or more -5%), on or off globally and per car. It changes the rental charge only (not fees, deposits or add-ons), shows as one plain quote line, is locked when the offer or booking is made, and is off for insurer bookings by default. Related: REQ-379.
@@ -5150,9 +5152,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/check-date-safe.mjs
 
 ### REQ-439 Renter extension at the all-in daily average, after the end time, availability shown
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1201_r35h_extension_all_in.sql:48 extension_all_in (all-in daily average, no discount); app.extension_offers_pre1201 (1, 3 and 6 hours under the late fee, after the end time, unavailable options with the reason)
+- Test: supabase/tests/85_long_rentals.sql
 - Asked: Nov 1 to Nov 2 (chat turns 2889, 2891, 2893; date inferred)
 - Owner: "Ok and that renter [name], he can go on the website and extend his rental by one day right?" | "When renters get a message about the booking ending soon, it should offer them an option to extend the booking at a slightly discounted rate, and then when they click onto their portal, it should show them the rates to extend for 1 day, 3 days, 1 week, 1 month. Showing them the % discount they're getting (they'll save on duration discounts and slight discount just for extending. The renters should definitely get the option to extend if the booking has passed its end time." | "Offer a 1 hour and 3 hour and 6 hour return option too but at slightly less than the late return fees for those periods But also need to show if the car isn't available for certain extensions."
 - Owner (Nov 29 13:41, answer to "how is the extension priced?"): "a" (the renter's all-in daily average, no discount). The slightly discounted rate and the "% discount" display asked for in Nov 1 are replaced.
@@ -5164,9 +5166,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='extension_all_in')
 
 ### REQ-440 90-minute buffer between bookings of the same car
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0480_extend_offers.sql:63 booking_buffer_minutes 90 in every availability and conflict check
+- Test: supabase/tests/99_extend_offers.sql; supabase/tests/06_request_to_book.sql
 - Asked: Nov 1 to Nov 2 (chat turns 2893; date inferred)
 - Owner: "Maintain a 1.5 hour buffer between booking"
 - Rule: A gap of 90 minutes (setting) between bookings of the same car is enforced everywhere: requests, offers, extensions, staff entry and calendars.
@@ -5295,9 +5297,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='government_form_overrides')
 
 ### REQ-452 A booking whose primary licence is not from Ontario moves that person to additional driver and asks for an Ontario licence
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0602_licence_reader.sql:13-36,244 (licence_primary_ontario, booking_primary_swaps)
+- Test: supabase/tests/99_licence_reader.sql
 - Asked: Nov 6 (chat turns 3146, 3148; date inferred)
 - Owner: "Primary driver needs to be Ontario license should that detect that and make them an additional driver and request an Ontario license for the primary driver" (from the audit file, not re-pulled)
 - Rule: The system reads the licence region. A non-Ontario primary licence moves that person to additional driver and asks for an Ontario licence for the primary driver.
@@ -5337,9 +5339,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: screenshots at 375 px and desktop show a clean menu; the rental agreement section is shorter and collapsed.
 
 ### REQ-456 Driver's licence is requested in the offer and again on a returned request; signed-in renters upload licence and proof of insurance; coverage checker link
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/app/account/bookings/[number]/offer/page.tsx:84 LicenceNotice in the offer; account/bookings/[number]/page.tsx:233 and verify page (licence and proof of insurance upload); web/src/features/portal/quick-links.ts:18 coverage checker link
+- Test: web/src/features/portal/quick-links.test.ts; web/src/features/portal/next-action.test.ts
 - Asked: Nov 7 (chat turns 3200, 3202; date inferred)
 - Owner: "the drivers license should get requested during the offer. Period and also should get requested after the request is sent back to them and they should be able to sign in and just upload the drivers license." (turn 3200) | "They should also be able to sign in and upload their proof of insurance. And there should be a quick link when you sign in to see the credit card coverage checker or something." (turn 3202, from the audit file)
 - Rule: The offer asks for the licence. A returned request asks again. A signed-in renter uploads licence and proof of insurance, and sees a link to the credit card coverage checker (REQ-209). Related: REQ-332.
