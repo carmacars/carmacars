@@ -109,6 +109,13 @@
    "title": "Quick reference",
    "blurb": "One page with the essentials.",
    "body_md": "### Where things are\n\n| Item | What it is for |\n| --- | --- |\n| **My jobs** | Today and Tomorrow, in order; Vehicle moves |\n| **A job** | Open in maps, Acknowledge, Start |\n| **Report a problem** | Damage, warning light, collision, ticket, lost property |\n| **My hours** | Clock in and out, your shifts, your pay statements |\n| **Add a rental** | A renter you found: a payment link or the saved card |\n| **My sales** | Your rentals and commissions |\n| **Referrals** | Your link and QR code |\n| **Profile** | Phone, home address, two-step sign-in, password, Sign out |\n\n### Top tasks\n\n1. *Start a job:* **Open the job**, **Acknowledge**, **Start**\n2. *Hand over a car:* Every step, then **Hand over the keys**\n3. *Fix a red line:* The buttons under the line, then **Check again**\n4. *Stop a handover:* **Stop: do not release the car**, call us\n5. *Take a car back:* Every step, then **Complete the return**\n6. *Shoot listing photos:* **Take photo**, then **Submit for listing**\n7. *Move a car:* **Start a move**, then **End the move** and **End the move now**\n8. *Report an incident:* **My jobs**, the **Report a problem** button > **Send the report**\n9. *Start and end work:* **My hours** > **Clock in**, then **Clock out**\n10. *Add a rental:* **My jobs**, the **Add a rental** button, **I sourced this client**, **Add the rental**\n\n### If something goes wrong\n\n| What you see | What to do |\n| --- | --- |\n| **A link says it expired** | Links in our emails work for 24 hours, once. Press **Send me a new link** on that page. |\n| **\"Error 1102\" on a page** | A short limit on our web host. Reload the page. You are still signed in. |\n| **\"That email and password do not match an account.\"** | Check the address, or use **Set a new password** on the sign-in page. |\n| **A photo did not upload** | Check your signal, then press **Send again**. |\n| **The renter does not match** | Do not hand over. Press Stop and call us. |\n"
+  },
+  {
+   "kind": "chapter",
+   "slug": "field-staff-expense-cards",
+   "title": "Field staff expense cards",
+   "blurb": "Who has a card, when it is on, and what to do with the receipt.",
+   "body_md": "A field person can have an expense card in Apple Pay. It stays frozen until they clock in on a job, then it works up to a spend limit, and it freezes again when they clock out.\n\n## Your expense card\n\n1. **Today** shows whether your expense card is on. It switches on by itself when you clock in on a job and freezes when you finish.\n2. Pay with it in Apple Pay for the job only.\n3. Text or email the receipt for each purchase so Finance can file it.\n"
   }
  ]
 }

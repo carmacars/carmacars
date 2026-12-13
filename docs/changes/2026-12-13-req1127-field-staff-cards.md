@@ -9,3 +9,6 @@ Each field person can have an expense card for Apple Pay. It stays frozen until 
 ## For field staff
 - Today shows whether your expense card is on; it switches on by itself when you clock in on a job and freezes when you finish
 - Send the receipt for each purchase by text or email so Finance can file it
+
+## Guides
+`admin/field-staff-expense-cards`, `field/field-staff-expense-cards`
