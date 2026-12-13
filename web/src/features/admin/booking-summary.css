@@ -21,7 +21,7 @@
 .ad-bsum__when { grid-column: 1 / -1; }
 .ad-bsum__arrow { color: var(--red-600); padding-inline: 0.2em; }
 @media (min-width: 64rem) { .ad-bsum__facts { grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 1fr)); } .ad-bsum__when { grid-column: auto; } }
-.ad-bsum__place { display: block; font-family: var(--font-body, inherit); font-weight: 400; color: var(--text-2); }
+.ad-bsum__place { display: block; font-family: inherit; font-weight: 400; color: var(--text-2); }
 @media (min-width: 64rem) {
   .ad-bsum__facts:has(> div:nth-child(5)) { grid-template-columns: minmax(0, 3fr) repeat(4, minmax(0, 1fr)); }
   .ad-bsum__facts:has(> div:nth-child(6)) { grid-template-columns: minmax(0, 3fr) repeat(5, minmax(0, 1fr)); }
