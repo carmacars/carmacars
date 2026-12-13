@@ -113,6 +113,8 @@ select test.ok('the void is in the deposit history', exists (select 1 from depos
 -- ================================================================ G. the repair of CC-10478
 select test.mk_booking('CC-10478', 'X51A', 'x51_r', to_char(now() at time zone 'America/Toronto' - interval '1 day', 'YYYY-MM-DD 10:00'),
   to_char(now() at time zone 'America/Toronto' + interval '1 day', 'YYYY-MM-DD 10:00'), 'on_rent', 6000);
+-- the repair names the real number CC-10478: move the number sequence past it, so a later file's new booking never takes it
+select setval('booking_number_seq', greatest((select last_value from booking_number_seq), 10478));
 select test.mk_line('CC-10478', 'lead_time', 500);
 select test.mk_line('CC-10478', 'young_driver_21_25', 4000);
 select test.mk_line('CC-10478', 'coverage_sold', 3000);
