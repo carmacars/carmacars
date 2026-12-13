@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LogoDraw } from '@/ui/logo-draw';
 import { SlotScene } from '@/ui/slot-scene';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, Platform, Pressable, Settings, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
@@ -74,6 +74,14 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   const ctx = useMemo<Ctx>(() => ({ anchor: (id, y) => { at.current.set(id, y); }, scrollTo, query, setQuery, blocks: doc.blocks }), [scrollTo, query, doc.blocks]);
   const bar = doc.blocks.find((b): b is Extract<PageBlock, { t: 'sticky' }> => b.t === 'sticky');
   const view = useViewport();
+  // REQ-777: the layout pictures of a real iOS build (scripts/sim-shots.sh) start the app with `-shotScroll 1600`: the page
+  // scrolls that far once drawn, so every stretch of a long page is seen, not only its top
+  useEffect(() => {
+    const y = Platform.OS === 'ios' ? Number(Settings.get('shotScroll')) : 0;
+    if (!(y > 0)) return;
+    const t = setTimeout(() => ref.current?.scrollTo({ y, animated: false }), 4000);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <PageCtx.Provider value={ctx}>
       <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>

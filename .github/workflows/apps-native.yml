@@ -236,6 +236,9 @@ jobs:
           printf '%s' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
           bundle exec fastlane ios build
           rm -f "$ASC_KEY_PATH" GoogleService-Info.plist
+      - name: Entitlements of the signed app (app group, push) before any upload
+        if: steps.has.outputs.ok == '1'
+        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa
       - name: Upload to TestFlight
         if: steps.has.outputs.ok == '1' && inputs.upload
         env:
@@ -265,6 +268,8 @@ jobs:
     if: inputs.platform == 'screenshots'
     runs-on: xcode-27
     timeout-minutes: 120
+    permissions:
+      contents: write   # the pictures go to the app-shots branch (raw.githubusercontent.com/carmacars/carmacars/app-shots/<run id>/)
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -283,6 +288,18 @@ jobs:
           npx expo prebuild --platform ios --clean
       - name: Screenshots
         run: scripts/sim-shots.sh
+      - name: Pictures to the app-shots branch (to look at the real iOS layout)
+        if: always()
+        env:
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          d=$(mktemp -d)
+          if git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null; then :; else git init -q "$d"; git -C "$d" checkout -q -b app-shots; fi
+          cp -R build/shots "$d/$GITHUB_RUN_ID"
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
+          git -C "$d" push -q "$REPO" app-shots:app-shots
+          echo "::notice title=shots::https://raw.githubusercontent.com/${{ github.repository }}/app-shots/$GITHUB_RUN_ID/"
       - name: Screenshots to App Store Connect (the version being prepared; they replace the old ones)
         if: inputs.upload
         env:
