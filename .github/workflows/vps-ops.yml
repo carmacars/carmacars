@@ -535,6 +535,13 @@ jobs:
             join cron.job_run_details d on d.start_time <= t.at and coalesce(d.end_time, now()) >= t.at - interval '6 seconds'
             join cron.job j on j.jobid = d.jobid order by t.at, secs desc;
           SQL
+          echo "== heal runs since 20:30 UTC Dec 13"
+          Q <<'SQL'
+          select count(*) runs, round(avg(extract(epoch from d.end_time - d.start_time))::numeric, 2) avg_s, round(max(extract(epoch from d.end_time - d.start_time))::numeric, 2) max_s,
+                 count(*) filter (where d.status <> 'succeeded') not_ok
+            from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+           where j.jobname = 'carmacars-heal' and d.start_time > timestamptz '2026-12-13 20:35+00';
+          SQL
           echo "== cron run history size and the heal parts timed"
           Q <<'SQL'
           select count(*) runs, min(start_time) oldest, pg_size_pretty(pg_total_relation_size('cron.job_run_details')) size from cron.job_run_details;
