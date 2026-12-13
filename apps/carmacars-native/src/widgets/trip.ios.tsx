@@ -1,0 +1,50 @@
+import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { activityBackgroundTint, font, foregroundStyle, lineLimit, monospacedDigit, padding } from '@expo/ui/swift-ui/modifiers';
+import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
+
+// REQ-1123: the trip's Live Activity on the lock screen and in the Dynamic Island, from a day before the pickup or the
+// return until it is due: the car, "Pickup in" or "Return in" with a live countdown, and the booking number. Started and
+// kept up to date by the app (src/widgets/sync.ts) from the glance read; a tap opens the trip.
+export type TripProps = { car: string; label: string; until: string; number: string; pickup: boolean };
+
+const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
+  'widget';
+  const RED = '#E30613';
+  const due = new Date(p.until);
+  const icon = p.pickup ? 'key.fill' : 'car.fill';
+  const head = p.pickup ? 'Pickup in' : 'Return in';
+  const tint = env.isLuminanceReduced ? '#FFFFFF' : RED;
+  return {
+    banner: (
+      <HStack spacing={12} modifiers={[padding({ all: 16 }), activityBackgroundTint('#0A0A0A')]}>
+        <Image systemName={icon} color={tint} />
+        <VStack alignment="leading" spacing={2}>
+          <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{p.label}</Text>
+          <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1)]}>{p.car}</Text>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{p.number}</Text>
+        </VStack>
+        <Spacer />
+        <VStack alignment="trailing" spacing={2}>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{head}</Text>
+          <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]} />
+        </VStack>
+      </HStack>),
+    compactLeading: <Image systemName={icon} color={tint} />,
+    compactTrailing: <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]} />,
+    minimal: <Image systemName={icon} color={tint} />,
+    expandedLeading: (
+      <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
+        <Image systemName={icon} color={tint} />
+        <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{head}</Text>
+      </VStack>),
+    expandedTrailing: (
+      <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]} />),
+    expandedBottom: (
+      <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
+        <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1)]}>{p.car}</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{`${p.label} · ${p.number}`}</Text>
+      </VStack>),
+  };
+};
+
+export default createLiveActivity<TripProps>('Trip', Trip);

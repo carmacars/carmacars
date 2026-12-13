@@ -74,7 +74,7 @@ export const ACCOUNT_ROUTES = {
   'link.partner': get('/links/partner/:id/:key', 'public'),
   'link.partnerNotify': send('PUT', '/links/partner/:id/:key/notifications', obj({ type: opt(str({ re: /^[a-z][a-z0-9_]{2,40}$/, what: 'the kind of notification' })),
     channel: opt(oneOf('push', 'email', 'text')), on: opt(bool), quiet_on: opt(bool), quiet_from: opt(num({ int: true, min: 0, max: 1439 })), quiet_until: opt(num({ int: true, min: 0, max: 1439 })),
-    cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool) }), 'public'),
+    cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool), app_instead: opt(bool) }), 'public'),
   'link.partnerBank': send('POST', '/links/partner/:id/:key/bank', obj({ holder: str({ max: 120 }), institution_no: str({ max: 10 }), transit_no: str({ max: 10 }), account_no: str({ max: 40 }) }), 'public')
 } as const;
 

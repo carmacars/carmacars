@@ -13,7 +13,7 @@ export { ASK } from '../../../../../web/src/features/portal/ask-prefill.ts';
 export { span } from '../../../../../web/src/components/portal-ui/time.ts';
 export type * from '../../../../../web/src/features/mobile-api/renter-views.ts';
 export { pickupNotRecorded } from '../../../../../web/src/features/returns/claim.ts';
-export { calendarEvents, googleLink, icsOf, outlookLink } from '../../../../../web/src/features/portal/booking-ics.ts';
+export { calendarEvents, googleLink, icsOf, outlookLink, type CalendarEvent } from '../../../../../web/src/features/portal/booking-ics.ts';
 export { ISSUERS, checkDetails, detailFields, detailPayload, type DetailField } from '../../../../../web/src/features/portal/renter-details.ts';
 export { INSURANCE_COMPANIES, OTHER_INSURER_LABEL, matchInsurer } from '../../../../../web/src/features/insurers/companies.ts';
 export { CARD_ACK, OPCF_ACK, coverageChoiceProblem } from '../../../../../web/src/features/protection/rules.ts';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Linking, Platform, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { ASK, REQUEST_POINTS, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
@@ -44,6 +44,11 @@ export default function TripScreen() {
     const r = await act('wallet', () => api.call('trip.wallet', { params: { number } }));
     if (r.ok) await openSite(r.data.url);
   };
+  // REQ-1122: Android's Google Wallet: the save page opens in Google's own app
+  const addToGoogleWallet = async () => {
+    const r = await act('gwallet', () => api.call('trip.googleWallet', { params: { number } }));
+    if (r.ok) await Linking.openURL(r.data.url).catch(() => undefined);
+  };
   const changeAct = async (id: string) => { const r = await act(`chg-${id}`, () => api.call('renter.changeWithdraw', { params: { number, id } })); if (r.ok) again(); };
   const balancePay = async () => { const r = await act('balance', () => api.call('renter.balancePay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const showPrice = priceOpen ?? b.money.price_open;
@@ -78,6 +83,7 @@ export default function TripScreen() {
 
       <HeroCard h={b.hero}><Small style={{ marginTop: space.md }}>{b.hero.status.blurb}</Small></HeroCard>
       {Platform.OS === 'ios' && config?.wallet && b.wallet.apple ? <Button label="Add to Apple Wallet" variant="dark" onPress={() => void addToWallet()} busy={busy === 'wallet'} testID="add-to-wallet" /> : null}
+      {Platform.OS === 'android' && b.wallet.google ? <Button label="Add to Google Wallet" variant="dark" onPress={() => void addToGoogleWallet()} busy={busy === 'gwallet'} testID="add-to-google-wallet" /> : null}
 
       {b.request_notice ? (
         <Appear><Notice title={REQUEST_TITLE}>{REQUEST_POINTS.map((p) => <P key={p}>{`• ${p}`}</P>)}</Notice></Appear>

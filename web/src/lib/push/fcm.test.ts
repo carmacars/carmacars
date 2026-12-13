@@ -59,6 +59,8 @@ test('the message: a visible alert, its page in data.url, high priority, grouped
   assert.deepEqual(m.message.data, { url: '/account/bookings/CC-10001', tag: 'n-1', code: 'renter_offer_ready' });
   assert.equal(m.message.android.priority, 'HIGH'); assert.equal(m.message.android.notification.channel_id, 'alerts'); assert.equal(m.message.android.notification.tag, 'n-1');
   assert.equal(m.message.apns.headers['apns-collapse-id'], 'n-1'); assert.equal(m.message.apns.payload.aps['interruption-level'], 'time-sensitive');
+  // REQ-1122: the app's alert buttons (Open, Remind me in an hour) hang on this category
+  assert.equal(m.message.apns.payload.aps.category, 'cc');
   const plain = fcmMessage({ token: 't', payload: { title: '', body: null } }) as Msg;
   assert.deepEqual(plain.message.notification, { title: 'CarmaCars' }); assert.equal(plain.message.data.url, '/');
   assert.equal(plain.message.apns.payload.aps['interruption-level'], undefined);

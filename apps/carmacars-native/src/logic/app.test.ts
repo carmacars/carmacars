@@ -114,3 +114,24 @@ test('launch snapshot: shown at once only when it is the same shape, recent, and
   assert.deepEqual(readSnapshot(packSnapshot(cfg, null, now), now), cfg, 'the settings are read whoever is signed in');
   assert.equal(packSnapshot({ big: 'x'.repeat(SNAPSHOT_MAX_CHARS) }, null, now), null, 'too big to keep');
 });
+
+test('REQ-1123: widget data never holds a null (iOS app group storage stops the app on one, Dec 13 launch crash)', async () => {
+  const { glanceProps } = await import('../widgets/props.ts');
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const noNull = (v: unknown): boolean => v !== null && (typeof v !== 'object' || Object.values(v as object).every(noNull));
+  const card = { who: 'renter', title: 'Your trip', big: 'Kia Soul', small: 'Return in', lines: [], path: '/account/bookings/CC-1', until: null };
+  for (const p of [glanceProps(null, true), glanceProps(card as never, false)]) assert.ok(noNull(p), JSON.stringify(p));
+  assert.deepEqual(JSON.parse(glanceProps(card as never, false).card), card);
+  // the starting data each widget registers at launch: no null literal in createWidget's last argument
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
+  let seen = 0;
+  for (const f of readdirSync(dir).filter((n) => /\.tsx$/.test(n))) {
+    const m = /createWidget<[^>]*>\([^)]*?,\s*[A-Za-z]+,\s*(\{[^}]*\})\)/.exec(readFileSync(join(dir, f), 'utf8'));
+    if (!m) continue;
+    seen += 1;
+    assert.ok(!/\bnull\b|\bundefined\b/.test(m[1] ?? ''), `${f}: ${m[1]}`);
+  }
+  assert.equal(seen, 2);
+});

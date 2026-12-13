@@ -156,7 +156,7 @@ function PayForm({ number, amountCents, onDone }: { number: string; amountCents:
       // Airwallex's own native card sheet (src/ui/card-pay.ts): the card never touches the app; the server then reads the
       // payment from Airwallex before recording it (owner.invoicePayFinish, the site's finalizeInvoicePayment)
       setMsg(null);
-      const done = await payByCard(s.clientSecret, s.amountCents);
+      const done = await payByCard(s.clientSecret, s.amountCents, config?.card_wallets);
       if (done.kind === 'cancelled') return;
       if (done.kind === 'error') { setMsg({ kind: 'error', text: done.message }); return; }
       if (done.kind === 'processing') { onDone(false); return; }

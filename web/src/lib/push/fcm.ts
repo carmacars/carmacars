@@ -74,7 +74,8 @@ export function resetFcmToken(): void { cached = null; }
 
 const text = (v: unknown, n: number) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, n);
 
-/** The FCM v1 message for one device: a visible alert, its page in data.url (the app opens it on a tap). */
+/** The FCM v1 message for one device: a visible alert, its page in data.url (the app opens it on a tap). On iPhone its
+ *  category 'cc' gives it the app's buttons, Open and Remind me in an hour (REQ-1122, app src/push). */
 export function fcmMessage(d: FcmDue): Record<string, unknown> {
   const p = d.payload ?? {};
   const tag = text(p.tag, 64);
@@ -88,7 +89,7 @@ export function fcmMessage(d: FcmDue): Record<string, unknown> {
       android: { priority: 'HIGH', ttl: d.urgent ? '3600s' : '86400s',
         notification: { channel_id: 'alerts', color: '#d0111b', ...(tag ? { tag } : {}), default_sound: true } },
       apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert', ...(tag ? { 'apns-collapse-id': tag } : {}) },
-        payload: { aps: { sound: 'default', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
+        payload: { aps: { sound: 'default', category: 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
     }
   };
 }

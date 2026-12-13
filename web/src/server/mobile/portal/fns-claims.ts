@@ -78,6 +78,8 @@ const pdfRead = async (p: Record<string, unknown>) => {
 };
 
 export const FNS: Record<string, PortalFn> = {
+  // REQ-1131: a line of a company claim (ClaimItemForm), its file optional
+  'claims.claimItem': async (p) => { const fd = new FormData(); fd.set('item', JSON.stringify(p.item)); if (p.file) fd.set('file', file(p.file)); return (await import('@/server/actions/money-edits')).claimItem(fd); },
   'claims.uploadAdminDocument': (p) => uploadAdminDocument(form(p)),
   'claims.uploadNotice': (p) => uploadNotice(form(p)),
   'claims.uploadRentalForm': (p) => uploadRentalForm(form(p)),

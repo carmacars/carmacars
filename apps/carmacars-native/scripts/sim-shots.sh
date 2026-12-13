@@ -42,8 +42,14 @@ for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$id" "$app"
   # the alert permission is asked at sign-in, never on these screens; location is not asked either
-  xcrun simctl launch "$id" "$bundle" >/dev/null
+  pid=$(xcrun simctl launch "$id" "$bundle" | awk '{print $NF}')
   sleep 25
+  # a crash at start shows here: the app's process, its crash reports and its last log lines go with the shots
+  mkdir -p "$OUT/diag/$name"
+  if ps -p "$pid" >/dev/null 2>&1; then echo "APP RUNNING after 25 s (pid $pid)"; else echo "APP NOT RUNNING after 25 s (pid $pid)"; fi | tee "$OUT/diag/$name/running.txt"
+  for r in ~/Library/Logs/DiagnosticReports/*CarmaCars*; do [ -f "$r" ] || continue; cp "$r" "$OUT/diag/$name/"; echo "CRASH REPORT $r"; head -c 4000 "$r"; echo; grep -A6 "\"exception\"\|\"asi\"\|NSInvalidArgument\|reason" "$r" | head -60; done
+  xcrun simctl spawn "$id" log show --last 2m --style compact --predicate 'process == "CarmaCars" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "fatal")' > "$OUT/diag/$name/log.txt" 2>&1 || true
+  tail -40 "$OUT/diag/$name/log.txt" || true
   mkdir -p "$OUT/$name"
   for s in "${SCREENS[@]}"; do
     file=${s%%|*}; path=${s#*|}

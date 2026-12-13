@@ -9,6 +9,9 @@ import type { Portal } from '../shared.ts';
 import { deviceLabel, getFlag, PLATFORM, setFlag } from '../native.ts';
 
 const FLAG = 'push.token';
+/** the alert's buttons; the site sends it as the alert's category (web lib/push/fcm.ts) */
+export const CATEGORY = 'cc';
+const REMIND_S = 3600;
 /** r50 hotfix 2: alerts were on when the app signed out: they come back on after the next sign-in, without asking again. */
 const WAS_ON = 'push.wasOn';
 /** Firebase is part of the build only when its files were there (docs/apps/native-publish.md); without it alerts stay off. */
@@ -67,7 +70,19 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
     if (typeof url !== 'string' || !url || key === last) return;
     last = key; open(url);
   };
-  const taps = Notifications.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data?.url, r.notification.request.identifier));
+  // REQ-1122: an alert's buttons (press and hold it): Open, and Remind me in an hour (the same alert again, from this phone)
+  void Notifications.setNotificationCategoryAsync(CATEGORY, [
+    { identifier: 'open', buttonTitle: 'Open', options: { opensAppToForeground: true } },
+    { identifier: 'later', buttonTitle: 'Remind me in an hour', options: { opensAppToForeground: false } }]).catch(() => undefined);
+  const taps = Notifications.addNotificationResponseReceivedListener((r) => {
+    const c = r.notification.request.content;
+    if (r.actionIdentifier === 'later') {
+      void Notifications.scheduleNotificationAsync({ content: { title: c.title ?? 'CarmaCars', body: c.body ?? undefined, data: c.data ?? {}, categoryIdentifier: CATEGORY },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: REMIND_S, ...(Platform.OS === 'android' ? { channelId: 'alerts' } : {}) } }).catch(() => undefined);
+      return;
+    }
+    go(c.data?.url, r.notification.request.identifier);
+  });
   stops.push(() => taps.remove());
   const m = messaging();
   // signed in again after a sign-out with alerts on: back on, once the phone still allows them (never a new question)
@@ -89,7 +104,7 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
     if (Platform.OS === 'android') {
       stops.push(onMessage(m, (msg) => {
         if (!msg.notification?.title) return;
-        void Notifications.scheduleNotificationAsync({ content: { title: msg.notification.title, body: msg.notification.body ?? undefined, data: msg.data ?? {} }, trigger: { channelId: 'alerts' } as Notifications.NotificationTriggerInput }).catch(() => undefined);
+        void Notifications.scheduleNotificationAsync({ content: { title: msg.notification.title, body: msg.notification.body ?? undefined, data: msg.data ?? {}, categoryIdentifier: CATEGORY }, trigger: { channelId: 'alerts' } as Notifications.NotificationTriggerInput }).catch(() => undefined);
       }));
     }
   }

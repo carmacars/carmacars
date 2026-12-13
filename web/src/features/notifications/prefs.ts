@@ -9,9 +9,9 @@ export interface PrefType { code: string; label: string; detail: string | null; 
 export interface PrefGroup { name: string; locked: boolean; types: PrefType[] }
 export interface PrefState {
   kind: 'user' | 'partner'; portal: Portal; portals: Portal[]; staff: boolean;
-  profile: { quiet_on: boolean; quiet_from: number; quiet_until: number; cadence: Cadence; all_off: boolean };
+  profile: { quiet_on: boolean; quiet_from: number; quiet_until: number; cadence: Cadence; all_off: boolean; app_instead?: boolean };
   channels: {
-    push: { on: boolean; devices: number };
+    push: { on: boolean; devices: number; app?: number };
     email: { on: boolean; address: string | null };
     text: { on: boolean; why_not: string | null; chosen: string | null; paused: boolean };
   };
@@ -28,7 +28,19 @@ export type PrefChange =
   | { type: string; channel: Channel; on: boolean }
   | { quiet_on?: boolean; quiet_from?: number; quiet_until?: number }
   | { cadence: Cadence }
-  | { all_off: boolean };
+  | { all_off: boolean }
+  | { app_instead: boolean };
+
+/** REQ-1133: the one switch for phone alerts in place of texts and emails (only where the CarmaCars app is on a phone). */
+export const APP_INSTEAD = {
+  label: 'App alerts instead of texts and emails',
+  hint: 'When a kind has its app alert on, we skip its text and email. Codes, agreements, receipts and charges still come by email.',
+  noApp: 'Sign in to the CarmaCars app on your phone to use this.',
+  done: 'App alerts now replace texts and emails.',
+  undone: 'Texts and emails are back.'
+} as const;
+/** Whether the switch can be offered: a person (not a partner link) with the app signed in on a phone, or the switch already on. */
+export const appInsteadShown = (s: PrefState): boolean => s.kind === 'user' && ((s.channels.push.app ?? 0) > 0 || !!s.profile.app_instead);
 
 export const CHANNELS: Array<{ key: Channel; label: string }> = [{ key: 'push', label: 'Push' }, { key: 'email', label: 'Email' }, { key: 'text', label: 'Text' }];
 export const CADENCES: Array<{ key: Cadence; label: string; hint: string }> = [
@@ -88,10 +100,11 @@ export function summaryLine(s: PrefState): string {
 /** The state after a change, before the database answers (the switch moves at once; the answer replaces it). */
 export function applyChange(s: PrefState, c: PrefChange): PrefState {
   if ('type' in c) {
-    return { ...s, profile: c.on ? { ...s.profile, all_off: false } : s.profile,
+    return { ...s, profile: c.on ? { ...s.profile, all_off: false, app_instead: c.channel === 'push' ? s.profile.app_instead : false } : s.profile,
       groups: s.groups.map((g) => ({ ...g, types: g.types.map((t) => (t.code === c.type && !t.locked ? { ...t, [c.channel]: c.on } : t)) })) };
   }
   if ('cadence' in c) return { ...s, profile: { ...s.profile, cadence: c.cadence } };
+  if ('app_instead' in c) return { ...s, profile: { ...s.profile, app_instead: c.app_instead } };
   if ('all_off' in c) {
     return { ...s, profile: { ...s.profile, all_off: c.all_off },
       groups: c.all_off ? s.groups.map((g) => ({ ...g, types: g.types.map((t) => (t.locked ? t : { ...t, push: false, email: false, text: false })) })) : s.groups };

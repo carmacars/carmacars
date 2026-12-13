@@ -25,6 +25,7 @@ function clean(c: PrefChange): Record<string, unknown> | null {
   }
   if (typeof x.cadence === 'string') return ['instant', 'daily', 'weekly'].includes(x.cadence) ? { cadence: x.cadence } : null;
   if (typeof x.all_off === 'boolean') return { all_off: x.all_off };
+  if (typeof x.app_instead === 'boolean') return { app_instead: x.app_instead };
   const out: Record<string, unknown> = {};
   if (typeof x.quiet_on === 'boolean') out.quiet_on = x.quiet_on;
   for (const k of ['quiet_from', 'quiet_until'] as const) {

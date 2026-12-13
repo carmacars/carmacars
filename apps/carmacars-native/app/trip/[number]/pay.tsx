@@ -44,7 +44,7 @@ export default function Pay() {
     if (!r.ok) return;
     const s = r.data as { provider: string; intentId: string; clientSecret: string; amountCents: number; coverageNetwork: { label: string } | null };
     if (s.provider !== 'airwallex') { await openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url); again(); return; }
-    const done = await cardSheet(s.clientSecret, s.amountCents);
+    const done = await cardSheet(s.clientSecret, s.amountCents, config?.card_wallets);
     if (done.kind === 'cancelled') return;
     if (done.kind === 'site') { await openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url); again(); return; }
     if (done.kind === 'error') { setCardMsg(done.message); again(); return; }

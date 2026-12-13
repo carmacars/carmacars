@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { Appear, Badge, Card, Check, H3, Notice, P, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { applyChange, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, BOOKING_NOTE, type Channel, type PrefChange, type PrefState, type PrefType } from '@/shared';
-import { ADMIN_EMAIL_NOTE, BOOKING_NOTE_CODES, minutesToTime, switchKey, timeToMinutes } from '../../../../../../web/src/features/notifications/prefs.ts';
+import { ADMIN_EMAIL_NOTE, APP_INSTEAD, appInsteadShown, BOOKING_NOTE_CODES, minutesToTime, switchKey, timeToMinutes } from '../../../../../../web/src/features/notifications/prefs.ts';
 import { Pick, useCall } from './_ui';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
@@ -76,6 +76,8 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
           </View>
           <Small>{s.profile.quiet_on ? `Optional phone alerts and texts wait from ${clockWords(s.profile.quiet_from)} until ${clockWords(s.profile.quiet_until)}, Toronto time.` : 'Optional phone alerts and texts wait until morning while quiet hours are on.'}</Small>
           <Check label="Turn every optional notification off. You still see them in your portal. The kinds marked Always on still reach you." on={s.profile.all_off} onChange={(on) => { if (!busy.has('all_off')) void send({ all_off: on }, 'all_off', on ? 'Every optional notification is off.' : 'Your own choices are back on.'); }} testID={`${idp}-all-off`} />
+          <Check label={APP_INSTEAD.label} on={!!s.profile.app_instead} onChange={(on) => { if (!busy.has('app_instead') && (appInsteadShown(s) || !on)) void send({ app_instead: on }, 'app_instead', on ? APP_INSTEAD.done : APP_INSTEAD.undone); }} testID={`${idp}-app-instead`} />
+          <Small>{appInsteadShown(s) ? APP_INSTEAD.hint : APP_INSTEAD.noApp}</Small>
         </Card>
       ) : null}
 
