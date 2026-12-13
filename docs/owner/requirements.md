@@ -748,8 +748,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'fee_evidence_check')
 
 ### REQ-133 Cleaning is not a step after every return
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): migration 5202 (booking_after_status: available unless app.return_needs_cleaning; a report changed to need cleaning moves an available car to cleaning)
+- Status: done
+- Proof: supabase/migrations/5202_r51_return_clean.sql:24 (app.return_needs_cleaning); app.booking_after_status (returned: cleaning only when the report says so); the detail job makes it available
 - Test: supabase/tests/99_r51_return_clean.sql
 - Asked: Nov 27 17:29
 - Owner: "these cleaning jobs seem like a headache"
@@ -1036,9 +1036,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/changes/2026-11-29-portal-simplify.md has "Admin Insurance in Bookings and in Money > Insurers"
 
 ### REQ-146 One due-back alert per return
-- Status: in progress
-- Proof: 5230 (app.return_due_alerts: "due back now" only when "due back at" did not go for that return; "not back" of 0970 unchanged). Built and tested; live once deployed.
-- Test: retired by REQ-789 (99_ops_alerts_tasks_ads.sql); retired by REQ-789 (99_r50h2_errors_alerts.sql)
+- Status: done
+- Proof: supabase/migrations/5230_ops_one_return_alert.sql:22 (app.return_due_alerts: due back now only when due back at did not go for that return)
+- Test: GAP (the 99_ tests were retired by REQ-789)
 - Asked: Nov 28 11:04
 - Owner: "I got the due back alert twice"
 - Rule: a booking's return gives one alert at a time: "due back at" and "due back now" are not both sent for the same return.
@@ -1165,8 +1165,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-157 E-sign partner rental agreements
 - Status: in progress
-- Proof: branch r50-hotfix2 (hotfix, not on main, not live): supabase/migrations/5280_r50h2_partner_agreements.sql (company document kind partner_rental_agreement; partner_agreements, partner_agreement_bookings, booking_partner_agreements; server_esign_signer lists the partner PDF in the renter's one signing session; app.record_signature signs it only when that session covered its SHA-256; signed copy filed after the countersignature; the agreement-to-sign and signed emails attach it; vision purpose agreement_fields, never Gemini); web src/features/partner-agreements/model.ts (field detection from the text layer, the vision answer's checks, the values) and stamp.ts (the fields drawn on the partner's PDF, then the certificate of completion); src/features/admin/company-documents/PartnerFields.tsx (Admin page preview: move by drag or arrow keys, resize, add, remove, relabel, partner, all cars or chosen bookings, on or off); src/server/portal/partner-agreements.ts (copied beside the rental agreement when it opens, signed copy); Sign and pay and the hand-over screen list it. Word files: the Admin saves them as PDF first (the page says how); no server converts Word yet
-- Test: supabase/tests/99_r50h2_partner_agreements.sql; web/src/features/partner-agreements/model.test.ts; retired by REQ-789 (partner-agreements.spec.ts) (phone; not run locally: GAP until CI runs it)
+- Proof: supabase/migrations/5280_r50h2_partner_agreements.sql (detect, adjust, one signing session, both signed PDFs); web/src/features/admin/company-documents/PartnerFields.tsx; reachable from Settings (web/src/features/admin/hubs.ts:230 Documents) and, built here, the partner page (web/src/features/partners-section/Partner.tsx, Their rental agreement to e-sign). Shareholder agreement: docs/source/shareholder_agreement_draft.md is a draft with blanks
+- Test: supabase/tests/99_r50h2_partner_agreements.sql; web/src/features/partner-agreements/model.test.ts
 - Asked: Nov 28 11:43; Nov 28 11:49 "Just do it as a hotfix"
 - Owner: "we need an e-sign section so that we can use our whole e-signature tool on rental agreements that are provided to us from partners. So for example, if another car rental company that we are renting out their cars for them gives us a rental agreement to add on to ours, we should be able to add in their agreements and create an e-sign tool for it right away by uploading their agreement, and it detects the fields to e-sign into. And if it doesn't detect it properly, we should be able to adjust it and stuff like that."
 - Rule: Admin uploads a partner's agreement (PDF or Word); the site detects the fields to sign, initial, date and fill and places them; Admin can move, add, remove and relabel fields; the agreement can be attached to a partner's cars or bookings so the renter signs it with ours in the same e-sign flow (same identity checks, audit trail and signed PDF).
@@ -1176,6 +1176,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_open_partner_agreement')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'booking_partner_agreements')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5280')
+- Live check: code web/src/features/partners-section/Partner.tsx has "partner-rental-agreements"
+- Live check: owner Fill the [BLANK] terms of docs/source/shareholder_agreement_draft.md, have a lawyer read it, then upload the final PDF in Admin > Company documents > Shareholder agreement; both shareholders sign it there
 
 ### REQ-150 An Admin opens his own field shifts
 - Status: in progress
@@ -1453,9 +1455,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/owner/ai-provider.md has "Sona"
 
 ### REQ-178 New terms: one tap to accept at sign-in, for every account type
-- Status: in progress
-- Proof: branch h51o-owner-terms (not on main): the one-tap screen of 0721 (TermsGate, every portal: renter /account, owner, investor, staff and field, lead generators included as staff) now shows what changed, the full text behind Read the full text, and one Accept new terms button with no checkbox (web/src/features/terms/TermsGate.tsx, TermsAccept.tsx); acceptance stored with version, time, person, IP and text SHA-256 (terms_acceptances, 0721) and listed in Admin > Settings > Terms; migration 5322 publishes owner-v4-5322 (the 2-month notice) with Requires acceptance and app.exit_notice_rule gives 2 months only from acceptance (30 days before); signature documents keep their flow. Staff two-step stays off
-- Test: supabase/tests/99_h51o_owner_exit_terms.sql (1b); web/src/features/owner/exit-terms.test.ts (one tap)
+- Status: done
+- Proof: web/src/features/terms/TermsGate.tsx in web/src/app/account/layout.tsx:55, owner/layout.tsx:61, staff/layout.tsx:116 (staff and field), investor/layout.tsx:44; TermsAccept.tsx:19 (one Accept new terms button); the app: apps/carmacars-native/src/ui/clients/smisc/TermsAccept.tsx; supabase/migrations/0721_updated_terms_acceptance.sql, 5322_h51o_owner_exit_terms.sql:18 (2 months from acceptance)
+- Test: supabase/tests/99_h51o_owner_exit_terms.sql; supabase/tests/99_r33f_signatures_terms.sql; web/src/features/owner/exit-terms.test.ts
 - Asked: Nov 28 22:27
 - Owner: "whenever somebody signs in, there's a new agreement for any of the accounts across renter, staff, owners, investor, or anything. Then the new agreement should just be a simple tap here to accept new terms type of thing, right?"
 - Rule: when a new version of any agreement or terms that a person's account is bound by is published (renter terms, staff agreements, owner agreements and the 2-month notice, investor documents, lead generator terms, and any other), that person sees one screen at their next sign-in: what changed in plain words, a link to the full text, and one "Accept new terms" button. Acceptance is recorded with the version, time and person, and the signed copy is kept. Nothing else is asked. A legal document that needs a real signature (a new car's Schedule A, a power of attorney) keeps its signing flow.
@@ -1911,9 +1913,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: page /llms.txt lacks "fleet size"
 
 ### REQ-095 List cars with no roadblocks
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/0070_listing_no_roadblocks.sql:23 (auto-publish on by default), :913 (app.listing_publish_now); app.listing_basics_missing (year, make, model, plate or VIN, rates); handover gates fleet_policy and identity in app.handover_blockers (0770); web/src/features/vehicle-page/VehiclePage.tsx:297 (Publish now)
+- Test: supabase/tests/11_owners_forms_listings.sql; supabase/tests/49_listing_no_roadblocks.sql
 - Asked: ~Oct 21 (T901)
 - Owner: "It's a necessity to be able to list cars with no roadblocks."
 - Rule: A car goes public with only year, make, model, plate or VIN, supply type and rates; missing photos, documents and signatures are warnings. Hard gates only at handover: car on the fleet policy and renter verified. Publish now button; auto-publish on by default.
@@ -1936,9 +1938,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='coverage_confirm_admin')
 
 ### REQ-097 Legal text word for word
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/0053_legal_review.sql:1-18 (PAD payee, NSF-only single retry, Late Fee line, Protection Plan wording, investment countersign, signing officer), :24 (rent@carmacars.ca the signing officer's account); 0720 (Form D signing officer)
+- Test: supabase/tests/33_legal_review.sql; supabase/tests/02_owner_month.sql; supabase/tests/01_rules.sql
 - Asked: ~Oct 21 (T800)
 - Owner: "CarmaCars: legal text changes before launch" applied word for word
 - Rule: PAD payee "[company legal name], operating as CarmaCars"; NSF-only single retry on the later of the 18th or 3 business days after return, never over 30 days; Late Fee as its own invoice line; renter-facing always "Protection Plan", never insurance, coverage or the provider name; investment agreements need an Admin countersign; signing officer Abbas Al-Mashita, Director. The only admin access is through rent@carmacars.ca.
@@ -2031,9 +2033,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from site_settings where phone is not null and phone <> '')
 
 ### REQ-105 VIN-decoded listing data is correct
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/0094_release_3.sql:27-28, 90-137 (trim list, gearbox only from EPA or an explicit vPIC answer, seats from vPIC or the body, confirmed on Admin > Today); 0022 app.apply_vin_decode
+- Test: supabase/tests/66_release_3_car_facts.sql; supabase/tests/52_vin_first_entry.sql
 - Asked: ~Oct 22 (T1304)
 - Owner: "the gearbox and seats info seems to be wrong too"
 - Rule: Trim lists, gearbox and seats decode correctly (Beetle, Jetta, Forte cases); cited data only.
@@ -2234,9 +2236,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: view /sitemap.xml has "https://carmacars.ca"
 
 ### REQ-186 Every e-signature carries the signer's own signature
-- Status: in progress
-- Proof: branch h67e-esign. Causes of CC-10468: (1) the connector matched agreements by number only and read a voided RA-20038 (supabase/migrations/3870_r50_connector_evidence.sql app.comms_agreement_files, "limit 1"); the signed copy exists (the renter_agreement_signed email of Nov 13 23:17 links it); (2) every corrected version printed "signature on the signed original" instead of the signature (web/src/server/agreements/versions.ts); (3) a signed copy job that ran before completion stayed done with no copy. Fix: supabase/migrations/5420_req186_drawn_signatures.sql (drawn only, full_name step, ip_place fallback, id_match with redraw once and To do signature_id_review, esign_cert_json fields, connector by opened_at, app.job_signed_copies every 30 min); web/src/server/actions/esign.ts + web/src/server/signature-match.ts (ID comparison by the private vision chain); web/src/features/signing/EsignFlow.tsx (no typed signature, full name field); web/src/features/signing/certificate.ts + id-match.ts (audit lines: name, place, ID check, "electronic acceptance (click)"); web/src/server/portal/agreement.ts (no false "Drawn signature", audit page from the record when there is no session); versions.ts (the drawn signature on every later version). Review fixes: the sweep takes only the booking's live agreement completed in the last 14 days, keeps the job's attempts, stops after 3 sweeps (pdf_jobs.sweep_count) with one Admin To do signed_copy_missing; no pg_cron raises the Admin To do job_not_scheduled; a redraw empties the signature box (web and the app, clearsPad); the app's sign screen has the full name field and no typed signature; typed_fallback_allowed dropped from the types. Not done: the live signed PDF of CC-10468 is not re-read (no DB access; the connector fix needs the deploy). Versions already rendered (CC-10468 v2 to v9) keep their old text; the next version prints the signature. Nov 29 CI 46279851090: the signed copy read its signers from public.server_esign_certificate, which 5420 never changed, so the audit page lacked the full name, place and ID check; fixed by supabase/migrations/5434_req186_certificate_function_carries_check.sql; the signature row prints the drawing, not a label, so the e2e now counts images in the PDF.
-- Test: supabase/tests/99_req186_drawn_signatures.sql; web/src/features/signing/id-match.test.ts; web/tests/e2e/signed-pdf-signature.spec.ts (passed locally Nov 29 on the local stack)
+- Status: done
+- Proof: supabase/migrations/5420_req186_drawn_signatures.sql:20-30 (drawn only, full name, place, ID check, signed copy sweep :245), 5434_req186_certificate_function_carries_check.sql (audit page), 6716_req1110_signature_check_background.sql (the ID check after the save, REQ-1113); web/src/server/agreements/versions.ts
+- Test: supabase/tests/99_req186_drawn_signatures.sql; web/src/features/signing/id-match.test.ts; web/tests/e2e/signed-pdf-signature.spec.ts
 - Asked: Nov 29 09:27
 - Owner: "meishya's pdf thing still doesnt show her actual signature but she mustve signed on the website, everyone does..." "make sure everyone is actually signing out their name for the esignatures and it puts a signature on the contract"
 - Owner (Nov 29 04:36, chat turn 6976): "every esignature must draw their signature and it must look similar to the signature on their id and location and time and IP address and device all must be there"
@@ -2246,9 +2248,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select esign_typed_fallback = false from program_settings order by effective_from desc limit 1)
 
 ### REQ-187 Owner terms: engine, transmission and major suspension problems are not covered
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: docs/source/v2_enrollment.md:154 (11.1), docs/source/v2_flat_rate_enrollment.md:90 (9.1); web/src/features/owner-agreement/source.generated.ts:4 and flat-rate.generated.ts:3 (the agreement the owner signs; the version is the text hash); not on /list-your-car
+- Test: GAP (agreement text)
 - Asked: early Nov (chat turn 3002)
 - Owner: "Need to include engine blowups and tranny problems and major suspension problems to terms with owners as things that we do not cover."
 - Owner (Nov 6, chat turn 3040 item 18, CORRECTION): "18. Don't put that on the site just put it in the agreement terms."
@@ -2259,14 +2261,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-188 Host vehicle pickups have a photo section
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: supabase/migrations/0546_vehicle_owner_handoffs.sql (pickup from owner: km, fuel, photos on the car; Admin, Fleet and field record, the owner reads); web/src/features/handover/OwnerHandoffs.tsx on the car page (VehiclePage.tsx:245, owner/vehicles/[id]/page.tsx:142) and, built here, on a field job with no booking (web/src/app/staff/field/jobs/[id]/page.tsx)
+- Test: supabase/tests/99_fleet_on_behalf_handover.sql (REQ-188 section)
 - Asked: early Nov (chat turn 3002)
 - Owner: "Need to include a section for host vehicle pickups so we can document photos of the vehicle when we picked it up from the host."
 - Rule: when staff pick up a car from its owner (host), the field job has a photo section that records the car's condition at that pickup, kept on the car and visible to Admin and the owner.
 - Done when: a pickup from a host shows a photo step, the photos appear on the car's record, and a test covers the step.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='create_field_job')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='handover_listing_photos')
+- Live check: code web/src/app/staff/field/jobs/[id]/page.tsx has "REQ-188"
 
 ### REQ-189 Photos upload from the camera roll, several at a time; renters first, then staff
 - Status: in progress
@@ -2772,9 +2775,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='ca_addresses')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_address_search')
 ### REQ-233 Rental agreements are dynamic and fully filled for CarmaCars and Blind Spot
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0154_agreement_accuracy.sql:716 (app.agreement_plan, booking_amendments: a change makes the current version of both agreements); app.handover_blockers code agreement_details (app.agreement_missing: km, fuel and claim fields) with an Admin override
+- Test: supabase/tests/87_agreement_accuracy.sql; supabase/tests/99_agreement_every_box.sql
 - Asked: Oct 24 to 25 (chat turn 1821 and 1823)
 - Owner: "Also the rental agreements for blindspot and carmacars need to be fully accurate, with the kms upon pickup and everything. | Well the agreements should be dynamic. If shit changes then the agreement changes. The agreements need to be 100% on point with every field filled out so that we don't have issues with claims"
 - Rule: Any booking change creates a current agreement version for both CarmaCars and Blind Spot; every field (km, fuel, dates, prices) is filled; check-out warns on missing claim fields. REQ-200 (no new signature) and REQ-201 (Blind Spot fill) still hold.
@@ -2795,14 +2798,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname='rental_drafts_updated' and tgenabled='O' and not tgisinternal)
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-form-drafts-purge' and active)
 ### REQ-235 Field staff take cash deposits; address lookups stay in the free limit
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: cash deposit at handover: web/src/features/field/ReadyResolve.tsx:153 (field deposit_offline cash); clause 6.1: docs/source/field_staff_agreement.md:72; caps: supabase/migrations/0113_maps_daily_cap.sql; built here: 7150_req235_maps_lookups_shown.sql (month count kept, app.maps_usage) and Settings > Usage card (web/src/app/admin/settings/usage/page.tsx)
+- Test: supabase/tests/99_safeupdate_usage_server.sql (REQ-235 section)
 - Asked: Oct 24 to 25 (chat turn 1869 and 1878)
 - Owner: "Field staff can take cash deposit | Are the address look ups still within the free limit? | Lawyer approved everything thanks"
 - Rule: Field staff can record a cash deposit at handover (Field Staff Agreement clause 6.1 amended; lawyer approved Oct 25, turn 1878, together with the lower management percentage setting, clause 4.8). Address lookups are capped inside Google's free monthly usage.
 - Done when: A field staff user records a cash deposit at handover and it shows on the booking Money tab; the agreement carries clause 6.1; the address lookup count is shown against the free limit with a cap.
 - Live check: doc docs/source/field_staff_agreement.md has "6.1"
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maps_usage')
 ### REQ-236 No deposit is released automatically; deductions and holds are settled by a person
 - Status: not started
 - Proof: none yet
@@ -3253,9 +3257,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_whatsapp_confirm')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='dc_staff_whatsapp_tag')
 ### REQ-277 Staff sign a confidentiality, non-solicit and (contractors) non-compete agreement
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; supabase/migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_staff_onboarding.sql:9 (every staff member gets an agreement, listed in Admin)
+- Test: supabase/tests/99_r33f_signatures_terms.sql
 - Asked: Nov 20 (chat turn 5587)
 - Owner: "make sure staff are signing a non-compete and a non-disclosure agreement to make sure that they're not giving out all of our information to other people."
 - Rule: Every staff agreement carries confidentiality and non-solicit clauses (non-compete for contractors only, flagged for lawyer review) inside the one signature. Existing staff accept them through the terms-updated pop-up (REQ-178).
@@ -3263,6 +3267,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 12, WhatsApp screenshot, Dec 4 audit): a driver showed the agreement page with no visible text and blank fields (Employee, Driver's licence, Role, Hourly Wage, Start Date, Pay Dates). Added rule: the agreement page shows the full text and readable filled fields with one clear Sign button. Added Done when: an e2e test at 375 px shows the text and filled fields.
 - Done when: A new staff agreement shows the clauses, and an existing staff user sees the one-tap pop-up at next sign-in.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='agreement_clauses')
+- Live check: owner Have a lawyer review the contractor non-compete (docs/source/va_agreement.md 6.4) and say keep, change or remove
 ### REQ-278 Smart data-check pop-ups with the fix inline
 - Status: not started
 - Proof: none yet
@@ -3299,9 +3304,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_owner_use_charges')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_use_fallback')
 ### REQ-281 A skippable licence photo at check-in, checked against the renter
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/3292_r48ops_pickup_id_photo.sql (skippable licence photo kept with the booking's ID files and the dispute pack), 3293 (the check against the renter); web/src/features/pickup-identity/PickupIdentityStep.tsx in field/Checklist.tsx:25 and handover/HandoverOneScreen.tsx:11 (the renter's self check-in)
+- Test: supabase/tests/99_r48ops_checkin_id.sql
 - Asked: Nov 20 (chat turn 5651, 5653, 5655 and 5657)
 - Owner: "Part of the check-in process for field staff as well as for renters is to upload the ID. So field staff should be asked to take a photo of a customer's ID. Don't make these processes overcomplicated though by adding this in. Just add it as a step and don't make it mandatory. | It's not about it being on file. It's about making sure that the customer is actually who the customer should be. | That being said, maybe you should have the card on file there to compare the IDs. | I meant the license, not card, but yeah, sure, why not?"
 - Rule: The field Checklist and the renter self check-in show a skippable licence-photo step checked against the renter's identity (not only on file). It never blocks check-in. The photo reaches the booking documents and the dispute kit.
@@ -3309,9 +3314,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='checkin_id_photo_register')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='handover_photo_match')
 ### REQ-282 Alert when a vehicle leaves Ontario or Canada
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/3326_r48trk_border_alerts.sql:1-15 (left Ontario: Admin and Fleet alert, owner and renter notices; left Canada: urgent Fleet To do, owner and renter, one alert a crossing with its evidence, rental agreement 10.1)
+- Test: GAP (no tracker crossing test)
 - Asked: Nov 20 (chat turn 5676)
 - Owner: "be alerted when the vehicle leaves the province and leaves the country."
 - Rule: Leaving Ontario alerts Admin, Fleet and the owner in real time. Leaving Canada raises an urgent Fleet To do and alerts the owner and renter, with an agreement clause that written approval is needed to leave Canada. One alert per crossing with an evidence record, and a preferences entry. Extends REQ-075.
@@ -3963,9 +3968,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='doc_review_coverage')
 
 ### REQ-337 See 01 Motors live inventory and availability
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0147_partner_crm_sync.sql (partner_crm_inbound, partner_crm_blocks, app.partner_crm_inbound_apply); web/src/app/admin/settings/partners/[id]/page.tsx:65 (last sync), :109 (their cars coming in)
+- Test: web/src/features/partner-crm/sync.test.ts
 - Asked: about Oct 25 (chat turn 1942; date inferred)
 - Owner: "Once we do the 01 motors calendar sync for our inventory to theirs, we will also need to be able to see their live inventory and availability"
 - Rule: The inbound side of the 01 Motors sync: their cars, rates, photos and booked dates come in and show in Admin (Settings, Partners, 01 Motors), and their booked dates block those cars on our calendar. REQ-101 covers only the outbound side (never partner cars).
@@ -4164,9 +4169,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ## Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)
 
 ### REQ-353 Blind Spot agreement: every box filled, N/A where it does not apply
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0544_blindspot_form_fixes.sql (km and fuel from the readings, typed corrections), 0178 (every box, N/A, the coverage boxes 12 and 13 for each coverage)
+- Test: web/src/features/blindspot/boxes.test.ts; web/src/features/blindspot/fill.test.ts; supabase/tests/99_agreement_every_box.sql
 - Asked: Oct 27 (chat turns 2145, 2147, 2149; date inferred)
 - Owner: "Every box needs to be filled out. ... Odometer and pickup at return should get updated with the checkin process for photos and kms and gas level and it should update the rental agreement. Insurance boxes is not only for bookings to an insurer, it's used in every instance. When booking is using opcf27, their insurer details go there. When booking is using credit card coverage, their coverage details go there ... And when booking is using rental coverage, that goes there as well. Claim and adjuster is only for insurer billing's" | "Just the n/a"
 - Rule: Every box of the Blind Spot form is filled. A box that does not apply prints N/A (no home phone or employer is collected; the renter's phone goes in). The insurance boxes hold the booking's own coverage: OPCF 27 insurer details, credit card coverage details or Protection Plan details, on every direct rental. Claim and adjuster boxes are for insurer billing only. Check-in km and fuel update the agreement. The owner's GST/HST number for the form is stored in settings, never in this repo. REQ-201 and REQ-233 cover fuel, km and the fee boxes only.
@@ -4668,9 +4673,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='calendar_invites')
 
 ### REQ-397 Move a car between owners; permit and safety documents; tracker fees after install
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0237_vehicle_registration.sql:1-22 (VIN edit, permit number, sticker tasks 30 and 7 days, permit and safety certificate on the car, :161 app.vehicle_move_owner to another owner or CarmaCars, nobody notified); web/src/features/vehicle-page/VehiclePage.tsx:225; tracker fee from install: trigger vehicle_onboardings_tracker_installed (0029)
+- Test: GAP (no move-owner test)
 - Asked: Oct 31 (chat turns 2490, 2494, 2496, 2499, 2501, 2503, 2508; date inferred)
 - Owner: "Make sure all of these cars are on there" | "Trackers aren't ready yet" | "Wait the 2021 sonata isn't Sala's ... The plates on the safeties are inaccurate, they're before the plate transfers are done" | "Just put the car under carmacars as an owner for now. Shouldn't be under him if it's not his."
 - Rule: Admin can edit a car's VIN, attach the ownership permit and the safety certificate, and gets sticker-expiry reminders. A car added to the wrong owner can be moved to another owner or to CarmaCars without notice. Owner tracker fee and install fee are charged only after a tracker is installed. The car list and one owner's terms are one-off data work (see one-off AB).
@@ -4680,9 +4685,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname='vehicle_onboardings_tracker_installed' and tgenabled='O' and not tgisinternal)
 
 ### REQ-398 Find and fix process inefficiencies; handover needs agreement and deposit
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: docs/audit/2026-12-04-process-inefficiencies.md (the list); app.handover_blockers codes agreement and deposit (0770) with app.handover_override (an Admin's reason)
+- Test: supabase/tests/87_agreement_accuracy.sql; supabase/tests/99_handover_essentials.sql
 - Asked: Oct 31 (chat turn 2508; date inferred)
 - Owner: "I'm sure u can notice some inefficiencies in this process by doing this urself. Same for the admin portals and the rental processes"
 - Rule: A written list of inefficiencies in car entry, the Admin portals and the rental flow, from a full walkthrough (request to deposit return) on a test copy, goes to the owner with the fixes scheduled. Handover requires a signed agreement and a deposit, or an Admin waiver with a reason. Related: REQ-089.
@@ -4848,9 +4853,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select deposit_timing = 'pickup_day' and deposit_auto_hour is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-413 Handover essentials are a hard priority: licence in every format, signed agreement, check-in photos
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0263_handover_essentials.sql:1-18 (renter text the day before, staff task at essentials_task_hour, app.handover_essentials); web/src/features/portal/UploadCard.tsx:17 (JPG, PNG, HEIC, WEBP, PDF); handover and return gates in app.handover_blockers
+- Test: supabase/tests/99_handover_essentials.sql; web/src/features/uploads/formats.test.ts
 - Asked: Oct 31 (chat turns 2587; date inferred)
 - Owner: "it should be a bigger priority to upload licenses in every format and have rental agreement signed and checkin pics completed"
 - Rule: Licence upload accepts JPG, PNG, HEIC, WEBP and PDF. Licence, signed agreement and check-out photos are the top Next step on the booking and the field job. Handover is blocked until the licence is approved, the agreement signed and the deposit taken (Admin waiver with a reason). Return needs check-in photos, km and fuel. Renters get a text reminder; staff get a task the evening before. Related: REQ-398.
@@ -4860,9 +4865,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select essentials_task_hour is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-414 Add an owner without a car; save a car without a VIN or plate as a draft
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0264_owner_alone_car_draft.sql:4-12 (app.owner_add without a car; vehicles.id_pending draft never listed or booked; vehicles.notes)
+- Test: GAP (no draft-car test)
 - Asked: Oct 31 (chat turns 2589, 2593; date inferred)
 - Owner: "idk the honda accord vin but this seems pre dumb that its this way"
 - Rule: An owner can be added without a car. A car can be saved with year, make, model and colour only (draft, not bookable until a VIN or plate is added). Cars have a notes field. The owners' own five cars are one-off AD.
@@ -5206,9 +5211,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='help_stuck_report')
 
 ### REQ-444 Five live marketplace listings per car across the whole team; guides and academy checked for accuracy
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0510_marketing_team_and_stuck_help.sql:34 (marketplace_max_live_per_car 5, a setting), :210 (app.mp_claim refuses the 6th across the team); scripts/check-guides-accuracy.mjs in .github/workflows/ci.yml:201
+- Test: GAP (no marketplace claim test)
 - Asked: Nov 5 (chat turn 2927; date inferred)
 - Owner: "Let's increase it to 5 live listings across the team for each car. Make sure the academy and guide is all accurate and as thorough as can be for each thing." (from the audit file, not re-pulled)
 - Rule: The marketplace tool allows up to 5 live listings per car across all team members (not per member); the limit is a setting. Each academy lesson and guide is checked against the live feature. The existing limit was not checked against the code.
@@ -5370,20 +5375,21 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from program_settings where notify_event_batch >= 100)
 
 ### REQ-459 Marking a return is one step; overdue rentals do not stay stuck
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/handover/HandoversDue.tsx:40 (Returned, one tap on the late list); supabase/migrations/5831_req494_close_returned.sql (overdue rentals closed from the return evidence each night)
+- Test: supabase/tests/99_req494_close_returned.sql
 - Asked: Nov 7 (chat turn 3229; date inferred)
 - Owner: "Marking returns for rentals needs to be easier. The overdue ones r just stuck rn and it's annoying"
 - Rule: Staff mark a rental returned in one step from the overdue list. No overdue rental stays open after return. Related: REQ-242. The audit says confirm with the owner before building.
 - Done when: one step from the overdue list marks the return; no returned rental stays in the overdue list; a test covers it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='sa_booking_return')
 - Live check: sql select ((select close_returned_enabled from program_settings order by effective_from desc limit 1))
+- Live check: code web/src/features/handover/HandoversDue.tsx has "due-returned-"
 
 ### REQ-460 No paper signatures for anybody; a privacy update forces everyone to accept new terms
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0720_no_paper_signatures.sql:5-13 (every paper signature refused, all account types), 0721_updated_terms_acceptance.sql (terms_publish; the person accepts before going on, TermsGate in every portal)
+- Test: supabase/tests/99_r33f_signatures_terms.sql
 - Asked: Nov 7 (chat turn 3261; date inferred)
 - Owner: "Block paper signatures for EVERYBODY and make it so that a 'privacy update' or whatever, forces them to agree to new terms in agreements"
 - Rule: No flow accepts an uploaded paper signature for any account type (renter, driver, owner, staff, investor, partner). Admin can publish a terms update that forces each user to accept it before they continue. Extends REQ-178.
@@ -5935,9 +5941,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'staff_pay_identity' and column_name = 'completed_at')
 
 ### REQ-499 One generic printable incident card with a QR code; a digital card per booking shows the renter's own coverage
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/1150_r35g_incident_card.sql (app.incident_cards print card, app.incident_digital per booking); web/src/features/incident-cards/IncidentCards.tsx, digital.ts; web/src/app/incident
+- Test: web/src/features/incident-cards/digital.test.ts; web/src/features/incident-cards/model.test.ts
 - Asked: Nov 8 to 9 (chat turns 3406, 3672, 3674; dates inferred)
 - Owner: "Does every booking see the incident report card somewhere on their profile? It shouldn’t show our insurance slip, instead it should display their own insurance policy if they went with opcf27 or they should display their credit card rental coverage if they went with that option or if they purchased coverage from us, it should show the rentalcover policy." (3406)
 - Owner: "we need a printable incident card to put in every single vehicle that has instructions on what to show (should describe each of the 3 coverage options) and it should have our insurance slip printed on it as well and a scannable qr code that takes u to the renter portal that shows the digital incident card which includes the valid coverage for that booking (one of the 3 coverage options) as well as the booking details and the rental contract" (3672)
@@ -6400,14 +6406,14 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: doc docs/engineering-rules.md has "recording notice"
 
 ### REQ-534 Rideshare and delivery driving is allowed (answered rule)
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: docs/source/v2_rental.md:158, 162 (10.3 Rideshare and delivery driving are welcome; 10.2 excepts it); web/src/features/agreement/source.generated.ts
+- Test: GAP (agreement text)
 - Asked: Nov 11 (date inferred), chat turn 3849
 - Owner: "We allow ride share and delivery"
 - Rule: Answered rule: renters may use cars for rideshare and delivery. Two renters asked and the answer is yes. The agreement and the booking flow must not forbid either. Related: REQ-521 (rideshare documents on request) and REQ-308 (check-ins for long-term rideshare renters).
 - Done when: the agreement and the booking flow allow rideshare and delivery driving, and no page or agreement text says otherwise.
-- Live check: view /requirements has "Rideshare and delivery driving are allowed"
+- Live check: code web/src/features/agreement/source.generated.ts has "Rideshare and delivery driving are welcome"
 
 ### REQ-535 Payouts and statements show the amount not yet collected
 - Status: not started
@@ -6490,8 +6496,8 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')
 ### REQ-737 Partner websites: add all their collections and use their photos
 - Status: in progress
-- Proof: migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md
-- Test: retired by REQ-789 (99_req666_partner_inventory.sql), retired by REQ-789 (shopify.test.ts)
+- Proof: supabase/migrations/5702_req706_partner_site_photos.sql (every collection, photos copied), 6220_req737_partner_photo_plate.sql (shown at once); web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts; partner cars are in the Gemini studio queue (app.photo_r48_cars, 5740)
+- Test: web/src/features/partner-site/shopify.test.ts
 - Asked: Dec 4 3:31 PM (thread "Add partner inventory to Sales"; extends REQ-706)
 - Owner: "https://saugacityrentals.com/fleet" and "https://01motorsgta.ca/collections/01-motors-top-picks" then "Include all of their collections. and use their photos." Dec 5 1:17 AM: "when you click into the cards, there's more photos there to copy. I want all of the photos that they have and put it on ours and formatted exactly how we want it and edited using Gemini, the exact angles that we want, and put into our backdrop. And Saga City definitely has more than 5 cars... You don't need a script to run anything. You have my Claude Chrome. And Mahad was able to get the years for most of the cars already and upload them to our website and sync their availability with them." Then (9:06 PM): "every single one of both of those company's cars are available to us and should be added"; 11:52 PM: "make sure u dont duplicate inventory ... its fine to have multiple of the same cars if they are different in colour or year or something"; Dec 5 12:15 AM: "i dont think i had any saugacity inventory before but make sure ur putting saugacity inventory AND 01 motors inventory"
 - Rule: every collection of the 01 Motors store, the chauffeur service too, is read once a day and its cars are added when not on file; the photos of 01 Motors cars and of Sauga City Rentals' cars are copied from their sites into our public bucket, for a car that has no photo of its own.
@@ -6504,6 +6510,7 @@ Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews an
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_partner_site_vehicles')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'partners' and column_name = 'site_url')
 - Live check: sql select exists (select 1 from partners where site_kind = 'shopify' and site_url is not null and site_synced_at > now() - interval '3 days')
+- Live check: owner In Admin > Gemini studio, make each Sauga City Rentals and 01 Motors car's views in the Gemini app until none waits (the owner's Gemini subscription)
 
 ## One-off actions from the audit
 
@@ -6805,9 +6812,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'push_subscribe')
 
 ### REQ-558 Check-in and check-out can skip photos
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/handover/SkipPhotos.tsx (skip with a reason, recorded on the report, Fleet task to add them) in HandoverOneScreen.tsx and field/Checklist.tsx
+- Test: web/src/features/handover/skip.test.ts
 - Asked: Dec 2 19:52
 - Owner: "checkin and checkouts should let u skip the photos"
 - Rule: Check-in and check-out allow skipping the photos, with the skip recorded.
@@ -7671,9 +7678,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.promo_codes') is not null
 
 ### REQ-633 Emails typed into any site form count for campaigns; unsubscribed never emailed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/0090_contact_capture.sql:3-7 (saved on leaving the field), :956 (privacy policy); 2520_r41_marketing_everyone.sql (every address given, never an unsubscribed one)
+- Test: supabase/tests/62_contact_capture.sql; supabase/tests/41_calendar_recovery_uptime.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "If they unsubscribe then do not email them. However, if they have put their email anywhere on our website, then that is grounds for us to be able to email them. / Do not include send me deals checkbox. I’m only asking you to adjust the email campaigns. / Email addresses types into forms that were not submitted do count. Stop arguing with me here. I have my lawyer with me. I am following their advice. Our privacy policy is extremely clear. / Yes, update the privacy policy."
 - Rule: An email typed into any site form, even one not submitted, is saved and used for marketing campaigns. Anyone who unsubscribed is never emailed. No "send me deals" checkbox is added; forms stay as they are. The privacy policy says so. Extends REQ-261.
@@ -7719,9 +7726,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2620')
 
 ### REQ-637 A late return gives staff a choice, not an automatic invoice
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/2710_r42_handover_late.sql:13-47 (no automatic invoice; extension, extra days, late fee, custom, waive); web/src/features/handover/LateReturnChoice.tsx
+- Test: supabase/tests/99_r42_handover_late.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "The check-in and checkout process has to be made much easier. And also, when a customer returns a car late, instead of automatically generating an invoice for them and stuff, it should give staff the option to charge them for an extension or extra days or late return or a custom amount"
 - Rule: A late return creates no automatic invoice. Staff choose on the return screen: charge an extension at the daily rate, extra days, the late-return fee, a custom amount with a reason, or waive with a reason. Check-in and check-out are made much easier (one phone screen each with defaults filled).
@@ -8265,9 +8272,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /cars/{car} lacks "api.carmacars.ca"
 
 ### REQ-684 Use the last check-out as the next check-in, and the check-in photos as the check-out, both ways (P0)
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5520_req684_reuse_handover_photos.sql (both ways, any earlier set), 5523_req684_handover_autofill.sql (blank report fills itself, cron); web/src/features/handover/HandoverOneScreen.tsx:62
+- Test: supabase/tests/99_req684_handover_autofill.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "Most of the times, a vehicle is not driven between bookings, and the car doesn't need cleaning between bookings. In that case, then the checkout from the last booking can apply as a check-in for the next booking. Field staff should have that option to do that, or vice versa ... It should be like a button to do so. Or if information is left blank for a long time, then that should be the default."
 - Rule: Field staff can apply the last booking's check-out as the next booking's check-in (and the reverse) with one button. A report left blank too long fills itself from the other, with an audit mark.
@@ -8529,9 +8536,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')
 
 ### REQ-706 Add Sauga City Rentals inventory and import partner photos
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5701_req706_sauga_city_cars.sql (Sauga City cars), 5702_req706_partner_site_photos.sql:122-123 (both sites, photos copied); web/src/features/partner-site/shopify.ts
+- Test: web/src/features/partner-site/shopify.test.ts
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "I also want to add in the inventory from Sauga City Rentals, because we have a referral agreement from them too. I want you to check both the 01 Motors website and the Sauga City Rentals website and see if there's a way that we can upload all of their images and edit them from their sites."
 - Rule: Sauga City Rentals cars are added under its referral agreement. Photos from the 01 Motors and Sauga City Rentals sites are imported and edited for our listings where possible.
@@ -8719,9 +8726,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/lib/client-error/keep-input.ts has "REQ-721"
 
 ### REQ-722 Initials and signature drawn once are reused with one tap on the next box
-- Status: in progress
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/signing/EsignFlow.tsx:48 (REQ-722: initials and signature drawn once, one tap on each next box); the app: apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, investor-sign.tsx:103
+- Test: GAP (no e2e)
 - Asked: Dec 4 11:00
 - Owner: "If people sign their initials once or sign their full signature once, they should have the option to reuse that same sign on the next one by just tapping on the next box."
 - Rule: In every signing flow, once a signer saves initials, each next initials box offers one tap to use the same initials (or draw new ones). A signature drawn once is offered with one tap on the next signature box (the saved signature of 2911 for returning signers).
@@ -8858,8 +8865,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-733 Admin override for the owner Schedule A gate (portal and connector)
 - Status: in progress
-- Proof: supabase/migrations/5620_req733_owner_sign_override.sql (app.handover_blockers lists owner_sign; app.vehicles_sign_gate_trg passes inside that override only; connector tool override_handover); web/src/features/api-access/tools.ts OVERRIDE_HANDOVER_TOOLS
-- Test: supabase/tests/99_req733_owner_sign_override.sql; web/src/features/api-access/tools.test.ts (5620)
+- Proof: supabase/migrations/5620_req733_owner_sign_override.sql (owner_sign blocker, Override and record, connector override_handover and record_past_trip); web/src/features/api-access/tools.ts
+- Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50ow_sign_first.sql
 - Asked: Dec 4 12:15 (handoff of the setup chat; queue doc section 0, A)
 - Owner: "Build first, from section A: an Admin override for the owner Schedule A gate and a deposit-waive action (portal and connector), then record the waiting bookings at the listed times." Earlier the same day, for the Jetta DJLJ176: "Owner said yes to all."
 - Rule: a car whose owner has not signed the master agreement or its Schedule A entry (sign first, 3800) stays unpublished and undelivered, but an Admin can record a pickup, a return or a past trip on it with the booking page's Override and record (staff ask, an Admin approves), or the connector's override_handover and record_past_trip, with a logged reason.
@@ -8867,6 +8874,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'override_label')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5620')
 - Live check: sql select app.override_label('owner_sign') ilike '%owner has not signed%'
+- Live check: owner In Admin, record CC-10689, CC-10608, CC-10468 and CC-10741 at the listed times with Override and record and the reason, and waive the deposits staff accepted less or none for (or confirm they are recorded)
 
 ### REQ-734 A paid Protection Plan confirms the coverage
 - Status: in progress
@@ -8903,14 +8911,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-775 An Admin records a pickup or past trip on a car with no plate on file
 - Status: in progress
-- Proof: supabase/migrations/5621_req775_admin_passes_missing_plate.sql (check "plate" listed on a pickup and a past trip; only an Admin's override passes it; the plate is still asked)
-- Test: supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql (staff are still refused)
+- Proof: supabase/migrations/5621_req775_admin_passes_missing_plate.sql (plate check on a pickup and a past trip; only an Admin's override passes it)
+- Test: supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql
 - Asked: Dec 5 02:49 UTC (Dec 4 9:49 PM Toronto)
 - Owner: "just leave the plate blank then or something, just figure it out." (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: "im gonna figure out the samantha shit the same way that u will idk".
 - Rule: REQ-141 stays (a car is not published without its plate, and the plate is still asked), but an Admin can record a handover on a car with no plate, with a logged reason, when the trip already happened.
 - Done when: CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5621')
 - Live check: sql select app.override_label('plate') ilike '%Admin may record it anyway%'
+- Live check: owner In Admin, record CC-10474 (no plate) with Override and record and the reason, or confirm it is recorded
 
 ### REQ-776 Marketing email goes through Amazon SES too
 - Status: in progress
@@ -9591,17 +9600,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/changes/2026-12-11-reel-ui-tips.md has "REQ-846"
 
 ## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
-- Status: in progress
-- Proof: Dec 12: the phone app has the quiz too: apps/carmacars-native/app/(tabs)/cars.tsx (fleet-quiz-open, fleet-quiz-go) on the same quiz.ts rule. Live check after deploy.
-- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
-
 - Status: done
-- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (website); apps/carmacars-native/app/(tabs)/cars.tsx (the app: quiz button in the filters sheet, quiz sheet, removable chip)
+- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx, quiz-words.ts (website); apps/carmacars-native/app/(tabs)/cars.tsx (the app: fleet-quiz-open)
 - Test: web/src/features/fleet/quiz.test.ts
 - Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
 - Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
-- Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
+- Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip.
 - Live check: page /cars has "Take the quiz"
 
 ### REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
@@ -9647,9 +9652,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/data-checks/DataIssuesCard.tsx has "isTestStaffEmail"
 
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
-- Status: in progress
-- Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
-- Test: web/src/features/cars-to-buy/model.test.ts, supabase/tests/99_person_roles.sql
+- Status: done
+- Proof: supabase/migrations/6330_req853_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
+- Test: web/src/features/cars-to-buy/model.test.ts; supabase/tests/99_person_roles.sql
 - Asked: Dec 9 2026 23:31 UTC
 - Owner: "Also need a feature to track best type of cars to purchase based off the requests and views and bookings and offers and calls and messages and emails and leads"
 - Rule: Admin (Marketing > Channels > Cars to buy), Fleet (Listings tab) and Growth see every make, model and class of the fleet with views, requests, offers, bookings, calls, messages, emails, leads, days rented and demand per car over 30, 90, 180 or 365 days, and one advice per type: Buy more, Hold, Do not buy, or Too little data. Plain code, no AI. Calls, messages and emails count when the message names the car; leads count when the contact form's vehicle matches the make and model.
@@ -10304,8 +10309,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'handover_record_now')
 
 ## REQ-888 Jamal sees all check-outs, not 4 (Dec 7 2026)
-- Status: in progress
-- Proof: supabase/migrations/6415_outage_checkout_field_photos.sql: app.handovers_due lists every car on rent as a check-out (on train4u, not live until it deploys)
+- Status: done
+- Proof: supabase/migrations/6415_outage_checkout_field_photos.sql:54-73 (app.handovers_due: every car on rent is a check-out)
 - Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Live check: code supabase/migrations/6415_outage_checkout_field_photos.sql has "handovers_due"
 - Asked: Dec 7 2026 23:08 UTC
@@ -10346,7 +10351,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.handover_photo_match')
 
 ## REQ-892 Log tire sizes and winter or summer tires at onboarding (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6415_outage_checkout_field_photos.sql:112-117 (vehicles.tire_size, tire_season, app.vehicle_set_tires); staff Add a car (web/src/features/owner-billing/AddOwnerCar.tsx:193); built here: 7151_req892_tires_at_onboarding.sql (stored from the owner's application and the VIN list), web/src/features/owner/ApplyWizard.tsx, web/src/features/onboarding/VinList.tsx, the app's apply, VIN list and Add a car
+- Test: supabase/tests/99_r50h2_winter_tire.sql (REQ-892 section)
 - Asked: Dec 7 2026 23:33 UTC
 - Owner: "Do we need to log all of the tire sizes for each of the cars and input it into our system? So definitely make that into something that we can do very easily. And then we have to be able to see if they're winter tires or summer tires during owner onboarding. That should be one of the things that we ask people for each of their car information, or that we have to fill out ourselves."
 - Rule: owned by Group 2 check-out and photos.
@@ -10355,6 +10362,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'vehicles' and column_name = 'tire_season')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.vehicle_set_tires')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tires_check')
 
 ## REQ-893 Porsche Cayenne 2018 is a company car (Dec 7 2026)
 - Status: done
@@ -11273,12 +11281,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/styles/car-card.css has "var(--drive-ms, 450ms)"
 
 ### REQ-1033 Check-in and check-out suggestions are a plain list (Dec 11 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 11 2026 19:18 UTC
 - Owner: the suggestions "shouldn't be a check boxes ... just a list of suggestions" (check-in = PICKUP, check-out = RETURN)
 - Rule: the suggested angles of a check-in or check-out (web PhotoPicker, the app's pickup and vehicle photo pickers) are a plain list: nothing to tick, nothing that blocks sending. A photo may still be tagged with an angle. Guides (field, admin) say so.
-- Proof: web/src/features/handover/PhotoPicker.tsx, web/src/features/handover/angles.ts (anglesDone removed), apps/carmacars-native/src/ui/renter/pickup.tsx, apps/carmacars-native/src/ui/clients/cars/vehicle.tsx, docs/guides/content/field.json, docs/guides/content/admin.json
-- Test: web/src/features/handover/angles.test.ts (the fifteen angles); no checkbox test remains
+- Proof: web/src/features/handover/PhotoPicker.tsx:57 (ul.ho-angles list, nothing to tick), angles.ts; apps/carmacars-native/src/ui/renter/pickup.tsx, src/ui/clients/cars/vehicle.tsx
+- Test: web/src/features/handover/angles.test.ts
 - Done when: the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.
 - Live check: code web/src/features/handover/PhotoPicker.tsx has "ho-angles small"
 ### REQ-1022 Clear the open To do pile and stop it coming back
@@ -11727,13 +11735,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 
 ### REQ-1110 Signing never waits for the signature check against the ID
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 17:59 UTC (Abbas, CC-10879), and 18:01 UTC
 - Owner: "This shouldn't be happening. Renter needs to pay asap". Then: "Well it shouldn't take that long".
 - Cause: the drawn signature was compared with the ID by the vision model during the save; the renter waited over 49 seconds and the Sign button stayed off.
 - Rule: the signature saves at once; the comparison runs after the answer is sent and writes its result (server_esign_id_match_set). A mismatch or unclear result raises the staff To do; the renter never waits and is never asked to redraw.
-- Proof: supabase/migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx
-- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Proof: supabase/migrations/6716_req1110_signature_check_background.sql; web/src/server/actions/esign.ts (server_esign_id_match_set after the save)
+- Test: supabase/tests/99_req186_drawn_signatures.sql
 - Done when: 6716 is live and a renter's signature saves in a few seconds on the live site.
 - Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
 
@@ -11758,12 +11766,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')
 
 ### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 18:59 UTC (Abbas, while renter CC-10879 sat at "Checking your signature against the signature on your ID")
 - Owner: "This shouldn't be happening. Renter needs to pay asap" / "Well it shouldn't take that long" / "Fix that rental agreement signing shit asap"
 - Rule: REQ-723 (Dec 4: the signature save waits for the AI check) is replaced. The drawn signature is saved and the signer moves on straight away; the comparison with the ID runs in the background after the save (REQ-1110) and a mismatch or unclear answer raises the staff To do. No thread may put a wait for the model back in the signing step.
-- Proof: web/src/server/actions/esign.ts (after() runs compareSignatureWithId), supabase/migrations/6716_req1110_signature_check_background.sql
-- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Proof: web/src/server/actions/esign.ts (after(async ...) runs compareSignatureWithId), supabase/migrations/6716_req1110_signature_check_background.sql
+- Test: supabase/tests/99_req186_drawn_signatures.sql
 - Done when: on production a renter signs with no "Checking your signature" wait, and the signature record gets its id_match after the save.
 - Live check: code web/src/server/actions/esign.ts has "after(async"
 

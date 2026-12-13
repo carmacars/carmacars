@@ -719,7 +719,9 @@
      "The listings and marketing kit car picker has search and the whose-car filter in the app.",
      "A booking paid in full shows every line paid, however the money came in",
      "The Admin connector shows what is still owed on a booking, the same figure as the Money tab, and cancels a pay link by its booking",
-     "There is no academy waiver any more: everyone finishes the required sections."
+     "There is no academy waiver any more: everyone finishes the required sections.",
+     "Settings > Usage shows the Google address lookups against the daily cap and the free monthly limit.",
+     "A partner's page links to their own rental agreement to e-sign."
     ],
     "staff": [
      "The Field map in the app is a real street map.",
@@ -729,6 +731,8 @@
      "Every staff notice can now reach the app as an alert, and the same switch can replace its texts and emails.",
      "Return reminders and late-return notices now reach renters by text too, so fewer \"where is the car\" calls.",
      "Fleet: one To do lists every live car that is missing its odometer or next oil change.",
+     "Field staff on a job with no booking record the pickup of a car from its owner, with its photos.",
+     "Adding cars from a VIN list or Add a car asks the tire size and which tires are on the car (optional).",
      "Handover photo catch-up: add missing check-in and check-out photos to a past booking (Admin, staff, field and the app).",
      "You are paid monthly by bank transfer on the 10th. Add your bank account in your profile.",
      "If you have left, you keep a pay-only portal to see your pay and update your bank account.",
@@ -746,6 +750,7 @@
     ],
     "owners": [
      "Notifications has a new switch: App alerts instead of texts and emails. Receipts, agreements and charges still come by email.",
+     "When you add a car, you can give its tire size and which tires are on it now.",
      "If you have open invoices, you are asked once to pick how to settle them. Your bank account is used for the next payout as soon as you save it."
     ]
    }
