@@ -8,10 +8,7 @@ Abbas, Dec 13 01:15 UTC (decision card): revoke all waivers now.
 
 ## Guides
 
-- admin/academy
-- admin/owner-money
-- admin/practice-runs-in-the-academy
-- va/sales
+`admin/academy`, `admin/owner-money`, `admin/practice-runs-in-the-academy`, `va/sales`.
 
 ## For admins
 - There is no academy waiver any more: everyone finishes the required sections.
