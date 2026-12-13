@@ -14,3 +14,9 @@ supabase/tests/99_r35g_owner_fee_privacy.sql (REQ-973 section: groups, totals ag
 
 ## Guides
 `owner/fees-payments-and-payouts` (step: Every fee, booking by booking) and `admin/owner-money` (step on the statement page). docs/guides/src/guides/owner.py and admin.py changed; content JSON edited to match (export.py needs the screens folder).
+
+## For admins
+- Every fee is shown booking by booking and per car, so the totals add up to the owner payout.
+
+## For owners
+- Shareholder owners see every fee on each booking, what comes off before the owner share, and the owner share.

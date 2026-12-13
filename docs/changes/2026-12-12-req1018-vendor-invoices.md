@@ -17,3 +17,9 @@ supabase/tests/99_r50h2_expense_receipts.sql (REQ-1018 block), web/src/features/
 
 ## Guides
 Chapters `admin/owner-money` and `va/finance`: docs/guides/src/guides/admin.py (Receipts task) and va.py (Finance paragraph). Run `python3 export.py va admin` where the screens folder exists.
+
+## For staff
+- Admin, Finance and Fleet can send a photo or PDF of a vendor invoice to the CarmaCars WhatsApp with the amount and plate; it is sorted to the car and owner.
+
+## For admins
+- Vendor invoices we paid are sorted to the car and owner, charged with a markup, and never shown to owners.

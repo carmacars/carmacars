@@ -130,6 +130,14 @@ jobs:
           probe "edge function without its token" 403 -X POST "$API/functions/v1/send-outbox"
           iss=$(curl -sS --max-time 15 "$API/auth/v1/.well-known/openid-configuration" 2>/dev/null | jq -r '.issuer // empty' 2>/dev/null || true)
           [ "$iss" = "$API/auth/v1" ] || problems+=("auth issuer is '${iss:-unreadable}' (expected $API/auth/v1)")
+          # REQ-1042 (Dec 12: release updates stopped reaching the Team WhatsApp group and nobody was told): the poster on the
+          # server must be linked to the Business number and have no failed post. Anything else is a problem, so it is emailed.
+          if wa=$(timeout 60 scripts/deploy/wa-relay.sh status 2>/dev/null); then
+            wst=$(grep -m1 '^{' <<<"$wa" | jq -r '.state // "unknown"' 2>/dev/null || echo unknown)
+            wfail=$(sed -n 's/^failed: //p' <<<"$wa" | head -1)
+            [ "$wst" = connected ] || problems+=("WhatsApp: the poster for the CarmaCars Team group is '$wst', not connected: release updates are not posted (run wa-relay.yml pair, then type the code in WhatsApp Business > Linked devices)")
+            [ "${wfail:-0}" = 0 ] || problems+=("WhatsApp: $wfail release update(s) failed to post to the CarmaCars Team group (run wa-relay.yml status)")
+          fi
           printf '%s\n' "${problems[@]:-}" | sed '/^$/d' > "$RUNNER_TEMP/problems.txt"
           if [ -s "$RUNNER_TEMP/problems.txt" ]; then
             sed 's/^/::error title=vps-health::/' "$RUNNER_TEMP/problems.txt"

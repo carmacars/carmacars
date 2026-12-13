@@ -13,3 +13,9 @@ Migration 6585. REQ-1047, 1048, 1049, 1050.
 
 ## Guides
 Chapters `va/your-workday`, `va/customer-service`, `renter/find-a-car-and-send-a-request` and `admin/requests-offers-and-bookings`: docs/guides/src/guides/va.py, renter.py, admin.py, field.py.
+
+## For renters
+- Licence and selfie photos are made small on your phone and upload with a progress bar.
+
+## For staff
+- Booking pages have Edit and Extend, and long deposit holds and staff meetings are handled in the booking.

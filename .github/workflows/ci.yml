@@ -162,6 +162,9 @@ jobs:
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .
         run: node scripts/check-change-guides.mjs
+      - name: Each change note has What's new lines for staff and the other portals (REQ-1042; the Team WhatsApp post reads them)
+        working-directory: .
+        run: node scripts/check-whats-new.mjs
       - name: No new reference to a service we do not use (docs/owner/services.md)
         working-directory: .
         run: node scripts/check-services.mjs
