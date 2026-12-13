@@ -8,7 +8,7 @@ import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Failed, Screen, Small } from '@/ui/kit';
 import { CopyButton, Say } from '@/ui/account/parts';
 import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
-import { NowBand, PartnerBankForm, RpChip, RpRow } from '@/ui/account/partner';
+import { NowBand, PartnerBankForm, PartnerContactForm, RpChip, RpRow } from '@/ui/account/partner';
 
 // A referral partner's own page (web app/partners/portal/[id]/[key]/page.tsx, migration 0164): the link only they hold, no
 // sign-in. The totals in the dark band, the link and code with Copy, the invoices CarmaCars sent them, their referrals as
@@ -74,6 +74,7 @@ export default function PartnerPortal() {
         </View></Appear>
 
         <PartnerBankForm id={id} k={key} view={d.bank} />
+        {d.contact ? <PartnerContactForm id={id} k={key} view={d.contact} /> : null}
 
         {d.notify ? (
           <Appear delay={150}><View style={{ gap: space.sm }} testID="portal-notifications">

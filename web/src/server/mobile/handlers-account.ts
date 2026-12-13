@@ -328,15 +328,18 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
     const d = await loadPortal(id, q.key!);
     if (!d) return fail('not_found', 'This link is no longer valid. Ask CarmaCars for a new one.', 404);
     const SRV = { ...SR, skipViewAs: true };
-    const [invoices, notify, bank, s] = await Promise.all([
+    const [invoices, notify, bank, contact, s] = await Promise.all([
       rpc('server_partner_invoices_of' as never, { p_partner: id } as never, SRV).catch(() => null),
       rpc('server_partner_notify_prefs' as never, { p_partner: id } as never, SRV).catch(() => null),
       rpc('server_partner_bank_of' as never, { p_partner: id } as never, SRV).catch(() => null),
+      rpc('server_partner_contact_of' as never, { p_partner: id } as never, SRV).catch(() => null),
       getSettings()]);
     const { business_name, kind, status, referral_code, rate_text } = d.partner;
     return ok({ partner: { business_name, kind, status, referral_code, rate_text }, totals: d.totals, rows: d.rows, link: partnerLink(referral_code), site: s.site_url,
-      invoices: ((invoices as unknown) ?? []) as never, notify: (notify as unknown) ?? null, bank: ((bank as unknown) ?? { current: null, pending: null }) as never });
+      invoices: ((invoices as unknown) ?? []) as never, notify: (notify as unknown) ?? null, bank: ((bank as unknown) ?? { current: null, pending: null }) as never,
+      contact: ((contact as unknown) ?? { contact_name: null, phone: null, email: null, pending_email: null }) as never });
   },
   'link.partnerNotify': async ({ params: q, body }) => (await import('@/server/actions/notify-prefs')).savePartnerNotifyPref(q.id!, q.key!, body as never),
-  'link.partnerBank': async ({ params: q, body }) => (await import('@/server/actions/partner-bank')).savePartnerBank(q.id!, q.key!, body)
+  'link.partnerBank': async ({ params: q, body }) => (await import('@/server/actions/partner-bank')).savePartnerBank(q.id!, q.key!, body),
+  'link.partnerContact': async ({ params: q, body }) => (await import('@/server/actions/partner-contact')).savePartnerContact(q.id!, q.key!, body)
 };

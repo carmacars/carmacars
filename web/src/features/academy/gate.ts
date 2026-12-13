@@ -40,7 +40,8 @@ export interface WelcomeStep { key: StepKey; done: boolean; phone?: boolean; pho
   /** 1770: field staff, when they can usually work (open from the start; required for the portal) */ slots?: string[]; note?: string | null; required?: boolean;
   /** 2373: the Field Staff Agreement waits for the driver's licence number the person gives here */ needs_licence?: boolean }
 export interface Welcome { name: string; portal: 'va' | 'field'; locked: boolean; steps: WelcomeStep[]; /** 1151 */ onboarding_step?: 'academy' | 'agreement' | 'whatsapp' | 'approval' | 'availability' | 'birthday' | 'done';
-  /** 5304 (REQ-135): the first step left the person can do now */ next?: StepKey | null }
+  /** 5304 (REQ-135): the first step left the person can do now */ next?: StepKey | null;
+  /** REQ-222 (7020): the stored schedule of the person's office function(s), in words; null when none */ schedule?: string | null }
 
 export const STEP_TITLE: Record<StepKey, string> = { welcome: 'Welcome', profile: 'Your profile and phone', availability: 'When you can work', academy: 'The academy', agreement: 'Your staff agreement', team: 'Join the WhatsApp groups', approval: 'Approval', pay: 'Your pay details', tasks: 'Your first tasks' , birthday: 'Your birthday' };
 

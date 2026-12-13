@@ -8,6 +8,7 @@ export interface RolePublic {
   slug: string; title: string; short_title: string; summary: string; details: RoleDetails; location: string; remote: boolean; applicant_countries: string[];
   employment_types: string[]; pay_text: string; pay_currency: string | null; pay_min_cents: number | null; pay_max_cents: number | null; pay_unit: 'HOUR' | 'MONTH' | null;
   posted_on: string | null; updated_at: string; questions: Question[];
+  /** REQ-222 (7020): the role's stored schedule in words (customer service, Finance, Fleet); null for the others */ schedule?: string | null;
 }
 export interface RoleCard { slug: string; title: string; short_title: string; summary: string; location: string; remote: boolean; pay_text: string; employment_types: string[]; posted_on: string | null }
 

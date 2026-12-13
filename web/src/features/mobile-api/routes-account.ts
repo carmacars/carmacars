@@ -75,7 +75,9 @@ export const ACCOUNT_ROUTES = {
   'link.partnerNotify': send('PUT', '/links/partner/:id/:key/notifications', obj({ type: opt(str({ re: /^[a-z][a-z0-9_]{2,40}$/, what: 'the kind of notification' })),
     channel: opt(oneOf('push', 'email', 'text')), on: opt(bool), quiet_on: opt(bool), quiet_from: opt(num({ int: true, min: 0, max: 1439 })), quiet_until: opt(num({ int: true, min: 0, max: 1439 })),
     cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool), app_instead: opt(bool) }), 'public'),
-  'link.partnerBank': send('POST', '/links/partner/:id/:key/bank', obj({ holder: str({ max: 120 }), institution_no: str({ max: 10 }), transit_no: str({ max: 10 }), account_no: str({ max: 40 }) }), 'public')
+  'link.partnerBank': send('POST', '/links/partner/:id/:key/bank', obj({ holder: str({ max: 120 }), institution_no: str({ max: 10 }), transit_no: str({ max: 10 }), account_no: str({ max: 40 }) }), 'public'),
+  // REQ-473 (7021): the partner's contact name, mobile and email (a new email waits for its link)
+  'link.partnerContact': send('POST', '/links/partner/:id/:key/contact', obj({ contact_name: str({ max: 120 }), phone: str({ max: 40 }), email: str({ max: 254 }) }), 'public')
 } as const;
 
 // ---------------------------------------------------------------- what comes back
@@ -160,6 +162,7 @@ export interface AccountResponses {
   'link.partner': AccPartner;
   'link.partnerNotify': unknown;
   'link.partnerBank': { last4: string };
+  'link.partnerContact': AccPartner['contact'];
 }
 /** A referral partner's own page: what server_referral_partner_portal returns, the short link, the invoices sent to them, their notification choices and the bank account (last 4 digits only). */
 export interface AccPartner {
@@ -170,4 +173,5 @@ export interface AccPartner {
   invoices: Array<{ invoice_number: string; state: string; issued_on: string; due_on: string | null; claim_number: string | null; total_cents: number; balance_cents: number; view_token: string }>;
   notify: unknown;
   bank: { current: { last4: string; holder: string } | null; pending: { last4: string } | null };
+  /** REQ-473 (7021) */ contact: { contact_name: string | null; phone: string | null; email: string | null; pending_email: string | null };
 }

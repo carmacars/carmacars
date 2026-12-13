@@ -729,6 +729,8 @@
      "Every staff notice can now reach the app as an alert, and the same switch can replace its texts and emails.",
      "Return reminders and late-return notices now reach renters by text too, so fewer \"where is the car\" calls.",
      "Fleet: one To do lists every live car that is missing its odometer or next oil change.",
+     "Your Welcome page shows your schedule: the days, the hours (Toronto time) and that breaks are at your discretion.",
+     "The staff agreement's Coverage Hours are your stored schedule.",
      "Handover photo catch-up: add missing check-in and check-out photos to a past booking (Admin, staff, field and the app).",
      "You are paid monthly by bank transfer on the 10th. Add your bank account in your profile.",
      "If you have left, you keep a pay-only portal to see your pay and update your bank account.",
@@ -747,6 +749,9 @@
     "owners": [
      "Notifications has a new switch: App alerts instead of texts and emails. Receipts, agreements and charges still come by email.",
      "If you have open invoices, you are asked once to pick how to settle them. Your bank account is used for the next payout as soon as you save it."
+    ],
+    "partners": [
+     "On your partner page, Change my details: your name, mobile and email. A new email is used once you press the link we send to it."
     ]
    }
   }
