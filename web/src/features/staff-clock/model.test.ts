@@ -24,3 +24,11 @@ test('1800: breaks in words, the beat at most once a minute, the nudge', () => {
   assert.equal(nudgeDue(0, 9 * 60_000, 8, false, true), false);
   assert.equal(nudgeDue(0, 9 * 60_000, 8, true, false), false);
 });
+
+test('REQ-1114 follow-up: a timesheet range longer than two months is pulled in, never sent to the read that refuses it', async () => {
+  const { clampTimesheetRange } = await import('./model.ts');
+  assert.deepEqual(clampTimesheetRange('2026-11-01', '2026-12-12'), { from: '2026-11-01', to: '2026-12-12', clamped: false });
+  assert.deepEqual(clampTimesheetRange('2026-08-01', '2026-12-13'), { from: '2026-10-12', to: '2026-12-13', clamped: true });
+  assert.deepEqual(clampTimesheetRange('2026-12-13', '2026-12-01'), { from: '2026-12-01', to: '2026-12-13', clamped: true });
+  assert.deepEqual(clampTimesheetRange('junk', undefined), { from: undefined, to: undefined, clamped: false });
+});
