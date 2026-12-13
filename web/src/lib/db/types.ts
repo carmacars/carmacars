@@ -43198,6 +43198,7 @@ export type Database = {
       server_social_queue_result: { Args: { p: Json }; Returns: Json };
       server_social_stats_put: { Args: { p: Json }; Returns: Json };
       server_sound_marks: { Args: { p_user: string; p_scope: string }; Returns: Json };
+      server_staff_access_reason: { Args: { p_user?: string; p_token?: string }; Returns: Json };
       server_staff_agreement_auto_done: { Args: { p_user: string; p: Json }; Returns: Json };
       server_staff_agreements_due: { Args: { p_limit?: number }; Returns: Json };
       server_staff_line_bought: { Args: { p: Json }; Returns: Json };

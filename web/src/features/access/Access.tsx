@@ -3,6 +3,7 @@ import { signOut } from '@/server/actions/auth';
 import { currentUser } from '@/server/portal/data';
 import { rolesOf } from '@/server/door';
 import { viewAs } from '@/server/view-as';
+import { staffAccessReason, type StaffAccessReason } from '@/server/after-sign-in';
 import { PORTAL_HOME, portalsFor, type PortalKey } from '@/server/portals';
 import { rolesFor } from './roles';
 import { RoleSwitcher } from './RoleSwitcher';
@@ -39,6 +40,18 @@ const WHAT: Record<Exclude<PortalKey, 'account'>, { title: string; text: string 
 };
 
 /** A refusal page that says plainly who is signed in, and offers their own portals and Sign out. */
+/** REQ-556 (7030): why a staff account is suspended or ended, in the person's own words. Shared by No access, My pay and the
+ *  restore page. */
+export function AccessReasonNote({ r }: { r: StaffAccessReason | null }) {
+  if (!r) return null;
+  return (
+    <p className="alert alert--warn" role="status" data-testid="access-reason">
+      <span className="alert__title">{r.state === 'ended' ? 'Your staff access was ended' : 'Your staff access is suspended'}{r.since ? ` on ${r.since}` : ''}</span>
+      <span>Why: {r.reason}.</span>
+    </p>
+  );
+}
+
 export async function NoAccess({ portal }: { portal: Exclude<PortalKey, 'account'> }) {
   const user = await currentUser();
   const w = WHAT[portal];
@@ -57,9 +70,12 @@ export async function NoAccess({ portal }: { portal: Exclude<PortalKey, 'account
   // REQ-1116: a field staff member on an office page was told the account "does not have a staff role"
   const fieldOnly = portal === 'va' && !!roles?.field && !roles.va && !roles.admin;
   const t = fieldOnly ? { title: 'This page is for office staff', text: 'Your work is in Field work.' } : w;
+  // REQ-556: a suspended or ended staff member reads why
+  const why = portal === 'va' && !v && !roles?.va && !roles?.field ? await staffAccessReason({ user: user.id }) : null;
   return (
     <div className="pt-empty" data-testid="no-access">
       <h1 className="d3">{t.title}</h1>
+      <AccessReasonNote r={why} />
       <p>{v ? <>Viewing as <b data-testid="no-access-email">{user.email}</b>.</> : <>You are signed in as <b data-testid="no-access-email">{user.email}</b>.</>}</p>
       <p className="muted">{t.text}</p>
       {portal === 'owner' && !mine.some((p) => p.key === 'owner') && <p><Link className="link" href="/list-your-car/apply">Apply to list your car</Link></p>}
