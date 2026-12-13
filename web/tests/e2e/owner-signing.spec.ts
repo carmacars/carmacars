@@ -79,8 +79,9 @@ async function signFromHome(op: Page, name: string, where: string) {
   const t0 = Date.now();
   await op.waitForURL(/\/owner\/sign$/, { timeout: 20_000 });
   // the documents are readable at once, from their text
-  await expect(op.getByTestId('sign-progress')).toBeVisible();
-  await expect(op.locator('.sg-docs summary').first()).toBeVisible();
+  // the page renders server side in 4 to 6 s in CI (the timings it logs), past the 5 s default: wait like the steps below
+  await expect(op.getByTestId('sign-progress')).toBeVisible({ timeout: 20_000 });
+  await expect(op.locator('.sg-docs summary').first()).toBeVisible({ timeout: 20_000 });
   const shown = Date.now() - t0;
   // the sign form appears once each document is prepared (one request each)
   await expect(op.getByTestId('package-sign')).toBeVisible({ timeout: 45_000 });
