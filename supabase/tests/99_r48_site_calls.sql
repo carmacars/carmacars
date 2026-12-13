@@ -113,6 +113,19 @@ select test.ok('the server doors are for the server only',
   not has_function_privilege('authenticated', 'public.server_twilio_inbound(jsonb)', 'execute') and not has_function_privilege('anon', 'public.server_call_backfill_due(integer)', 'execute')
   and has_function_privilege('service_role', 'public.server_call_backfill_done(jsonb)', 'execute'));
 
+-- ================================================================ 7031 (REQ-563): Quo calls open the pop-up (and its call helper)
+update staff_profiles set quo_user_id = 'USzsc7031' where user_id = test.id('zsc_sales');
+insert into phone_threads (id, number) values (test.id('zsc7031:thread'), '+16475550391');
+insert into phone_activity (id, thread_id, kind, direction, quo_id, quo_user_id, status, started_at) values
+  (test.id('zsc7031:out'), test.id('zsc7031:thread'), 'call', 'out', 'ACzsc7031out', 'USzsc7031', 'ringing', now() - interval '1 minute'),
+  (test.id('zsc7031:in'), test.id('zsc7031:thread'), 'call', 'in', 'ACzsc7031in', 'USzsc7031', 'in-progress', now() - interval '2 minutes');
+update phone_activity set answered_at = now() - interval '90 seconds' where id = test.id('zsc7031:in');
+select test.eq('Quo: a call placed in the Quo app opens its caller''s pop-up as outgoing, and one they answered in Quo as incoming',
+  (select string_agg(x ->> 'direction', ',' order by x ->> 'direction') from jsonb_array_elements(test.zsc_live('zsc_sales') -> 'calls') x
+    where x ->> 'id' in (test.id('zsc7031:out')::text, test.id('zsc7031:in')::text)), 'in,out');
+select test.eq('Quo: another staff member does not get those calls; an Admin does',
+  test.zsc_has('zsc_cs', test.id('zsc7031:out'))::text || '/' || test.zsc_has('zsc_admin', test.id('zsc7031:out'), 'admin_read')::text, 'false/true');
+
 update program_settings s set require_staff_two_step = x.t, phone_ai_summaries = x.s, phone_inbound_ring = x.r, phone_enabled = x.e from zsc_ps x where s.id = x.id;
 
 -- ---------------------------------------------------------------- REQ-982, REQ-983, REQ-984 (migration 6490): Messages (folded here: test budget)
