@@ -40,7 +40,7 @@ test('only the listed routes work without a session: the public catalogue, the p
     'book.fleet', 'book.game', 'book.gate', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
     'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
-    'investor.file', 'link.driver', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
+    'investor.file', 'link.driver', 'link.driverCheck', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
     'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerInvite', 'link.partnerInviteClaim', 'link.partnerNotify', 'link.pay', 'link.returned',
     'link.returnedPhoto', 'link.returnedSend', 'link.review', 'link.reviewAct', 'link.unsubscribe', 'link.unsubscribeDo', 'link.version',
     'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'site', 'verify.sha',

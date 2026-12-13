@@ -9,7 +9,7 @@ import type { EsignMissing, EsignReady } from '@/features/signing/types';
 import { ID_PHOTO, shrinkImage } from '@/lib/image-shrink';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
-import { prepareAgreementNow, signInPerson, staffLicenceUpload } from '@/server/actions/sign-now';
+import { prepareAgreementNow, signInPerson, staffLicenceCheck, staffLicenceUpload } from '@/server/actions/sign-now';
 import type { Signer, SigningState } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -83,7 +83,10 @@ function Licence({ s, g }: { s: SigningState; g: Signer }) {
       if (!file) { try { file = new File([await toStandardImage(f)], `${kind}.jpg`, { type: 'image/jpeg' }); } catch (e) { setErr(e instanceof Error ? e.message : 'We could not read that file.'); return; } }
       const fd = new FormData(); fd.set('booking', s.booking_id); fd.set('driver', driver); fd.set('kind', kind);
       fd.set('file', file);
-      const r = await staffLicenceUpload(fd); setErr(r.ok ? (r.data?.retake ?? null) : r.message); if (r.ok) router.refresh(); });
+      const r = await staffLicenceUpload(fd); setErr(r.ok ? null : r.message); if (!r.ok) return;
+      router.refresh();
+      // REQ-886: the licence read runs after the upload, never waited on
+      if (r.data?.check) void staffLicenceCheck(r.data.check).then((c) => { if (c.ok && c.data?.retake) setErr(c.data.retake); }).catch(() => undefined); });
   };
   return (
     <div className="stack" style={{ gap: 'var(--s-2)' }} data-testid="sn-licence-state">

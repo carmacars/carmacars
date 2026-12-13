@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
+import { DbError, rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { consents, CONSENT_VERSION, consentLine, SIGN_STATEMENT } from '@/features/agreement/model';
 import { currentUser } from '@/server/portal/data';
@@ -87,8 +87,9 @@ export async function signInPerson(input: SignNowInput): Promise<R<{ role: strin
   } catch (e) { return fail(e); }
 }
 
-/** The licence photographed on the spot by the staff member (front, back or the selfie), stored privately. */
-export async function staffLicenceUpload(form: FormData): Promise<R<{ retake: string | null }>> {
+/** The licence photographed on the spot by the staff member (front, back or the selfie), stored privately. REQ-886: it
+ *  answers once the photo is stored and registered; the read runs after, in staffLicenceCheck (never waited on). */
+export async function staffLicenceUpload(form: FormData): Promise<R<{ check: string | null }>> {
   try {
     const { user, aal } = await staff();
     const booking = String(form.get('booking') ?? ''); const driver = String(form.get('driver') ?? ''); const kind = String(form.get('kind') ?? '');
@@ -104,9 +105,22 @@ export async function staffLicenceUpload(form: FormData): Promise<R<{ retake: st
     try {
       await door(user.id, 'ops_do', 'staff_licence_register', { booking, driver, kind, path: key, sha256: await sha256Hex(bytes), mime: jpg ? 'image/jpeg' : 'image/png' }, aal);
     } catch (e) { await s.remove('identity', key).catch(() => undefined); throw e; }
-    // read straight away (release 31): the checks show on the verify page; a photo that cannot be used is said now
-    const read = kind === 'selfie' ? null : await readLicence({ booking_id: booking, driver_id: driver }, kind, bytes);
-    return { ok: true, data: { retake: read?.retake ?? null } };
+    return { ok: true, data: { check: kind === 'selfie' ? null : await signToken('licence-read', { b: booking, d: driver, k: kind, key, u: user.id }, 600) } };
+  } catch (e) { return fail(e); }
+}
+
+/** REQ-886: the read of the licence photo staffLicenceUpload stored (release 31's reader: the checks show on the verify page),
+ *  once, and only while it is the newest photo of that side; a photo it cannot use is said then. */
+export async function staffLicenceCheck(check: string): Promise<R<{ retake: string | null }>> {
+  try {
+    const { user } = await staff();
+    const t = await readToken<{ b: string; d: string; k: string; key: string; u: string }>('licence-read', check);
+    if (!t || t.u !== user.id || !t.b || !t.d) return { ok: true, data: { retake: null } };
+    if (!(await rpc('server_licence_check_due', { p_booking: t.b, p_driver: t.d, p_side: t.k, p_path: t.key }, { role: 'service_role' }))) return { ok: true, data: { retake: null } };
+    const bytes = await (await storage()).get('identity', t.key);
+    if (!bytes) return { ok: true, data: { retake: null } };
+    const read = await readLicence({ booking_id: t.b, driver_id: t.d }, t.k, bytes);
+    return { ok: true, data: { retake: read.retake } };
   } catch (e) { return fail(e); }
 }
 

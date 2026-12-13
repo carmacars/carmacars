@@ -254,6 +254,7 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
     drawnPath: body.drawnPath, typedName: body.typedName } as never),
   'link.driverLicence': async ({ params: q, body }) => (await import('@/server/actions/driver-licence')).driverLicenceSave(q.token!, body),
   'link.driverPhoto': async (c) => (await import('@/server/actions/driver-licence')).driverLicenceUpload(c.params.token!, await c.req.formData()),
+  'link.driverCheck': async ({ params: q, body }) => (await import('@/server/actions/driver-licence')).driverLicenceCheck(q.token!, body.check),
   // ---------------------------------------------------------------- /sign/owner/[token]
   'link.owner': async ({ params: q }) => {
     const token = q.token!;
