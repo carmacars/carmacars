@@ -155,7 +155,10 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/rewards', label: 'My rewards', fns: 'cs fleet finance sales' },
     // r50 hotfix 2 (5135): the in-person salesperson's invite link and recruits
     { href: '/staff/recruits', label: 'My recruits', fns: 'sales' },
-    { href: '/staff/sales-start', label: 'Do sales too', fns: 'finance' }] },
+    { href: '/staff/sales-start', label: 'Do sales too', fns: 'finance' },
+    // REQ-431: My team (add a salesperson under you, 6405; a manager's team, 5201) is a tab here, not a menu link of its own
+    // (customer service had 11 links, over the 8 to 10 a role may have)
+    { href: '/staff/team', label: 'My team', fns: 'cs fleet finance sales growth' }] },
   // 1061: the hours of the office staff
   { key: 'hours', label: 'Hours', tabs: [{ href: '/staff/hours', label: 'My hours', fns: 'cs fleet finance' }, { href: '/staff/schedule', label: 'Schedule', fns: 'cs fleet finance sales growth' },
     { href: '/staff/timesheet', label: 'Timesheet', fns: 'finance' }, { href: '/staff/payroll', label: 'Payroll', fns: 'finance' }] }

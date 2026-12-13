@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminSaveRow } from '@/server/actions/admin-portal';
+import { DateInput } from '@/components/DateInput';
 import type { Inputs } from './engine';
 
 // Admin > Money > Company model > Assumptions: the forecast's inputs, saved in the database (finance_model_settings,
@@ -56,7 +57,7 @@ export function AssumptionsForm({ inputs, base, updated }: { inputs: Inputs; bas
         {rows.map((r, i) => (
           <div className="im-list__row" key={i}>
             <div className="field"><label className="label" htmlFor={`${testId}-${i}-a`}>{labels[0]}</label><input className="input" id={`${testId}-${i}-a`} value={r.a ?? ''} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} /></div>
-            <div className="field"><label className="label" htmlFor={`${testId}-${i}-b`}>{labels[1]}</label><input className="input" id={`${testId}-${i}-b`} type="month" value={r.b ?? ''} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, b: e.target.value } : x)))} /></div>
+            <div className="field"><label className="label" htmlFor={`${testId}-${i}-b`}>{labels[1]}</label><DateInput className="input" id={`${testId}-${i}-b`} type="date" value={r.b ? `${r.b.slice(0, 7)}-01` : ''} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, b: e.target.value.slice(0, 7) } : x)))} /></div>
             <div className="field"><label className="label" htmlFor={`${testId}-${i}-c`}>{labels[2]}</label><input className="input" id={`${testId}-${i}-c`} inputMode="decimal" value={r.c ?? ''} onChange={(e) => set(rows.map((x, j) => (j === i ? { ...x, c: e.target.value } : x)))} /></div>
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => set(rows.filter((_, j) => j !== i))} aria-label={`Remove ${title.toLowerCase()} row ${i + 1}`}>Remove</button>
           </div>

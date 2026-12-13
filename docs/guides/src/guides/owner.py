@@ -307,7 +307,7 @@ def build():
                   ('Earnings', 'The home: next thing to do, what you earned this month, the next payout and debit'),
                   ('Statements', f'{B("Statements")} (one a month, Download PDF), {B("Payouts")} (what was paid and when), {B("Invoices")} (fee invoices and Pay $...)'),
                   ('Messages', 'Your conversation with our team: photos, files and voice notes too'),
-                  ('Account menu (top right)', f'{B("Documents")} (agreements, forms, Forms C and D), {B("Rewards")}, {B("Account")} (profile, banking, notifications)'),
+                  ('Menu (top right)', f'{B("Documents")} (agreements, forms, Forms C and D), {B("Rewards")}, {B("Account")} (profile, banking, notifications)'),
 ],
         top_tasks=[('Sign everything at once', f'{P("Earnings", "Check and sign")}'),
                    ('Set up the monthly debit', f'{B("Account")} > {P("Banking", "Set up pre-authorized debit")}'),

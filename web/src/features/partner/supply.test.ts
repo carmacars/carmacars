@@ -58,3 +58,12 @@ test('every Admin and staff form field that lists the whole fleet is a car field
   assert.ok(found.length >= 5, found.join('\n'));
   assert.deepEqual(found.filter((x) => !x.endsWith(': car')), []);
 });
+
+// REQ-911: every staff form with a car field uses the shared picker (search and the whose filter), never a plain car list
+test('REQ-911: the staff car fields use the shared car picker', () => {
+  for (const f of ['src/features/finance/InvoiceBuilder.tsx', 'src/features/expenses/ExpenseCapture.tsx', 'src/features/reviews/OutsideReviewForm.tsx', 'src/features/admin/Act.tsx']) {
+    const s = readFileSync(f, 'utf8');
+    assert.match(s, /<CarPicker |<FilterSelect /, f);
+    assert.doesNotMatch(s, /cars\??\.map\(\(c\) => <option /, f);
+  }
+});

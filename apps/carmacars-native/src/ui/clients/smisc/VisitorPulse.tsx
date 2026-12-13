@@ -162,7 +162,7 @@ export const VisitorPulse: ClientComp = () => {
       <View style={s.live} testID="vp-live"><Dot /><Hid hide={hide && !!d} w={140}><Text style={s.liveText}>{d ? `${d.live_now} on the site now` : 'Loading'}</Text></Hid></View>
       <View style={s.grid} accessibilityLabel="Visitor totals">
         <Stat hide={hide} label="Today" value={d?.today ?? 0} testID="vp-today" delta={d && d.yesterday !== null ? <Delta now={d.today} before={d.yesterday} label="vs yesterday" /> : null} />
-        <Stat hide={hide} label="This week" value={d?.this_week ?? 0} testID="vp-week" delta={d && d.last_week !== null ? <Delta now={d.this_week} before={d.last_week} label="vs last week" /> : null} />
+        <Stat hide={hide} label="Last 7 days" value={d?.this_week ?? 0} testID="vp-week" delta={d && d.last_week !== null ? <Delta now={d.this_week} before={d.last_week} label="vs the 7 days before" /> : null} />
         <Stat hide={hide} label="Requests today" value={d?.requests_today ?? 0} testID="vp-requests" />
         <Stat hide={hide} label="Booked today" value={d?.bookings_today ?? 0} testID="vp-booked" />
       </View>

@@ -739,7 +739,9 @@
      "The app has a cleaner look."
     ],
     "investors": [
-     "The app has Home, Live sheets, Documents and Updates tabs, like the investor portal on the website."
+     "The app has Home, Live sheets, Documents and Updates tabs, like the investor portal on the website.",
+     "The visitor totals show the last 7 days, not the week since Monday.",
+     "The button at the top right is called Menu."
     ],
     "renters": [
      "Notifications has a new switch: App alerts instead of texts and emails. Turn it on in the app to skip optional texts and emails.",
@@ -750,6 +752,8 @@
     ],
     "owners": [
      "Notifications has a new switch: App alerts instead of texts and emails. Receipts, agreements and charges still come by email.",
+     "The visitor totals show the last 7 days, not the week since Monday.",
+     "The button at the top right is called Menu.",
      "If you have open invoices, you are asked once to pick how to settle them. Your bank account is used for the next payout as soon as you save it."
     ],
     "partners": [
