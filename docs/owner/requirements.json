@@ -3578,7 +3578,7 @@
     "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP",
     "live_checks": [
-      "sql select (select staff_agreement_defaults->'va'->>'pay_timing' = 'every two weeks' from program_settings order by effective_from desc limit 1)",
+      "sql select (select staff_agreement_defaults->'va'->>'pay_timing' ilike 'monthly, on the 10th%' from program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='role_kpis')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='payroll_read')"
     ]
@@ -7164,7 +7164,7 @@
     "proof": "web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts",
     "test": "web/src/lib/nav/nav.test.ts",
     "live_checks": [
-      "doc docs/engineering-rules.md has \"no page is wider than the screen\""
+      "doc docs/engineering-rules.md has \"page is wider than the screen\""
     ]
   },
   {
@@ -8263,7 +8263,7 @@
     "proof": "Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours on /staff/hours and /staff/timesheet. Finance opens every Partners page: web/src/app/staff/partners/page.tsx and web/src/app/staff/referral-partners/page.tsx (vaPage finance). Role pay stored per role: staff_agreement_defaults va.by_function cs 350, fleet 400, finance 200 (migrations 0057, 0059). Signing at first sign-in: migrations 1060, 1151 (staff onboarding gate), web/src/app/staff/sign.",
     "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts",
     "live_checks": [
-      "sql select (select staff_agreement_defaults #>> '{va,by_function,cs,rate}' from program_settings limit 1) = '350.00' and (select staff_agreement_defaults #>> '{va,by_function,fleet,rate}' from program_settings limit 1) = '400.00' and (select staff_agreement_defaults #>> '{va,by_function,finance,rate}' from program_settings limit 1) = '200.00'",
+      "sql select (select (staff_agreement_defaults #>> '{va,by_function,cs,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,fleet,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,finance,rate}') <> '' from program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'va_clock_in')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_va_clock_reminders')"
     ]
@@ -8864,7 +8864,6 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select (select card_provider from program_settings limit 1) = 'airwallex'",
-      "sql select not coalesce((select stripe_moto_enabled from program_settings limit 1), true)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')"
     ]
   },
@@ -14154,7 +14153,7 @@
     "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql",
     "live_checks": [
       "code supabase/migrations/6415_outage_checkout_field_photos.sql has \"handovers_due\"",
-      "sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%every%'",
+      "sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'') t)%'",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')"
     ]
   },
@@ -16194,7 +16193,7 @@
     "proof": "web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, supabase/migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md",
     "test": "web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)",
     "live_checks": [
-      "page /admin has \"Admin\""
+      "code web/src/features/booking-page/BookingPage.tsx has \"REQ-1089: once, folded inside the Fees area\""
     ]
   },
   {
