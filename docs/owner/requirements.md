@@ -11881,3 +11881,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)
 - Done when: 6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')
+
+### REQ-1145 Every lead gets an instant reply, then an answer, then the team, on every channel (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 21:07 UTC (Abbas, project thread)
+- Owner: "The autoresponder to leads via email, text, and WhatsApp and live chat is not working, I don't think. This should be hard-coded responses followed by AI responses, then flag to team. But right now, I don't think anyone's getting responses at all."
+- Cause (checked live Dec 10 to 13): texts got only Quo's own "Thanks for messaging" line, and the site answered only a strict FAQ question (1 a day); emails to contact@, owners@, rent@ and info@ made a lead but got no reply (only help@ was answered, Program settings auto_reply_email_inboxes); WhatsApp got nothing (auto_reply_whatsapp_phone_id empty, no token); the chat answered, but "Luxury?" and "BMW" got the cheapest cars of every make.
+- Rule: 1. instant fixed reply (app.inbound_ack 6780: the REQ-1104 confirmation text or email, once a day; a fixed line on Messenger, Instagram and WhatsApp; none when Quo or a person texted in the last 10 minutes, none to staff, owners, opted-out or machine senders, Interac included); 2. the answer: the FAQ in code, then the live chat's assistant (rules, real prices), then Workers AI, for any message that asks something (5 a day per sender); 3. the team: the lead, the hand-over To do, and the watch: no reply of any kind in 10 minutes to a text, a lead-inbox email or a chat message raises the urgent alert "Nobody answered a customer" and the Admin email (app.job_lead_reply_watch, every 5 minutes). WhatsApp needs the owner's Meta number id and token (docs/runbooks/social-connections.md).
+- Proof: supabase/migrations/6780_req1145_lead_auto_replies.sql, web/src/server/auto-reply.ts (inboundAck, answer step), web/src/server/chat.ts (channelAnswer), web/src/server/phone.ts, web/src/app/api/inbound/ask/route.ts, web/src/app/api/webhooks/meta/route.ts, web/src/features/chat/rules.ts (makeIn)
+- Test: supabase/tests/99_phone_gate.sql (section 7); web/src/features/chat/rules.test.ts (REQ-1145); web/src/features/auto-reply/faq.test.ts (REQ-1145)
+- Done when: 6780 is live, a test text and a test email to contact@ each get the instant reply within a minute and an answer, and app.lead_unanswered() lists nothing older than 15 minutes.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'job_lead_reply_watch')
