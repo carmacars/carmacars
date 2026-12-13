@@ -27,6 +27,8 @@ services:
     volumes:
       # the last good copies of the public pages (web/src/lib/platform/node-edge.ts): kept across deploys
       - web-copies:/data/copies
+      # REQ-422: earlier builds' script and style files, kept 8 days so a tab opened before a deploy still loads
+      - web-assets:/data/assets
       # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles), served read only by /live-map/tiles/ontario.pmtiles
       - /opt/carmacars/tiles:/data/tiles:ro
     networks:
@@ -116,6 +118,7 @@ services:
 
 volumes:
   web-copies:
+  web-assets:
   rembg-models:
 
 networks:
