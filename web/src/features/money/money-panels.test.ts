@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { depositNext, depositWord, failedAttemptState, isDeposit, paidTotals, rentalDue } from './money-panels.ts';
+import { linkChannel } from './link-channel.ts';
 
 test('the deposit in one word', () => {
   assert.equal(depositWord(null, 50000), 'Not collected');
@@ -59,4 +60,12 @@ test('r48 part 2: a tip is not rental money', () => {
     { purpose: 'tip', kind: 'charge', method: 'cash', amount_cents: 300, status: 'succeeded', covers: 'tip' }]);
   assert.equal(t.rental_cents, 1000);
   assert.equal(t.total_cents, 1000);
+});
+
+test('REQ-390: a pay link goes by email first, by text only without an email', () => {
+  assert.equal(linkChannel({ renter_has_email: true, renter_has_mobile: true }), 'email');
+  assert.equal(linkChannel({ renter_has_email: false, renter_has_mobile: true }), 'text');
+  assert.equal(linkChannel({ renter_has_email: true, renter_has_mobile: false }), 'email');
+  assert.equal(linkChannel({ renter_has_email: false, renter_has_mobile: false }), null);
+  assert.equal(linkChannel({}), null);
 });

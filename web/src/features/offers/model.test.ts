@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cents, daysBetween, describeRevision, feeOverrides, lineKey, missing, offerChannels, offerPayload, paidSoFar, paymentOf, periodShares, typedRental, needsReference, type OfferForm } from './model.ts';
+import { cents, daysBetween, describeRevision, feeOverrides, lineKey, missing, OFFER_SEND_DEFAULT, offerChannels, offerPayload, paidSoFar, paymentOf, periodShares, typedRental, needsReference, type OfferForm } from './model.ts';
 
 const base = (o: Partial<OfferForm> = {}): OfferForm => ({
   renter_id: null, full_name: 'Nora Offer', email: 'nora@example.test', mobile: '416 555 0177', date_of_birth: '1991-02-03',
@@ -220,4 +220,9 @@ test('the toggle: a total typed after tax goes tax included, before tax goes plu
   const f = offerPayload(base({ price_mode: 'total', price_total: '410.19', price_reason: 'Agreed', fees: { delivery_fee: '56.50' } as OfferForm['fees'] }), 'admin', 3, [], true, tax(true));
   assert.equal((f.line_overrides as Record<string, number>).delivery_fee, 5000);
   assert.equal(f.rental_charge_cents, 41019);
+});
+
+test('REQ-390: an offer goes by email by default, never by text unless staff tick it', () => {
+  assert.deepEqual(OFFER_SEND_DEFAULT, { by_email: true, by_text: false });
+  assert.deepEqual(offerChannels({ ...OFFER_SEND_DEFAULT, mobile: '(647) 555-0100' }), { email: true, text: false });
 });
