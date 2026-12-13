@@ -499,3 +499,39 @@ select test.ok('a photo outside partners/ is never touched by the recorder', (
 select test.ok('only the server may call them', not has_function_privilege('anon', 'public.server_partner_photos_oversized(integer)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_partner_photo_resized(jsonb)', 'execute')
   and has_function_privilege('service_role', 'public.server_partner_photos_oversized(integer)', 'execute'));
+
+-- ---------------------------------------------------------------- REQ-1150: the Gemini studio never offers a dead photo (migration 7171)
+-- a partner car's photos live in the public bucket: the studio and the worker read them there; a dead file is skipped and the
+-- next readable photo of the angle takes its place; the partner re-sync drops a photo whose file is gone and never fetches a
+-- dead address again
+select test.mk_vehicle('R1150V', 'pa5_prog');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'Zzpp Pa5 Partner') where id = test.id('vehicle:R1150V');
+select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', test.id('vehicle:R1150V'), 'url', 'https://example.test/r1150/a.jpg', 'path', 'partners/r1150/a.jpg', 'mime', 'image/jpeg', 'bytes', 1000));
+select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', test.id('vehicle:R1150V'), 'url', 'https://example.test/r1150/b.jpg', 'path', 'partners/r1150/b.jpg', 'mime', 'image/jpeg', 'bytes', 1000));
+update vehicle_photos set shot_type = 'front_left', angle = 'front_left' where original_path = 'partners/r1150/b.jpg';
+select test.eq('REQ-1150 a partner photo is a reference from the public bucket, the same angle first',
+  (select string_agg((e ->> 'bucket') || ':' || (e ->> 'path'), ',') from jsonb_array_elements(app.photo_r48_refs(test.id('vehicle:R1150V'), 'front_left')) e),
+  'vehicle-public:partners/r1150/b.jpg,vehicle-public:partners/r1150/a.jpg');
+select test.eq('REQ-1150 the studio marks a missing file once',
+  public.server_studio_dead(test.id('pa5_admin'), '[{"bucket": "vehicle-public", "path": "partners/r1150/a.jpg"}, {"bucket": "vehicle-public", "path": "partners/r1150/a.jpg"}, {"bucket": "documents", "path": "x.pdf"}]'::jsonb), 1);
+select test.throws('REQ-1150 only an Admin marks a file dead',
+  format($$select public.server_studio_dead(%L, '[]'::jsonb)$$, test.id('pa5_cs')), '%');
+select test.eq('REQ-1150 a dead file is never a reference again: the next readable photo takes its place',
+  (select string_agg(e ->> 'path', ',') from jsonb_array_elements(app.photo_r48_refs(test.id('vehicle:R1150V'), 'front_left')) e), 'partners/r1150/b.jpg');
+select test.ok('REQ-1150 the re-sync lists the stored partner photos not checked yet',
+  (select count(*) from jsonb_array_elements(public.server_partner_photos_recheck(200)) x where x ->> 'path' like 'partners/r1150/%') = 2);
+select public.server_partner_photo_checked(jsonb_build_object('photo', (select id from vehicle_photos where original_path = 'partners/r1150/b.jpg'), 'readable', true));
+select public.server_partner_photo_checked(jsonb_build_object('photo', (select id from vehicle_photos where original_path = 'partners/r1150/a.jpg'), 'readable', false));
+select test.eq('REQ-1150 a missing file drops the photo and its copy record, the next photo is the cover, a checked one waits a week',
+  (select format('%s %s %s %s', (select replaced_at is not null from vehicle_photos where original_path = 'partners/r1150/a.jpg'),
+     (select is_cover from vehicle_photos where original_path = 'partners/r1150/b.jpg'),
+     (select count(*) from partner_crm_photos where vehicle_id = test.id('vehicle:R1150V')),
+     (select count(*) from jsonb_array_elements(public.server_partner_photos_recheck(200)) x where x ->> 'path' like 'partners/r1150/%'))),
+  't t 1 0');
+select public.server_partner_photo_dead_url(jsonb_build_object('vehicle_id', test.id('vehicle:R1150V'), 'url', 'https://example.test/r1150/a.jpg'));
+select test.eq('REQ-1150 an address their site answers 404 for is never fetched again',
+  (select count(*) from jsonb_array_elements(public.server_partner_photo_todo(jsonb_build_array(jsonb_build_object('vehicle_id', test.id('vehicle:R1150V'), 'urls', jsonb_build_array('https://example.test/r1150/a.jpg'))))) x
+    where x ->> 'vehicle_id' = test.id('vehicle:R1150V')::text), 0::bigint);
+select test.ok('REQ-1150 only the server may call them', not has_function_privilege('authenticated', 'public.server_studio_dead(uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.server_partner_photo_checked(jsonb)', 'execute')
+  and has_function_privilege('service_role', 'public.server_partner_photo_dead_url(jsonb)', 'execute'));

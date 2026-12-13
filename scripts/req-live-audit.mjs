@@ -7,6 +7,10 @@
 //                                                         exit 1 when one of them fails (done means it works live)
 // Options: --sql (run the sql checks through scripts/deploy/sb.sh; without it they are "skipped", which fails the gate),
 // --report-db (send the results to app.req_live_audit_report: one Admin To do per failing done REQ), --out FILE (JSON).
+// REQ-1149 (Dec 13): a full run (no --ids, no --newly-done) also lists every stale request: "not started" more than a day
+// after its Asked date, or "in progress" with no change to its entry for a day (git blame; owner steps left out). Each
+// prints one line "STALE REQ-123 not started 3d" (grep '^STALE ' in the job log; --stale FILE writes the same lines), and
+// --report-db sends them too: one roll-up Admin To do lists them all and the Admins get an alert (app.req_live_audit_report).
 // LIVE_SHA (scripts/live-sha.sh) is the commit the live website runs; "code" checks read their file from it.
 // BASE_URL defaults to https://carmacars.ca. Page text is the HTML with tags, scripts and styles removed, entities
 // decoded and spaces collapsed; matching ignores case. "{car}" in a path is the first car linked from /cars.
@@ -15,6 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { staleReqs, staleLine } from './req-asked.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = (process.env.BASE_URL ?? 'https://carmacars.ca').replace(/\/$/, '')
@@ -135,6 +140,36 @@ async function runCheck(line) {
   return { ok: false, detail: 'unknown kind' }
 }
 
+// REQ-1149: when each REQ entry last changed: the newest commit time of its lines (one git blame of the file)
+function entryChanges() {
+  const out = new Map()
+  const md = path.join(root, 'docs/owner/requirements.md')
+  const ids = []
+  let cur = null
+  for (const ln of fs.readFileSync(md, 'utf8').split('\n')) {
+    const h = ln.match(/^#{2,3} (REQ-\d{3,}) /)
+    if (h) cur = h[1]
+    else if (/^## /.test(ln)) cur = null
+    ids.push(cur)
+  }
+  let line = 0
+  for (const l of execFileSync('git', ['blame', '--line-porcelain', '--', 'docs/owner/requirements.md'], { cwd: root, encoding: 'utf8', maxBuffer: 256 << 20 }).split('\n')) {
+    const m = l.match(/^[0-9a-f]{40} \d+ (\d+)/)
+    if (m) { line = Number(m[1]); continue }
+    const t = l.match(/^committer-time (\d+)/)
+    const id = t && ids[line - 1]
+    if (id) { const d = new Date(Number(t[1]) * 1000); if (!(out.get(id) > d)) out.set(id, d) }
+  }
+  return out
+}
+let stale = null
+if (!arg('--ids') && !arg('--newly-done')) {
+  let changes = new Map()
+  try { changes = entryChanges() } catch (e) { console.error('::warning title=req-live-audit::no git history, "in progress" REQs are not checked for staleness: ' + String(e?.message ?? e).slice(0, 160)) }
+  stale = staleReqs(all, new Date(), changes)
+  if (arg('--stale')) fs.writeFileSync(arg('--stale'), stale.map(staleLine).join('\n') + (stale.length ? '\n' : ''))
+}
+
 const results = []
 const sqlChecks = []
 const queue = [...items]
@@ -198,7 +233,8 @@ if (arg('--out')) fs.writeFileSync(arg('--out'), JSON.stringify(report, null, 1)
 if (has('--report-db')) {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reqlive-')), 'report.sql')
   const slim = results.filter((r) => r.checks.length && !r.checks.some((c) => c.pendingSql)).map(({ id, title, status, ok, failed }) => ({ id, title, status, ok, failed }))
-  fs.writeFileSync(f, `select app.req_live_audit_report($reqlive$${JSON.stringify({ results: slim })}$reqlive$::jsonb) as r`)
+  const stalePart = stale ? { stale: stale.map(({ id, title, status, age_days, idle_days }) => ({ id, title, status, age_days, idle_days })) } : {}
+  fs.writeFileSync(f, `select app.req_live_audit_report($reqlive$${JSON.stringify({ results: slim, ...stalePart })}$reqlive$::jsonb) as r`)
   try { console.log('Admin To dos: ' + execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8' }).trim()) }
   catch (e) { console.error('::error title=req-live-audit::could not report to the database: ' + String(e?.message ?? e).slice(0, 200)); process.exitCode = 1 }
 }
@@ -209,5 +245,9 @@ const ready = results.filter((r) => r.status !== 'done' && r.ok)
 const noCheck = results.filter((r) => r.checks.length === 0)
 console.log(`live audit of ${BASE}: ${results.length} REQs; done ${done.length} (${regress.length} failing); not done but passing ${ready.length}; owner steps ${results.filter((r) => r.owner).length}; no live check ${noCheck.length}`)
 for (const r of regress) console.log(`FAIL ${r.id} ${r.title}: ${r.failed.join('; ')}`)
+if (stale) {
+  console.log(`stale requests (REQ-1149): ${stale.length}; not started ${stale.filter((x) => x.status === 'not started').length}, in progress with no change ${stale.filter((x) => x.status === 'in progress').length}`)
+  for (const x of stale) console.log(staleLine(x))
+}
 if (has('--verbose')) for (const r of results.filter((x) => x.status !== 'done' || x.ok)) console.log(`${r.ok ? 'PASS' : r.owner ? 'OWNER' : r.checks.length ? 'OPEN' : 'NOCHECK'} ${r.id} [${r.status}] ${r.title}${r.ok ? '' : ': ' + r.failed.join('; ')}`)
 if (regress.length) process.exitCode = 1

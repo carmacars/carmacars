@@ -27,3 +27,28 @@ test('vendor names: the progress board writes neutral words for the services', (
   for (const s of ['Find why Gemini fails', 'Google review points', 'A Twilio line', 'Helcim only is rejected', 'via Resend', 'Cloudflare Workers', 'Airwallex account', 'Amazon SES'])
     assert.ok(!BOARD_VENDOR.test(neutral(s)), s);
 });
+
+// REQ-1149: the live audit reads every Asked line, and lists each request not started a day after it was asked
+// @ts-expect-error a plain script, no types
+import { askedAt, staleReqs, staleLine } from '../../../scripts/req-asked.mjs';
+test('owner requests: every Asked date format parses, and stale requests are listed', () => {
+  const iso = (s: string) => (askedAt(s) as Date | null)?.toISOString() ?? null;
+  assert.equal(iso('Dec 13 2026 21:18 UTC (Abbas, via the coordinator)'), '2026-12-13T21:18:00.000Z');
+  assert.equal(iso('Nov 25'), '2026-11-25T00:00:00.000Z');
+  assert.equal(iso('Oct 31 (chat turns 1820, 1822)'), '2026-10-31T00:00:00.000Z');
+  assert.equal(iso('Dec 4 3:31 PM (thread "Add partner inventory to Sales")'), '2026-12-04T15:31:00.000Z');
+  assert.equal(iso('early Nov (chat turn 3002)'), '2026-11-01T00:00:00.000Z');
+  assert.equal(iso('Oct 2026 (T2, T12)'), '2026-10-01T00:00:00.000Z');
+  assert.equal(iso('marked later'), null);
+  assert.equal(iso('soon'), null);
+  const now = new Date('2026-12-13T22:00:00Z');
+  const items = [
+    { id: 'REQ-1', title: 'a', status: 'not started', asked: 'Dec 10 2026 10:00 UTC', live_checks: [] },
+    { id: 'REQ-2', title: 'b', status: 'not started', asked: 'Dec 13 2026 21:18 UTC', live_checks: [] },
+    { id: 'REQ-3', title: 'c', status: 'in progress', asked: 'Dec 1', live_checks: [] },
+    { id: 'REQ-4', title: 'd', status: 'in progress', asked: 'Dec 1', live_checks: [] },
+    { id: 'REQ-5', title: 'e', status: 'in progress', asked: 'Dec 1', live_checks: ['owner sign the lease'] },
+    { id: 'REQ-6', title: 'f', status: 'done', asked: 'Dec 1', live_checks: [] }];
+  const changed = new Map([['REQ-3', new Date('2026-12-11T00:00:00Z')], ['REQ-4', new Date('2026-12-13T12:00:00Z')], ['REQ-5', new Date('2026-12-01T00:00:00Z')]]);
+  assert.deepEqual(staleReqs(items, now, changed).map(staleLine), ['STALE REQ-3 in progress 12d unchanged 2d', 'STALE REQ-1 not started 3d']);
+});
