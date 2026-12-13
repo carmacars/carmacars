@@ -13,5 +13,5 @@ Every notice a customer or staff member gets now has an app alert, except sign-i
 
 ## Guides
 
-- renter/after-your-trip
-- owner/notices-profile-and-leaving
+- `renter/after-your-trip`: the switch is named in Documents, notifications and profile.
+- `owner/notices-profile-and-leaving`: the switch is named in Notifications.
