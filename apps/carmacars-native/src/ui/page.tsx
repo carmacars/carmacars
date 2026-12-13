@@ -32,6 +32,11 @@ export function navTitle(doc: PageDoc): string {
   return doc.title.length <= 22 ? doc.title : '';
 }
 
+function HeroAction({ a }: { a: PageLink & { primary?: boolean } }) {
+  const go = useOpen();
+  return <Button label={a.label} variant={a.primary ? 'primary' : 'outline'} style={a.primary ? undefined : { backgroundColor: 'transparent', borderColor: color.white }} textStyle={a.primary ? undefined : { color: color.white }} onPress={() => go(a.to)} />;
+}
+
 export function PageHead({ doc }: { doc: PageDoc }) {
   const dark = !!doc.dark || !!doc.hero;
   return (
@@ -41,6 +46,8 @@ export function PageHead({ doc }: { doc: PageDoc }) {
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}
+        {/* REQ-1144: the site hero's buttons (KitCta): the red one, then a white-outlined one */}
+        {doc.actions?.length ? <View style={{ marginTop: space.lg, gap: space.sm, flexDirection: 'row', flexWrap: 'wrap' }}>{doc.actions.map((a, i) => <HeroAction key={i} a={a} />)}</View> : null}
       </Appear>
       {/* the hero picture stands whole under the words, as on the site's phone layout (Dec 12: behind the words the car
           was cut off and the words sat on it) */}
@@ -176,6 +183,19 @@ function Faq({ items }: { items: Array<{ question: string; answer: string }> }) 
 const hit = (q: string) => (x: { question: string; answer: string }) => !q || `${x.question} ${x.answer}`.toLowerCase().includes(q);
 
 function Facts({ rows, dark, title }: { rows: Array<[string, Rich]>; dark?: boolean; title?: string }) {
+  // REQ-1144: the site's dark fact strip (From / Weekly from / ...) is a grid of short tiles, value in bold, not a list
+  if (dark && !title && rows.length >= 2 && rows.every(([, v]) => typeof v === 'string' && v.length <= 30)) {
+    return (
+      <View style={s.tiles}>
+        {rows.map(([k, v], i) => (
+          <View key={i} style={s.tile}>
+            <Text style={[type.label, { color: color.quiet, fontFamily: font.text }]}>{k}</Text>
+            <Text style={[type.h3, { color: color.white, marginTop: 2 }]}>{v as string}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={[s.facts, dark && { backgroundColor: color.black }]}>
       {title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }, dark && { color: color.white }]}>{title}</Text> : null}
@@ -420,6 +440,8 @@ const s = StyleSheet.create({
   faqItem: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.md },
   facts: { marginHorizontal: space.lg, marginVertical: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.field },
+  tiles: { marginHorizontal: space.lg, marginVertical: space.md, borderRadius: radius.lg, backgroundColor: color.black, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' },
+  tile: { width: '50%', paddingVertical: space.md, paddingHorizontal: space.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.body },
   factRow: { paddingVertical: space.sm, gap: 2 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, paddingVertical: space.md },
   tHead: { borderBottomWidth: 2, borderBottomColor: color.ink, paddingVertical: space.sm },
