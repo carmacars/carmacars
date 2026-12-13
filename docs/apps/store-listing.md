@@ -113,7 +113,7 @@ first release.
 > shift and for signing and pickup photos; links in our emails and texts open the app (universal links); a no-connection
 > bar when offline.
 >
-> Demo account (a renter with a confirmed booking): email `appreview@carmacars.ca`, password in the field below. To see
+> Demo account (a renter with a confirmed booking): email `verify-appreview@carmacars.ca`, password set by apps-native review-account (kept in the vault as app_review_password). To see
 > account deletion: Profile, Delete my account (it opens a request our team completes within 30 days, as the screen
 > says; withdraw it with Keep my account).
 

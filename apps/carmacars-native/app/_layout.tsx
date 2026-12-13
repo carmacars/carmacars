@@ -3,6 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Linking from 'expo-linking';
+import { Platform, Settings } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/app-state';
 import { homeTab } from '@/logic/roles';
@@ -16,6 +17,7 @@ import { useShortcuts } from '@/ui/shortcuts';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
 import '@/location';
 import { routeTitle } from '@/logic/route-title';
+import { redirectSystemPath } from './+native-intent';
 
 // The root of the app: the shared state, the black header of every screen, the offline bar and the app lock. Links from
 // outside (universal links and app links to carmacars.ca, carmacars://) are turned into screens by app/+native-intent.tsx;
@@ -40,6 +42,13 @@ function Shell() {
   useEffect(() => {
     if (!ready || started.current) return;
     started.current = true;
+    // REQ-777: the store pictures (scripts/sim-shots.sh) start the app with `-shotPath /cars`: a launch argument, so no
+    // "Open in CarmaCars?" prompt covers the screen as a carmacars:// link does in the simulator
+    const shot = Platform.OS === 'ios' ? Settings.get('shotPath') : undefined;
+    if (typeof shot === 'string' && shot.startsWith('/')) {
+      if (shot !== '/') router.replace(redirectSystemPath({ path: shot, initial: true }) as never);
+      return;
+    }
     // staff open on their work, owners on their cars; a link that opened the app wins (app/+native-intent.tsx took it there)
     void Linking.getInitialURL().then((url) => {
       if (url && !/^carmacars:\/\/\/?$/.test(url) && !url.startsWith('exp')) return;
