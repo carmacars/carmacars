@@ -9915,8 +9915,8 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 13 2026 02:27 UTC (Abbas, via the coordinator)",
-  "done_when": "a TestFlight build shows Rewards as a bottom tab for renters and owners, and Money for owners.",
-  "reason": "apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)",
+  "done_when": "a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.",
+  "reason": "apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)",
   "test": "apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)"
  }
 ]

@@ -72,17 +72,17 @@ test('tabs: one app for every role, each person sees what their account holds', 
   assert.deepEqual(tabsFor(roles({ admin: true, staff: true, owner: true })), ['todo', 'bookings', 'fleet', 'inbox', 'more']);
   assert.deepEqual(tabsFor(roles({ renter: true })), ['home', 'explore', 'trips', 'rewards', 'profile']);
   assert.deepEqual(tabsFor(roles()), ['home', 'explore', 'trips', 'rewards', 'profile']);
-  // REQ-1131: owners get My cars, Money, Messages, Rewards
-  assert.deepEqual(tabsFor(roles({ owner: true })), ['owner', 'money', 'inbox', 'rewards', 'profile']);
+  // REQ-1131: owners get Earnings, Cars, Messages, Rewards
+  assert.deepEqual(tabsFor(roles({ owner: true })), ['owner', 'ocars', 'inbox', 'rewards', 'profile']);
   // REQ-844: staff tabs are the website staff top bar of their function (features/top-bar/links.ts), then More
   assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['w1', 'w2', 'w3', 'more']);
   assert.deepEqual(staffTabs(roles({ field: true, staff: true })).map((l) => l.href), ['/staff/field', '/staff/field/shifts', '/staff/field/pay']);
   assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true, va_functions: ['sales'] })), ['w1', 'w2', 'w3', 'w4', 'more']);
   assert.deepEqual(staffTabs(roles({ va: 'finance', staff: true, va_functions: ['finance'] })).map((l) => l.label), ['To do', 'Money', 'Insurance', 'Owners']);
-  assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'money', 'trips', 'rewards', 'profile']);
+  assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'ocars', 'trips', 'rewards', 'profile']);
   // REQ-844: an investor has the Investments tab, first when they hold nothing else; with My cars it sits after it
   assert.deepEqual(tabsFor(roles({ investor: true })), ['investor', 'explore', 'more', 'profile']);
-  assert.deepEqual(tabsFor(roles({ investor: true, owner: true, renter: true })), ['owner', 'money', 'investor', 'trips', 'profile']);
+  assert.deepEqual(tabsFor(roles({ investor: true, owner: true, renter: true })), ['owner', 'ocars', 'investor', 'trips', 'profile']);
   assert.equal(homeTab(roles({ investor: true })), 'investor');
   assert.equal(homeTab(roles({ field: true, staff: true })), 'w1');
   assert.equal(homeTab(roles({ renter: true })), 'home');

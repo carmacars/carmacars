@@ -3,10 +3,10 @@
 import type { Roles } from '../shared.ts';
 import { staffTop, type TopLink } from '../shared.ts';
 
-export type Tab = 'home' | 'explore' | 'trips' | 'rewards' | 'money' | 'field' | 'inbox' | 'leads' | 'owner' | 'investor' | 'more' | 'profile' | 'todo' | 'bookings' | 'fleet' | 'w1' | 'w2' | 'w3' | 'w4';
+export type Tab = 'home' | 'explore' | 'trips' | 'rewards' | 'money' | 'ocars' | 'field' | 'inbox' | 'leads' | 'owner' | 'investor' | 'more' | 'profile' | 'todo' | 'bookings' | 'fleet' | 'w1' | 'w2' | 'w3' | 'w4';
 /** The staff tabs w1 to w4: the staff portal's top bar buttons, in order (their labels come from staffTabs). */
 export const WORK_TABS = ['w1', 'w2', 'w3', 'w4'] as const;
-export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', rewards: 'Rewards', money: 'Money', field: 'Today', inbox: 'Messages', leads: 'Leads', owner: 'My cars', investor: 'Investments', more: 'More', profile: 'Account',
+export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', rewards: 'Rewards', money: 'Money', ocars: 'Cars', field: 'Today', inbox: 'Messages', leads: 'Leads', owner: 'Earnings', investor: 'Investments', more: 'More', profile: 'Account',
   todo: 'To do', bookings: 'Bookings', fleet: 'Cars', w1: 'To do', w2: 'Work', w3: 'Work', w4: 'Work' };
 /** At most five tabs, as on every phone app; the rest sits in More or Account. */
 const MAX_TABS = 5;
@@ -34,13 +34,13 @@ export function tabsFor(r: Roles | null, portal?: string | null): Tab[] {
   }
   // REQ-1131 (Abbas Dec 13: "The rewards shit should be tab on the bottom on the app and whatever else is important to
   // have"): each role's most used places, most important first, at most four, then Account. Renters: Home, Cars, Trips,
-  // Rewards. Owners: My cars, Money, Messages, Rewards. Messages and the rest stay one tap away in Account.
+  // Rewards. Owners, as the site's owner menu: Earnings, Cars, Messages, Rewards. Messages and the rest stay one tap away in Account.
   const t: Tab[] = [];
   const add = (x: Tab) => { if (!t.includes(x)) t.push(x); };
   if (r.field && !held) add('field');
   if ((r.va || r.field || r.admin) && !held) add('inbox');
   if (holdsSales(r) && !held) add('leads');
-  if (r.owner) { add('owner'); add('money'); }
+  if (r.owner) { add('owner'); add('ocars'); }
   // REQ-844: the investor portal is native (app/(tabs)/investor.tsx and app/investor)
   if (r.investor) add('investor');
   const renter = r.renter || (!r.staff && !r.owner && !r.admin && !r.investor);
