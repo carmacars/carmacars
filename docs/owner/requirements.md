@@ -11881,3 +11881,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)
 - Done when: 6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')
+
+### REQ-1144 The app looks as polished as the website on every screen (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 20:38 UTC (Abbas)
+- Owner: "There are still a lot of pretty plain and ugly looking pages that just look a lot better on our website. I'm talking about the app right now. We should probably do a better job of just making things look better than they currently do and making it look closer to the website. It just looks kind of like unfinished, I guess, compared to the website. ... I think the app is ready for submission to the App Store."
+- Rule: change the look in the shared app layer (apps/carmacars-native/src/ui/screen/app-skin.ts and the kit), never per page. No overflow or squished text at 393 pt. Submission is not blocked by this work: polish lands in the next build.
+- Proof: before and after shots in /mnt/project-files/app-polish/.
+- Done when: every renter, staff, owner and Admin screen drawn from a website page shows the website's cards, spacing, type and colours (side-by-side web 393 vs app 393), layout-check reports 0 problems, and a build carries it.
