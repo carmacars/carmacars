@@ -10090,13 +10090,13 @@
   "test": "none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)"
  },
  {
-  "id": "REQ-1127",
+  "id": "REQ-1129",
   "title": "Field staff expense cards in Apple Pay, switched on only when needed (Dec 13 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 13 2026 01:02 UTC (Abbas); go-ahead Dec 13 01:06 UTC",
   "done_when": "Issuing is enabled at the payment account provider, a field person has a card in Apple Pay, it is frozen until they clock in on a job, works for a purchase while on, freezes after, and the purchase appears in Expenses with a receipt To do.",
-  "reason": "migrations/6750_req1127_field_staff_cards.sql; web/src/integrations/payments/payment-account-provider-issuing.ts; web/src/server/staff-cards.ts; web/src/app/api/jobs/staff-cards/route.ts; web/src/features/field-cards/StaffCards.tsx (Admin > Field jobs); web/src/features/field-cards/...",
-  "test": "supabase/tests/99_airwallex_payouts.sql (section 8); web/src/integrations/payments/airwallex.test.ts (REQ-1127)"
+  "reason": "migrations/6760_req1129_field_staff_cards.sql; web/src/integrations/payments/payment-account-provider-issuing.ts; web/src/server/staff-cards.ts; web/src/app/api/jobs/staff-cards/route.ts; web/src/features/field-cards/StaffCards.tsx (Admin > Field jobs); web/src/features/field-cards/...",
+  "test": "supabase/tests/99_airwallex_payouts.sql (section 8); web/src/integrations/payments/airwallex.test.ts (REQ-1129)"
  }
 ]

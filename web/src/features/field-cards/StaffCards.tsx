@@ -1,7 +1,7 @@
 import { Act } from '@/features/admin/Act';
 import { $, Card, Table, d } from '@/features/admin/ui';
 
-// REQ-1127 (6750): the field staff expense cards. Each card is frozen unless the person is clocked in on a field job, or an
+// REQ-1129 (6760): the field staff expense cards. Each card is frozen unless the person is clocked in on a field job, or an
 // Admin switches it on for a while. The page shows who has a card, whether it is on now and why, and the last purchases.
 export type StaffCardRow = {
   id: string; user_id: string; name: string; state: 'requested' | 'holder_pending' | 'issued' | 'closing' | 'closed'; last4: string | null; is_on: boolean;

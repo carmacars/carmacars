@@ -1,4 +1,4 @@
-# Field staff expense cards (REQ-1127)
+# Field staff expense cards (REQ-1129)
 
 Each field person can have an expense card for Apple Pay. It stays frozen until they clock in on a job, then switches on with a spend limit, and freezes again when they clock out or the job ends. The cards stay off until Airwallex Issuing is enabled.
 

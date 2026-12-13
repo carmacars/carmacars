@@ -355,9 +355,9 @@ test('REQ-792: owner debit rules: bank numbers, insufficient funds is the only L
   assert.deepEqual(airwallexStep('payment_consent.created', { id: 'cst_1' }), { do: 'ignore' });
 });
 
-// REQ-1127 (6750): field staff expense cards. The card is frozen with INACTIVE and unfrozen with ACTIVE plus a limit; a purchase
+// REQ-1129 (6760): field staff expense cards. The card is frozen with INACTIVE and unfrozen with ACTIVE plus a limit; a purchase
 // counts only when it was approved, in a positive amount and not a reversal.
-test('REQ-1127 issuing: freeze, unfreeze with a limit, close, and which purchases count', async () => {
+test('REQ-1129 issuing: freeze, unfreeze with a limit, close, and which purchases count', async () => {
   const seen: Array<{ path: string; body: Record<string, unknown> | null }> = [];
   const f = (async (url: string | URL, init?: RequestInit) => {
     const path = new URL(String(url)).pathname;

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { jobAuthorized } from '@/server/job-auth';
 import { runStaffCards } from '@/server/staff-cards';
 
-// REQ-1127 (6750): the field staff cards job, from the five-minute tick when the database says one is due (public.server_jobs_due,
+// REQ-1129 (6760): the field staff cards job, from the five-minute tick when the database says one is due (public.server_jobs_due,
 // "staff_cards"): each card frozen or unfrozen at Airwallex as the database says, and its new purchases read. The jobs' bearer token only.
 export const dynamic = 'force-dynamic';
 

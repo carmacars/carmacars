@@ -1,5 +1,5 @@
--- 6750 (REQ-1127, Abbas Dec 13 2026 01:02 UTC: "Can we issue cards for field staff to use on their Apple Pay for expenses and for it
--- to be turned on and off, only when they need it?"). SCHEMA_MARKER 6750.
+-- 6760 (REQ-1129, Abbas Dec 13 2026 01:02 UTC: "Can we issue cards for field staff to use on their Apple Pay for expenses and for it
+-- to be turned on and off, only when they need it?"). SCHEMA_MARKER 6760.
 -- One Airwallex Issuing virtual card per field staff member, frozen (INACTIVE) by default. The database decides when it is ON
 -- (app.staff_card_want): while the person is clocked in on a field shift AND has a field job that is active or about to start, or
 -- for a time an Admin chose. ON carries a spend limit; off, Airwallex blocks every transaction, Apple Pay included. The job in
@@ -22,8 +22,8 @@ end $$;
 alter table program_settings
   add column if not exists field_cards_on boolean not null default false,
   add column if not exists field_cards_limit_cents integer not null default 20000 check (field_cards_limit_cents between 1000 and 500000);
-comment on column program_settings.field_cards_on is 'REQ-1127 (6750): field staff expense cards (Airwallex Issuing) may be switched on. Off: every card is held frozen. Turn on only after Issuing is enabled at Airwallex.';
-comment on column program_settings.field_cards_limit_cents is 'REQ-1127 (6750): the spend limit (cents) on a field staff card while it is on, per transaction and per day.';
+comment on column program_settings.field_cards_on is 'REQ-1129 (6760): field staff expense cards (Airwallex Issuing) may be switched on. Off: every card is held frozen. Turn on only after Issuing is enabled at Airwallex.';
+comment on column program_settings.field_cards_limit_cents is 'REQ-1129 (6760): the spend limit (cents) on a field staff card while it is on, per transaction and per day.';
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 -- ================================================================ 2. the cards and their purchases
@@ -47,7 +47,7 @@ create table staff_cards (
   created_at         timestamptz not null default now(),
   closed_at          timestamptz
 );
-comment on table staff_cards is 'REQ-1127 (6750): one Airwallex Issuing virtual card per field staff member, frozen unless app.staff_card_want says on. No card number is ever stored here.';
+comment on table staff_cards is 'REQ-1129 (6760): one Airwallex Issuing virtual card per field staff member, frozen unless app.staff_card_want says on. No card number is ever stored here.';
 create unique index staff_cards_one_live on staff_cards (user_id) where state <> 'closed';
 create index staff_cards_user_idx on staff_cards (user_id);
 create index staff_cards_by_idx on staff_cards (requested_by) where requested_by is not null;
@@ -71,7 +71,7 @@ create table staff_card_txns (
   vendor_invoice_id uuid references vendor_invoices (id),
   created_at      timestamptz not null default now()
 );
-comment on table staff_card_txns is 'REQ-1127 (6750): purchases on a field staff card as Airwallex reports them; each counted one becomes a vendor invoice in review.';
+comment on table staff_card_txns is 'REQ-1129 (6760): purchases on a field staff card as Airwallex reports them; each counted one becomes a vendor invoice in review.';
 create index staff_card_txns_card_idx on staff_card_txns (card_row, occurred_at desc);
 create index staff_card_txns_job_idx on staff_card_txns (field_job_id) where field_job_id is not null;
 create index staff_card_txns_invoice_idx on staff_card_txns (vendor_invoice_id) where vendor_invoice_id is not null;
@@ -194,11 +194,11 @@ begin
 end $$;
 
 -- the job runs when a card has to be changed at Airwallex, or its purchases are due to be read
-alter function app.server_jobs_due() rename to server_jobs_due_pre6750;
+alter function app.server_jobs_due() rename to server_jobs_due_pre6760;
 create function app.server_jobs_due() returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
-  return app.server_jobs_due_pre6750() || jsonb_build_object('staff_cards', exists (select 1 from staff_cards c
+  return app.server_jobs_due_pre6760() || jsonb_build_object('staff_cards', exists (select 1 from staff_cards c
     where c.state <> 'closed' and c.attempts < 5
       and ((app.settings()).field_cards_on or c.is_on)
       and (c.state in ('holder_pending', 'closing')
@@ -206,7 +206,7 @@ begin
               or (c.is_on and c.applied_limit_cents is distinct from (app.staff_card_want(c.user_id, c.manual_until, c.manual_limit_cents) ->> 'limit_cents')::integer)
               or c.txns_checked_at is null or c.txns_checked_at < now() - interval '15 minutes')))));
 end $$;
-select pg_temp.copy_grants('app.server_jobs_due()'::regprocedure, 'app.server_jobs_due_pre6750()'::regprocedure);
+select pg_temp.copy_grants('app.server_jobs_due()'::regprocedure, 'app.server_jobs_due_pre6760()'::regprocedure);
 
 -- ================================================================ 5. the Admin's side
 create function app.staff_cards_list(p_by uuid, p jsonb) returns jsonb

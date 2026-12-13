@@ -1,6 +1,6 @@
 import { door } from '@/server/door';
 
-// REQ-1127 (6750): the field person's own expense card on their Today page: whether it is on now, never a number.
+// REQ-1129 (6760): the field person's own expense card on their Today page: whether it is on now, never a number.
 interface Mine { state: string; last4: string | null; is_on: boolean; why: string; limit_cents: number; receipts_missing: number }
 export async function MyCardCard({ userId }: { userId: string }) {
   const m = await door<Mine | null>(userId, 'field_read', 'staff_card_mine', {}).catch(() => null);

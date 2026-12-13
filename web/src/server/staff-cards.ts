@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { door } from '@/server/door';
 import { airwallexIssuingApi, fakeIssuingApi, txnForDb, type AirwallexIssuingApi } from '@/integrations/payments/airwallex-issuing';
 
-// REQ-1127 (6750): the field staff expense cards. The database says what each card should be now (public.server_staff_cards_plan:
+// REQ-1129 (6760): the field staff expense cards. The database says what each card should be now (public.server_staff_cards_plan:
 // frozen unless the person is clocked in on a field job, or an Admin switched it on for a time); this changes Airwallex to match
 // and records the answers. Never stores a card number, a date of birth or an address: those go to Airwallex once and no further.
 const SR = { role: 'service_role' as const };

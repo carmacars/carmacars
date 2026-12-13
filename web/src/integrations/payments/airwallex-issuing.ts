@@ -1,4 +1,4 @@
-// REQ-1127: Airwallex Issuing, the field staff expense cards. Called only from our server (server/staff-cards.ts), with the
+// REQ-1129: Airwallex Issuing, the field staff expense cards. Called only from our server (server/staff-cards.ts), with the
 // same sign-in as the card API (airwallex-api.ts airwallexHttp). Docs read Dec 13 2026 (airwallex.com/docs/api/issuing):
 //   - POST /api/v1/issuing/cardholders/create {type INDIVIDUAL, email, individual {name, date_of_birth, address,
 //     express_consent_obtained "yes"}}: answers 202 with cardholder_id and status PENDING, then READY (INCOMPLETE, DISABLED).

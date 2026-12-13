@@ -179,7 +179,7 @@ select test.throws('a field staff member cannot', format($s$select public.door(%
 select test.eq('the Airwallex functions are the server''s only', has_function_privilege('authenticated', 'public.server_payout_claim(uuid)', 'execute'), false);
 
 
--- 8. field staff expense cards (migration 6750, REQ-1127): frozen unless clocked in on a job or an Admin switches it on; a purchase
+-- 8. field staff expense cards (migration 6760, REQ-1129): frozen unless clocked in on a job or an Admin switches it on; a purchase
 -- becomes a vendor invoice in review and a Finance To do; only an Admin manages them; the server-only functions stay server-only.
 select test.mk_user('apo_field', 'field');
 select test.mk_owner('apo_cowner');
