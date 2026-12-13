@@ -5,4 +5,6 @@ import { publicEnv } from './public-env';
 export const photoUrl = (path: string) => (/^https?:\/\//.test(path) || path.startsWith('/sample-photos/') || path.startsWith('/addon-photos/') || path.startsWith('/studio/') ? path : `${publicEnv.photosUrl}/${path.replace(/^\//, '')}`);
 
 import { photoSrcSetWith } from './photo-sizes';
-export const photoSrcSet = (p: Parameters<typeof photoSrcSetWith>[0]) => photoSrcSetWith(p, photoUrl);
+import { fitSrcSet } from './photo-fit';
+// REQ-1059: a stored photo with no smaller copies of its own (partner photos) is drawn from the server's copies at card widths
+export const photoSrcSet = (p: Parameters<typeof photoSrcSetWith>[0]) => photoSrcSetWith(p, photoUrl) ?? fitSrcSet(p.path);
