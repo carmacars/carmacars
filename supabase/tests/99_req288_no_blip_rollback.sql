@@ -52,3 +52,23 @@ select test.eq('one open To do for the partner''s tied cars, naming the cars of 
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '[]'::jsonb);
 select test.eq('it closes by itself once no car is tied',
   (select count(*) from tasks where dedupe_key = 'partner_site_ambiguous:00000000-0000-4000-8000-000000001059' and status = 'open'), 0::bigint);
+
+-- REQ-1059 (6771): the heal job's pg_cron part reads the last 24 hours of run history once (it scanned the whole history
+-- twice per job, 5 to 13 s every minute live). The test database has no pg_cron, so a stand-in cron schema holds the runs;
+-- a mistake in the job's query would be swallowed by its exception handler, so the signal itself is checked.
+create schema if not exists cron;
+create table cron.job (jobid bigint primary key, jobname text, command text);
+create table cron.job_run_details (runid bigserial primary key, jobid bigint, status text, return_message text, start_time timestamptz, end_time timestamptz);
+insert into cron.job values (91059, 'carmacars-test1059', 'select 1'), (91060, 'carmacars-ok1059', 'select 2');
+insert into cron.job_run_details (jobid, status, return_message, start_time) values
+  (91059, 'succeeded', null, now() - interval '5 hours'),
+  (91059, 'failed', 'ERROR:  old failure', now() - interval '3 hours'),
+  (91059, 'failed', 'ERROR:  boom', now() - interval '10 minutes'),
+  (91059, 'failed', 'ERROR:  last week', now() - interval '3 days'),
+  (91060, 'failed', 'ERROR:  once', now() - interval '20 minutes'),
+  (91060, 'succeeded', null, now() - interval '5 minutes');
+select test.eq('6771: a job whose latest run failed is one signal, with its failures of the last 24 hours',
+  (select string_agg(key || ' ' || state || ' ' || (evidence ->> 'failures_24h') || ' ' || detail, '; ') from app.heal_signals(now()) where source = 'cron' and key like '%1059'),
+  'carmacars-test1059 failed 2 ERROR:  boom');
+select test.ok('6771: the job reads the run history once, not per job', position('join lateral (select * from cron.job_run_details' in pg_get_functiondef('app.heal_signals_pre5101(timestamptz)'::regprocedure)) = 0);
+drop schema cron cascade;
