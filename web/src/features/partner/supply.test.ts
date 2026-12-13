@@ -48,3 +48,13 @@ test('the staff car picker and its owner and partner index are never used by pub
   assert.deepEqual(hits, []);
   assert.match(readFileSync('src/app/api/staff/car-index/route.ts', 'utf8'), /realUser\(\)[\s\S]*ops_read/);
 });
+
+// REQ-1078 (7th pass, Dec 13): an Admin or staff form that picks from the whole fleet uses the car field (search and whose car),
+// never a plain select
+test('every Admin and staff form field that lists the whole fleet is a car field', () => {
+  const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx$/.test(n) ? [p] : []; });
+  const fleet = /\{ name: 'vehicle(?:_id)?', label: '[^']*', type: '(\w+)'(?: as const)?, (?:required: true, )?options: (?:vehicles\.rows|v\.vehicles|s\.vehicles|carOptions)\b/g;
+  const found = ['src/app/admin', 'src/app/staff', 'src/features'].flatMap(walk).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(fleet)].map((m) => `${f}: ${m[1]}`));
+  assert.ok(found.length >= 5, found.join('\n'));
+  assert.deepEqual(found.filter((x) => !x.endsWith(': car')), []);
+});
