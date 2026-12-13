@@ -39,7 +39,7 @@ create function app.payout_carrier(p_statement uuid) returns uuid
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select n.id from owner_statement_lines l join owner_statements n on n.id = l.owner_statement_id
    where l.brought_forward_statement_id = p_statement and n.status not in ('draft', 'void')
-   order by n.statement_month desc, n.created_at desc limit 1
+   order by n.statement_month desc, n.statement_number desc limit 1
 $$;
 revoke all on function app.payout_carrier(uuid) from public, anon, authenticated;
 grant execute on function app.payout_carrier(uuid) to service_role;
