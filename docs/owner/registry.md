@@ -48,6 +48,7 @@ when the train merges, which is the point: the release thread resolves it before
 1095 a1nu0i chat; 1096/1097 irs1bt; 1098 jf29vp; 1099 dft002 scheduled jobs; 1100 c642qt; 1101 8tf9vh push self-heal;
 1102 8kyjzc; 1103/1104 mvz83z.
 1121 2izcyn offer-form total typed: plain arithmetic, never stuck on "Working out" (hotfix, no migration).
+1134 mrt5gs due-back reminders by text and email (6557).
 6676 and 6677 (REQ-1091/1092, c642qt) are taken too.
 
 ## Rules

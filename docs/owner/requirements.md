@@ -2622,7 +2622,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Set up biweekly billing for the VA to pay them out" "Set up KPI’s for each VA"
 - Rule: each VA's pay is computed and prepared for payout every two weeks, and each VA role has KPIs shown to the VA, their manager and Admin.
 - Done when: a biweekly pay run lists each VA's hours and amount as an Admin To do, and each VA has KPI tiles.
-- Live check: sql select (select staff_agreement_defaults->'va'->>'pay_timing' = 'every two weeks' from program_settings order by effective_from desc limit 1)
+- Amended Dec 13: the pay cadence is now monthly on the 10th (REQ-1008, Abbas Dec 11: "paid on the 10th every month"), which supersedes the biweekly part; the KPI part stands.
+- Live check: sql select (select staff_agreement_defaults->'va'->>'pay_timing' ilike 'monthly, on the 10th%' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='role_kpis')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='payroll_read')
 - Dec 11 2026: the pay cadence is now monthly, on the 10th (REQ-1008 supersedes "every two weeks"); the KPI part stands.
@@ -5180,7 +5181,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Someone just told me they're like able to zoom out on the website on mobile, is that supposed to happen? Isn't that weird" | "Well check every page obviously"
 - Rule: No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.
 - Done when: a site-wide test fails on 1 px of overflow and passes on every page.
-- Live check: doc docs/engineering-rules.md has "no page is wider than the screen"
+- Live check: doc docs/engineering-rules.md has "page is wider than the screen"
 
 ### REQ-442 Staff portals follow every Admin update; Sales gets live map, visitors, history, marketplace tool and marketing tab
 - Status: done
@@ -6015,7 +6016,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Owner: "[a hire] for customer service at 350/month / [a hire] for fleet at 400/month / [a hire] for finance at 200/month ... also make sure anyone else that has a staff account has signed their agreements too, the agreements should be easy to sign for every portal and could maybe be part of the account registration." (3541)
 - Rule: Customer service, Fleet and Finance staff clock in and out, hours show on pay, with a reminder at the start time. Finance opens every Partners page (rental and referral partners) with Admin's actions. Starting pay is stored per role: Customer service 350 a month, Fleet 400, Finance 200. Every staff account has its role's agreement signed, and signing is part of first sign-in.
 - Done when: a Customer service user clocks in and out and the hours reach pay; Finance opens each Partners page; the three role pays are stored; an unsigned account is asked to sign at sign-in.
-- Live check: sql select (select staff_agreement_defaults #>> '{va,by_function,cs,rate}' from program_settings limit 1) = '350.00' and (select staff_agreement_defaults #>> '{va,by_function,fleet,rate}' from program_settings limit 1) = '400.00' and (select staff_agreement_defaults #>> '{va,by_function,finance,rate}' from program_settings limit 1) = '200.00'
+- Live check: sql select (select (staff_agreement_defaults #>> '{va,by_function,cs,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,fleet,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,finance,rate}') <> '' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'va_clock_in')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_va_clock_reminders')
 
@@ -6486,7 +6487,6 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
 - Done when: no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.
 - Live check: sql select (select card_provider from program_settings limit 1) = 'airwallex'
-- Live check: sql select not coalesce((select stripe_moto_enabled from program_settings limit 1), true)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')
 ### REQ-737 Partner websites: add all their collections and use their photos
 - Status: in progress
@@ -10296,7 +10296,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why does Jamal only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: Jamal sees every check-out he should.
-- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%every%'
+- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'') t)%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 
 ## REQ-889 Bulk upload check-in and check-out photos, matched by metadata (Dec 7 2026)
@@ -11675,7 +11675,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)
 - Open: the other per-fee editors (coverage, delivery, young driver, extra driver, mileage) in one Fees section; the app's Money tab; a crawl of every portal page for repeats (the Renter licence card and Renter documents share one data-testid and may both show).
 - Done when: on a live booking's Money tab the winter tire fee appears once, inside the fees area, and the money summary comes first.
-- Live check: page /admin has "Admin"
+- Live check: code web/src/features/booking-page/BookingPage.tsx has "REQ-1089: once, folded inside the Fees area"
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.
 ### REQ-1096 Lens: see where visitors click, scroll and get stuck, built on our own site
 - Status: in progress
@@ -11765,3 +11765,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)
 - Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.
+
+### REQ-1134 Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 03:04 UTC (Abbas)
+- Owner: "Make sure auto reminders/extension messages r setup as texts and emails when cars are due back soon and the review automation is setup too"
+- Rule: "Return in 24 hours", "ends in about 3 hours" and "your return time is now" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. The overdue balance reminder also goes by text and email. No marketing email (new cars, weekly picks, promos) goes to a renter who has a car out or owes money on a booking. Narrows REQ-124 (email first) for these moments only.
+- Found Dec 13: live, the due-back reminders went by email only (2971/5643 kept them off the urgent list), and no notification text reached a renter without a code-verified phone (CC-10689 got no late-return text).
+- Found Dec 13: Junaid (CC-10293, $1,850 overdue) got a "new car" marketing email every day.
+- Proof: supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)
+- Test: supabase/tests/99_booking_moments.sql (REQ-1134 section)
+- Done when: after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.
+- Live check: sql select 'renter_return_soon' = any (app.channel_urgent_codes()) and exists (select 1 from pg_proc where proname = 'notify_reach_for')

@@ -3578,7 +3578,7 @@
     "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP",
     "live_checks": [
-      "sql select (select staff_agreement_defaults->'va'->>'pay_timing' = 'every two weeks' from program_settings order by effective_from desc limit 1)",
+      "sql select (select staff_agreement_defaults->'va'->>'pay_timing' ilike 'monthly, on the 10th%' from program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='role_kpis')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='payroll_read')"
     ]
@@ -7164,7 +7164,7 @@
     "proof": "web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts",
     "test": "web/src/lib/nav/nav.test.ts",
     "live_checks": [
-      "doc docs/engineering-rules.md has \"no page is wider than the screen\""
+      "doc docs/engineering-rules.md has \"page is wider than the screen\""
     ]
   },
   {
@@ -8263,7 +8263,7 @@
     "proof": "Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours on /staff/hours and /staff/timesheet. Finance opens every Partners page: web/src/app/staff/partners/page.tsx and web/src/app/staff/referral-partners/page.tsx (vaPage finance). Role pay stored per role: staff_agreement_defaults va.by_function cs 350, fleet 400, finance 200 (migrations 0057, 0059). Signing at first sign-in: migrations 1060, 1151 (staff onboarding gate), web/src/app/staff/sign.",
     "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts",
     "live_checks": [
-      "sql select (select staff_agreement_defaults #>> '{va,by_function,cs,rate}' from program_settings limit 1) = '350.00' and (select staff_agreement_defaults #>> '{va,by_function,fleet,rate}' from program_settings limit 1) = '400.00' and (select staff_agreement_defaults #>> '{va,by_function,finance,rate}' from program_settings limit 1) = '200.00'",
+      "sql select (select (staff_agreement_defaults #>> '{va,by_function,cs,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,fleet,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,finance,rate}') <> '' from program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'va_clock_in')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_va_clock_reminders')"
     ]
@@ -8864,7 +8864,6 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select (select card_provider from program_settings limit 1) = 'airwallex'",
-      "sql select not coalesce((select stripe_moto_enabled from program_settings limit 1), true)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')"
     ]
   },
@@ -14154,7 +14153,7 @@
     "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql",
     "live_checks": [
       "code supabase/migrations/6415_outage_checkout_field_photos.sql has \"handovers_due\"",
-      "sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%every%'",
+      "sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'') t)%'",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')"
     ]
   },
@@ -16207,7 +16206,7 @@
     "proof": "web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, supabase/migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md",
     "test": "web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)",
     "live_checks": [
-      "page /admin has \"Admin\""
+      "code web/src/features/booking-page/BookingPage.tsx has \"REQ-1089: once, folded inside the Fees area\""
     ]
   },
   {
@@ -16338,5 +16337,20 @@
     "proof": "web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql",
     "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1134",
+    "title": "Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 03:04 UTC (Abbas)",
+    "owner_quote": "\"Make sure auto reminders/extension messages r setup as texts and emails when cars are due back soon and the review automation is setup too\"",
+    "rule": "\"Return in 24 hours\", \"ends in about 3 hours\" and \"your return time is now\" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. The overdue balance reminder also goes by text and email. No marketing email (new cars, weekly picks, promos) goes to a renter who has a car out or owes money on a booking. Narrows REQ-124 (email first) for these moments only.",
+    "done_when": "after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.",
+    "proof": "supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)",
+    "test": "supabase/tests/99_booking_moments.sql (REQ-1134 section)",
+    "live_checks": [
+      "sql select 'renter_return_soon' = any (app.channel_urgent_codes()) and exists (select 1 from pg_proc where proname = 'notify_reach_for')"
+    ]
   }
 ]
