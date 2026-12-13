@@ -50,7 +50,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, photo-check, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
+        options: [cars-mem, backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, photo-check, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -884,3 +884,15 @@ jobs:
           source scripts/deploy/vps.sh
           rm -f "$RUNNER_TEMP"/vps-ssh/cm-* || true
           timeout 60 bash -c 'source scripts/deploy/vps.sh; vps_ssh "sudo /opt/carmacars/bin/dc ps --format \"{{.Name}} {{.Status}}\"; sudo docker logs --tail 30 supabase-db 2>&1 | cut -c1-240"' || true
+
+  # read only: the live /cars page as an iPhone (WebKit and Chromium): images, decoded size, address writes, crashes
+  cars-mem:
+    if: inputs.action == 'cars-mem'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.57.0 >/dev/null 2>&1
+          npx playwright install --with-deps webkit chromium >/dev/null 2>&1
+          NODE_PATH=/tmp/pw/node_modules node "$GITHUB_WORKSPACE/.github/diag/cars-mem.cjs"
