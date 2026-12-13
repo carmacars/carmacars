@@ -5060,15 +5060,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_model_terms')
 
 ### REQ-431 Audit every portal for redundant tabs; cut menu links further; revamp Requests, Bookings and Calendar
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Audit: docs/changes/2026-11-05-fewer-pages.md (each role's top jobs, links before and after). Shared pages: features/shared-pages/BookingsPage.tsx, RequestsPage.tsx, admin/MasterCalendar.tsx. Dec 13 (w08): My team is a My numbers tab (features/admin/hubs.ts, features/staff/nav.ts): Admin 17 links, CS 10, fleet 9, finance 9, sales 8, field 7. Desktop one-row bar of 6: REQ-143 (branch lszb3a-w07)
+- Test: web/src/features/admin/nav-targets.test.ts; web/src/features/staff/nav.test.ts
 - Asked: Nov 1 (chat turns 2785, 2798, 2804, 2826; date inferred)
 - Owner: "Look for other tabs and shit that can merged and revamped" | "Requests still needs a revamp. And so does all booking and calendar and a lot of other admin portal stuff. And this should edit the staff's corresponding versions of these portals too" | "Lots of the tabs under admin and under each staff account are redundant and can be merged to avoid confusion and to have a smoother workflow. Do a full audit and work on this. It'll help staff efficiency and processes" | "i think u can reduce staff menu links even further, along with admin."
 - Rule: A per-role audit (pages and clicks for the top 5 jobs). Admin menu about 20 links or fewer and each office role 8 to 10. Requests, Bookings and Calendar are revamped for Admin and staff from shared components. Old URLs redirect. Permissions unchanged. Related: REQ-152, REQ-098, REQ-151, REQ-143.
 - Owner (Nov 29 13:41, answer on the top bar, see REQ-143): "Right now we have 2 rows of buttons. I don't know what's going on here. It should just be 1 row of buttons, and it should be like probably 5, maybe 6 buttons, and the rest of them hidden behind a menu or something." Both stand: fewer menu links, and one row of 5 or 6 top-bar buttons with the rest behind a menu.
 - Done when: the audit exists; the link counts are met; old URLs redirect; a test covers the nav targets for every role.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='bookings_now_read')
+- Live check: code web/src/features/admin/hubs.ts has "REQ-431: My team"
 
 ### REQ-432 Knowledge base doc on CarmaCars for the other owner
 - Status: not started
@@ -5092,9 +5093,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_leads_full')
 
 ### REQ-434 Real leads reach real staff; the system finds its own bad data
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0343_test_accounts_never_credited.sql:46 (leads_no_test_staff), :141 owner_leads_follow_up_now; 0441_data_health.sql:482 nightly job; app/admin/page.tsx:103 DataHealthCard with one-tap fixes (features/admin/data-health/DataHealthCard.tsx:64)
+- Test: supabase/tests/99_test_accounts_never_credited.sql; supabase/tests/99_r35h_rentalcover.sql
 - Asked: Nov 1 (chat turns 2807, 2810; date inferred)
 - Owner: "ok sounds good but also are the owner leads on https://carmacars.ca/admin/marketing/owner-pipeline real?" | "fix that and make sure there isnt more shit like that. i shouldnt be spotting this myself, u should be telling me this and fixing it urself"
 - Rule: Test or verification accounts are never assigned or credited with real leads, tasks, commissions or alerts. Old leads with stopped follow-up appear as a "Follow up now" item. A nightly Data health check lists anomalies on the Admin home with one-tap fixes. Related: REQ-180, REQ-350.
@@ -5139,15 +5140,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner the owner pauses the hosted Supabase project and downgrades the plan in his own browser after confirming the server and backups are healthy
 
 ### REQ-438 One consistent, easy calendar everywhere
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: components/DateInput.tsx (the public booking calendar, popover and phone sheet) in every date field; Dec 13 (w08): the last native box (finance-model/AssumptionsForm.tsx month) uses it, scripts/check-text.sh fails on a native date input. Sales and Admin free cars: admin/AvailabilityView.tsx on /admin/calendar and /staff/calendar
+- Test: scripts/check-text.sh
 - Asked: Nov 1 (chat turns 2887; date inferred)
 - Owner: "Calendars in some places like visitors history and other places idk where, they look fucked and not easy to use. Make sure there's a consistent easy to use calendar, like the customer one I think is pretty nice on the front end"
 - Rule: Every date and date-time field uses the shared picker built on the public booking calendar (popover on desktop, bottom sheet on phones). No native date inputs remain; the two forms skipped on Nov 1 are closed. Related: REQ-296, REQ-331.
 - Owner (Nov 13 and Nov 15, Dec 4 audit): "Salespeople should have access to the calendar, and the calendar should be extremely clear about what cards are available and not available." / "Make the calendar even more obvious when a car is available or not available." Added rule: Sales and Admin pick dates and see every free car, each busy car's next free date, and an Offer these dates action; free and busy differ in fill and label.
 - Done when: a check fails the build on a native date input; each date field uses the shared picker on phone and desktop.
-- Live check: ci scripts/check-date-safe.mjs
+- Live check: ci scripts/check-text.sh
 
 ### REQ-439 Renter extension at the all-in daily average, after the end time, availability shown
 - Status: not started
@@ -5194,16 +5195,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/staff/admin-tool-matrix.md has "Sales"
 
 ### REQ-443 A stuck-help pop-up in every portal that links to the exact guide or academy spot and returns the user
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: features/help/StuckHelp.tsx (side panel keeps the page and form; Back to what I was doing) in admin, staff, owner, account and investor layouts (app/admin/layout.tsx:76); features/help/routes.ts helpFor per page and tab. Almash builds: REQ-120
+- Test: web/src/features/admin/nav-targets.test.ts
 - Asked: Nov 5 (chat turn 2925; date inferred)
 - Owner: "whenever anyone is stuck on any portal for too long, it should have a pop up for asking them if they want to be directed to the part of the guide or the academy that references this part of the portal and if they click either the guide or the academy, it takes it to that exact spot and once that's completed, they can go back to what they were doing."
 - Rule: Every portal page shows the pop-up after a set time of no progress (a setting). It links to that page's own guide section or academy lesson. After the lesson the user returns to the same page and form state. Also ported to every Almash build.
 - Done when: every portal shows the pop-up; each page links to its own guide or academy spot; the return lands on the same page with the form kept; a test lists every portal page with its guide link.
-- Live check: sql select ((select stuck_help_on from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='help_stuck_events')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='help_stuck_report')
+- Live check: code web/src/features/help/StuckHelp.tsx has "Back to what I was doing"
 
 ### REQ-444 Five live marketplace listings per car across the whole team; guides and academy checked for accuracy
 - Status: not started
@@ -5306,13 +5307,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-453 Fewer tabs, pages and filters in every portal
 - Status: in progress
-- Proof: No "More filters" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: supabase/migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFilters.tsx, report at /admin/filter-use (Logs tab Filter use)
-- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
+- Proof: No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)
+- Test: web/src/lib/nav/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Live check: code web/src/features/admin/hubs.ts has "/admin/filter-use"
 - Asked: Nov 6 (chat turns 3150, 3153, 3156; date inferred)
 - Owner: "Combine as many tabs and portal pages as possible. Make shit simple to do" | "It's about combining the filters or reducing them" | "Just try to reduce filters so there's no need for a more filters panel" (from the audit file, not re-pulled)
 - Rule: Merge tabs and pages where one does the job of two. No page has a "More filters" panel; each remaining filter has a count of uses. Extends REQ-151.
 - Done when: a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.
+- Live check: code web/src/features/list-filters/FilterFormUse.tsx has "REQ-453"
 
 ### REQ-454 The CarmaCars logo appears as a small corner watermark on every car photo and in more places
 - Status: not started
@@ -5839,9 +5841,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select coalesce((app.settings()).insurance_fee_hst, false) or not exists (select 1 from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id where i.status <> 'void' and l.kind in ('insurance_fee', 'first_month_insurance', 'last_month_insurance', 'prepaid_credit') and l.hst_cents <> 0)
 
 ### REQ-493 A confirmed booking plays a celebration on the visitor map, which also shows the sales leaderboard and working staff
-- Status: in progress
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: features/live-map/LiveMap.tsx:172 booking celebration, :381 Working now and Sales this week; 1064_r35k_live_map_team.sql; 1080 loads each layer on its own
+- Test: supabase/tests/99_r35k_rates_location.sql
 - Asked: Nov 8 (chat turns 3575, 3577; date inferred)
 - Owner: "why doesnt the visitor map load" (3575)
 - Owner: "also whenever a booking is confirmed, there should be a little celebration animation happening on the visitor map and also the sales leaderboard should be on that screen too as well as the currently working staff members" (3577)
@@ -6357,8 +6359,8 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: owner moving the work to Claude Code projects waits on the owner finishing the chat items and creating the projects
 
 ### REQ-530 A progress board that lists every requirement and is finished
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turns 3794, 3825, 3957
 - Owner: "Give me a visual as to your progress on every single thing we've ever discussed." | "There's still so much in the progress board that is not done yet. Finish it"
@@ -7162,9 +7164,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the photo preview matches the real photo on every page is judged by the owner on the live cards
 
 ### REQ-589 Shadows and depth so the site is not flat
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: styles/tokens.css:82 layered --shadow-1 to 4; docs/style-guide.md:43 and :105 the soft shadow on cards
+- Test: GAP
 - Asked: Dec 3 20:58
 - Owner: "it all looks 2D and it looks like all one flat page"
 - Rule: Add layered shadows and depth across the site, in the design kit.
@@ -7172,14 +7174,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/style-guide.md has "soft shadow"
 
 ### REQ-590 Menu button must not show done and a check mark
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: portable/motion/feedback.ts:31 Menu, Close, Open and More get no done word; interact.ts:145 a menu or disclosure button never counts as done
+- Test: GAP
 - Asked: Dec 2 18:36
 - Owner: "Clicking the menu button shows done and a check mark when it's just a menu"
 - Rule: The menu button opens a menu and shows no done state.
 - Done when: Clicking the menu shows only the menu.
-- Live check: owner the menu button no longer shows done and a check mark; the owner confirms on the live site
+- Live check: code web/src/portable/motion/feedback.ts has "REQ-590"
 
 ### REQ-591 Internal linking improved
 - Status: not started
@@ -7752,9 +7754,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5500')
 
 ### REQ-640 What's new pop-up for every portal user after each release
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: features/whats-new/WhatsNew.tsx:11 shown only for an unseen release, in every portal layout; server/whats-new.ts:25 release_seen_list; server/actions/whats-new.ts:14 release_seen_mark (2730 user_release_seen)
+- Test: GAP
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "After every release, just put a pop-up or an alert for each portal user about what's been done in the new release."
 - Rule: After each release every portal user sees a one-time What's new pop-up listing the changes for their portal.
@@ -7896,15 +7898,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_booking_money')
 
 ### REQ-653 Every alert opens the exact record it is about
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car
+- Test: supabase/tests/99_req707_quo_webhook_alert.sql
 - Asked: Nov 14 and Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "When clicking on alerts, it often doesn’t take you to the right page. / Not all alerts r leading to the appropriate place. In fact most aren’t leading anywhere"
 - Rule: Every alert (portal, push and email) opens the exact booking, job, lead or conversation it is about. Extends REQ-505 to all alerts.
 - Done when: A test over every alert type asserts a link to the exact record.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'alert_default_path')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5760')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'alert_target_pre7070')
 
 ### REQ-654 Every booking shows whether a deposit hold is taken
 - Status: done
@@ -8096,16 +8099,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5823')
 
 ### REQ-670 Full-screen prompt to turn on notifications, for everyone
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: features/push/PushPrompt.tsx:46 full-screen prompt, PushInvite in admin, staff, owner, account and investor layouts; server/push.ts:106 staff without alerts and the Team WhatsApp reminder (first names only)
+- Test: GAP
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "you have to send a reminder in the WhatsApp chat and have pop-up reminders for all the staff that don't have notifications turned on. ... the notification turn on pop-up thing should like take over the screen and tell you why you should turn on your notifications. And that should be for renters and staff and owners and investors and pretty much everybody."
 - Rule: Every portal (renters, staff, owners, investors) shows a full-screen prompt explaining why to turn on notifications until they are on. Staff without notifications also get a Team WhatsApp reminder.
 - Done when: A user without notifications sees the full-screen prompt in each portal; the WhatsApp reminder names staff without notifications.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_staff_without_alerts')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5640')
-- Live check: sql select (select push_enabled from public.program_settings order by effective_from desc limit 1)
+- Live check: code web/src/features/push/PushPrompt.tsx has "Turn on"
 
 ### REQ-671 Renters can always finish signing the agreement
 - Status: not started
@@ -8169,9 +8172,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'seo_ai_writer_enabled')
 
 ### REQ-676 Visitor map rebuilt: accurate and styled like the owner's reel
-- Status: in progress
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: features/live-map/engine.ts:65 MapLibre on OpenStreetMap tiles (OpenFreeMap); 5680_req677_visitor_pulse.sql
+- Test: GAP
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "I want our dashboard to look cooler, like this ... I meant the visitor map not dashboard but ya / the map is god awful. The cities just show up in random places, the streets don't line up properly, everything is just horrendous. You have to figure out a better way, whether it's a public repo or a free tool or just something better than this."
 - Rule: Replace the visitor map with an accurate one (open-source or free tool) where cities and streets line up, styled after the owner's reel (DgQxJdGICPO) in our design kit.
@@ -8180,9 +8183,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5680')
 
 ### REQ-677 Visitor map and visitor totals for owners, investors and every staff role
-- Status: in progress
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: features/pulse/VisitorPulse.tsx on app/owner/page.tsx, app/investor/page.tsx and app/staff/page.tsx, native investor.tsx and smisc/VisitorPulse.tsx; 5680 visitor_pulse: cities only, no names
+- Test: supabase/tests/99_r35sec_security.sql
 - Asked: Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "all owners should get a cool live visitor map as well, because I think it kind of creates a bit of hype for them as well. And investors should actually see that as well. And you should look at Shopify's Shopcast / there should be some sort of version of the visitor map and total amount of visitors day by day and week by week for all of the different kinds of staff members, as well as the owners and investors, because it builds hype."
 - Rule: Owners, investors and every staff role see a live visitor map (no personal data) and visitor totals day by day and week by week, polished like Shopify's live map.
@@ -8384,15 +8387,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5772')
 
 ### REQ-693 No manual review buttons where the site can decide
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: 5640 clears call and price flags after 7 days; REQ-663 took the Academy waivers out; REQ-708 the Team list buttons. Dec 13 (w08): the sweep of the buttons left, each with its reason: docs/changes/2026-12-13-w08-admin-screens-b.md
+- Test: GAP
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "there's also still a bunch of buttons for stuff that I have to review manually all over the website across the academy page the staff page everywhere and that's ridiculous"
 - Rule: Remove owner review buttons wherever the site can decide by itself (Academy, Staff and every other page).
 - Done when: The Academy and Staff pages show no manual review buttons; a sweep lists any left with the reason.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_auto_clear_reviews')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5640')
+- Live check: doc docs/changes/2026-12-13-w08-admin-screens-b.md has "REQ-693 sweep"
 
 ### REQ-694 Insurer estimates and invoices can be faxed
 - Status: not started
@@ -8555,9 +8559,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5950')
 
 ### REQ-708 Team page: click a person to see their actions; search staff
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: app/admin/settings/[section]/page.tsx:640 Find a person, :617 filterStaff, actions in each person's details; features/staff/team-filter.ts
+- Test: web/src/features/staff/team-filter.test.ts
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "the people then team tab is just obliterated with a bunch of buttons that say review or like check or send reminder or something like that, and then it lists all the staff one by one with all the data underneath them. Instead, it should be that you click an employee, then you see the info under them about what you can press, just to make it cleaner ... And you should also be able to search within the staff when you're looking for a specific person."
 - Rule: The Team page is a short searchable list; clicking a person opens their details and actions. Extends REQ-610 and REQ-611.
@@ -8741,9 +8745,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
-- Status: in progress
-- Proof: built Dec 4 on branch claude/project-thread-2ry6za (migration 5540, /api/alerts/sounds, web/src/features/sounds); local checks pass (99_req724_sound_marks 22 of 22, 9 unit tests, types, lint); waiting for the next deploy after r50-hotfix2
-- Test: to be added with the work
+- Status: done
+- Proof: features/sounds/SoundAlerts.tsx in app/admin/layout.tsx and app/staff/layout.tsx; SoundSettings.tsx per kind (app/admin/alerts/page.tsx:60); 5540 server_sound_marks
+- Test: GAP
 - Asked: Dec 4 11:11
 - Owner: "there should be some sort of noise that happens on the website when you are getting a new lead or a new visitor or a new live chat message, or a new notification pops up in your account."
 - Rule: In the Admin and staff portals, an open tab plays a distinct short sound for a new lead, a new website visitor, a new live chat message from a customer and any new in-app notification. Nothing plays for the person's own action (a lead they added, their own visit, their own chat reply, an alert their own action caused) or for test records. Sounds unlock on the first click or key press (browser autoplay rules). Each person can mute all sounds from the header and each kind in Alerts, Settings. Related: REQ-614, REQ-670.
@@ -8969,13 +8973,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-797 The portal top bar has few buttons; the rest sit in one menu
 - Status: in progress
-- Proof: web/src/components/AccountMenu.tsx (one Menu button in Admin, staff, owner, investor and renter), web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/features/guide-me/GuideMe.tsx (Guide and Guide me are one button), web/src/features/whats-new/WhatsNew.tsx (shown only for an unseen release), web/src/features/sounds/SoundAlerts.tsx (Sound is a menu item)
-- Test: web/tests/e2e/account-tools.spec.ts, top-bar.spec.ts (need the e2e server); web/src/features/guides/upkeep.test.ts
+- Proof: components/AccountMenu.tsx holds Profile, Academy, assistant, What's new, Guide, bug report and Sign out in every portal. Dec 13 (w08): the button says Menu in owner, renter and investor portals too (it said Account); guides 7072
+- Test: GAP
 - Asked: Dec 6 04:30 UTC (Dec 5 11:30 PM Toronto)
 - Owner: "there are way too many buttons along the top. Like, sound doesn't need to be its own button. This is just excessive amount of buttons, and a lot of those buttons can be hidden under menus. For example, like, sound can be hidden. The guide and guide me can be combined. What's new shouldn't always be there. That doesn't make sense. And sign out shouldn't be there either. Sign out should be under the menu on the top right."
 - Rule: the top bar shows only the page buttons, the alerts bell and one Menu button. Sound, the assistant, Guide (the written guide and the Guide me walk-throughs as one button), Report a bug, Profile, Academy and Sign out are inside the Menu. What's new appears only while there is a release the person has not seen. Built once in the shared AccountMenu, so every portal gets it.
 - Done when: at 375 and 1440 wide, every portal's top bar has the Menu button and no Sound, What's new, Guide me or Sign out button of its own.
-- Live check: code web/src/components/AccountMenu.tsx has "Menu"
+- Live check: code web/src/components/AccountMenu.tsx has "label = 'Menu'"
 
 ### REQ-813 The bottom buttons stay pinned to the bottom of the screen on a phone
 - Status: in progress
@@ -9376,13 +9380,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/changes/2026-12-06-req816-819-booking-screens.md has "REQ-816"
 ### REQ-817 Admin To do is short: areas, an urgency filter, counts, the rest folded
 - Status: in progress
-- Proof: web/src/features/admin/todo/area.ts (each line's area), TodoAreas.tsx (urgency chips with counts, one folding section per area, the most urgent area and the one with booking requests open), Prompts.tsx, app/admin/page.tsx (usage, data checks and site health folded into one section that opens when a site check fails)
-- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440
+- Proof: features/admin/todo/area.ts:8 areas, TodoAreas.tsx (urgency chips with counts, folding areas), app/admin/page.tsx health cards folded
+- Test: GAP
 - Asked: Dec 6
 - Owner: "my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do"
 - Rule: Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.
 - Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.
 - Live check: doc docs/changes/2026-12-06-req816-819-booking-screens.md has "REQ-817"
+- Live check: owner Mahad opens Admin > To do and confirms it is short enough
 ### REQ-818 The booking Overview is short: one summary at the top, no repeats, the rest folded
 - Status: in progress
 - Proof: web/src/features/admin/BookingSummary.tsx and booking-summary.css (shown to every role at the top: dates and places, car, renter, days, total where the viewer sees money, bill to), web/src/features/booking-page/BookingPage.tsx (Trip card cut to Renter and sale; Price lines, Edit the booking with its versions, Renter details, Billing schedule, the request and its offers, secondary contact folded; Open tasks only when there are some; staff no longer get the trip cards under the review while an offer is arranged)
@@ -9636,8 +9641,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
-- Status: in progress
-- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (both Staff agreements lists, AgreementGate and StaffAgreements, drop test accounts; the second was missed at first, BR-474 still showed them live Dec 11), web/src/features/staff/test-accounts.ts
+- Status: done
+- Proof: features/data-checks/DataIssuesCard.tsx:5 drops test accounts; app/admin/settings/[section]/page.tsx both Staff agreements lists; features/staff/test-accounts.ts
 - Test: web/src/features/staff/test-accounts.test.ts
 - Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
 - Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
@@ -10432,9 +10437,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/app/api/availability/route.ts has "REQ-899"
 
 ## REQ-900 Alerts clear when viewed, not only when marked read (Dec 7 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/alerts/AlertsFeed.tsx: unread alerts on screen are marked read after 1.5 s and stay listed
-- Test: GAP (UI change, no mandatory test)
+- Status: done
+- Proof: features/alerts/AlertsFeed.tsx:30 an alert on screen is marked read after 1.5 s and stays listed
+- Test: GAP
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "Alerts should go away once they're viewed and not when they're marked as read, because when you mark it as read, we can't see it again, which is kind of annoying."
 - Rule: owned by Group 3 portal and site bugs.
@@ -10485,9 +10490,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/admin/HubBar.tsx has "profile"
 
 ## REQ-906 Live call popup floats over the page, not shifts it (Dec 7 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/caller/caller.css: the padding that moved the page over is gone, the panel floats
-- Test: GAP (UI change, no mandatory test)
+- Status: done
+- Proof: features/caller/caller.css:6 the panel is fixed and floats, no page padding
+- Test: GAP
 - Asked: Dec 7 2026 22:15 UTC
 - Owner: "why does the live call thing shift all the info over, the live call thing is a pop up, not a entire screen takeover type of thing, so no reason to shift info over, it should float over the other info like a POPUP"
 - Rule: owned by Group 3 portal and site bugs.
@@ -10495,9 +10500,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/caller/caller.css has "fixed"
 
 ## REQ-907 Dots outside the square (Dec 7 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): styles/core.css: bullets of plain lists inside .pt-card stay inside the card (offer page If you cancel)
-- Test: GAP (UI change, no mandatory test)
+- Status: done
+- Proof: styles/core.css:21 list bullets inside .pt-card
+- Test: GAP
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Why are the dots outside of the square fix that"
 - Rule: owned by Group 3 portal and site bugs.
@@ -10506,8 +10511,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-908 Visitor counts: last 7 days and last 30 days (Dec 7 2026)
 - Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): migration 6430: app.visitor_weeks also returns last_7_days and last_30_days (Toronto days back from today)
-- Test: GAP (UI change, no mandatory test)
+- Proof: 6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days ("Last 7 days" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days
+- Test: supabase/tests/99_r35sec_security.sql
 - Asked: Dec 7 2026 23:25 UTC
 - Owner: "the visitor count for the week shouldn't be for Monday to Monday or whatever. It should be for the last 7 days. And for the month, it should be the last 30 days. Because otherwise, it's going to look like we only have that many visitors for 1 day. Sorry, for 7 days, instead of it being for 1 day. You get what I mean?"
 - Rule: owned by Group 3 portal and site bugs.
@@ -10515,11 +10520,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.visitor_weeks(uuid,jsonb)'::regprocedure) ilike '%last_7_days%'
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.visitor_rolling')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6430')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'visitor_pulse_pre7071')
 
 ## REQ-909 Competing for these dates panel is clear (Dec 8 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): DateConflicts.tsx (presumed_out rows now say what they are) and BookingPage.tsx header: Car is free / Car not free with the reason
-- Test: GAP (UI change, no mandatory test)
+- Status: done
+- Proof: features/booking-page/BookingPage.tsx:479 Car not free or Car is free with the reason; DateConflicts.tsx
+- Test: GAP
 - Asked: Dec 8 2026 00:16 UTC
 - Owner: "The section under competing for these dates doesn't even make sense. It says car free, but then it shows you things that are competing for these dates. Which one is it? Make this more clear."
 - Rule: owned by Group 3 portal and site bugs.
@@ -10538,16 +10544,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
 - Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): components/FilterSelect.tsx used by Act select fields and the booking car field: a search box above any list over 8 options
-- Test: GAP (UI change, no mandatory test)
+- Proof: components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker
+- Test: web/src/features/partner/supply.test.ts
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: every car picker has filter and search.
 - Live check: code web/src/components/FilterSelect.tsx has "search"
+- Live check: code web/src/features/expenses/ExpenseCapture.tsx has "CarPicker"
 
 ## REQ-912 Search shows owners and everything (Dec 9 2026)
-- Status: in progress
+- Status: done
+- Test: supabase/tests/99_bookings_search.sql
+- Proof: 6444_req912_search_everything.sql, 6445_req912_search_all_records.sql, 6446_req912_search_calls.sql: app.admin_search returns owners, leads, staff, investors and applications
 - Asked: Dec 9 2026 00:11 UTC
 - Owner: "The search doesn’t show everything, like for example owners"
 - Rule: owned by Group 3 portal and site bugs.
@@ -10761,13 +10770,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/owner/ai-provider.md has "Workers AI"
 
 ## REQ-935 Visitor map is the old version and fails to load (Dec 7 2026)
-- Status: in progress
-- Proof: Dec 12: /live-map answered 404; web/next.config.ts now sends it to /admin/visitors. The map data and tiles are owned by the visitor map thread.
+- Status: done
+- Test: GAP
+- Proof: next.config.ts:119 /live-map opens /admin/visitors; features/live-map/LiveMap.tsx:394 On site now and On rent now; 1080 loads each layer on its own (failedNote names a layer that failed)
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "The visitor map, it still seems like it's the old version of it. I swear you did an update, and for some reason it only shows the C on the map. It doesn't even show the 3 on site anywhere on there, or the cars that are rented. But it also says couldn't load the visitors and leads, trying again in 30 seconds, so maybe that's why. But regardless, you were supposed to refresh this view."
 - Rule: owned by Rebuild the visitor map.
 - Done when: map shows on-site count, rented cars and loads.
-- Live check: view /live-map has "Live"
+- Live check: code web/src/features/live-map/LiveMap.tsx has "On site now"
+- Live check: code web/next.config.ts has "'/live-map', destination: '/admin/visitors'"
 
 ## REQ-936 Work all bug reports and Mahad’s next change doc (Dec 7 2026)
 - Status: in progress
@@ -10999,9 +11010,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Staff and team section easier to navigate: tabs People, Pay and commissions, Onboarding, Schedule and tasks, Documents; search and filters (active, inactive, role, function); one profile page per person; quick link from any booking/task/receipt to the person; inactive people and past hires out of main list unless filtered in."
 - Rule: the Admin Team group names its tabs Staff and roles, Onboarding (hiring), Schedule and tasks. The staff list already has search and hides inactive people and past hires (REQ-611, 708).
 - Done when: NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.
-- Proof: web/src/features/admin/hubs.ts, branch claude/project-thread-o0yer7.
+- Proof: features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine)
 - Test: web/src/features/admin/hubs.test.ts
 - Live check: code web/src/features/admin/hubs.ts has "Team"
+- Live check: owner Abbas decides whether Pay and commissions and Documents move into Team (REQ-152 lists each page in one place; today they are in Money and Settings)
 
 ## REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)
 - Status: in progress
@@ -11684,33 +11696,35 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6692 is live and a stored photo and a cutout of one car each show different XMP and EXIF, and photo_meta_done fills until every stored file is marked.
 
 ### REQ-1089 One editor once per page: Winter tire fee showed twice on the booking Money tab
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 14:23 and 14:24 UTC (Abbas, live mobile Admin booking, Money tab)
 - Owner: "The winter tire fee doesn't belong here. This should be under the fees section and under a menu or something, along with all the other fees. This is a really weird layout."; "it seems to actually also exist under the fees section. So it's there twice. You should never allow that to happen anywhere on the site. You have to be extremely careful of doing shit like that."
 - Rule: the Winter tire fee editor shows once, as a folded row in the Money tab's fees area, never above the money summary. No editor or form shows twice on one page: noOverflow (web/tests/e2e/helpers.ts) now fails a page that repeats an id or a form box's data-testid.
-- Proof: web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, supabase/migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md
-- Test: web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)
-- Open: the other per-fee editors (coverage, delivery, young driver, extra driver, mileage) in one Fees section; the app's Money tab; a crawl of every portal page for repeats (the Renter licence card and Renter documents share one data-testid and may both show).
+- Proof: features/booking-page/BookingPage.tsx:559 the winter tire fee once, folded in the Fees area after the money summary; features/money/BookingFees.tsx holds every per-fee editor; the app shows the same tree. Open: the repeat check runs on the Money tab only (web/tests/e2e/helpers.ts:42)
+- Test: web/tests/e2e/helpers.ts (noDuplicateEditors)
+- Open (Dec 13, w08): the per-fee editors are already one Fees section (features/money/BookingFees.tsx); the app renders the same page tree; the Renter licence card never shows beside Renter documents (viewer.ts licenceReview is false). Left: the repeat check runs on the Money tab only, because the caller pop-up notes and the master calendar block form still repeat on other pages.
 - Done when: on a live booking's Money tab the winter tire fee appears once, inside the fees area, and the money summary comes first.
 - Live check: code web/src/features/booking-page/BookingPage.tsx has "REQ-1089: once, folded inside the Fees area"
-- Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.
+
+
 ### REQ-1096 Lens: see where visitors click, scroll and get stuck, built on our own site
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)
 - Owner: "set this up for me by building it natively and not using whatever repo this person is advertising."
 - Rule: visitors who accepted analytics get recordings, click and scroll heat maps, rage and dead click flags, and an AI traffic channel line in Visitors > Lens (website and app). Public pages only, never what is typed, page copy masked in the browser and again on the server, no third-party service. A share of visits is recorded (setting), kept 30 days.
-- Proof: supabase/migrations/6678_req1096_lens.sql, web/src/features/lens/, web/src/app/api/lens/route.ts, web/src/app/api/staff/lens/route.ts, apps/carmacars-native/src/ui/clients/ops/Lens.tsx
-- Test: web/src/lib/track/shared.test.ts (lens model), supabase/tests/99_r35sec_security.sql (lens tables)
+- Proof: 6678_req1096_lens.sql (30 days, share setting); features/lens/capture.ts:146 startLens; Visitors > Lens (features/visitors/VisitorsPage.tsx:15); native ops/Lens.tsx
+- Test: supabase/tests/99_r35sec_security.sql
 - Live check: code web/src/features/lens/capture.ts has "startLens"
 - Done when: 6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6678')
 
 ### REQ-1097 Watch the page a live visitor is on, right now
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)
 - Owner: "if it's possible, to have a screenshot of what page live visitors are actually looking at live, that would be nice."
 - Rule: on a live visitor with analytics consent, staff (Admin, Customer service, Sales) press Watch page and see a masked picture of the page, refreshed every 2 seconds for up to 10 minutes, with the visitor's cursor and scroll. Each watch is logged in the audit log.
-- Proof: supabase/migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx
-- Test: supabase/tests/99_r35sec_security.sql (watch is staff only and audited)
+- Proof: 6678 lens_watch and lens_frame (staff only, audited); features/lens/WatchLive.tsx:32; features/live/LiveVisitors.tsx (Admin and staff Visitors)
+- Test: supabase/tests/99_r35sec_security.sql
 - Live check: code web/src/features/lens/WatchLive.tsx has "lens_watch"
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql

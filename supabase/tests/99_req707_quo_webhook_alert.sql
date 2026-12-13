@@ -50,3 +50,34 @@ select test.ok('a fresh report of this check still lets the round of the others 
 -- put it back as the other suites expect it
 select public.server_quo_webhook_state(jsonb_build_object('ok', true));
 select app.uptime_notify(now());
+
+-- REQ-653 (7070): every alert opens the exact record it is about. For each kind of staff alert the earlier suites raised
+-- (one notice of each code and record kind), the link its reader gets (app.alert_path_for: the bell, the pop-up and the phone
+-- alert) is a page of their portal, and an alert about a record that exists never opens a home page (an alert about the
+-- reader themselves, such as their own jobs today, opens their own page).
+create function pg_temp.rec_exists(e text, id uuid) returns boolean language plpgsql as $$
+declare t text := app.alert_entity_table(e); r boolean;
+begin
+  if t is null or id is null then return false; end if;
+  execute format('select exists (select 1 from %I where id = $1)', t) into r using id;
+  return r;
+end $$;
+create temp table req653 as
+  select x.code, x.entity, x.entity_id, x.user_id, app.alert_path_for(x.user_id, x.url, x.code, x.entity, x.entity_id, x.event_id) as p
+    from (select distinct on (n.code, n.entity) n.* from notifications n join notification_catalogue c on c.code = n.code
+           where c.audience like 'staff%' order by n.code, n.entity, n.created_at desc) x;
+select test.ok('REQ-653: the earlier suites raised many kinds of staff alert', (select count(*) from req653) >= 50);
+select test.eq('REQ-653: every staff alert opens a page of its reader''s portal',
+  (select string_agg(code || ' ' || p, ', ') from req653 where not app.alert_route_ok(regexp_replace(p, '[?#].*$', ''))), null);
+select test.eq('REQ-653: no alert about a record opens a home page',
+  (select string_agg(code || ' ' || p, ', ') from req653
+    where p in ('/admin', '/staff', '/staff/field') and app.alert_entity_kind(entity) in ('booking', 'record')
+      and pg_temp.rec_exists(entity, entity_id) and not (entity in ('user', 'users', 'staff') and entity_id = user_id)), null);
+-- the pages added after release 48 are pages (they opened the home page before 7070)
+select test.ok('REQ-653: the Admin weekly call and staff rewards are pages', app.alert_route_ok('/admin/admin-call') and app.alert_route_ok('/staff/rewards'));
+-- a customer notice written without a link opens the booking or car it names
+select test.eq('REQ-653: an offer ready opens that offer', app.alert_default_path('renter_offer_ready', 'booking', (select id from bookings where booking_number is not null order by booking_number limit 1)),
+  '/account/bookings/' || (select booking_number from bookings where booking_number is not null order by booking_number limit 1) || '/offer');
+select test.ok('REQ-653: a ticket on an owner''s car opens the car',
+  coalesce(app.alert_default_path('owner_toll_ticket', 'toll_ticket', (select id from toll_tickets where vehicle_id is not null limit 1)) like '/owner/vehicles/%-%', true));
+select test.eq('REQ-653: a notice with no record keeps its page', app.alert_default_path('renter_offer_ready', null, null), '/account/bookings');

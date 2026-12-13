@@ -60,4 +60,12 @@ if [ -n "$OLD_ADDR" ]; then
   echo "TEXT CHECK FAILED: the old Midland Ave address is back (REQ-319); use the site settings address"
   exit 1
 fi
+# every date field is the shared picker (web/src/components/DateInput.tsx), never a native date, time or month box (REQ-438)
+NATIVE_DATE="$(git ls-files -z -- web/src | xargs -0 grep -n -I -E '<input[^>]*type="(date|datetime-local|time|month|week)"' -- 2>/dev/null \
+  | grep -v -E '^web/src/components/DateInput\.tsx:' || true)"
+if [ -n "$NATIVE_DATE" ]; then
+  echo "$NATIVE_DATE"
+  echo "TEXT CHECK FAILED: a native date input (REQ-438); use DateInput or TypedInput from web/src/components/DateInput.tsx"
+  exit 1
+fi
 echo "TEXT CHECK PASSED"
