@@ -75,6 +75,8 @@ export function when(iso: string): string {
   return `${day}, ${time}`;
 }
 const money = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// REQ-568: after the offer is accepted, Sales (and everyone on the booking) read that the sale ends only with the payment
+export const PAID_ENDS = 'The job is not done until the payment is collected.';
 const HELD = new Set(['held', 'captured', 'settled', 'carried_forward']);
 
 export function nextStep(x: NextStepInput): NextStep {
@@ -100,10 +102,10 @@ function nextStepOnly(x: NextStepInput): NextStep {
       // r33: the same thing the renter sees ("The renter sees: Two steps left: sign the rental agreement, then pay $X.")
       const sees = x.renterLeft ? ` The renter sees: "${x.renterLeft}"` : '';
       if (x.renterStep === 'sign' || x.renterStep === 'drivers') return { step: 'wait_payment', who: 'The renter',
-        text: `Booked: the renter approved the offer and still has to sign${open > 0 ? `, then pay ${money(open)}` : ''}.${sees} To sign in person, use Sign on this device.`,
+        text: `Booked: the renter approved the offer and still has to sign${open > 0 ? `, then pay ${money(open)}` : ''}.${sees} To sign in person, use Sign on this device. ${PAID_ENDS}`,
         ...btn('sign', 'Sign on this device', `${x.base}/sign-now`, 'next-step-sign') };
       return { step: 'wait_payment', who: 'The renter, or staff when they pay another way',
-        text: `Booked: the renter approved the offer${x.renterStep === 'pay' ? ' and signed' : ''}. Payment due${open > 0 ? `: ${money(open)} open` : ''}.${sees} Record cash or e-Transfer, or send a pay link.`,
+        text: `Booked: the renter approved the offer${x.renterStep === 'pay' ? ' and signed' : ''}. Payment due${open > 0 ? `: ${money(open)} open` : ''}.${sees} Record cash or e-Transfer, or send a pay link. ${PAID_ENDS}`,
         ...btn('money', 'Record a payment or send a pay link', `${x.base}?tab=money`, 'next-step-pay') };
     }
     case 'confirmed': {
