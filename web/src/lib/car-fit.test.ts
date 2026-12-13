@@ -63,3 +63,13 @@ test('REQ-1059: a photo with no copies of its own gets the server copies; the ro
   assert.equal(parseFit('800', ['partners', 'v1', '85c9.jpg']), null);
   assert.equal(parseFit('800', ['partners', 'v1', 'x.sql.webp']), null);
 });
+
+test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-off layers before a tap, and too much in all', async () => {
+  // @ts-expect-error a plain .mjs script without types
+  const { verdict, MAX_MP, BUDGET_MB } = await import('../../scripts/phone-memory.mjs');
+  assert.deepEqual(verdict({ images: [{ src: 'a', nat: '1200x1600', mp: 1.92 }], driveLayers: 0, decodedMB: 300 }), []);
+  const live = verdict({ images: [{ src: '/partners/x.jpg', nat: '4284x5712', mp: 24.5 }], driveLayers: 35, decodedMB: 2565 });
+  assert.equal(live.length, 3);
+  assert.match(live[0], new RegExp(`above ${MAX_MP} MP`));
+  assert.match(live[2], new RegExp(`budget ${BUDGET_MB} MB`));
+});
