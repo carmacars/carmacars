@@ -18738,6 +18738,7 @@ export type Database = {
           digest_sent_at: string | null;
           updated_at: string;
           updated_by: string | null;
+          app_instead: boolean;
         };
         Insert: {
           subject_kind: string;
@@ -18750,6 +18751,7 @@ export type Database = {
           digest_sent_at?: string | null;
           updated_at?: string;
           updated_by?: string | null;
+          app_instead?: boolean;
         };
         Update: {
           subject_kind?: string;
@@ -18762,6 +18764,7 @@ export type Database = {
           digest_sent_at?: string | null;
           updated_at?: string;
           updated_by?: string | null;
+          app_instead?: boolean;
         };
         Relationships: [];
       };
