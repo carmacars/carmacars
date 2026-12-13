@@ -466,9 +466,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5350')
 
 ### REQ-038 Record e-Transfers
-- Status: in progress
-- Proof: branch h57e-money (not on main, not live): migration 5350 (etransfer_receipts: each bank e-Transfer email and Interac text to the Quo line once; app.etransfer_receive matches the booking by its number in the message or by the one open request of that amount from that renter into the Check e-Transfer of 3610; no match: the Finance To do "Match e-Transfer" and staff_etransfer_unmatched; sent back by Finance: open to match again); web /api/inbound/etransfer, features/money/etransfer-notice.ts, the Quo webhook (server/phone.ts), scripts/turo-gmail.gs, the To do on Today, connector tools etransfer_receipts, etransfer_receipt_match; guide 5351 (Finance). Recording stays Finance's one tap (an email or a text can be forged). Left after deploy: run "setup" of the Apps Script in the mailbox that gets the e-Transfer emails
-- Test: supabase/tests/99_h57e_money.sql (sections 2 to 4, 6); web/src/features/money/etransfer-notice.test.ts
+- Status: done
+- Proof: supabase/migrations/5350_h57e_etransfer_dispute.sql:385 (app.etransfer_receive: match by booking number or open request, else the Finance To do); web/src/app/api/inbound/etransfer/route.ts:13 (bank emails); web/src/server/phone.ts:64 (Interac texts); 6717 name, amount and timing match (REQ-1111, REQ-1112). Recording stays Finance's one tap.
+- Test: supabase/tests/99_h57e_money.sql; web/src/features/money/etransfer-notice.test.ts
 - Asked: Nov 25 23:13
 - Rule: e-Transfers paid are recorded on their bookings from Quo and bank emails.
 - Done when: no paid e-Transfer is unrecorded.
@@ -1839,9 +1839,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: page /manifest.webmanifest lacks "localhost"
 
 ### REQ-127 E-Transfer requests for renters who pay by e-Transfer
-- Status: in progress
-- Proof: branch h57e-money (not on main, not live): migration 5350 (etransfer_requests; app.etransfer_request_send emails renter_etransfer_request with the exact amount, the e-Transfer email and the booking number as the message, once per amount; the unpaid hold runs at least 24 hours from the request; the received e-Transfer is matched by itself as in REQ-038 and the request is paid on Finance's confirm); web checkout page (sent with card payments paused; "Pay by e-Transfer instead" with cards on: EtransferChoose.tsx), EtransferPay.tsx shows the request; guide 5351 (renter, Sign and pay)
-- Test: supabase/tests/99_h57e_money.sql (sections 1 to 3); web/src/features/money/card-pay.test.ts
+- Status: done
+- Proof: supabase/migrations/5350_h57e_etransfer_dispute.sql:167 (app.etransfer_request_send); emails/src/emails/renter_etransfer_request.mjs (amount, address, booking number as the message); 6715_req1107_renter_pay_choice.sql:222 (sent when the renter picks e-Transfer); web/src/app/account/bookings/[number]/checkout/page.tsx:89
+- Test: supabase/tests/99_h57e_money.sql; web/src/features/money/card-pay.test.ts
 - Asked: Nov 27 15:55
 - Owner: "Need to implement e-transfer requests when someone wants to pay via e-transfer"
 - Rule: open, next release.
@@ -2423,8 +2423,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')
 
 ### REQ-202 Cleaning fee for excessively dirty cars or smoking is 300
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: supabase/migrations/0542_cleaning_fee_amended_agreements.sql:20 (cleaning_heavy $300); smoking $300 (0014); web/src/features/agreement/source.generated.ts:12 (fee schedule: $300 excessively dirty, smoking $300); web/src/lib/site.ts:122 and web/src/features/site-pages/copy.ts:82 (/requirements fee list reads the fee defaults)
 - Test: GAP
 - Asked: early Nov (chat turn 3002)
 - Owner: "also our cleaning fee for excessively dirty cars or smoking should be updated to 300"
@@ -2444,7 +2444,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-204 Deposit refunds stay with the card processor; deposit fees as low as possible
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Proof: Deposit card holds stay at Airwallex (pre_auth up to 30 days, web/src/integrations/payments/airwallex.ts:15, deposit_extended_holds on): a return cancels or captures the hold, no top-up. Fees per deposit method documented in docs/ops/airwallex-setup.md (Deposits: where the money sits and what it costs); Airwallex's own fee per hold is not known yet.
 - Test: GAP
 - Asked: early Nov (chat turn 3002)
 - Owner: "Also I believe the refunds aka deposit returns aren’t working because stripe paid out those funds into our account. Shouldn’t those funds just stay with stripe instead of getting deposited to us and then we have to upload the funds back? Fix this. Also make sure we have as low fees as possible on deposit collections."
@@ -2453,6 +2453,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 29 13:41, answer to "Helcim or the search?"): "neither, we need a different processor that allows rental car companies and 30 + day holds". The refund rule moves from Stripe to the processor chosen under REQ-292.
 - Live check: sql select (select deposit_extended_holds from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_hold_amount')
+- Live check: owner Abbas reads Airwallex's fee for a cancelled or captured card hold on the first live hold's Airwallex statement and writes it in docs/ops/airwallex-setup.md (Deposits table)
 
 ### REQ-205 Google review points
 - Status: in progress
@@ -2804,9 +2805,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A field staff user records a cash deposit at handover and it shows on the booking Money tab; the agreement carries clause 6.1; the address lookup count is shown against the free limit with a cap.
 - Live check: doc docs/source/field_staff_agreement.md has "6.1"
 ### REQ-236 No deposit is released automatically; deductions and holds are settled by a person
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0155_deposit_guard.sql:321 (app.settle_deposit, a person only); 1010_r35rr_deposit_review.sql:417 (app.deposit_blockers: open claims, unmatched tolls); 1063_r35k_ended_trips_money.sql:184 (deposit_expired_settle); 0750_r33i_sign_pay_deposits.sql:365 (re-hold, deposit_reauth_failed alert with expiry); web/src/app/admin/money/page.tsx:71 (Hold expires)
+- Test: supabase/tests/97_deposit_guard.sql; supabase/tests/99_r35r_deposit_review.sql; supabase/tests/99_r33i_sign_pay.sql
 - Asked: Oct 24 to 25 (chat turn 1869 and 1871)
 - Owner: "Is there something in place to do the math for tolls and tickets and gas and overage to be subtracted from the deposit so we know how much deposit money to be returned ... or it doesn't return the deposit to them until we confirm these details | tickets and tools may take up to seven days to come in. And if a car is damaged, then I have to keep the entire deposit. Just make sure there's no situation where we get screwed out of money. The deposit is not being released automatically, but instead it is very important to allow us to bill tickets tolls gas late return additional usage and damages."
 - Rule: No deposit is released without a person pressing Settle. Damage, open claims or unmatched tolls block release. A card hold is captured before it lapses. Anything above the deposit is billed to the card or a pay link. Works with REQ-204.
@@ -3040,14 +3041,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='offer_book_now')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='sign_requests')
 ### REQ-257 The booking Money tab separates rental charges from the security deposit
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/money/BookingMoney.tsx:270 (strip: Rental due, Deposit status, Total paid), Rental charges and Security deposit panels; one component in BookingPage for Admin and every staff role; app booking money mirrors it
+- Test: web/src/features/money/money-panels.test.ts
 - Asked: Nov 6 (chat turn 3121)
 - Owner: "The money tab on bookings is confusing. Can't clearly collect deposits separately from rental charges"
 - Rule: The Money tab has separate Rental charges and Security deposit panels, each with its own collect, refund or release buttons and history, plus a top strip (Rental due, Deposit status, Total paid), on Admin and every staff role.
 - Done when: A booking's Money tab shows the two panels and the strip, and a deposit is collected without touching rental charges.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_preview')
+- Live check: code web/src/features/money/BookingMoney.tsx has "bm-strip-rental"
 ### REQ-258 A held email backlog never floods; staff alert emails are one digest an hour
 - Status: done
 - Proof: supabase/migrations/5821_req258_backlog_pace.sql (a backlog email goes to a person at most once an hour, priority first); the cap and the staff digest: 99_email_volume.sql; docs/changes/2026-12-04-tw6jrh-w3.md
@@ -3455,15 +3457,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ## Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)
 
 ### REQ-294 Renters can always pay; documents move to before handover
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/portal/sign-pay.ts:79 (payBoxPlan: the box always shows); web/src/app/account/bookings/[number]/checkout/page.tsx:151 (Upload before pickup beside the payment, sign and pay on one page); app.handover_blockers with Admin override and reason (5621_req775_admin_passes_missing_plate.sql:49)
+- Test: web/tests/e2e/req294-pay-box.spec.ts; web/src/features/portal/sign-pay.test.ts; supabase/tests/99_r33k_overrides_book_now.sql
 - Asked: Nov 23 (chat turns 5888, 5890)
 - Owner: "A few renters are telling me that when they go to pay, that the payment information box ... is not showing up." / "You need to make it easier for customers to pay and book, not harder."
 - Rule: The payment box (card, or e-Transfer when cards are off) always shows on Sign and pay for every renter. Licence and insurance checks run at handover with an Admin override and a reason. Missing documents show as a short "Upload before pickup" list beside the payment. Signed-in renters with details on file sign and pay on one page. Applies to every Almash build with checkout. Owner (Nov 29 13:41, answer to the pickup-gate question of REQ-290): "if not approved before pickup, then checked at handover." So no hard gate before pickup; an unapproved licence or selfie is checked at handover.
 - Done when: the payment box shows for every renter on Sign and pay, missing documents show as an Upload before pickup list, handover checks have an Admin override with a reason, and a 99_ test and an e2e spec cover it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='handover_blockers')
 - Live check: sql select (select verification_due_hours_before_pickup > 0 from program_settings order by effective_from desc limit 1)
+- Live check: code web/src/app/account/bookings/[number]/checkout/page.tsx has "Upload before pickup"
 
 ### REQ-295 Alerts and notification choices never switch themselves off
 - Status: done
@@ -3490,20 +3493,21 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/check-date-safe.mjs
 
 ### REQ-297 Attach untied Stripe or Tap to Pay payments to a booking
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Built on branch lszb3a-w11, not live: supabase/migrations/7103_req297_untied_payment_suggestions.sql (app.airwallex_untied_suggest: same saved card fingerprint, or cardholder name plus the amount owed; the untied To do names the cardholder and up to 3 likely bookings); web/src/features/api-access/airwallex-inspect.ts (airwallex_find_payments likely_bookings); web/src/server/airwallex-untied.ts. Live before: 5730 untied To do, airwallex_record_paid.
+- Test: supabase/tests/99_req352_money_followups.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Nov 23 to 24 (chat turns 5907, 6011, 6013)
 - Owner: "U can't do it for me?" / "Idk which booking each of them belongs to tbh. U need to try ur best to figure it out" / "Can't u match emails"
 - Rule: The Admin connector lists payments with no booking (with payer email, name, phone and card fingerprint) and links one to a booking by preview then confirm. Matching uses email, name, phone and card fingerprint.
 - Done when: every untied payment is attributed to a booking or listed with a reason.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='stripe_untied_plan')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_airwallex_untied')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'airwallex_untied_suggest')
 
 ### REQ-298 Sales report an e-Transfer; Finance and Admin confirm in one tap
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/3610_r49et_etransfer_reports.sql (Sales report with proof, no money); 5350_h57e_etransfer_dispute.sql:506 (app.etransfer_decide: Finance or Admin confirm or send back with a reason); web/src/server/actions/etransfer.ts:32; web/src/features/money/EtransferReports.tsx:98
+- Test: supabase/tests/99_r49_etransfer_reports.sql; supabase/tests/99_h57e_money.sql
 - Asked: Nov 23 (chat turn 5910)
 - Owner: "Also... I cant record an e-transfer payment, I can only send payment links, I need someone from finance or admin to do it for me" (a Sales staff message, passed on by the owner)
 - Rule: Sales has "Renter sent an e-Transfer" with a required screenshot. It changes no money and alerts Finance and Admin. One tap "Confirm received" records the payment; "Not received" returns it to Sales with a reason. Sales can never mark anything paid. Audit rows record each step.
@@ -3541,15 +3545,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner choose the card processor (Helcim only is rejected, Stripe is closed)
 
 ### REQ-301 Stripe closure: an evidence pack for every rental
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: The Stripe account closed (REQ-736, Dec 4), so the closure packs have no recipient. The per-rental pack stays for card disputes: supabase/migrations/5476_req037_dispute_pack_full_evidence.sql, app.dispute_pack_prepare (5350); the owner added the CC-10468 pack to the Stripe dispute on Nov 29 (REQ-037).
+- Test: supabase/tests/99_dp12_dispute_pack_evidence.sql
 - Asked: Nov 24 (chat turns 5920, 5988, 5992, 5999, 6007, 6011, 6036, 6038, 6040, 6042)
 - Owner: "I'm about to open up the Stripe stuff so you can generate every single dispute pack thoroughly, including invoices and proof of payments and messages and call transcripts into every single rental that we've ever done so far ... You don't have to show the messages and transcripts after the rental, just show them up until the point the cars were received ... extremely thorough and clear and well organized into folders. And whatever else Stripe requires, you're gonna have to prepare all of that for me." / "The main rental that really needs documentation is the one that got disputed. Include ALL communication and interactions with our business for her." / "Leave the handovers out. Mark those as signed in person. Link them to bookings. Don't leave things in there that need to be added, just warn me of things to add or give me a clean list and how to get that stuff." / "Just make sure they know we have these things"
 - Rule: A pack exists for every rental: invoice, proof of payment, agreement, communications up to the car being received, activity log. Calls and texts come from the platform's own records (list_comms, get_call_recording). The disputed rental CC-10468 gets full communications plus a rebuttal. No handover pages and no placeholders in the zips. The 7 paper-signed agreements are marked signed in person. A letter explains Stripe was the only processor. A separate clean to-add list exists. Stripe is told the licence and selfie are on file (see REQ-290: state only what each record shows). Submission before Dec 7. REQ-037 and REQ-290 cover the disputed rental and the review upload set.
 - Done when: every rental has a pack as described, CC-10468 is submitted before Dec 7, and the to-add list is clean.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5476')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='dispute_pack_prepare')
+- Live check: superseded REQ-736 Stripe closed the account on Dec 4, so no closure pack is sent; disputes now go through Airwallex (REQ-811)
 
 ### REQ-302 Quote Desk shows current quotes
 - Status: not started
@@ -4149,9 +4154,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5846')
 
 ### REQ-352 Renter rewards: points or credit on completed rentals
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Built on branch lszb3a-w11, not live: supabase/migrations/7102_req352_rewards_paid_and_refunds.sql (points only once app.booking_owed_cents is 0, earned on the last payment of a closed rental; a rental refund takes back its share, capped). Live before: earning on close, tiers and redeem codes (0214, 2421, 1305), web/src/app/account/rewards/page.tsx.
+- Test: supabase/tests/99_req352_money_followups.sql
 - Asked: about Oct 27 (chat turn 2112; date inferred)
 - Owner: "future release should include a royalty program or rewards program for renters"
 - Rule: Renters earn points or credit on completed, fully paid rentals, with perks at higher tiers. REQ-074 (done) covers the rewards pages and discount games, not earning on rentals. If its page already does this, record the proof and close this item.
@@ -4160,6 +4165,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='reward_accounts')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='reward_ledger_post_trip' and tgenabled='O' and not tgisinternal)
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rewards_refund_reverse')
 
 ## Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)
 
@@ -4220,9 +4226,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/info/field-help.ts has "REQ-357"
 
 ### REQ-358 Record card payments taken outside the site; card reader; statement descriptor; same-card rule
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Recording: Record card payment and airwallex_record_paid (web/src/features/api-access/tools.ts:352, same_card for card coverage); descriptor web/src/integrations/payments/airwallex.ts:51 ("18122211 CANADA INC"); same card: app.card_coverage_same_card (0203:64); name rule tolerant with Accept this card and a reason (2912_r48_card_name.sql:47, :90). Not built: an in-person card reader for Airwallex.
+- Test: web/src/integrations/payments/airwallex.test.ts
 - Asked: Oct 27 (chat turns 2184, 2186, 2194, 2196, 2198; date inferred)
 - Owner: "the site should allow u to record stripe payments and what not because we'll be using the reader to take payments regularly. make that a process that works easily in the future" | "charges show up as our numbered corp without operating as, right? thats required with insurance" | "1. change it 2. ... implement rules later on about the whole rental being on the same card 3. ... we r getting a reader, it should be a s700"
 - Rule: Admin records a card payment taken on the reader or in the processor against a booking (rent or deposit). The statement descriptor reads the numbered company only (insurers require it). A card-coverage rental must be paid and held on the same card. The in-person reader comes with the chosen processor (REQ-292); the Oct 27 S700 (Stripe) is no longer assumed. Build the recording flow processor-neutral. REQ-292 and REQ-297 touch this but do not state these rules.
@@ -4231,6 +4237,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Admin records a card payment taken on the reader or in the processor against a booking; the descriptor reads the numbered company only; a card-coverage rental must be paid and held on the same card; the reader is the chosen processor's.
 - Live check: sql select ((select card_provider is not null from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='card_processor_state')
+- Live check: owner Abbas decides whether to order an Airwallex in-person card terminal; until then a card taken in person goes through an Airwallex payment link and records itself
 
 ### REQ-359 Admin Bookings search by name, email, phone and plate
 - Status: not started
@@ -4453,9 +4460,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select request_sales_after_minutes is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-378 Cash rental with a card deposit; record the full cash amount; sign on a pending-payment booking
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Cash rental and fees recorded in one step, all or nothing, confirming a Pending payment booking before the renter signs, with the countersignature after theirs (0185, test below); 6460_req976_record_payment_anywhere.sql (Record payment on any booking); the signing card on pending_payment bookings (web/src/features/booking-page/BookingPage.tsx:302)
+- Test: supabase/tests/99_paid_before_signing.sql; supabase/tests/99_r50ow_sign_first.sql
 - Asked: Oct 28 (chat turns 2300, 2306, 2312, 2314, 2316; date inferred)
 - Owner: "he wants to pay his deposit on his credit card and pay the rental cash" | "why did u record 316.35 cash instead of 375..." | "fix it" | "cancel that record and record 375 cash and then collect the 750 card"
 - Rule: A rental-and-fees payment records all or nothing. A cash payment on a Pending payment booking confirms it even when the renter has not signed (the CarmaCars countersignature follows theirs; check-out still needs the renter's signature). The signing card shows on Pending payment bookings. Booking CC-10029 is corrected to 375 cash and a 750 card hold (see one-off AA).
@@ -4464,9 +4471,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_payment_captured')
 
 ### REQ-379 Discounts apply to the daily rate only
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0186_esign_no_code_discount_scope.sql:1 (every discount off the rental charge only; staff discount capped at the rental, in app.price_lines and a bookings trigger)
+- Test: supabase/tests/99_esign_no_code_discount_scope.sql
 - Asked: Oct 28 (chat turn 2320; date inferred)
 - Owner: "Discounts need to be applied to only the daily rate"
 - Rule: A percentage promo, staff discount, game code and redeemed points reduce only the rental (daily, weekly or monthly) charge, never fees, add-ons, Protection Plan, delivery or deposit. A staff discount above the rental is capped at the rental.
@@ -4505,9 +4512,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_email_send')
 
 ### REQ-383 Reminders to release deposits
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0187_portal_emails_deposits.sql:296 (app.deposit_release_reminders: one release_deposit task for Finance, in-app notice, closes when settled, no email); program_settings.deposit_release_reminder_days
+- Test: supabase/tests/99_portal_emails_deposits.sql
 - Asked: Oct 28 (chat turn 2320; date inferred)
 - Owner: "Reminders to release deposits back to customers"
 - Rule: A returned booking with an unsettled deposit gets one task for Finance and Admin when its release date arrives, an in-app notice and a line on Admin To do. The task closes itself when the deposit is settled. No email. REQ-236 only forbids automatic release.
@@ -4585,8 +4592,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-390 Deposit and payment link sent by email; email is the default
 - Status: in progress
-- Proof: 5642 sends the deposit hold link by email first (a text only with no email, a task when both fail); 5731 shows "Deposit link emailed" on the Money tab and the field checklist. Offers and payment links defaulting to email are not yet checked.
-- Test: retired by REQ-789 (release-21b.spec.ts) "deposit link before pickup" (emailed, no text, Money tab, opened)
+- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too)
+- Test: supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts
 - Asked: Oct 30 (chat turns 2421, 2423, 2425; date inferred)
 - Owner: "Shouldn't the deposit and the rental charge be both charged right now?" | "There should be a way to charge deposits on the spot because this renter wants to pick it up like very shortly and it will be a remote pick up and they want to pay the deposit right now online" | "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email"
 - Rule: Every confirmed booking with a card deposit hold gets the deposit link by email 24 hours before pickup (at once if sooner), once, with a task if it cannot be sent. Offers, payment links and sign codes default to email when an email exists; texts only for the short text-only list in REQ-124. Supersedes the Oct 30 text default.
@@ -4595,6 +4602,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5642')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5731')
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-deposits-due' and active)
+- Live check: code web/src/features/offers/model.ts has "OFFER_SEND_DEFAULT = { by_email: true, by_text: false }"
 
 ### REQ-391 Minimum requirements on every role
 - Status: not started
@@ -4704,18 +4712,18 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ## Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)
 
 ### REQ-400 Credit card by default; debit and prepaid by override; higher debit deposit
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0230_debit_cards_override.sql:32 (app.booking_card_ok: credit only unless the setting or the override); 3101_r48mr_extensions_deposits.sql:335 (Admin or Sales override with reason, logged); 0262 debit_deposit_multiplier 2; 6715 2x for debit, e-Transfer and cash shown before paying. REQ-1107 and REQ-1115 later let a renter choose debit at checkout (2x deposit plus fee).
+- Test: supabase/tests/99_debit_deposit.sql; supabase/tests/99_r33i_sign_pay.sql
 - Asked: Oct 31 (chat turns 2518, 2520, 2587; date inferred)
 - Owner: "make it credit card by default and we'd have to go into the backend to open it up for other payment options, as credit card should be the go to for deposits so we can charge the deductible if needed" | "also when its debit, it should be a higher deposit" (turn 2518, "you should allow debit and prepaid cards but keep credit card is preferred", was replaced by turn 2520)
 - Rule: Card payments, pay links and deposit holds require a credit card. An Admin or Sales per-booking override (with a reason, audited) and a site setting open debit and prepaid. The card type shows on the Money tab. A debit or prepaid deposit is a multiple of the normal deposit (default 2x, editable). The credit card coverage rule can never be overridden. Related: REQ-034, REQ-096.
 - Owner (Nov 29 13:41, answer to "Admin only or Sales too?"): "b" (Sales may override too).
 - Owner (Nov 15, Dec 4 audit): "Shouldn’t e-transfer and cash deposits and debit card deposits automatically be doubled with fees billed to renters?" Added rule: e-Transfer, cash and debit deposits are doubled automatically, with fees billed to the renter.
 - Done when: a debit card is refused by default with a clear message; the override, used by Admin or by a Sales user, lets that booking take debit; the higher deposit shows before the card is entered; a test covers each.
-- Live check: sql select ((select card_types_accepted = 'credit' and debit_deposit_multiplier = 2 from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_allow_debit_staff')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_debit_deposit')
+- Live check: sql select (select debit_deposit_multiplier >= 2 from program_settings where effective_from <= current_date order by effective_from desc limit 1)
 
 ### REQ-401 Browser alerts for every user type; push keys created automatically; "download the app" later
 - Status: not started
@@ -4827,9 +4835,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/engineering-rules.md has "scroll position"
 
 ### REQ-411 A pay-link payment confirms the booking; the renter can pay again after a refused card
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0260_pay_link_confirms.sql (a pay link paid in full confirms the booking once); app.confirm_extension_payment (0019); a declined card leaves the intent open for another try (web/src/server/portal/payment.ts:85)
+- Test: supabase/tests/99_pay_link_confirms.sql
 - Asked: Oct 31 (chat turns 2577, 2581; date inferred)
 - Owner: "[a renter] is saying: Currently says 'Card approved. We are finalizing your booking. This page will update.' but it doesnt say its paid on my end" | "he tried again and it went through, but it still doesnt show that the booking passed this stage yet"
 - Rule: A renter can pay again after a cancelled or refused payment. A pay-link payment that covers the amount due confirms the booking exactly once. Related: REQ-190.
@@ -4838,9 +4846,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='booking_card_overrides')
 
 ### REQ-412 Deposit hold taken on the morning of pickup day
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit)
+- Test: supabase/tests/99_deposit_pickup_day.sql
 - Asked: Oct 31 (chat turns 2583; date inferred)
 - Owner: "Shouldn't the deposit get taken right now? I feel like deposits should be taken day of, not right on the spot"
 - Rule: The hold is placed automatically on the card on file on pickup day at a set hour (setting). A failure texts the deposit link and opens a staff task. Handover warns when there is no deposit. Renter wording says "on the day of pickup"; the agreement wording is flagged for the lawyer. Related: REQ-390, REQ-383, REQ-378.
@@ -4965,9 +4973,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc scripts/deploy/keep-assets.mjs has "8 days"
 
 ### REQ-423 01 Motors cars: drop the markup, 10% discount, record the 20% kickback, all our rules apply
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0361_partner_discount_kickback.sql:16 (10% partner discount, no markup, booking_splits.partner_kickback_cents 20% of the listed rate); partner statements and invoices show it (web/src/features/partner-invoices/PartnerInvoices.tsx)
+- Test: supabase/tests/61_01_motors_partner.sql; web/src/features/partner/fleet-01-motors.test.ts
 - Asked: Nov 1 (chat turns 2716; date inferred)
 - Owner: "remove the 10% markup on 01 motors cars, we get a 20% kickback but we keep 100% of the fees and taxes we get to charge so instead of the current rules for markups and kickbacks, keep their rates stored and apply a 10% discount on all of their rates into our system but record that we get a 20% kickback from the listed rates they gave us. And then have all of our pricing rules apply to their vehicles, such as the dynamic pricing i said earlier in this message and all of the fees"
 - Rule: Our rate = the listed rate x (1 - partner discount, default 10%); no markup. The kickback receivable is 20% of the listed rental charge, recorded per booking. All fees, taxes, deposits and the lead-time pricing apply. Finance and partner statements show the receivable and the amount payable. Confirmed bookings keep their prices. Related: REQ-101, REQ-337, REQ-421.
@@ -5348,14 +5356,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='coverage_proofs')
 
 ### REQ-457 Rental and fees are one card charge
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: One card charge for the rental and its fees: the booking pays one intent for renter_due_at_booking (web/src/server/portal/payment.ts:30), the Money tab collects Rental and fees together by default (web/src/features/money/BookingMoney.tsx:129); lines stay itemised and refunds allocate per line (refund_allocations, 0007_owner_billing.sql:473)
+- Test: supabase/tests/99_pay_link_confirms.sql; supabase/tests/99_paid_before_signing.sql
 - Asked: Nov 7 (chat turn 3222; date inferred)
 - Owner: "why do fees and rental charges get billed separately that should just be combined into one charge"
 - Rule: One card charge covers the rental and its fees; the receipt shows each line; refunds still work per line.
 - Done when: a booking with fees shows one charge on the card and each line on the receipt; a per-line refund works; a 99_ test covers it.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='booking_line_items')
+- Live check: code web/src/features/money/BookingMoney.tsx has "'Rental and fees'"
 
 ### REQ-458 Alerts, texts and emails go out within seconds; every alert type fires
 - Status: not started
@@ -5403,9 +5412,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: superseded the owner dropped it Nov 29: Form D is brought back only if the fleet supplier says the plate transfer needs it
 
 ### REQ-462 Deposit kept: a dropdown of reasons; billing for mileage overage
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5802_req462_deposit_keep_reasons.sql:8 (reasons list with mileage overage and Other with text, keep refused without a reason); web/src/features/admin/DepositSettle.tsx:14
+- Test: supabase/tests/99_req462_deposit_keep_reasons.sql
 - Asked: Nov 7 (chat turn 3293; date inferred)
 - Owner: "[a renter] has to be billed for mileage overage from his booking. there should be a dropdown of reasons to keep deposits as well as other"
 - Rule: Keeping any part of a deposit needs a reason from a list (plus Other with text). Mileage overage is billed to the booking it came from. The first renter's overage is a one-off (see the one-off list). Related: REQ-204.
@@ -5426,9 +5435,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')
 
 ### REQ-464 Debit deposits add the card processor's fee; the deposit flow is simple
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/6715_req1107_renter_pay_choice.sql:71 (app.debit_deposit_fee: 3% of the debit deposit as its own line on the rental); one Collect deposit path on the Money tab (web/src/features/money/BookingMoney.tsx)
+- Test: supabase/tests/99_r33i_sign_pay.sql
 - Asked: Nov 7 (chat turn 3295; date inferred)
 - Owner: "debit deposits should charge customers the stripe fees we'll have to pay directly to them for the fact that it is a debit and we can't do a hold, right?" | "and i went ahead and did that but damn thats confusing, u need to make that simpler. and thats just a bad process to follow."
 - Rule: A debit deposit (no hold possible) adds the processor fee for the customer, shown as its own line. The staff flow has one clear path with fewer steps. Builds on REQ-034.
@@ -6479,9 +6488,9 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: doc docs/changes/2026-12-04-tw6jrh-w5.md has "financing"
 
 ### REQ-736 Stripe is closed: leave it out for now and bring Airwallex in
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5730_req741_airwallex.sql:4 (card_provider airwallex); web/src/integrations/payments/airwallex.ts; 6549 removed the Stripe and Helcim leftovers (REQ-1028); no payment screen offers Stripe
+- Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 4 12:13 (thread "Add partner inventory to Sales")
 - Owner: "Stripe has fully closed your account, so there's no sense in having that in there at the moment. Definitely bring AirWallets in."
 - Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
@@ -6827,15 +6836,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_townhall')
 
 ### REQ-560 Dispute evidence status updates after submission
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Live: 5670_req556_559_staff_admin.sql:98 (closes the Stripe dispute To do). Built on branch lszb3a-w11, not live: supabase/migrations/7101_req560_airwallex_dispute_todo_closes.sql (also closes the Airwallex dispute To do, and backfills)
+- Test: supabase/tests/99_req352_money_followups.sql
 - Asked: Dec 2 19:52
 - Owner: "dispute was done and it still says dispute evidence needs to be submitted"
 - Rule: After evidence is submitted the dispute shows done everywhere, including the Rental Desk.
 - Done when: A submitted dispute no longer shows as needing evidence.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'dispute_close_todo')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'dispute_pack_prepare')
+- Live check: sql select position('airwallex_dispute' in pg_get_functiondef('app.dispute_close_todo()'::regprocedure)) > 0
 
 ### REQ-561 Server busy and bad gateway never again
 - Status: not started
@@ -7001,9 +7011,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'in_person_area_km')
 
 ### REQ-575 Waive a deposit before booking steps are done
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5575_req575_waive_deposit_any_time.sql:49 (app.deposit_waive at any stage but cancelled); 5576 staff ask and Admin decide; connector waive_deposit (web/src/features/api-access/tools.ts:672)
+- Test: supabase/tests/99_req575_waive_deposit.sql
 - Asked: Dec 3 16:20
 - Owner: "I can't seem to waive a deposit until booking steps are done"
 - Rule: Admin can waive a deposit at any point, not only after the booking steps.
@@ -7058,9 +7068,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_revive')
 
 ### REQ-580 Review Airwallex charges and pair them to bookings
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5730_req741_airwallex.sql:258 (sweep from Nov 1, server_airwallex_sweep_due) and :196 (untied To do); web/src/server/airwallex-sweep.ts; web/src/features/money/airwallex-sweep-plan.ts (each succeeded payment recorded or flagged); 6393 link payments record themselves
+- Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 3 16:20
 - Owner: "a thorough review of charges on airwallex to make sure u pair those"
 - Rule: Review every Airwallex charge, pair it to a booking and document it on the site.
@@ -7424,9 +7434,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_row')
 
 ### REQ-612 Owner answers Dec 4: holiday uplift, Protection Plan drop, Search Console
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Holiday uplift live: supabase/migrations/5721_holiday_price_uplift.sql:36 (10%, 15% on peak days, app.holiday_uplift_for); Protection Plan 10% lower on all dates (5720_pricing_fee_rules.sql). Search Console errors are not visible from code.
+- Test: supabase/tests/99_holiday_uplift_admin.sql; supabase/tests/99_pricing_fee_rules.sql
 - Asked: Dec 4 09:28
 - Owner: "Yes, they're final ... fix every error"
 - Rule: Holiday uplift and the Protection Plan price drop (all dates) are final; work out the holiday dates. Fix every Search Console error with no cap.
@@ -7434,6 +7444,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from public.reward_holidays where uplift_bps > 0)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'holiday_uplift_for')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5721')
+- Live check: owner Abbas opens Google Search Console > Pages and presses Validate fix on each open error (or gives a thread Search Console access) until none is open
 
 ### REQ-613 Nobody sends an email address or phone number to a customer
 - Status: not started
@@ -8420,9 +8431,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p where p.proname = 'insurer_money' and pg_get_functiondef(p.oid) ilike '%undo_write_off%')
 
 ### REQ-696 Young driver fee tiers each $5 lower
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5720_pricing_fee_rules.sql:46 (each young driver tier $5 lower in fee_defaults and car overrides, existing bookings keep theirs); agreement schedule $30 and $15 (web/src/features/agreement/source.generated.ts:12)
+- Test: supabase/tests/99_pricing_fee_rules.sql
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "Slightly lower the young driver fees. / Young driver fee currently has tiers, so just drop each tier by $5."
 - Rule: Each young driver fee tier drops by $5. Existing bookings keep their terms.
@@ -8486,9 +8497,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view /list-your-car/list-my-car-for-rent has "List your car for rent"
 
 ### REQ-702 Extra km fee is 0.75% of the daily rate
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5720_pricing_fee_rules.sql:55 (app.overage_cents_for = 0.75% of the daily rate, rate card trigger); agreement schedule "0.75% of the daily rate" (web/src/features/agreement/source.generated.ts:12)
+- Test: supabase/tests/99_pricing_fee_rules.sql
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "Set the the per kilometre extra km overage fees to 0.75% of the daily rate"
 - Rule: Each extra kilometre costs 0.75% of the car's daily rate on every car. Existing bookings keep their terms.
@@ -8766,8 +8777,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-726 Record the waiver on every e-Transfer or cash deposit taken below the 2x rule
 - Status: in progress
 - Number: first written as REQ-722 on branch claude/project-thread-07p37v (its commits say REQ-722); REQ-722 was already the signature reuse item
-- Proof: not started
-- Test: to be added with the work
+- Proof: Tooling live: supabase/migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production data steps.
+- Test: supabase/tests/99_req575_waive_deposit.sql
 - Asked: Dec 4 10:38 and 10:59
 - Owner: Dec 4 10:38: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference; never tell the renter they owe it." Dec 4 10:59: "Then add that to the urgent queue then."
 - Rule: For every booking where staff accepted an e-Transfer or cash deposit below the offline multiplier (program setting offline_deposit_multiplier, 2x), record a waiver of the difference with the reason "accepted below 2x by staff", so no screen, email, text or To do shows the renter owing it. Known on Dec 4: CC-10024 ($300 of $600), CC-10008 ($500 of $1,000), CC-10689 ($300 of $600), CC-10481 ($1,000 of $2,000; also covers CC-10580); CC-10478 to check (was its $600 already doubled?). Find the rest with a query, not by hand. The CarmaCars Admin connector needs a deposit waiver action (preview, then confirm) so this can be done without the portal. Builds on REQ-575 (waive a deposit at any point). Related: REQ-584, REQ-400.
@@ -8776,6 +8787,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5575')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')
 - Live check: sql select (app.settings()).offline_deposit_multiplier >= 2
+- Live check: owner an Admin runs waive_deposit (reason "accepted below 2x by staff") on CC-10024, CC-10008, CC-10689, CC-10481 (covers CC-10580), checks CC-10478, and on each booking the shortfall query below lists
+- Live check: sql select not exists (select 1 from bookings b where b.status::text in ('on_rent','returned','closed') and app.deposit_state(b.id) ->> 'method' in ('e_transfer','cash') and (app.deposit_state(b.id) ->> 'taken_cents')::bigint > 0 and (app.deposit_state(b.id) ->> 'owed_cents')::bigint > 0)
 
 ### REQ-727 STOP and START act only when they are the whole text
 - Status: in progress
@@ -8869,9 +8882,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.override_label('owner_sign') ilike '%owner has not signed%'
 
 ### REQ-734 A paid Protection Plan confirms the coverage
-- Status: in progress
-- Proof: supabase/migrations/5620_req733_owner_sign_override.sql section 4 (app.protection_plan_autoconfirm, triggers on bookings and booking_line_items, backfill of confirmed bookings)
-- Test: supabase/tests/99_req733_owner_sign_override.sql section 6
+- Status: done
+- Proof: supabase/migrations/5620_req733_owner_sign_override.sql:96 (app.protection_plan_autoconfirm, triggers on bookings and booking_line_items, backfill)
+- Test: GAP
 - Asked: Dec 4 (queue doc section 0, B)
 - Owner: queue doc B: "CC-10137, CC-10139 and CC-10080 bought and paid the Protection Plan, the system says the plan is set, but pickups were refused with 'No car is released until a Coverage Option is confirmed'. Fix: buying the Protection Plan confirms coverage."
 - Rule: a confirmed booking on the Protection Plan with its Protection Plan line confirms its coverage by itself (no staff confirmation step), logged in the booking history.
@@ -9113,9 +9126,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view / has "Save"
 - Live check: view /cars has "Compare"
 ### REQ-793 All payouts go out through Airwallex: staff, partners and owners, approved at the Sunday Admin call
-- Status: in progress
-- Proof: supabase/migrations/6060_req793_airwallex_payouts.sql, web/src/server/airwallex-payouts.ts, web/src/server/payout-steps.ts
-- Test: supabase/tests/99_airwallex_payouts.sql, web/src/server/payout-steps.test.ts
+- Status: done
+- Proof: supabase/migrations/6060_req793_airwallex_payouts.sql:86 (app.payouts_locked, one live payout per source, Sunday call window); web/src/server/airwallex-payouts.ts; web/src/app/api/jobs/payouts/route.ts. Owner payouts approve themselves once the owner is ready (REQ-1061, 6626).
+- Test: supabase/tests/99_airwallex_payouts.sql; web/src/server/payout-steps.test.ts
 - Asked: Dec 6 (03:55, 03:57, 03:57 UTC)
 - Owner: "we have to set up all the payouts through Airwallex, and also the payouts for staff have to also happen, as well as partners and as well as the owners."
 - Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
@@ -9203,7 +9216,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-811 Dispute evidence goes to Airwallex through the API
 - Status: not started
-- Proof: GAP
+- Proof: Not built: web/src/integrations/payments/airwallex-api.ts:201 only reads payment_disputes. Airwallex's challenge endpoint (POST /api/v1/pa/payment_disputes/{id}/challenge, evidence as File Service ids, JPG, PNG or WEBP up to 10 MB) has a request schema the public docs page did not show in full, and the pack is one PDF. Needs the exact schema (sandbox) before code.
 - Test: GAP
 - Asked: Dec 6
 - Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
@@ -9570,13 +9583,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view / has "Cookie choices"
 
 ### REQ-850 Payment links from the API are the website pay page (Dec 9 2026)
-- Status: in progress
-- Proof: web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), migrations/6292_req850_pay_link_preview.sql, the invite email sender (calendar invite also in the body)
+- Status: done
+- Proof: web/src/app/api/mcp/route.ts:366 (airwallex_link makes a payreq and returns /pay/<token>, 3 days, one use); supabase/migrations/6292_req850_pay_link_preview.sql; 6393 records link payments; invite in the email body (web/src/lib/email-ses.ts)
 - Asked: Dec 9 2026 23:33 UTC
 - Owner: "When we ask for payment links via the CarmaCars api, it should send a link for the website payment link not the airwallex link. Set that up properly"
 - Rule: airwallex_payment_link returns carmacars.ca/pay/<token> (open 3 days, one use), never the raw Airwallex link; paying it records itself. Same change: a calendar invite email also carries the invite in its body so calendars update (townhall time).
 - Done when: the connector returns a carmacars.ca/pay link that opens the pay page and records the payment on the booking, and a changed townhall time moves the event in a calendar.
-- Test: web/src/lib/email-ses.test.ts (invite in body)
+- Test: web/src/lib/email-ses.test.ts; web/src/features/api-access/tools.test.ts
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.api_action')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6292')
 
@@ -9808,9 +9821,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-996 Payments recorded accurately, never "paid $0.00" (Dec 11 2026)
-- Status: in progress
-- Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs; supabase/migrations/6393_req996_airwallex_link_payments.sql and web/src/integrations/payments/airwallex.ts (an Airwallex payment-link payment is recorded on its booking: its card is read from the payment attempts, the no-card message names Airwallex, and airwallex_record_paid takes same_card for a rental whose coverage is the renter's credit card; CC-10850 and CC-10843); supabase/migrations/6395_req996_cc10139_duplicate_refund.sql (CC-10139's $115.83 refund recorded twice, once by the site and once from Stripe's webhook: the duplicate payment is removed and its Finance task closed, owner approved Dec 11)
-- Test: supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)
+- Status: done
+- Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql:10 (app.booking_paid_cents, paid notices only after money); emails/src/emails/renter_rental_started.mjs (deposit_line); 6393_req996_airwallex_link_payments.sql; 6395 duplicate refund removed
+- Test: supabase/tests/99_pay_link_confirms.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 11 2026 21:29 UTC
 - Owner: "Make sure all payments are recorded accurately. I just got a notification that a customer paid $0"
 - Rule: a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no "Confirmed and paid" or "your payment went through, Paid: $0.00". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The rental-started email states the deposit as it really is, never "charged on the card ending ----" when no card deposit was taken. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).
@@ -11219,11 +11232,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
 
 ### REQ-1028 Stripe and Helcim leftovers are gone from the database (finishes REQ-689)
-- Status: in progress
+- Status: done
 - Asked: Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit
 - Owner: "We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification" (REQ-689), found still live by the Dec 12 live audit
 - Rule: no table, column, function, site check or setting of Stripe or Helcim is left: helcim_intents, helcim_calls, stripe_unlinked, stripe_unlinked_checks, program_settings.stripe_moto_enabled and uptime_stripe_alert_minutes, the Helcim store calls and hold plan, the nightly unlinked Stripe list (its job and Money door), the "Card payment updates from Stripe" site check. Past payments stay readable (payments and payment_processor_details are untouched; no statement or invoice read the dropped tables). Link a payment (Airwallex) stays.
-- Proof: the 6549 migration (patched from the live definitions of the functions that still read the retired tables)
+- Proof: supabase/migrations/6549_req1028_stripe_helcim_leftovers.sql:42 (drops helcim_calls, helcim_intents, stripe_unlinked, stripe_unlinked_checks, the two settings and the stripe site check)
 - Test: supabase/tests/99_req741_airwallex.sql
 - Done when: the live database has none of the tables, columns or the stripe site check, and Link a payment still records an Airwallex payment.
 - Live check: sql select to_regclass('public.helcim_intents') is null and to_regclass('public.helcim_calls') is null and to_regclass('public.stripe_unlinked') is null and to_regclass('public.stripe_unlinked_checks') is null and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled', 'uptime_stripe_alert_minutes')) and not exists (select 1 from uptime_checks where key = 'stripe')
@@ -11239,11 +11252,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after the deploy app.ai_served has fewer than 3 photo_sort timeouts a day, and no photo_resort job is queued more than 5 times.
 - Live check: sql select count(*) < 3 from app.ai_served where purpose = 'photo_sort' and not ok and reason like '%timeout%' and at > now() - interval '1 day'
 ### REQ-1030 Debit only where the platform switch allows it (Airwallex)
-- Status: in progress
+- Status: done
 - Asked: Dec 6 2026 05:37 UTC
 - Owner: "don't allow debit for everyone, but ... allow debit from Air wallets if the debit option is turned on the platform"
 - Rule: no debit runs unless an Admin setting turns it on. Renter debit and prepaid cards: refused by default; Program settings, Card types accepted (Credit only by default) opens them for every booking, and the Admin or Sales override opens one booking (REQ-400); one gate, app.booking_card_ok (0230), read by checkout, pay links and deposit holds. Owner bank debit on Airwallex (REQ-792): only while Settings, Owner debits and statement emails, Owner bank debit on Airwallex (program_settings.owner_debit_enabled) is on; read by the job plan, the debit day claim, the owner-use charge and now the claim of an owner-use charge due at once (6553). Renters have no bank debit at checkout (the Airwallex direct debit is only the owner consent, web/src/server/owner/debit.ts). Gating only: nothing moves money.
-- Proof: supabase/migrations/6553_req1030_debit_switch.sql (app.owner_debit_claim refuses while the switch is off; before 6553 it handed the job an owner-use charge scheduled before the switch was turned off); supabase/migrations/0230_debit_cards_override.sql (app.booking_card_ok); supabase/migrations/6266_req280_owner_use_one_charge.sql (owner_use_bill reads the switch); web/src/features/admin/fields.ts (label and hint of the switch); web/src/app/admin/owner-money/Debits.tsx (the off card names the setting); guide: docs/guides/content/admin.json, Owner money, The automatic debit.
+- Proof: supabase/migrations/6553_req1030_debit_switch.sql:7 (owner_debit_claim gated by owner_debit_enabled); 0230_debit_cards_override.sql:32 (app.booking_card_ok); web/src/features/admin/fields.ts (Owner bank debit on Airwallex)
 - Test: supabase/tests/99_req792_owner_debit_airwallex.sql; supabase/tests/99_debit_deposit.sql
 - Done when: with the owner bank debit switch off nothing is claimed or sent to Airwallex; a renter debit card is refused unless the site setting or the booking override allows it; a test covers each.
 - Live check: sql select position('owner_debit_enabled' in pg_get_functiondef('app.owner_debit_claim(timestamptz,integer)'::regprocedure)) > 0
@@ -11716,13 +11729,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
 
 ### REQ-1107 Renters choose credit, debit or e-Transfer at checkout; the debit deposit fee goes on the rental
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 17:23 UTC (Abbas), with additions at 17:31 and 17:41 UTC
 - Owner: "CC-10879 is going to pay their deposit and rental via e-transfer. For some reason, the flow for e-transfers is just not working. Customers should be able to select their options for credit, debit, or e-transfer themselves. And for debit, it should charge the processing fee to the booking and not the deposit. The deposit doesn't need to be charged the fee." Then: "Don't forget that debit cash and etransfer is 2x deposit and for debit deposit, the payment processor fee for the deposit amount at 3% gets added on as a fee to the rental amount". Then: "It's 3% fee on the deposit only but billed in the rental amount".
 - Cause: with cards on, checkout showed only the card form; "Pay by e-Transfer instead" moved only the rental to e-Transfer and left the deposit as a card hold, and Sales cannot change pay methods once the renter approved the offer.
 - Rule: on Sign and pay (website and app) the renter picks How you pay: Credit card (1x deposit held, no fee), Debit card (2x deposit, plus a card processing fee of 3% of that debit deposit added as a line on the rental, HST on it, never on the deposit) or e-Transfer (2x deposit, rental and deposit both by e-Transfer, the e-Transfer request is sent at once). The fee is 3% of the deposit only, never of the rental, and is added once (one line, voided if the renter switches away). No other processing fee is added to a debit payment. A card that does not match the choice is taken once the bank authorized it and the choice follows the card (REQ-1115). The choice closes once anything is paid or an e-Transfer is with Finance. Settings debit_deposit_fee_bps (default 300) and debit_deposit_fee_cents (0) set the fee.
-- Proof: supabase/migrations/6715_req1107_renter_pay_choice.sql, web/src/features/money/PayChoice.tsx, web/src/features/money/pay-choice.ts, web/src/server/actions/etransfer-renter.ts (renterChoosePay), apps/carmacars-native/app/trip/[number]/pay.tsx, docs/changes/2026-12-12-req1107-renter-pay-choice.md
-- Test: supabase/tests/99_r33i_sign_pay.sql (section 5: fee line 3% of the debit deposit plus HST, refusals, e-Transfer request, switch back, bank match and confirm, owner check)
+- Proof: supabase/migrations/6715_req1107_renter_pay_choice.sql:13 (bookings.renter_pay_choice; debit 2x plus 3% fee on the rental, e-Transfer 2x with the request sent); web/src/features/money/PayChoice.tsx; web/src/server/actions/etransfer-renter.ts:45; apps/carmacars-native/app/trip/[number]/pay.tsx:39
+- Test: supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 
@@ -11738,22 +11751,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
 
 ### REQ-1111 e-Transfers match by the sender's name and the amount owed
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 18:01 UTC (Abbas, CC-10879)
 - Owner: "Why is this an alert when he literally has the exact same name and same dollar amount, the e-transfer checker needs to be smarter"
 - Rule: with no booking number and no open request, an e-Transfer is matched to the one booking (pending payment, confirmed or on rent) whose renter or driver has the sender's name (case and accents ignored, a middle name more or less) and that owes that amount by e-Transfer (rental, deposit or both). Two such bookings: unmatched, saying so. Finance still confirms.
-- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql
-- Test: supabase/tests/99_h57e_money.sql (section 7)
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql:26 (match by the sender's name and the amount owed; two candidates stay unmatched)
+- Test: supabase/tests/99_h57e_money.sql
 - Done when: 6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')
 
 ### REQ-1112 e-Transfers also match by timing: a renter's screenshot and what is owed then
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 18:34 UTC (Abbas, after ER-1035 "bankrollz" turned out to be a renter's $500 deposit on CC-10869)
 - Owner: "Incoming e-transfers should look at timing and see if it could possibly match up with a screenshot that a renter sends, as well as the timing of amounts that are owed."
 - Rule: when the booking number, an open request and the name with the amount owed all fail, the e-Transfer is matched to the one booking still owed at least that much by e-Transfer whose renter texted the CarmaCars line a picture or about the e-Transfer from 30 minutes before to 30 minutes after it was sent. Finance still confirms in one tap; two such bookings leave it unmatched.
-- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)
-- Test: supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql:9 (timing step: a text from the renter 30 minutes either side)
+- Test: supabase/tests/99_h57e_money.sql
 - Done when: 6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')
 
@@ -11786,12 +11799,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.
 - Live check: code web/src/features/sales/taxIncluded.ts has "export function totalState"
 ### REQ-1115 A card payment the bank authorized is never released because of its card type
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 19:23 UTC (Abbas sent the Airwallex timeline of CC-10865: "Amount authorized ... Payment cancelled. Reason: Released by CarmaCars")
 - Owner: "Maybe this will help u" (the screenshot), after "(647) 960-7402 is facing a payment issue. Fix it and respond to him until it's worked out"
 - Rule: a renter's debit or prepaid card that the bank authorized is taken, on the pay page, the webhook and staff pay links: the booking takes debit from then on (the 2x debit deposit, REQ-1107) and the renter's choice becomes debit (with the debit deposit fee added to the rental as still owed). A credit card paid on a Debit choice is taken too: the choice becomes credit and Finance gets a To do to give back the debit fee it paid. Only card coverage (option 2) still needs a credit card.
-- Proof: supabase/migrations/6719_req1115_authorized_card_never_released.sql; supabase/migrations/6715_req1107_renter_pay_choice.sql (section 6)
-- Test: supabase/tests/08_booking_app.sql (REQ-1115 lines); supabase/tests/99_r33i_sign_pay.sql (section 5, ri_try)
+- Proof: supabase/migrations/6719_req1115_authorized_card_never_released.sql:22 (record_booking_payment takes an authorized debit or prepaid card and switches the choice); 6715 section 6
+- Test: supabase/tests/08_booking_app.sql; supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6719 is live and the next renter who pays with a debit card is confirmed with no "Released by CarmaCars" in Airwallex.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')
 ### REQ-1116 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
@@ -11872,12 +11885,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.
 
 ### REQ-1140 A paid booking's lines read paid everywhere, and what is owed comes from one figure (Dec 13 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 03:05 UTC (coordinator for Abbas, after a thread texted a fully paid renter a bill: CC-10856 Geovanni, also CC-10293 and CC-10023)
 - Owner: "recorded payments aren't marking booking invoice lines paid ... Find the cause, fix it, backfill every booking, and make the balance shown everywhere (Admin, connector get_booking, renter page) come from one source. Also: the Admin connector can't cancel an Airwallex pay link without a pi_ id; give cancel_pay_link a way to cancel by booking/link"
 - Cause: lines were marked paid only by app.record_booking_payment (3051) when it ran; a card payment, a pay link or an e-Transfer confirmed another way never marked them, and the connector's get_booking_invoice read only that mark. get_booking gave the total at booking, never what is owed. cancel_pay_link (2923) accepted only Stripe pi_ ids.
 - Rule: what the renter still owes on the rental and the fees is app.booking_owed_cents (the Money tab's Rental due, the renter page's balance, the connector's owed_cents). Once it is 0 and money was paid, every booking line is marked paid at commit, whatever path took the money; bookings left unmarked were backfilled. cancel_pay_link takes an int_ (or pi_) id, or the booking with amount_cents when it has more than one open link.
-- Proof: supabase/migrations/6770_req1140_lines_paid_one_balance.sql, web/src/features/api-access/tools.ts (cancel_pay_link), web/src/app/api/mcp/route.ts (a link with no payment intent)
-- Test: supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)
+- Proof: supabase/migrations/6770_req1140_lines_paid_one_balance.sql:35 (app.booking_owed_cents), :44 (booking_lines_settle at commit), backfill; web/src/features/api-access/tools.ts:384 (cancel_pay_link by booking)
+- Test: supabase/tests/99_r48_money_fixes.sql; web/src/features/api-access/tools.test.ts
 - Done when: 6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')
