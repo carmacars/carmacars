@@ -1126,7 +1126,9 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let firstRaw: Uint8Array | null = null;
   for (const r of byEye ? [] : (inp.refs ?? []).slice(0, R48_MAX_REFS)) {
     const raw = r.bucket === 'condition-photos' ? (d.files.getCondition ? await d.files.getCondition(r.path).catch(() => null) : null)
-      : r.bucket === 'vehicle-originals' ? await d.files.getPrivate(r.path).catch(() => null) : null;
+      : r.bucket === 'vehicle-originals' ? await d.files.getPrivate(r.path).catch(() => null)
+      // REQ-1150: a partner car's photos are copied into the public bucket (partners/<car>/..., app.photo_r48_refs 7171)
+      : r.bucket === 'vehicle-public' && r.path.startsWith('partners/') && d.files.getPublic ? await d.files.getPublic(r.path).catch(() => null) : null;
     if (raw && !firstRaw) firstRaw = raw;
     const m = refLight(raw);
     if (!m || total + m.bytes.length > R48_MAX_BYTES * 0.75) continue;

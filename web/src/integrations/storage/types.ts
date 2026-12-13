@@ -14,5 +14,7 @@ export interface StorageAdapter {
   /** Server side: write, read and delete an object. */
   put(bucket: Bucket, key: string, body: Uint8Array, contentType: string): Promise<void>;
   get(bucket: Bucket, key: string): Promise<Uint8Array | null>;
+  /** REQ-1150: whether the object is there, without reading it (false only when the store says it is not there). */
+  exists(bucket: Bucket, key: string): Promise<boolean>;
   remove(bucket: Bucket, key: string): Promise<void>;
 }

@@ -23,12 +23,36 @@ export const SOURCE_BUCKETS = ['vehicle-originals', 'condition-photos', 'vehicle
 export const isSourcePath = (bucket: string, path: string) =>
   (SOURCE_BUCKETS as readonly string[]).includes(bucket) && /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,300}$/.test(path) && !path.includes('..');
 
+/** REQ-1150: a car's own photo: a private original, a check-in or check-out photo, or a partner car's photo, which is copied
+ *  into the public bucket (partners/<car>/..., migration 0147). Other public files are the site's guides and stock photos. */
+export const isCarPhoto = (r: StudioRef) => r.bucket !== 'vehicle-public' || r.path.startsWith('partners/');
+
+export const sourceKey = (bucket: string, path: string) => `${bucket}/${path}`;
+/** REQ-1150: every file a waiting view would show (its car's photos, the guide and the stock photo), once each. */
+export function rowSources(rows: readonly StudioItemRow[]): Array<{ bucket: string; path: string }> {
+  const out = new Map<string, { bucket: string; path: string }>();
+  for (const r of rows) {
+    for (const x of r.input?.refs ?? []) if (x && isSourcePath(x.bucket, x.path)) out.set(sourceKey(x.bucket, x.path), { bucket: x.bucket, path: x.path });
+    for (const p of [r.input?.guide, r.input?.stock]) if (p && isSourcePath('vehicle-public', p)) out.set(sourceKey('vehicle-public', p), { bucket: 'vehicle-public', path: p });
+  }
+  return [...out.values()];
+}
+/** REQ-1150: the view without the files found missing (dead: "bucket/path"), so its images and words count only readable ones. */
+export function readableRow(row: StudioItemRow, dead: ReadonlySet<string>): StudioItemRow {
+  if (!dead.size || !row.input) return row;
+  const ok = (bucket: string, path: string | null | undefined) => !!path && !dead.has(sourceKey(bucket, path));
+  return { ...row, input: { ...row.input,
+    refs: (row.input.refs ?? []).filter((x) => x && ok(x.bucket, x.path)),
+    guide: ok('vehicle-public', row.input.guide) ? row.input.guide : null,
+    stock: ok('vehicle-public', row.input.stock) ? row.input.stock : null } };
+}
+
 /** The words and the images of one waiting view, as the API was sent them (worker.ts makeR48, same order and numbering). */
 export function studioItem(row: StudioItemRow): StudioItem {
   const shot = row.shot;
   const ext = isExterior(shot);
   const car: CarFacts = row.input?.car ?? row.car ?? {};
-  const refs = (row.input?.refs ?? []).filter((r) => r && isSourcePath(r.bucket, r.path) && r.bucket !== 'vehicle-public').slice(0, R48_MAX_REFS);
+  const refs = (row.input?.refs ?? []).filter((r) => r && isSourcePath(r.bucket, r.path) && isCarPhoto(r)).slice(0, R48_MAX_REFS);
   const guide = r48Angle(shot)?.guide && row.input?.guide && isSourcePath('vehicle-public', row.input.guide) ? row.input.guide : null;
   const stock = ext && row.input?.stock && isSourcePath('vehicle-public', row.input.stock) ? row.input.stock : null;
   const stockOnly = !refs.length && !!stock;

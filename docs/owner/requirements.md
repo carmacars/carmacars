@@ -11881,3 +11881,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)
 - Done when: 6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')
+
+### REQ-1149 No request is ever left not started
+- Status: in progress
+- Asked: Dec 13 2026 21:18 UTC (Abbas, via the coordinator)
+- Owner: "That is a lot of dropped requests. That's an insane amount. That can never happen again. Please finish up all of your work."
+- Context: a Dec 13 audit found 773 of 1,024 REQs not done, 398 of them never started.
+- Rule: the daily live audit (scripts/req-live-audit.mjs, workflow req-live-audit) lists every REQ still "not started" more than 24 hours after its Asked date, and every REQ "in progress" whose entry has not changed for 24 hours (git blame of this file; an item waiting on the owner's own step is left out). Each prints one line "STALE REQ-123 not started 3d" or "STALE REQ-123 in progress 9d unchanged 2d" in the job log and in the run's req-live.stale.txt, so the coordinator can grep them. The same list goes to the database: one roll-up Admin To do (task type req_stale, never one per REQ, as REQ-1022) lists them all and is refreshed every run, the Admins get one staff alert a day (rule req_stale) while any is left, and the To do closes itself when none is. scripts/check-requirements.mjs fails an entry whose Asked line has no date it can read (unknown year means 2026), so every new REQ can be aged.
+- Proof: scripts/req-asked.mjs (askedAt, staleReqs, staleLine); scripts/req-live-audit.mjs (entryChanges, --stale, the stale list in --report-db); .github/workflows/req-live-audit.yml (--stale, warning); scripts/check-requirements.mjs (Asked date check); supabase/migrations/7170_req1149_stale_requests.sql (task rule and alert rule req_stale, app.req_live_audit_report); scripts/notification-map.json (staff.req_stale)
+- Test: web/src/lib/vendor-names.test.ts (REQ-1149 test); supabase/tests/99_offer_claims.sql (REQ-1149 block)
+- Done when: after the deploy, the next req-live-audit run prints the STALE lines in its log and Admin > To do shows one "owner requests are not started or not moving" To do listing them, with one Admin alert that day.
+- Live check: sql select exists (select 1 from task_rules where task_type = 'req_stale') and exists (select 1 from staff_alert_rules where rule = 'req_stale' and enabled)
+- Live check: ci scripts/check-requirements.mjs
+
+### REQ-1150 Gemini studio never picks a dead photo
+- Status: in progress
+- Asked: Dec 13 2026 21:40 UTC (coordinator, from the Gemini photo thread)
+- Owner: (coordinator) Admin > Gemini studio picked source images that answer 404 (a CLA250 front three-quarter view, two partner cars) although those cars have readable photos.
+- Cause: a partner car's photos are copied into the public bucket (partners/<car>/..., server_partner_crm_photo), but app.photo_r48_refs named every listing photo as a private vehicle-originals file, so the studio and the worker asked the wrong bucket; and a photo whose file was gone stayed a source for ever.
+- Rule: the studio checks every source of the views it shows in storage on the server (a HEAD request, StorageAdapter.exists). A missing file is marked dead (photo_dead_sources) and never offered again, and the next readable photo of that angle takes its place; the source address marks a file it cannot find the same way. Partner photos are read from the public bucket by the studio and by the render worker. The partner photo re-sync (the 15-minute CRM tick) checks each stored partner photo once a week: a missing file drops the photo (the next one becomes the cover) so the next read of their site copies it again, and an address their site answers 404 or 410 for is recorded and never fetched again (a staff-listed address is removed).
+- Proof: supabase/migrations/7171_req1150_studio_dead_photos.sql (photo_dead_sources, app.photo_r48_refs, server_studio_dead, server_partner_photos_recheck, server_partner_photo_checked, server_partner_photo_dead_url); web/src/server/gemini-studio.ts (studioList, studioDead); web/src/features/gemini-studio/studio.ts (isCarPhoto, rowSources, readableRow); web/src/app/api/admin/gemini-studio/source/route.ts; web/src/features/listing/worker.ts (makeR48 public refs); web/src/server/partner-crm.ts (recheckPartnerPhotos, dead addresses); web/src/app/api/jobs/partner-crm/route.ts; web/src/integrations/storage (exists)
+- Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block); web/src/features/listing/marketing-studio.test.ts (gemini studio test)
+- Done when: after the deploy, Admin > Gemini studio shows no image that fails to load for the CLA250 and the two partner cars, each view showing the car's readable photos, and the CRM job's answer shows the partner re-sync count.
+- Live check: sql select to_regclass('public.photo_dead_sources') is not null and position('photo_dead_sources' in pg_get_functiondef('app.photo_r48_refs(uuid, text)'::regprocedure)) > 0

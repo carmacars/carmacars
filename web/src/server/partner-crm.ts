@@ -41,7 +41,7 @@ async function fetchCapped(u: string, max: number, accept: RegExp): Promise<{ by
     url = next;
   }
   if (!r) throw new Error('Too many redirects');
-  if (!r.ok) throw new Error(`The address answered ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`The address answered ${r.status}`), { status: r.status });
   const type = (r.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (!accept.test(type)) return null;
   const len = Number(r.headers.get('content-length') ?? '0');
@@ -78,7 +78,11 @@ export async function importPhotos(list: Array<{ vehicle_id: string; urls: strin
         await s.put('vehicle-public', key, img.bytes, img.type);
         await rpc('server_partner_crm_photo', { p: { vehicle_id: p.vehicle_id, url, path: key, mime: img.type, bytes: img.bytes.byteLength } as unknown as Json }, SR);
         copied++;
-      } catch { failed++; }
+      } catch (e) {
+        failed++;
+        // REQ-1150: an address their site no longer has is recorded and never fetched again
+        if ([404, 410].includes((e as { status?: number }).status ?? 0)) await rpc('server_partner_photo_dead_url' as never, { p: { vehicle_id: p.vehicle_id, url } } as never, SR).catch(() => undefined);
+      }
     }
   }
   return { copied, failed };
@@ -142,6 +146,23 @@ export async function runDuePartnerCrm(): Promise<Record<string, unknown>> {
     catch (e) { out.push({ id, ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }); }
   }
   return { ok: true, links: out.length, failed: out.filter((x) => !x.ok).length };
+}
+
+/** REQ-1150 (7171): the partner photo re-sync. The stored partner photos least recently checked (20 a run, each again after
+ *  a week) are looked up in the public bucket; a missing file drops the photo, so the next read of their site copies it
+ *  again while their site has it, and the Gemini studio never offers it. A failed look-up changes nothing. */
+export async function recheckPartnerPhotos(max = 20): Promise<{ checked: number; dropped: number }> {
+  const due = ((await rpc('server_partner_photos_recheck' as never, { p_limit: max } as never, SR)) ?? []) as unknown as Array<{ photo: string; path: string }>;
+  const s = await storage();
+  const out = { checked: 0, dropped: 0 };
+  for (const d of due) {
+    const readable = await s.exists('vehicle-public', d.path).catch(() => null);
+    if (readable === null) continue;
+    await rpc('server_partner_photo_checked' as never, { p: { photo: d.photo, readable } } as never, SR);
+    out.checked++;
+    if (!readable) out.dropped++;
+  }
+  return out;
 }
 
 /** REQ-1076: the partner photos stored before copies were shrunk, a few per run (the 15-minute CRM tick). Same file, same address. */
