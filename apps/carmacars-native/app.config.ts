@@ -136,8 +136,10 @@ const config: ExpoConfig = {
     // REQ-1123: the home and lock screen widget (src/widgets/glance.*.tsx) on iPhone and Android, and the trip's Live
     // Activity in the Dynamic Island (src/widgets/trip.ios.tsx, registered at runtime, so not listed here)
     ['expo-widgets', { enableAndroid: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day: what needs you, check-ins and check-outs, your trip or your earnings.',
-      ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'] },
-      android: { minWidth: 110, minHeight: 110, targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'both' } }] }],
+      // initialLayout: the widget's look and starting words are built into the app, so the widget gallery and a widget
+      // added before the app has opened show the branded card, never a blank one (Abbas Dec 13: "shows blank")
+      ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx' },
+      android: { minWidth: 110, minHeight: 110, targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'both', initialLayout: 'src/widgets/glance.android.tsx' } }] }],
     // REQ-1122: Add to calendar straight into the phone's calendar (the system's own event sheet)
     ['expo-calendar', { writeOnlyAccess: true, calendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', writeOnlyCalendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', remindersPermission: false }],
     // REQ-1122: the app icon's long-press shortcuts (src/ui/shortcuts.ts)
