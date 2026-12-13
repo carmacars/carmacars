@@ -10108,5 +10108,15 @@
   "done_when": "airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.",
   "reason": "web/src/integrations/payments/payment-account-provider-api.ts (balances), web/src/features/api-access/payment-account-provider-inspect.ts (walletView), web/src/server/payment-account-provider-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, migrations/6731_req1125_wallet_short_guard.sql",
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)"
+ },
+ {
+  "id": "REQ-1134",
+  "title": "Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 03:04 UTC (Abbas)",
+  "done_when": "after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.",
+  "reason": "migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched)",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1134 section)"
  }
 ]

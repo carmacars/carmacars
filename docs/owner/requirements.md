@@ -11755,3 +11755,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)
 - Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.
+
+### REQ-1134 Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 03:04 UTC (Abbas)
+- Owner: "Make sure auto reminders/extension messages r setup as texts and emails when cars are due back soon and the review automation is setup too"
+- Rule: "Return in 24 hours", "ends in about 3 hours" and "your return time is now" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. Narrows REQ-124 (email first) for the due-back moments only.
+- Found Dec 13: live, the due-back reminders went by email only (2971/5643 kept them off the urgent list), and no notification text reached a renter without a code-verified phone (CC-10689 got no late-return text).
+- Proof: supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched)
+- Test: supabase/tests/99_booking_moments.sql (REQ-1134 section)
+- Done when: after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.
+- Live check: sql select 'renter_return_soon' = any (app.channel_urgent_codes()) and exists (select 1 from pg_proc where proname = 'notify_reach_for')
