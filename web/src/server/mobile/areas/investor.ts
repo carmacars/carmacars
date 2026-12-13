@@ -89,11 +89,12 @@ export const INVESTOR_H: AreaHandlers<keyof typeof INVESTOR> = {
     if (!u) return NOT_INVESTOR();
     const { PER_CAR } = await import('@/features/app-words/investor-pitch');
     const shown = u.admin ? true : await door<{ visible: boolean }>(u.id, 'investor_read', 'deck_visible').then((r) => r.visible).catch(() => false);
-    if (!shown) return ok({ shown: false, multiplier: PER_CAR.multiplier, search: null, traction: null, today: torontoToday() });
+    if (!shown) return ok({ shown: false, multiplier: PER_CAR.multiplier, search: null, traction: null, video: null, today: torontoToday() });
     const call = u.investor ? 'investor_read' : 'admin_read';
     const mult = await door<{ settings: { deck_multiplier: number | string } }>(u.id, call, u.investor ? 'deck' : 'investor_deck').then((f) => Number(f.settings.deck_multiplier)).catch(() => PER_CAR.multiplier);
-    const [search, traction] = await Promise.all([door(u.id, call, 'deck_search').catch(() => null), door(u.id, call, 'deck_traction').catch(() => null)]);
-    return ok({ shown: true, multiplier: mult > 0 ? mult : PER_CAR.multiplier, search, traction, today: torontoToday() });
+    const { deckVideo } = await import('@/server/deck-video');
+    const [search, traction, video] = await Promise.all([door(u.id, call, 'deck_search').catch(() => null), door(u.id, call, 'deck_traction').catch(() => null), deckVideo()]);
+    return ok({ shown: true, multiplier: mult > 0 ? mult : PER_CAR.multiplier, search, traction, video, today: torontoToday() });
   },
   // /investor/model (?reinvest=1 or 0): the same load as the page; the calculators run on the phone with the same functions
   'investor.model': async (c) => {
