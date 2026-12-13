@@ -329,3 +329,21 @@ select app.admin_do(test.id('tp20_adm'), 'toll_tie', jsonb_build_object('id', te
 select test.eq('tie_toll: the toll is tied to the renter of that booking',
   (select t.matched_to || '/' || t.status::text || '/' || (select booking_number from bookings where id = t.booking_id) from toll_tickets t where t.id = test.id('toll:tp20')), 'renter/matched/TP2001');
 select test.eq('tie_toll: the connector maps it to the Admin action', app.api_action('tie_toll') ->> 'name', 'toll_tie');
+
+-- REQ-1149 (7170): the live audit's stale owner requests are one roll-up Admin To do (never one per REQ), refreshed each
+-- run, with one Admin alert a day; it closes when a run finds none; a run without the list leaves it alone
+create temp table r1149 (k int, r jsonb);
+insert into r1149 select 1, app.req_live_audit_report('{"results": [], "stale": [{"id": "REQ-999911", "title": "A", "status": "not started", "age_days": 3, "idle_days": null}, {"id": "REQ-999912", "title": "B", "status": "in progress", "age_days": 9, "idle_days": 2}]}');
+insert into r1149 select 2, app.req_live_audit_report('{"results": [], "stale": [{"id": "REQ-999911", "title": "A", "status": "not started", "age_days": 4, "idle_days": null}]}');
+select test.eq('REQ-1149 one open To do in the Admin queue whatever the number of stale REQs, its list refreshed',
+  (select format('%s %s %s', count(*), min(queue), min(title)) from tasks where dedupe_key = 'req_stale' and status = 'open'), '1 admin 1 owner requests are not started or not moving');
+select test.ok('REQ-1149 the To do lists each stale REQ with its age',
+  (select detail like '%REQ-999911 4d%' and detail not like '%REQ-999912%' from tasks where dedupe_key = 'req_stale' and status = 'open'));
+select test.eq('REQ-1149 the Admins get one alert a day',
+  (select count(*) from app_events where code = 'staff_alert_normal' and payload ->> 'rule' = 'req_stale'), 1::bigint);
+insert into r1149 select 3, app.req_live_audit_report('{"results": []}');
+select test.eq('REQ-1149 a run without the list leaves the To do open',
+  (select count(*) from tasks where dedupe_key = 'req_stale' and status = 'open'), 1::bigint);
+insert into r1149 select 4, app.req_live_audit_report('{"results": [], "stale": []}');
+select test.eq('REQ-1149 the To do closes when no REQ is stale',
+  (select (r ->> 'stale_closed') || ' ' || (select count(*) from tasks where dedupe_key = 'req_stale' and status = 'open') from r1149 where k = 4), '1 0');

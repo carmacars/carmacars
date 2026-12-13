@@ -5,6 +5,9 @@ name: req-live-audit
 # Admin To do (task type req_live_regression, app.req_live_audit_report); it closes itself when the check passes again.
 # The run summary lists every REQ: done and passing, done and failing, not done but already passing (mark it done), and
 # waiting on the owner.
+# REQ-1149 (Dec 13): the run also lists every stale request (not started a day after it was asked, or in progress with no
+# change for a day) as "STALE REQ-123 not started 3d" lines in the log and in req-live.stale.txt (grep '^STALE '), opens one
+# roll-up Admin To do with all of them (task type req_stale) and alerts the Admins.
 on:
   schedule:
     - cron: '20 11 * * *'   # 06:20 Toronto (EST)
@@ -63,10 +66,13 @@ jobs:
           git fetch --no-tags origin "$LIVE_SHA" 2>/dev/null || true
           echo "::notice title=req-live-audit::live website build ${LIVE_SHA:-unknown}"
           status=0
-          node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
+          node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" --stale "$RUNNER_TEMP/req-live.stale.txt" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
           cat "$RUNNER_TEMP/req-live.txt"
           head -n 1 "$RUNNER_TEMP/req-live.txt" | sed 's/^/::notice title=req-live-audit::/'
           grep '^FAIL ' "$RUNNER_TEMP/req-live.txt" | head -n 9 | sed 's/^/::error title=regression::/' || true
+          if [ -s "$RUNNER_TEMP/req-live.stale.txt" ]; then
+            echo "::warning title=stale requests::$(wc -l < "$RUNNER_TEMP/req-live.stale.txt") owner requests are not started or not moving (REQ-1149): grep '^STALE ' in this log"
+          fi
           {
             echo "## Live audit of the owner requirements"; echo
             echo '```'; cat "$RUNNER_TEMP/req-live.txt"; echo '```'

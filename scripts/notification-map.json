@@ -174,6 +174,7 @@
   "staff.team_followup": {"staff_va_cs": ["rule:team_followup", "rule:team_weekly"], "staff_va_sales": ["rule:team_followup", "rule:team_weekly"], "staff_va_fleet": ["rule:team_followup", "rule:team_weekly"], "staff_va_finance": ["rule:team_followup", "rule:team_weekly"], "staff_field": ["rule:team_followup", "rule:team_weekly"], "staff_admin": "rule:team_followup_overdue"},
   "staff.academy": {"staff_va_cs": "rule:academy_nudge", "staff_va_sales": "rule:academy_nudge", "staff_va_fleet": "rule:academy_nudge", "staff_va_finance": "rule:academy_nudge", "staff_field": "rule:academy_nudge", "staff_admin": ["rule:academy_certified", "rule:academy_quiz_failed_twice"]},
   "staff.payroll_ready": {"staff_admin": "rule:payroll_ready"},
+  "staff.req_stale": {"staff_admin": "rule:req_stale"},
   "townhall.reminder": {"staff_va_cs": "rule:townhall_reminder", "staff_va_sales": "rule:townhall_reminder", "staff_va_fleet": "rule:townhall_reminder", "staff_va_finance": "rule:townhall_reminder", "staff_field": "rule:townhall_reminder", "staff_admin": "rule:townhall_absent"},
   "field.shift_offer": {"staff_field": "rule:field_shift_offer", "staff_admin": "rule:field_shift_unclaimed", "staff_va_fleet": "rule:field_shift_unclaimed"},
   "hiring.live_call_booked": {"staff_admin": "rule:live_call_booked"},
