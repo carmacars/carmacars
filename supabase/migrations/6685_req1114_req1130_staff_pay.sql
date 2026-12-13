@@ -139,6 +139,7 @@ begin
   return new;
 end $$;
 revoke all on function app.staff_commission_admin_skip() from public, anon, authenticated;
+grant execute on function app.staff_commission_admin_skip() to service_role;
 drop trigger if exists staff_commissions_a_admin_skip on staff_commissions;
 create trigger staff_commissions_a_admin_skip before insert on staff_commissions for each row execute function app.staff_commission_admin_skip();
 
