@@ -28,6 +28,7 @@ import { PartnerCheck } from '@/features/partner/PartnerCheck';
 import { ManualCar, NotInsured } from './ManualCar';
 import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Check } from '@/features/partner/supply';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { ourPlace } from '@/features/portal/our-place';
 // Send an offer without a request (migration 0129): one screen for an Admin, customer service and sales. The customer
 // found by name, phone or email (or added; one person, one record), the car with whether it is free, the dates, the
 // places, the price (the rate sheet, a total or a rate per day), fees, the deposit, the Protection Plan, how the rental
@@ -65,7 +66,7 @@ export interface OcDraft { f?: Partial<OfferForm>; addons?: AddonChoice[]; custo
 
 // r44: initialFrom / initialTo (YYYY-MM-DDTHH:MM, from the availability view's "Offer these dates") fill the dates
 const LOCAL_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-export function OfferComposer({ base, initialCar = null, initialFrom = null, initialTo = null, draft = null, owner = null }: { base: '/admin' | '/staff'; initialCar?: string | null; initialFrom?: string | null; initialTo?: string | null; draft?: { id: string; data: OcDraft } | null; owner?: OwnerDefaults | null }) {
+export function OfferComposer({ base, initialCar = null, initialFrom = null, initialTo = null, draft = null, owner = null, ourAddr = null }: { base: '/admin' | '/staff'; initialCar?: string | null; initialFrom?: string | null; initialTo?: string | null; draft?: { id: string; data: OcDraft } | null; owner?: OwnerDefaults | null; ourAddr?: string | null }) {
   // 0156: what the car's owner sees of the booking
   const [ownerChoice, setOwnerChoice] = useState(() => ownerChoiceInitial(owner));
   const start = useMemo(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); d.setHours(10); return d; }, []);
@@ -589,8 +590,8 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
               <p className="pt-note small"><b>This offer does not hold the car until you approve it.</b> Once you approve, the car is booked for you; sign the agreement and {f.rental_pay === 'card' ? 'pay' : 'send your payment'} before pickup.</p>
               {f.message.trim() && <div><b className="small">Message from our team</b><p className="small">{f.message}</p></div>}
               {b && <><dl className="pt-dl small">
-                <div><dt>Pickup</dt><dd>{when(b.pickup_at)}, {b.pickup_place ?? 'our location'}</dd></div>
-                <div><dt>Return</dt><dd>{when(b.return_at)}, {b.return_place ?? 'our location'}</dd></div>
+                <div><dt>Pickup</dt><dd>{when(b.pickup_at)}, {ourPlace(b.pickup_place, ourAddr) ?? 'our location'}</dd></div>
+                <div><dt>Return</dt><dd>{when(b.return_at)}, {ourPlace(b.return_place, ourAddr) ?? 'our location'}</dd></div>
                 <div><dt>Deposit at pickup</dt><dd>{money(b.deposit_cents)}</dd></div>
                 {b.km_allowance_total ? <div><dt>Kilometres</dt><dd>{b.km_allowance_total} km included, then {fmt(b.overage_cents_per_km)} per km</dd></div> : null}
                 <div><dt>You pay by</dt><dd>{RENTAL_PAY.find(([v]) => v === f.rental_pay)?.[1]}</dd></div>
