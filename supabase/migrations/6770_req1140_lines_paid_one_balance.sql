@@ -80,6 +80,7 @@ begin
   return null;
 end $$;
 revoke all on function app.booking_lines_settle_trg() from public, anon, authenticated;
+grant execute on function app.booking_lines_settle_trg() to service_role;
 
 -- at commit, when every row of the payment (the payment, its manual record, the lines it changed) is in place
 create constraint trigger payments_lines_settle after insert or update of status on payments

@@ -55,6 +55,8 @@ select test.id('x51:stuckpay'), b.id, b.renter_id, 'booking_total', 'charge', 'e
 insert into manual_payments (payment_id, target, booking_id, renter_id, method, amount_cents, received_on, reference, recorded_by, covers)
 select test.id('x51:stuckpay'), 'booking', b.id, b.renter_id, 'e_transfer', b.total_due_at_booking_cents, app.today(), 'X51STUCK', test.id('x51_admin'), 'rental' from bookings b where booking_number = 'CC-X513';
 update booking_line_items set payment_id = test.id('x51:stuckpay') where booking_id = test.id('booking:CC-X513') and charge_type in ('rental_charge', 'lead_time');
+-- as data from before 3051 stands (6770's settle at commit marks such lines now): the fee lines not marked
+update booking_line_items set payment_id = null where booking_id = test.id('booking:CC-X513') and charge_type not in ('rental_charge', 'lead_time');
 select test.ok('the repair finds the stuck booking', app.repair_payment_allocation(test.id('booking:CC-X513')) = 1);
 select test.eq('repaired: lines paid and confirmed', (select status::text || '/' || (select count(*) from booking_line_items l where l.booking_id = b.id and l.payment_id is null and l.voided_at is null) from bookings b where booking_number = 'CC-X513'), 'confirmed/0');
 select test.eq('the repair runs again without change', app.repair_payment_allocation(test.id('booking:CC-X513')), 0);
