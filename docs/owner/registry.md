@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 13 2026 03:30Z)
-- REQ: 1146 (1135-1144 used by heads not listed here; 1145 lead auto-replies)
-- Migration: 6790 (6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
+- REQ: 1147 (1135-1144 used by heads not listed here; 1145 lead auto-replies; 1146 bws9ry fee removal)
+- Migration: 6791 (6790 bws9ry fee removal, 6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
@@ -33,8 +33,10 @@ when the train merges, which is the point: the release thread resolves it before
 | 6703-6704 | iqyd8g | REQ-1106 request becomes instant booking when profile complete (they also hold 6710-6711 in an older head: use 6703/6704) |
 | 6705 | c642qt | REQ-1108 auto-checkout / open staff tasks |
 | 6715-6719 | e-Transfer checkout thread | REQ-1107 renter picks credit, debit or e-Transfer |
+| 6790 | bws9ry | REQ-1146 Admin voids fee and short-notice lines on confirmed/on_rent bookings, 0 removes a fee |
 
 ## Recent REQs
+1146 bws9ry Admin removes fees/short-notice on confirmed bookings (6790), from CC-10293.
 1145 6rugx0 lead auto-replies on every channel + unanswered monitor (6780-6789).
 1080 xrqig2 staff pay; 1086 nw1j97 map; 1087 mvz83z alerts; 1088 1tidxm alert pages; 1089 m1890m tire; 1090 free;
 1091 c642qt auto-close guard (6676); 1092 c642qt insurer-confirmed (6677); 1093 mrt5gs rater rules; 1094 free;
