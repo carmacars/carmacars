@@ -208,7 +208,7 @@ select test.throws('the job''s functions are the server''s only', $$set local ro
 -- goes on the rental, never on the deposit.
 insert into test.ri select 'p1', test.ri_offer('car2', 'rina.pay@example.test', '(289) 555-0843', interval '30 days');
 select test.ri_ready('p1');
-select test.ri_open('p1', 'p');
+select test.ri_open('p1', 'd');
 select test.ri_sign('p1');
 create function test.ri_choose(p text, m text) returns jsonb language sql as $$
   select public.server_renter_pay_choose(test.riu(p), jsonb_build_object('booking', (test.rib(p)).booking_number, 'method', m)) $$;

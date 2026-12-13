@@ -53,6 +53,7 @@ values ('card_processing_fee', 'Card processing fee (debit deposit)', 'fee', 'pe
 on conflict (code) do nothing;
 
 -- the owner's rate (Dec 12): 3% of the debit deposit, no fixed part
+alter table program_settings alter column debit_deposit_fee_bps set default 300, alter column debit_deposit_fee_cents set default 0;
 update program_settings set debit_deposit_fee_bps = 300, debit_deposit_fee_cents = 0 where debit_deposit_fee_bps = 290 and debit_deposit_fee_cents = 30;
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 comment on column program_settings.debit_deposit_fee_bps is 'Card processing fee for a debit deposit (REQ-1107, 6715): the percentage, in hundredths of a percent (300: 3%), of the debit deposit. Charged on the rental as a fee line, never on the deposit. Non-refundable.';
@@ -104,6 +105,8 @@ begin
   -- the fee is on the debit deposit (2x), charged with the rental
   v_base := case when coalesce(b.deposit_cents, 0) > 0 then app.debit_deposit_cents(b) else 0 end;
   if v_want then v_fee := app.debit_card_fee(v_base); end if;
+  -- the fee changes the total of an offer the renter already approved: the one exception of the offer's terms guard (3011)
+  perform set_config('app.partly_paid_edit', b.id::text, true);
   if li.id is not null and (not v_want or li.amount_cents <> v_fee) then
     update booking_line_items set voided_at = now(), voided_by = p_by,
            void_reason = case when v_want then 'The deposit changed: the debit deposit fee is priced again' else 'The renter chose another way to pay' end
@@ -123,6 +126,7 @@ begin
             1, v_fee, v_fee, f.hst_applies, case when f.hst_applies then public.calc_hst(v_fee, b.hst_bps) else 0 end, f.revenue_class, 'booking', p_by);
     perform app.booking_totals_shift(b.id, v_fee, case when f.hst_applies then public.calc_hst(v_fee, b.hst_bps) else 0 end, 'card_processing_fee');
   end if;
+  perform set_config('app.partly_paid_edit', '', true);
   return case when v_want then v_fee else 0 end;
 end $$;
 revoke all on function app.booking_card_fee_sync(uuid, uuid, boolean) from public, anon, authenticated;
