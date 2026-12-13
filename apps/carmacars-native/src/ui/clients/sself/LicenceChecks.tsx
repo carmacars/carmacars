@@ -32,7 +32,7 @@ export const LicenceChecks: ClientComp<{ read?: LicenceRead | null; checks?: Lic
 };
 
 const STATE: Record<PrimarySwap['state'], string> = { needed: 'Primary driver: Ontario licence needed. Pickup is blocked until it is met.', resolved: 'Met: the main driver holds an Ontario licence.',
-  undone: 'Undone by an Admin: the first main driver is back.', overridden: 'Let go by an Admin' };
+  undone: 'Undone by an Admin: the first main driver is back.', overridden: 'Let go for this booking (staff or an Admin)' };
 
 export const PrimarySwapBox: ClientComp<{ booking: string; swap: PrimarySwap; canDecide?: boolean }> = ({ p, ctx }) => {
   const fn = useFn();

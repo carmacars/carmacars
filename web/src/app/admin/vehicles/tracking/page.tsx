@@ -33,7 +33,7 @@ export default async function Tracking({ searchParams }: { searchParams: Promise
   const today = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
   const pairFields = (device?: string) => [
     ...(device ? [] : [{ name: 'device', label: 'Device ID (IMEI or serial)', type: 'text' as const, required: true }]),
-    { name: 'vehicle_id', label: 'Car', type: 'select' as const, required: true, options: carOptions },
+    { name: 'vehicle_id', label: 'Car', type: 'car' as const, required: true, options: carOptions },
     { name: 'installed_on', label: 'Installed on', type: 'date' as const, required: true, value: today },
     { name: 'sim', label: 'SIM card number (ICCID)', type: 'text' as const }];
   const open = f?.alerts.filter((a) => !a.ack_at).length ?? 0;

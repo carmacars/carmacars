@@ -380,3 +380,35 @@ select app.job_staff_alerts(now());
 select test.eq('6723: one lead made under two codes escalates once', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: no6723 lead'), 1);
 select test.ok('6723: an alert unopened for hours is not escalated one by one after a pause', not exists (select 1 from app_events e where e.payload ->> 'alert_title' = 'Not opened: no6723 old lead'));
 select test.eq('6723: the older unopened alerts make one digest a day', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' like 'Not opened: % older alerts' and e.created_at > now() - interval '1 minute'), 1);
+
+-- 7030 (REQ-556): the suspended or ended staff member reads why (No access, My pay, the restore page, the email)
+select test.mk_user('sr7030_locked', 'va', 'cs');
+select test.mk_user('sr7030_ended', 'va', 'cs');
+update staff_profiles set inactive_locked_at = (date '2027-02-01' + time '10:00') at time zone 'America/Toronto', lock_reason = 'townhall' where user_id = test.id('sr7030_locked');
+update staff_profiles set is_active = false, ended_on = date '2027-02-02', end_reason = 'Left for school' where user_id = test.id('sr7030_ended');
+select test.eq('7030: a townhall suspension says so, by the person and by the restore link',
+  (public.server_staff_access_reason(test.id('sr7030_locked')) ->> 'reason') || ' / ' ||
+  (public.server_staff_access_reason(null, (select restore_token from staff_profiles where user_id = test.id('sr7030_locked'))) ->> 'state'),
+  'Weekly townhalls were missed in a row / locked');
+select test.eq('7030: an ended account shows the Admin''s reason and the day', (select r ->> 'state' || '/' || (r ->> 'reason') || '/' || (r ->> 'since')
+  from (select public.server_staff_access_reason(test.id('sr7030_ended')) r) x), 'ended/Left for school/2027-02-02');
+select test.ok('7030: an active account has no reason; a wrong token reads nothing', public.server_staff_access_reason(test.id('rq6150_staff')) is null
+  and public.server_staff_access_reason(null, gen_random_uuid()) is null);
+select test.ok('7030: the suspension email carries the reason', exists (select 1 from app_events e where e.code = 'staff_access_suspended'
+  and e.entity_id = test.id('sr7030_locked') and e.payload ->> 'reason' = 'Weekly townhalls were missed in a row'));
+select test.ok('7030: only the server reads it', not has_function_privilege('anon', 'public.server_staff_access_reason(uuid, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.server_staff_access_reason(uuid, uuid)', 'execute'));
+
+-- 7032 (REQ-987): the field job of a pickup shows the renter's emergency contact (the booking's, else the profile's)
+select test.mk_user('ec7032_field', 'field');
+select test.mk_owner('ec7032_own');
+select test.mk_vehicle('EC7032', 'ec7032_own');
+select test.mk_renter('ec7032_rita');
+select test.mk_booking('EC-7032', 'EC7032', 'ec7032_rita', '2027-03-01 10:00', '2027-03-04 10:00', 'confirmed');
+update renters set secondary_contact = '{"name": "Sam Doe", "relationship": "Brother", "phone": "+14165550142", "email": null, "updated_at": "2027-02-01T15:00:00Z"}'::jsonb
+ where id = test.id('renter:ec7032_rita');
+insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, place)
+values (test.id('job:ec7032'), 'handover', test.id('booking:EC-7032'), test.id('vehicle:EC7032'), test.id('ec7032_field'), now() + interval '2 hours', '1 Example Street, Toronto');  -- a field job shows within 36 hours of now (field_job_of)
+select test.eq('7032: the field job shows the emergency contact from the renter''s profile',
+  (select j #>> '{booking,emergency_contact,name}' || '/' || (j #>> '{booking,emergency_contact,source}')
+     from public.door(test.id('ec7032_field'), null, 'field_read', 'job', jsonb_build_object('id', test.id('job:ec7032'))) j), 'Sam Doe/profile');

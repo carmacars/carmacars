@@ -29,6 +29,9 @@ test('pending_payment: the amount open, record or send a pay link (Money tab)', 
   assert.match(s.text, /Booked: the renter approved the offer\. Payment due: \$1,000\.00 open\. Record cash or e-Transfer, or send a pay link\./);
   assert.equal(s.action?.href, `${base}?tab=money`);
   assert.doesNotMatch(nextStep(x({ status: 'pending_payment', dueCents: 100, paidCents: 100 })).text, /open/);
+  // REQ-568: once the offer is accepted, the job ends only when the payment is collected (both renter steps say it)
+  assert.match(s.text, /The job is not done until the payment is collected\.$/);
+  assert.match(nextStep(x({ status: 'pending_payment', dueCents: 100, renterStep: 'sign' })).text, /The job is not done until the payment is collected\.$/);
 });
 
 test('r33: pending_payment states what the renter sees (the one rule, 0750)', () => {

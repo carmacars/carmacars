@@ -70,11 +70,11 @@ export async function PartnerPortalCards({ userId, base, id, p, cars, purchase }
           { key: 'id', label: '', render: (r) => <span className="row"><Act ops action="partner_requirements_save" payload={{ partner_id: id, vehicle_id: r.vehicle_id }} label="Edit" refresh={refresh} fields={PARTNER_RULE_FIELDS(r)} />
             <Act ops action="partner_requirements_clear" payload={{ vehicle_id: r.vehicle_id }} label="Use the partner's" confirm="This car follows the partner's rules again." refresh={refresh} /></span> }]} />
         {carOptions.length > 0 && <Act ops action="partner_requirements_save" payload={{ partner_id: id }} label="Rules for one car" refresh={refresh}
-          fields={[{ name: 'vehicle_id', label: 'Car', type: 'select', options: carOptions, required: true }, ...PARTNER_RULE_FIELDS(null)]} />}
+          fields={[{ name: 'vehicle_id', label: 'Car', type: 'car', options: carOptions, required: true }, ...PARTNER_RULE_FIELDS(null)]} />}
         <p className="small muted">The deposit and kilometres go on the car&apos;s rates. A driver under the minimum age cannot book.</p>
       </Card>
       <Card title="Insurance" testId="partner-policies" aside={<Act ops action="partner_policy_save" payload={{ partner_id: id }} label="Add a policy" refresh={refresh}
-          fields={[{ name: 'vehicle_id', label: 'Only for one car (empty: all its cars)', type: 'select', options: carOptions }, ...POLICY_FIELDS(null)]} />}>
+          fields={[{ name: 'vehicle_id', label: 'Only for one car (empty: all its cars)', type: 'car', options: carOptions }, ...POLICY_FIELDS(null)]} />}>
         <Table rows={p.policies ?? []} empty="No policy on file." cols={[{ key: 'insurer', label: 'Policy', render: (r) => <>{String(r.insurer)} {String(r.policy_number)}<br /><span className="small muted">{String(r.holder ?? '')}{r.vehicle ? `, ${String(r.vehicle)}` : ', all its cars'}</span></> },
           { key: 'ends_on', label: 'Dates', render: (r) => `${r.starts_on ? `${d(r.starts_on)} to ` : 'to '}${d(r.ends_on)}` },
           { key: 'coverage', label: 'Cover', render: (r) => <>{String(r.coverage ?? '')}{r.liability_limit_cents != null ? `, liability ${$(r.liability_limit_cents)}` : ''}{r.deductible_cents != null ? `, deductible ${$(r.deductible_cents)}` : ''}{r.covers_renters ? ', covers our renters' : ''}</> },

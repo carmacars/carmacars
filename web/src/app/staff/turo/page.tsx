@@ -16,7 +16,7 @@ export default async function VaTuro() {
   const RF = ['/staff/turo'];
   return (<>
     <PageHead title="Turo trips"><Act action="turo_trip_save" label="Add a trip" variant="primary" testId="turo-add" refresh={RF} done="Trip saved." fields={[
-      { name: 'vehicle', label: 'Car', type: 'select', required: true, options: v.vehicles.map((x) => [x.id, x.name] as [string, string]) },
+      { name: 'vehicle', label: 'Car', type: 'car', required: true, options: v.vehicles.map((x) => [x.id, x.name] as [string, string]) },
       { name: 'turo_trip_ref', label: 'Trip reference', required: true }, { name: 'starts_at', label: 'Start', type: 'datetime', required: true }, { name: 'ends_at', label: 'End', type: 'datetime', required: true },
       { name: 'gross_cents', label: 'Gross (trip price and distance fees)', type: 'money', required: true }, { name: 'turo_fees_cents', label: 'Turo fees', type: 'money', required: true },
       { name: 'company_extras_cents', label: 'Delivery and extras (stay with CarmaCars)', type: 'money' }, { name: 'damage_payment_cents', label: 'Damage payment (to the owner)', type: 'money' }]} /></PageHead>

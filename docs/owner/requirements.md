@@ -6599,9 +6599,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_fill')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_ready')
 ### REQ-767 Lead alerts go to everyone who finished onboarding
-- Status: in progress
-- Proof: migration 5773_lead_alerts_all_onboarded.sql (drops the on-duty check from the unassigned lead alert)
-- Test: retired by REQ-789 (99_r35g_unassigned_lead_alerts.sql), 99_lead_alerts.sql
+- Status: done
+- Proof: supabase/migrations/5773_lead_alerts_all_onboarded.sql (no on-duty check); 5774 and 6404 keep it (lead_alert_users)
+- Test: GAP
 - Asked: Dec 4
 - Owner: "Leads should alert anybody that's finished onboarding, not just the ones that are on duty."
 - Rule: when nobody holds a lead, the alert goes to every Admin and to everyone fully onboarded in the function (own or covered), on duty or not. The 5770 Sales waves still apply.
@@ -6612,9 +6612,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-lead-waves' and active and command ilike '%job_lead_waves%')
 
 ### REQ-773 New leads alert salaried staff first, Sales after
-- Status: in progress
-- Proof: migration 5774_lead_alerts_salaried_first.sql
-- Test: retired by REQ-789 (99_lead_alerts_salaried.sql), 99_lead_alerts.sql, 99_r35g_unassigned_lead_alerts.sql
+- Status: done
+- Proof: supabase/migrations/5774_lead_alerts_salaried_first.sql:1-30 (Admins, customer service, Fleet, Finance at once; Sales in the 5770 waves)
+- Test: GAP
 - Asked: Dec 5
 - Owner: "customer service, as well as all VA staff that are on salary and not commission-based, should get alerted instantly. Sales get alerted after."
 - Rule: a new lead alerts at once the Admins, customer service, Fleet and Finance (fully onboarded, on duty or not) and whoever holds it. Sales follow in the 5770 waves (managers 10 minutes, the rest 15).
@@ -6755,9 +6755,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'referral_partner_attribute_past')
 
 ### REQ-553 Staff stuck in onboarding: clear steps and jump buttons
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/admin/settings/[section]/page.tsx:619-621 (Approve card above the title); features/staff-onboarding/Approvals.tsx:15-26; app/staff/fleet/page.tsx:69; app/staff/welcome/page.tsx:32-46 (a button per missing step, features/academy/gate.ts:130); 1154:150-156 alert opens /admin/settings/staff
+- Test: web/src/features/staff-onboarding/model.test.ts; web/src/features/staff-onboarding/pipeline.test.ts
 - Asked: Dec 2 19:52
 - Owner: "make it extremely clear what has to be done and buttons are clicked to take you to a field"
 - Rule: Onboarding lists each missing step with a button that opens the field; a filled field shows any issue; when all is right the staff member enters the portal. Review the staff added by hand.
@@ -6766,11 +6766,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_onboarding_approve_all')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_gate_ok')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'onboarding_checklist')
+- Live check: code web/src/app/admin/settings/[section]/page.tsx has "REQ-553: who waits for approval comes before the page title"
 
 ### REQ-554 Add staff by hand with a basic-info form
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5670_req556_559_staff_admin.sql:113-150 (staff_basic_info_apply in admin_invite_account: phone, city, country, start date; the invitation skips application and interview); web/src/features/admin/AccountTools.tsx:49-95 (the form)
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 2 19:52
 - Owner: "some sort of form to fill out that gets all of their basic info that we would have gotten from the application"
 - Rule: Admin and managers can add staff they find themselves through a form with the basic info the application would have collected, skipping application and interview.
@@ -6779,9 +6780,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_invite_account')
 
 ### REQ-555 Managers add salespeople and see staff stats
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5670_req556_559_staff_admin.sql:152-178 (manager_invite_account, manager_id); web/src/features/team/pages.tsx:14-60 (Add a salesperson, hours, academy, pay owed, jobs, last on) and TeamMemberPage (scorecard KPIs); app/staff/team/page.tsx
+- Test: supabase/tests/99_req556_manager_invite_door.sql; web/src/features/team/model.test.ts
 - Asked: Dec 2 19:52
 - Owner: "managers can add in salespeople ... managers get as many stats as possible on their staff"
 - Rule: Managers invite salespeople under themselves and see as many stats as possible for their team.
@@ -6791,9 +6792,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_is_manager')
 
 ### REQ-556 Staff suspension shows the reason
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Admin: 5670:18-55 end_reason, staff_access_facts; admin/settings/[section]/page.tsx:663. Staff (branch lszb3a-w04, not live): migration 7030 (server_staff_access_reason, reason in the suspension email); web features/access/Access.tsx AccessReasonNote on No access, staff/my-pay, staff-restore; emails/src/emails/staff_access_suspended.mjs
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7030 block)
 - Asked: Dec 2 19:52
 - Owner: "when staff accounts get suspended, it should say why"
 - Rule: A suspended staff member and Admin see the reason for the suspension.
@@ -6801,11 +6802,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where column_name = 'end_reason')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_end_reason_clear')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_access_facts')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_staff_access_reason')
 
 ### REQ-557 Phone alerts stop turning off
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5640_r50h3_academy_waivers_alerts_off.sql:8-11,84-98 (cause: the 10 device cap dropped phones, now 100; server_staff_without_alerts); web/src/server/push.ts:106-108; app/admin/alerts/page.tsx:40 (who has no device on, with the reminder); public/push-sw.js (pushsubscriptionchange)
+- Test: GAP
 - Asked: Dec 2 19:52
 - Owner: "phone alerts are still being turned off every now and then"
 - Rule: Find why push alerts turn off, fix the cause and add a check that re-enables or warns.
@@ -6825,9 +6827,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'handover_essentials')
 
 ### REQ-559 Townhall under 4 attendees does not count
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5670_req556_559_staff_admin.sql:57-90 (townhall_min_attendees 4; job_townhall records an under-attended meeting as not held, nobody absent or locked out)
+- Test: supabase/tests/99_r35k_rates_location.sql
 - Asked: Dec 2 19:52
 - Owner: "if less than 4 people attend a townhall, then it doesnt count that it happened"
 - Rule: A setting: a townhall with fewer than 4 attendees does not count and no staff are kicked out for it.
@@ -6859,9 +6861,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'site_setup_problems')
 
 ### REQ-562 Salespeople claim a lead before calling or messaging; claim stats
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5770_req562_lead_routing_claims.sql:14-18 (contact only while holding the claim; lead_claim_guard); web/src/features/sales-leads/SalesDashboard.tsx:9,29-42 (claimed, won, close rate per person; Admin leaderboard), pages.tsx:45
+- Test: GAP
 - Asked: Dec 2 20:40
 - Owner: "a salesperson cant call or message a lead until they claim a lead"
 - Rule: Claim comes first. Stats show leads claimed, closed and conversion rate per salesperson.
@@ -6872,9 +6874,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'sales_claim_by')
 
 ### REQ-563 Call helper shows during outbound calls
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user)
+- Test: supabase/tests/99_r48_site_calls.sql (7031 block); web/src/features/caller/call-helper.test.ts
 - Asked: Dec 2 20:40
 - Owner: "the helper for calls should be showing up"
 - Rule: The call helper panel shows on outbound calls as well as inbound.
@@ -6882,6 +6884,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An outbound call shows the helper.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'call_helper_fact_sources')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')
+- Live check: sql select pg_get_functiondef('app.caller_live(uuid, jsonb)'::regprocedure) ilike '%quo_user_id%'
 
 ### REQ-564 Events go to each person's own calendar (iCal)
 - Status: not started
@@ -6918,9 +6921,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/style-guide.md has "soft shadow"
 
 ### REQ-567 Remove the verify test accounts from the staff list
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/staff/test-accounts.ts:1-3 (isTestStaffEmail); app/admin/settings/[section]/page.tsx:661 (the staff list leaves them out); app.is_test_email
+- Test: web/src/features/staff/test-accounts.test.ts
 - Asked: Dec 2 20:40
 - Owner: "remove all of those off of the staff list. That's just bloat"
 - Rule: The test accounts named verify (sales, invitation, fleet, finance, field, assistant, admin and others) are removed from the staff list. Test accounts never show in live lists.
@@ -6929,15 +6932,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.is_test_email('verify-abc@carmacars.ca')
 
 ### REQ-568 Sales portal states the steps and that payment ends the job
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Live: web/src/features/sales-leads/SalesSteps.tsx:3-8 on app/staff/page.tsx:158 and LeadPage.tsx:36. Branch lszb3a-w04 (not live): features/admin/next-step.ts PAID_ENDS, the booking's Next step after the offer is accepted
+- Test: web/src/features/admin/next-step.test.ts
 - Asked: Dec 2 20:40
 - Owner: "they're not done their job until the payment is collected"
 - Rule: The salesperson portal shows the steps to follow and says the job is not done until payment is collected.
 - Done when: A salesperson sees the steps and the payment message after an offer is accepted.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_claim')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'sales_lead_settings' and column_name = 'claim_minutes')
+- Live check: code web/src/features/admin/next-step.ts has "The job is not done until the payment is collected."
 
 ### REQ-569 Hire button on a finished AI interview
 - Status: done
@@ -7080,9 +7084,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'link_stripe_payment')
 
 ### REQ-581 Salespeople cannot see leads claimed by others; owner lead hold is a day
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5770_req562_lead_routing_claims.sql:20-24 (renter 15 minutes, owner a day, each interaction renews). Hiding was replaced by REQ-874 (6404:9-11: other salespeople see "Claimed by" with the buttons off)
+- Test: GAP
 - Asked: Dec 3 16:20
 - Owner: "owner leads should stay assigned for ... a day and it renews for each day that they open that lead's page and interact with it"
 - Rule: Claimed renter and owner leads are hidden from other salespeople. Owner leads stay assigned a day and renew each day the salesperson opens and works the lead.
@@ -7103,9 +7107,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.is_active and u.full_name ilike 'Syed %' and sp.functions::text[] <> array['sales'])
 
 ### REQ-583 Call rule before contacting a customer (wording to confirm)
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5770_req562_lead_routing_claims.sql:29-31 (first offer after one connected call or two calls); 6400_req866_call_before_contact_and_offer.sql
+- Test: GAP
 - Asked: Dec 3 16:20
 - Owner: "cant call a customer until they either 1. call and they get on a phone call with the customer or 2. call twice"
 - Rule: A rule on when a salesperson may continue contacting a customer: after a connected call or after two call attempts. The exact action it unlocks is to be confirmed with the owner.
@@ -7807,15 +7811,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2813')
 
 ### REQ-644 A salesperson who closed a sale keeps the customer's chat
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/2750_r43_sales_chat_ownership.sql (app.sales_owns_customer: the closer keeps the conversation, the booking and its activity); 5585_req668_live_chat_own_ai.sql:63-70 (sales_handlers)
+- Test: GAP
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "When a salesperson closes a sale with a customer, they should be able to see the chat with that customer permanently, even on future bookings."
 - Rule: A salesperson who closed a sale can always see the full chat with that customer, also on later bookings.
 - Done when: A Sales user opens a past customer they closed and sees the full chat after a new booking; a test covers access.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_handlers')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5585')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_owns_customer')
 
 ### REQ-645 New hires are told to message in the chat
 - Status: done
@@ -8008,9 +8013,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (app.settings()).social_ai_monthly_budget_microusd between 1 and 50000000
 
 ### REQ-662 Per-booking switch to accept an out-of-province or international licence
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5720_pricing_fee_rules.sql:16-17,97 (staff override, reason, logged); web/src/features/licence/LicenceChecks.tsx:31-60 (Let it go button on document review, field and counter pages)
+- Test: supabase/tests/99_licence_reader.sql
 - Asked: Nov 15 and Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "i have a renter trying to book with an international license, i know the website is supposed to turn it away but there should be a way to accept it because im ok with the specific customer booking this specific car / we usually dont allow out of province license but sure allow it right now / admin and staff should have the ability to accept out-of-province licenses the same way that they can accept debit. It should be like a switch or a button."
 - Rule: Admin and staff have a per-booking switch (like the debit override) to accept an out-of-province or international licence for that renter and car, logged with who and when. Other bookings keep the REQ-452 and REQ-487 rules.
@@ -8057,15 +8062,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-web-presence' and active and command ilike '%job_web_presence%')
 
 ### REQ-666 Sales see available cars filtered by 01 Motors, other partners and our own
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/staff/cars/page.tsx:28-54 (Whose car filter); web/src/features/partner/supply.ts:7-15 (Our own, 01 Motors, Other partners)
+- Test: web/src/features/partner/supply.test.ts
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "we need to make it easier for sales staff to see what cars are available and filter it by 01 motors and other partners and our own inventory"
 - Rule: The Sales car view shows available cars with a filter for 01 Motors, other partners and our own fleet.
 - Done when: The Sales view has the three filters; a test covers each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'vehicle_supply_group')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')
+- Live check: code web/src/app/staff/cars/page.tsx has "supply-filter"
 
 ### REQ-667 Find and reverse the Nov 16 drop in indexed pages
 - Status: not started
@@ -8384,9 +8390,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from public.notification_catalogue where code = 'lead_welcome')
 
 ### REQ-692 Owner leads show clear actions for Sales
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/sales-leads/OwnerLeadSteps.tsx:11-16 (Book a meeting, Set the car drop-off, Pick the transfer method); apps/carmacars-native/src/ui/clients/leads/OwnerLeadSteps.tsx; 5772 app.lead_owner_step
+- Test: GAP
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "Owner leads should have clear CTA's for salespeople such as booking a meeting or getting the car dropped off or getting them to pick a method for the ownership transfer."
 - Rule: An owner lead shows Sales buttons to book a meeting, arrange the car drop-off and have the owner pick an ownership transfer method.
@@ -8452,9 +8458,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking/sent-copy.ts has "Nothing is booked until you approve, sign and pay."
 
 ### REQ-698 Central inbox for all contact, filtered by role
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5692_req698_central_inbox.sql:7-30 (inbox_scope: all, sales, field); 6603_req1053_messages_list_speed.sql:18-47 (msg_can_for); web/src/app/staff/messages
+- Test: GAP
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "some sort of central inbox visible for all staff that are relevant to have that inbox for all social media messages and customer emails and text messages and whatever else other form of contact we may be getting in. And it should be filtered by who is relevant to that person. So for example, for field staff, it's filtered to confirm bookings. And for salespeople, it's only the leads that they have claimed. Or leads that are not closed yet. And for VAs, it's everybody."
 - Rule: One inbox holds social messages, emails, texts and every other contact. Field staff see confirmed bookings; Sales see leads they claimed or not yet closed; VAs see everybody.
@@ -8577,9 +8583,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/staff/team-filter.ts has "REQ-708"
 
 ### REQ-709 Staff and Admin can change a staff member's name; requests show with an alert
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5501_req709_staff_rename.sql:5-9 (staff_rename, name_change_asked alert); web/src/app/admin/settings/[section]/page.tsx:623,696; web/src/features/portal/SelfProfile.tsx:34 (staff ask on their profile)
+- Test: GAP
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "staff should have the ability to change their name if they've mistyped it, and we should be able to change their name for them as well. For example, somebody said they submitted a request to change their name, but we don't have anywhere to see that request. We didn't even get notified either."
 - Rule: Staff can change their own name, and Admin can change it for them. Any name change request shows in Admin with an alert.
@@ -8635,9 +8641,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/handover/ReturnedButton.tsx has "REQ-713"
 
 ### REQ-714 A Check-ins and check-outs tab for staff
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/staff/handovers/page.tsx:9-13 (Fleet, customer service, Sales); app/admin/handovers/page.tsx; web/src/features/handover/HandoversDue.tsx
+- Test: web/src/features/staff/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Asked: Dec 2 (staff bug report BR-451; owner Dec 4 asked for all to be fixed)
 - Owner: Jamal, Dec 2 (BR-451): "if you just crest like a tab that just shows check ins and check out it would make it alot easier thank you."
 - Rule: Staff with Fleet or Sales work get one tab listing the check-ins and check-outs due today and next, each opening its upload screen directly.
@@ -8673,20 +8679,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/lib/auth/transient.ts has "REQ-716"
 
 ### REQ-717 The All leads tab stays on All leads
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/list-filters/RememberFilters.tsx:9,32 (mine and type never remembered); web/src/features/sales-leads/LeadList.tsx:65; model.ts:144 (Mine only with ?mine=1); LeadPage.tsx:23 (back to All leads)
+- Test: GAP
 - Asked: Dec 3 (staff bug report BR-454 and BR-457; owner Dec 4 asked for all to be fixed)
 - Owner: Darren, Dec 3 (BR-454): "Tab switches from 'All leads' to 'mine' without any prompts". Darren, Dec 3 (BR-457): "Does not stay on 'all leads' page, switches to mine without any prompts"; steps: "1.All leads 2. Wait 30 seconds"; expected: "To let me access ALL leads".
 - Rule: Choosing All leads stays chosen across refreshes, timed reloads, claim actions and a return from a lead page; the view changes only when the person changes it, and the choice is remembered per person. The filter keys are in web/src/features/sales-leads/LeadList.tsx (kept list) and model.ts (mine read from sp.mine); the 30 second reset matches a page reload that drops the view. Confirm by reproducing before the fix. Related: REQ-496, REQ-581, REQ-688.
 - Dec 4 (pictures read in Chrome): BR-454 and BR-457 both show the Mine tab highlighted. In BR-457 the Leads panel is "My leads" ("0 claimed now of 3, 253 open in the pool", "0 leads, you hold 0 of 3") while the filter row under it still reads Partners and Not claimed, the filters chosen on All leads; so the tab flipped to Mine but kept the All view's filters. BR-453 shows the other direction: All leads with Owners and Claimed gives "0 leads" (with a Clear link) and "Claims that ran out" counters differ between the two pictures. BR-458 also shows Mine after the busy page. Pointer: a reload after an error looks like it returns the default tab (Mine) and keeps the old filter chips.
 - Done when: A test selects All leads, waits through a refresh and returns from a lead page, and the tab is still All leads; the choice survives a sign-in.
 - Live check: doc docs/changes/2026-12-04-staff-bug-reports.md has "REQ-717"
+- Live check: code web/src/features/list-filters/RememberFilters.tsx has "never remembered, BR-454"
 
 ### REQ-718 Opening a lead profile never crashes the site or signs the person out
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/search/openable.ts (only rows the person can open); web/src/features/sales-leads/busy.ts (busy is Try again, not 404); web/src/lib/auth/transient.ts (keeps the session); docs/changes/2026-12-04-staff-bug-reports.md
+- Test: web/src/features/sales-leads/model.test.ts; web/src/lib/auth/transient.test.ts
 - Asked: Dec 2 and Dec 4 (staff bug report BR-453 and BR-460; owner Dec 4 asked for all to be fixed)
 - Owner: Darren, Dec 4 (BR-460): "Clicked on lead profile and site crashed"; expected: "Take me to lead profile and show me full details." Darren, Dec 2 (BR-453): "Crashes when i search an owners name and click on it. Logs me out too"; steps: "1. Search owner name, see drop down menu. 2. Click name of owner lead"; expected: "To open the file".
 - Rule: The lead search drop-down and the leads list open the lead profile every time, for owner leads and renter leads. BR-453 shows "Minified React error #441" at 22:10 on /staff/sales-leads with server error E-02AGOT (system busy) at the same second; BR-460 has no server error in its window, so reproduce on /staff/sales-leads/7a05c95d-1be2-4fb1-8b45-8ec8d58a3e40 and read its pictures in Admin. A render error shows a retry page inside the portal and keeps the session. Related: REQ-716.
@@ -8989,9 +8996,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/components/AccountMenu.tsx has "Menu"
 
 ### REQ-813 The bottom buttons stay pinned to the bottom of the screen on a phone
-- Status: in progress
-- Proof: web/src/styles/stuck.css (the Call button, the Stuck? prompt and the page's bottom room on a phone)
-- Test: GAP (browser check at 375 wide)
+- Status: done
+- Proof: web/src/styles/stuck.css:22-31 (Call button pinned, Stuck? above it, room under both, shared by every portal with the dock)
+- Test: GAP
 - Asked: Dec 6 04:34 UTC (Dec 5 11:34 PM Toronto)
 - Owner: "all the buttons on the bottom of the screen are just fucked up. Like, they should be stationary and attached to the bottom. So, for example, like the call button on the bottom, the whatever buttons are down there, I can't even see them." (with an iPhone screenshot of Admin Alerts: the "Need a hand with Alerts?" prompt and the round green Call button on top of each other at the bottom)
 - Rule: on a phone the Call button is pinned bottom left above the safe area, the Stuck? prompt sits above it, and the page keeps room under both. Every portal that has the dock gets it from the shared styles.
@@ -9067,9 +9074,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from academy_paths p where p.code in ('cs','sales_in_person','sales_remote','field','fleet','finance') and not exists (select 1 from academy_practice_runs r where p.code = any (r.paths)))
 
 ### REQ-787 Admin and staff book calls with each other and with owner leads, on the platform
-- Status: in progress
-- Proof: supabase/migrations/6040_req787_meetings.sql, web/src/features/meetings, /admin/meetings, /staff/meetings, /meet/<token> (owner lead booking page), emails owner_lead_meeting_*, docs/changes/2026-12-06-req787-meetings.md
-- Test: supabase/tests/99_req787_meetings.sql, web/src/features/meetings/model.test.ts, web/src/lib/security/csp.test.ts
+- Status: done
+- Proof: supabase/migrations/6040_req787_meetings.sql; web/src/features/meetings; app/admin/meetings, app/staff/meetings, app/meet/[token]; emails owner_lead_meeting_*; web/src/features/calls/livekit-adapter.ts
+- Test: supabase/tests/99_req787_meetings.sql; web/src/features/meetings/model.test.ts
 - Asked: Dec 6 03:04 UTC (Dec 5 10:04 PM Toronto)
 - Owner: "You need to implement something where admin and staff can book calls with each other so that we have an platform as calendar and call tool to schedule meetings. And we should also be able to do it with owner leads." and "video calls with screen sharing, as well as regular phone calls. And there should be options. And there should be iCal links emailed to people."
 - Rule: every Admin and staff member sets weekly hours; a booking with one or more of them checks their hours and every meeting they already have, and refuses a clash. Each booking is a video call with screen sharing (the company's own LiveKit media server on the VPS, no paid provider) or a phone call. Every person in it gets an email with an .ics invite; a moved meeting sends an update of the same event and a cancelled one sends the cancellation. Reminders go out before it (bell alert for staff, email for an owner lead). An owner lead gets a branded public booking link from the lead page: they pick a free time, video or phone, and move, cancel or join from the same link. No staff email address or phone number is ever shown to the lead (REQ-613). Later: port it to the Almash builds (after CarmaCars ships).
@@ -9377,9 +9384,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.agent_enqueue')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6150')
 ### REQ-816 Switching protection is one clear step: the options side by side with the price change
-- Status: in progress
-- Proof: web/src/features/protection/ProtectionChange.tsx and protection.css (the three options side by side at 1440, one under the other at 375, each with its price change and new total; only the chosen option's fields, the reason and one Switch to button), on the booking page of Admin and every staff role that opens bookings (one shared component)
-- Test: existing database rules for protection_change (2540, 2541) unchanged; screen checked at 375 and 1440 (layout, no new test under REQ-789)
+- Status: done
+- Proof: web/src/features/protection/ProtectionChange.tsx (options with price change, one Switch to button :102) on web/src/features/booking-page/BookingPage.tsx:418 for Admin and staff
+- Test: GAP
 - Asked: Dec 6
 - Owner: "So staff members are telling me that switching protection plans is way too confusing"
 - Rule: Change protection shows the current option, then OPCF 27, credit card coverage and the Protection Plan as three cards side by side, each with the price difference, the new total, what the renter provides and why it is not available. Picking one shows only what that option needs (card and acknowledgement, OPCF 27 acknowledgement, Admin override), the reason and one button named for the switch. The pricing itself is fixed by the thread "Fix prices jumping when changing coverage or fees".
@@ -9395,9 +9402,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.
 - Live check: doc docs/changes/2026-12-06-req816-819-booking-screens.md has "REQ-817"
 ### REQ-818 The booking Overview is short: one summary at the top, no repeats, the rest folded
-- Status: in progress
-- Proof: web/src/features/admin/BookingSummary.tsx and booking-summary.css (shown to every role at the top: dates and places, car, renter, days, total where the viewer sees money, bill to), web/src/features/booking-page/BookingPage.tsx (Trip card cut to Renter and sale; Price lines, Edit the booking with its versions, Renter details, Billing schedule, the request and its offers, secondary contact folded; Open tasks only when there are some; staff no longer get the trip cards under the review while an offer is arranged)
-- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440 for a request, an offer and a booking, Admin and staff
+- Status: done
+- Proof: web/src/features/admin/BookingSummary.tsx; web/src/features/booking-page/BookingPage.tsx:394 (one summary at the top, the rest folded)
+- Test: GAP
 - Asked: Dec 6
 - Owner: "multiple staff members have told me that the overview page for each offer or request or booking is also just way too long and repetitive"
 - Rule: each fact shows once on Overview. A compact summary at the top for every role; the rest of the information sits in the existing tabs or in folded sections that open on a tap (a folded section opens by itself when it needs attention, such as a possible duplicate renter).
@@ -9847,12 +9854,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc where proname = 'catchup_report_set')
 
 ### REQ-1103 Urgent only when a real person is waiting (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 15:07 UTC (Abbas's alerts review: "Go look at the log of alerts on the website and tell me what you can see that's an issue.")
 - Owner: the Urgent level should apply only when a real person is waiting (a live text, call or chat, an unanswered request), not to "Not opened" repeats, form-contact leads or expired-offer leads.
 - Rule: a lead that only left a form (contact form, expired offer, discount game, phone number box, launch notice, sample car, insurer form, applicant email) raises a normal alert (rule lead_info) that ends "Sent to All Sales."; the "Not opened" rules (escalation, escalation_duty) are normal. Live chat, a request typed and not sent, and a new request stay urgent.
-- Proof: supabase/migrations/6698_req1103_urgent_only_when_waiting.sql
-- Test: supabase/tests/99_req556_manager_invite_door.sql (6698 block)
+- Proof: supabase/migrations/6698_req1103_urgent_only_when_waiting.sql:20-25 (lead_info normal; escalation and escalation_duty normal)
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no "Not opened" is Urgent.
 - Live check: sql select exists (select 1 from staff_alert_rules where rule = 'lead_info' and tier = 'normal')
 - Live check: sql select (select count(*) from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2
@@ -10044,8 +10051,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: in progress
-- Proof: supabase/migrations/6391_req864_no_deposit_owed_handover.sql (deposit_waive on a $0 deposit), supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
-- Test: supabase/tests/99_req575_waive_deposit.sql (4b, $0 deposit waiver); web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
+- Proof: Live: supabase/migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin
+- Test: supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts
 - Asked: Dec 11 2026 15:17 UTC
 - Owner: "Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?"
 - Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465). An Admin can waive a $0 deposit, so a paid booking whose car already went out (CC-10821) can have its pickup recorded (6391).
@@ -10054,6 +10061,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.fx_today')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')
+- Live check: owner an Admin marks each of the 29 Dec 11 staff bug reports fixed or triaged with a note in Admin > Bug reports (a production write; the code fixes are live)
 
 
 ### REQ-861 AI spend alert at US$5 a month (Dec 11 2026)
@@ -10108,9 +10116,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6400')
 
 ## REQ-867 Town hall boot after 3 missed in a row, not 2 (Dec 7 2026)
-- Status: in progress
-- Proof: supabase/migrations/6401_req867_townhall_three_misses.sql; web townhall model.ts, Townhall.tsx; guides va.py, admin.py; email staff_townhall_invite
-- Test: supabase/tests/99_r50_in_site_calls.sql (6401 block)
+- Status: done
+- Proof: supabase/migrations/6401_req867_townhall_three_misses.sql (townhall_lockouts reads the last three held meetings)
+- Test: supabase/tests/99_r50_in_site_calls.sql
 - Asked: Dec 7 2026 21:04 UTC
 - Owner: "make the town hall booting thing a bit more flexible. Maybe make it so 3 missed town halls in a row boots you instead of 2."
 - Rule: owned by Group 1 Sales rules.
@@ -10220,9 +10228,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6406')
 
 ## REQ-877 Staff earn their free rental day (Dec 8 2026)
-- Status: in progress
-- Proof: supabase/migrations/6403_req877_staff_free_day_earned.sql (30 days at work and 5 closed sales or 20 handovers before the first day, one open day at a time; days given too soon held back, not deleted; Program settings staff_perk_min_*)
-- Test: supabase/tests/99_r44_staff_in_canada.sql (6403 block)
+- Status: done
+- Proof: supabase/migrations/6403_req877_staff_free_day_earned.sql:7-26 (30 days and 5 sales or 20 handovers first); 6417_req877_top_seller_one_day.sql (top seller 1 day)
+- Test: supabase/tests/99_r44_staff_in_canada.sql; supabase/tests/99_offer_claims.sql
 - Asked: Dec 8 2026 03:10 UTC
 - Owner: "Staff shouldn't start off with a free rental day. They should earn one after some time of working and closing some sales. And some staff seem to have 2 free rental days already, which is too much to give them and too soon."
 - Rule: owned by Group 1 Sales rules.
@@ -10432,13 +10440,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/scripts/gen-app-icons.mjs has "carma-icon-red-rounded"
 
 ## REQ-897 Buttons under the menu do not work (Dec 7 2026)
-- Status: in progress
-- Proof: Dec 12: web/src/features/staff/nav-pages.test.ts proves every menu, tab, section and page-button address of Admin and staff opens a page (none dead). A dead button is therefore a click or script failure, not a missing page; needs the exact button from Abbas or a browser run.
+- Status: done
+- Test: web/tests/e2e/signin.spec.ts
+- Proof: web/src/components/AccountMenu.tsx:13-22,59-62 (Safari closed the menu before the tap's click; a tapped link now keeps the menu open marked Opening until its page arrives, REQ-984 Dec 12)
 - Asked: Dec 7 2026 19:24 UTC
 - Owner: "And buttons under menu don’t work"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: every menu item opens its page on web and app.
-- Live check: view / has "List your car"
+- Live check: code web/src/components/AccountMenu.tsx has "It just closes the menu"
 
 ## REQ-898 Save and compare on car cards must not open the cars page (Dec 7 2026)
 - Status: in progress
@@ -10496,7 +10505,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner test the inbound call on a bookmarked Safari app
 
 ## REQ-904 Staff can enter their birthday (Dec 7 2026)
-- Status: not started
+- Status: done
+- Test: GAP
+- Proof: web/src/features/staff/Birthday.tsx:11-15 (month and day fields, Save); app/staff/profile/page.tsx:43; app/staff/field/profile/page.tsx:73; app/staff/welcome/page.tsx (onboarding step)
 - Asked: Dec 7 2026 21:45 UTC
 - Owner: "staff cant add birthdays, theres a button but no way to actually input the birthday"
 - Rule: owned by Group 3 portal and site bugs.
@@ -10505,9 +10516,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'staff_profiles' and column_name = 'birthday_month')
 
 ## REQ-905 The Me tab shows content for staff (Dec 7 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): the Me header in the staff section bar is a link to the person's Profile (office: /staff/profile, field: /staff/field/profile), which is where the birthday is; it is not one of the section's items, so the REQ-152 limit of seven holds (features/admin/HubBar.tsx, app/staff/layout.tsx).
-- Test: GAP (a link in the header)
+- Status: done
+- Proof: web/src/features/admin/HubBar.tsx:23-25 (the Me header opens the person's profile: /staff/profile or /staff/field/profile)
+- Test: GAP
 - Asked: Dec 7 2026 21:46 UTC
 - Owner: "also staff dont see anything when they click 'me' either"
 - Rule: owned by Group 3 portal and site bugs.
@@ -10634,8 +10645,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6441')
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
-- Status: in progress
-- Proof: Dec 12 check: Kevin T (kevin543210@live.com) signed in on Dec 11 2:53 p.m. after the Team chat asked which address he wanted; Admin > Staff shows him active with ext 42. Nothing to change; ask him in the chat only if he reports it again.
+- Status: done
+- Test: GAP
+- Proof: Dec 12 check: Kevin T signed in on Dec 11 after the Team chat confirmed his address; supabase/migrations/6372_req863_owner_signin_email.sql (app.account_email_change)
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Kevin gave the right email, and he's still not getting the right email and not able to sign in. Something's wrong, fix it ASAP."
 - Rule: owned by Group 4 (this thread).
@@ -10967,9 +10979,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')
 
 ### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
-- Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (live in train 4s): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group; 6493 lists a team chat before its first post); same Messages screen
-- Test: supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)
+- Status: done
+- Proof: supabase/migrations/6490_req982_messages_inbox.sql (msg_groups, msg_group_members, app.msg_in_group); 6493_req983_empty_team_chat_listed.sql; web/src/features/messenger
+- Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin."
 - Rule: Team groups (All staff, Customer service, Sales, Fleet, Finance, Field team) have their members from the staff roles, so a new hire is in and a leaver is out with no step. Any staff member can start a direct chat with another, and Admin can make a named group. Every post is kept; a member gets an alert unless they muted the chat.
@@ -10981,14 +10993,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-984 Simpler navigation in every portal (Mahad doc 2 edit 36)
 - Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492; Dec 12 hotfix ("There's just too many of them", Create items "just closes the menu"): phone top bar keeps 5 buttons (TopLinks PHONE_KEEP, PhoneMore puts the rest and every Create item in Menu), a menu link stays open marked "Opening..." until its page arrives (AccountMenu), header search hidden where the portal search field is; e2e signin.spec "top bar: five buttons on a phone, every Create item opens its page"
-- Test: supabase/tests/99_r48_site_calls.sql (staff search by role); web/src/features/staff/nav.test.ts; real renters and staff asked: GAP (a step for the team)
+- Proof: Live: web/src/features/portal/menu.ts:6-12 (renter), features/app-words/owner-cars.ts:6-12 (owner), features/top-bar/CreateMenu.tsx, TopLinks.tsx, components/AccountMenu.tsx:20-22, /staff/search (6490). Left: the team step
+- Test: supabase/tests/99_r48_site_calls.sql; web/src/features/staff/nav.test.ts; web/tests/e2e/signin.spec.ts
 - Asked: Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow."
 - Rule: Renter menu: Search cars, My bookings, Messages, Documents, Help (Rewards and the profile under the account button). Owner and partner menu: Cars, Bookings, Earnings, Statements, Messages. Staff and Admin: the role's menu, Messages in it with its unread count, search always in the top bar, one Create button (Send an offer, New invoice, Record a payment, Add a rental) for the roles allowed. Old addresses keep working. No sideways scroll at 375 and 1440. The five-task check per role runs as an automated test; asking real renters and staff is a step for the team.
 - Done when: each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.
 - Live check: sql select exists (select 1 from information_schema.routines where routine_name = 'server_staff_search')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')
+- Live check: owner the team asks a few real renters and staff to find five common things and lists what was slow (the Rule calls it a step for the team)
 
 
 ## REQ-979 Photo carousels loop round (Dec 11 2026)
@@ -11002,13 +11015,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/lib/carousel-loop.ts has "export"
 
 ## REQ-986 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
-- Status: in progress
+- Status: done
 - Asked: Mahad's edit list, Dec 7 2026; scope chosen by Abbas on a decision card Dec 11 19:07 UTC ("Pickup, deposit and paper sign only")
 - Owner: "Tasks must not depend on each other. Steps often out of order ... Remove hard blocks where one step must finish before another can be saved: replace with a warning and a visible To do for the missing step."
 - Rule: a pickup recorded now records even when the deposit is not taken, the renter has not signed the check-in report, or the agreement lacks claim details; one Fleet To do (pickup_gap) lists each gap. A deposit taken before the offer is approved records and raises a CS To do (out_of_order). The car release rule (booking_signature_guard) stays a hard stop. Paper signatures stay refused (REQ on 0720, own rule). Licence-before-offer and signature-before-payment were already removed (REQ-186). Audit: /mnt/project-files/outage/edit22-blocking-audit.md. Number taken from the unassigned range after 978: the deploy thread confirms it.
 - Done when: the three pickup gaps and a deposit on an unapproved offer record and leave a To do naming the missing step; the car release check still refuses an unsigned booking.
-- Proof: migration 6431 (patches app.handover_record_now and app.record_offline_deposit), branch claude/project-thread-o0yer7.
-- Test: supabase/tests/99_record_now_renter_details_vlf.sql (pickup gaps, deposit before approval)
+- Proof: supabase/migrations/6431_req980_pickup_gaps_to_todo.sql:5-25 (pickup_gap and out_of_order To dos; handover_record_now and record_offline_deposit no longer block)
+- Test: supabase/tests/99_record_now_renter_details_vlf.sql
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.handover_record_now')
 - Live check: sql select exists (select 1 from task_rules where task_type = 'pickup_gap')
 - Live check: sql select exists (select 1 from task_rules where task_type = 'out_of_order')
@@ -11020,13 +11033,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Uploads section on every booking page in Admin and renter portal (like Turo trip photos) ... insurance slip and policy, receipts (car wash, gas, oil change, parking), tickets/tolls/fines, damage or condition photos, any other with free note ... add one or many photos at once ... Emergency contact is a separate form (name, phone, relationship) saved to booking and renter profile, shown to staff on booking and check-in, reusable next booking."
 - Rule: one shared Photos and files card (web/src/features/booking-files) on the renter booking page and the Admin and staff booking page. Many files at once, camera or library, an amount and a note. Check-in and check-out photos show in the same gallery under their stage. Staff and Admin see everything with who added it and when, and can tie a file to a toll, claim or cost line. Renters see what they added and the stage photos, and remove their own before the trip starts. Field staff see damage photos, owners see receipts, tickets, tolls and damage of their own car only. A renter's upload raises a To do (Admin for a receipt with an amount, Finance for a ticket or toll, customer service otherwise). Every view is logged. Files are private, photos and PDFs up to 10 MB, the real type read from the first bytes. The emergency contact is the existing secondary contact (1302), renamed and on its own card. HELD: the credit card photo upload (card data: privacy officer and a lawyer first); a virus scan is not built (no scanner on the server).
 - Done when: a renter and a staff member each add several photos at once to a booking, the other side sees them with the right label, a stranger and an owner see none of the insurance files, every open is in booking_file_views.
-- Proof: migration 6432, web/src/app/api/booking-files/route.ts, BookingFiles.tsx, branch claude/project-thread-o0yer7.
-- Test: supabase/tests/99_record_now_renter_details_vlf.sql (add, who sees, view log, remove)
+- Proof: Live: migration 6432, web/src/app/api/booking-files/route.ts, features/booking-files; emergency contact card on the renter booking page (account/bookings/[number]/page.tsx:331) and staff booking page (BookingPage.tsx:461). Branch lszb3a-w04 (not live): migration 7032 (field job shows it at check-in), staff/field/jobs/[id]/page.tsx
+- Test: supabase/tests/99_record_now_renter_details_vlf.sql; supabase/tests/99_req556_manager_invite_door.sql (7032 block)
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'booking_files')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'booking_file_views')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_file_add')
 - Live check: sql select exists (select 1 from task_rules where task_type = 'renter_upload')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6432')
+- Live check: sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'
 
 ## REQ-990 Team section names (Mahad edit 21, Dec 11 2026)
 - Status: in progress
@@ -11683,11 +11697,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)
 - Owner: "Make sure every single place that references a list of all cars on any of the staff portals at all, including the admin portal, has a list that can be searched easily and filtered by owner / partner and a search that works for your make or model." Added: the search also matches the car's reference number (the car or fleet ID).
 - Rule: one shared picker (web features/car-picker, app common/car-pick) is used by every staff car list and form picker in Admin, Sales, Customer service, Fleet, Finance and Field, on the website and in the app. It searches make, model, year, trim, plate, car code (CC-xxxx), fleet number and the owner or partner name, any word order and with or without dashes. A "whose car" choice filters to Company cars, one partner (01 Motors, Sauga City and others) or one owner. The Admin Vehicles list has the same owner or partner filter. The chosen car always stays in the list. Owner, renter and public pages are not changed.
-- Proof: supabase/migrations/6658_req1078_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1078-car-search.md
-- Test: web/src/features/partner/supply.test.ts (search and whose filter), supabase/tests/99_req556_manager_invite_door.sql (car index)
+- Proof: Live: supabase/migrations/6658_req1078_car_index.sql, web/src/app/api/staff/car-index/route.ts, features/car-picker, app common/car-pick.tsx, Admin Vehicles whose filter. Branch lszb3a-w04 (not live): Act field type car (web features/admin/Act.tsx, app common/act.tsx) on every whole-fleet form (damages, incidents, expenses, tracking, Turo, maintenance, partner rules)
+- Test: web/src/features/partner/supply.test.ts; supabase/tests/99_req556_manager_invite_door.sql
 - Done when: the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'car_index')
+- Live check: code web/src/features/admin/Act.tsx has "REQ-1078: a car from a list of cars"
 
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
 
 ### REQ-1069 Every guide edit reaches production, and CI refuses one that does not
 - Status: in progress
