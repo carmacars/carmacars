@@ -65,18 +65,19 @@ test('build: a refusal (42501) or a missing row is never tried again; five timeo
   assert.equal(n, 5);
 });
 
-test('run time: an error from before the statement ran (schema cache reload, no connection) is tried twice more, quickly', async () => {
-  for (const code of ['PGRST002', 'PGRST001', '53300', '08006']) {
+test('run time: an error from before the statement ran (schema cache reload, no connection) is tried for about 7.5 s (REQ-1059)', async () => {
+  for (const code of ['PGRST002', 'PGRST001', '53300', '08006', '57P01']) {
     let n = 0; const waits: number[] = [];
-    const flaky = async () => { n++; if (n < 3) throw new RpcError('Could not query the database for the schema cache. Retrying.', code, undefined, 503); return 'car'; };
+    // Dec 13 01:56:57 UTC: the schema cache reload outlasted three tries in 0.9 s; five failures in a row now still end well
+    const flaky = async () => { n++; if (n < 6) throw new RpcError('Could not query the database for the schema cache. Retrying.', code, undefined, 503); return 'car'; };
     assert.equal(await withBuildRetry(flaky, { building: false, sleep: async (ms) => { waits.push(ms); } }), 'car');
-    assert.equal(n, 3);
-    assert.deepEqual(waits, [300, 600]);
+    assert.equal(n, 6);
+    assert.deepEqual(waits, [300, 600, 1200, 2400, 3000]);
   }
   let n = 0;
   const down = async () => { n++; throw new RpcError('schema cache', 'PGRST002', undefined, 503); };
   await assert.rejects(withBuildRetry(down, { building: false, sleep: async () => {} }), /schema cache/);
-  assert.equal(n, 3);
+  assert.equal(n, 6);
 });
 test('run time: a timeout, a refusal or a network error is not repeated', async () => {
   for (const e of [new RpcError('timeout', '57014', undefined, 500), new RpcError('denied', '42501', undefined, 401), new TypeError('fetch failed'), new RpcError('bad gateway', undefined, undefined, 502)]) {
