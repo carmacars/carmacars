@@ -535,6 +535,15 @@ jobs:
             join cron.job_run_details d on d.start_time <= t.at and coalesce(d.end_time, now()) >= t.at - interval '6 seconds'
             join cron.job j on j.jobid = d.jobid order by t.at, secs desc;
           SQL
+          echo "== visitors with repeated page views, last 2 h (reload loop hunt; ids masked)"
+          Q <<'SQL'
+          select left(md5(s.visitor_id::text), 6) v, s.device, regexp_replace(e.path, '[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{3,}', ':id', 'g') page,
+                 count(*) views, min(e.at) first_at, max(e.at) last_at, count(distinct s.id) sessions
+            from visitor_events e join visitor_sessions s on s.id = e.session_id
+           where e.at > now() - interval '2 hours' and e.kind = 'page_view'
+           group by 1, 2, 3 having count(*) >= 3 order by views desc limit 25;
+          select date_trunc('minute', e.at) m, count(*) views from visitor_events e where e.at > now() - interval '40 minutes' and e.kind = 'page_view' group by 1 order by 1;
+          SQL
           echo "== heal runs since 20:30 UTC Dec 13"
           Q <<'SQL'
           select count(*) runs, round(avg(extract(epoch from d.end_time - d.start_time))::numeric, 2) avg_s, round(max(extract(epoch from d.end_time - d.start_time))::numeric, 2) max_s,
