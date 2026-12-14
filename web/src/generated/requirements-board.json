@@ -10410,6 +10410,36 @@
   "test": "web/src/lib/movers.test.ts"
  },
  {
+  "id": "REQ-1161",
+  "title": "A family guarantor on the lease is protected by the shareholder agreement (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 17:39 UTC. Abbas: \"we have to add something in regarding the lease, because either one of my family members or one of his family members will be a guarantor on the lease, and the lease is quite a bit of money.\"",
+  "done_when": "Mahad approves the agreement and it is loaded into Admin > Documents.",
+  "reason": "shareholder agreement doc https://claude.ai/artifact/9vWF3gFeBhhCVrM9rYcfTE (built Dec 14), section 6.3",
+  "test": ""
+ },
+ {
+  "id": "REQ-1162",
+  "title": "Shareholder cars can never be taken from their owner (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 17:39 UTC. Abbas: \"you should add something about our own cars that we're adding in as shareholder cars. For example, like my AMG GTC. I don't want to be robbed of that.\"",
+  "done_when": "Mahad approves the agreement and it is loaded into Admin > Documents.",
+  "reason": "shareholder agreement doc https://claude.ai/artifact/9vWF3gFeBhhCVrM9rYcfTE (built Dec 14), sections 7.4 to 7.6",
+  "test": ""
+ },
+ {
+  "id": "REQ-1163",
+  "title": "A clean, send-ready shareholder agreement goes into Admin > Documents once Mahad approves (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 17:40 UTC. Abbas: \"redraft the shareholder agreement and make sure there's no questions in it or anything. And then I'll send it to him. And once he gives the A-OK, then you're going to add it to the website in the admin portal.\"",
+  "done_when": "the approved agreement is in Admin > Documents.",
+  "reason": "pending (the doc is built; the load waits for Mahad)",
+  "test": ""
+ },
+ {
   "id": "REQ-1081",
   "title": "An alert someone has seen leaves the main list; every alert stays under All alerts",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",

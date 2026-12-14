@@ -12614,6 +12614,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/lib/movers.test.ts
 - Done when: the pull-mover route returns as many movers as the home page has side cutouts.
 
+### REQ-1161 A family guarantor on the lease is protected by the shareholder agreement (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 17:39 UTC. Abbas: "we have to add something in regarding the lease, because either one of my family members or one of his family members will be a guarantor on the lease, and the lease is quite a bit of money."
+- Rule: section 6.3 of the shareholder agreement: the company indemnifies the guarantor, the guarantee is shared 50/50 back to back, a change to the lease needs the guarantor's consent, and the guarantor is released when a shareholder exits.
+- Proof: shareholder agreement doc https://claude.ai/artifact/9vWF3gFeBhhCVrM9rYcfTE (built Dec 14), section 6.3
+- Test: GAP (a legal document, no code)
+- Done when: Mahad approves the agreement and it is loaded into Admin > Documents.
+
+### REQ-1162 Shareholder cars can never be taken from their owner (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 17:39 UTC. Abbas: "you should add something about our own cars that we're adding in as shareholder cars. For example, like my AMG GTC. I don't want to be robbed of that."
+- Rule: sections 7.4 to 7.6 of the shareholder agreement keep the car the owner's on every event, give free withdrawal, and return it within 5 to 10 Business Days.
+- Proof: shareholder agreement doc https://claude.ai/artifact/9vWF3gFeBhhCVrM9rYcfTE (built Dec 14), sections 7.4 to 7.6
+- Test: GAP (a legal document, no code)
+- Done when: Mahad approves the agreement and it is loaded into Admin > Documents.
+
+### REQ-1163 A clean, send-ready shareholder agreement goes into Admin > Documents once Mahad approves (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 17:40 UTC. Abbas: "redraft the shareholder agreement and make sure there's no questions in it or anything. And then I'll send it to him. And once he gives the A-OK, then you're going to add it to the website in the admin portal."
+- Rule: the agreement has no open questions in its text; Abbas sends it to Mahad; after Mahad's yes it is added as a company document in Admin > Documents.
+- Proof: pending (the doc is built; the load waits for Mahad)
+- Test: GAP (a legal document, no code)
+- Done when: the approved agreement is in Admin > Documents.
+
 ### REQ-1081 An alert someone has seen leaves the main list; every alert stays under All alerts
 - Status: in progress
 - Asked: Dec 12 2026 13:57 UTC
