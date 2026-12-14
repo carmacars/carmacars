@@ -481,127 +481,49 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: photo_standard timing and the listed cars' photos (read only; statuses and counts, no plates)
+      - name: Dec 14 busy bursts (read only; counts, no people)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 500; }
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
+          echo "== server errors per minute, 24 h, minutes with 3 or more"
           Q <<'SQL'
-          \timing on
-          select r.user_id as aid from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1 \gset
-          begin read only;
-          set local statement_timeout = '120s';
-          select count(*) as cars from vehicles;
-          select count(*) as photos from vehicle_photos;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":10}')::text) as bytes_10;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":50}')::text) as bytes_50;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200;
-          set local jit = off;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200_jit_off;
-          set local jit = on;
-          load 'auto_explain';
-          set local auto_explain.log_min_duration = 40;
-          set local auto_explain.log_nested_statements = on;
-          set local auto_explain.log_analyze = on;
-          set local client_min_messages = log;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":3}')::text) as bytes_3_explained;
-          rollback;
+          select date_trunc('minute', created_at) m, kind, count(*) n, count(distinct md5(coalesce(ua,''))) uas, count(*) filter (where ua is null) no_ua,
+                 count(distinct substring(message from 'Database call ([a-z_]+)')) fns
+            from client_errors where created_at > now() - interval '24 hours' and kind in ('server','crash') group by 1,2 having count(*) >= 3 order by 1;
+          select left(ua, 160) ua, kind, count(*) from client_errors where created_at > now() - interval '24 hours' and kind in ('server','crash') group by 1,2 order by 3 desc limit 10;
           SQL
-          echo "== the listed cars"
+          echo "== cron jobs overlapping the bursts (12:17-12:22, 14:33-14:38 UTC Dec 14)"
           Q <<'SQL'
-          begin read only;
-          select c.vehicle_id, c.row ->> 'slug' slug, c.refreshed_at, c.valid_until,
-                 (select string_agg(k || '=' || left(c.row ->> k, 90), ' | ') from jsonb_object_keys(c.row) k where k ~* 'photo|cover|image|studio|sample') cached,
-                 (select string_agg(k || '=' || left(app.public_listing_row_live(c.vehicle_id) ->> k, 90), ' | ') from jsonb_object_keys(c.row) k where k ~* 'photo|cover|image|studio|sample') live
-            from app.listing_row_cache c
-           where c.row ->> 'slug' like '2024-volkswagen-jetta-comfortline-sport%' or c.row ->> 'slug' like 'bmw-4-series-m4%';
-          select p.vehicle_id, p.id, p.status, p.plate_status, p.created_at, (to_jsonb(p) - 'plate_boxes') - 'exif' as row
-            from vehicle_photos p
-           where p.vehicle_id in (select vehicle_id from app.listing_row_cache where row ->> 'slug' like '2024-volkswagen-jetta-comfortline-sport%' or row ->> 'slug' like 'bmw-4-series-m4%')
-           order by p.vehicle_id, p.created_at;
-          rollback;
+          select w.label, j.jobname, d.start_time, round(extract(epoch from coalesce(d.end_time, now()) - d.start_time)::numeric, 1) secs, d.status
+            from (values ('A', timestamptz '2026-12-14 12:17:00+00', timestamptz '2026-12-14 12:22:00+00'), ('B', timestamptz '2026-12-14 14:33:00+00', timestamptz '2026-12-14 14:38:00+00')) w(label, a, b)
+            join cron.job_run_details d on d.start_time <= w.b and coalesce(d.end_time, now()) >= w.a
+            join cron.job j on j.jobid = d.jobid
+           where extract(epoch from coalesce(d.end_time, now()) - d.start_time) > 2
+           order by w.label, secs desc limit 40;
           SQL
-          echo "== React #418 reports, 72 h (page, time, browser, stack start; no person)"
+          echo "== page views per minute around the bursts"
           Q <<'SQL'
-          select regexp_replace(split_part(path, '?', 1), '[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{3,}', ':id', 'g') page, created_at, left(ua, 140) ua, left(regexp_replace(coalesce(stack, ''), '\s+', ' ', 'g'), 1500) stack, substring(message from 'args\[\]=([^&]*)') arg
-            from client_errors where (message ~ 'error #(418|419|423|425)' or message ~ 'replaceState') and created_at > now() - interval '24 hours' order by created_at desc limit 40;
+          select date_trunc('minute', e.at) m, count(*) views, count(distinct e.session_id) sessions
+            from visitor_events e where e.kind = 'page_view' and (e.at between '2026-12-14 12:15+00' and '2026-12-14 12:25+00' or e.at between '2026-12-14 14:31+00' and '2026-12-14 14:41+00') group by 1 order by 1;
           SQL
-          echo "== scheduled jobs running at the busy moments (18:40:12, 23:25:18 Dec 12, 04:05:08 Dec 13)"
-          Q <<'SQL'
-          select t.at, j.jobname, d.start_time, round(extract(epoch from d.end_time - d.start_time)::numeric, 1) secs, d.status
-            from (values (timestamptz '2026-12-12 18:40:12+00'), (timestamptz '2026-12-12 23:25:18+00'), (timestamptz '2026-12-13 04:05:08+00')) t(at)
-            join cron.job_run_details d on d.start_time <= t.at and coalesce(d.end_time, now()) >= t.at - interval '6 seconds'
-            join cron.job j on j.jobid = d.jobid order by t.at, secs desc;
-          SQL
-          echo "== partner photos still oversized, and what the public address serves"
-          Q <<'SQL'
-          select count(*) filter (where byte_size > 350000 and (width is null or width > 1600 or byte_size > 1500000)) oversized, count(*) all_partner,
-                 count(*) filter (where width > 1600) wide, max(width) max_w, count(*) filter (where variants is null or jsonb_array_length(variants) = 0) no_variants
-            from vehicle_photos where original_path like 'partners/%' and replaced_at is null;
-          select width, height, byte_size from vehicle_photos where original_path like '%85c9675676f32c5341ef4e74.jpg' or original_path like '%da2743af177bd2324679fe91.jpg';
-          SQL
-          for f in 85c9675676f32c5341ef4e74.jpg da2743af177bd2324679fe91.jpg; do
-            pth=$(docker exec -i supabase-db psql -U supabase_admin -d postgres -Atc "select original_path from vehicle_photos where original_path like '%$f' limit 1")
-            echo "-- $f public: $(curl -s -o /dev/null -w '%{size_download} bytes, %{http_code}' -D - "https://carmacars.ca/storage/v1/object/public/vehicle-public/$pth" | grep -iE 'cf-cache-status|cache-control|age:|last-modified' | tr -d '\r' | tr '\n' ' ')"
-            echo "-- $f bytes: $(curl -s "https://carmacars.ca/storage/v1/object/public/vehicle-public/$pth" | wc -c) public, $(curl -s -H 'cache-control: no-cache' "https://carmacars.ca/storage/v1/object/public/vehicle-public/$pth?nocache=$RANDOM" | wc -c) bypassing cache"
+          echo "== web log lines in the bursts"
+          for w in "2026-12-14T12:1[89]|2026-12-14T12:2[01]" "2026-12-14T14:3[4-7]"; do
+            for c in carmacars-web carmacars-web-next; do
+              n=$(docker logs --since 6h --timestamps $c 2>&1 | grep -cE "^($w)" || true); echo "-- $c $w lines: $n"
+              docker logs --since 6h --timestamps $c 2>&1 | grep -E "^($w)" | sed -E 's/[0-9a-f]{8}-[0-9a-f-]{27}/:id/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/:ip/g' | cut -c 1-260 | awk '{ $1=""; print }' | sed -E 's/[0-9]+ms/Nms/g' | sort | uniq -c | sort -rn | head -n 25
+            done
           done
-          echo "== visitors with repeated page views, last 2 h (reload loop hunt; ids masked)"
-          Q <<'SQL'
-          select left(md5(s.visitor_id::text), 6) v, s.device, regexp_replace(e.path, '[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{3,}', ':id', 'g') page,
-                 count(*) views, min(e.at) first_at, max(e.at) last_at, count(distinct s.id) sessions
-            from visitor_events e join visitor_sessions s on s.id = e.session_id
-           where e.at > now() - interval '2 hours' and e.kind = 'page_view'
-           group by 1, 2, 3 having count(*) >= 3 order by views desc limit 25;
-          select date_trunc('minute', e.at) m, count(*) views from visitor_events e where e.at > now() - interval '40 minutes' and e.kind = 'page_view' group by 1 order by 1;
-          SQL
-          echo "== heal runs since 20:30 UTC Dec 13"
-          Q <<'SQL'
-          select count(*) runs, round(avg(extract(epoch from d.end_time - d.start_time))::numeric, 2) avg_s, round(max(extract(epoch from d.end_time - d.start_time))::numeric, 2) max_s,
-                 count(*) filter (where d.status <> 'succeeded') not_ok
-            from cron.job_run_details d join cron.job j on j.jobid = d.jobid
-           where j.jobname = 'carmacars-heal' and d.start_time > timestamptz '2026-12-13 20:35+00';
-          SQL
-          echo "== cron run history size and the heal parts timed"
-          Q <<'SQL'
-          select count(*) runs, min(start_time) oldest, pg_size_pretty(pg_total_relation_size('cron.job_run_details')) size from cron.job_run_details;
-          select indexdef from pg_indexes where schemaname = 'cron' and tablename = 'job_run_details';
-          select tableowner from pg_tables where schemaname = 'cron' and tablename = 'job_run_details';
-          explain (analyze, buffers, timing off, costs off) select j.jobname,
-                 (select count(*) from cron.job_run_details f where f.jobid = j.jobid and f.status = 'failed' and f.start_time > now() - interval '24 hours') fails
-            from cron.job j join lateral (select * from cron.job_run_details x where x.jobid = j.jobid and x.status in ('succeeded', 'failed') order by x.start_time desc limit 1) d on true;
-          select count(*) client_errors_rows from client_errors;
-          explain (analyze, timing off, costs off) select count(*) from client_errors x where x.created_at > now() - interval '15 minutes' and x.kind in ('server', 'crash');
-          SQL
-          echo "== one heal run, rolled back: time per function inside it"
-          Q <<'SQL'
-          begin;
-          set local track_functions = 'all';
-          select clock_timestamp() t0 \gset
-          select app.job_heal();
-          select round(extract(epoch from clock_timestamp() - :'t0'::timestamptz)::numeric, 2) total_s;
-          select schemaname || '.' || funcname fn, calls, round(total_time::numeric) total_ms, round(self_time::numeric) self_ms
-            from pg_stat_xact_user_functions order by total_time desc limit 25;
-          rollback;
-          SQL
-          echo "== heal job length, 48 h, by minute of the hour mod 5"
-          Q <<'SQL'
-          select extract(minute from d.start_time)::int % 5 m5, count(*) runs, round(avg(extract(epoch from d.end_time - d.start_time))::numeric, 2) avg_s,
-                 round(max(extract(epoch from d.end_time - d.start_time))::numeric, 1) max_s,
-                 count(*) filter (where d.end_time - d.start_time > interval '3 seconds') over_3s
-            from cron.job_run_details d join cron.job j on j.jobid = d.jobid
-           where j.jobname = 'carmacars-heal' and d.start_time > now() - interval '48 hours' group by 1 order by 1;
-          select date_trunc('hour', d.start_time) h, count(*) filter (where d.end_time - d.start_time > interval '3 seconds') over_3s
-            from cron.job_run_details d join cron.job j on j.jobid = d.jobid
-           where j.jobname = 'carmacars-heal' and d.start_time > now() - interval '24 hours' group by 1 having count(*) filter (where d.end_time - d.start_time > interval '3 seconds') > 0 order by 1;
-          SQL
-          echo "== code around the replaceState callers (public JS)"
-          for co in 2c8_6jyp26ad4.js:45210 293d2ou7ls3m_.js:6831 3ll4966kmlbts.js:7322 2rb15nau_8unf.js:39409 39jpwpbp4r6r1.js:44833 2v3n797qe5k8o.js:6813; do f=${co%%:*}; o=${co##*:}; echo "-- $co"; curl -s "https://carmacars.ca/_next/static/chunks/$f" | head -c $((o + 250)) | tail -c 900; echo; done
-          echo "== the server's lines for photo_standard_read over 200 ms"
-          docker logs --since 5m supabase-db 2>&1 | grep -A40 -E 'duration: [0-9]{3,}' | grep -vE 'password|secret' | head -n 300
+          echo "== rest 5xx per minute in the bursts"
+          docker logs --since 6h supabase-rest 2>&1 | grep -E '14/Dec/2026:(12:1[89]|12:2[01]|14:3[4-7])' | grep -oE '14/Dec/2026:[0-9]{2}:[0-9]{2}:[0-9]{2}" [^"]*" [0-9]{3}|" [0-9]{3} ' | awk '{print $NF}' | sort | uniq -c | head
+          echo "== slow statements in the bursts (over 2 s)"
+          docker logs --since 6h --timestamps supabase-db 2>&1 | grep -E "^(2026-12-14T12:1[89]|2026-12-14T12:2[01]|2026-12-14T14:3[4-7]).*duration: [0-9]{4,}" | sed -E 's/\$[0-9]+/\$n/g' | grep -oE 'duration: [0-9.]+ ms.{0,160}' | sed -E 's/duration: ([0-9]+)[0-9.]* ms/\1ms/' | sort -rn | head -n 25
+          echo "== busy backends now and load"
+          uptime
           REMOTE
-
+          echo "::notice::burst diag done"
   db-explain:
     if: inputs.action == 'db-explain'
     runs-on: ubuntu-24.04
