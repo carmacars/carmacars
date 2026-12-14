@@ -182,6 +182,8 @@ export default async function CarPage({ params }: Params) {
             <p className="row"><span className="small muted">{classText}</span>{c.is_sample && <span className="badge badge--outline car-top__example" data-testid="example-car-badge">Example car</span>}<ShareButton title={name(c)} path={c.canonical_path} /></p>
             {/* 0104: a partner car's trim and every twin's mark, so no two cars share a heading */}
             <h1 className="d1 car-top__name"><span>{CC.heading(c).make}</span> {CC.heading(c).rest}</h1>
+            {/* REQ-1156: the title is the model only; the car code is the small line under it, as on the /cars card */}
+            {c.car_code && <p className="small muted car-top__code" data-testid="car-code">Car code <b className="num">{c.car_code}</b>: quote it when you call or chat with us.</p>}
             <p className="lead muted">{CC.lead(c, s.city)}</p>
             {(c.insurance_included || c.no_credit_card) && (
               <ul className="car-top__perks" data-testid="car-perks">
@@ -196,7 +198,6 @@ export default async function CarPage({ params }: Params) {
             <div className="car-top__cta">
               <p className="car-top__price"><span className="small muted">From</span> <b className="num" data-testid="car-from-price">{money(fromDay(c))}</b> <span className="small muted">a day</span></p>
               {c.guideline_rates && <p className="small muted" data-testid="guideline-note">{CC.GUIDELINE_NOTE}</p>}
-              {c.car_code && <p className="small muted" data-testid="car-code">Car code <b className="num">{c.car_code}</b>: quote it when you call or chat with us.</p>}
               {/* r48 conversion: the whole price at a glance (no arithmetic changes: these are the car's own rates and deposit),
                   one tap straight to the request for someone who has decided, and what protects them, beside the button */}
               {!c.guideline_rates && <ul className="car-top__clear small" data-testid="car-price-clarity">

@@ -25,11 +25,13 @@ export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked 
   const real = !!c.cover && !c.cover.sample && !c.cover.placeholder;
   // REQ-417, REQ-420: a page that does not pass the cap stops at the phone box's default free photos (4), never more
   const n = real ? Math.max(1, Math.min(photosMax ?? GATE_OFF.free_photos, 5, c.rendered ?? 1)) : 1;
-  const cut = real ? c.cover!.cutout : null;
+  // REQ-1157: a sample (studio) cover drives off too: with its matte when it has one, else the whole photo pulls away
+  const driving = !!c.cover && !c.cover.placeholder;
+  const cut = driving ? c.cover!.cutout : null;
   const matte = cut?.kind === 'matte' && cut.plate && cut.box ? cut : null;
   // REQ-823: a real car with no matte yet (no studio cutout) still drives off: the whole photo pulls away (card-photos.ts)
   const shot = c.cover?.shot ?? '';
-  const drivePhoto = real && !matte ? (/right/.test(shot) ? 'right' : 'left') : undefined;
+  const drivePhoto = driving && !matte ? (/right/.test(shot) ? 'right' : 'left') : undefined;
   return (
     <article className="car-card" data-slug={n > 1 ? c.slug : undefined} data-n={n > 1 ? n : undefined}
       data-matte={matte ? photoUrl(matte.path) : undefined} data-plate={matte ? photoUrl(matte.plate!) : undefined}

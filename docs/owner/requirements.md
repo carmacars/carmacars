@@ -12544,3 +12544,35 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit)
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1152)
 - Done when: the owner of LC-1732 tries again and either the debit is set up or site errors show Airwallex's reason, and that cause is fixed.
+
+### REQ-1154 Every car card frames its photo edge to edge (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 07:17 UTC. Abbas (phone screenshots of /cars): "Why r a lot of the cars so far away on the background compared to others"
+- Rule: a card's studio render always fills the card, with no dark border round it, for every car: the fit (lib/car-fit.ts) never scales a render below 1 and never shifts it so far that the frame shows; a render has a car box from its studio check even when it has no matte yet (migration 7210).
+- Proof: web/src/lib/car-fit.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql (app.photo_car_box)
+- Test: web/src/lib/car-fit.test.ts (REQ-1154)
+- Done when: on /cars at 375 px and 1440 px no card shows a wide dark border round its render, on several cars, not one sample.
+
+### REQ-1155 One spelling of each make in the filter, and a guard (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 07:17 UTC. Abbas: "And there r filters for mecedes Benz and Mercedes Benz"
+- Rule: a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.
+- Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql
+- Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_make_typos_card_fit.sql
+- Done when: the Make filter on /cars lists Mercedes-Benz once and no make two spellings.
+
+### REQ-1156 The car page title is the model only; the car code is the small line (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 07:17 UTC. Abbas: "Also why is the car code so big for the c class but not visible for the amg GTC"
+- Rule: the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.
+- Proof: web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx
+- Test: web/tests/e2e/audit-fixes.spec.ts (car-code)
+- Done when: the C-Class and the AMG GT pages show the same title shape with the code in the small line.
+
+### REQ-1157 Sample covers drive off too (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 07:18 UTC. Abbas: "The sample photos or whatever should also drive off with their cutout"
+- Rule: a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).
+- Proof: web/src/components/CarCard.tsx (driving, drivePhoto)
+- Test: web/tests/e2e/audit-fixes.spec.ts
+- Done when: a click on a sample-cover card plays the drive-off before the car page opens.
