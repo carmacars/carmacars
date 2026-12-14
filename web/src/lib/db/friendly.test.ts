@@ -65,3 +65,13 @@ test('REQ-939: the owner calculator is one shared read, kept an hour', () => {
   assert.match(set, /'owner_calc_data'/);
   assert.match(src, /owner_calc_data: 3600_000/);
 });
+
+// REQ-1059 (Dec 14): a scraper's 400 vehicle pages a minute each priced every car straight from the browser
+// (search_available) and the pages' own reads failed busy. The vehicle page's availability is the shared read only.
+test('REQ-1059: vehicle page availability reads the shared copy, never the database from the browser', () => {
+  const av = readFileSync(new URL('../../features/vehicles/Availability.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(av, /browserRpc|supabaseBrowser/);
+  assert.match(av, /\/api\/availability\?p=/);
+  assert.match(set, /'search_available'/);
+  assert.match(src, /search_available: 60_000/);
+});
