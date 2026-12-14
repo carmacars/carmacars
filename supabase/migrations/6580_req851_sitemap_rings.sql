@@ -56,6 +56,7 @@ grant execute on function app.sitemap_ring_refresh() to service_role;
 create or replace function app.sitemap_ring_trg() returns trigger language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin perform app.sitemap_ring_refresh(); return null; end $$;
 revoke all on function app.sitemap_ring_trg() from public, anon, authenticated;
+grant execute on function app.sitemap_ring_trg() to service_role;
 drop trigger if exists program_settings_sitemap_ring on program_settings;
 create trigger program_settings_sitemap_ring after update of sitemap_place_ring on program_settings for each statement execute function app.sitemap_ring_trg();
 select app.sitemap_ring_refresh();

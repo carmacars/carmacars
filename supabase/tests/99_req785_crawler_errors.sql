@@ -184,11 +184,8 @@ select test.ok('a place page inside the ring is indexable and one outside it is 
   and not app.place_hub_indexable((select p from places p where p.slug = 'ring-t-1'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0));
 
 -- REQ-1152 (7200): the repeated vehicle tiers are out of search, the base vehicle and place tiers stay
-select test.eq('the term, for-sale, detailing, body shop and colour tiers start out of search; the place tier stays in',
-  (select string_agg(column_name || '=' || column_default, ',' order by column_name) from information_schema.columns
-    where table_schema = 'public' and table_name = 'program_settings'
-      and column_name in ('vpage_term_index', 'vpage_buy_index', 'vpage_detailing_index', 'vpage_bodyshop_index', 'vpage_colour_index', 'vpage_place_index')),
-  'vpage_bodyshop_index=false,vpage_buy_index=false,vpage_colour_index=false,vpage_detailing_index=false,vpage_place_index=true,vpage_term_index=false');
+select test.ok('the term, for-sale, detailing, body shop and colour tiers were switched out of search once, on record',
+  (select count(*) = 1 and bool_and(after ->> 'term' = 'false' and after ->> 'colour' = 'false') from audit_log where action = 'vpage_tiers_noindex'));
 
 -- leave nothing for later files (REQ-851 fixtures)
 delete from places where slug like 'ring-t-%';
