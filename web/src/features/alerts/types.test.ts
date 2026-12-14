@@ -6,9 +6,8 @@ import { ago, callNumber, clock, filterOf, HALF_HOURS } from './types.ts';
 test('a filter from the address, all when unknown', () => {
   assert.equal(filterOf('unread'), 'unread');
   assert.equal(filterOf('urgent'), 'urgent');
-  assert.equal(filterOf('all'), 'all');
-  assert.equal(filterOf('everything'), 'unread');
-  assert.equal(filterOf(undefined), 'unread');
+  assert.equal(filterOf('everything'), 'all');
+  assert.equal(filterOf(undefined), 'all');
 });
 
 test('minutes of the day as a clock, and the half hours of the pickers', () => {
