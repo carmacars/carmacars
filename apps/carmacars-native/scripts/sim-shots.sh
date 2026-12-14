@@ -53,8 +53,9 @@ for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
   mkdir -p "$OUT/$name"
   for s in "${SCREENS[@]}"; do
     file=${s%%|*}; path=${s#*|}
-    xcrun simctl openurl "$id" "carmacars://${path}"
-    sleep 12
+    # a launch argument, not a carmacars:// link: the simulator asks "Open in CarmaCars?" over the screen for a link
+    xcrun simctl launch --terminate-running-process "$id" "$bundle" -shotPath "$path" >/dev/null
+    sleep 18
     xcrun simctl io "$id" screenshot --type=png "$OUT/$name/$file.png" >/dev/null
   done
   xcrun simctl shutdown "$id"

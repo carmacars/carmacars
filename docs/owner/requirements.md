@@ -10014,6 +10014,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after the deploy, db-load shows the date search under 1.5 s and the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no "system was busy" or "database is busy" for 24 hours.
 - Live check: code supabase/migrations/6603_req1053_messages_list_speed.sql has "REQ-1053"
 
+### REQ-1147 An earlier payout brought forward shows as merged into the later payout, never cancelled or paid twice (Dec 13 2026)
+- Status: in progress
+- Proof: supabase/migrations/6791_req1147_payout_merged.sql (payouts.status merged + merged_into_statement_id; approving a statement that brings an unpaid one forward marks its payout merged; a payout made later for a carried statement starts merged; a merged payout is never approved, sent or paid; owner_unpaid_statements lets a merged payout come forward again on a reissue; owner home payouts and statements carry merged_into; backfill of Karan, max and Kartik's October payouts remade Dec 12 and 13). Owner Money > Payouts and Statements, the app and Admin Payouts show it.
+- Test: supabase/tests/99_r35g_owner_statement_periods.sql (merged on approval, payout run makes no second one, merged never approved, owner home says November); web/src/features/owner/insights.test.ts (a merged statement is never the next payout).
+- Asked: Dec 13 2026 21:17 UTC.
+- Owner: "you shouldn't cancel the October owner payout. You should just make something there say that it's been pushed into the November one, or it's been merged into the November one."
+- Rule: an earlier statement's payout that a later statement brings forward is marked merged into that later payout, says so to the owner and Admin, and can never be paid on its own.
+- Done when: 6791 is live, the three October payouts show "Merged into the November 2026 payout" in Admin, and no call deck lists them.
+
 ### REQ-1136 An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)
 - Status: in progress
 - Proof: supabase/migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own statement, capped at what the renter paid, less earlier rows).

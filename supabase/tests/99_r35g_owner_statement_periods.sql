@@ -98,9 +98,25 @@ select test.eq('unpaid October is brought forward onto November',
     where s.statement_month = date '2026-11-01' and l.brought_forward_statement_id is not null),
   (select payout_cents from osp_st where statement_month = date '2026-10-01')::numeric);
 select app.approve_owner_statement((select id from osp_st where statement_month = date '2026-11-01'), test.id('osp_admin'));
-select test.eq('approved November: the October payout is cancelled as brought forward',
-  (select status || '/' || failure_reason from payouts where owner_statement_id = (select id from osp_st where statement_month = date '2026-10-01')),
-  'cancelled/Brought forward to ' || (select statement_number from osp_st where statement_month = date '2026-11-01'));
+-- 6791 (REQ-1147): not cancelled, merged into the November payout (migration 6791: payout merged into the later one)
+select test.eq('approved November: the October payout is merged into the November payout',
+  (select status || '/' || failure_reason || '/' || (merged_into_statement_id = (select id from osp_st where statement_month = date '2026-11-01'))
+     from payouts where owner_statement_id = (select id from osp_st where statement_month = date '2026-10-01')),
+  'merged/Merged into the November 2026 payout (' || (select statement_number from osp_st where statement_month = date '2026-11-01') || ')/true');
 select test.eq('a later statement does not bring October forward again',
   (select count(*)::int from app.owner_unpaid_statements(test.id('owner:osp_olga'), date '2026-12-01') u
     where u.statement_id = (select id from osp_st where statement_month = date '2026-10-01')), 0);
+-- the payout run (every payroll approval runs it) never makes October payable again (Dec 12: three were remade)
+select app.payout_run_build(test.id('osp_admin'));
+select test.eq('payout run: no second October payout',
+  (select string_agg(status, ',' order by status) from payouts where owner_statement_id = (select id from osp_st where statement_month = date '2026-10-01')), 'merged');
+select test.throws('a merged payout is never approved',
+  $$ update payouts set status = 'approved', approved_by = test.id('osp_admin') where owner_statement_id = (select id from osp_st where statement_month = date '2026-10-01') $$);
+select test.throws('a new payout for October can not be approved on its own',
+  $$ insert into payouts (payee_type, owner_id, kind, owner_statement_id, amount_cents, scheduled_for, status, approved_by)
+     values ('owner', test.id('owner:osp_olga'), 'owner_statement', (select id from osp_st where statement_month = date '2026-10-01'), 100, date '2026-12-13', 'approved', test.id('osp_admin')) $$);
+select test.eq('owner home: the payout and the statement say November',
+  (select string_agg(x ->> 'merged_into', ',') from jsonb_array_elements(app.owner_portal_home(test.id('osp_olga')) -> 'payouts') x where x ->> 'status' = 'merged')
+    || '/' || (select x ->> 'merged_into' from jsonb_array_elements(app.owner_portal_home(test.id('osp_olga')) -> 'statements') x
+                where x ->> 'id' = (select id from osp_st where statement_month = date '2026-10-01')::text),
+  'November/November');

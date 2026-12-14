@@ -74,8 +74,8 @@ export interface OwnerHome {
   payout_choice?: PayoutChoice;
   /** 6740: each step the owner still has to do before a payout can be sent */
   payout_waiting_on?: PayoutStep[];
-  statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
-  payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
+  statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number; merged_into?: string | null }>;
+  payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string; merged_into?: string | null }>;
   /** 0046: program (an owner in the program), partner (a partner rental company), company (CarmaCars' own fleet). */
   kind?: 'program' | 'partner' | 'company';
   partner?: { id: string; business_name: string; partner_number: string; commission_effective_bps: number; agreement_status: 'not_sent' | 'sent' | 'signed' | string;

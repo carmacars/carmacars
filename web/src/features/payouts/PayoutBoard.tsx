@@ -38,7 +38,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
       <Act action="payouts_switch" payload={{ on: !data.on }} label={data.on ? 'Turn Airwallex payouts off' : 'Turn Airwallex payouts on'} variant="quiet" refresh={R}
         confirm={data.on ? 'Approved payouts stop going out until you turn this on again.' : 'Approved payouts go out through Airwallex within 5 minutes.'} testId="payouts-switch" />
     </div>}
-    <ListFilters id="payouts-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['waiting', 'Waiting for the call'], ['approved', 'Approved'], ['sent', 'Sending'], ['paid', 'Paid'], ['failed', 'Failed'], ['cancelled', 'Cancelled']] }} />
+    <ListFilters id="payouts-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['waiting', 'Waiting for the call'], ['approved', 'Approved'], ['sent', 'Sending'], ['paid', 'Paid'], ['failed', 'Failed'], ['merged', 'Merged into a later payout'], ['cancelled', 'Cancelled']] }} />
     <Table<PayoutRow & Record<string, unknown>> testId="payouts" rows={rows as Array<PayoutRow & Record<string, unknown>>} empty="No payouts yet."
       cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) },
         { key: 'payee', label: 'Payee', render: (r) => <>{r.payee} <span className="muted small">{PAYEE[r.payee_type] ?? r.payee_type}</span></> },

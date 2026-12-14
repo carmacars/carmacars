@@ -2,6 +2,7 @@
 // The overview, the recording list and the heat map's page list are native; the masked page copy, the replay cursor, the heat
 // map and the live view are drawn in a WebView from one small page (web/src/features/lens/webview.ts). Staff only.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Busy, Button, Card, Chip, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
@@ -37,7 +38,7 @@ function useLensRead<T>(what: string, p: Record<string, string | number | undefi
 /** The page copy in a WebView. `push` moves the cursor and scroll without loading the page again. */
 function Stage({ html, vw, vh, height, heat, layer, push }: { html: string; vw: number; vh: number; height: number; heat?: LensHeat | null; layer?: 'clicks' | 'rage' | 'dead' | 'scroll'; push?: Record<string, unknown> | null }) {
   const { config } = useApp();
-  const ref = useRef<WebView>(null);
+  const ref = useRef<ComponentRef<typeof WebView>>(null);
   const base = (config?.site_url ?? 'https://carmacars.ca').replace(/\/$/, '');
   const doc = useMemo(() => webDoc({ html, vw, vh, height, heat: heat ? { cells: heat.cells, depth: heat.depth } : null, layer, base }), [html, vw, vh, height, base]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (push) ref.current?.injectJavaScript(`window.lensSet&&window.lensSet(${JSON.stringify(push).replace(/</g, '\\u003c')});true;`); }, [push]);

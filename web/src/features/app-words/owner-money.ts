@@ -87,9 +87,10 @@ export const PAYOUTS = {
   every: 'Every payout',
   listLabel: 'Payouts',
   monthly: 'Monthly payout',
-  empty: 'No payouts yet.'
+  empty: 'No payouts yet.',
+  mergedInto: (month: string) => `Merged into the ${month} payout`
 };
-export const PAYOUT_STATUS: Record<string, string> = { draft: 'Being prepared', pending_approval: 'Being prepared', approved: 'Approved', sent: 'Sent', paid: 'Paid', failed: 'Failed, we will contact you', cancelled: 'Cancelled' };
+export const PAYOUT_STATUS: Record<string, string> = { draft: 'Being prepared', pending_approval: 'Being prepared', approved: 'Approved', sent: 'Sent', paid: 'Paid', failed: 'Failed, we will contact you', cancelled: 'Cancelled', merged: 'Merged into a later payout' };
 
 export const INVOICES = {
   purpose: 'Your program fees, one invoice per vehicle. Pay one that is due from its page.',

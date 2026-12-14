@@ -170,7 +170,7 @@ function PayoutsTab({ d }: { d: OwnerMoney }) {
             <Appear key={p.id} delay={Math.min(i, 6) * 40}>
               <TimelineRow date={day(p.scheduled_for)} state={p.status === 'paid' ? 'done' : p.status === 'failed' ? 'now' : 'future'} last={i === home.payouts.length - 1}
                 title={p.kind === 'owner_statement' ? PAYOUTS.monthly : p.kind.replace(/_/g, ' ')} amount={cash(p.amount_cents)}
-                meta={[p.method.replace('_', ' '), PAYOUT_STATUS[p.status] ?? p.status]} />
+                meta={[p.method.replace('_', ' '), p.merged_into ? PAYOUTS.mergedInto(p.merged_into) : PAYOUT_STATUS[p.status] ?? p.status]} />
             </Appear>
           ))}
         </Card>
