@@ -12613,3 +12613,66 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)
 - Test: web/src/lib/movers.test.ts
 - Done when: the pull-mover route returns as many movers as the home page has side cutouts.
+
+### REQ-1081 An alert someone has seen leaves the main list; every alert stays under All alerts
+- Status: in progress
+- Asked: Dec 12 2026 13:57 UTC
+- Owner: "Alerts don’t make sense to just keep growing, if they are just viewed then it should mark it as seen and it goes to an all alerts tab or something"
+- Rule: an alert on screen for a moment is marked seen (REQ-900). The Alerts page opens on Unread only; every alert, seen or not, is under the All alerts tab. Same on the app.
+- Proof: web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx
+- Test: web/src/features/alerts/types.test.ts
+- Done when: the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.
+
+### REQ-1082 To do's of finished bookings close by themselves
+- Status: in progress
+- Asked: Dec 12 2026 13:57 UTC
+- Owner: "If any old bookings require id check or something then obviously skip that…"
+- Rule: the hourly sweep closes booking To do's (ID check, signature, request follow-ups, schedule, paper scan) once the booking is over, with the reason. Money To do's are never touched.
+- Proof: supabase/migrations/6662_req1082_todo_auto_close.sql
+- Test: supabase/tests/99_offer_claims.sql (6662 block)
+- Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
+
+### REQ-1083 A callback To do closes when the customer is called or texted back
+- Status: in progress
+- Asked: Dec 12 2026 13:57 UTC
+- Owner: "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
+- Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.
+- Proof: supabase/migrations/6662_req1082_todo_auto_close.sql
+- Test: supabase/tests/99_offer_claims.sql (6662 block)
+- Done when: after the deploy the backlog of handled callbacks closes.
+
+### REQ-1091 Every To do type closes by itself, and a type without a rule cannot be added
+- Status: in progress
+- Asked: Dec 12 2026 14:08 UTC
+- Owner: "This should be automatic though. I shouldn't have to tell you about this every now and then."
+- Rule: every task_rules row has auto_close: expires (closed by the sweep after a time; chat requests 24 hours, 30 days when no shorter time) or person (money, dispute, document, live rental, with a reason). A new row without it fails the migration and CI.
+- Proof: supabase/migrations/6676_req1091_todo_auto_close_guard.sql
+- Test: supabase/tests/99_offer_claims.sql (6676 block)
+- Done when: no open To do type lacks a rule and an insert without one fails.
+
+### REQ-1092 Every existing car is marked insurer-confirmed
+- Status: in progress
+- Asked: Dec 12 2026 14:30 UTC
+- Owner: "Every car has been confirmed with insurer at this stage btw"
+- Rule: cars with no onboarding in progress are on the fleet policy ("Confirmed by Abbas Dec 12") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).
+- Proof: supabase/migrations/6677_req1092_cars_insurer_confirmed.sql
+- Test: none (one-off data change; the confirm action is tested in 99_guided_actions)
+- Done when: no car without onboarding shows insurance not confirmed.
+
+### REQ-1100 One alert for one event: licence photos and live-chat lines
+- Status: in progress
+- Asked: Dec 12 2026 15:04 UTC
+- Owner: "Go look at the log of alerts on the website and tell me what you can see that's an issue."
+- Rule: a licence's two photos make one "Licence to review" alert per booking per hour; a chat's lines make one alert per 10 minutes.
+- Proof: supabase/migrations/6693_req1093_alert_duplicates.sql
+- Test: supabase/tests/99_offer_claims.sql (6693 block)
+- Done when: the Alerts log shows one licence alert per booking and one chat alert per chat burst.
+
+### REQ-1108 Rentals nobody checked out complete by themselves so owners can be paid
+- Status: in progress
+- Asked: Dec 12 2026 17:23 UTC
+- Owner: "I think there are a bunch of bookings that weren’t checked out but u need to check them out so that It marks the bookings as complete, and payment can be issued to owners."
+- Rule: a rental still on rent 24 hours after its return time is returned silently when a later rental of the car was picked up (note "auto-completed: next rental on this car started"), else gets one Admin To do "Check out CC-x". Not owner bookings, insurer rentals, off-calendar bookings or bookings with an open claim.
+- Proof: supabase/migrations/6705_req1101_auto_checkout.sql
+- Test: supabase/tests/99_offer_claims.sql (6705 block)
+- Done when: after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.

@@ -44,7 +44,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
         <h2 className="vh" id="al-title">Alerts</h2>
         <nav className="al__filters" aria-label="Show">
           {FILTERS.map(([f, label]) => (
-            <Link prefetch={false} scroll={false} key={f} href={f === 'all' ? base : `${base}?f=${f}`} className="al__chip" aria-current={f === filter ? 'page' : undefined} data-testid={`alerts-filter-${f}`}>{label}</Link>
+            <Link prefetch={false} scroll={false} key={f} href={f === 'unread' ? base : `${base}?f=${f}`} className="al__chip" aria-current={f === filter ? 'page' : undefined} data-testid={`alerts-filter-${f}`}>{label}</Link>
           ))}
         </nav>
         <span className="al__right">
