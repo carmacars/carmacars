@@ -32,6 +32,12 @@ export function r2Storage(o: { accountId: string; accessKeyId: string; secretAcc
       if (!r.ok) throw new Error(`Storage read failed (${r.status})`);
       return new Uint8Array(await r.arrayBuffer());
     },
+    async exists(bucket, key) {
+      const r = await aws.fetch(objectUrl(bucket, key), { method: 'HEAD' });
+      if (r.status === 404) return false;
+      if (!r.ok) throw new Error(`Storage check failed (${r.status})`);
+      return true;
+    },
     async remove(bucket, key) {
       await aws.fetch(objectUrl(bucket, key), { method: 'DELETE' });
     }

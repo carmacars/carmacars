@@ -3,6 +3,7 @@ import { useState, useTransition } from 'react';
 import { useTool } from '@/features/admin/MoreMenu';
 import { useRouter } from 'next/navigation';
 import { staffDo } from '@/server/actions/staff-tools';
+import { boxesSavedText, type BoxesSaved } from './boxes-saved';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 export function BlindSpotBoxesForm({ booking, boxes, log = [], refresh }: { booking: string; boxes: Array<{ box: string; label: string; value: string; typed: boolean; original?: string | null }>; log?: Array<{ box: string; from: string | null; to: string | null; by: string | null; at: string }>; refresh: string[] }) {
@@ -14,14 +15,14 @@ export function BlindSpotBoxesForm({ booking, boxes, log = [], refresh }: { book
   const Wrap = (tool ? 'div' : 'details') as 'div';
   const changed = boxes.filter((b) => (v[b.box] ?? '') !== b.value);
   const save = () => start(async () => {
-    const r = await staffDo<{ saved: number; written_back: string[] }>('blindspot_boxes_save', { booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])), originals: Object.fromEntries(changed.filter((b) => !b.typed).map((b) => [b.box, b.value])) }, refresh);
-    setMsg(r.ok ? { ok: true, text: `Saved ${r.data.saved} box${r.data.saved === 1 ? '' : 'es'}${r.data.written_back.length ? `; also on the booking: ${r.data.written_back.join(', ')}` : ''}. Open the preview to check it.` } : { ok: false, text: r.message });
+    const r = await staffDo<BoxesSaved>('blindspot_boxes_save', { booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])), originals: Object.fromEntries(changed.filter((b) => !b.typed).map((b) => [b.box, b.value])) }, refresh);
+    setMsg(r.ok ? boxesSavedText(r.data, (box) => boxes.find((b) => b.box === box)?.label ?? box) : { ok: false, text: r.message });
     if (r.ok) router.refresh();
   });
   return (
     <Wrap className="stack" data-testid="blindspot-boxes">
       {tool ? <p className="pt-kicker">Type into the Blind Spot agreement</p> : <summary className="link">Type into the Blind Spot agreement</summary>}
-      <p className="small muted">Each box as the form prints it; a saved value is drawn in place of the booking&apos;s. Empty a typed box to go back.</p>
+      <p className="small muted">Each box as the form prints it; a saved value is drawn in place of the booking&apos;s; a charge rate also changes the booking. Empty a typed box to go back.</p>
       <div className="ad-fields">
         {boxes.map((b) => (
           <div className="field ad-field" key={b.box}>

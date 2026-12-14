@@ -51,7 +51,17 @@ export const CATALOG = {
   'vehicle.h1_service': '{service} for the {car}',
   'vehicle.lead': '{brand} has the {car} on the site now: delivered to your address, a hotel or the airport, or picked up from us. Send a request with no payment.',
   'vehicle.lead_service': '{service} for the {car}, from {brand} in Toronto. Send a request and we confirm the price and the time before anything is charged.',
-  'vehicle.colour_note': 'The car shown is {colour}, a real car in our fleet.'
+  'vehicle.colour_note': 'The car shown is {colour}, a real car in our fleet.',
+  // REQ-076: every offer on every search page, the language pages too (the names only; each links to its English page)
+  'offers.title': 'Everything we offer',
+  'offers.rental': 'Car rental, delivered',
+  'offers.monthly': 'Monthly and long-term rentals',
+  'offers.replacement': 'Insurance replacement cars',
+  'offers.chauffeur': 'Chauffeur service',
+  'offers.trackers': 'GPS tracker and kill switch',
+  'offers.owner': 'List your car and earn',
+  'offers.bodyshop': 'Body work and collision repair',
+  'offers.detailing': 'Car detailing'
 } as const;
 export type I18nKey = keyof typeof CATALOG;
 

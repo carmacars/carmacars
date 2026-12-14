@@ -230,7 +230,9 @@ export const DECK_PAGE = {
   option1Text: (lo: string, hi: string, amount: string) => `Paid monthly, simple interest: ${lo} to ${hi} a month on ${amount}.`,
   option2: (low: number, high: number) => `Option 2: ${low} to ${high}% profit share`,
   option2Text: 'From the cars this money puts on the road.',
-  searchFollows: 'Google clicks and impressions, week by week, follow the slides.'
+  searchFollows: 'Google clicks and impressions, week by week, follow the slides.',
+  video: 'Watch the deck',
+  videoLabel: 'CarmaCars investor deck video'
 } as const;
 
 export const TRACTION = {

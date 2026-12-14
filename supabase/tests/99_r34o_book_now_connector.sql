@@ -144,3 +144,28 @@ insert into visitor_live_signals (session_id, kind, visitor_id, why) values (tes
 select test.eq('signal alert: the Admin''s switch off stops it', (select count(*) from app_events where payload ->> 'rule' = 'visitor_signal' and entity_id = test.id('rxo_v4')), 0::bigint);
 select test.eq('signal alert: the Admin saves the switch through the door', test.rxo_d('rxo_admin', 'ops_do', 'live_signal_alert_save', '{"code": "same_car_return", "alert_on_own": true}') ->> 'ok', 'true');
 select test.throws('signal alert: staff cannot change it', $$select test.rxo_d('rxo_cs', 'ops_do', 'live_signal_alert_save', '{"code": "same_car_return", "alert_on_own": false}')$$, '');
+
+-- 7042 (REQ-523): the connector answers a text: send_text previews, then queues one text from the company number for the
+-- phone job (Quo); one text a preview; an Admin's key only. Fixtures start with "st7042"; numbers are 555 numbers.
+create table test.st7042_ps as select id, api_calls_per_minute n, phone_enabled e from program_settings;
+update program_settings set api_access_enabled = true, api_calls_per_minute = 600, phone_enabled = true where id is not null;
+select test.mk_user('st7042_admin', 'admin');
+select test.mk_user('st7042_cs', 'va', 'cs');
+create function test.st7042_h(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+select app.api_key_create(test.id('st7042_admin'), test.id('st7042_admin'), 'Laptop', array['admin:read', 'admin:write'], test.st7042_h('cc_live_st7042_a'), 'cc_live_st70');
+insert into api_keys (user_id, kind, name, prefix, key_hash, scopes, created_by)
+select test.id('st7042_cs'), kind, 'Not allowed', 'cc_live_st7c', test.st7042_h('cc_live_st7042_c'), scopes, test.id('st7042_admin') from api_keys where key_hash = test.st7042_h('cc_live_st7042_a');
+create table test.st7042_p as select app.api_call(test.st7042_h('cc_live_st7042_a'), 'send_text', '{"to": "416-555-7042", "body": "Hi, yes the car is free on Friday."}', 'test') j;
+select test.ok('7042: the preview sends nothing', (select (j -> 'result' ->> 'preview')::boolean from test.st7042_p)
+  and not exists (select 1 from phone_outbox where to_number = '+14165557042'));
+create table test.st7042_c as select app.api_call(test.st7042_h('cc_live_st7042_a'), 'send_text', jsonb_build_object('to', '416-555-7042', 'body', 'Hi, yes the car is free on Friday.',
+  'confirm', true, 'preview_id', (select j -> 'result' ->> 'preview_id' from test.st7042_p)), 'test') j;
+select test.eq('7042: confirmed, one text is queued from the company number for the phone job',
+  (select j -> 'result' -> 'result' ->> 'status' from test.st7042_c) || '/' || (select count(*) from phone_outbox where to_number = '+14165557042' and kind = 'staff' and status = 'queued'), 'queued/1');
+create table test.st7042_d as select app.api_call(test.st7042_h('cc_live_st7042_a'), 'send_text', jsonb_build_object('to', '416-555-7042', 'body', 'Hi, yes the car is free on Friday.',
+  'confirm', true, 'preview_id', (select j -> 'result' ->> 'preview_id' from test.st7042_p)), 'test') j;
+select test.eq('7042: the same preview never sends a second text',
+  (select j ->> 'status' from test.st7042_d) || '/' || (select count(*) from phone_outbox where to_number = '+14165557042'), '400/1');
+select test.eq('7042: a key of a staff member who is not an Admin is refused (403)',
+  app.api_call(test.st7042_h('cc_live_st7042_c'), 'send_text', '{"to": "416-555-7043", "body": "Hi"}', 'test') ->> 'status', '403');
+update program_settings p set api_calls_per_minute = x.n, phone_enabled = x.e from test.st7042_ps x where x.id = p.id;

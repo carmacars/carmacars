@@ -4,6 +4,7 @@
 // support and no number that is not in the facts. A car's copy must also read differently from every other car's.
 // Pure functions: no server imports, so the unit tests run them directly (copy.test.ts).
 import { negativeHits } from './copy-lint.ts';
+import { AI_FAIL, scoreText } from './ai-text.ts';
 
 export const CAR_PROMPT_VERSION = 'car-copy-v2';
 export const PAGE_PROMPT_VERSION = 'landing-v1';
@@ -131,6 +132,9 @@ export function styleProblems(text: string, o: StyleOpts = {}): string[] {
   // release 36: positive copy only (copy-lint.ts): never what we lack, always what the reader can do
   const neg = negativeHits(text);
   if (neg.length) p.push(`say it positively, never what we lack: ${neg.map((h) => `"${h.phrase}" (${h.say})`).join('; ')}`);
+  // REQ-675: the AI-text detector (ai-text.ts); copy that reads as machine-written is written again
+  const ai = scoreText(text);
+  if (ai.score >= AI_FAIL) p.push(`it reads as machine-written (score ${ai.score} of 100): vary sentence length and how sentences start${ai.stock.length ? `, and drop ${ai.stock.map((w) => `"${w}"`).join(', ')}` : ''}`);
   return p;
 }
 

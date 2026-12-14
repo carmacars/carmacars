@@ -26,7 +26,7 @@ def _selling(g):
     g.task('Open the renter profile')
     g.para(f'On a request, an offer, a booking or a lead, press {B("Renter profile")} (on the offer form, {B("Renter profile: all past activity")}). It opens the person with their bookings, calls, texts, chats, emails and payments, so you see everything before you answer. Sales opens it for the people on their own requests and leads.')
     g.task('Add a salesperson under you')
-    g.para(f'Anyone on staff can add a salesperson. Open {P("Me", "Add a salesperson")} (managers: {P("Me", "My team")}), type the name and email and press the add button. They join your team and start the academy.')
+    g.para(f'Anyone on staff can add a salesperson. Open {P("Me", "My numbers", "My team")} (field work only: {P("Me", "Add a salesperson")}, or {B("My team")} for a manager), type the name and email and press the add button. They join your team and start the academy.')
 
 
 def _team(g):

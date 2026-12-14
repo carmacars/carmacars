@@ -10,6 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { askedAt } from './req-asked.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const mdPath = path.join(root, 'docs/owner/requirements.md')
@@ -94,6 +95,8 @@ for (const it of items) {
   if (!STATUS.includes(f['Status'])) fail(`${it.id} Status must be one of ${STATUS.join(', ')}`)
   if (!f['Done when']) fail(`${it.id} has no "Done when" line`)
   if (!f['Asked']) fail(`${it.id} has no "Asked" date`)
+  // REQ-1149: the live audit flags a request still not started a day after it was asked, so its date must be readable
+  else if (!askedAt(f['Asked'])) fail(`${it.id} "Asked" names no date the audit can read (start it like "Dec 13 2026 21:18 UTC" or "Nov 25")`)
   if (f['Status'] === 'done') {
     if (!f['Proof'] || /^none/i.test(f['Proof'])) fail(`${it.id} is done but has no Proof`)
     if (!f['Test']) fail(`${it.id} is done but has no Test line (use "GAP" to record a missing test)`)

@@ -448,7 +448,7 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
   .ad .ad__who .hd-more__panel .hd-narrow { display: contents; }
   body:has(.ad__find) .site-search-btn { display: none; }
 }
-@media (min-width: 64rem) { .hd-narrow { display: none !important; } }
+@media (min-width: 64rem) { .hd-narrow .hd-phone { display: none !important; } .ad .ad__who .hd-more__panel .hd-narrow { display: contents; } }
 /* a link in a menu that is opening its page: marked until the page is there (components/AccountMenu) */
 .hd-more__panel [data-going]::after { content: "Opening..."; margin-left: auto; font-size: var(--fs-2xs); font-weight: 600; color: var(--text-2); }
 .hd-more.is-going .hd-more__panel { cursor: progress; }
@@ -459,13 +459,18 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .hd-more__head { margin: 0; padding: var(--s-2) var(--s-3) 2px; font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
 .hd-more:not(.is-open) .hd-more__head { display: none; }
 @media (max-width: 63.99rem) {
-  .ad .ad__who .hd-more.is-open .hd-more__panel { display: grid; gap: var(--s-3); padding: var(--s-2); margin-bottom: var(--s-9); background: #F2F2F7; border: 0; border-radius: 16px; }
-  .ad .ad__who .hd-more__panel .hd-more__group { gap: 0; margin: 0; background: var(--white); border-radius: 12px; overflow: hidden; }
+  .ad .ad__who .hd-more.is-open .hd-more__panel { display: grid; gap: var(--s-3); padding: var(--s-2); margin-bottom: var(--s-9); background: var(--grey-100); border: 0; border-radius: var(--ui-r-card); }
+  .ad .ad__who .hd-more__panel .hd-more__group { gap: 0; margin: 0; background: var(--white); border-radius: var(--ui-r-tile); overflow: hidden; }
   .ad .ad__who .hd-more__panel .hd-more__group .hd-act { min-height: 48px; border-radius: 0; border-bottom: 1px solid var(--grey-100); margin-bottom: -1px; }
 }
+/* REQ-143 (owner Nov 29: "It should just be 1 row of buttons ... probably 5, maybe 6"): a desktop rail is one row of six (the first
+   two links, Messages, Create, Alerts, Menu), never the old grid of three rows; the other links are in Menu > Go to. The rail is
+   too narrow for six words, so the bar shows the icons and names each in its tip (title, aria-label). */
 @media (min-width: 64rem) {
-  .ad .ad__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }
+  .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-go.hd-wide { display: none !important; }
+  .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 44px; }
+  .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act .hd-lbl, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn .hd-lbl {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 /* REQ-158 (Nov 28): the account items of Admin and staff as their own buttons under the top bar (components/PortalTools.tsx),
    never hidden behind an Account icon. A phone: equal cells, the icon above the word (up to six a row, staff four), a
@@ -918,4 +923,4 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 .cookie--notice .btn--sm { min-height: 36px; padding-inline: var(--s-5); }
 .cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
 @media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
-.cookie-chip { position: fixed; z-index: 90; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: 999px; padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
+.cookie-chip { position: fixed; z-index: 90; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }

@@ -62,3 +62,12 @@ select app.process_events(100000);
 select test.eq('email: the renter''s email is built: no variable missing, to the renter',
   (select count(*) filter (where o.missing_variables = '{}') || '/' || count(*) from notification_outbox o where o.code = 'renter_winter_tire_changed' and coalesce(o.channel, 'email') = 'email'
       and o.entity_id = test.id('booking:WT5-1')) <> '0/0' and not exists (select 1 from notification_outbox o where o.code = 'renter_winter_tire_changed' and o.missing_variables <> '{}'), true);
+
+-- ================================================================ REQ-892 (7151): the tires asked when a car is added
+select test.eq('the size is cleaned as printed on the tire', app.tires_check('{"tire_size": "225/45 r17", "tire_season": "winter"}') ->> 'tire_size', '225/45R17');
+select test.throws('a size that is not one is refused', $$select app.tires_check('{"tire_size": "big ones"}')$$, 'as printed on the tire');
+select test.throws('a season that is not one is refused', $$select app.tires_check('{"tire_season": "spring"}')$$, 'Choose summer, winter');
+create temp table wt5_car as select (app.add_owner_vehicle(test.id('owner:wt5_oona'),
+  '{"vin": "2WTRE7151RA000892", "title_status": "owned_outright", "year": 2021, "make": "Honda", "model": "Civic", "colour": "Grey", "odometer_km": 41000, "tire_size": "205/55R16", "tire_season": "all_season"}'::jsonb, null, null) ->> 'vehicle_id')::uuid id;
+select test.eq('an owner adding a car gives its tires: stored on the car', (select v.tire_size || ':' || v.tire_season from vehicles v join wt5_car c on c.id = v.id), '205/55R16:all_season');
+select test.ok('the VIN list checks and stores them too', position('app.tires_check(x)' in pg_get_functiondef('app.owner_add_vins(uuid, jsonb)'::regprocedure)) > 0);

@@ -26,14 +26,15 @@ const ICON: Record<TopIcon, React.ReactNode> = {
  *  the other links and Create move into Menu (PhoneMore). */
 export const PHONE_KEEP = 2;
 
-/** The links and Create items a phone finds in Menu instead of the bar (hidden from 64rem, where the rail shows them). */
+/** The links and Create items a phone finds in Menu instead of the bar. REQ-143: a desktop keeps the same links in Menu (one row
+ *  of at most six on the bar); its Create stays on the bar, so the Create group is for phones only (.hd-phone). */
 export function PhoneMore({ links, create = [] }: { links: TopLink[]; create?: { href: string; label: string }[] }) {
   const rest = links.slice(PHONE_KEEP);
   if (!rest.length && !create.length) return null;
   return (
     <div className="hd-narrow" data-testid="phone-more">
       <MenuGroup title="Go to">{rest.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-${l.icon}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICON[l.icon]}</svg><span className="hd-lbl">{l.label}</span></Link>)}</MenuGroup>
-      <MenuGroup title="Create">{create.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-create-${l.label.toLowerCase().replace(/\W+/g, '-')}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg><span className="hd-lbl">{l.label}</span></Link>)}</MenuGroup>
+      <MenuGroup title="Create" className="hd-phone">{create.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-create-${l.label.toLowerCase().replace(/\W+/g, '-')}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg><span className="hd-lbl">{l.label}</span></Link>)}</MenuGroup>
     </div>
   );
 }

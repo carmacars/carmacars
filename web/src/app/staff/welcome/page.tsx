@@ -43,6 +43,7 @@ export default async function StaffWelcome() {
           <li key={s.key} id={`step-${s.key}`} className={`pt-card ad-card${s.key === now ? ' pt-card--next' : ''}`} data-testid={`welcome-step-${s.key}`} data-done={s.done ? 'true' : 'false'}>
             <h2 className="d4">{s.done && s.key !== 'welcome' ? <span aria-hidden="true">✓ </span> : null}{i + 1}. {STEP_TITLE[s.key]} {s.done && s.key !== 'welcome' ? <span className="ad-b ad-b--light">Done</span> : null}</h2>
             <p className="small">{stepWords(s)}</p>
+            {s.key === 'welcome' && w.schedule && <p className="small" data-testid="welcome-schedule"><b>Your schedule:</b> {w.schedule}</p>}
             {!s.done && <StepButton a={stepAction(s, w.portal)} step={s.key} primary={s.key === now} testId={`welcome-do-${s.key}`} />}
             {s.key === 'profile' && !s.preferred_name && <div><Act ops action="staff_preferred_name_save" label="Add the name you go by" variant={s.key === now ? 'primary' : 'ghost'} title="Your preferred name" submitLabel="Save"
               testId="welcome-preferred-name" refresh={['/staff/welcome']} done="Saved." fields={[{ name: 'preferred_name', label: 'The name you go by', type: 'text', required: true, placeholder: 'For example: Sam', hint: 'Shown across the portals and on the staff list.' }]} /></div>}

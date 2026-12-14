@@ -6,6 +6,7 @@ import { space } from '@/theme';
 import { Button, Check, Chip, Field, Notice, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { useOwnerApi } from '@/ui/owner-docs';
+import { VinScan } from '@/ui/vin-scan';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { PARTNER_PORTAL } from '../../../../web/src/features/partner-portal/rules.ts';
 
@@ -49,6 +50,8 @@ export function CarAdd({ onDone }: { onDone: () => void }) {
     <View testID="partner-car-add">
       {s.err ? <Notice tone="bad">{s.err}</Notice> : null}
       {f('plate', 'Plate (optional)', { caps: true })}{f('vin', 'VIN (optional)', { caps: true })}
+      {/* REQ-194: the VIN by camera or photo, as on every VIN field */}
+      <VinScan prefix="pc" onVin={(vin) => setV((x) => ({ ...x, vin }))} />
       {f('year', 'Year', { num: true })}{f('make', 'Make')}{f('model', 'Model')}{f('colour', 'Colour (optional)')}
       {f('daily', 'Your price a day ($)', { num: true })}{f('three_day', 'A day for 3 days or more ($, optional)', { num: true })}{f('weekly', 'A day for a week or more ($, optional)', { num: true })}
       {f('note', 'Anything we should know (optional)')}

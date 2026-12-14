@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
-import { closest, labelled, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
+import { closest, labelled, needsPerson, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
 // answer (the channel on, the sender's answers of the day, a person not already talking with them, the AI switched on); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
@@ -49,6 +49,8 @@ export async function autoReply(channel: Channel, sender: string, question: stri
       if (gate?.reason && !/off in Program settings|unknown channel/.test(gate.reason)) await record({ ...base, status: 'skipped', reason: gate.reason }).catch(() => undefined);
       return { status: 'skipped', answer: null, reason: gate?.reason ?? 'not allowed', send: [] };
     }
+    // REQ-266: a booking, payment or complaint is a person's job, never an automatic answer
+    if (needsPerson(text)) return await record({ ...base, answer: '', confident: false, reason: 'a booking, payment or complaint goes to a person' });
     // REQ-835: plain code picks the FAQ entry (faq.ts pickAnswer); no model, so nothing waits and nothing fails slowly
     const entries = closest(text, await faqEntries());
     const a = entries.length ? pickAnswer(text, entries, channel) : null;

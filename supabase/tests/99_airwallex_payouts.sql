@@ -184,3 +184,20 @@ select test.eq('wallet short: says short for an approved payout over the balance
 select test.eq('...and raises one urgent To do', (select count(*) from tasks where task_type = 'payout_problem' and dedupe_key like 'wallet_short:%'), 1::bigint);
 select test.eq('wallet covers: not short', (public.server_payout_wallet_check(array[(select id from apo_l2)], 100000000)->>'short')::boolean, false);
 select test.eq('the wallet check is the server''s only', has_function_privilege('authenticated', 'public.server_payout_wallet_check(uuid[], bigint)', 'execute'), false);
+
+-- 7021 (REQ-473): the partner changes their contact name and mobile at once; a new email waits for its link
+select public.server_partner_contact_save(test.id('apo_partner'), '{"contact_name": "Sam Apo-Lee", "phone": "+639171234567", "email": "apo.new@example.test"}'::jsonb);
+select test.eq('contact: the name and any country''s mobile change at once, the email waits',
+  (select contact_name || '/' || phone || '/' || email || '/' || pending_email from referral_partners where id = test.id('apo_partner')),
+  'Sam Apo-Lee/+639171234567/apo.partner@example.test/apo.new@example.test');
+select test.eq('contact: one confirmation email goes to the new address',
+  (select count(*) from notification_outbox where code = 'partner_email_confirm' and entity_id = test.id('apo_partner') and to_address = 'apo.new@example.test'), 1::bigint);
+select test.throws('contact: a phone without its country code is refused',
+  format($$select public.server_partner_contact_save(%L, '{"contact_name": "Sam", "phone": "6475550123"}')$$, test.id('apo_partner')), 'country code');
+select test.ok('contact: a wrong token changes nothing', public.server_partner_email_confirm(gen_random_uuid()) is null);
+select test.eq('contact: the link answers with the partner',
+  public.server_partner_email_confirm((select pending_email_token from referral_partners where id = test.id('apo_partner'))) ->> 'partner', test.id('apo_partner')::text);
+select test.eq('contact: the new email is the partner''s and nothing waits',
+  (select email || '/' || coalesce(pending_email, '-') || '/' || coalesce(pending_email_token::text, '-') from referral_partners where id = test.id('apo_partner')), 'apo.new@example.test/-/-');
+select test.ok('contact: the server only', not has_function_privilege('anon', 'public.server_partner_contact_save(uuid,jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.server_partner_email_confirm(uuid)', 'execute'));

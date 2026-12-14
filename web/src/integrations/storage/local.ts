@@ -1,5 +1,5 @@
 import 'server-only';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Bucket, StorageAdapter } from './types';
 import { signStorageUrl } from './sign';
@@ -34,6 +34,9 @@ export function localStorageAdapter(publicBase: string, secret: string): Storage
     async get(bucket, key) {
       // null only for a file that is not there: any other read error is thrown, as the other stores do
       try { return new Uint8Array(await readFile(localPath(bucket, key))); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw e; }
+    },
+    async exists(bucket, key) {
+      try { return (await stat(localPath(bucket, key))).isFile(); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return false; throw e; }
     },
     async remove(bucket, key) {
       await rm(localPath(bucket, key), { force: true });

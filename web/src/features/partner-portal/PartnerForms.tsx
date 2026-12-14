@@ -1,9 +1,10 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { Field } from '@/features/forms/Field';
 import { DateInput } from '@/components/DateInput';
+import { VinScan } from '@/features/vin/VinScan';
 import { Turnstile } from '@/features/forms/Turnstile';
 import { useForm } from '@/features/forms/useForm';
 import { partnerInviteSchema, type ActionResult } from '@/features/forms/schemas';
@@ -49,12 +50,16 @@ export function InviteClaimForm({ token, business, email }: { token: string; bus
 /** One car (plate or VIN, year, make, model, colour, prices). */
 export function CarAddForm() {
   const [state, act, pending] = useActionState(partnerCarAdd, null);
+  const vin = useRef<HTMLInputElement>(null);
   if (state?.ok) return <div className="stack" data-testid="partner-car-added"><p className="d4">{state.data.name} is added.</p><p className="muted">We review it, add the photos with you and tell you when it is listed.</p>
     <p className="row"><button type="button" className="btn btn--ghost btn--sm" onClick={() => window.location.reload()}>Add another car</button><Link prefetch={false} className="btn btn--quiet btn--sm" href="/owner/partner">Back to your cars</Link></p></div>;
   return (
     <form className="stack" action={act} data-testid="partner-car-add">
       <Alert r={state} />
-      <div className="field-row">{input('pc-plate', 'plate', 'Plate', { optional: true })}{input('pc-vin', 'vin', 'VIN', { optional: true })}</div>
+      <div className="field-row">{input('pc-plate', 'plate', 'Plate', { optional: true })}
+        {/* REQ-194: the VIN by camera or photo, as on every VIN field */}
+        <Field id="pc-vin" label="VIN" optional info="vin"><input ref={vin} className="input vin-input" id="pc-vin" name="vin" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} />
+          <VinScan prefix="pc" compact onVin={(v) => { if (vin.current) vin.current.value = v; }} /></Field></div>
       <div className="field-row">{input('pc-year', 'year', 'Year', { mode: 'numeric' })}{input('pc-make', 'make', 'Make')}{input('pc-model', 'model', 'Model')}</div>
       {input('pc-colour', 'colour', 'Colour', { optional: true })}
       <div className="field-row">{input('pc-daily', 'daily', 'Your price a day ($)', { mode: 'decimal' })}{input('pc-3', 'three_day', 'A day for 3 days or more ($)', { optional: true, mode: 'decimal' })}{input('pc-7', 'weekly', 'A day for a week or more ($)', { optional: true, mode: 'decimal' })}</div>

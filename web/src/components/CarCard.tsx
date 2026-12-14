@@ -5,6 +5,7 @@ import { CarImage, StudioTurn } from './Picture';
 import { photoUrl } from '@/lib/photo';
 import { CarListActions } from '@/features/car-lists/CarListActions';
 import { FLEET } from '@/features/fleet/fleet-copy';
+import { GATE_OFF } from '@/features/phone-gate/rules';
 const W = FLEET.card;
 
 export const carName = (c: Pick<CarRow, 'make' | 'model'>) => `${c.make} ${c.model}`;
@@ -22,7 +23,8 @@ export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked 
   c: CarRow; labels: Record<string, string>; tag?: 'h2' | 'h3'; href?: string; price?: string; unit?: string; booked?: boolean; photosMax?: number;
 }) {
   const real = !!c.cover && !c.cover.sample && !c.cover.placeholder;
-  const n = real ? Math.max(1, Math.min(photosMax ?? 5, 5, c.rendered ?? 1)) : 1;
+  // REQ-417, REQ-420: a page that does not pass the cap stops at the phone box's default free photos (4), never more
+  const n = real ? Math.max(1, Math.min(photosMax ?? GATE_OFF.free_photos, 5, c.rendered ?? 1)) : 1;
   const cut = real ? c.cover!.cutout : null;
   const matte = cut?.kind === 'matte' && cut.plate && cut.box ? cut : null;
   // REQ-823: a real car with no matte yet (no studio cutout) still drives off: the whole photo pulls away (card-photos.ts)

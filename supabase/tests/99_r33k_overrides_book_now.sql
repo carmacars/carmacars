@@ -129,11 +129,24 @@ select test.eq('book now (Admin): the "approve your offer" email is skipped (the
 -- the car is held as for an approved offer: another offer for overlapping dates is refused
 select test.throws('book now: the car is held for the booked dates',
   $$select test.rk_offer('rk_cs', 'rhea.two@example.test', interval '7 days', true)$$, 'not available');
+-- REQ-470: booked now is not yet a rental: the renter still signs and pays in one step (Sign and pay); until both, nothing moves
+select test.throws('book now (REQ-470): it is not confirmed until the renter signs',
+  format($$update bookings set status = 'confirmed' where id = %L$$, (select r ->> 'booking_id' from rk_o1)), 'A booking is confirmed only when the agreement is signed');
+select test.throws('book now (REQ-470): nor until the payment succeeds',
+  format($$with c as (select set_config('app.confirm_offline', %L, true) x) update bookings set status = 'confirmed' where id = %L and exists (select 1 from c)$$,
+         (select r ->> 'booking_id' from rk_o1), (select r ->> 'booking_id' from rk_o1)), 'A booking is confirmed only when payment succeeds');
+select test.throws('book now (REQ-470): the car cannot go out before the renter signs and pays',
+  format($$update bookings set status = 'on_rent' where id = %L$$, (select r ->> 'booking_id' from rk_o1)), '%pending_payment to on_rent%');
+select test.eq('book now (REQ-470): the agreement is not signed and nothing is paid yet',
+  (select count(*) from payments where booking_id = (select (r ->> 'booking_id')::uuid from rk_o1) and kind = 'charge' and status = 'succeeded')::text
+  || '/' || (select status::text from bookings where id = (select (r ->> 'booking_id')::uuid from rk_o1)), '0/pending_payment');
 create temp table rk_o3 as select test.rk_offer('rk_cs', 'rhea.three@example.test', interval '20 days', true) r;
 select test.eq('book now (customer service): the offer goes out and waits for an Admin; a To do and an alert',
   (select r #>> '{book_now,status}' from rk_o3) || '/' || (select count(*) from tasks where task_type = 'override_approve' and booking_id = (select (r ->> 'booking_id')::uuid from rk_o3) and status = 'open')
   || '/' || (select count(*) from app_events where code like 'staff_alert_%' and payload ->> 'rule' = 'override_requested' and entity_id = (select (r #>> '{book_now,id}')::uuid from rk_o3)),
   'requested/1/1');
+select test.eq('book now (REQ-470): staff''s ask books nothing until an Admin approves (the offer stays out)',
+  (select status::text from bookings where id = (select (r ->> 'booking_id')::uuid from rk_o3)), 'offered');
 create temp table rk_a3 as select test.rk_do('rk_admin', 'override_decide', jsonb_build_object('id', (select r #>> '{book_now,id}' from rk_o3), 'decision', 'approve')) r;
 select test.eq('book now (customer service): an Admin approves in one tap: waiting for payment, the To do closed',
   (select r ->> 'status' from rk_a3) || '/' || (select status::text from bookings where id = (select (r ->> 'booking_id')::uuid from rk_o3))

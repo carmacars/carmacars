@@ -31,6 +31,8 @@ export interface InsRental {
   notes?: Array<{ id: string; body: string; at: string; by: string | null }>;
   cheque?: { mailed_on: string | null; arrived_on: string | null };
   may_money: boolean;
+  /** 7110 (REQ-114): false for sales, who see no invoice, payments or amounts */
+  may_invoices?: boolean;
   insurers: Array<{ id: string; name: string }>;
   /** REQ-552 (5851): the referral partner the rental is tied to; the partners an Admin may change it to (Admin only) */
   referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
@@ -47,6 +49,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
   const b = x.booking; const i = x.invoice; const n = b.booking_number;
   const R: string[] = [];
   const sentInvoice = i && ['sent', 'part_paid'].includes(i.status);
+  const money = x.may_invoices !== false;
   return (<>
     <PageHead title={`${x.claim.insurer}: claim ${x.claim.claim_number ?? 'not given'}`}
       kicker={<Link prefetch={false} className="link" href={`${base}/insurance-replacements`}>Insurance replacements</Link>}
@@ -94,7 +97,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
         ['Calendar and owner', <span key="c" data-testid="ins-bypass-state">{b.bypass ? 'Off the calendar, no owner notices' : 'On the calendar, shown to the owner'}</span>]]} />
     </Card>
 
-    {x.rates ? <RatesCard r={x.rates} n={n} refresh={R} /> : null}
+    {money ? <>{x.rates ? <RatesCard r={x.rates} n={n} refresh={R} /> : null}
 
     <Card title={i ? `Invoice ${i.invoice_number}` : 'Invoice'} testId="ins-invoice"
       aside={i ? <span className="ins-actions"><Badge s={i.status} />{i.version ? <span className="small muted">{i.version} version{i.version === 1 ? '' : 's'} sent</span> : null}
@@ -157,14 +160,14 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
             { name: 'method', label: 'How', type: 'select', required: true, value: 'cheque', options: [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['direct_deposit', 'Direct deposit']] },
             { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: today() }]} />
       </div> : x.may_money ? <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
-    </Card>
+    </Card></> : <p className="small muted" data-testid="ins-money-hidden">Finance, customer service or an Admin handles the invoice and payments.</p>}
 
     <Card title="Notes" testId="ins-notes" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Add a note" title="A note on this rental" testId="ins-add-note" refresh={R} done="Note added."
       fields={[{ name: 'add_note', label: 'Note', type: 'textarea', required: true }]} />}>
       {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{x.notes.map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
     </Card>
 
-    <Card title="Cheque" testId="ins-cheque" aside={<span className="ins-actions">
+    {money ? <><Card title="Cheque" testId="ins-cheque" aside={<span className="ins-actions">
       <Act ops action="insurer_rental_update" payload={{ booking: n }} label={x.cheque?.mailed_on ? 'Change the mailed date' : 'Mark the cheque mailed'} variant="quiet" title="The day the insurer mailed the cheque" testId="ins-cheque-mailed" refresh={R} done="Saved."
         fields={[{ name: 'cheque_mailed_on', label: 'Mailed on (empty to clear)', type: 'date', value: x.cheque?.mailed_on ?? today() }]} />
       {x.may_money && !x.cheque?.arrived_on && i && ['sent', 'part_paid', 'paid'].includes(i.status) ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Mark the cheque arrived and paid" variant="primary" title="The cheque arrived" testId="ins-cheque-arrived" refresh={R} done="Recorded as a payment."
@@ -173,7 +176,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
       <Kv rows={[['Mailed', x.cheque?.mailed_on ? d(x.cheque.mailed_on) : 'not yet'], ['Arrived', x.cheque?.arrived_on ? d(x.cheque.arrived_on) : 'not yet'],
         ['Invoice', i && i.status !== 'draft' ? (i.status === 'paid' ? 'Paid' : `Owed ${$(i.balance_cents)}`) : 'not invoiced yet']]} />
       {!x.may_money ? <p className="small muted">Finance or an Admin marks the cheque arrived: it records the payment.</p> : null}
-    </Card>
+    </Card></> : null}
 
     <Card title="History" testId="ins-history">
       {x.history.length ? <ul className="ins-history">{x.history.map((h, k) => <li key={k}><time>{t(h.at)}</time>{h.note}{h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">Nothing yet.</p>}

@@ -41,7 +41,7 @@ reset role;
 set role service_role;
 select test.eq('review: the renter of a closed booking may review it',
   public.renter_review_state(test.id('booking:AU-1'), test.id('au_r')) ->> 'can_review', 'true');
-select test.eq('review: not before the booking is closed',
+select test.eq('review: not before the car is back',
   public.renter_review_state(test.id('booking:AU-2'), test.id('au_r')) ->> 'can_review', 'false');
 select test.throws('review: another renter cannot read the state',
   format('select public.renter_review_state(%L, %L)', test.id('booking:AU-1'), test.id('au_other')), null);

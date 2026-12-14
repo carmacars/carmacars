@@ -14925,6 +14925,7 @@ export type Database = {
           ai_sha: string | null;
           ai_at: string | null;
           ai_error: string | null;
+          signal_from: Json;
         };
         Insert: {
           subject_kind: string;
@@ -14940,6 +14941,7 @@ export type Database = {
           ai_sha?: string | null;
           ai_at?: string | null;
           ai_error?: string | null;
+          signal_from?: Json;
         };
         Update: {
           subject_kind?: string;
@@ -14955,6 +14957,7 @@ export type Database = {
           ai_sha?: string | null;
           ai_at?: string | null;
           ai_error?: string | null;
+          signal_from?: Json;
         };
         Relationships: [];
       };
@@ -21933,18 +21936,21 @@ export type Database = {
           url_hash: string;
           photo_id: string | null;
           created_at: string;
+          checked_at: string | null;
         };
         Insert: {
           vehicle_id: string;
           url_hash: string;
           photo_id?: string | null;
           created_at?: string;
+          checked_at?: string | null;
         };
         Update: {
           vehicle_id?: string;
           url_hash?: string;
           photo_id?: string | null;
           created_at?: string;
+          checked_at?: string | null;
         };
         Relationships: [];
       };
@@ -24288,6 +24294,27 @@ export type Database = {
           type?: string;
           received_at?: string;
           result?: string | null;
+        };
+        Relationships: [];
+      };
+      photo_dead_sources: {
+        Row: {
+          bucket: string;
+          path: string;
+          found_at: string;
+          found_by: string;
+        };
+        Insert: {
+          bucket: string;
+          path: string;
+          found_at?: string;
+          found_by?: string;
+        };
+        Update: {
+          bucket?: string;
+          path?: string;
+          found_at?: string;
+          found_by?: string;
         };
         Relationships: [];
       };
@@ -29362,6 +29389,9 @@ export type Database = {
           sourced_by: string | null;
           sourced_by_bps: number;
           insurer_id: string | null;
+          pending_email: string | null;
+          pending_email_token: string | null;
+          pending_email_at: string | null;
         };
         Insert: {
           id?: string;
@@ -29396,6 +29426,9 @@ export type Database = {
           sourced_by?: string | null;
           sourced_by_bps?: number;
           insurer_id?: string | null;
+          pending_email?: string | null;
+          pending_email_token?: string | null;
+          pending_email_at?: string | null;
         };
         Update: {
           id?: string;
@@ -29430,6 +29463,9 @@ export type Database = {
           sourced_by?: string | null;
           sourced_by_bps?: number;
           insurer_id?: string | null;
+          pending_email?: string | null;
+          pending_email_token?: string | null;
+          pending_email_at?: string | null;
         };
         Relationships: [];
       };
@@ -42354,6 +42390,7 @@ export type Database = {
       help_stuck_log: { Args: { p_by: string; p: Json }; Returns: boolean };
       help_stuck_settings: { Args: never; Returns: Json };
       hiring_role_public: { Args: { p_slug: string }; Returns: Json };
+      hiring_role_public_pre7020: { Args: { p_slug: string }; Returns: Json };
       hiring_roles_public: { Args: never; Returns: Json };
       live_poll: { Args: { p_topics: string[] }; Returns: Json };
       load_form_draft: { Args: { p_form_code: string; p_user?: string; p_token?: string; p_entity_table?: string; p_entity_id?: string }; Returns: Json };
@@ -42599,6 +42636,7 @@ export type Database = {
       server_airwallex_record_deposit: { Args: { p_by: string; p: Json }; Returns: Json };
       server_airwallex_refund_event: { Args: { p: Json }; Returns: Json };
       server_airwallex_risk: { Args: { p_booking: string }; Returns: Json };
+      server_airwallex_suggest: { Args: { p: Json }; Returns: Json };
       server_airwallex_sweep_due: { Args: never; Returns: Json };
       server_airwallex_sweep_save: { Args: { p: Json }; Returns: Json };
       server_airwallex_untied: { Args: { p: Json }; Returns: Json };
@@ -42997,6 +43035,8 @@ export type Database = {
       server_partner_agreements_due: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_partner_bank_of: { Args: { p_partner: string }; Returns: Json };
       server_partner_bank_submit: { Args: { p_partner: string; p: Json }; Returns: Json };
+      server_partner_contact_of: { Args: { p_partner: string }; Returns: Json };
+      server_partner_contact_save: { Args: { p_partner: string; p: Json }; Returns: Json };
       server_partner_crm_done: { Args: { p: Json }; Returns: Json };
       server_partner_crm_due: { Args: never; Returns: Json };
       server_partner_crm_job: { Args: { p_conn: string; p_by?: string; p_kind?: string }; Returns: Json };
@@ -43004,6 +43044,7 @@ export type Database = {
       server_partner_crm_secret: { Args: { p_conn: string }; Returns: string };
       server_partner_crm_token: { Args: { p_admin: string; p: Json }; Returns: Json };
       server_partner_desk: { Args: { p_by: string }; Returns: Json };
+      server_partner_email_confirm: { Args: { p_token: string }; Returns: Json };
       server_partner_feed: { Args: { p_partner: string }; Returns: Json };
       server_partner_invite_claim: { Args: { p_token: string; p: Json; p_ip?: string }; Returns: Json };
       server_partner_invite_done: { Args: { p_token: string; p_user: string }; Returns: Json };
@@ -43014,9 +43055,12 @@ export type Database = {
       server_partner_notify_prefs: { Args: { p_partner: string }; Returns: Json };
       server_partner_notify_prefs_save: { Args: { p_partner: string; p: Json }; Returns: Json };
       server_partner_open_failed: { Args: { p_booking: string; p_error: string }; Returns: string };
+      server_partner_photo_checked: { Args: { p: Json }; Returns: Json };
+      server_partner_photo_dead_url: { Args: { p: Json }; Returns: Json };
       server_partner_photo_resized: { Args: { p: Json }; Returns: undefined };
       server_partner_photo_todo: { Args: { p: Json }; Returns: Json };
       server_partner_photos_oversized: { Args: { p_limit?: number }; Returns: Json };
+      server_partner_photos_recheck: { Args: { p_limit?: number }; Returns: Json };
       server_partner_place: { Args: { p_slug: string }; Returns: Json };
       server_partner_place_count: { Args: never; Returns: number };
       server_partner_places: { Args: { p_page: number; p_size: number }; Returns: Json };
@@ -43213,6 +43257,7 @@ export type Database = {
       server_social_queue_result: { Args: { p: Json }; Returns: Json };
       server_social_stats_put: { Args: { p: Json }; Returns: Json };
       server_sound_marks: { Args: { p_user: string; p_scope: string }; Returns: Json };
+      server_staff_access_reason: { Args: { p_user?: string; p_token?: string }; Returns: Json };
       server_staff_agreement_auto_done: { Args: { p_user: string; p: Json }; Returns: Json };
       server_staff_agreements_due: { Args: { p_limit?: number }; Returns: Json };
       server_staff_line_bought: { Args: { p: Json }; Returns: Json };
@@ -43238,6 +43283,7 @@ export type Database = {
       server_stripe_refund_event_pre0155: { Args: { p: Json }; Returns: Json };
       server_stripe_requires_action: { Args: { p: Json }; Returns: Json };
       server_stripe_untied_plan: { Args: { p_booking: string; p_amount: number; p_currency: string; p_intent: string; p_charge: string }; Returns: Json };
+      server_studio_dead: { Args: { p_admin: string; p_sources: Json }; Returns: number };
       server_studio_fill: { Args: { p_admin: string; p_cars?: number }; Returns: Json };
       server_studio_list: { Args: { p_admin: string; p_limit?: number }; Returns: Json };
       server_studio_marketing_list: { Args: { p_admin: string; p_limit?: number }; Returns: Json };

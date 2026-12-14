@@ -21,8 +21,8 @@ insert into test.rn6 select 'r', app.insurer_rental_create(test.id('rn6_fin'), j
 
 -- ================================================================ REQ-606, REQ-201: the typed boxes
 select app.blindspot_boxes_save(test.id('rn6_admin'), jsonb_build_object('booking', test.rn6v('r') ->> 'booking_number',
-  'boxes', jsonb_build_object('44-amount', '$120.00', '3', 'Rae J. Example'), 'originals', jsonb_build_object('44-amount', 'N/A', '3', 'Rae Example')));
-select test.eq('REQ-201: a winter tire amount typed into box 44 is stored', (select value from blindspot_box_overrides where booking_id = (test.rn6b('r')).id and box = '44-amount'), '$120.00');
+  'boxes', jsonb_build_object('44-amount', '$120.01', '3', 'Rae J. Example'), 'originals', jsonb_build_object('44-amount', 'N/A', '3', 'Rae Example')));
+select test.eq('REQ-201: a winter tire amount that does not divide by the days stays on the form', (select value from blindspot_box_overrides where booking_id = (test.rn6b('r')).id and box = '44-amount'), '$120.01');
 select test.eq('REQ-606: the original the form printed is kept', (select original from blindspot_box_overrides where booking_id = (test.rn6b('r')).id and box = '3'), 'Rae Example');
 select app.blindspot_boxes_save(test.id('rn6_admin'), jsonb_build_object('booking', test.rn6v('r') ->> 'booking_number',
   'boxes', jsonb_build_object('3', 'Rae Jordan Example'), 'originals', jsonb_build_object('3', 'Rae J. Example')));
@@ -30,7 +30,7 @@ select test.eq('REQ-606: a second change keeps the first original', (select orig
 select app.blindspot_boxes_save(test.id('rn6_admin'), jsonb_build_object('booking', test.rn6v('r') ->> 'booking_number', 'boxes', jsonb_build_object('44-amount', '')));
 select test.eq('REQ-606: the log has each change: typed, typed again, changed, cleared',
   (select string_agg(coalesce(old_value, '-') || '>' || coalesce(new_value, '-'), ' | ' order by coalesce(old_value, ''), coalesce(new_value, '')) from blindspot_box_override_log where booking_id = (test.rn6b('r')).id),
-  '->$120.00 | ->Rae J. Example | $120.00>- | Rae J. Example>Rae Jordan Example');
+  '->$120.01 | ->Rae J. Example | $120.01>- | Rae J. Example>Rae Jordan Example');
 select test.ok('REQ-606: the log says who', (select bool_and(by_user = test.id('rn6_admin')) from blindspot_box_override_log where booking_id = (test.rn6b('r')).id));
 select test.eq('REQ-606: the facts carry the original and the log (newest first)',
   (app.blindspot_extra((test.rn6b('r')).id) #>> '{override_originals,3}', jsonb_array_length(app.blindspot_extra((test.rn6b('r')).id) -> 'override_log'))::text, '("Rae Example",4)');
@@ -88,6 +88,36 @@ select test.eq('REQ-694: delivered is final', (select status from insurer_faxes 
 select public.server_insurer_fax_record(test.id('rn6_fin'), (test.rn6b('r')).id, (test.rn6i('r')).id, 1, '+14165550199', 'manual', '', 'sent', '');
 select test.eq('REQ-694: a fax marked as sent by hand is kept and in the history', ((select status from insurer_faxes where provider = 'manual' and to_number = '+14165550199'),
   (select count(*) from booking_events e where e.booking_id = (test.rn6b('r')).id and e.note = 'Version 1 faxed to +14165550199 (sent)'))::text, '(sent,1)');
+
+-- ================================================================ REQ-201 (7113): a charge typed into the agreement updates the booking
+create temp table rn6_typed as select app.blindspot_boxes_save(test.id('rn6_admin'), jsonb_build_object('booking', test.rn6v('r') ->> 'booking_number',
+  'boxes', jsonb_build_object('43-rate', '$4.00', '44-rate', '10.00', '44-amount', '$120.01'))) as r;
+select test.eq('REQ-201: the VLF rate typed into box 43 is the booking''s VLF rate a day',
+  (select rate_cents from booking_insurer_fees where booking_id = (test.rn6b('r')).id and fee_type_code = 'vlf'), 400::bigint);
+select test.eq('REQ-201: the winter tire rate typed into box 44 is the booking''s winter tire fee',
+  (select ba.unit_price_cents from booking_addons ba join addons a on a.id = ba.addon_id where ba.booking_id = (test.rn6b('r')).id and a.code = 'winter_tire' and ba.status in ('pending', 'confirmed')), 1000::bigint);
+select test.eq('REQ-201: both are named in the answer; only the applied boxes are cleared, the winter tire amount not applied stays typed',
+  (select jsonb_array_length(r -> 'charges_written_back') from rn6_typed)::text || '/' || (select string_agg(box, ',' order by box) from blindspot_box_overrides where booking_id = (test.rn6b('r')).id and app.blindspot_charge_box(box) is not null), '2/44-amount');
+select test.ok('REQ-201: the change is in the booking history', exists (select 1 from booking_fee_changes c where c.booking_id = (test.rn6b('r')).id and c.reason = 'Typed into the Blind Spot agreement'));
+select test.eq('REQ-201: a charge box sent again unchanged is not applied again',
+  (select jsonb_array_length(x -> 'charges_written_back') + jsonb_array_length(x -> 'charges_kept_on_form')
+     from (select app.blindspot_boxes_save(test.id('rn6_admin'), jsonb_build_object('booking', test.rn6v('r') ->> 'booking_number',
+             'boxes', jsonb_build_object('44-amount', '$120.01'))) x) q), 0);
+-- a renter-paid booking: the winter tire rate typed into the agreement is billed and the renter is told once, by
+-- renter_winter_tire_changed (5142); no second notice (renter_charge_added) for the same change
+select test.mk_owner('rn6_o');
+select test.mk_vehicle('RN6W', 'rn6_o');
+select test.mk_renter('rn6_rw');
+select test.mk_booking('RN6-W', 'RN6W', 'rn6_rw', '2031-07-06 10:00', '2031-07-09 10:00', 'confirmed');
+create temp table rn6_w as select app.blindspot_boxes_save(test.id('rn6_admin'), jsonb_build_object('booking', 'RN6-W', 'boxes', jsonb_build_object('44-rate', '12.00'))) as r;
+select test.eq('REQ-201: a charge typed for a renter-paid booking is billed and the renter is told once',
+  (select jsonb_array_length(r -> 'charges_written_back') from rn6_w)::text
+  || '/' || (select string_agg(code, ',' order by code) from app_events where code in ('renter_winter_tire_changed', 'renter_charge_added') and entity_id = test.id('booking:RN6-W')),
+  '1/renter_winter_tire_changed');
+create temp table rn6_odd as select app.blindspot_boxes_save(test.id('rn6_admin'), jsonb_build_object('booking', test.rn6v('r') ->> 'booking_number',
+  'boxes', jsonb_build_object('45-amount', '$7.01'))) as r;
+select test.eq('REQ-201: an amount that does not divide by the days stays on the form, with the reason, and bills nothing',
+  ((select jsonb_array_length(r -> 'charges_kept_on_form') from rn6_odd), (select count(*) from booking_insurer_fees where booking_id = (test.rn6b('r')).id and fee_type_code = 'ldw'))::text, '(1,0)');
 
 -- REQ-577: the rate sheet adds every adjuster across every insurer, and it adds up to the billed rows
 select test.ok('REQ-577: by_adjuster is on the rate sheet and adds up to the billed rows', jsonb_typeof(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'by_adjuster') = 'array'

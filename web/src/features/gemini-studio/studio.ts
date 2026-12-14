@@ -3,7 +3,7 @@
 // Admin > Gemini studio into Gemini, then pastes the result back; the worker keys it onto the dealership (worker.ts makeR48).
 // This file turns a waiting view (public.server_studio_list, migration 5740) into exactly what makeR48 would have sent the
 // API: the same images in the same numbered order and the same words (r48Prompt). Pure; tested in studio.test.ts.
-import { DEALERSHIP_PLACE, R48_MAX_REFS, isDealership, r48Angle, r48Prompt, type R48Scene } from '../listing/r48.ts';
+import { DEALERSHIP_PLACE, R48_ANGLES, R48_MAX_REFS, isDealership, r48Angle, r48Prompt, type R48Scene } from '../listing/r48.ts';
 import { carName, isExterior, type CarFacts } from '../listing/r45.ts';
 import { keyFor } from '../listing/studio-gate.ts';
 import { studioMovePrompt } from '../listing/marketing-studio.ts';
@@ -19,16 +19,52 @@ export interface StudioSource { bucket: 'vehicle-originals' | 'condition-photos'
 export interface StudioItem { photoId: string; vehicleId: string; shot: string; label: string; car: string; slug: string | null; prompt: string; sources: StudioSource[]; refused: string | null }
 
 /** The buckets a source may come from: the car's own photos, its check-in and check-out photos, the site's guides and stock photos. */
+/** REQ-841 (Abbas, Dec 7: "Make sure I never need to repeat these instructions again"): the rules every view meets, listed
+ *  above the views on Admin > Gemini studio. A pasted view that breaks one is not pasted: it is made again in Gemini. */
+export const STUDIO_RULES: readonly string[] = [
+  `Every car gets every view, in this order: ${R48_ANGLES.map((a) => a.label.toLowerCase()).join(', ')}. Never skip a view because the source photos lack it.`,
+  'Each view has the sample photo\'s exact camera angle, height and framing, the same on every car. The source photos are almost never at that angle: make the car in that angle from them.',
+  'The same car as the source photos: the same paint colour, wheels, trim and badges. Never another car.',
+  'No licence plate shows.',
+  'Outside views: the car alone on the flat key colour the prompt names; the site puts it on the dealership backdrop.',
+  'Wrong angle, colour, wheels or a plate showing: do not paste it. Make it again in Gemini until it is right.',
+  'A view that meets every rule is pasted without asking the owner. The site adds the car name and the alt text to each photo and uses the same views on the car page, the home pages and the Marketplace kit.'
+];
+
 export const SOURCE_BUCKETS = ['vehicle-originals', 'condition-photos', 'vehicle-public'] as const;
 export const isSourcePath = (bucket: string, path: string) =>
   (SOURCE_BUCKETS as readonly string[]).includes(bucket) && /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,300}$/.test(path) && !path.includes('..');
+
+/** REQ-1150: a car's own photo: a private original, a check-in or check-out photo, or a partner car's photo, which is copied
+ *  into the public bucket (partners/<car>/..., migration 0147). Other public files are the site's guides and stock photos. */
+export const isCarPhoto = (r: StudioRef) => r.bucket !== 'vehicle-public' || r.path.startsWith('partners/');
+
+export const sourceKey = (bucket: string, path: string) => `${bucket}/${path}`;
+/** REQ-1150: every file a waiting view would show (its car's photos, the guide and the stock photo), once each. */
+export function rowSources(rows: readonly StudioItemRow[]): Array<{ bucket: string; path: string }> {
+  const out = new Map<string, { bucket: string; path: string }>();
+  for (const r of rows) {
+    for (const x of r.input?.refs ?? []) if (x && isSourcePath(x.bucket, x.path)) out.set(sourceKey(x.bucket, x.path), { bucket: x.bucket, path: x.path });
+    for (const p of [r.input?.guide, r.input?.stock]) if (p && isSourcePath('vehicle-public', p)) out.set(sourceKey('vehicle-public', p), { bucket: 'vehicle-public', path: p });
+  }
+  return [...out.values()];
+}
+/** REQ-1150: the view without the files found missing (dead: "bucket/path"), so its images and words count only readable ones. */
+export function readableRow(row: StudioItemRow, dead: ReadonlySet<string>): StudioItemRow {
+  if (!dead.size || !row.input) return row;
+  const ok = (bucket: string, path: string | null | undefined) => !!path && !dead.has(sourceKey(bucket, path));
+  return { ...row, input: { ...row.input,
+    refs: (row.input.refs ?? []).filter((x) => x && ok(x.bucket, x.path)),
+    guide: ok('vehicle-public', row.input.guide) ? row.input.guide : null,
+    stock: ok('vehicle-public', row.input.stock) ? row.input.stock : null } };
+}
 
 /** The words and the images of one waiting view, as the API was sent them (worker.ts makeR48, same order and numbering). */
 export function studioItem(row: StudioItemRow): StudioItem {
   const shot = row.shot;
   const ext = isExterior(shot);
   const car: CarFacts = row.input?.car ?? row.car ?? {};
-  const refs = (row.input?.refs ?? []).filter((r) => r && isSourcePath(r.bucket, r.path) && r.bucket !== 'vehicle-public').slice(0, R48_MAX_REFS);
+  const refs = (row.input?.refs ?? []).filter((r) => r && isSourcePath(r.bucket, r.path) && isCarPhoto(r)).slice(0, R48_MAX_REFS);
   const guide = r48Angle(shot)?.guide && row.input?.guide && isSourcePath('vehicle-public', row.input.guide) ? row.input.guide : null;
   const stock = ext && row.input?.stock && isSourcePath('vehicle-public', row.input.stock) ? row.input.stock : null;
   const stockOnly = !refs.length && !!stock;

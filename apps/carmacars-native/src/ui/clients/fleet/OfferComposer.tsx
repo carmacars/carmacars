@@ -19,6 +19,7 @@ import {
   TAX_MODE_KEY, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
 import { CarPick } from '../common/car-pick';
+import { PICKUP_FROM_NOW } from '../booking/rules';
 
 type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null;
   class?: string | null; body_type?: string | null; supply_group?: string; partner_check?: PartnerCheck; rentalcover?: { allowed: boolean; reason: string | null; value_cents: number | null } };
@@ -142,7 +143,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     pickup_kind: 'our_location', pickup_address: '', pickup_km: '', return_kind: 'our_location', return_address: '', return_km: '',
     price_mode: 'sheet', price_total: '', price_day: '', price_tax: 'plus', price_reason: '',
     deposit: '', discount: '', discount_reason: '', promo_code: '', km: '', coverage_option: '1', plan_price: '', fees: {}, fee_reason: '',
-    rental_pay: 'card', deposit_pay: 'card', choice: '', message: '', note: '', hours: '24', by_email: false, by_text: true, notify: true,
+    rental_pay: 'card', deposit_pay: 'card', choice: '', message: '', note: '', hours: '24', by_email: true, by_text: false, notify: true,
     ...(draft?.data.f ?? {})
   }));
   const set = <K extends keyof OfferForm>(k: K) => (v: OfferForm[K]) => setF((s) => ({ ...s, [k]: v }));
@@ -450,7 +451,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           <Button label="Search instead" variant="outline" onPress={() => setAdding(false)} />
         </>)}
         <Dates label="Pickup" value={f.pickup_at} onChange={set('pickup_at')} testID="oc-pickup_at" />
-        {form ? <Small>At least {Math.round(form.min_notice_minutes / 60)} hours from now</Small> : null}
+        <Small>{PICKUP_FROM_NOW}</Small>
         <Dates label="Return" value={f.return_at} onChange={set('return_at')} error={needOf('return_at')?.say} testID="oc-return_at" min={f.pickup_at.slice(0, 10)} />
         {days ? <Small>{days} day{days === 1 ? '' : 's'}</Small> : null}
       </>, 'oc-step-renter')}

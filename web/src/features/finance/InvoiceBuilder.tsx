@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { moneyDo } from '@/server/actions/money-edits';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 import { linePayload, totals, type DraftLine } from '@/features/partner-invoices/model';
 
 // REQ-978 (Mahad doc 2 edit 25): an invoice to anyone, no booking needed. Who it is for, the lines (description, quantity,
@@ -49,8 +50,7 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
         {input('to_address', 'Address on the invoice (optional)', { autoComplete: 'off' })}
         {input('booking', 'Booking number (optional)', { placeholder: 'CC-10000' })}
         {input('claim', 'Claim number (optional)', { placeholder: 'CLM-1001' })}
-        {cars.length > 0 && <div className="field ad-field"><label className="label" htmlFor="gi-car">Car (optional)</label>
-          <select className="select" id="gi-car" value={f.vehicle_id} onChange={(e) => set('vehicle_id')(e.target.value)}><option value="">None, or from the booking</option>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+        {cars.length > 0 && <div className="field ad-field"><CarPicker id="gi-car" label="Car (optional)" placeholder="None, or from the booking" cars={cars.map((c) => ({ id: c.id, label: c.name }))} value={f.vehicle_id} onChange={(v) => set('vehicle_id')(v)} /></div>}
         <div className="field ad-field"><label className="label" htmlFor="gi-due">Due (empty: set when sent)</label><DateInput className="input" id="gi-due" type="date" value={f.due_on} onChange={(e) => set('due_on')(e.target.value)} /></div>
       </div>
       <fieldset className="stack"><legend className="label">Lines</legend>

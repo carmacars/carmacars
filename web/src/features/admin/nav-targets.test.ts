@@ -108,3 +108,42 @@ test('REQ-152: the same structure in Admin and the matching staff portals', () =
   for (const hubs of [ADMIN_HUBS, STAFF_HUBS]) assert.ok(tabsOf(hubs, 'listings').includes('Calendar sync'));
   for (const hubs of [ADMIN_HUBS, STAFF_HUBS]) assert.ok(tabsOf(hubs, 'owners').includes('Owner pipeline'));
 });
+
+test('REQ-431: the Admin menu has at most 20 links and each office role 8 to 10, field work at most 7', () => {
+  const links = GROUPS.flatMap((g) => g.links).length;
+  assert.ok(links <= 20, `admin ${links}`);
+  for (const fn of OFFICE) {
+    for (const manager of [false, true]) {
+      const n = staffNav([fn], { manager }).reduce((a, g) => a + g.links.length, 0);
+      assert.ok(n >= 8 && n <= 10, `${fn}${manager ? ' manager' : ''}: ${n}`);
+    }
+  }
+  assert.ok(staffNav(['field']).reduce((a, g) => a + g.links.length, 0) <= 7);
+  // Add a salesperson (6405) stays one tap from Me for every office role, and in Me for field work
+  for (const fn of OFFICE) assert.ok(staffHubs([fn]).some((h) => h.tabs.some((t) => t.href === '/staff/team')), fn);
+  assert.ok(staffNav(['field']).some((g) => g.links.some((l) => l.href === '/staff/team')));
+});
+
+// REQ-443: the "Stuck?" prompt of every portal page links to that page's own guide chapter (features/help/routes.ts)
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { helpFor, helpRow } from '../help/routes.ts';
+test('REQ-443: every portal page has its guide chapter, and the chapter exists', () => {
+  const app = new URL('../../app/', import.meta.url).pathname;
+  const pages = (d: string, base = ''): string[] => readdirSync(d).flatMap((f) => {
+    const p = d + f;
+    if (statSync(p).isDirectory()) return f === 'api' ? [] : pages(p + '/', `${base}/${f}`);
+    return f === 'page.tsx' ? [base.replace(/\/\([^)]+\)/g, '') || '/'] : [];
+  });
+  const chapters = new Map(['admin', 'va', 'field', 'owner', 'renter', 'investor'].map((p) => [p,
+    new Set((JSON.parse(readFileSync(new URL(`../../../../docs/guides/content/${p}.json`, import.meta.url), 'utf8')) as { sections: Array<{ slug: string }> }).sections.map((s) => s.slug))]));
+  const all = pages(app);
+  assert.ok(all.length > 250, `${all.length} pages`);
+  assert.deepEqual(all.filter((r) => !helpRow(r)), [], 'pages with no help entry');
+  const portal = all.filter((r) => /^\/(admin|staff|owner|account|investor)(\/|$)/.test(r));
+  for (const r of portal) {
+    const h = helpRow(r)!;
+    if ('off' in h.row) continue;
+    for (const e of [h.row, ...Object.values(h.row.tabs ?? {})]) assert.ok(chapters.get(e.portal)?.has(e.guide), `${r}: ${e.portal}/${e.guide}`);
+    assert.match(helpFor(r)!.guideHref, /^\/(admin|staff|staff\/field|owner|account|investor)\/guide#/, r);
+  }
+});

@@ -287,7 +287,7 @@ export const StaffDocUpload: ClientComp<{ bookingId: string; drivers: Array<{ dr
     let r;
     if (licence) {
       if (!driver) { setMsg({ ok: false, text: 'Choose the driver.' }); return; }
-      r = await fn<{ retake?: string | null }>('booking.staffLicenceUpload', { booking: p.bookingId, kind, driver, file: wire(file) });
+      r = await fn<{ check?: string | null }>('booking.staffLicenceUpload', { booking: p.bookingId, kind, driver, file: wire(file) });
     } else {
       const details: Record<string, string> = {};
       for (const [k, v] of Object.entries(f)) if (v.trim()) details[k] = v.trim();
@@ -299,8 +299,10 @@ export const StaffDocUpload: ClientComp<{ bookingId: string; drivers: Array<{ dr
       r = await fn('booking.staffDocumentUploadFinish', { ticket: t.data.ticket, details });
     }
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    const retake = (r.data as { retake?: string | null } | null)?.retake ?? null;
-    setMsg(retake ? { ok: false, text: retake } : { ok: true, text: 'Uploaded. It is on the booking; review it with Review documents.' });
+    setMsg({ ok: true, text: 'Uploaded. It is on the booking; review it with Review documents.' });
+    // REQ-886: the licence read runs after the upload, never waited on; a photo it cannot use is asked for again then
+    const check = (r.data as { check?: string | null } | null)?.check;
+    if (check) void fn<{ retake: string | null }>('booking.staffLicenceCheck', { check }).then((c) => { if (c.ok && c.data?.retake) setMsg({ ok: false, text: c.data.retake }); }).catch(() => undefined);
     setFile(null); setF(EMPTY); ctx.reload();
   });
   if (!open) return <Button label="Upload a document" variant="outline" onPress={() => setOpen(true)} testID="sdu-open" />;

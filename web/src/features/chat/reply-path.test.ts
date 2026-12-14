@@ -82,6 +82,14 @@ describe('the reply path with the fake AI provider', () => {
     assert.equal(handoffFor({ ok: false, error: 'timeout: slow', handoff: { reason: 'x' } }).escalate, false);
     assert.equal(handoffFor({ ok: false, error: 'quota: share used' }).escalate, false);
   });
+  it('REQ-1145: a Protection Plan question (LC-1735) gets an answer at once and still goes to a person', async () => {
+    const r = await runAgent(fakeDeps(), { history: [], text: 'hello, i do not have coverage plan, how does that work' });
+    const h = handoffFor(r);
+    assert.equal(h.escalate, true);
+    assert.match(h.hold!, /Protection Plan/);
+    assert.ok(!/\binsurance|coverage\b/i.test(h.hold!));
+    assert.equal(handoffFor({ ok: true, handoff: { reason: 'complaint', escalation: 'complaint' } }).hold, undefined);
+  });
 });
 
 describe('answers from the facts (no model call)', () => {

@@ -30,7 +30,7 @@ FAQ pages, add-ons, request-to-offer with staff, deposits and e-sign.
 | YP-22 Saved cars (wishlist) | Keep | Renters compare over days and return; nothing like it today. |
 | YP-27 Compare up to 4 cars | Keep | Price, seats, deposit side by side on the fleet page. |
 | YP-41 Recently viewed cars | Keep | Helps a returning visitor get back to the car they were pricing. No third-party tracker. |
-| YP-26 Seasonal price rules | Owner decision | Changes prices; CarmaCars has lead-time pricing. Needs Abbas's yes and the rule limits. |
+| YP-26 Seasonal price rules | Keep (Abbas's yes, Dec 4, REQ-612) | Built as the holiday price uplift: migration 5721 (`app.holiday_uplift_for`), Admin > Settings > Rewards holidays. |
 | YP-04, 12, 13 Sort, filters, map search | Already have | Sort and filters exist; no map search wanted. |
 | YP-14, 33, 28 Reviews, wallet, promos | Already have | Exist. |
 | YP-25 Request for quote | Already have | The request and offer flow is a quote. |

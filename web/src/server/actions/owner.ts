@@ -11,7 +11,7 @@ import { ownerHome, requireOwnerUser } from '@/server/owner/data';
 import { plateProblem } from '@/features/vehicles/plate';
 import { door } from '@/server/door';
 import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
-import { bankProblem, type DebitBank } from '@/features/owner/debit-rules';
+import { bankProblem, debitSetupRefusal, type DebitBank } from '@/features/owner/debit-rules';
 import { startDebitSetup } from '@/server/owner/debit';
 import { settleOwnerCardSave, startOwnerCardSave } from '@/server/owner/card';
 
@@ -112,7 +112,13 @@ export async function setUpDebit(bank: DebitBank): Promise<R<{ active: boolean; 
     if (!r.ok) return fail(r.message);
     revalidatePath('/owner/account'); revalidatePath('/owner');
     return { ok: true, data: { active: r.active, message: r.message } };
-  } catch (e) { return fail(dbMessage(e, 'The bank account could not be sent to Airwallex. Try again in a moment, or call us.')); }
+  } catch (e) {
+    if (e instanceof DbError) return fail(dbMessage(e));
+    // REQ-1152: the real reason goes to the site's errors (Admin), the owner gets a reason they can act on
+    const r = debitSetupRefusal(e);
+    await rpc('server_error_log', { p: { path: '/owner/account', message: r.log } }, { ...SR, skipViewAs: true }).catch(() => null);
+    return fail(r.owner);
+  }
 }
 
 // ---------------------------------------------------------------- the card on file for the fees (REQ-928)

@@ -26,7 +26,7 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'deposits', label: 'Deposits', tabs: [{ href: '/admin/money?tab=deposits', label: 'Deposits' }, { href: '/admin/deposit-reviews', label: 'Deposit reviews' }, { href: '/admin/money?tab=countdowns', label: 'Countdowns' }] },
   { key: 'owner-money', label: 'Owner money', tabs: [
     { href: '/admin/owner-money?tab=invoices', label: 'Invoices' }, { href: '/admin/owner-money?tab=debits', label: 'Debits' },
-    { href: '/admin/owner-money?tab=statements', label: 'Statements' }, { href: '/admin/owner-money?tab=payouts', label: 'Payouts' }] },
+    { href: '/admin/owner-money?tab=statements', label: 'Statements' }, { href: '/admin/owner-money?tab=payouts', label: 'Payouts' }, { href: '/admin/owner-money?tab=terms', label: 'Terms' }] },
   { key: 'insurers', label: 'Insurers', tabs: [{ href: '/admin/insurance-replacements', label: 'Replacements' }, { href: '/admin/insurers?tab=rates', label: 'Rates' }, { href: '/admin/insurers?tab=invoices', label: 'Invoices' }] },
   // Company accounts and Staff pay were two pages of the Money row: one now
   // r49 (3480): the Finance dashboard (cash, money in and out, HST, receivables, the bank reconciliation) opens the group
@@ -120,7 +120,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'finance' }] },
   // REQ-152: Admin's Deposits group (the money held, the release decisions, the hold countdowns)
   { key: 'deposits', label: 'Deposits', tabs: [{ href: '/staff/money?tab=deposits', label: 'Deposits', fns: 'finance' }, { href: '/staff/deposit-reviews', label: 'Deposit reviews', fns: 'finance' }, { href: '/staff/money?tab=countdowns', label: 'Countdowns', fns: 'finance' }] },
-  { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' }, { href: '/staff/owner-money?tab=payouts', label: 'Payouts', fns: 'finance' },
+  { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' }, { href: '/staff/owner-money?tab=payouts', label: 'Payouts', fns: 'finance' }, { href: '/staff/owner-money?tab=terms', label: 'Terms', fns: 'finance' },
     // r35 part K (1061): the whole Partners section, as Admin has it
     { href: '/staff/partners', label: 'Rental partners', fns: 'finance' }, { href: '/staff/referral-partners', label: 'Referral partners', fns: 'finance' }] },
   // REQ-152: Chauffeur is a tab of Requests and offers, as in Admin (it was a page of its own in two sections)
@@ -155,7 +155,10 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/rewards', label: 'My rewards', fns: 'cs fleet finance sales' },
     // r50 hotfix 2 (5135): the in-person salesperson's invite link and recruits
     { href: '/staff/recruits', label: 'My recruits', fns: 'sales' },
-    { href: '/staff/sales-start', label: 'Do sales too', fns: 'finance' }] },
+    { href: '/staff/sales-start', label: 'Do sales too', fns: 'finance' },
+    // REQ-431: My team (add a salesperson under you, 6405; a manager's team, 5201) is a tab here, not a menu link of its own
+    // (customer service had 11 links, over the 8 to 10 a role may have)
+    { href: '/staff/team', label: 'My team', fns: 'cs fleet finance sales growth' }] },
   // 1061: the hours of the office staff
   { key: 'hours', label: 'Hours', tabs: [{ href: '/staff/hours', label: 'My hours', fns: 'cs fleet finance' }, { href: '/staff/schedule', label: 'Schedule', fns: 'cs fleet finance sales growth' },
     { href: '/staff/timesheet', label: 'Timesheet', fns: 'finance' }, { href: '/staff/payroll', label: 'Payroll', fns: 'finance' }] }
@@ -257,7 +260,7 @@ export const STAFF_ACTIONS: Array<HubTab & { on: string }> = [
   { href: '/staff/quotes/new', label: 'New quote', fns: OFFICE, on: '/staff/requests' },
   { href: '/staff/bookings/new', label: 'Add a rental', fns: OFFICE, on: '/staff/bookings' },
   // r50 hotfix 2 (5120): customer service enters and follows insurance replacements from Bookings
-  { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'cs finance', on: '/staff/bookings' },
+  { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'cs finance sales', on: '/staff/bookings' },
   // r35 part X: a problem is reported from the Add button on Today; adding a rental is on the Sales tab
   { href: '/staff/field/rentals/new', label: 'Add a rental', fns: 'field', on: '/staff/field/sales' }
 ];

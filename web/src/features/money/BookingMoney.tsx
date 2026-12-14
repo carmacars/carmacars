@@ -10,6 +10,7 @@ import { chargeSavedCard, holdAction, holdSavedCard, offersDo, reauthorizeHold, 
 import { Table } from '@/features/admin/ui';
 import { Act } from '@/features/admin/Act';
 import { CardTools, type CardRule } from './CardTools';
+import { linkChannel } from './link-channel';
 import { depositAutoText, type DepositAuto } from './deposit-auto-text';
 import { DateInput } from '@/components/DateInput';
 import { depositNext, depositWord, isDeposit, paidTotals, rentalDue } from './money-panels';
@@ -39,8 +40,9 @@ export interface Money {
     /** 0680: one card charge for the rental and the fees, split (the rental first) */ parts?: { rental?: number; fees?: number } | null }>;
   requests: PayLinkRow[];
   /** 0213: the latest deposit hold link sent to the renter (texted by the job before pickup, or by staff) */
-  /** 2026-11-01: Collect a card sends by text first when the renter has a mobile number */
+  /** REQ-390 (7100): a link goes by email when the renter has an email, by text only without one */
   renter_has_mobile?: boolean;
+  renter_has_email?: boolean;
   deposit_link?: { id: string; status: string; texted_at: string | null; emailed_at?: string | null; opened_at: string | null; error: string | null; auto: boolean; channel: string } | null;
   /** 0261: the deposit hold placed automatically on the pickup day */
   deposit_auto?: DepositAuto | null;
@@ -123,12 +125,12 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
   const dueDeposit = depositDue(m.deposit_state ?? null, m.deposit_cents);
   const openPart = (c: string) => (c === 'balance' ? due : m.parts.find((p) => p.covers === c)?.open_cents ?? 0);
   // Collect $X rental: how, and for what part (rental and fees by default)
-  const [rc, setRc] = useState({ how: (m.card && may.charge ? 'saved' : !may.collect ? 'record' : m.renter_has_mobile ? 'text' : 'device') as 'saved' | 'text' | 'email' | 'device' | 'record',
+  const [rc, setRc] = useState({ how: (m.card && may.charge ? 'saved' : !may.collect ? 'record' : linkChannel(m) ?? 'device') as 'saved' | 'text' | 'email' | 'device' | 'record',
     covers: 'balance' as 'balance' | 'rental' | 'fees', method: m.rental_pay_method !== 'card' ? m.rental_pay_method : 'e_transfer', amount: '', reference: '', received_on: today(), note: '' });
   // a later charge (fuel, km, late return): the saved card or a payment received another way
   const [lt, setLt] = useState({ how: (m.card && may.charge ? 'saved' : 'record') as 'saved' | 'record' | 'link' | 'device', amount: '', code: '', note: '', method: 'e_transfer', reference: '' });
   // Collect $X deposit: a hold on the card on file, a hold link, a charge, or cash or e-Transfer
-  const [dc, setDc] = useState({ how: (m.card && may.hold && !cardsOff ? 'hold_saved' : !may.collect ? 'record' : m.renter_has_mobile ? 'hold_text' : 'hold_device') as 'hold_saved' | 'hold_text' | 'hold_email' | 'hold_device' | 'charge_saved' | 'record',
+  const [dc, setDc] = useState({ how: (m.card && may.hold && !cardsOff ? 'hold_saved' : !may.collect ? 'record' : `hold_${linkChannel(m) ?? 'device'}`) as 'hold_saved' | 'hold_text' | 'hold_email' | 'hold_device' | 'charge_saved' | 'record',
     method: m.deposit_pay_method === 'e_transfer' ? 'e_transfer' : 'cash', reference: '', received_on: today(), amount: '' });
   const [cap, setCap] = useState({ amount: '', code: '', note: '' });
   // r33 (owner, November 7): one "Charge the renter" after the return; the platform picks where the money comes from
@@ -198,7 +200,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
     const code = { reason_code: lt.code, reason_note: lt.note.trim() };
     if (lt.how === 'saved') { const r = await chargeSavedCard({ booking: m.booking_number, amount_cents: amount, reason, covers: 'later', ...code }); done('rental', r.ok && r.data.ok, r.ok ? (r.data.ok ? 'Charged. The renter has the receipt by email.' : r.data.message ?? 'Not charged.') : r.message); return; }
     if (lt.how === 'link' || lt.how === 'device') {
-      const r = await startCardRequest({ booking: m.booking_number, kind: 'charge', covers: 'later', amount_cents: amount, reason, channel: lt.how === 'device' ? 'device' : m.renter_has_mobile ? 'text' : 'email' });
+      const r = await startCardRequest({ booking: m.booking_number, kind: 'charge', covers: 'later', amount_cents: amount, reason, channel: lt.how === 'device' ? 'device' : linkChannel(m) ?? 'email' });
       if (r.ok && lt.how === 'device') { router.push(r.data.url); return; }
       done('rental', r.ok && !!r.data.sent?.ok, r.ok ? (r.data.sent?.ok ? 'Payment link sent.' : `Not sent: ${r.data.sent?.reason ?? 'no answer'}`) : r.message); return;
     }
@@ -215,7 +217,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
   const sourceLine = !source ? (chAmount > 0 ? 'You cannot charge this booking: ask Finance or an Admin.' : 'Enter the amount: the line below says where it comes from.')
     : source === 'hold' ? `It is kept from the deposit hold (${fmt(holdLeft)} held). ${chAmount < holdLeft ? `The rest of the hold (${fmt(holdLeft - chAmount)}) is released at the same time.` : 'That uses the whole hold.'}`
     : source === 'card' ? `It is charged to the card on file (${m.card!.brand} ending ${m.card!.last4})${holdLeft > 0 ? ': more than the deposit hold covers, so the hold stays as it is' : word === 'Hold expired' ? ': the deposit hold has expired' : ''}. The renter gets the receipt by email.`
-    : source === 'link' ? `No card on file: a pay link goes to the renter by ${m.renter_has_mobile ? 'text' : 'email'}.`
+    : source === 'link' ? `No card on file: a pay link goes to the renter by ${linkChannel(m) ?? 'email'}.`
     : 'No card and no pay link: record it once the renter pays another way.';
   const chargeRenter = () => run(async () => {
     const reason = reasonText(ch.code, ch.note);
@@ -237,7 +239,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
     }
     if (source === 'card') { const r = await chargeSavedCard({ booking: m.booking_number, amount_cents: chAmount, reason, covers: 'later', ...code }); done('rental', r.ok && r.data.ok, r.ok ? (r.data.ok ? 'Charged to the card on file. The renter has the receipt by email.' : r.data.message ?? 'Not charged.') : r.message); return; }
     if (source === 'link') {
-      const r = await startCardRequest({ booking: m.booking_number, kind: 'charge', covers: 'later', amount_cents: chAmount, reason, channel: m.renter_has_mobile ? 'text' : 'email' });
+      const r = await startCardRequest({ booking: m.booking_number, kind: 'charge', covers: 'later', amount_cents: chAmount, reason, channel: linkChannel(m) ?? 'email' });
       done('rental', r.ok && !!r.data.sent?.ok, r.ok ? (r.data.sent?.ok ? `Pay link for ${fmt(chAmount)} sent${r.data.sent.to ? ` to ${r.data.sent.to}` : ''}.` : `Not sent: ${r.data.sent?.reason ?? 'no answer'}`) : r.message); return;
     }
     setLt({ ...lt, how: 'record', amount: ch.amount, code: ch.code, note: ch.note }); setOpen('later');
@@ -320,6 +322,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
                   <div className="field ad-field"><label className="label" htmlFor="bm-rnote">Note{rc.method === 'other' ? '' : ' (optional)'}</label><input className="input" id="bm-rnote" value={rc.note} onChange={(e) => setRc({ ...rc, note: e.target.value })} /></div></>}
               </div>
               {['text'].includes(rc.how) && m.renter_has_mobile === false && <p className="small ad-flag" role="note">No mobile number for this renter: send the link by email or open it on this device.</p>}
+              {rc.how === 'email' && m.renter_has_email === false && <p className="small ad-flag" role="note">No email for this renter: send the link by text or open it on this device.</p>}
               <p className="hint">{'Staff never type a card number: the renter types it in the processor\'s secure form.'} The deposit is not touched.</p>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-rcollect-go" data-guide="pay-go">{pending ? 'Working' : rc.how === 'saved' ? 'Charge the rental' : rc.how === 'record' ? 'Record the rental payment' : rc.how === 'device' ? 'Open the card form' : 'Send the rental link'}</button>
             </form>)}

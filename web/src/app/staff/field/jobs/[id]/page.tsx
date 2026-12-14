@@ -17,6 +17,7 @@ import { FdIcon } from '@/features/field/icons';
 import { KIND, STATUS, clock, maps } from '@/features/field/format';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { HandoverOverride } from '@/features/handover/HandoverOverride';
+import { OwnerHandoffs } from '@/features/handover/OwnerHandoffs';
 import { JobCardSteps } from '@/features/field-portal/JobCardSteps';
 import type { Card } from '@/features/field-portal/model';
 
@@ -75,6 +76,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         {/* the booking's facts: open before the job starts, folded away under the checklist once it runs */}
         {b && <details className="fd-more" open={j.job.status !== 'in_progress' || undefined}><summary>Booking {b.booking_number}</summary><dl className="fd-facts">
           {b.renter && <div><dt>Renter</dt><dd>{b.renter.name}{b.renter.mobile ? <>, <ContactButtons phone={b.renter.mobile} name={b.renter.name} booking={b.booking_number} look="link" testId="fd-renter-num">{b.renter.mobile}</ContactButtons></> : null}</dd></div>}
+          {b.emergency_contact && <div data-testid="job-emergency-contact"><dt>Emergency contact</dt><dd>{b.emergency_contact.name} ({b.emergency_contact.relationship}){b.emergency_contact.phone ? <>, <ContactButtons phone={b.emergency_contact.phone} name={b.emergency_contact.name} booking={b.booking_number} look="link" testId="fd-emergency-num">{b.emergency_contact.phone}</ContactButtons></> : null}</dd></div>}
           {b.card?.last4 && <div><dt>Card on File</dt><dd>{b.card.brand ?? 'card'} ending {b.card.last4}</dd></div>}
           {b.drivers.map((d) => <div key={d.name}><dt>{d.role === 'renter' ? 'Driver' : d.role.replace(/_/g, ' ')}</dt><dd>{d.name}: licence {d.licence_number ?? ''}, class {d.licence_class ?? ''}, expires {d.licence_expiry ?? ''}</dd></div>)}
         </dl></details>}
@@ -111,6 +113,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       {/* the deposit at pickup (0129) is taken from the ready check now, with e-Transfer and cash when allowed (0151) */}
       {j.job.status === 'in_progress' && checklist && <Checklist j={j} />}
       {j.job.status === 'in_progress' && j.checklist && <JobChecklist j={j} listing={listing} />}
+      {/* REQ-188: a job with no booking (a registry run, a tracker install) is where a car is picked up from its owner: the photos go on the car */}
+      {!b && <OwnerHandoffs vehicleId={j.vehicle.id} userId={user.id} refresh={[`/staff/field/jobs/${id}`]} />}
       {done && <p className="fd-line is-ok fd-line--big" data-testid="job-done"><span aria-hidden="true">✓</span> Done {j.job.completed_at ? when(j.job.completed_at) : ''}</p>}
       {done && j.report_kind === 'return' && (
         <section className="fd-card" aria-labelledby="late-t">

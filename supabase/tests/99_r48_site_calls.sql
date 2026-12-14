@@ -113,6 +113,19 @@ select test.ok('the server doors are for the server only',
   not has_function_privilege('authenticated', 'public.server_twilio_inbound(jsonb)', 'execute') and not has_function_privilege('anon', 'public.server_call_backfill_due(integer)', 'execute')
   and has_function_privilege('service_role', 'public.server_call_backfill_done(jsonb)', 'execute'));
 
+-- ================================================================ 7031 (REQ-563): Quo calls open the pop-up (and its call helper)
+update staff_profiles set quo_user_id = 'USzsc7031' where user_id = test.id('zsc_sales');
+insert into phone_threads (id, number) values (test.id('zsc7031:thread'), '+16475550391');
+insert into phone_activity (id, thread_id, kind, direction, quo_id, quo_user_id, status, started_at) values
+  (test.id('zsc7031:out'), test.id('zsc7031:thread'), 'call', 'out', 'ACzsc7031out', 'USzsc7031', 'ringing', now() - interval '1 minute'),
+  (test.id('zsc7031:in'), test.id('zsc7031:thread'), 'call', 'in', 'ACzsc7031in', 'USzsc7031', 'in-progress', now() - interval '2 minutes');
+update phone_activity set answered_at = now() - interval '90 seconds' where id = test.id('zsc7031:in');
+select test.eq('Quo: a call placed in the Quo app opens its caller''s pop-up as outgoing, and one they answered in Quo as incoming',
+  (select string_agg(x ->> 'direction', ',' order by x ->> 'direction') from jsonb_array_elements(test.zsc_live('zsc_sales') -> 'calls') x
+    where x ->> 'id' in (test.id('zsc7031:out')::text, test.id('zsc7031:in')::text)), 'in,out');
+select test.eq('Quo: another staff member does not get those calls; an Admin does',
+  test.zsc_has('zsc_cs', test.id('zsc7031:out'))::text || '/' || test.zsc_has('zsc_admin', test.id('zsc7031:out'), 'admin_read')::text, 'false/true');
+
 update program_settings s set require_staff_two_step = x.t, phone_ai_summaries = x.s, phone_inbound_ring = x.r, phone_enabled = x.e from zsc_ps x where s.id = x.id;
 
 -- ---------------------------------------------------------------- REQ-982, REQ-983, REQ-984 (migration 6490): Messages (folded here: test budget)
@@ -174,3 +187,33 @@ select test.ok('customer service finds the booking by the renter''s name',
 select test.eq('Sales gets no renter list', (select jsonb_array_length(g -> 'rows') from jsonb_array_elements(public.server_staff_search(test.id('m981_sales'), 'M981 Renter') -> 'groups') g where g ->> 'key' = 'renters'), 0);
 select test.eq('field staff find no booking that is not their job', (select jsonb_array_length(g -> 'rows') from jsonb_array_elements(public.server_staff_search(test.id('m981_field'), 'CC-98101') -> 'groups') g where g ->> 'key' = 'bookings'), 0);
 select test.throws('a renter cannot use the staff search', format($$select public.server_staff_search(%L, 'CC-98101')$$, test.id('m981_renter')), 'Not permitted');
+
+-- 7052 (REQ-982): an email the renter sent to our inboxes is in their conversation; an automatic one is not
+insert into inbound_emails (message_id, from_address, subject, body, received_at, renter_id, booking_id, automated) values
+  ('m981-a@example.test', 'm981.other@example.test', 'Pickup time', 'm981 can I come at 9', now(), test.id('renter:m981_other'), test.id('booking:CC-98102'), false),
+  ('m981-b@example.test', 'no-reply@example.test', 'Receipt', 'm981 automatic receipt', now(), test.id('renter:m981_other'), null, true);
+select test.ok('the renter is listed with it unread',
+  (select (x ->> 'unread')::int >= 1 from jsonb_array_elements(public.server_msg(test.id('m981_cs'), 'list', '{}'::jsonb) -> 'rows') x where x ->> 'convo' = 'r:' || test.id('renter:m981_other')));
+select test.ok('the email is in the renter''s thread, with its booking',
+  exists (select 1 from jsonb_array_elements(public.server_msg(test.id('m981_cs'), 'thread', jsonb_build_object('key', 'r:' || test.id('renter:m981_other'))) -> 'items') i
+           where i ->> 'dir' = 'in' and i ->> 'channel' = 'email' and i ->> 'body' = 'm981 can I come at 9' and i ->> 'booking' = 'CC-98102'));
+select test.ok('the automatic email is not', not exists (select 1 from app.msg_items('r:' || test.id('renter:m981_other')) i where i.body = 'm981 automatic receipt'));
+
+-- 7051 (REQ-614): the salesperson of a lead is alerted for the lead's texts and emails, never for a machine's
+insert into leads (kind, name, email, phone, status) values ('other', 'M981 Lead', 'm981.lead@example.test', '+16475550981', 'contacted');
+update leads set assigned_to = test.id('m981_sales') where email = 'm981.lead@example.test';
+insert into phone_threads (number) values ('+16475550981');
+insert into phone_activity (thread_id, kind, direction, body, started_at) values ((select id from phone_threads where number = '+16475550981'), 'text', 'in', 'm981 is the car free', now());
+insert into inbound_emails (message_id, from_address, subject, body, received_at) values ('m981-c@example.test', 'M981 Lead <m981.lead@example.test>', 'Question', 'm981 by email', now());
+select test.eq('the salesperson is alerted for the text and the email',
+  (select string_agg(entity, ',' order by entity) from app_events where code = 'sales_customer_message' and payload -> 'to' ? test.id('m981_sales')::text
+     and entity_id in (select id from phone_activity where body = 'm981 is the car free' union select id from inbound_emails where message_id = 'm981-c@example.test')),
+  'inbound_email,phone_activity');
+select test.ok('the alert names the lead and opens the conversation',
+  (select x ->> 'customer_name' = 'M981 Lead' and x ->> 'channel' = 'text' and x ->> '_url' like '%/staff/messages?c=l:%'
+     from (select app.notification_payload('sales_customer_message', e, '{}'::jsonb) x from app_events e
+            where e.code = 'sales_customer_message' and e.entity = 'phone_activity' and e.entity_id = (select id from phone_activity where body = 'm981 is the car free')) q));
+-- the first machine text, before anything flags the thread
+insert into phone_activity (thread_id, kind, direction, body, started_at) values ((select id from phone_threads where number = '+16475550981'), 'text', 'in', 'm981 your verification code is 123456', now());
+select test.eq('a machine sender alerts nobody, from its first text',
+  (select count(*) from app_events where code = 'sales_customer_message' and entity_id = (select id from phone_activity where body = 'm981 your verification code is 123456')), 0::bigint);

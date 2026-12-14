@@ -170,3 +170,34 @@ do $$ declare s uuid := gen_random_uuid(); n integer; begin
   perform server_lens_ingest(jsonb_build_object('sid', s, 'vid', (select visitor_id from visitor_sessions where id = s), 'pv', gen_random_uuid(), 'path', '/', 'dev', 'desktop', 'dh', 900, 'vw', 1200, 'vh', 800, 'z', encode('\x1f8b0800000000000000'::bytea, 'base64')));
   perform test.eq('lens: a signed-in person leaves clicks and scroll but no page copy', (select count(*) from lens_recordings where session_id = s), 0::bigint);
 end $$;
+
+-- REQ-677 and REQ-908 (7071): the visitor pulse names no one, only signed-in Admin, staff, owners and investors read it, and
+-- its week is the last 7 Toronto days (today included), the 7 days before it the comparison
+do $$
+declare
+  adm uuid := (select user_id from user_roles where role = 'admin' limit 1);
+  rnt uuid := (select r.user_id from renters r where r.user_id is not null
+                and not exists (select 1 from owners o where o.user_id = r.user_id) and not exists (select 1 from user_roles x where x.user_id = r.user_id) limit 1);
+  t date := app.today();
+  b jsonb; a jsonb; ok boolean;
+begin
+  b := app.visitor_pulse(adm);
+  insert into visitor_sessions (id, visitor_id, started_at, last_seen_at, ended_at, page_views, city) values
+    (gen_random_uuid(), '00000000-0000-4000-8000-00000000a908', ((t - 2) + time '10:00') at time zone 'America/Toronto', ((t - 2) + time '10:05') at time zone 'America/Toronto', ((t - 2) + time '10:05') at time zone 'America/Toronto', 3, 'Toronto'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-00000000b908', ((t - 9) + time '10:00') at time zone 'America/Toronto', ((t - 9) + time '10:05') at time zone 'America/Toronto', ((t - 9) + time '10:05') at time zone 'America/Toronto', 3, 'Toronto'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-00000000c908', ((t - 20) + time '10:00') at time zone 'America/Toronto', ((t - 20) + time '10:05') at time zone 'America/Toronto', ((t - 20) + time '10:05') at time zone 'America/Toronto', 3, 'Toronto');
+  a := app.visitor_pulse(adm);
+  perform test.eq('pulse: a visit 2 days ago counts in the last 7 days', (a ->> 'this_week')::int - (b ->> 'this_week')::int, 1);
+  perform test.ok('pulse: a visit 9 days ago counts in the 7 days before', (a ->> 'last_week')::int >= 1
+    and (b ->> 'last_week' is null or (a ->> 'last_week')::int - (b ->> 'last_week')::int = 1));
+  perform test.ok('pulse: names no one (no email, phone, name or visitor id in it)',
+    a::text !~* '@|visitor_id|"name"|"email"|"phone"|00000000-0000-4000-8000-00000000a908');
+  begin
+    perform app.visitor_pulse(rnt); ok := false;
+  exception when insufficient_privilege then ok := true;
+  end;
+  perform test.ok('pulse: a renter cannot read it', rnt is null or ok);
+  perform test.ok('pulse: never callable by a browser role', not has_function_privilege('authenticated', 'app.visitor_pulse(uuid)', 'execute')
+    and not has_function_privilege('anon', 'app.visitor_pulse(uuid)', 'execute'));
+  delete from visitor_sessions where visitor_id in ('00000000-0000-4000-8000-00000000a908', '00000000-0000-4000-8000-00000000b908', '00000000-0000-4000-8000-00000000c908');
+end $$;

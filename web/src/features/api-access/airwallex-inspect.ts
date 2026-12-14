@@ -10,14 +10,18 @@ export interface AirwallexKnown { [intent: string]: { booking_number: string | n
 export interface AirwallexPaymentView {
   payment_intent: string; status: string; amount_cents: number; currency: string; when: string | null; card: string | null; wallet: string | null;
   purpose: string | null; booking_number: string | null; payment_link: string | null; recorded: boolean; untied: boolean;
+  /** REQ-297: for an untied payment, the bookings it most likely belongs to (same saved card, or the cardholder's name and the amount owed) */
+  likely_bookings?: Array<{ booking_number: string; why: string }>;
 }
+
+export type AirwallexSuggest = (q: { fingerprint: string | null; card_name: string | null; amount_cents: number }) => Promise<Array<{ booking_number: string; why: string }>>;
 
 const WANTED = new Set(['succeeded', 'requires_capture']);
 
 /** airwallex_find_payments: the payments that succeeded or are held in the window (optionally one amount), newest first,
  *  each with whether the site recorded it. Every page of Airwallex's list is read (100 a page, 50 pages at most). */
 export async function findAirwallexPayments(list: (q: { from_created_at: string; to_created_at: string; page_num: number; page_size: number }) => Promise<AwxList<AwxIntent>>,
-  q: { from: Date; to: Date; amount_cents: number | null }, known: (ids: string[]) => Promise<AirwallexKnown>): Promise<{ count: number; payments: AirwallexPaymentView[]; untied: number; truncated: boolean }> {
+  q: { from: Date; to: Date; amount_cents: number | null }, known: (ids: string[]) => Promise<AirwallexKnown>, suggest?: AirwallexSuggest): Promise<{ count: number; payments: AirwallexPaymentView[]; untied: number; truncated: boolean }> {
   const all: AwxIntent[] = [];
   let page = 0;
   let more = true;
@@ -37,6 +41,13 @@ export async function findAirwallexPayments(list: (q: { from_created_at: string;
       card: c ? `${c.brand} ${c.last4}` : null, wallet: pm?.applepay ? 'apple_pay' : pm?.googlepay ? 'google_pay' : null, purpose: i.metadata?.purpose ?? null,
       booking_number: hit?.booking_number ?? i.metadata?.booking_number ?? null, payment_link: i.payment_link_id ?? null, recorded: hit?.recorded ?? false, untied: !hit && !i.metadata?.booking_id };
   }).sort((a, b) => String(b.when ?? '').localeCompare(String(a.when ?? '')));
+  if (suggest) {
+    const byId = new Map(hits.map((i) => [i.id, i]));
+    for (const p of payments.filter((x) => x.untied)) {
+      const c = cardOf(byId.get(p.payment_intent)!);
+      p.likely_bookings = await suggest({ fingerprint: c?.fingerprint ?? null, card_name: c?.name ?? null, amount_cents: p.amount_cents }).catch(() => []);
+    }
+  }
   return { count: payments.length, payments, untied: payments.filter((p) => p.untied).length, truncated: more };
 }
 

@@ -4,6 +4,7 @@ import { fill, getSettings, getTokens, getTokensLite, type Tokens } from '@/lib/
 import { money } from '@/lib/format';
 import { rpc } from '@/lib/db/repo';
 import { answer, articleBlocks, promo } from './kit';
+import { business } from '../content-seo-a-parts';
 import { chauffeurForm, careersForm, partnerForm, referralForm, softwareForm } from './forms';
 
 // REQ-844 slice 1, pages B: the accident help, Turo, chauffeur, partner, software, place data, notes, guide and careers
@@ -52,7 +53,9 @@ export async function turoPage(path: string): Promise<PageDoc | null> {
     { t: 'h', text: 'More on this', level: 3 },
     { t: 'links', items: [...(page ? [{ label: T.TURO_HUB_TITLE, to: T.TURO_HUB }] : []), ...T.TURO_PAGES.filter((x) => x.slug !== page?.slug).map((x) => ({ label: x.title, to: T.turoPath(x.slug) })),
       { label: 'Rental guides', to: T.GUIDES_HUB }, { label: `Requirements to rent from ${s.brand_name}`, to: '/requirements' }, { label: 'How it works', to: '/how-it-works' }, { label: 'Cancellation policy', to: '/cancellation-policy' }] },
-    { t: 'p', tone: 'small', text: `${s.brand_name} is not part of Turo. Turo is a trademark of its owner. This page is general information, not legal or insurance advice.` }
+    { t: 'p', tone: 'small', text: `${s.brand_name} is not part of Turo. Turo is a trademark of its owner. This page is general information, not legal or insurance advice.` },
+    // REQ-170, REQ-076: the business block and every offer, as on the website
+    ...await business(), ...await promo(null, path)
   ] };
 }
 
@@ -227,6 +230,8 @@ export async function guidePage(path: string): Promise<PageDoc | null> {
     ...(a.links.length ? [{ t: 'links', title: 'Related', items: a.links.map((l) => ({ label: l.label, to: l.href })) } as PageBlock] : []),
     ...(a.related.length ? [{ t: 'links', title: 'More guides', items: a.related.map((r) => ({ label: F(r.title), to: r.path })) } as PageBlock] : []),
     ...(a.faq.length ? [{ t: 'faq', title: 'Questions', items: a.faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })) } as PageBlock] : []),
+    // REQ-170, REQ-076: the business block and every offer, as on the website
+    ...await business(), ...await promo(null, a.path),
     cta('Ready to rent?', 'Pick a car and send a request. No payment until we confirm.')
   ] };
 }

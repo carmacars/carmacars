@@ -40,6 +40,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
     <Table<Row> testId="progress-table" sort={false} rows={rows as Row[]} empty="No requirement matches." cols={[
       { key: 'id', label: 'Requirement', render: (r) => <><b>{r.id}</b> {r.title}</> },
       { key: 'area', label: 'Area' },
+      { key: 'asked', label: 'Asked' },
       { key: 'status', label: 'Status', render: (r) => <Badge s={r.status === 'done' ? 'published' : r.status === 'in progress' ? 'needs_review' : 'draft'}>{STATUS_WORDS[r.status]}</Badge> },
       { key: 'reason', label: 'Why it is not done', render: (r) => (r.status === 'done' ? '' : r.reason || <span className="small muted">No reason stated yet</span>) },
       { key: 'done_when', label: 'Done when' }]} />

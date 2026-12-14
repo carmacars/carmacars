@@ -11,6 +11,8 @@ export interface FieldJob {
   booking: null | {
     id: string; booking_number: string; status: string; pickup_at: string; return_at: string; unattended: boolean; km_allowance_total: number | null; odometer_out_km: number | null; fuel_out_pct: number | null; booking_type: string;
     renter: { name: string; mobile: string | null } | null;
+    /** REQ-987 (7032): the renter's emergency contact, from the booking or the renter's profile */
+    emergency_contact?: { name: string; relationship: string; phone: string | null; email: string | null } | null;
     drivers: Array<{ name: string; role: string; licence_number: string | null; licence_class: string | null; licence_expiry: string | null; verified: boolean; accepted: boolean }>;
     card: { brand: string | null; last4: string | null } | null; extras: string[];
     /** 0066: the add-ons to put in the car, and whether fuel is prepaid (no fuel charge at the return) */

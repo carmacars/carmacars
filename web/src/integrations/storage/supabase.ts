@@ -46,6 +46,12 @@ export function supabaseStorage(o: { url: string; serviceKey: string; publicBase
       if (!r.ok) throw new Error(`Storage read failed (${r.status})`);
       return new Uint8Array(await r.arrayBuffer());
     },
+    async exists(bucket, key) {
+      const r = await call('HEAD', `${api}/object/authenticated/${bucket}/${path(key)}`);
+      if (r.status === 404 || r.status === 400) return false;
+      if (!r.ok) throw new Error(`Storage check failed (${r.status})`);
+      return true;
+    },
     async remove(bucket, key) {
       await call('DELETE', `${api}/object/${bucket}/${path(key)}`);
     }

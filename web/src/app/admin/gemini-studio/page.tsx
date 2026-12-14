@@ -2,7 +2,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { requireAdmin } from '@/server/admin/data';
 import { PageHead } from '@/features/admin/ui';
 import { studioList, studioMarketingList } from '@/server/gemini-studio';
-import { byCar } from '@/features/gemini-studio/studio';
+import { STUDIO_RULES, byCar } from '@/features/gemini-studio/studio';
 import { GeminiStudio } from '@/features/gemini-studio/GeminiStudio';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +16,6 @@ export default async function GeminiStudioPage() {
   return (<>
     <PageHead title="Gemini studio" kicker="Listings"
       purpose="Car views waiting for an image, then copies that need a person." />
-    <GeminiStudio cars={cars} copies={copies} />
+    <GeminiStudio cars={cars} copies={copies} rules={STUDIO_RULES} />
   </>);
 }

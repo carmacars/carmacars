@@ -12,6 +12,8 @@ import type { DeckTraction } from '@/features/deck/traction';
 import { torontoToday } from '@/lib/dates';
 import type { DeckSearch } from '@/features/deck/search';
 import { DECK_PAGE } from '@/features/app-words/investor';
+import { DeckVideo } from '@/features/deck/DeckVideo';
+import { deckVideo } from '@/server/deck-video';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: DECK_PAGE.title, path: '/investor/deck', noindex: true, description: 'The CarmaCars investor presentation, 2026.' });
@@ -33,7 +35,8 @@ export default async function InvestorDeck() {
     .then((f) => Number(f.settings.deck_multiplier)).catch(() => PER_CAR.multiplier);
   // r35 part C (1507): the site's Search Console traction (clicks, impressions, indexed pages, the trend)
   // r50 hotfix 2 (5162): monthly active users (website, app) and days rented
-  const [search, traction] = await Promise.all([door<DeckSearch>(user.id, roles.investor ? 'investor_read' : 'admin_read', 'deck_search').catch(() => null),
-    door<DeckTraction>(user.id, roles.investor ? 'investor_read' : 'admin_read', 'deck_traction').catch(() => null)]);
-  return <div className="dk-bleed"><h1 className="vh">{DECK_PAGE.title}</h1><PitchDeck multiplier={mult > 0 ? mult : PER_CAR.multiplier} /><Traction t={traction} today={torontoToday()} /><SearchTraction s={search} /></div>;
+  // REQ-239: the narrated video right above the slides, when it is uploaded
+  const [search, traction, video] = await Promise.all([door<DeckSearch>(user.id, roles.investor ? 'investor_read' : 'admin_read', 'deck_search').catch(() => null),
+    door<DeckTraction>(user.id, roles.investor ? 'investor_read' : 'admin_read', 'deck_traction').catch(() => null), deckVideo()]);
+  return <div className="dk-bleed"><h1 className="vh">{DECK_PAGE.title}</h1><DeckVideo v={video} /><PitchDeck multiplier={mult > 0 ? mult : PER_CAR.multiplier} /><Traction t={traction} today={torontoToday()} /><SearchTraction s={search} /></div>;
 }
