@@ -224,3 +224,15 @@ select test.eq('confirmed with the preview id: on for a set time', (test.apo_k('
   'preview_id', (select r #>> '{result,preview_id}' from apo_pv))) #>> '{result,done}'), 'true');
 select test.ok('...the card now has a manual switch-on', (select manual_until > now() from staff_cards where id = test.id('apo_card')));
 select test.eq('a card the Admin did not preview is refused', (test.apo_k('staff_card_switch', jsonb_build_object('person', 'x@example.test', 'on', true, 'confirm', true, 'preview_id', gen_random_uuid())) ->> 'ok'), 'false');
+
+-- 10. a person asks for their own card (migration 6760): only active staff, only when cards are on, one live card
+select test.mk_user('apo_f2', 'field');
+select test.eq('a person with no card is told they can ask', public.door(test.id('apo_f2'), 'aal2', 'field_read', 'staff_card_mine', '{}') ->> 'can_request', 'true');
+select test.lives('they ask for their own card', $$select public.door(test.id('apo_f2'), 'aal2', 'field_do', 'staff_card_self', '{}')$$);
+select test.eq('...it opens a requested card for them', (select state from staff_cards where user_id = test.id('apo_f2')), 'requested');
+select test.eq('...and they see it is being set up', public.door(test.id('apo_f2'), 'aal2', 'field_read', 'staff_card_mine', '{}') ->> 'state', 'requested');
+update staff_cards set state = 'issued' where user_id = test.id('apo_f2');
+select test.throws('a person who has a card cannot ask again', $$select public.door(test.id('apo_f2'), 'aal2', 'field_do', 'staff_card_self', '{}')$$, '%already have%');
+update program_settings set field_cards_on = false where id is not null;
+delete from staff_cards where user_id = test.id('apo_f2');
+select test.throws('with cards switched off nobody can ask', $$select public.door(test.id('apo_f2'), 'aal2', 'field_do', 'staff_card_self', '{}')$$, '%not switched on%');

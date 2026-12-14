@@ -183,7 +183,7 @@ def _staff_cards(g, admin):
         g.steps([
             f'Open {P("Field jobs")} and find {B("Field staff cards")}.',
             f'Turn cards on with {B("Turn cards on")} once Airwallex Issuing is enabled, and set the spend limit.',
-            f'Open {B("Issue a card")}, choose the person, fill in the date of birth and address Airwallex asks for, and press the button. Airwallex checks the person first; the card appears as Ready.',
+            f'Staff ask for their own card from {P("Today")} (they type their own date of birth and address). To do it for someone, open {B("Issue a card")}, choose the person and fill the same details. Airwallex checks the person first; the card appears as Ready.',
             f'{B("Switch on")} turns a card on for a set time (for a purchase outside a job); {B("Freeze")} turns it off at once; {B("Close card")} ends it for good.',
             'Every purchase appears in Expenses as a vendor invoice to file, with a To do for Finance to get the receipt.',
         ])
@@ -191,6 +191,7 @@ def _staff_cards(g, admin):
     else:
         g.task('Your expense card')
         g.steps([
+            f'No card yet? Press {B("Get an expense card")} on {P("Today")}, type your date of birth and home address, and press {B("Request card")}. They go to Airwallex once and we do not keep them. Add the card to Apple Pay in the Airwallex app when it is ready.',
             f'{P("Today")} shows whether your expense card is on. It switches on by itself when you clock in on a job and freezes when you finish.',
             'Pay with it in Apple Pay for the job only.',
             'Text or email the receipt for each purchase so Finance can file it.',

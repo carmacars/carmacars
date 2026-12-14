@@ -98,3 +98,25 @@ export async function issueStaffCard(userId: string, aal: 'aal1' | 'aal2' | null
   await runStaffCards(api).catch(() => undefined);
   return { ok: true, id: row.id };
 }
+
+export interface OwnCardInput { date_of_birth: string; line1: string; city: string; state?: string; postcode: string }
+/** The person asks for their own card: they type their own date of birth and address, which go to Airwallex once and are never kept. */
+export async function requestOwnStaffCard(userId: string, aal: 'aal1' | 'aal2' | null, p: OwnCardInput, api: AirwallexIssuingApi | null = issuingApi()): Promise<{ ok: true; id: string }> {
+  if (!api) throw new Error('Airwallex is not connected on this server');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date_of_birth)) throw new Error('Enter your date of birth as year-month-day, for example 1990-04-27');
+  const me = await door<{ can_request?: boolean; name?: string; email?: string } | null>(userId, 'field_read', 'staff_card_mine', {}, aal);
+  if (!me?.can_request) throw new Error('Expense cards are not switched on, or you already have one');
+  const [first, ...rest] = (me.name ?? '').trim().split(/\s+/);
+  if (!first || !rest.length || !me.email) throw new Error('Your name must have a first and last name in your profile first');
+  const row = await door<{ id: string }>(userId, 'field_do', 'staff_card_self', {}, aal);
+  try {
+    const h = await api.createCardholder({ email: me.email, first_name: first, last_name: rest.join(' '), date_of_birth: p.date_of_birth,
+      address: { line1: p.line1, city: p.city, ...(p.state ? { state: p.state } : {}), postcode: p.postcode, country: 'CA' } });
+    await result(row.id, { state: 'holder_pending', holder_id: h.cardholder_id });
+  } catch (e) {
+    await result(row.id, { error: `Airwallex refused the cardholder: ${errText(e)}` });
+    throw new Error(`Airwallex refused the details: ${errText(e)}`);
+  }
+  await runStaffCards(api).catch(() => undefined);
+  return { ok: true, id: row.id };
+}

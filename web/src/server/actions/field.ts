@@ -19,7 +19,9 @@ const ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_handover', 'co
   // r35 SP (1770): standing weekly shifts
   'standing_add', 'standing_end', 'standing_skip',
   // r48 (2970): the car goes with the deposit still owed
-  'deposit_pending_allow'] as const;
+  'deposit_pending_allow',
+  // REQ-1129 (6760): the person's own expense card request (their date of birth and address go to Airwallex once)
+  'staff_card_request'] as const;
 // the steps of a check-in that staff other than field staff may take on a job of their own (0130, 0151)
 const HANDOVER = ['save_report', 'complete_handover', 'complete_return', 'block_handover', 'identity_in_person', 'deposit_offline', 'tracker_override', 'deposit_pending_allow'];
 
@@ -33,7 +35,9 @@ export async function fieldAct<T = Record<string, unknown>>(action: typeof ACTIO
     if (!roles.field && !(HANDOVER.includes(action) && (roles.admin || roles.va))) throw new Error('Only field staff may do this.');
     const aal = await sessionAal();
     if (roles.two_step_required && aal !== 'aal2') throw new Error('Two-step sign-in is required.');
-    const data = await door<T>(user.id, 'field_do', action, p, aal);
+    const data = action === 'staff_card_request'
+      ? (await (await import('@/server/staff-cards')).requestOwnStaffCard(user.id, aal, p as unknown as import('@/server/staff-cards').OwnCardInput)) as unknown as T
+      : await door<T>(user.id, 'field_do', action, p, aal);
     // the licence review keeps its own panel (and its message) on screen: any revalidation re-renders this page and, with nothing left
     // to review, removes the panel; the lists are refreshed when it closes (the office's pages read the database on each visit)
     const quiet = action === 'licence_approve_all' || action === 'licence_reject';

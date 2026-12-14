@@ -115,7 +115,7 @@
    "slug": "field-staff-expense-cards",
    "title": "Field staff expense cards",
    "blurb": "Who has a card, when it is on, and what to do with the receipt.",
-   "body_md": "A field person can have an expense card in Apple Pay. It stays frozen until they clock in on a job, then it works up to a spend limit, and it freezes again when they clock out.\n\n## Your expense card\n\n1. **Today** shows whether your expense card is on. It switches on by itself when you clock in on a job and freezes when you finish.\n2. Pay with it in Apple Pay for the job only.\n3. Text or email the receipt for each purchase so Finance can file it.\n"
+   "body_md": "A field person can have an expense card in Apple Pay. It stays frozen until they clock in on a job, then it works up to a spend limit, and it freezes again when they clock out.\n\n## Your expense card\n\n1. No card yet? Press **Get an expense card** on **Today**, type your date of birth and home address, and press **Request card**. They go to Airwallex once and we do not keep them. Add the card to Apple Pay in the Airwallex app when it is ready.\n2. **Today** shows whether your expense card is on. It switches on by itself when you clock in on a job and freezes when you finish.\n3. Pay with it in Apple Pay for the job only.\n4. Text or email the receipt for each purchase so Finance can file it.\n"
   }
  ]
 }

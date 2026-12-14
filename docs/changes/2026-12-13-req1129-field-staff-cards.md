@@ -8,6 +8,7 @@ Each field person can have an expense card for Apple Pay. It stays frozen until 
 - Every purchase on a card appears in Expenses as a vendor invoice to file, with a To do for Finance to get the receipt
 
 ## For field staff
+- No card yet? Press Get an expense card on Today and type your own date of birth and address; they go to Airwallex once and are not kept
 - Today shows whether your expense card is on; it switches on by itself when you clock in on a job and freezes when you finish
 - Send the receipt for each purchase by text or email so Finance can file it
 

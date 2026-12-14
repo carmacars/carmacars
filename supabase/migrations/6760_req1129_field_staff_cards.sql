@@ -283,10 +283,30 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select coalesce((select jsonb_build_object('state', c.state, 'last4', c.last4, 'is_on', c.is_on, 'why', app.staff_card_want(c.user_id, c.manual_until, c.manual_limit_cents) ->> 'why',
            'limit_cents', (app.staff_card_want(c.user_id, c.manual_until, c.manual_limit_cents) ->> 'limit_cents')::integer,
            'receipts_missing', (select count(*) from staff_card_txns t join vendor_invoices v on v.id = t.vendor_invoice_id where t.card_row = c.id and v.status = 'review'))
-      from staff_cards c where c.user_id = p_user and c.state not in ('closed') limit 1), 'null'::jsonb)
+      from staff_cards c where c.user_id = p_user and c.state not in ('closed') limit 1),
+    -- no card yet: the person may ask for one themselves once cards are switched on
+    (select jsonb_build_object('state', 'none', 'can_request', true, 'name', coalesce(u.full_name, ''), 'email', u.email)
+      from users u where u.id = p_user and u.status = 'active' and app.is_staff(u.id) and (app.settings()).field_cards_on),
+    'null'::jsonb)
 $$;
 revoke all on function app.staff_card_mine(uuid) from public, anon, authenticated;
 grant execute on function app.staff_card_mine(uuid) to service_role;
+
+-- the person asks for their own card: the row opens here, then the server sends their own date of birth and address to Airwallex (never kept)
+create function app.staff_card_self(p_user uuid) returns jsonb
+language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
+declare c staff_cards;
+begin
+  if not (app.settings()).field_cards_on then raise exception 'Expense cards are not switched on yet' using errcode = '22023'; end if;
+  if not exists (select 1 from users u where u.id = p_user and u.status = 'active' and app.is_staff(u.id)) then raise exception 'Only active staff can ask for a card' using errcode = '42501'; end if;
+  if exists (select 1 from staff_cards where user_id = p_user and state not in ('closed', 'requested')) then raise exception 'You already have an expense card' using errcode = '22023'; end if;
+  insert into staff_cards (user_id, requested_by) values (p_user, p_user)
+    on conflict (user_id) where state <> 'closed' do update set last_error = null returning * into c;
+  insert into audit_log (actor_user_id, action, entity_table, entity_id, after) values (p_user, 'staff_card_self_request', 'staff_cards', c.id::text, '{}'::jsonb);
+  return jsonb_build_object('ok', true, 'id', c.id);
+end $$;
+revoke all on function app.staff_card_self(uuid) from public, anon, authenticated;
+grant execute on function app.staff_card_self(uuid) to service_role;
 
 -- ================================================================ 6. the door
 -- No new layer: the door is a chain of renamed copies and a stack of them is at Postgres' 2 MB stack limit (a layer more made the
@@ -312,6 +332,10 @@ begin
   if p_call in ('ops_read', 'va_read', 'field_read') and p_name = 'staff_card_mine' then
     perform app.door_begin(p_user, p_aal);
     return app.staff_card_mine(p_user);
+  end if;
+  if p_call in ('field_do', 'va_do') and p_name = 'staff_card_self' then
+    perform app.door_begin(p_user, p_aal);
+    return app.staff_card_self(p_user);
   end if;
   return app.door_pre6730(p_user, p_aal, p_call, p_name, p);
 end $$;
