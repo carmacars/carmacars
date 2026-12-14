@@ -8917,7 +8917,7 @@
   "asked": "Dec 8 2026 03:08 UTC",
   "done_when": "error log trends to zero with causes recorded.",
   "reason": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on ...",
-  "test": "99_req785_crawler_errors.sql section 9; partner-site/run-log.test.ts"
+  "test": "99_req785_crawler_errors.sql section 9 and the 7202 #441 echo checks; partner-site/run-log.test.ts"
  },
  {
   "id": "REQ-911",
