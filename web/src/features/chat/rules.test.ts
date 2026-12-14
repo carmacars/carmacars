@@ -159,3 +159,19 @@ describe('ai fallback', () => {
   });
   it('is skipped without a model', async () => assert.equal(await aiAnswer({ facts: PF } as never, { history: [], text: 'x' }), null));
 });
+
+describe('REQ-1145: a make or class asked for narrows the list', () => {
+  const rows = [{ slug: 'toyota-corolla', make: 'Toyota', model: 'Corolla', vehicle_year: 2023, seats: 5, vehicle_class: 'economy', billable_days: 2, total_cents: 13334, deposit_cents: 50000, daily_rate_cents: 5900 },
+    { slug: 'tesla-model-3', make: 'Tesla', model: 'Model 3', vehicle_year: 2023, seats: 5, vehicle_class: 'premium', billable_days: 2, total_cents: 23334, deposit_cents: 100000, daily_rate_cents: 9900 }];
+  const after = (text: string) => planStep(FACTS, { history: [], text }, { rows: { rows, from: '2026-11-02', to: '2026-11-04' } });
+  it('lists only the make named', () => {
+    const r = after('Tesla');
+    assert.match(r.reply ?? '', /Tesla Model 3/); assert.doesNotMatch(r.reply ?? '', /Corolla/);
+  });
+  it('says plainly when no car of that make is free, then the nearest', () => {
+    const f = { ...FACTS, fleet: [...FACTS.fleet, { ...FACTS.fleet[0]!, slug: 'bmw-x5', name: '2022 BMW X5', vehicle_id: 'v3' }] };
+    const r = planStep(f, { history: [], text: 'Bmw' }, { rows: { rows, from: '2026-11-02', to: '2026-11-04' } });
+    assert.match(r.reply ?? '', /^No BMW is free from 2026-11-02 to 2026-11-04/);
+  });
+  it('lists only the class named', () => assert.doesNotMatch(after('premium?').reply ?? '', /Corolla/));
+});

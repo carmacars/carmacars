@@ -23429,6 +23429,7 @@ export type Database = {
           awx_error: string | null;
           awx_attempts: number;
           partner_notice: string | null;
+          merged_into_statement_id: string | null;
         };
         Insert: {
           id?: string;
@@ -23470,6 +23471,7 @@ export type Database = {
           awx_error?: string | null;
           awx_attempts?: number;
           partner_notice?: string | null;
+          merged_into_statement_id?: string | null;
         };
         Update: {
           id?: string;
@@ -23511,6 +23513,7 @@ export type Database = {
           awx_error?: string | null;
           awx_attempts?: number;
           partner_notice?: string | null;
+          merged_into_statement_id?: string | null;
         };
         Relationships: [];
       };
@@ -42529,10 +42532,10 @@ export type Database = {
       server_ads_job_pre3263: { Args: never; Returns: Json };
       server_agent_ask: { Args: { p_user: string; p_role: string; p_title: string; p_detail?: string }; Returns: Json };
       server_agent_cancel: { Args: { p_user: string; p_id: string; p_retry?: boolean }; Returns: Json };
+      server_agent_guard: { Args: { p_hash: string; p_tool: string; p_confirm: boolean }; Returns: string };
       server_agent_op: { Args: { p_hash: string; p_op: string; p_args: Json; p_client?: string }; Returns: Json };
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
-      server_agent_guard: { Args: { p_hash: string; p_tool: string; p_confirm: boolean }; Returns: string };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_undo: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_agreement_auto_done: { Args: { p_booking: string; p_ok: boolean; p_error?: string; p_source?: string }; Returns: Json };
@@ -42864,6 +42867,7 @@ export type Database = {
       server_hiring_sales_offer: { Args: { p_token: string }; Returns: Json };
       server_hiring_sales_yes: { Args: { p_token: string }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
+      server_inbound_ack: { Args: { p: Json }; Returns: Json };
       server_inbound_email_store: { Args: { p: Json }; Returns: Json };
       server_inbox: { Args: { p_user: string }; Returns: Json };
       server_incident_digital: { Args: { p_by: string; p?: Json }; Returns: Json };

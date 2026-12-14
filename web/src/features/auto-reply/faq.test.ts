@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_LABEL, closest, isQuestion, pickAnswer, replyMime, robotEmail, words, type FaqEntry } from './faq.ts';
+import { AI_LABEL, closest, isQuestion, labelled, pickAnswer, replyMime, robotEmail, worthAnswering, words, type FaqEntry } from './faq.ts';
 
 const FAQ: FaqEntry[] = [
   { key: 'f1', q: 'How old do I have to be to rent?', a: 'You must be 21 or older. Drivers aged 18 to 20 can rent selected cars.' },
@@ -53,4 +53,12 @@ test('the reply email answers the message and says it is automatic', () => {
   assert.match(m, /Auto-Submitted: auto-replied/);
   assert.match(m, /\r\n\r\nYes\.\r\nThanks/);
   assert.match(replyMime({ from: 'a', to: 'b', subject: 'Dépôt', text: 'x', inReplyTo: null, id: 'i', date: new Date() }), /Subject: =\?UTF-8\?B\?/);
+});
+
+test('REQ-1145: a message that asks for something is answered, not only a question; "ok" and STOP are not', () => {
+  assert.equal(worthAnswering('I want a 7 seater mini van on the 23rd'), true);
+  assert.equal(worthAnswering('Where is your actual office'), true);
+  for (const t of ['ok', 'Thanks', 'STOP', 'Lemme check']) assert.equal(worthAnswering(t), false, t);
+  const a = labelled('x '.repeat(400), 'sms');
+  assert.ok(a.length <= 320 && a.startsWith(AI_LABEL.sms.before) && a.endsWith(AI_LABEL.sms.after));
 });

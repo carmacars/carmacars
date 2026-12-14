@@ -430,3 +430,23 @@ export interface BookingAddon {
   status: 'pending' | 'confirmed'; added_via: string; after_booking: boolean; paid: boolean; amount_cents: number | null; hst_cents: number | null;
   needs_prep: boolean; needs_confirmation: boolean; prepaid_fuel: boolean; handover_note: string | null; kept_on_cancel?: boolean; line_item_id?: string | null;
 }
+
+// ---------------------------------------------------------------- features/money/fee-remove.ts (REQ-1146)
+export interface WaiveInput {
+  lines: Record<string, number>; reason: string; admin: boolean; extending: boolean;
+  shortNotice: boolean; waive: boolean; waiveReason: string;
+}
+export type WaiveOut = { error: string } | { lines: Record<string, number>; reason: string; waive_short_notice?: true; short_notice_waive_reason?: string };
+export const mayWaiveHere = (shortNotice: boolean, extending: boolean, admin: boolean) => shortNotice && (extending || admin);
+export function feeEditPayload(x: WaiveInput): WaiveOut {
+  const lines = { ...x.lines };
+  let reason = x.reason.trim();
+  const waiving = x.waive && mayWaiveHere(x.shortNotice, x.extending, x.admin);
+  if (waiving && x.waiveReason.trim().length < 3) return { error: 'Type why the short-notice upcharge is waived, or switch it off.' };
+  if (waiving && !x.extending) {
+    lines.lead_time = 0;
+    reason = reason || x.waiveReason.trim();
+  }
+  if (Object.values(lines).some((c) => c === 0) && reason.length < 3) return { error: 'Type why the fee is removed (kept with the booking).' };
+  return { lines, reason, ...(waiving && x.extending ? { waive_short_notice: true as const, short_notice_waive_reason: x.waiveReason.trim() } : {}) };
+}

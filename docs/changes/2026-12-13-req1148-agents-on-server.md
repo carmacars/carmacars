@@ -9,5 +9,8 @@ role's list, General Admin preview only, spend pause at 90% of the monthly credi
 ## Tests
 office-agent/agent.test.mjs: keys made on the server send only hashes to the database, print nothing secret and land in a mode 600 file; the Anthropic key never goes on a command line; the ledger lives in the server state folder.
 
+## Guides
+No guide change: the role agents' screens and buttons are unchanged; only where they run moved to the server.
+
 ## For Admin
 - The role agents run on the company's server, all day, with no office PC.

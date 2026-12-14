@@ -7,6 +7,7 @@ import { requestReset, resendConfirmation, signIn, signUp, updatePassword } from
 import { newPasswordSchema, resetSchema, signInSchema, signUpSchema } from './schemas';
 import { describedBy, Field } from './Field';
 import { Turnstile } from './Turnstile';
+import { AppleRelayNote } from './AppleRelayNote';
 import { useForm } from './useForm';
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { PhoneSignInForm } from './PhoneSignIn';
@@ -103,6 +104,7 @@ function EmailSignUpForm({ minAge, onUsePhone }: { minAge: string; onUsePhone: (
       <Err s={state as never} />
       <Field float id="su-name" label={AUTH.fullName} error={e.name}><input className="input" placeholder=" " data-guide="su-name" id="su-name" name="name" autoComplete="name" aria-invalid={!!e.name || undefined} aria-describedby={describedBy('su-name', e.name)} onInput={() => clear('name')} /></Field>
       <Field float id="su-email" label={AUTH.email} error={e.email}><input className="input" placeholder=" " data-guide="su-email" id="su-email" name="email" type="email" autoComplete="email" aria-invalid={!!e.email || undefined} aria-describedby={describedBy('su-email', e.email)} onInput={() => clear('email')} /></Field>
+      <AppleRelayNote inputId="su-email" />
       <Field float id="su-pass" label={AUTH.password} error={e.password} hint={AUTH.passwordHint}><PasswordInput className="input" placeholder=" " data-guide="su-pass" id="su-pass" name="password" autoComplete="new-password" aria-invalid={!!e.password || undefined} aria-describedby={describedBy('su-pass', e.password, true)} onInput={() => clear('password')} /></Field>
       <div className={`field${e.agree ? ' has-error' : ''}`}>
         <label className="check" data-guide="su-agree"><input type="checkbox" name="agree" aria-invalid={!!e.agree || undefined} aria-describedby={e.agree ? 'su-agree-err' : undefined} onChange={() => clear('agree')} /><span className="small">{AUTH.agree(minAge)} <Link className="link" href="/terms">{AUTH.terms}</Link> {AUTH.and} <Link className="link" href="/privacy">{AUTH.privacy}</Link>.</span></label>

@@ -100,3 +100,16 @@ test('REQ-1059: Safari refusing too many address writes is told apart from other
   assert.equal(historyThrottled(new TypeError('more than 100 times')), false);
   assert.equal(historyThrottled(null), false);
 });
+
+test('REQ-1059: the branded pull is on for every page of a touch phone, and loads only the shown and the next car', async () => {
+  const { aheadCars, pullOn } = await import('../../features/pull-refresh/model.ts');
+  const { nextCar } = await import('../../features/pull-refresh/cars.ts');
+  assert.equal(pullOn({ shell: false, touch: true }), true);
+  assert.equal(pullOn({ shell: false, touch: false }), false);
+  assert.equal(pullOn({ shell: true, touch: false }), true);
+  const ahead = aheadCars(40, 3, nextCar);
+  assert.equal(ahead.length, 2);
+  assert.equal(ahead[0], 3);
+  assert.deepEqual(aheadCars(0, -1, nextCar), []);
+  assert.deepEqual(aheadCars(1, 0, nextCar), [0]);
+});

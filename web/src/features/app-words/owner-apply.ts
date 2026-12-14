@@ -117,6 +117,8 @@ const POSTAL = /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i;
  *  password emails never reach the owner and the account cannot be finished. Asked for their real address instead. */
 export const isAppleRelay = (email: string) => /@privaterelay\.appleid\.com$/i.test(email.trim());
 export const APPLE_RELAY_WORDS = 'Apple\'s Hide My Email address cannot receive our emails. Use your real email address (it can still be your iCloud one, name@icloud.com).';
+/** REQ-1142: the softer words for renter forms, where the address is kept and only warned about. */
+export const APPLE_RELAY_NOTE = 'This is an Apple Hide My Email address. Our emails may not reach it. If you do not get ours, use your real address (it can still be your iCloud one, name@icloud.com).';
 
 export function ownerErrors(o: ApplyOwner): Record<string, string> {
   const e: Record<string, string> = {};

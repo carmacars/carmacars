@@ -24,7 +24,7 @@ export function PayoutsTab({ home }: OwnerCtx) {
           <Timeline label={PAYOUTS.listLabel} testId="owner-payouts">{home.payouts.map((p) => (
             <TimelineItem key={p.id} date={p.scheduled_for} dateLabel={day(p.scheduled_for)} state={p.status === 'paid' ? 'done' : p.status === 'failed' ? 'now' : 'future'}
               title={p.kind === 'owner_statement' ? PAYOUTS.monthly : p.kind.replace(/_/g, ' ')} amount={money(p.amount_cents, { cents: true })}
-              meta={<><span>{p.method.replace('_', ' ')}</span><span>{STATUS[p.status] ?? p.status}</span></>} />))}
+              meta={<><span>{p.method.replace('_', ' ')}</span><span>{p.merged_into ? PAYOUTS.mergedInto(p.merged_into) : STATUS[p.status] ?? p.status}</span></>} />))}
           </Timeline>
         </section>)
         : <p className="pt-empty muted">{PAYOUTS.empty}</p>}

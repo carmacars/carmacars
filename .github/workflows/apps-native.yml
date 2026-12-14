@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect)
         type: choice
-        options: [both, android, ios, android-test, screenshots]
+        options: [both, android, ios, android-test, screenshots, listing, review-account]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -264,7 +264,7 @@ jobs:
     # App Store screenshots (iPhone 6.9" and iPad 13") from a Simulator build of the real app, no signing, no secrets
     if: inputs.platform == 'screenshots'
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -299,3 +299,71 @@ jobs:
           path: apps/carmacars-native/build/shots
           retention-days: 30
           if-no-files-found: error
+
+  listing:
+    # Only the App Store listing texts (apps/carmacars/store/ios) to the version being prepared, without a new build
+    if: inputs.platform == 'listing'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: App Store listing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle install --jobs 4 --quiet
+          bundle exec fastlane ios listing
+
+
+  review-account:
+    # The App Review demo renter (verify-appreview@carmacars.ca, a verification account: hidden from staff lists, no email
+    # sent). A new random password each run: set in Auth, kept in the server's vault (app_review_password) and sent to
+    # App Store Connect's App Review sign-in. Nobody types or sees it.
+    if: inputs.platform == 'review-account'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DB_BACKEND: ${{ vars.DB_BACKEND }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: fastlane
+        working-directory: apps/carmacars-native
+        run: |
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle install --jobs 4 --quiet
+      - name: Demo renter and App Review sign-in
+        run: |
+          set -euo pipefail
+          . scripts/deploy/lib.sh
+          sb_keys
+          EMAIL=verify-appreview@carmacars.ca
+          PW="Cc-$(openssl rand -base64 24 | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 24)-9"
+          echo "::add-mask::$PW"
+          H=(-H "apikey: $SB_SERVICE_KEY" -H "Authorization: Bearer $SB_SERVICE_KEY" -H "Content-Type: application/json")
+          ID=$(curl -fsS "${H[@]}" "$SB_URL/auth/v1/admin/users?per_page=1000" | jq -r --arg e "$EMAIL" '.users[] | select(.email == $e) | .id' | head -1)
+          BODY=$(jq -n --arg e "$EMAIL" --arg p "$PW" '{email: $e, password: $p, email_confirm: true, user_metadata: {full_name: "App Review"}}')
+          if [ -z "$ID" ]; then
+            ID=$(curl -fsS "${H[@]}" -X POST "$SB_URL/auth/v1/admin/users" -d "$BODY" | jq -r '.id')
+            echo "created the demo renter"
+          else
+            curl -fsS "${H[@]}" -X PUT "$SB_URL/auth/v1/admin/users/$ID" -d "$BODY" > /dev/null
+            echo "new password for the demo renter"
+          fi
+          [ -n "$ID" ] && [ "$ID" != null ] || { echo "::error::the demo renter was not made"; exit 1; }
+          curl -fsS "${H[@]}" -X POST "$SB_URL/rest/v1/rpc/server_verify_accounts" \
+            -d "$(jq -n --arg id "$ID" --arg e "$EMAIL" '{p: [{user_id: $id, email: $e, role: "renter", name: "App Review"}]}')" > /dev/null
+          vault_set app_review_password "$PW" "App Review demo renter verify-appreview@carmacars.ca (apps-native review-account)"
+          cd apps/carmacars-native
+          APP_REVIEW_PASSWORD="$PW" bundle exec fastlane ios review

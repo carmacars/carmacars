@@ -8280,6 +8280,16 @@
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)"
  },
  {
+  "id": "REQ-1147",
+  "title": "An earlier payout brought forward shows as merged into the later payout, never cancelled or paid twice (Dec 13 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:17 UTC.",
+  "done_when": "6791 is live, the three October payouts show \"Merged into the November 2026 payout\" in Admin, and no call deck lists them.",
+  "reason": "migrations/6791_req1147_payout_merged.sql (payouts.status merged + merged_into_statement_id; approving a statement that brings an unpaid one forward marks its payout merged; a payout made later for a carried statement starts merged; a merged payout is never approved, ...",
+  "test": "supabase/tests/99_r35g_owner_statement_periods.sql (merged on approval, payout run makes no second one, merged never approved, owner home says November); web/src/features/owner/insights.test.ts (a merged statement is never the next payout)."
+ },
+ {
   "id": "REQ-1136",
   "title": "An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -10238,5 +10248,65 @@
   "done_when": "6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open payment account provider link.",
   "reason": "migrations/6770_req1140_lines_paid_one_balance.sql, web/src/features/api-access/tools.ts (cancel_pay_link), web/src/app/api/mcp/route.ts (a link with no payment intent)",
   "test": "supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)"
+ },
+ {
+  "id": "REQ-1142",
+  "title": "Apple Hide My Email addresses on renter forms (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 18:49 UTC (Abbas sent the reel instagram.com/reel/Dg2yprUTDWW, no words; coordinator: watch it, build it)",
+  "done_when": "typing abc@privaterelay.appleid.com in the sign-up form shows the notice, and the domain is registered with Apple (Abbas's click).",
+  "reason": "web/src/features/forms/AppleRelayNote.tsx (used in AuthForms su-email, ContactForm ct-email, RequestWizard rq-email), app-words/owner-apply.ts (APPLE_RELAY_NOTE), scripts/check-mail-auth.mjs.",
+  "test": "web/src/features/owner/fleet-route.test.ts (REQ-1142)."
+ },
+ {
+  "id": "REQ-1143",
+  "title": "App Store review checklist from the 'get your app on the App Store today' reel (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 13 2026 19:10 UTC (Abbas sent reel instagram.com/reel/DgwrQW-T4Lz; coordinator at 20:13: read tips 2 onward and report)",
+  "done_when": "the app thread's next submission follows the checklist and requests an expedited review when it waits.",
+  "reason": "",
+  "test": "none (docs)."
+ },
+ {
+  "id": "REQ-1144",
+  "title": "The app looks as polished as the website on every screen (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 20:38 UTC (Abbas)",
+  "done_when": "every renter, staff, owner and Admin screen drawn from a website page shows the website's cards, spacing, type and colours (side-by-side web 393 vs app 393), layout-check reports 0 problems, and a build carries it.",
+  "reason": "before and after shots in /mnt/project-files/app-polish/. Dec 13: public place and landing pages in the app get the site's hero buttons, dark fact tiles and the sticky price bar (PageDoc.actions, page.tsx HeroAction and Facts); renter, owner, sales and Admin home screens check...",
+  "test": "none (layout) shots in app-polish; layout-check run on the next build."
+ },
+ {
+  "id": "REQ-1145",
+  "title": "Every lead gets an instant reply, then an answer, then the team, on every channel (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:07 UTC (Abbas, project thread)",
+  "done_when": "6780 is live, a test text and a test email to contact@ each get the instant reply within a minute and an answer, and app.lead_unanswered() lists nothing older than 15 minutes.",
+  "reason": "migrations/6780_req1145_lead_auto_replies.sql, web/src/server/auto-reply.ts (inboundAck, answer step), web/src/server/chat.ts (channelAnswer), web/src/server/phone.ts, web/src/app/api/inbound/ask/route.ts, web/src/app/api/webhooks/meta/route.ts, web/src/features/chat/...",
+  "test": "supabase/tests/99_phone_gate.sql (section 7); web/src/features/chat/rules.test.ts (REQ-1145); web/src/features/auto-reply/faq.test.ts (REQ-1145)"
+ },
+ {
+  "id": "REQ-1146",
+  "title": "An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:21 UTC (coordinator for Abbas, root cause of CC-10293 Junaid: staff could not take the +10% short-notice line or a 1-cent \"Other charge\" off an on-trip booking, so they bent the rental charge and the Protection Plan to reach the agreed $1,850)",
+  "done_when": "6790 is live and CC-10293 is cleaned through change_booking_fees ({\"lead_time\": 0, \"custom_fee\": 0} with the reason) to $1,850 with the Protection Plan at its price.",
+  "reason": "migrations/6790_req1146_admin_removes_fees.sql (app.booking_fees_change, app.short_notice_waive, app.lead_time_remove); web/src/features/money/fee-remove.ts, BookingEdit.tsx, BookingFees.tsx; apps/carmacars-native/src/ui/clients/money/pure.ts, BookingEdit.tsx, Booking...",
+  "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146)."
+ },
+ {
+  "id": "REQ-1148",
+  "title": "The role agents run on the company's server, not an office PC (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:08 UTC (Abbas: \"Since we're using the Claude Agents SDK with Claude API credits, can't it run on the cloud?\")",
+  "done_when": "agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.",
+  "reason": "infra/vps/agents/ (Dockerfile, docker-compose.yml, make-keys.sh), scripts/deploy/agents.sh, .github/workflows/agents.yml, .github/workflows/deploy-vps.yml (Role agents on the server), office-agent/agent.mjs (CARMA_STATE_DIR)",
+  "test": "office-agent/agent.test.mjs (state folder for the ledger)"
  }
 ]

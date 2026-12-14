@@ -14,7 +14,7 @@ import { rpc } from '@/lib/db/repo';
 import { placeForm } from './seo-b/forms';
 import { money } from '@/lib/format';
 import { fill, getClasses, getFleet, getSettings, getTokens } from '@/lib/site';
-import { answer, board, business, ctaBand, faqBlock, kitCards, linksBlock, ownCars, readyCars, reviews, services, shellBlocks, trust } from './content-seo-a-parts';
+import { answer, board, business, ctaBand, faqBlock, kitCards, linksBlock, ownCars, readyCars, reviews, services, shellBlocks, sticky, trust } from './content-seo-a-parts';
 
 // REQ-844 slice 1, group A: the search page families of the site by path, as blocks for the app, from the same loaders and
 // words as the web pages (app/car-rental, app/makes, app/places, app/events, app/compare, app/rent, app/[lang], app/t and
@@ -22,6 +22,8 @@ import { answer, board, business, ctaBand, faqBlock, kitCards, linksBlock, ownCa
 // vehicle address is read on demand like the website reads it. A path this file does not build answers null.
 
 type Built = Omit<PageDoc, 'page'> | null;
+/** REQ-1144: the site hero's two buttons (KitCta on a place or landing page). */
+const heroActions = (): NonNullable<PageDoc['actions']> => [{ label: 'See the cars', to: '#cars', primary: true }, { label: 'How it works', to: '/how-it-works' }];
 /** What a page's loader threw: the website's 404 (notFound) or 301 (permanentRedirect), read from the error's digest. */
 function thrown(e: unknown): { redirect: string } | 'not_found' | null {
   const d = typeof e === 'object' && e !== null && 'digest' in e && typeof (e as { digest: unknown }).digest === 'string' ? (e as { digest: string }).digest : '';
@@ -145,7 +147,7 @@ async function landing(slug: string): Promise<Built> {
     business({ dailyCents: p.min_daily_cents, weeklyCents: p.min_weekly_cents, monthlyCents: p.min_monthly_cents, deliveryCents: p.min_delivery_cents }),
     services(SERVICE_OF[p.slug] ? [SERVICE_OF[p.slug]!, 'rental'] : 'rental', p.path)]);
   const F = d.F;
-  return { title: F(p.copy.h1), eyebrow: 'Car rental', h1: F(p.copy.h1), lead: paras(F(p.copy.intro)).join('\n\n'), dark: true, blocks: [
+  return { title: F(p.copy.h1), eyebrow: 'Car rental', h1: F(p.copy.h1), lead: paras(F(p.copy.intro)).join('\n\n'), dark: true, actions: heroActions(), blocks: [
     ...(d.facts.length ? [{ t: 'facts', rows: d.facts, dark: true } as PageBlock] : []),
     ...answer(d.answerLead, d.answerRows, p.lastmod),
     p.cars.length ? ownCars(d.carsH, p.cars, d.carsP) : readyCars(d.carsH, d.fleet, d.want, `/car-rental/${p.slug}`, d.carsP, true),
@@ -160,7 +162,8 @@ async function landing(slug: string): Promise<Built> {
     ...linksBlock(d.moreH, [...p.nearby.map((n) => ({ href: n.path, label: p.kind === 'location' ? `Car rental in ${n.name}` : n.name })),
       ...p.other.map((n) => ({ href: n.path, label: n.kind === 'location' ? `Car rental in ${n.name}` : n.name })), ...d.reading.map((a) => ({ href: a.path, label: a.title }))]),
     ...sv,
-    ctaBand()
+    ctaBand(),
+    sticky({ title: p.min_daily_cents !== null ? `From ${money(p.min_daily_cents)} a day` : 'Pick a car, send a request', sub: 'No payment until we confirm', cta: 'See the cars', href: '#cars' })
   ] };
 }
 
@@ -198,7 +201,7 @@ async function hubDoc(h: Hub): Promise<Built> {
   const src = h.place.sources;
   const [rv, biz, sv] = await Promise.all([reviews(), business(v === 'rental' ? { dailyCents: h.counts.min_daily_cents, weeklyCents: h.counts.min_weekly_cents, monthlyCents: h.counts.min_monthly_cents, deliveryCents: h.delivery.fee_from_cents ?? null } : undefined),
     services(v === 'detailing' ? 'detailing' : v === 'bodyshop' ? 'bodyshop' : v === 'rental' ? 'rental' : null, h.path)]);
-  return { title: c.h1, eyebrow: head(trail), h1: c.h1, dark: true,
+  return { title: c.h1, eyebrow: head(trail), h1: c.h1, dark: true, ...(v === 'rental' ? { actions: heroActions() } : {}),
     lead: [...c.lead, ...(also ? [also] : []), ...(h.operating?.length ? [`We operate in ${h.operating.map((y) => y.name).join(', ')}.`] : []), ...(h.disclaimer ? [h.disclaimer] : [])].join('\n\n'),
     blocks: [
       ...(h.operating?.length ? [{ t: 'links', chips: true, items: h.operating.map((y) => ({ label: y.name, to: hubPath(v, h.term.slug, y.slug) })) } as PageBlock] : []),
@@ -222,7 +225,8 @@ async function hubDoc(h: Hub): Promise<Built> {
       ...biz,
       { t: 'p', tone: 'small', text: `Place data: ${src.osm ? 'GeoNames (CC BY 4.0) and © OpenStreetMap contributors (ODbL)' : 'GeoNames (CC BY 4.0)'}${src.census ? ', US Census Bureau' : ''}.` },
       { t: 'links', items: [{ label: 'Sources and licences', to: '/place-data' }] },
-      ...sv
+      ...sv,
+      ...(v === 'rental' && served ? [sticky({ title: h.counts.min_daily_cents !== null ? `From ${money(h.counts.min_daily_cents)} a day` : 'Pick a car, send a request', sub: 'No payment until we confirm', cta: 'See the cars', href: '#cars' })] : [])
     ] };
 }
 

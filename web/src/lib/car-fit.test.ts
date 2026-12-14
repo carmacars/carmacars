@@ -46,3 +46,30 @@ test('no box: only the mirror, or nothing; a bad box is no box; the scale is hel
   assert.equal(carFit({ x: 0.5, y: 0.5, w: 0.9, h: 0.9 }), null, 'past the frame');
   assert.equal(carFit({ x: 0.45, y: 0.6, w: 0.11, h: 0.06 })!.s, FIT_MAX);
 });
+
+// REQ-1059 (Dec 13): a stored photo with no smaller copies (a partner's 4284 x 5712 original, about 98 MB decoded) is drawn
+// from the server's copies at card widths, never at full size; the route answers only stored photo paths
+test('REQ-1059: a photo with no copies of its own gets the server copies; the route reads only stored photo paths', async () => {
+  const { fitSrcSet, parseFit } = await import('./photo-fit.ts');
+  const { photoSrcSetWith } = await import('./photo-sizes.ts');
+  const partner = { path: 'partners/v1/85c9.jpg', variants: null };
+  assert.equal(photoSrcSetWith(partner, (x) => `/p/${x}`), undefined);
+  assert.equal(fitSrcSet(partner.path), '/api/photo-fit/480/partners/v1/85c9.jpg.webp 480w, /api/photo-fit/800/partners/v1/85c9.jpg.webp 800w, /api/photo-fit/1200/partners/v1/85c9.jpg.webp 1200w');
+  assert.equal(fitSrcSet('/sample-photos/suv.jpg'), undefined);
+  assert.equal(fitSrcSet('https://x.test/a.jpg'), undefined);
+  assert.deepEqual(parseFit('800', ['partners', 'v1', '85c9.jpg.webp']), { w: 800, path: 'partners/v1/85c9.jpg' });
+  assert.equal(parseFit('801', ['partners', 'v1', '85c9.jpg.webp']), null);
+  assert.equal(parseFit('800', ['..', 'secret.jpg.webp']), null);
+  assert.equal(parseFit('800', ['partners', 'v1', '85c9.jpg']), null);
+  assert.equal(parseFit('800', ['partners', 'v1', 'x.sql.webp']), null);
+});
+
+test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-off layers before a tap, and too much in all', async () => {
+  // @ts-expect-error a plain .mjs script without types
+  const { verdict, MAX_MP, BUDGET_MB } = await import('../../scripts/phone-memory.mjs');
+  assert.deepEqual(verdict({ images: [{ src: 'a', nat: '1200x1600', mp: 1.92 }], driveLayers: 0, decodedMB: 300 }), []);
+  const live = verdict({ images: [{ src: '/partners/x.jpg', nat: '4284x5712', mp: 24.5 }], driveLayers: 35, decodedMB: 2565 });
+  assert.equal(live.length, 3);
+  assert.match(live[0], new RegExp(`above ${MAX_MP} MP`));
+  assert.match(live[2], new RegExp(`budget ${BUDGET_MB} MB`));
+});
