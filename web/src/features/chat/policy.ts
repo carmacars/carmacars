@@ -34,9 +34,9 @@ export const POLICY_TOPICS: Topic[] = [
   // REQ-1158: the rest of what renters ask, in the site's own words (copy.ts REQ_RULES, REQ_DRIVERS, REQ_FEES, DELIVERY_RULES). No amount here:
   // an amount is in the offer, before the renter pays.
   ['smoking', /\b(smok\w*|vap(e|es|ing)|cigar\w*|hookah|weed|cannabis)\b/i,
-    () => 'Thanks for asking first. There is no smoking or vaping in any of our cars, and evidence of it is billed as a cleaning fee.'],
+    () => 'There is no smoking or vaping in any of our cars, and evidence of it is billed as a cleaning fee.', true],
   ['pets', /\b(pets?|dogs?|cats?|puppy|puppies|animals?)\b/i,
-    () => 'Pets need our approval first, so mention yours in the booking request. Service animals are always welcome. Hair, odour or soiling is billed as a cleaning fee.'],
+    () => 'Pets need our approval first, so mention yours in the booking request. Service animals are always welcome. Hair, odour or soiling is billed as a cleaning fee.', true],
   ['extension', /\b(extend|extension|keep it (a bit |a little )?longer|more days|add (a |an |one )?(day|days|week)|stay (a bit |a little )?longer|need it longer|(bit|little|few (more )?days?) longer|longer than (planned|expected))\b/i,
     () => 'Of course. Ask before your return time: we check that the car is free after your dates and tell you the extra price before you pay. Tap Talk to a person if it is urgent.', true],
   ['late_return', /\b(late (fee|charge|penalt\w*|return)|running late|if i('m| am) late|how late|grace period)\b/i,
@@ -44,7 +44,7 @@ export const POLICY_TOPICS: Topic[] = [
   ['fuel', /\b(fuel|gas|petrol|gasoline|full tank|fill (it )?up|refuel\w*|recharg\w*|charging|charge (it|the (electric )?(car|vehicle|battery))|(fill|top up|fill up) the (tank|car))\b/i,
     () => 'Return the car with the same fuel or charge as at pickup. With less, we bill the fuel at pump price plus a small service fee; an electric car is billed for the charge it is short.', true],
   ['additional_driver', /\b((additional|extra|second|another|other) drivers?|add(ing)? (my )?(wife|husband|spouse|partner|friend|brother|sister|dad|mom|father|mother)|who can drive|share the driving|(wife|husband|spouse|partner|friend|brother|sister|dad|mom) (can |could )?drive)\b/i,
-    (f) => `Yes, you can add up to ${f.rules.max_additional_drivers ?? 4} additional drivers. Add each one in your booking request: they meet the same rules, are verified, and sign the agreement. Only you and the drivers on the booking may drive. The fee is a share of the daily rate per driver, shown in your offer.`],
+    (f) => `Yes, you can add up to ${f.rules.max_additional_drivers ?? 4} additional drivers. Add each one in your booking request: they meet the same rules, are verified, and sign the agreement. Only you and the drivers on the booking may drive. The fee is a share of the daily rate per driver, shown in your offer.`, true],
   ['payment_method', /\b(how (do|can|should) i pay|pay(ment)? (method|option)s?|payment methods?|e-?transfer|interac|credit card|debit|visa|mastercard|amex|cash|apple pay|google pay|paypal|wire|do you (take|accept)|accept(ed)? (card|cards|cash))\b/i,
     (f) => (f.pay && !f.pay.card_on
       ? 'You pay by Interac e-Transfer after you approve your offer, and the e-Transfer details come with the offer. We do not take cards right now.'

@@ -158,6 +158,8 @@ export function ChatWidget() {
     return () => clearInterval(t);
   }, [conv, open, poll]);
 
+  // REQ-1158: an open chat sits above the discount game's bar (live check: the bar covered the contact sheet on a phone)
+  useEffect(() => { document.documentElement.toggleAttribute('data-cc-chat', open); return () => document.documentElement.removeAttribute('data-cc-chat'); }, [open]);
   useEffect(() => { setChatOpen(Boolean(conv && conv.status !== 'closed')); }, [conv]);
   useEffect(() => { if (open) requestAnimationFrame(() => input.current?.focus()); }, [open]);
   // REQ-1158: on a phone the panel fills the screen; when the keyboard opens it follows the visible part (visualViewport), so the

@@ -73,3 +73,4 @@
 .ccw-sheet .ccw-contact { flex: 1 1 auto; max-height: none; border-top: 0; padding-top: 4px; overflow-y: auto; }
 @keyframes ccw-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ccw-sheet__card { animation: none; } }
+html[data-cc-chat] .ccg { z-index: 59; }
