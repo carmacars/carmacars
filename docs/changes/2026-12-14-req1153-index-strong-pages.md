@@ -1,4 +1,4 @@
-# REQ-1152: Google indexes the strong pages only (migrations 7200, 7201; ships REQ-1045 6580/6581)
+# REQ-1153: Google indexes the strong pages only (migrations 7200, 7201; ships REQ-1045 6580/6581)
 
 Why: Search Console (Dec 14) shows 85.1K pages indexed and 6.07M not indexed. On Nov 14 to 16, during Google's November core update, 2.7M indexed pages moved to "Crawled - currently not indexed" in one day. On Dec 8, Google's December spam update took indexed pages from 99K to 85K and impressions from about 700 to about 100 a day. Clicks held at 25 to 35 a day. There is no manual action and Googlebot has met 0 server errors since Dec 12: Google judged the long tail of template pages as scaled, low-value content.
 

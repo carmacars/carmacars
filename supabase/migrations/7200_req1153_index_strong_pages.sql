@@ -1,5 +1,5 @@
--- 7200_req1152_index_strong_pages.sql
--- REQ-1152 (Abbas Dec 14 2026 05:21 UTC, "This is fucked fix it", on Search Console: 85.1K indexed, 6.07M not indexed).
+-- 7200_req1153_index_strong_pages.sql
+-- REQ-1153 (Abbas Dec 14 2026 05:21 UTC, "This is fucked fix it", on Search Console: 85.1K indexed, 6.07M not indexed).
 -- Cause (Search Console, Dec 14): Google's November core update moved 2.7M pages from indexed to "Crawled - currently not
 -- indexed" in one day (3.09M indexed on Nov 14, 426K on Nov 16), and the December spam update (Dec 8) took indexed pages from
 -- 99K to 85K and impressions from about 700 to about 100 a day. No manual action, no crawl errors: Google judged the long tail
@@ -19,5 +19,5 @@ select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
 select null, 'vpage_tiers_noindex', 'program_settings', 'vpage_tiers',
-       jsonb_build_object('req', 'REQ-1152', 'term', false, 'buy', false, 'detailing', false, 'bodyshop', false, 'colour', false)
+       jsonb_build_object('req', 'REQ-1153', 'term', false, 'buy', false, 'detailing', false, 'bodyshop', false, 'colour', false)
  where not exists (select 1 from audit_log where action = 'vpage_tiers_noindex');

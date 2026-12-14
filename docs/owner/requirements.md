@@ -12019,13 +12019,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (state folder for the ledger)
 - Done when: agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.
 
-### REQ-1152 Win back Google indexing after the core and spam updates (Dec 14 2026)
+### REQ-1153 Win back Google indexing after the core and spam updates (Dec 14 2026)
 - Status: in progress
 - Asked: Dec 14 2026 05:21 UTC "This is fucked fix it" (on Search Console Page indexing: 85.1K indexed, 6.07M not indexed, last update Dec 10). Parent: REQ-667, REQ-1045.
 - Owner: Abbas
 - Evidence (Search Console, Dec 14): indexed 3,086,141 on Nov 14, 426,325 on Nov 16; the 2.7M became "Crawled - currently not indexed" (3,538,940 now) in one day, during Google's November core update (Nov 10 to 24, aimed at scaled template pages). Dec 8, Google's December spam update: known pages 13.9M to 6.07M, indexed 99,499 to 85,096, impressions about 700 a day to about 100. Clicks stayed at 25 to 35 a day. No manual action; Googlebot 0 server errors since Dec 12; robots.txt full; 359 sitemaps read without errors.
 - Rule: Google is asked to index only the strong pages. Every page stays live, linked, open to crawlers and keeps all its data (never discarded); a page outside the strong set is noindex, names its base page as canonical and is in no sitemap. Strong set: fixed pages, the fleet's cars, landing pages, guides, the vehicle pages down to the trim, place pages of countries, provinces and the places inside the ring (REQ-1045, grows by itself once half the place family is indexed), and the vehicle year-in-a-place pages inside the ring. Out: the search term (/t/), for-sale (/buy/), detailing and body shop car trees and the colour pages (7200); an Admin switches a tier back in Settings > Vehicle pages.
-- Proof: supabase/migrations/7200_req1152_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here)
-- Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1152 section)
+- Proof: supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here)
+- Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)
 - Done when: live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on "Crawled - currently not indexed", and the indexed share by page family (search_console_issues "families") rises week over week.
 - Live check: sql select not (s.vpage_term_index or s.vpage_colour_index) from app.settings() s

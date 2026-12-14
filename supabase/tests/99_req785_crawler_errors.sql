@@ -183,7 +183,7 @@ select test.ok('a place page inside the ring is indexable and one outside it is 
   app.place_hub_indexable((select p from places p where p.slug = 'ring-t-600'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0)
   and not app.place_hub_indexable((select p from places p where p.slug = 'ring-t-1'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0));
 
--- REQ-1152 (7200): the repeated vehicle tiers are out of search, the base vehicle and place tiers stay
+-- REQ-1153 (7200): the repeated vehicle tiers are out of search, the base vehicle and place tiers stay
 select test.ok('the term, for-sale, detailing, body shop and colour tiers were switched out of search once, on record',
   (select count(*) = 1 and bool_and(after ->> 'term' = 'false' and after ->> 'colour' = 'false') from audit_log where action = 'vpage_tiers_noindex'));
 
