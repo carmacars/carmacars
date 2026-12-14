@@ -13828,7 +13828,7 @@
     "rule": "every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.",
     "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
     "proof": "web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each \"Success\").",
-    "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851)",
+    "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851); supabase/tests/99_req785_crawler_errors.sql",
     "live_checks": [
       "view /robots.txt has \"sitemap.xml\"",
       "page /sitemap-vehicles-1.xml status 404",
@@ -16310,6 +16310,19 @@
     ]
   },
   {
+    "id": "REQ-1045",
+    "title": "Indexing plan, the rest: share by family, place rings, links to the best pages first, demand jobs",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 10 2026 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\"; scope rule Dec 4 18:14 (build every part of an item). Parent: REQ-851.",
+    "owner_quote": "Abbas",
+    "rule": "the daily indexed share by page family is stored and shown (Admin > Settings > Search, connector search_console_issues); the place sitemap lists the biggest places first and a daily job grows the ring when more than half of the place family is indexed; place pages link to the ring's places first; the growth agent has a weekly search and demand job. The ring lists live pages only (no 3xx, 404 or 410 in a sitemap).",
+    "done_when": "live, search_console_issues returns \"families\" and \"sitemap_place_ring\", the place files list at most the ring's places a term, verify-live selfqa finds no sitemap address answering 3xx/404/410, and the ring grows by itself once the place family passes half indexed.",
+    "proof": "supabase/migrations/6580_req851_sitemap_rings.sql, 6581_req1045_noindex_outside_ring.sql; web/src/app/admin/settings/[section]/page.tsx (card); web/src/features/places/hub-data.ts (FAQ 8); scripts/diag/page-duplication.mjs; office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-851 section)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1047",
     "title": "Licence upload is fast on a phone (Mahad doc 2 edit 3, Dec 12 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -17199,5 +17212,20 @@
     "proof": "web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit)",
     "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1152)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1153",
+    "title": "Win back Google indexing after the core and spam updates (Dec 14 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 14 2026 05:21 UTC \"This is fucked fix it\" (on Search Console Page indexing: 85.1K indexed, 6.07M not indexed, last update Dec 10). Parent: REQ-667, REQ-1045.",
+    "owner_quote": "Abbas",
+    "rule": "Google is asked to index only the strong pages. Every page stays live, linked, open to crawlers and keeps all its data (never discarded); a page outside the strong set is noindex, names its base page as canonical and is in no sitemap. Strong set: fixed pages, the fleet's cars, landing pages, guides, the vehicle pages down to the trim, place pages of countries, provinces and the places inside the ring (REQ-1045, grows by itself once half the place family is indexed), and the vehicle year-in-a-place pages inside the ring. Out: the search term (/t/), for-sale (/buy/), detailing and body shop car trees and the colour pages (7200); an Admin switches a tier back in Settings > Vehicle pages.",
+    "done_when": "live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
+    "proof": "supabase/migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here)",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)",
+    "live_checks": [
+      "sql select not (s.vpage_term_index or s.vpage_colour_index) from app.settings() s"
+    ]
   }
 ]

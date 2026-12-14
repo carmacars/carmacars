@@ -299,8 +299,11 @@ export default async function Section({ params, searchParams }: { params: Promis
       answer?: IxAnswer; sweep?: IxAnswer & { next_round: string | null; streak_429: number } };
       neurons: { seo: number; all: number; seo_cap: number; all_cap: number }; min_real_cars: number };
     type Cov = Array<{ day: string; inspected: number; known?: number; indexed: number; crawled: number; discovered: number; unknown?: number; priority_inspected?: number; priority_indexed?: number }>;
-    const [o, po, cov] = await Promise.all([door<Ov>(user.id, 'admin_read', 'seo_overview'), door<PlacesOverview>(user.id, 'admin_read', 'place_overview').catch(() => null),
-      rpc('server_gsc_coverage_trend', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Cov).catch(() => [] as Cov)]);
+    type Fam = Array<{ week: string; kind: string; inspected: number; known: number; indexed: number; indexed_of_known: number | null }>;
+    const [o, po, cov, fam] = await Promise.all([door<Ov>(user.id, 'admin_read', 'seo_overview'), door<PlacesOverview>(user.id, 'admin_read', 'place_overview').catch(() => null),
+      rpc('server_gsc_coverage_trend', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Cov).catch(() => [] as Cov),
+      // REQ-851 (6580): the same sample by week and kind of page; the place sitemap ring grows when the place family passes half
+      rpc('server_gsc_family_weeks', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Fam).catch(() => [] as Fam)]);
     const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '');
     const { cur, bar } = tabsOf([['status', 'Status'], ['copy', 'Copy'], ['places', 'Places']] as const);
     return (<>{head}{bar}
@@ -323,6 +326,13 @@ export default async function Section({ params, searchParams }: { params: Promis
           { key: 'discovered', label: 'Discovered, not indexed', render: (r) => `${String(r.discovered)} (${pc(Number(r.discovered), Number(r.known ?? r.inspected))})` },
           { key: 'unknown', label: 'Unknown to Google', num: true, render: (r) => String(r.unknown ?? '') }]} />
           : <p className="small muted">No sample yet: the gsc workflow inspects about 150 addresses each run (every three hours) once migration 0564 is live.</p>}
+      </Card>
+      <Card title="Indexed share by page family (last 4 weeks)" testId="seo-families">
+        <p className="small muted">The same sample by kind of page. The place ring grows once half the place family is indexed.</p>
+        {fam.length ? <Table rows={fam as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.kind)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'kind', label: 'Family', render: (r) => String(r.kind) },
+          { key: 'inspected', label: 'Inspected', num: true }, { key: 'known', label: 'Known to Google', num: true },
+          { key: 'indexed', label: 'Indexed (of known)', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.known))})` }]} />
+          : <p className="small muted">No sample by family yet.</p>}
       </Card>
       </>}
       {cur === 'copy' && <>
