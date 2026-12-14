@@ -12004,10 +12004,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (state folder for the ledger)
 - Done when: agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.
 
-### REQ-1149 A failed bank debit set-up shows its real reason (Dec 14 2026)
+### REQ-1152 A failed bank debit set-up shows its real reason (Dec 14 2026)
 - Status: in progress
 - Asked: Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got "The bank account could not be sent to Airwallex" and nobody could see why)
 - Rule: when Banking > Set up pre-authorized debit fails at Airwallex, Airwallex's status, code and message go to the site's errors (Admin > site errors, path /owner/account) with every run of 4+ digits masked. The owner reads Airwallex's reason when the bank details were refused, and "not available right now, our team has been told" for any problem of ours (key, permission, outage), never a request to retype.
 - Proof: web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit)
-- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1149)
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1152)
 - Done when: the owner of LC-1732 tries again and either the debit is set up or site errors show Airwallex's reason, and that cause is fixed.

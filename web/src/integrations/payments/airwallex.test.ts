@@ -368,7 +368,7 @@ test('REQ-1125: the wallet balance is read per currency and shown in cents', asy
   assert.equal(cadAvailableCents([{ currency: 'USD', available_amount: 5 }]), null);
 });
 
-test('REQ-1149: a failed debit set-up logs the real reason without bank numbers and tells the owner what to do', () => {
+test('REQ-1152: a failed debit set-up logs the real reason without bank numbers and tells the owner what to do', () => {
   const perm = debitSetupRefusal(new AirwallexError(403, 'unauthorized', 'Insufficient permissions'));
   assert.match(perm.log, /403 unauthorized: Insufficient permissions/);
   assert.doesNotMatch(perm.owner, /check them/i, 'our own key problem never asks the owner to retype');

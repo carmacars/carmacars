@@ -5,7 +5,7 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 13 2026 21:20Z)
-- REQ: 1150 (1149 = owner debit set-up error reason, svgzz1, no migration; 1148 = 7xbllr role agents on the server, no migration; 1145 = lead auto-reply fix; 1141-1147 may be used on branches Dec 13)
+- REQ: 1153 (1152 = owner debit set-up error reason, svgzz1, no migration; 1149-1151 taken (lszb3a and others); 1148 = 7xbllr role agents on the server, no migration; 1145 = lead auto-reply fix; 1141-1147 may be used on branches Dec 13)
 - Migration: 6801 (6800 = 7xbllr academy quiz fixes for the role agents; 6780-6791 used)
 
 ## Next free (Dec 13 2026 03:30Z)
