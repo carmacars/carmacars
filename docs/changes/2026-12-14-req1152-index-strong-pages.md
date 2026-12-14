@@ -9,7 +9,7 @@ Why: Search Console (Dec 14) shows 85.1K pages indexed and 6.07M not indexed. On
 After the deploy: Search Console > Pages > "Crawled - currently not indexed" > Validate fix; gsc workflow with submit=true.
 
 ## Guides
-- admin/search-car-pages-landing-pages-and-guides (published by 7201)
+- `admin/search-car-pages-landing-pages-and-guides` (published by 7201)
 
 ## For Admin
 - Search: the term, for-sale, detailing, body shop and colour car pages are out of Google so the strong pages get indexed; switch a tier back in Settings > Vehicle pages
