@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -341,6 +341,34 @@ jobs:
           bundle install --jobs 4 --quiet
           bundle exec fastlane ios listing
 
+
+  push-key:
+    # App alerts (REQ-1133): the Firebase service account from the repository secret FCM_SERVICE_ACCOUNT (its JSON, or the
+    # JSON in base64) into the server's vault as deploy_fcm_service_account, where every website deploy reads it
+    # (scripts/deploy/supabase.sh secrets). Studio is on the server only, so this is how the key gets there without a paste.
+    if: inputs.platform == 'push-key'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DB_BACKEND: ${{ vars.DB_BACKEND }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      FCM: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Firebase key into the vault
+        run: |
+          set -euo pipefail
+          [ -n "$FCM" ] || { echo "::error::the repository secret FCM_SERVICE_ACCOUNT is not set"; exit 1; }
+          v=$FCM
+          jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
+          while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
+          jq -e '.project_id and .client_email and .private_key' >/dev/null <<<"$v" || { echo "::error::FCM_SERVICE_ACCOUNT is not a Firebase service account JSON"; exit 1; }
+          . scripts/deploy/lib.sh
+          [ "$(vault_get deploy_fcm_service_account)" = "$v" ] && { echo "the vault already holds this key"; exit 0; }
+          vault_set deploy_fcm_service_account "$v" "Firebase service account for app alerts (apps-native push-key, from the repository secret)"
+          echo "::notice title=push-key::deploy_fcm_service_account is in the vault: the next website deploy turns app alerts on"
 
   review-account:
     # The App Review demo renter (verify-appreview@carmacars.ca, a verification account: hidden from staff lists, no email
