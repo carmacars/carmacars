@@ -7,6 +7,17 @@ when the train merges, which is the point: the release thread resolves it before
 ## Next free (Dec 14 2026 07:30Z)
 - REQ: 1161 (1154-1157, 1160 car cards, make typos, car code title, sample drive-off (g3pv76); 1147/1148 train4z8, 1149/1150 lszb3a, 1151 7xbllr, 1152 bank debit fix (4z9), 1153 15wi0q indexing collapse)
 - Migration: 7211 (7210 g3pv76 make typos and card box; 7000-7199 lszb3a, 7200-7209 15wi0q indexing; 6790 bws9ry fee removal, 6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
+## Next free (Dec 14 2026 07:40Z)
+- REQ: 1155 (1158 and 1159 = chat thread 3lyk9i, no migration; the release thread set the final numbers)
+- Migration: 6801
+
+## Next free (Dec 13 2026 21:20Z)
+- REQ: 1153 (1152 = owner debit set-up error reason, svgzz1, no migration; 1149-1151 taken (lszb3a and others); 1148 = 7xbllr role agents on the server, no migration; 1145 = lead auto-reply fix; 1141-1147 may be used on branches Dec 13)
+- Migration: 6801 (6800 = 7xbllr academy quiz fixes for the role agents; 6780-6791 used)
+
+## Next free (Dec 13 2026 03:30Z)
+- REQ: 1148 (1135-1144 used by heads not listed here; 1145 lead auto-replies; 1146 bws9ry fee removal; 1147 svgzz1 payout merged)
+- Migration: 6792 (6791 svgzz1 REQ-1147 payout merged, 6790 bws9ry fee removal, 6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
