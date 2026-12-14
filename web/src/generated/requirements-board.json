@@ -10308,5 +10308,15 @@
   "done_when": "agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.",
   "reason": "infra/vps/agents/ (Dockerfile, docker-compose.yml, make-keys.sh), scripts/deploy/agents.sh, .github/workflows/agents.yml, .github/workflows/deploy-vps.yml (Role agents on the server), office-agent/agent.mjs (CARMA_STATE_DIR)",
   "test": "office-agent/agent.test.mjs (state folder for the ledger)"
+ },
+ {
+  "id": "REQ-1149",
+  "title": "A failed bank debit set-up shows its real reason (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got \"The bank account could not be sent to the payment account provider\" and nobody could see why)",
+  "done_when": "the owner of LC-1732 tries again and either the debit is set up or site errors show payment account provider's reason, and that cause is fixed.",
+  "reason": "web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit)",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1149)"
  }
 ]

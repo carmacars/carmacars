@@ -24,3 +24,18 @@ export function debitErrorCode(code: string | null | undefined, message: string 
  *  the owner never gets a failed debit, a Late Fee or arrears for our problem. */
 export const permanentRefusal = (e: unknown): boolean =>
   e instanceof AirwallexError && [400, 402, 422].includes(e.status) && /consent|mandate|bank account|account (is )?(closed|not)|declin|reject/i.test(`${e.code ?? ''} ${e.message}`);
+
+/** REQ-1149: a failed set-up (Banking > Set up pre-authorized debit). `log` is what goes to the site's errors (Airwallex's status,
+ *  code and message, every run of 4+ digits masked so no bank number is ever kept); `owner` is what the owner reads. A refusal of
+ *  the bank details shows Airwallex's reason; a problem of ours (key, permission, 5xx) never asks the owner to retype anything. */
+export function debitSetupRefusal(e: unknown): { log: string; owner: string } {
+  const mask = (s: string) => s.replace(/\d{4,}/g, '****').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (e instanceof AirwallexError) {
+    const log = mask(`PAD set-up refused: Airwallex ${e.status} ${e.code ?? ''}: ${e.message}`);
+    if ([400, 422].includes(e.status) && /bank|account|institution|transit|routing|owner_name|name/i.test(`${e.code ?? ''} ${e.message}`)) {
+      return { log, owner: `Airwallex refused the bank details: ${mask(e.message)}. Check them and try again.` };
+    }
+    return { log, owner: 'Bank debit set-up is not available right now. Our team has been told and will email you once it works. Nothing was saved.' };
+  }
+  return { log: mask(`PAD set-up failed: ${String((e as Error)?.message ?? e)}`), owner: 'The bank account could not be sent to Airwallex. Try again in a moment, or call us.' };
+}
