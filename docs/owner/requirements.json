@@ -17140,7 +17140,7 @@
     "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).",
     "live_checks": [
       "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')",
-      "sql select coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'lead_time'), 0) = 0 and coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'custom_fee'), 0) = 0"
+      "sql select exists (select 1 from bookings where booking_number = 'CC-10293' and total_due_at_booking_cents = 185000)"
     ]
   },
   {

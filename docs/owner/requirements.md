@@ -12503,7 +12503,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).
 - Done when: 6790 is live and CC-10293 is cleaned through change_booking_fees ({"lead_time": 0, "custom_fee": 0} with the reason) to $1,850 with the Protection Plan at its price.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')
-- Live check: sql select coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'lead_time'), 0) = 0 and coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'custom_fee'), 0) = 0
+- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10293' and total_due_at_booking_cents = 185000)
 
 ### REQ-1148 The role agents run on the company's server, not an office PC (Dec 13 2026)
 - Status: in progress
