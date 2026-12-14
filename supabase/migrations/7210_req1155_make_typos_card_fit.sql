@@ -19,7 +19,7 @@ end $$;
 revoke all on function app.car_key_near(text, text) from public;
 
 create or replace function app.car_make(p text) returns text
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(
     (select n.make from car_make_names n where n.key = app.car_key(p)),
     (select min(n.make) from car_make_names n
