@@ -79,6 +79,10 @@ jobs:
       - uses: actions/setup-java@v4
         if: steps.has.outputs.keystore == '1'
         with: { distribution: temurin, java-version: '21' }
+      # fastlane: the ubuntu image has Ruby but no bundler on the path (Dec 13: "bundle: command not found")
+      - uses: ruby/setup-ruby@v1
+        if: steps.has.outputs.keystore == '1'
+        with: { ruby-version: '3.3' }
       - name: Install and check
         if: steps.has.outputs.keystore == '1'
         run: |
