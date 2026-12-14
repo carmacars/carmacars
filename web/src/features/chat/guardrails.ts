@@ -25,6 +25,14 @@ export const ESCALATION_WORDS: Record<Escalation, string> = {
   complaint: 'a complaint', insurance: 'a question about insurance or protection', legal: 'a legal question'
 };
 
+/** REQ-1145: what the visitor reads at once when the message goes to a person for one of these reasons (it replaces "A person
+ *  will reply shortly"; staff are still alerted). Never the words insurance or coverage, never an amount or a contact. */
+export const ESCALATION_HOLD: Partial<Record<Escalation, string>> = {
+  insurance: 'You do not need your own plan to send a booking request. You can add the Protection Plan, and its price shows in your offer before you pay anything. A team member will reply here shortly with the details for your dates.',
+  damage: 'If anyone is hurt, call 911 first. A team member will reply here shortly.',
+  payment: 'We will check the payment on our side. A team member will reply here shortly.'
+};
+
 /** Why a visitor's message goes to a person straight away (no model call), or null. */
 export function escalationFor(text: string): Escalation | null {
   for (const [why, re] of ESCALATE) if (re.test(text)) return why;

@@ -83,7 +83,10 @@ export async function answer(token: string, st: VisitorMessageState, text: strin
     // Workers AI refused for its daily allowance (quota): the visitor reads that the assistant rests (the usage guard, 0080).
     // REQ-668 (5585): only an escalation keeps the chat with a person; any other hand-over tries the assistant again on
     // the visitor's next message.
-    await rpc('server_chat_handoff', { p_token: token, p_reason: h.reason, p_escalate: h.escalate, ...(h.quota ? { p_message: PAUSE.chat } : {}) }, SR);
+    // REQ-1145: an escalation the site can say something useful about answers at once (a visitor we can reach later only, so
+    // the "team away, leave your details" line still shows to the others); staff are alerted either way.
+    const hold = h.hold && (st.email || st.phone) ? h.hold : null;
+    await rpc('server_chat_handoff', { p_token: token, p_reason: h.reason, p_escalate: h.escalate, ...(h.quota ? { p_message: PAUSE.chat } : hold ? { p_message: hold } : {}) }, SR);
   }
   return result;
 }
