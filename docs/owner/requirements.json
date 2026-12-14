@@ -5199,7 +5199,7 @@
     "rule": "Questions that suit it get one extra, obviously wrong, funny option that fits the question; the real options and answer stay. Not every question needs one. No To do is raised for jokes. Every Academy section has at least one visual with alt text. Applies to every Almash build with an Academy.",
     "done_when": "jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.",
     "proof": "4720:19 (app.academy_question_joke_line, academy_questions.joke as an extra option); web/src/features/academy/jokes-by-question.json (122 of 407, none on safety or money); no To do for jokes; web/src/features/academy/Visuals.tsx:7 and model.ts visualAlt (every section has a picture with alt)",
-    "test": "GAP",
+    "test": "supabase/tests/99_req786_academy_practice.sql (REQ-309 line)",
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='academy_questions' and column_name='joke')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='academy_question_joke_line')",

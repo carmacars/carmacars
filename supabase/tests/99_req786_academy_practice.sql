@@ -98,6 +98,7 @@ select test.eq('Finance clocks in too', (pg_temp.dr('rp786_fin', 'ops_do', 'va_c
 select test.mk_user('rp786_new_hire', 'va', 'cs');
 select test.throws('no academy waiver can be made (REQ-663, 6741)', $$ select pg_temp.dr('rp786_admin', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('rp786_new_hire'), 'reason', 'Trusted')) $$, 'waivers are removed');
 select test.eq('no active academy waiver exists (REQ-663, 6741)', (select count(*)::int from academy_waivers where revoked_at is null), 0);
+select test.eq('REQ-309: a light question of a later section carries its own joke, a serious one none', (select count(*)::int from academy_questions q join academy_sections s on s.id = q.section_id where (s.slug = 'r982-messages' and q.sort = 2 and q.joke is not null) or (s.slug = 'trip-rules' and q.sort = 1 and q.joke is null)), 2);
 select test.eq('role pay is stored: customer service 350 a month, Fleet 400, Finance 200',
   (select (a #>> '{va,by_function,cs,rate}') || '/' || (a #>> '{va,by_function,fleet,rate}') || '/' || (a #>> '{va,by_function,finance,rate}') from (select (app.settings()).staff_agreement_defaults as a) x), '350.00/400.00/200.00');
 
