@@ -4,6 +4,10 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+## Next free (Dec 14 2026 07:40Z)
+- REQ: 1155 (1153 and 1154 = chat thread 3lyk9i, no migration)
+- Migration: 6801
+
 ## Next free (Dec 13 2026 21:20Z)
 - REQ: 1153 (1152 = owner debit set-up error reason, svgzz1, no migration; 1149-1151 taken (lszb3a and others); 1148 = 7xbllr role agents on the server, no migration; 1145 = lead auto-reply fix; 1141-1147 may be used on branches Dec 13)
 - Migration: 6801 (6800 = 7xbllr academy quiz fixes for the role agents; 6780-6791 used)

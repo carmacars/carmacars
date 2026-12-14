@@ -4,8 +4,9 @@ import type { Json } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { PAUSE } from '@/features/usage/model';
-import { runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
+import { aiAnswer, runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
 import { planStep } from '@/features/chat/rules';
+import { PERSON_TAIL } from '@/features/live/chat-words';
 import { failureNote, handoffFor } from '@/features/chat/reply-path';
 
 // Live chat (migration 0060): the assistant's dependencies on the real database and model. REQ-668 (5585): the chat
@@ -68,6 +69,24 @@ export async function channelAnswer(text: string): Promise<{ reply: string; mode
   return r.reply ? { reply: r.reply, model: r.model ?? 'assistant' } : null;
 }
 
+/** REQ-1153: "Talk to a person" asks the assistant (the model, Workers AI) first. It answers the visitor's last words from the site's
+ *  facts and policies, once; when it cannot, when it already tried in this chat, or when there is nothing to answer yet, the chat goes to a
+ *  person (the human request). Returns true when the assistant answered and the chat stays with it. */
+export async function personFirst(token: string): Promise<boolean> {
+  const poll = (await rpc('chat_poll', { p_token: token, p_after: 0 }, SR)) as unknown as { ok?: boolean; messages?: Array<{ sender: Turn['sender']; body: string }> };
+  const msgs = poll.messages ?? [];
+  if (!poll.ok || msgs.some((m) => m.sender === 'ai' && m.body.includes(PERSON_TAIL))) return false;
+  const visitor = msgs.filter((m) => m.sender === 'visitor');
+  if (!visitor.length) return false;
+  const t0 = Date.now();
+  const deps = await agentDeps(async () => ({ ok: false }));
+  const text = visitor.slice(-2).map((m) => m.body).join(' ');
+  const reply = await aiAnswer(deps, { history: msgs.map((m) => ({ sender: m.sender, body: m.body })), text }).catch(() => null);
+  if (!reply) return false;
+  await rpc('server_chat_ai_reply', { p_token: token, p: { body: `${reply} ${PERSON_TAIL}`, neurons: 0, model: 'person-ai', ok: true, duration_ms: Date.now() - t0, meta: { person_first: true } } as unknown as Json }, SR);
+  return true;
+}
+
 /** The assistant answers one visitor message: a reply stored for the visitor, or a hand-over to a person. */
 export async function answer(token: string, st: VisitorMessageState, text: string): Promise<AgentResult> {
   const t0 = Date.now();
@@ -85,7 +104,7 @@ export async function answer(token: string, st: VisitorMessageState, text: strin
     // the visitor's next message.
     // REQ-1145: an escalation the site can say something useful about answers at once (a visitor we can reach later only, so
     // the "team away, leave your details" line still shows to the others); staff are alerted either way.
-    const hold = h.hold && (st.email || st.phone) ? h.hold : null;
+    const hold = h.hold && (st.email || st.phone || h.holdAlways) ? (h.holdAlways && st.phone ? 'Yes, a salesperson will call you back on the number you left, as soon as they can.' : h.hold) : null;
     await rpc('server_chat_handoff', { p_token: token, p_reason: h.reason, p_escalate: h.escalate, ...(h.quota ? { p_message: PAUSE.chat } : hold ? { p_message: hold } : {}) }, SR);
   }
   return result;

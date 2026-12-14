@@ -8,7 +8,7 @@ import { onBeaconReply, pageContext, sessionId, setChatOpen, visitorId, type Bea
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { greetingAllowed, greetingWait } from './greeting';
 import { aiWriting } from './ai-writing';
-import { CHAT, chatStatus, contactAsk } from './chat-words';
+import { CHAT, chatStatus, contactAsk, PERSON_TAIL } from './chat-words';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Live chat (migration 0060), the visitor's side: a button in the corner, loaded after the page. The CarmaCars
@@ -77,6 +77,7 @@ export function ChatWidget() {
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const openRef = useRef(open);
   useEffect(() => { openRef.current = open; }, [open]);
 
@@ -159,6 +160,21 @@ export function ChatWidget() {
 
   useEffect(() => { setChatOpen(Boolean(conv && conv.status !== 'closed')); }, [conv]);
   useEffect(() => { if (open) requestAnimationFrame(() => input.current?.focus()); }, [open]);
+  // REQ-1153: on a phone the panel fills the screen; when the keyboard opens it follows the visible part (visualViewport), so the
+  // sheet and the Send button stay above the keyboard (iOS Safari does not shrink the page for the keyboard)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = panel.current;
+    if (!open || !vv || !el) return;
+    const fit = () => {
+      if (matchMedia('(max-width: 599px)').matches) { el.style.height = `${vv.height}px`; el.style.top = `${vv.offsetTop}px`; }
+      else { el.style.removeProperty('height'); el.style.removeProperty('top'); }
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); el.style.removeProperty('height'); el.style.removeProperty('top'); };
+  }, [open]);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [msgs, typing, open]);
 
   const start = async (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) => {
@@ -205,7 +221,11 @@ export function ChatWidget() {
   const person = async () => {
     if (!conv) return;
     setBusy(true);
-    try { merge(await post<Poll>({ action: 'person', token: conv.token, after: lastId.current })); } catch { /* the poll catches up */ }
+    try {
+      const p = await post<Poll>({ action: 'person', token: conv.token, after: lastId.current });
+      merge(p);
+      if (p.ok && p.status === 'waiting' && !p.has_contact) setContactOpen(true); // handed to a person: a sheet asks where to reach the visitor
+    } catch { /* the poll catches up */ }
     setBusy(false);
   };
 
@@ -242,7 +262,7 @@ export function ChatWidget() {
         </div>
       )}
       {open && (
-        <section className="ccw-panel" role="dialog" aria-modal="false" aria-labelledby="ccw-title" id="ccw-panel"
+        <section className="ccw-panel" ref={panel} role="dialog" aria-modal="false" aria-labelledby="ccw-title" id="ccw-panel"
           onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); launcher.current?.focus(); } }}>
           <header className="ccw-head">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -270,8 +290,18 @@ export function ChatWidget() {
               <button type="button" className="ccw-offer__x" aria-label="Dismiss" onClick={dismissContact} data-testid="chat-contact-skip">×</button>
             </div>
           )}
-          {askContact && <ContactForm token={conv!.token} onDone={() => { setContactOpen(false); void poll(conv!.token); }}
-            onSkip={mustContact ? undefined : () => setContactOpen(false)} />}
+          {askContact && (
+            <div className="ccw-sheet" data-testid="chat-sheet">
+              {!mustContact && <button type="button" className="ccw-sheet__back" tabIndex={-1} aria-label={CHAT.sheetClose} onClick={dismissContact} />}
+              <div className="ccw-sheet__card" role="dialog" aria-modal="true" aria-labelledby="ccw-sheet-t">
+                <div className="ccw-sheet__head">
+                  <h3 id="ccw-sheet-t" className="ccw-sheet__t">{CHAT.sheetTitle}</h3>
+                  {!mustContact && <button type="button" className="ccw-sheet__x" aria-label={CHAT.sheetClose} onClick={dismissContact}>×</button>}
+                </div>
+                <ContactForm token={conv!.token} onDone={() => { setContactOpen(false); void poll(conv!.token); }} onSkip={mustContact ? undefined : dismissContact} />
+              </div>
+            </div>
+          )}
           {error && <p className="ccw-error" role="alert">{error}</p>}
           {conv?.status === 'closed' ? (
             <div className="ccw-foot"><button type="button" className="btn btn--primary btn--sm" onClick={() => void start()}>{CHAT.fresh}</button></div>
@@ -285,7 +315,7 @@ export function ChatWidget() {
           )}
           {conv && conv.status !== 'closed' && (
             <div className="ccw-actions">
-              {conv.status === 'ai' && <button type="button" className="ccw-link" onClick={() => void person()} disabled={busy}>{CHAT.person}</button>}
+              {conv.status === 'ai' && <button type="button" className="btn btn--quiet btn--sm" onClick={() => void person()} disabled={busy} data-testid="chat-person">{msgs.some((m) => m.sender === 'ai' && m.body.includes(PERSON_TAIL)) ? CHAT.personAgain : CHAT.person}</button>}
               <button type="button" className="ccw-link" onClick={() => void end()}>{CHAT.end}</button>
             </div>
           )}
@@ -310,7 +340,7 @@ function ContactForm({ token, onDone, onSkip }: { token: string; onDone: () => v
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <form className="ccw-contact" data-testid="chat-contact" onBlur={() => cap.capture({ name: v.name, email: v.email, phone: v.phone })} onSubmit={async (e) => {
+    <form className="ccw-contact" data-testid="chat-contact" onFocus={(e) => { const t = e.target as HTMLElement; setTimeout(() => t.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 250); }} onBlur={() => cap.capture({ name: v.name, email: v.email, phone: v.phone })} onSubmit={async (e) => {
       e.preventDefault();
       cap.cancel();
       if (!v.email.trim() && !v.phone.trim()) { setErr(CHAT.needContact); return; }

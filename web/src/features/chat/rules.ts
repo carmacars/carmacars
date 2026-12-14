@@ -183,7 +183,7 @@ function missingWords(missing: string[]): string {
 }
 
 /** The next step for one visitor message, from the facts, the conversation and the results of the tools already run this turn. */
-export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
+function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
   const text = input.text.trim();
   const slots = slotsOf(f, input);
   const open = f.fleet.filter((c) => c.taking_requests !== false);
@@ -241,9 +241,11 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
     if (slots.car && !slots.cls && !slots.seats) return { action: 'quote', car: slots.car.slug, pickup_date: from, return_date: to };
     return { action: 'search_cars', pickup_date: from, return_date: to, ...(slots.seats ? { seats: slots.seats } : {}), ...(slots.cls ? { class: slots.cls } : {}) };
   }
-  if (asksPrice || slots.car && text) {
+  // the car in the conversation answers only a message about a car (REQ-1153: "can you call" got the Maybach pitch again)
+  const aboutCar = carsNamed(f, text).length > 0 || codesIn(text).length > 0;
+  if (asksPrice || (slots.car && aboutCar)) {
     if (slots.car) {
-      return { action: 'reply', reply: `${cap(carLine(slots.car))}. What are your pickup and return dates? I will check it is free and give you the total with HST.` };
+      return { action: 'reply', reply: `${aboutCar ? 'Good pick. ' : ''}${cap(carLine(slots.car))}. What are your pickup and return dates? I will check it is free and give you the total with HST.` };
     }
     // a size or class asked for
     let pool = open;
@@ -264,6 +266,19 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
   if (slots.range) return { action: 'search_cars', pickup_date: slots.range.from, return_date: slots.range.to };
   // nothing we understand: a person answers
   return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'A team member will help you with that.' };
+}
+
+/** REQ-1153: never say the same thing twice in a row. A reply that starts like the assistant's last one is replaced by a short
+ *  way forward, so a visitor who asked something else is not given the same pitch again. */
+const norm60 = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
+export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
+  const s = planStepRaw(f, input, st);
+  if (s.action !== 'reply' || !s.reply || st.quote || st.rows || st.quoteFailed) return s;
+  const prev = lastAi(input.history)?.body;
+  if (prev && norm60(prev) === norm60(s.reply)) {
+    return { action: 'reply', reply: 'I do not want to repeat myself. Tell me what you need: a price on your dates, which cars are free, or how booking works. Or tap Talk to a person and a team member will help.' };
+  }
+  return s;
 }
 
 export const CONTACT_PROMPT = CONTACT_ASK;

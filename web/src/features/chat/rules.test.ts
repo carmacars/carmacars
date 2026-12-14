@@ -175,3 +175,35 @@ describe('REQ-1145: a make or class asked for narrows the list', () => {
   });
   it('lists only the class named', () => assert.doesNotMatch(after('premium?').reply ?? '', /Corolla/));
 });
+
+describe('REQ-1153: answer the question asked, never repeat the pitch', () => {
+  const history: Turn[] = [
+    { sender: 'visitor', body: 'Tell me about the Tesla Model 3' },
+    { sender: 'ai', body: 'Good pick. 2023 Tesla Model 3 (5 seats, premium) from $99.00 a day, Deposit $1,000.00. What are your pickup and return dates?', meta: { car: 'tesla-model-3' } }
+  ];
+  it('"can you call" is a callback, not the car pitch', async () => {
+    const r = await runAgent(deps(), { history, text: 'Can you call' });
+    assert.equal(r.reply, undefined);
+    assert.equal(r.handoff?.escalation, 'callback');
+  });
+  it('callback wordings', async () => {
+    for (const t of ['call me please', 'Can someone call me?', 'can I call you', 'what is your phone number', 'give me a call', 'can you phone me back']) {
+      const r = await runAgent(deps(), { history: [], text: t });
+      assert.equal(r.handoff?.escalation, 'callback', t);
+    }
+    for (const t of ['how much is the corolla', 'what is the deposit']) {
+      const r = await runAgent(deps(), { history: [], text: t });
+      assert.notEqual(r.handoff?.escalation, 'callback', t);
+    }
+  });
+  it('an unrelated message does not repeat the car pitch', () => {
+    const s = planStep(FACTS, { history, text: 'hmm ok' });
+    assert.notEqual(s.action === 'reply' && /from \$99\.00 a day/.test(s.reply ?? ''), true);
+  });
+  it('the same reply twice in a row is replaced', () => {
+    const h: Turn[] = [{ sender: 'ai', body: 'Hello! I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?' }];
+    const s = planStep(FACTS, { history: h, text: 'hi' });
+    assert.equal(s.action, 'reply');
+    assert.match(s.reply ?? '', /repeat myself/);
+  });
+});
