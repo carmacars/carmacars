@@ -10281,7 +10281,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6603_req1053_messages_list_speed.sql has "REQ-1053"
 
 ### REQ-1147 An earlier payout brought forward shows as merged into the later payout, never cancelled or paid twice (Dec 13 2026)
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/6791_req1147_payout_merged.sql (payouts.status merged + merged_into_statement_id; approving a statement that brings an unpaid one forward marks its payout merged; a payout made later for a carried statement starts merged; a merged payout is never approved, sent or paid; owner_unpaid_statements lets a merged payout come forward again on a reissue; owner home payouts and statements carry merged_into; backfill of Karan, max and Kartik's October payouts remade Dec 12 and 13). Owner Money > Payouts and Statements, the app and Admin Payouts show it.
 - Test: supabase/tests/99_r35g_owner_statement_periods.sql (merged on approval, payout run makes no second one, merged never approved, owner home says November); web/src/features/owner/insights.test.ts (a merged statement is never the next payout).
 - Asked: Dec 13 2026 21:17 UTC.
@@ -12494,7 +12494,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from app.lead_unanswered(now(), 15))
 
 ### REQ-1146 An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 21:21 UTC (coordinator for Abbas, root cause of CC-10293 Junaid: staff could not take the +10% short-notice line or a 1-cent "Other charge" off an on-trip booking, so they bent the rental charge and the Protection Plan to reach the agreed $1,850)
 - Owner: (coordinator) "an Admin can void an existing lead_time (short-notice) line and any fee line on confirmed/on_rent bookings, with a reason, silent by default; fee fields accept 0 to remove a fee; same in the Admin connector (change_booking_fees) and the app."
 - Cause: a fee typed 0 was stored as "set by hand" and never applied to the short-notice line (0360 keeps it out of overrides) or to a line the price does not make (a charge of its own, a named fee): the screen said Saved and nothing changed. The waiver on a confirmed or on-trip booking (2370) only set a flag. The web and app forms sent the 0 correctly; the database ignored it.
