@@ -10356,7 +10356,7 @@
   "status": "in progress",
   "asked": "Dec 14 2026 05:21 UTC \"This is fucked fix it\" (on Search Console Page indexing: 85.1K indexed, 6.07M not indexed, last update Dec 10). Parent: REQ-667, REQ-1045.",
   "done_when": "live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
-  "reason": "migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here)",
+  "reason": "migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here). LIVE Dec 14 (train 4z9, web 73ff3f860): settings term, buy, detailing, body shop and colour index off; /t/limo-service/audi 200 noindex, canonic...",
   "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)"
  },
  {
