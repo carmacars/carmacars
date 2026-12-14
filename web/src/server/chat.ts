@@ -69,7 +69,7 @@ export async function channelAnswer(text: string): Promise<{ reply: string; mode
   return r.reply ? { reply: r.reply, model: r.model ?? 'assistant' } : null;
 }
 
-/** REQ-1153: "Talk to a person" asks the assistant (the model, Workers AI) first. It answers the visitor's last words from the site's
+/** REQ-1158: "Talk to a person" asks the assistant (the model, Workers AI) first. It answers the visitor's last words from the site's
  *  facts and policies, once; when it cannot, when it already tried in this chat, or when there is nothing to answer yet, the chat goes to a
  *  person (the human request). Returns true when the assistant answered and the chat stays with it. */
 export async function personFirst(token: string): Promise<boolean> {

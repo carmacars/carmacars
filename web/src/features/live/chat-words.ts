@@ -12,7 +12,7 @@ export const CHAT = {
   limited: 'Too many chats from this browser. Try again later or call us.', unavailable: 'The chat is not available right now. Call or email us.',
   writing: 'The CarmaCars assistant is writing a reply', typing: (agent: string | null | undefined) => `${agent ?? 'CarmaCars'} is typing`
 } as const;
-/** REQ-1153: ends the assistant's try before a person ("Talk to a person" asks the assistant first). The next tap goes to a person. */
+/** REQ-1158: ends the assistant's try before a person ("Talk to a person" asks the assistant first). The next tap goes to a person. */
 export const PERSON_TAIL = 'If that does not solve it, tap Talk to a person again and a team member will take over.';
 export type ChatStatus = 'ai' | 'waiting' | 'human' | 'closed';
 export interface ChatConv { status: ChatStatus; offline?: boolean; has_contact?: boolean; agent?: string | null; token: string }

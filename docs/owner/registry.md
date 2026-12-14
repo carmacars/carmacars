@@ -5,7 +5,7 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 14 2026 07:40Z)
-- REQ: 1155 (1153 and 1154 = chat thread 3lyk9i, no migration)
+- REQ: 1155 (1158 and 1159 = chat thread 3lyk9i, no migration; the release thread set the final numbers)
 - Migration: 6801
 
 ## Next free (Dec 13 2026 21:20Z)

@@ -62,7 +62,7 @@
 @media (prefers-reduced-motion: no-preference) { .ccw-bubble, .ccw-panel { animation: ccw-in 160ms ease-out; } }
 @keyframes ccw-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* REQ-1153: the contact prompt is a real sheet over the panel (bottom sheet, own backdrop), fully visible above the keyboard */
+/* REQ-1158: the contact prompt is a real sheet over the panel (bottom sheet, own backdrop), fully visible above the keyboard */
 .ccw-sheet { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; }
 .ccw-sheet__back { position: absolute; inset: 0; border: 0; padding: 0; background: rgb(0 0 0 / 0.5); cursor: pointer; }
 .ccw-sheet__card { position: relative; display: flex; flex-direction: column; min-height: 0; max-height: 100%; background: var(--white); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgb(0 0 0 / 0.25); padding-bottom: env(safe-area-inset-bottom); animation: ccw-sheet-in 180ms ease-out; }

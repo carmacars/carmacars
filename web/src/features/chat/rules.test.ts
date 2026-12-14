@@ -176,7 +176,7 @@ describe('REQ-1145: a make or class asked for narrows the list', () => {
   it('lists only the class named', () => assert.doesNotMatch(after('premium?').reply ?? '', /Corolla/));
 });
 
-describe('REQ-1153: answer the question asked, never repeat the pitch', () => {
+describe('REQ-1158: answer the question asked, never repeat the pitch', () => {
   const history: Turn[] = [
     { sender: 'visitor', body: 'Tell me about the Tesla Model 3' },
     { sender: 'ai', body: 'Good pick. 2023 Tesla Model 3 (5 seats, premium) from $99.00 a day, Deposit $1,000.00. What are your pickup and return dates?', meta: { car: 'tesla-model-3' } }

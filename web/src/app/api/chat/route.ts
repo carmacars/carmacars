@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       }
       case 'person': {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
-        // REQ-1153: the assistant (the model) tries first; only when it cannot, or already tried, does the chat go to a person
+        // REQ-1158: the assistant (the model) tries first; only when it cannot, or already tried, does the chat go to a person
         const solved = (await chatAutoReplyOn().catch(() => false)) && (await personFirst(token).catch(() => false));
         if (!solved) await rpc('server_chat_handoff', { p_token: token, p_reason: 'asked for a person', p_escalate: true }, SR);
         return NextResponse.json(await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR), { headers: H });

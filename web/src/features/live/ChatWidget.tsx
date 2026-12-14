@@ -160,7 +160,7 @@ export function ChatWidget() {
 
   useEffect(() => { setChatOpen(Boolean(conv && conv.status !== 'closed')); }, [conv]);
   useEffect(() => { if (open) requestAnimationFrame(() => input.current?.focus()); }, [open]);
-  // REQ-1153: on a phone the panel fills the screen; when the keyboard opens it follows the visible part (visualViewport), so the
+  // REQ-1158: on a phone the panel fills the screen; when the keyboard opens it follows the visible part (visualViewport), so the
   // sheet and the Send button stay above the keyboard (iOS Safari does not shrink the page for the keyboard)
   useEffect(() => {
     const vv = window.visualViewport;

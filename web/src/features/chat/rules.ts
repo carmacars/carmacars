@@ -241,7 +241,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
     if (slots.car && !slots.cls && !slots.seats) return { action: 'quote', car: slots.car.slug, pickup_date: from, return_date: to };
     return { action: 'search_cars', pickup_date: from, return_date: to, ...(slots.seats ? { seats: slots.seats } : {}), ...(slots.cls ? { class: slots.cls } : {}) };
   }
-  // the car in the conversation answers only a message about a car (REQ-1153: "can you call" got the Maybach pitch again)
+  // the car in the conversation answers only a message about a car (REQ-1158: "can you call" got the Maybach pitch again)
   const aboutCar = carsNamed(f, text).length > 0 || codesIn(text).length > 0;
   if (asksPrice || (slots.car && aboutCar)) {
     if (slots.car) {
@@ -268,7 +268,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'A team member will help you with that.' };
 }
 
-/** REQ-1153: never say the same thing twice in a row. A reply that starts like the assistant's last one is replaced by a short
+/** REQ-1158: never say the same thing twice in a row. A reply that starts like the assistant's last one is replaced by a short
  *  way forward, so a visitor who asked something else is not given the same pitch again. */
 const norm60 = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
 export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
