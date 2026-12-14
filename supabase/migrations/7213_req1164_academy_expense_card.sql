@@ -1,4 +1,4 @@
--- REQ-1129 (REQ-1069 sweep): the field staff expense card lesson. Staff who finished every other section are not held.
+-- REQ-1129 (REQ-1164 sweep): the field staff expense card lesson. Staff who finished every other section are not held.
 insert into academy_sections (slug, title, blurb, guide_refs) values ('r1129-field-expense-card', 'Your expense card', 'Get the card once, clock in to switch it on, and send every receipt.', array['field/field-staff-expense-cards', 'admin/field-staff-expense-cards']::text[])
 on conflict (slug) do update set title = excluded.title, blurb = excluded.blurb, guide_refs = excluded.guide_refs, updated_at = now();
 

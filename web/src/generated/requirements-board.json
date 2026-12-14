@@ -10488,5 +10488,15 @@
   "done_when": "Issuing is enabled at the payment account provider, a field person has a card in Apple Pay, it is frozen until they clock in on a job, works for a purchase while on, freezes after, and the purchase appears in Expenses with a receipt To do.",
   "reason": "migrations/6760_req1129_field_staff_cards.sql; migrations/6761_req1129_staff_card_connector.sql (connector tools list_staff_cards, staff_card_switch); web/src/integrations/payments/payment-account-provider-issuing.ts; web/src/server/staff-cards.ts; web/src/app/api/jobs/staf...",
   "test": "supabase/tests/99_airwallex_payouts.sql (sections 8-9); web/src/integrations/payments/airwallex.test.ts (REQ-1129)"
+ },
+ {
+  "id": "REQ-1164",
+  "title": "Guides, academy, investor deck and help pages match every shipped change",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 17:41 UTC (Abbas, via the coordinator)",
+  "done_when": "7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.",
+  "reason": "migrations/7212_req1164_guides_sweep.sql, migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
+  "test": ""
  }
 ]

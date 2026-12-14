@@ -12686,3 +12686,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (sections 8-9); web/src/integrations/payments/airwallex.test.ts (REQ-1129)
 - Done when: Issuing is enabled at Airwallex, a field person has a card in Apple Pay, it is frozen until they clock in on a job, works for a purchase while on, freezes after, and the purchase appears in Expenses with a receipt To do.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'server_staff_cards_plan')
+
+### REQ-1164 Guides, academy, investor deck and help pages match every shipped change
+- Status: in progress
+- Asked: Dec 14 2026 17:41 UTC (Abbas, via the coordinator)
+- Owner: "Did you update the Academy and guides and investor portal and anything else like that?"
+- Rule: after each train the guides, academy sections, practice runs, investor deck and help pages say what the screens do. A guide edit reaches production by a migration (REQ-1069 guard).
+- Proof: supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md
+- Test: GAP (guide-labels.mjs and check-guides-published.mjs are the checks)
+- Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
+
