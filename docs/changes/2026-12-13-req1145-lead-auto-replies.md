@@ -11,3 +11,5 @@ No guide change: no button, page or menu changed. The new alert "Nobody answered
 
 ## For renters
 - A text or email to CarmaCars gets an instant reply, and an answer straight away when it is a common question.
+
+Follow-up (Dec 14): a chat question about a protection plan, damage or a payment now gets a short fixed answer at once (for example, that the Protection Plan can be added and its price shows in the offer), and still goes to a person.
