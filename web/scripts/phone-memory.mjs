@@ -50,7 +50,12 @@ async function measure() {
   };
   await p.reload({ waitUntil: 'load', timeout: 60_000 }); await broken('a refresh');
   const sorts = await p.locator('#fl-sort option').evaluateAll((o) => o.map((x) => x.value)).catch(() => []);
-  for (const v of sorts) { await p.selectOption('#fl-sort', v).catch(() => s.crashes.push(`sort ${v} (no sort box)`)); await broken(`sort ${v}`); }
+  for (const v of sorts) {
+    // on a phone the dates and sorting bar starts folded: open it first
+    if (!(await p.locator('#fl-sort').isVisible())) await p.getByTestId('fleet-fold').click().catch(() => {});
+    await p.selectOption('#fl-sort', v, { timeout: 10_000 }).catch(() => s.crashes.push(`sort ${v} (no sort box)`));
+    await broken(`sort ${v}`);
+  }
   if (await p.getByTestId('filter-instant').count()) {
     await p.locator('.fleet-bar__filters').first().click().catch(() => {});
     await p.getByTestId('filter-instant').check({ force: true }).catch(() => {});
