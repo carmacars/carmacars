@@ -234,6 +234,15 @@ select test.ok('a place page inside the ring is indexable and one outside it is 
 select test.ok('the term, for-sale, detailing, body shop and colour tiers were switched out of search once, on record',
   (select count(*) = 1 and bool_and(after ->> 'term' = 'false' and after ->> 'colour' = 'false') from audit_log where action = 'vpage_tiers_noindex'));
 
+-- REQ-910 (7202): a browser #441 with the digest of a server error just logged is not stored again; without one it is a crash
+select public.server_error_log(jsonb_build_object('message', 'GET render /t/x: Database call vehicle_year_page gave up: the database is busy', 'path', '/t/echo-7202', 'digest', 'echo-7202'));
+select test.ok('a #441 report echoing a logged server error is dropped',
+  public.server_client_error(jsonb_build_object('message', 'Minified React error #441; visit react.dev/errors/441', 'path', '/t/echo-7202', 'digest', 'echo-7202')) = 'server_echo'
+  and not exists (select 1 from client_errors where digest = 'echo-7202' and kind = 'crash'));
+select test.ok('a #441 report with no server error behind it is not dropped as an echo (kept as a crash, or cut by the hourly flood limit)',
+  public.server_client_error(jsonb_build_object('message', 'Minified React error #441; visit react.dev/errors/441', 'path', '/t/echo-7202', 'digest', 'lone-7202')) <> 'server_echo');
+delete from client_errors where path = '/t/echo-7202';
+
 -- leave nothing for later files (REQ-851 fixtures)
 delete from places where slug like 'ring-t-%';
 delete from app.gsc_coverage_log;
