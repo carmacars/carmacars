@@ -23,5 +23,6 @@ begin
   return null;
 end $$;
 revoke all on function app.wallet_touch_owner_pass() from public, anon, authenticated;
+grant execute on function app.wallet_touch_owner_pass() to service_role;
 drop trigger if exists owner_statements_wallet_touch on owner_statements;
 create trigger owner_statements_wallet_touch after insert or update on owner_statements for each row execute function app.wallet_touch_owner_pass();
