@@ -1,4 +1,4 @@
--- 99: staff extensions (migration 5521; REQ-543, REQ-544, REQ-545, REQ-547, REQ-729). Every active staff member holds an
+-- 99: staff extensions (migrations 5521, 5961, 7050; REQ-543, REQ-544, REQ-545, REQ-547, REQ-729). Every active staff member holds an
 -- extension at once; a leaver frees it for the next hire; a call for an extension rings only that person, else the blanket
 -- greeting and a voicemail, never another leg; staff are told how callers reach them once the Quo option is set.
 -- Fixtures "se43". No number is bought and nothing is sent to Twilio.
@@ -80,8 +80,18 @@ select test.mk_user('se43_next', 'va', 'sales');
 select test.eq('the next hire gets the leaver''s extension', pg_temp.ext('se43_next'), (select ext from se43_gone_ext));
 select test.eq('Admin sees the number still paid for', (pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails') -> 'leavers' -> 0 -> 'line' ->> 'words'), 'Left: own number ending 0143 still paid for');
 select test.eq('and the full number is not in the answer', (pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails')::text like '%6475550143%'), false);
-select test.eq('after the release the row has no number and is gone from the list',
-  (select jsonb_array_length(x -> 'leavers') from (select (public.server_staff_line_released(jsonb_build_object('by', test.id('se43_admin'), 'user_id', test.id('se43_gone'))) is not null) as ok, pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails') x) q), 0);
+-- REQ-545 (7050): no number is bought while the leaver's is free; the hire gets it
+select test.throws('no number is bought while a leaver''s is free', $$select public.server_staff_line_check(test.id('se43_admin'), test.id('se43_next'))$$, '%ending 0143) is free%');
+select test.throws('only an Admin gives it', $$select pg_temp.dr('se43_sales', 'admin_do', 'staff_line_reuse', jsonb_build_object('user_id', test.id('se43_next')))$$);
+select test.eq('the Admin gives it to the hire', pg_temp.dr('se43_admin', 'admin_do', 'staff_line_reuse', jsonb_build_object('user_id', test.id('se43_next'))) ->> 'ok', 'true');
+select test.eq('the hire holds the leaver''s extension and number', (select extension || ' ' || last4 || ' ' || status || ' ' || monthly_cents from staff_phone_lines where user_id = test.id('se43_next')),
+  (select ext from se43_gone_ext) || ' 0143 active 115');
+select test.eq('calls to the number find the hire', (select user_id from staff_phone_line_secrets where twilio_number = '+16475550143'), test.id('se43_next'));
+select test.eq('the hire is told the line is ready', (select count(*) from app_events where payload ->> 'rule' = 'staff_line_ready' and entity_id = test.id('se43_next') and payload::text like '%phone line is ready%'), 1::bigint);
+select test.throws('a second hire cannot take it again', $$select pg_temp.dr('se43_admin', 'admin_do', 'staff_line_reuse', jsonb_build_object('user_id', test.id('se43_hire')))$$, '%No number of someone who left is free%');
+select test.eq('the leaver''s row is gone from the list', jsonb_array_length(pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails') -> 'leavers'), 0);
+select public.server_staff_line_released(jsonb_build_object('by', test.id('se43_admin'), 'user_id', test.id('se43_next')));
+select test.eq('after the release the hire''s row has no number', (select status from staff_phone_lines where user_id = test.id('se43_next')), 'released');
 update users set status = 'active' where id = test.id('se43_gone');
 select test.ok('a person who comes back gets an extension again', pg_temp.ext('se43_gone') is not null and pg_temp.ext('se43_gone') <> pg_temp.ext('se43_next'));
 

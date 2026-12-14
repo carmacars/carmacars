@@ -226,7 +226,8 @@ jobs:
             [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ] && [ -n "${PHOTOS_URL:-}" ] || { echo "::error title=deploy-vps::FILES_ON_R2=yes needs the secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and the variable NEXT_PUBLIC_VEHICLE_PHOTOS_URL (the public bucket's address)"; exit 1; }
             export STORAGE_PROVIDER=r2 R2_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" R2_BUCKET_PREFIX=carmacars-prod-
           fi
-          export NEXT_PUBLIC_VEHICLE_PHOTOS_URL="${PHOTOS_URL:-$NEXT_PUBLIC_SUPABASE_URL/storage/v1/object/public/vehicle-public}"
+          # REQ-683: the photos from the site's own address (Caddy passes /storage/v1 on), never api.carmacars.ca
+          export NEXT_PUBLIC_VEHICLE_PHOTOS_URL="${PHOTOS_URL:-$APP_URL/storage/v1/object/public/vehicle-public}"
           # AI (REQ-836): the paid AI API (AI_API_KEY) is the only AI; the server's own models were removed
           if [ -n "${AI_API_KEY:-}" ] && [ -z "${AI_API_BASE:-}${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "::error title=deploy-vps::AI_API_KEY is set but neither AI_API_BASE nor CLOUDFLARE_ACCOUNT_ID is: the site cannot reach the AI API"; exit 1; fi
           ai_warn=""
@@ -294,11 +295,11 @@ jobs:
         timeout-minutes: 6
         env:
           BASE_URL: https://carmacars.ca
+        # web has no node_modules here (Dec 14: "Cannot find package '@playwright/test'"): its own copy runs beside one
         run: |
-          # the script imports @playwright/test, and this job has no node_modules (REQ-1059, Dec 14: the step failed after the site shipped)
-          npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@1.56.1
-          npx playwright install chromium >/dev/null 2>&1 || npx playwright install --with-deps chromium
-          node scripts/phone-memory.mjs
+          npm i --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pm" @playwright/test@1.56.1 > /dev/null
+          "$RUNNER_TEMP/pm/node_modules/.bin/playwright" install --with-deps chromium > /dev/null
+          cp scripts/phone-memory.mjs "$RUNNER_TEMP/pm/" && node "$RUNNER_TEMP/pm/phone-memory.mjs"
       # REQ-1042: the site is live: the poster on the server is brought up to date and told the new updates, which it posts to the
       # Team WhatsApp group. A failure here only warns (the deploy stays green); wa-relay.yml announce runs it again.
       - name: Post the release update to the Team WhatsApp group

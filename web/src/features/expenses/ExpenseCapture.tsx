@@ -8,6 +8,7 @@ import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { mergeReads, normalizeReceipt, type ReceiptRead } from './receipt-read';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { DateInput } from '@/components/DateInput';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // Log an expense from its receipt (migration 5143), phone first: take the photo (or several, or upload them), the vision model
 // reads the amount, the tax, the date, the vendor, the category and the car; the person checks the fields and saves. The car's
@@ -144,9 +145,7 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
         <div className="field ad-field"><label className="label" htmlFor="ex-cat">Category</label>
           <select className="select" id="ex-cat" value={f.category} onChange={(e) => set('category', e.target.value)} data-testid="expense-category">
             <option value="">Choose</option>{ctx?.categories.map((c) => <option key={c.code} value={c.code}>{c.group_label && c.group_label !== c.label ? `${c.group_label}: ${c.label}` : c.label}</option>)}</select></div>
-        <div className="field ad-field"><label className="label" htmlFor="ex-car">Car</label>
-          <select className="select" id="ex-car" value={f.car} onChange={(e) => set('car', e.target.value)} data-testid="expense-car">
-            <option value="">No car</option>{ctx?.cars.map((c) => <option key={c.id} value={c.id}>{[c.name, c.plate].filter(Boolean).join(', ')}</option>)}</select></div>
+        <div className="field ad-field"><CarPicker id="ex-car" label="Car" placeholder="No car" testId="expense-car" cars={(ctx?.cars ?? []).map((c) => ({ id: c.id, label: [c.name, c.plate].filter(Boolean).join(', ') }))} value={f.car} onChange={(v) => set('car', v)} /></div>
       </div>
       <fieldset className="stack ex-cap__payer"><legend className="label">Who pays</legend>
         <div className="seg">

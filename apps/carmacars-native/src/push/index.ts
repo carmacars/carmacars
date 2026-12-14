@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh } from '@react-native-firebase/messaging';
 import type { Client } from '../api/client.ts';
-import type { Portal } from '../shared.ts';
+import { Msg, type Portal } from '../shared.ts';
 import { deviceLabel, getFlag, PLATFORM, setFlag } from '../native.ts';
 
 const FLAG = 'push.token';
@@ -71,13 +71,24 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
     last = key; open(url);
   };
   // REQ-1122: an alert's buttons (press and hold it): Open, and Remind me in an hour (the same alert again, from this phone)
-  void Notifications.setNotificationCategoryAsync(CATEGORY, [
+  const buttons: Notifications.NotificationAction[] = [
     { identifier: 'open', buttonTitle: 'Open', options: { opensAppToForeground: true } },
-    { identifier: 'later', buttonTitle: 'Remind me in an hour', options: { opensAppToForeground: false } }]).catch(() => undefined);
+    { identifier: 'later', buttonTitle: 'Remind me in an hour', options: { opensAppToForeground: false } }];
+  void Notifications.setNotificationCategoryAsync(CATEGORY, buttons).catch(() => undefined);
+  // REQ-778: an alert about a staff conversation also takes a reply typed in the alert (the site sends it with this category)
+  void Notifications.setNotificationCategoryAsync(Msg.REPLY_CATEGORY, [
+    { identifier: 'reply', buttonTitle: 'Reply', textInput: { submitButtonTitle: 'Send', placeholder: 'Your reply' }, options: { opensAppToForeground: false } },
+    ...buttons]).catch(() => undefined);
   const taps = Notifications.addNotificationResponseReceivedListener((r) => {
     const c = r.notification.request.content;
+    if (r.actionIdentifier === 'reply') {
+      const key = Msg.alertConvo(typeof c.data?.url === 'string' ? c.data.url : null);
+      const text = (r.userText ?? '').trim();
+      if (key && text) void replyFromAlert(api, key, text, portal() === 'field', c.data?.url);
+      return;
+    }
     if (r.actionIdentifier === 'later') {
-      void Notifications.scheduleNotificationAsync({ content: { title: c.title ?? 'CarmaCars', body: c.body ?? undefined, data: c.data ?? {}, categoryIdentifier: CATEGORY },
+      void Notifications.scheduleNotificationAsync({ content: { title: c.title ?? 'CarmaCars', body: c.body ?? undefined, data: c.data ?? {}, categoryIdentifier: c.categoryIdentifier ?? CATEGORY },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: REMIND_S, ...(Platform.OS === 'android' ? { channelId: 'alerts' } : {}) } }).catch(() => undefined);
       return;
     }
@@ -104,9 +115,27 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
     if (Platform.OS === 'android') {
       stops.push(onMessage(m, (msg) => {
         if (!msg.notification?.title) return;
-        void Notifications.scheduleNotificationAsync({ content: { title: msg.notification.title, body: msg.notification.body ?? undefined, data: msg.data ?? {}, categoryIdentifier: CATEGORY }, trigger: { channelId: 'alerts' } as Notifications.NotificationTriggerInput }).catch(() => undefined);
+        void Notifications.scheduleNotificationAsync({ content: { title: msg.notification.title, body: msg.notification.body ?? undefined, data: msg.data ?? {}, categoryIdentifier: Msg.alertConvo(typeof msg.data?.url === 'string' ? msg.data.url : null) ? Msg.REPLY_CATEGORY : CATEGORY }, trigger: { channelId: 'alerts' } as Notifications.NotificationTriggerInput }).catch(() => undefined);
       }));
     }
   }
   return () => { for (const stop of stops) stop(); };
+}
+
+/** REQ-778: a reply typed in a message alert goes the way the conversation screen would send it (the person's last channel,
+ *  features/messenger/model replyBy); when it cannot be sent, the phone says so with the conversation one tap away. */
+async function replyFromAlert(api: Client, key: string, body: string, field: boolean, url: unknown): Promise<void> {
+  let why = 'Open Messages to reply.';
+  try {
+    const t = await api.call('msg.read', { body: { side: 'staff', what: 'thread', p: { key } } } as never);
+    if (t.ok) {
+      const th = t.data as unknown as Msg.Thread;
+      const by = Msg.replyBy(th.kind, th.items, { textsStopped: !!(th.context?.texts_stopped || th.context?.opted_out), field });
+      const r = await api.call('msg.do', { body: { side: 'staff', action: 'reply', p: { key, by, body, booking: th.context?.bookings?.[0]?.number } } } as never);
+      if (r.ok) return;
+      why = r.message;
+    } else why = t.message;
+  } catch { /* the phone is offline: said below */ }
+  void Notifications.scheduleNotificationAsync({ content: { title: 'Your reply was not sent', body: `${why} It said: ${body}`.slice(0, 240), data: { url: typeof url === 'string' ? url : '/' }, categoryIdentifier: CATEGORY },
+    trigger: Platform.OS === 'android' ? ({ channelId: 'alerts' } as Notifications.NotificationTriggerInput) : null }).catch(() => undefined);
 }

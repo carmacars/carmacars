@@ -12,7 +12,7 @@ import { PermitScan } from '@/features/vehicles/PermitScan';
 import { carName, detailLine, vinMessage, vinState } from '@/features/vin/vin';
 import { VinScan } from '@/features/vin/VinScan';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
-import { APPLY, BRANDED_NOT_ELIGIBLE, FORM_C_WARNING, FUELS, MODES, PERMISSIONS, PROVINCES, blankVehicle, cleanVin, isFleet, LEASED_NOT_ADVISED, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
+import { APPLY, BRANDED_NOT_ELIGIBLE, FORM_C_WARNING, FUELS, MODES, PERMISSIONS, PROVINCES, blankVehicle, cleanVin, isFleet, LEASED_NOT_ADVISED, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, TIRE_SEASONS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
 import { DateInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -452,6 +452,8 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 </div>
                 <div className="field-row field-row--3">
                   <Field id={id('oil')} label="Next oil change due (km)" hint="On the oil change sticker on the windshield." err={e('next_oil_change_km')}><input className="input" inputMode="numeric" {...aria(id('oil'), e('next_oil_change_km'), 'hint')} value={v.next_oil_change_km ?? ''} onChange={(ev) => set({ next_oil_change_km: ev.target.value.replace(/[^\d]/g, '') }, 'next_oil_change_km')} data-testid="apply-next-oil" /></Field>
+                  <Field id={id('tsize')} label="Tire size" optional hint="On the side of the tire, for example 225/45R17." err={e('tire_size')}><input className="input" {...aria(id('tsize'), e('tire_size'), 'hint')} value={v.tire_size ?? ''} onChange={(ev) => set({ tire_size: ev.target.value.toUpperCase() }, 'tire_size')} autoCapitalize="characters" /></Field>
+                  <Field id={id('tseason')} label="Tires on the car now" optional><select className="select" id={id('tseason')} value={v.tire_season ?? ''} onChange={(ev) => set({ tire_season: ev.target.value })}><option value="">Not sure</option>{TIRE_SEASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
                 </div>
                 <Choice name={id('held')} legend="The ownership permit is in the name of" value={v.held_by} options={[['individual', 'Me personally'], ['corporation', 'My corporation']] as const} onChange={(x) => set({ held_by: x, onboarding_method: '' }, 'held_by')} err={e('held_by')} />
                 <Choice name={id('title')} legend="The vehicle is" value={v.title_status} options={[['owned_outright', 'Owned outright'], ['financed', 'Financed'], ['leased', 'Leased']] as const} onChange={(x) => set({ title_status: x, onboarding_method: '', owners_lien: '' }, 'title_status')} err={e('title_status')} />

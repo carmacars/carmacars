@@ -2,6 +2,7 @@
 
 Decision: **Cloudflare Workers AI** on the Workers Paid plan the CarmaCars Cloudflare account already pays (US$5 a month).
 Abbas confirmed Dec 7 01:54 UTC ("if we already have that plan then ya just do that") and asked for the local model to go.
+Decided Dec 14 (REQ-164): Workers Paid lapses on Dec 21 as cancelled; Workers AI then runs on its free daily allowance (about 100 calls, the site expects 30 to 60). Subscribe again only if app.ai_served shows the allowance used up.
 
 ## Models
 | Job | Model | Price |
@@ -21,6 +22,8 @@ app.ai_served, 96 hours to Dec 6 23:53 UTC (vps-ops db-load run 47718798426): ab
 the rest retries of CPU timeouts. After the plain-code switch (REQ-835) what stays on AI is car copy, car value, speech, interview scoring and
 guide rewrites: at most about 200 calls a day, likely 30 to 60. About US$0.001 a text call. The free 10,000 neurons a day (about US$0.11)
 covers roughly the first 100 calls. Expected: US$0 to about US$4 a month above the US$5 plan.
+The US$200 of API credits (REQ-942, Dec 9): site AI never uses a Claude API key (REQ-836), so those credits do not pay for it. At
+US$0 to US$4 a month, Workers AI needs no credit: US$200 would be about 4 years of the high estimate.
 
 ## Spend guard (migration 6254; lines US$5 and US$6 since 6380, REQ-861)
 Each API call records its cost in app.ai_served.usd (tokens x price). app.ai_spend sums the Toronto calendar month: at US$5 one

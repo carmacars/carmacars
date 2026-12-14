@@ -5,7 +5,8 @@ import type { PageCtx } from '@/features/shared-pages/context';
 import { PageHead } from '@/features/admin/ui';
 import { rpc } from '@/lib/db/repo';
 import { clock, longDate, torontoParts } from '@/lib/dates';
-import { isBusy } from './busy';
+import { isBusy, keptReader } from './busy';
+import { RefreshIn } from '@/features/live/realtime/LiveRefresh';
 import { LeadList } from './LeadList';
 import { LeadPage } from './LeadPage';
 import { SalesDashboard, SalesTeam } from './SalesDashboard';
@@ -35,6 +36,11 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
   );
 }
 
+// REQ-716: the person's last good list while the database is busy (busy.ts)
+const leadsRead = keptReader<Data>();
+const KEPT_RETRY_MS = 20_000;
+const timeOf = (ms: number) => { const m = torontoParts(new Date(ms).toISOString()).minutes; return clock(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
+
 /** The one Sales lead list, the same for an Admin and staff (r35): the page's base decides the portal. The Admin's copy has
  *  the team tab (the leaderboard); staff see their own numbers on top. `type` fixes the lead type (Owners > Leads). */
 export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, purpose }: { ctx: PageCtx; sp: Record<string, string | undefined>; base: string; listBase?: string; type?: LeadType; title: string; purpose: string }) {
@@ -44,7 +50,8 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
       ctx.read<{ team: CallTeam | null }>('my_call_minutes').then((c) => c.team ?? []).catch(() => undefined)]);
     return <><PageHead title="Sales team" purpose="Each person's leads claimed and won, best first." /><SalesTeam d={d} base={`${base}?tab=team`} sp={sp} calls={calls} /></>;
   }
-  const [d, dash, failures] = await Promise.all([ctx.read<Data>('sales_leads', listQuery(sp, type)), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
+  const q = listQuery(sp, type);
+  const [{ data: d, keptAt }, dash, failures] = await Promise.all([leadsRead(`${ctx.user?.id ?? ''}:${JSON.stringify(q)}`, () => ctx.read<Data>('sales_leads', q)), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
     // 2670: the Admin's count of requests to book that did not go through, with the reasons
     admin && !type && ctx.user ? (rpc('server_request_failures', { p_by: ctx.user.id }, { role: 'service_role' }) as unknown as Promise<RequestFailures>).catch(() => null) : Promise.resolve(null)]);
   return (
@@ -52,6 +59,7 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
       <PageHead title={title} purpose={purpose} />
       <div className="stack">
         {dash && <SalesDashboard d={dash} base={base} />}
+        {keptAt !== null && <p className="panel small" role="status" data-testid="leads-kept">The list is from {timeOf(keptAt)}. The system was busy, so this page tries again in {KEPT_RETRY_MS / 1000} seconds.<RefreshIn ms={KEPT_RETRY_MS} /></p>}
         <RequestFailuresCard d={failures} />
         <LeadList d={d} base={base} listBase={listBase ?? base} sp={sp} type={type} renterLink={canOpenRenter(ctx)} />
       </div>

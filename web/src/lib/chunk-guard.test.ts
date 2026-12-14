@@ -83,3 +83,24 @@ test('new version: a new build reloads when nothing would be lost, else shows th
   assert.equal(decide({ ...base, live: 'b2', dialog: true }), 'notice');
   assert.equal(decide({ ...base, live: 'b2', hidden: true }), 'notice');
 });
+
+// REQ-422: on the company's server an earlier build's files stay beside the new build's for the window, then go
+test('earlier builds\' static files are kept 8 days across deploys, then removed', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { keepAssets } = await import('./platform/kept-assets.ts');
+  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'kept-'));
+  const build = (name: string, file: string) => { const d = path.join(t, name, 'chunks'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, file), file); return path.join(t, name); };
+  const kept = path.join(t, 'kept');
+  const day = 86_400_000, t0 = Date.parse('2026-12-01T15:00:00Z');
+  assert.deepEqual(keepAssets(build('a', 'old.js'), kept, 8, t0), { kept: 1, restored: 0, removed: 0 });
+  const b = build('b', 'new.js');
+  assert.deepEqual(keepAssets(b, kept, 8, t0 + 2 * day), { kept: 1, restored: 1, removed: 0 });
+  assert.equal(fs.readFileSync(path.join(b, 'chunks', 'old.js'), 'utf8'), 'old.js');
+  const c = build('c', 'newer.js');
+  assert.deepEqual(keepAssets(c, kept, 8, t0 + 9 * day), { kept: 1, restored: 1, removed: 1 });
+  assert.ok(!fs.existsSync(path.join(c, 'chunks', 'old.js')) && fs.existsSync(path.join(c, 'chunks', 'new.js')));
+  assert.equal(keepAssets(c, undefined), null);
+  fs.rmSync(t, { recursive: true, force: true });
+});

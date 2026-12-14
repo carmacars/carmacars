@@ -3,6 +3,8 @@
 // phrases, sentences of one length, one opener repeated, a template reused across pages, dashes) and lists what to
 // rewrite. A trained detector or the server's own model can be added as a second pass (the server's model only,
 // REQ-732); this file needs neither. No imports: scripts/seo/ai-text-report.mjs and the unit test run it in Node.
+// It runs as the detector: the search job refuses copy that fails it (copy.ts styleProblems, the model writes again) and
+// scripts/check-seo-copy.mjs fails CI on a public text or SEO write-up that fails it, with a pass report.
 export const STOCK = ['in today\'s fast-paced', 'delve', 'tapestry', 'seamless', 'elevate your', 'unlock', 'whether you\'re', 'look no further', 'in conclusion', 'it\'s important to note',
   'it is important to note', 'game-changer', 'embark', 'navigate the', 'bustling', 'testament to', 'in the realm of', 'ever-evolving', 'stands out as', 'a wide range of', 'rest assured', 'peace of mind', 'hassle-free'];
 
@@ -11,7 +13,10 @@ const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split
 
 export interface TextScore { stock: string[]; dashes: number; uniform: boolean; openers: number; score: number }
 
-/** One text's signs. score 0 (reads human) to 100; 35 or more fails. */
+/** The score from which a text fails the check (CI, the search job's copy checks, the report). */
+export const AI_FAIL = 35;
+
+/** One text's signs. score 0 (reads human) to 100; AI_FAIL or more fails. */
 export function scoreText(t: string): TextScore {
   const low = t.toLowerCase();
   const stock = STOCK.filter((p) => low.includes(p));

@@ -121,6 +121,8 @@ export interface OfferTax { after: boolean; bps: number | null; hstFor: (key: st
  *  never sends the deposit or a discount, and fees only when Program settings let staff change fees (the database refuses
  *  them otherwise). */
 /** A mobile number that takes a text (10 digits or more). */
+/** REQ-390 (answered Nov 29: "email"): an offer goes by email by default; text only when staff tick it. */
+export const OFFER_SEND_DEFAULT = { by_email: true, by_text: false } as const;
 export const hasMobile = (m: string | null | undefined) => (m ?? '').replace(/\D/g, '').length >= 10;
 /** How the link goes: by text by default (2026-11-01); without a mobile number the text becomes an email. */
 export function offerChannels(f: Pick<OfferForm, 'by_email' | 'by_text' | 'mobile'>): { email: boolean; text: boolean } {

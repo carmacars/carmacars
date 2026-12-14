@@ -34,9 +34,9 @@ export async function recordAirwallexUntied(a: AirwallexAdapter, i: Intent, link
     } catch (e) {
       const why = e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 300) : 'not recorded';
       return rpc('server_airwallex_untied' as never, { p: { intent_id: i.id, amount_cents: i.amountCents, link_id: linkId, title, booking_id: md.booking_id, why,
-        card: i.card ? `${i.card.brand} ${i.card.last4}` : null } } as never, SR);
+        card: i.card ? `${i.card.brand} ${i.card.last4}` : null, card_name: i.card?.name ?? null, fingerprint: i.card?.fingerprint ?? null } } as never, SR);
     }
   }
   return rpc('server_airwallex_untied' as never, { p: { intent_id: i.id, amount_cents: i.amountCents, link_id: linkId, title, booking_id: md.booking_id ?? null, why: notCad(i) ? notCadWhy(i) : null,
-    card: i.card ? `${i.card.brand} ${i.card.last4}` : null } } as never, SR);
+    card: i.card ? `${i.card.brand} ${i.card.last4}` : null, card_name: i.card?.name ?? null, fingerprint: i.card?.fingerprint ?? null } } as never, SR);
 }

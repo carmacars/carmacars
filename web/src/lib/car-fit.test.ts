@@ -72,4 +72,5 @@ test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-
   assert.equal(live.length, 3);
   assert.match(live[0], new RegExp(`above ${MAX_MP} MP`));
   assert.match(live[2], new RegExp(`budget ${BUDGET_MB} MB`));
+  assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, crashes: ['sort price'] }), ['the page broke after sort price']);
 });

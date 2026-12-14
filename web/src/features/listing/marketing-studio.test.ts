@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LIFESTYLE_MAX, OUTFITS, PERSON_RULES, judgeStudioMove, lifestylePlan, studioMoveCheckPrompt, studioMovePrompt } from './marketing-studio.ts';
 import { encodeJpeg } from './showroom.ts';
+import { isCarPhoto, readableRow, rowSources, studioItem, type StudioItemRow } from '../gemini-studio/studio.ts';
 import { runJob, type JobContext, type JobResult, type WorkerDeps } from './worker.ts';
 import { fakePhotos } from '../../integrations/photos/fake.ts';
 import { fakeText } from '../../integrations/llm/fake.ts';
@@ -115,4 +116,18 @@ test('REQ-743 (5741): with no API the copy waits for the Gemini studio; a paste 
   assert.equal(s.status, 'needs_gemini');
   assert.match(String(s.note), /background did not change/);
   assert.ok(!priv.has(PASTE));
+});
+
+// REQ-1150: the Gemini studio shows a partner car's own photos (public bucket, partners/...) and never a file found missing
+test('gemini studio: partner photos are car photos, and a dead file leaves the view', () => {
+  assert.equal(isCarPhoto({ bucket: 'vehicle-public', path: 'partners/v1/abc.jpg' }), true);
+  assert.equal(isCarPhoto({ bucket: 'vehicle-public', path: 'site/r48/guides/left.jpg' }), false);
+  assert.equal(isCarPhoto({ bucket: 'vehicle-originals', path: 'vehicles/v1/original/a.jpg' }), true);
+  const row: StudioItemRow = { photo_id: 'p1', vehicle_id: 'v1', shot: 'front_left', car_rank: 1, car: { model: 'CLA 250' }, slug: null, why: null, reasons: null,
+    input: { refs: [{ bucket: 'vehicle-public', path: 'partners/v1/dead.jpg' }, { bucket: 'vehicle-public', path: 'partners/v1/ok.jpg' }], guide: 'site/r48/guides/front_left.jpg', stock: null } };
+  assert.deepEqual(rowSources([row, row]).map((x) => x.path), ['partners/v1/dead.jpg', 'partners/v1/ok.jpg', 'site/r48/guides/front_left.jpg']);
+  assert.deepEqual(studioItem(row).sources.filter((x) => x.path.startsWith('partners/')).map((x) => x.path), ['partners/v1/dead.jpg', 'partners/v1/ok.jpg']);
+  const live = studioItem(readableRow(row, new Set(['vehicle-public/partners/v1/dead.jpg'])));
+  assert.deepEqual(live.sources.filter((x) => x.path.startsWith('partners/')).map((x) => x.path), ['partners/v1/ok.jpg']);
+  assert.equal(live.sources[0]!.label, 'Image 1: car photo');
 });

@@ -3,7 +3,8 @@
 // The Worker signs in as the project's service account (a JWT signed RS256 with WebCrypto, exchanged for a one-hour
 // access token, kept for the run) and posts one message per device. The service account JSON lives only in the
 // Supabase vault (deploy_fcm_service_account) and the Worker's secrets (FCM_SERVICE_ACCOUNT); never in the repository.
-// No imports: the Worker, Node and the unit tests share it.
+// The Worker, Node and the unit tests share it: it imports only pure modules.
+import { alertConvo, REPLY_CATEGORY } from '../../features/messenger/model.ts';
 
 export type FcmOutcome = { outcome: 'sent' | 'gone' | 'refused' | 'retry'; error?: string };
 export interface FcmAccount { project_id: string; client_email: string; private_key: string; private_key_id?: string; token_uri: string }
@@ -75,7 +76,8 @@ export function resetFcmToken(): void { cached = null; }
 const text = (v: unknown, n: number) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, n);
 
 /** The FCM v1 message for one device: a visible alert, its page in data.url (the app opens it on a tap). On iPhone its
- *  category 'cc' gives it the app's buttons, Open and Remind me in an hour (REQ-1122, app src/push). */
+ *  category 'cc' gives it the app's buttons, Open and Remind me in an hour (REQ-1122, app src/push); an alert about a staff
+ *  conversation gets REPLY_CATEGORY, which adds Reply: the text typed in the alert goes to the person (REQ-778). */
 export function fcmMessage(d: FcmDue): Record<string, unknown> {
   const p = d.payload ?? {};
   const tag = text(p.tag, 64);
@@ -89,7 +91,7 @@ export function fcmMessage(d: FcmDue): Record<string, unknown> {
       android: { priority: 'HIGH', ttl: d.urgent ? '3600s' : '86400s',
         notification: { channel_id: 'alerts', color: '#d0111b', ...(tag ? { tag } : {}), default_sound: true } },
       apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert', ...(tag ? { 'apns-collapse-id': tag } : {}) },
-        payload: { aps: { sound: 'default', category: 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
+        payload: { aps: { sound: 'default', category: alertConvo(data.url) ? REPLY_CATEGORY : 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
     }
   };
 }

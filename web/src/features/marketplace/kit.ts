@@ -127,6 +127,13 @@ export function description(c: CarFacts, r: Rules, link: string | null): string 
   ]).replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/** REQ-435 (the owner, November 1, 2026): a Marketplace text that says "rent", "rental" or "for rent" (any form), or null.
+ * Addresses are left out (a link may hold any word). */
+export function rentWord(s: string): string | null {
+  const m = s.replace(/https?:\/\/\S+/g, ' ').match(/\b(for rent|rent(al|als|ed|er|ers|ing|s)?)\b/i);
+  return m ? `Never say "${m[0]}" on Marketplace: say book by the day or week` : null;
+}
+
 /** One car's kit. todayIso: the Toronto date (YYYY-MM-DD). */
 export function buildKit(c: CarFacts, r: Rules, extra: KitExtra | undefined, s: KitSettings, site: string, todayIso: string): Kit {
   const link = withUtm(carPage(site, c.slug), 'fb_marketplace', 'marketplace', c.car_code ?? c.slug);
@@ -165,6 +172,9 @@ export function buildKit(c: CarFacts, r: Rules, extra: KitExtra | undefined, s: 
   const desc = description(c, r, link);
   const p = textProblem(desc);
   if (p) warnings.push(p);
+  // REQ-435: a car fact (a trim, a colour) can bring the word in; such a kit is not posted until the record is fixed
+  const w = rentWord(`${title}\n${desc}`);
+  if (w) blockers.push(w);
   return {
     vehicle_id: c.vehicle_id, code: c.car_code, name: c.name, fields, title, priceLine: priceLine(c), price, description: desc,
     descriptionNoLink: description(c, r, null), photos, location: loc, link, blockers, warnings

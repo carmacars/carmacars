@@ -349,7 +349,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
         <div className="lv-detail">
           {!detail ? <SkeletonLines lines={4} /> : (
             <>
-              <p className="small muted">{detail.visits} visit{detail.visits === 1 ? '' : 's'} in all, {detail.visits_7d} this week{detail.email ? ` · ${detail.email}` : ''}</p>
+              <p className="small muted">{detail.visits} visit{detail.visits === 1 ? '' : 's'} in all, {detail.visits_7d} in the last 7 days{detail.email ? ` · ${detail.email}` : ''}</p>
               {v.signals.length > 0 && (
                 <ul className="lv-sigdetail">{v.signals.map((s, i) => (
                   <li key={i}><b>{s.label}</b> <span className="muted">{GROUP_WORDS[s.grp ?? ''] ?? ''}{typeof s.weight === 'number' ? `, ${s.weight} points` : ''}</span>{s.why && s.why !== s.label ? `: ${s.why}` : ''}</li>))}</ul>)}

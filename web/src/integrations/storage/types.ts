@@ -1,6 +1,7 @@
 // Buckets of docs/architecture.md section 6. Only vehicle-public is public; every other bucket is
 // private and reached through short-lived signed links issued after row-level security has passed.
-export type Bucket = 'vehicle-public' | 'vehicle-originals' | 'documents' | 'identity' | 'condition-photos' | 'agreements';
+// investor-media (REQ-239): the deck video, private, written only by .github/workflows/investor-video.yml.
+export type Bucket = 'vehicle-public' | 'vehicle-originals' | 'documents' | 'identity' | 'condition-photos' | 'agreements' | 'investor-media';
 export const PRIVATE_BUCKETS: readonly Bucket[] = ['vehicle-originals', 'documents', 'identity', 'condition-photos', 'agreements'];
 
 export interface StorageAdapter {
@@ -14,5 +15,7 @@ export interface StorageAdapter {
   /** Server side: write, read and delete an object. */
   put(bucket: Bucket, key: string, body: Uint8Array, contentType: string): Promise<void>;
   get(bucket: Bucket, key: string): Promise<Uint8Array | null>;
+  /** REQ-1150: whether the object is there, without reading it (false only when the store says it is not there). */
+  exists(bucket: Bucket, key: string): Promise<boolean>;
   remove(bucket: Bucket, key: string): Promise<void>;
 }

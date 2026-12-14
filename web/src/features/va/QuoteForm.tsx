@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
+import { PICKUP_FROM_NOW } from '@/features/offers/pickup-passed';
 import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { vaAct } from '@/server/actions/va';
@@ -13,7 +14,7 @@ import { CarPicker } from '@/features/car-picker/CarPicker';
 // the offer is sent from the booking's review screen. Every assistant function (0058): a price may be typed with its
 // reason (the rate sheet stays beside it for an Admin), and the choice "I sourced this client" or "Entered for CarmaCars"
 // is required.
-export function QuoteForm({ vehicles, minNotice }: { vehicles: Array<{ id: string; name: string }>; minNotice: number }) {
+export function QuoteForm({ vehicles }: { vehicles: Array<{ id: string; name: string }> }) {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -35,7 +36,7 @@ export function QuoteForm({ vehicles, minNotice }: { vehicles: Array<{ id: strin
     }); }}>
       <div className="field"><CarPicker id="q-car" name="vehicle_id" required defaultValue="" cars={vehicles.map((v) => ({ id: v.id, label: v.name }))} /></div>
       <div className="field"><label className="label" htmlFor="q-from">Pickup</label><DateInput className="input" id="q-from" name="pickup_at" type="datetime-local" required aria-describedby="q-from-hint" />
-        <p className="hint" id="q-from-hint">At least {Math.round(minNotice / 60)} hours from now.</p></div>
+        <p className="hint" id="q-from-hint">{PICKUP_FROM_NOW}</p></div>
       <div className="field"><label className="label" htmlFor="q-to">Return</label><DateInput className="input" id="q-to" name="return_at" type="datetime-local" required /></div>
       <div className="field"><label className="label" htmlFor="q-src">Lead came by</label><select className="select" id="q-src" name="source" defaultValue="phone"><option value="phone">Phone</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></div>
       <div className="field"><label className="label" htmlFor="q-name">Full legal name</label><input className="input" id="q-name" name="full_name" required autoComplete="off" /></div>

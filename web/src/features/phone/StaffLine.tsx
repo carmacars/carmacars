@@ -14,7 +14,8 @@ async function post(body: Record<string, unknown>): Promise<Record<string, unkno
   return ((await r.json().catch(() => null)) as Record<string, unknown> | null) ?? { ok: false, message: `The server answered ${r.status}` };
 }
 
-export function StaffLine({ user, name, line, testId }: { user: string; name: string; line: LineRow | null; testId: string }) {
+// REQ-545 (7050): while a number of someone who left is free (free), Use the free number gives it to this person; nothing is bought.
+export function StaffLine({ user, name, line, testId, free = false }: { user: string; name: string; line: LineRow | null; testId: string; free?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -35,7 +36,9 @@ export function StaffLine({ user, name, line, testId }: { user: string; name: st
         <Act action="staff_line_set" payload={{ user_id: user }} label={line ? 'Change extension' : 'Set extension'} title={`${name}'s extension`} submitLabel="Save" testId={`${testId}-ext`}
           refresh={['/admin/settings/staff']} done="Saved."
           fields={[{ name: 'extension', label: 'Extension (empty: the next free from 1; a Quo menu takes one digit)', type: 'text', value: line?.extension ?? '', placeholder: '1' }]} />
-        {line && line.status !== 'active' && !quote && <button type="button" className="btn btn--sm btn--ghost" disabled={busy} aria-busy={busy} data-testid={`${testId}-quote`}
+        {line?.extension && line.status !== 'active' && free && <Act action="staff_line_reuse" payload={{ user_id: user }} label="Use the free number" testId={`${testId}-reuse`}
+          refresh={['/admin/settings/staff']} done="Given." />}
+        {line && line.status !== 'active' && !free && !quote && <button type="button" className="btn btn--sm btn--ghost" disabled={busy} aria-busy={busy} data-testid={`${testId}-quote`}
           onClick={() => void run({ action: 'line_quote' }, (j) => (j.ok ? setQuote(j as Quote) : setMsg(String(j.message ?? j.error ?? 'No price.'))))}>{busy ? 'Asking Twilio' : 'Get a number'}</button>}
         {line?.status === 'active' && <button type="button" className="btn btn--sm btn--quiet" disabled={busy} data-testid={`${testId}-release`}
           onClick={() => { if (window.confirm(`Release ${name}'s number? ${line.extension ? `Calls to extension ${line.extension} stop ringing them` : 'Calls to their own number stop'}, and the monthly charge stops.`)) void run({ action: 'line_release' }); }}>Release</button>}

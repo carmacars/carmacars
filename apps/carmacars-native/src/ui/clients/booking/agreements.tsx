@@ -5,7 +5,9 @@ import { Appear, Button, Field } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
+import { VinScan } from '../fleet/VinScan';
 import { B, Fold, Hint, More, PhotoField, Said, Small, useCall, useRun, useTool, wire, type MoreItem, type Msg, type Picked } from './parts';
+import { boxesSavedText, type BoxesSaved } from '../../../../../../web/src/features/agreements/boxes-saved.ts';
 
 // The native counterparts of the booking's Agreement card: MissingFields, AgreementActions, AgreementEditAll and
 // MarkSignedFromScreenshot (web: features/agreements/AgreementActions.tsx), AgreementWording, BlindSpotBoxesForm,
@@ -149,7 +151,9 @@ export const AgreementEditAll: ClientComp<{ booking: string; current: AgreementC
     setMsg({ ok: true, text: 'Saved. The agreements follow in a moment (a new version to sign when the change is material).' }); setOpen(false); ctx.reload();
   });
   if (!open) return tool ? <Said m={msg} /> : <><Button label="Edit the agreement" variant="outline" onPress={() => setOpen(true)} testID="agreement-edit-open" /><Said m={msg} /></>;
-  const box = (name: string, label: string, kind?: string, disabled = false) => <Box key={name} name={name} label={label} kind={kind} value={vals[name] ?? ''} disabled={disabled} set={(x) => setVals((v) => ({ ...v, [name]: x }))} testID={tid(name, 'edit')} />;
+  const box = (name: string, label: string, kind?: string, disabled = false) => <View key={name}><Box name={name} label={label} kind={kind} value={vals[name] ?? ''} disabled={disabled} set={(x) => setVals((v) => ({ ...v, [name]: x }))} testID={tid(name, 'edit')} />
+    {/* REQ-194: the VIN by camera or photo, as on the web */}
+    {name === 'vehicle.vin' && !disabled ? <VinScan prefix="edit-vehicle-vin" onVin={(vin) => setVals((v) => ({ ...v, [name]: vin }))} /> : null}</View>;
   return (
     <Appear><View testID="agreement-edit-all">
       {GROUPS.filter((g) => p.current[g.group]).map((g) => <View key={g.group}><Kicker>{g.title}</Kicker>{g.fields.map(([k, l, t]) => box(`${g.group}.${k}`, l, t, g.group === 'renter' && k === 'legal_name' && !p.isAdmin))}</View>)}
@@ -252,14 +256,14 @@ export const BlindSpotBoxesForm: ClientComp<{ booking: string; boxes: BoxRow[]; 
   const tool = useTool('blindspot');
   const changed = boxes.filter((b) => (v[b.box] ?? '') !== b.value);
   const save = () => run(async () => {
-    const r = await fn<{ saved: number; written_back: string[] }>('booking.staffDo', { action: 'blindspot_boxes_save', p: { booking: p.booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])), originals: Object.fromEntries(changed.filter((b) => !b.typed).map((b) => [b.box, b.value])) } });
-    setMsg(r.ok ? { ok: true, text: `Saved ${r.data.saved} box${r.data.saved === 1 ? '' : 'es'}${r.data.written_back.length ? `; also on the booking: ${r.data.written_back.join(', ')}` : ''}. Open the preview to check it.` } : { ok: false, text: r.message });
+    const r = await fn<BoxesSaved>('booking.staffDo', { action: 'blindspot_boxes_save', p: { booking: p.booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])), originals: Object.fromEntries(changed.filter((b) => !b.typed).map((b) => [b.box, b.value])) } });
+    setMsg(r.ok ? boxesSavedText(r.data, (box) => boxes.find((b) => b.box === box)?.label ?? box) : { ok: false, text: r.message });
     if (r.ok) ctx.reload();
   });
   const body = (
     <View testID="blindspot-boxes">
       {tool ? <Text style={[type.eyebrow, { color: color.muted, marginBottom: space.sm }]}>Type into the Blind Spot agreement</Text> : null}
-      <Hint>Each box as the form prints it; a saved value is drawn in place of the booking&apos;s. Empty a typed box to go back.</Hint>
+      <Hint>Each box as the form prints it; a saved value is drawn in place of the booking&apos;s; a charge rate also changes the booking. Empty a typed box to go back.</Hint>
       {boxes.map((b) => (
         <View key={b.box}>
           <Field label={`${b.label}${b.typed ? ' (typed)' : ''}`} maxLength={200} value={v[b.box] ?? ''} onChangeText={(x) => setV((s) => ({ ...s, [b.box]: x }))} testID={`bsb-${b.box}`}

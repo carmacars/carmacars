@@ -105,8 +105,12 @@ test('email lines: today by provider against its budget, which provider sends, t
   const p = { day_used: 31, cf_today: 25, cf_day_budget: 100, resend_today: 6, resend_day_budget: 100, cf_month: 426, cf_included: 3000, cf_left: 75 };
   assert.equal(emailTodayLine(p), 'Cloudflare 25 of 100, Resend 6 of 100');
   assert.equal(emailTodayLine({ ...p, resend_today: 2, auth_today: 3, fallback_today: 1 }),
-    "Cloudflare 25 of 100, Resend 5 of 100 (Resend's count includes 3 sign-in emails: Supabase Auth sends them through Resend); 1 went through Resend after a Cloudflare error");
+    "Cloudflare 25 of 100, Resend 5 of 100 (Resend's count includes 3 sign-in emails: sign-in emails go through Resend); 1 went through Resend after a Cloudflare error");
   assert.equal(emailNowLine(p), 'Cloudflare sends (75 left today). This month through Cloudflare: 426 of 3,000.');
+  // REQ-368: no Usage line names Supabase (the database runs on our own server) or suggests a paid plan
+  const { paidCost } = await import('./model.ts');
+  const held = paidCost({ service: 'resend', unit: 'emails', usd_per_unit: null, included: 100, period: 'day', pause_mode: 'hold', upgrade_text: null, overage_usd: 0 });
+  for (const line of [emailTodayLine({ ...p, auth_today: 3 }), held.rate, held.example]) assert.doesNotMatch(line, /supabase|upgrade/i);
   assert.equal(emailNowLine({ ...p, cf_today: 100, cf_left: 0 }), "Cloudflare's emails for today are used: Resend's free plan sends the rest of today. This month through Cloudflare: 426 of 3,000.");
   assert.match(emailNowLine({ ...p, cf_month: 3000, cf_left: 0 }), /^The month's Cloudflare emails are used: Resend's free plan sends the rest until the 1st\./);
   assert.equal(emailNowLine({ ...p, cf_left: 0, resend_today: 100, held: 7 }), 'Both are used for today: booking, payment and sign-in emails go first, the others wait for tomorrow. This month through Cloudflare: 426 of 3,000. 7 waiting.');

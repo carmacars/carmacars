@@ -136,7 +136,7 @@ export function VisitorPulse() {
       <p className="vp__live" data-testid="vp-live"><span className="vp__dot" aria-hidden="true" /><span className="vp__num">{d ? `${d.live_now} on the site now` : 'Loading'}</span></p>
       <StatGrid cols={4} label="Visitor totals">
         <StatCard card label="Today" value={d?.today ?? 0} testId="vp-today" delta={d && d.yesterday !== null ? <Delta now={d.today} before={d.yesterday} label="vs yesterday" /> : null} />
-        <StatCard card label="This week" value={d?.this_week ?? 0} testId="vp-week" delta={d && d.last_week !== null ? <Delta now={d.this_week} before={d.last_week} label="vs last week" /> : null} />
+        <StatCard card label="Last 7 days" value={d?.this_week ?? 0} testId="vp-week" delta={d && d.last_week !== null ? <Delta now={d.this_week} before={d.last_week} label="vs the 7 days before" /> : null} />
         <StatCard card label="Requests today" value={d?.requests_today ?? 0} testId="vp-requests" />
         <StatCard card label="Booked today" value={d?.bookings_today ?? 0} testId="vp-booked" />
       </StatGrid>

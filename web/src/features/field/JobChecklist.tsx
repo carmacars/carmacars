@@ -6,6 +6,7 @@ import { fieldAct } from '@/server/actions/field';
 import { preparePhoto, uploads, useUploads } from './queue';
 import type { Answer, FieldJob, JobChecklistData, Step } from './types';
 import { FdIcon } from './icons';
+import { SpeakButton } from '@/features/dictation/SpeakButton';
 
 // The checklist of a detail, photo shoot, tracker install or removal, registry run, recovery, other job, or
 // a re-shoot (06-field.md section 7; migration 0033): one card per step, each answer saved to the server as
@@ -79,14 +80,14 @@ export function JobChecklist({ j, listing }: { j: FieldJob; listing?: ReactNode 
             {s.type === 'tick' && <button type="button" className={`btn ${v.v === 'problem' ? 'btn--primary ad-btn--danger' : 'btn--ghost'}`} aria-pressed={v.v === 'problem'} onClick={() => void save(s.key, { v: 'problem' })} data-testid={`ck-${s.key}-problem`}>Problem</button>}
           </div>
           {v.v === 'problem' && <label className="field"><span className="label">What is wrong{s.stop ? ' (tell Fleet before you go on)' : ''}</span>
-            <input className="input" defaultValue={v.note ?? ''} onBlur={(e) => void save(s.key, { note: e.target.value })} /></label>}
+            <SpokenNote k={`${s.key}-note`} init={v.note ?? ''} save={(t) => void save(s.key, { note: t })} line /></label>}
         </>);
       case 'choice':
         return <div className="fd-pick fd-pick--stack" role="radiogroup" aria-label={s.label}>{(s.options ?? []).map(([k, l]) => (
           <button key={k} type="button" className={`btn ${v.v === k ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={v.v === k} onClick={() => void save(s.key, { v: k })} data-testid={`ck-${s.key}-${k}`}>{l}</button>))}</div>;
       case 'text': case 'serial': case 'number':
         return <label className="field"><span className="label">{s.type === 'serial' ? 'Serial number' : s.type === 'number' ? 'Value' : 'Your note'}</span>
-          {s.type === 'text' ? <textarea className="textarea" defaultValue={v.v ?? ''} onBlur={(e) => void save(s.key, { v: e.target.value })} data-testid={`ck-${s.key}`} />
+          {s.type === 'text' ? <SpokenNote k={s.key} init={v.v ?? ''} save={(t) => void save(s.key, { v: t })} />
             : <input className="input fd-big" inputMode={s.type === 'number' ? 'numeric' : undefined} autoCapitalize="characters" defaultValue={v.v ?? ''} onBlur={(e) => void save(s.key, { v: e.target.value.trim() })} data-testid={`ck-${s.key}`} />}</label>;
       case 'photos':
         return (<>
@@ -129,4 +130,14 @@ export function JobChecklist({ j, listing }: { j: FieldJob; listing?: ReactNode 
       <button type="button" className="btn btn--primary fd-wide fd-sticky" disabled={pending} onClick={done} data-testid="job-complete">{pending ? 'Finishing' : 'Done: complete the job'}</button>
     </div>
   );
+}
+
+/** REQ-884: a checklist note typed or spoken (the voice button adds the words and saves them, as leaving the box does). */
+function SpokenNote({ k, init, save, line = false }: { k: string; init: string; save: (t: string) => void; line?: boolean }) {
+  const [t, setT] = useState(init);
+  return (<>
+    {line ? <input className="input" value={t} onChange={(e) => setT(e.target.value)} onBlur={() => save(t)} data-testid={`ck-${k}`} />
+      : <textarea className="textarea" value={t} onChange={(e) => setT(e.target.value)} onBlur={() => save(t)} data-testid={`ck-${k}`} />}
+    <SpeakButton value={t} onText={(x) => { setT(x); save(x); }} max={2000} testId={`ck-${k}-speak`} />
+  </>);
 }

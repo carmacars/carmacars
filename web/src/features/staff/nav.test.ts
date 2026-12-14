@@ -134,13 +134,14 @@ test('the rows on a page: the section, then the group\'s tabs; Finance\'s money 
   assert.equal(at(['fleet'], '/staff/fleet/map').hub?.tab.label, 'Fleet map');
 });
 
-test('R51 (5201): a manager has My team before Me; nobody else has it', async () => {
+test('R51 (5201): a field manager has My team before Me; an office manager has it as a tab of My numbers (REQ-431)', async () => {
   const { staffNav } = await import('./nav.ts');
-  const m = staffNav(['sales'], { manager: true });
+  const m = staffNav(['field'], { manager: true });
   const keys = m.map((g) => g.key);
   assert.ok(keys.includes('team') && keys.indexOf('team') === keys.indexOf('me') - 1, keys.join(','));
   assert.deepEqual(m.find((g) => g.key === 'team')!.links.map((l) => l.href), ['/staff/team']);
-  assert.ok(!staffNav(['sales']).some((g) => g.key === 'team'));
+  assert.ok(!staffNav(['sales'], { manager: true }).some((g) => g.key === 'team'));
+  assert.ok(staffHubs(['sales']).find((h) => h.key === 'numbers')!.tabs.some((t) => t.href === '/staff/team' && t.label === 'My team'));
   assert.ok(staffNav(['field'], { manager: true }).some((g) => g.key === 'team'), 'a field manager too');
 });
 

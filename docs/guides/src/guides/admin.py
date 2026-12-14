@@ -673,6 +673,7 @@ def build():
     ])
     g.tip('The partner\'s monthly statement shows each rental at the sheet rate, the cut and the payout; never what the renter paid. A refund lowers the partner\'s share in proportion; a discount CarmaCars gives comes out of the markup.', label='Good to know')
 
+    g.task("A partner's own rental agreement", f'On the partner\'s page press {B("Their rental agreement to e-sign")}: add their PDF under Partner rental agreements, check the fields found, choose the partner and their cars or bookings. Renters of those cars sign it with ours.')
     g.task("A partner's CRM (01 Motors' GoHighLevel)", f'{B("Settings")}, the {B("Partners")} tile, then the partner (or {B("CRM link")} on the partner\'s page). Their CRM gets our cars, kept up to date, and their cars come to us.')
     g.steps([
         f'Ask the partner for a Private Integration token and their location ID (the box {B("What 01 Motors gives us")} on the page says exactly what to create and which scopes to tick). Paste both and press {B("Connect")}. The token goes to the vault; the page only ever shows its last four characters.',
@@ -961,6 +962,11 @@ def build():
         f'{B("New invoice")} makes an invoice of any amount for an owner\'s car, for example a registration fee of $123.45.',
         f'The monthly run and tracker invoices: {B("Run the monthly invoices")} issues the invoices for the 15th by hand, for a missed month (never twice); {B("Issue all tracker invoices")} bills the Tracker Install for each car waiting for its tracker.',
     ], shot=S('admin/14-owner-invoices-desktop', 0, 0, 1440, 1060, pins=[(1, 1200, 237), (2, 600, 378), (3, 418, 460)]))
+    g.task('Owner terms', f'{P("Money", "Owner money", "Terms")}. Every owner\'s cars with their terms, one row a car: how the owner is paid (revenue share, a flat amount a month or a fleet lease tier), the Insurance Fee, the Tracker Fee, the Revenue Share and the agreement. Finance has the same list, read only.')
+    g.steps([
+        'Use it for an owner audit: each figure is the car\'s own record. Press an owner to change a car\'s terms on their Terms tab.',
+        'Shareholder accounts shows how many owner accounts hold shareholder cars. It is 2 at most: move a car that sits under a third account.',
+    ])
     g.task('Make, edit and issue an invoice', 'A new invoice is a draft: the owner sees nothing and it is never debited until you issue it.')
     g.steps([
         f'Choose the car, a title (for example Registration fee) and, if you like, the due date (empty: 7 days after it is issued). Each line: the description, the quantity, the unit amount to the cent, HST on or off, and a note. {B("Add a line")} for more.',
@@ -1301,7 +1307,7 @@ def build():
     g.task('What the visitor sees')
     g.bullets([
         'On the 2nd page view (any page) or after 30 seconds on the site, whichever first, or (on a computer) when the mouse heads for the tabs. A card slides in at the bottom; on a phone it is a sheet at the bottom, never a full-screen block, and it always closes.',
-        'Never inside a portal (account, admin, staff, owner, investor, field) or on booking, checkout, pay, sign or sign-in pages, never on the first page of a visit from a search engine on a phone, never over the cookie banner; no new game for someone already known by email or with a booking request in progress. Once a visit by default, and again on every new visit (a visit ends after 30 minutes away), also when they closed it without playing. Settings > Discount games has Preview the game, to see it any time, signed in or not. Staff and admin see and play the game on the site too, as a preview of what visitors see: their claim says "Staff can\'t use game codes: this is a preview of what visitors see." and no code is made.',
+        'Never inside a portal (account, admin, staff, owner, investor, field) or on booking, checkout, pay, sign or sign-in pages, never on the first page of a visit from a search engine on a phone, never over the cookie banner; no new game for someone already known by email or with a booking request in progress. Again after a close (see Settings), and on every new visit (a visit ends after 30 minutes away), also when they closed it without playing. Settings > Discount games has Preview the game, to see it any time, signed in or not. Staff and admin see and play the game on the site too, as a preview of what visitors see: their claim says "Staff can\'t use game codes: this is a preview of what visitors see." and no code is made.',
         'After claiming a code: no game for the rest of that visit. A day after their latest claim the game comes back on their next visit with the usual timings, a new game and a new draw, and they can win another code. The day counts for the browser, the email, the mobile number and the account; within it the game says when they can play again. A visitor known only through their own claim still gets it; one known through a booking request or the chat, not signed in, does not.',
         f'Won and not claimed: a small badge "Your 5% off is saved" with {B("Get my code")} and {B("Play again")} stays on the pages. On a later visit, at the moment a first game would show, the prize pops up by itself once as a small slide-in at the bottom ("Your 5% off is still waiting", the same two buttons), never as a card over the page; closed, it does not come back in that visit. Until they claim it or the prize ends after 14 days.',
         f'{B("Play again")} on a prize not claimed: a new, different game with a new draw. They keep the better of the two prizes and the other is closed, so there is only ever one code to claim: the card says "You won 15% off" or "You keep your 5% off". Once a visit and once a day (a setting).',
@@ -1330,7 +1336,7 @@ def build():
     g.task('Settings', f'{P("Settings", "Discount games")}.')
     g.bullets([
         'On or off, the cap for percentage codes ($75), how long a code is good for (7 days), when it shows (2nd page view, 30 seconds, exit intent), the days a visitor keeps their prize (14: closing never draws a new one, and a prize not claimed pops up again until then), the days after a claim before the game comes back (1; 0 is one code per person ever), how often Play again works on a prize not claimed (once a day; 0 turns it off), and the cars viewed for a Sales task (3). The reminders before a code ends are under Promo codes.',
-        'At most one game a visit by default (a setting), and a visit ends after 30 minutes away (a setting): the next page brings the game again. With more than one a visit, the next card shows on their 3rd page view after a close (any page) or 2 minutes later, whichever first; no daily cap unless you set one. A prize waiting for them pops up once a visit only. All are settings. Never in the portals or on booking, checkout, payment or signing pages; the request-to-book form has its own game.',
+        'No limit a visit; at most 6 games a day in one browser (a setting, 0 for no cap). After a close the next card shows on their 3rd page view after the close (any page) or 2 minutes later, whichever first. A visit ends after 30 minutes away (a setting). A prize waiting for them pops up once a visit only. All are settings. Never in the portals or on booking, checkout, payment or signing pages; the request-to-book form has its own game.',
         f'Prizes and games: each prize with its percent, dollars or free days, a minimum rental length, its cap and its chance, or Play again (another go, at most one); each game\'s weight (0 turns it off). Press {B("Save prizes and games")}. Codes already sent keep their value.',
     ])
 
@@ -1396,7 +1402,7 @@ def build():
     g.steps([
         f'Press {B("Open the role")} to put it on carmacars.ca/careers (and in the sitemap and the footer); {B("Close the role")} takes it off. Field staff, Sales in person and Remote sales start open; the three remote assistant roles start closed.',
         'Copy the apply link: it ends with ?src=indeed (or ?src=onlinejobs for the remote roles), so each application records where it came from.',
-        'Copy the message under it and paste it into Indeed (or OnlineJobs.ph) messages to each applicant. It asks them to answer the role\'s questions, about five minutes.',
+        'Copy the message under it and paste it into Indeed (or OnlineJobs.ph) messages to each applicant. It gives the role\'s pay and asks them to answer the role\'s questions, about five minutes. A remote assistant role also has OnlineJobs.ph post (no link): copy it into a new OnlineJobs.ph job post.',
         f'{B("Pass mark and pay")} changes the pass mark (60 of 100 unless you change it) and the pay shown on the page.',
     ])
     g.task('What happens to each application', 'The database scores the answers the moment they arrive. The candidate never sees the points.')
@@ -1853,6 +1859,7 @@ def build():
     ])
     g.task('Settings > Usage', f'Open {B("Settings")}, then {B("Usage")}: every service, used against included, when it resets, paid usage and the last 30 days.')
     g.steps([
+        f'{B("Google address lookups")}: the address suggestions, address details and driving distances asked today against the daily cap, and this month against the free 10,000. Change the caps in Program settings (Maps daily cap).',
         'Workers AI by feature, at the top: the neurons each feature used today and in the last 7 days (the staff assistant, visitor chat, the phone line, search copy, listing copy, guide upkeep, Turo emails, the readers), '
         'and what each share has left now. Use Cloudflare counted beyond the app\'s own record shows as Unmetered.',
         'The day is shared in three: 70% is kept for the staff assistant; visitor chat, the phone line and the readers share the rest; background writing (search copy, listing copy, guide rewrites, Turo emails) gets 10%, '

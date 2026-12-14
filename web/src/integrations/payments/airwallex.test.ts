@@ -267,6 +267,19 @@ test('connector: find flags untied payments; a settlement becomes reconciliation
   assert.deepEqual(p.items.map((x) => [x.kind, x.amount_cents, x.fee_cents]), [['charge', 41298, 1230], ['refund', -2000, 0]]);
 });
 
+test('REQ-297: an untied payment carries its likely bookings, asked with the card fingerprint, the cardholder and the amount', async () => {
+  const items: AwxIntent[] = [
+    { id: 'int_u', status: 'SUCCEEDED', amount: 250, currency: 'CAD', created_at: '2026-12-03T18:00:00Z', latest_payment_attempt: { payment_method: { card: { brand: 'visa', last4: '4321', name: 'Rita Renter', fingerprint: 'fp1' } } } },
+    { id: 'int_k', status: 'SUCCEEDED', amount: 300, currency: 'CAD', created_at: '2026-12-03T19:00:00Z', metadata: { booking_id: 'b9', purpose: 'booking_total' } }
+  ];
+  const asked: unknown[] = [];
+  const found = await findAirwallexPayments(async () => ({ items, has_more: false }), { from: new Date(T0 - 86400000 * 3), to: new Date(T0), amount_cents: null },
+    async () => ({}), async (q) => { asked.push(q); return [{ booking_number: 'CC-7', why: 'the same card is saved for this renter' }]; });
+  assert.deepEqual(asked, [{ fingerprint: 'airwallex:fp1', card_name: 'Rita Renter', amount_cents: 25000 }], 'only the untied payment is looked up');
+  assert.deepEqual(found.payments.find((x) => x.payment_intent === 'int_u')!.likely_bookings, [{ booking_number: 'CC-7', why: 'the same card is saved for this renter' }]);
+  assert.equal(found.payments.find((x) => x.payment_intent === 'int_k')!.likely_bookings, undefined);
+});
+
 test('REQ-580 sweep: known payments are left alone, the site\'s own are settled, the rest are untied', () => {
   const p = sweepPlan([
     { id: 'int_known1', status: 'SUCCEEDED', amount: 10, currency: 'CAD', metadata: { purpose: 'booking_total' } },

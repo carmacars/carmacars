@@ -392,7 +392,7 @@ def build():
                   ('Messages', 'One conversation a booking with our team: photos, files and voice notes too'),
                   ('Documents', 'Agreements, receipts, statements, uploads'),
                   ('Help', 'This guide'),
-                  ('Account (top right)', 'Profile, Notifications and Rewards')],
+                  ('Menu (top right)', 'Profile, Notifications and Rewards')],
         top_tasks=[('Request a car', f'{B("Find a car")}, the car, then {B("Request to book")}'),
                    ('Approve an offer', f'{P("My bookings", "Review offer", "Approve and continue")}'),
                    ('Sign and pay', f'{B("All four")}, {B("Sign and continue to payment")}, then {B("Pay $...")}'),

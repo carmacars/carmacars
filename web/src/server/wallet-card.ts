@@ -12,6 +12,9 @@ import { money } from '@/lib/format';
 // 'loyalty-<user id>'. Both wallets read the same facts, so a stamp shows the same on Apple and Google.
 export const loyaltySerial = (userId: string) => `loyalty-${userId}`;
 export const userOfSerial = (serial: string) => /^loyalty-[0-9a-f-]{36}$/.test(serial) ? serial.slice(8) : null;
+// REQ-780: the owner's earnings pass, serial 'owner-<user id>', refreshed after each statement change (7182)
+export const ownerSerial = (userId: string) => `owner-${userId}`;
+export const ownerOfSerial = (serial: string) => /^owner-[0-9a-f-]{36}$/.test(serial) ? serial.slice(6) : null;
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 /** The token Apple's phone sends back with every call about this card (authenticationToken in pass.json). */
@@ -47,6 +50,6 @@ export async function ownerPassFacts(u: { id: string; email: string }): Promise<
   const e = earnedThisMonth(mtd);
   if (!mtd || e.cents === null) return null;
   const month = new Date(`${mtd.month}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  return { serial: `owner-${u.id}`, name: 'CarmaCars', month, earned: money(e.cents), final: e.final, asOf: new Date().toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }),
+  return { serial: ownerSerial(u.id), name: 'CarmaCars', month, earned: money(e.cents), final: e.final, asOf: new Date().toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }),
     cars: (mtd.vehicles ?? []).map((v) => ({ name: v.name, net: money(v.net_earnings_cents) })), site: env().NEXT_PUBLIC_APP_URL };
 }

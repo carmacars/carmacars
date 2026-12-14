@@ -346,7 +346,7 @@ TOOLS.push(...PHOTO_TOOLS);
 // webhook would; airwallex_payment_link makes a link and sends nothing; airwallex_import_payouts writes reconciliation rows.
 export const AIRWALLEX_TOOLS: Tool[] = [
   read('airwallex_account', 'Airwallex account', 'Live from Airwallex: whether the API key works, whether the webhook secret is set, the environment, the wallet balance per currency (available, pending, total; wallet_error when the key cannot read it), the last 24 hours of payments (succeeded, held, failed, refunded), open disputes and the last settlements to the bank. Read only.'),
-  read('airwallex_find_payments', 'Find Airwallex payments', 'Live from Airwallex: the payments (succeeded, and holds waiting for capture) in a time window (the last 24 hours by default; hours up to 2160, or from and to; 90 days at most), newest first, optionally only one amount (amount_cents). Each with its id (int_...), amount, status, when, the card brand and last 4 only, the payment link it came from, and whether the site recorded it (and on which booking). Payments no booking knows (an Airwallex payment link or the dashboard) are flagged untied: airwallex_record_paid with the booking links them. Read only.',
+  read('airwallex_find_payments', 'Find Airwallex payments', 'Live from Airwallex: the payments (succeeded, and holds waiting for capture) in a time window (the last 24 hours by default; hours up to 2160, or from and to; 90 days at most), newest first, optionally only one amount (amount_cents). Each with its id (int_...), amount, status, when, the card brand and last 4 only, the payment link it came from, and whether the site recorded it (and on which booking). Payments no booking knows (an Airwallex payment link or the dashboard) are flagged untied, each with likely_bookings (the same saved card, or the cardholder\'s name and the amount a booking owes): airwallex_record_paid with the booking links them. Read only.',
     { hours: { type: 'number', minimum: 1, maximum: 2160, description: 'The window, in hours back from to (24 by default, 2160 at most)' }, from: { type: 'string', format: 'date-time', description: 'The start of the window (instead of hours)' },
       to: { type: 'string', format: 'date-time', description: 'The end of the window (now by default)' }, amount_cents: { type: 'integer', minimum: 1, description: 'Only payments of exactly this amount, in cents' } }),
   write('airwallex_record_paid', 'Record an Airwallex payment', 'Record on its booking an Airwallex payment that Airwallex shows succeeded but the site never recorded, and never charge, capture or refund. A payment the site started for the booking: recorded exactly as the webhook would. Untied (an Airwallex payment link or the dashboard): linked when its amount is exactly what is open on the booking (the rental and fees, the deposit, or both); the preview says how. Refused when it did not succeed, belongs to another booking, is already recorded (a record that was voided does not count), or is of another amount. as "deposit" records an untied payment as the deposit whatever is open (also after the return, or a part of the deposit; the rest can be waived). A payment taken in another currency is recorded only with cad_amount_cents, the CAD amount an Admin decided. When the coverage is the renter\'s credit card, add same_card: true after checking the card.', ['booking', 'payment_intent'],
@@ -469,6 +469,14 @@ export const COMMS_LINK_TOOLS: Tool[] = [
       reason: str('dismiss: why (spam, a supplier, a wrong number)') })
 ];
 TOOLS.push(...COMMS_LINK_TOOLS);
+
+// REQ-523 (7042): answer a text from the connector. One text from the company's Quo number to one number, as the Admin's own
+// reply (the phone inbox's checks and the contact guard); previewed, then confirmed; the phone job sends it through Quo.
+export const TEXT_TOOLS: Tool[] = [
+  write('send_text', 'Send a text', 'Send one text from the company number (Quo) to one phone number, as your own reply: read the conversation first (list_comms, list_unmatched_comms). Never put a phone number or email address other than our own in it. A number that opted out, phones turned off or a text over 1,600 characters is refused. Optional booking (CC-...) ties it to that booking. In the audit log.',
+    ['to', 'body'], { to: str('The phone number, for example 416-555-0100'), body: str('The text, at most 1,600 characters'), booking: str('A booking number, for example CC-10482') })
+];
+TOOLS.push(...TEXT_TOOLS);
 
 // Release 50 (4500): the weekly townhall. townhall_status reads it (the next meeting in Toronto time, the call link, this
 // week's deck, the active staff on the deck and those missing from it, the reminders, the field-call slots of the hour before);

@@ -11,5 +11,5 @@ export const metadata = pageMeta({ title: 'New quote', path: '/staff/quotes/new'
 export default async function NewQuote() {
   const { read } = await vaPage('/staff/quotes/new');
   const f = await read<{ vehicles: Array<{ id: string; name: string }>; min_notice_minutes: number; price_floor_daily_cents: number | null; price_max_discount_bps: number | null }>('quote_form');
-  return (<><PageHead title="New quote" /><Card title="The lead and the trip"><QuoteForm vehicles={f.vehicles} minNotice={f.min_notice_minutes} /></Card></>);
+  return (<><PageHead title="New quote" /><Card title="The lead and the trip"><QuoteForm vehicles={f.vehicles} /></Card></>);
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useApp } from '@/app-state';
-import { chipTone, PARTNER_BANK_WORDS as W, type AccPartner, type PartnerBankInput } from '@/logic/account/shared';
+import { chipTone, formatPhone, PARTNER_BANK_WORDS as W, PARTNER_CONTACT_WORDS as CW, type AccPartner, type PartnerBankInput, type PartnerContactInput } from '@/logic/account/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Button, Field, Small } from '@/ui/kit';
 import { Say } from '@/ui/account/parts';
@@ -89,6 +89,42 @@ export function PartnerBankForm({ id, k, view }: { id: string; k: string; view: 
           {err ? <Say tone="bad">{err}</Say> : null}
           <Button label={busy ? W.saving : W.save} onPress={() => void save()} busy={busy} testID="pb-save" style={{ alignSelf: 'flex-start' }} />
           <Small style={{ marginTop: space.sm }}>{W.note}</Small>
+        </View>)}
+    </View></Appear>
+  );
+}
+
+/** REQ-473 (7021): the partner's contact name, mobile and email (web features/referral/PartnerContact.tsx). A new email waits for its link. */
+export function PartnerContactForm({ id, k, view }: { id: string; k: string; view: AccPartner['contact'] }) {
+  const { api } = useApp();
+  const [v, setV] = useState(view);
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState<PartnerContactInput>({ contact_name: view.contact_name ?? '', phone: view.phone ? formatPhone(view.phone) : '', email: view.email ?? '' });
+  const [fe, setFe] = useState<Record<string, string>>({});
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true); setErr(null); setFe({});
+    const r = await api.call('link.partnerContact', { params: { id, key: k }, body: f });
+    setBusy(false);
+    if (!r.ok) { setErr(r.message); setFe(r.fieldErrors ?? {}); return; }
+    setV(r.data as AccPartner['contact']); setOpen(false);
+  };
+  const input = (n: keyof PartnerContactInput, extra: Partial<React.ComponentProps<typeof Field>> = {}) => (
+    <Field label={CW.label[n]} value={f[n]} onChangeText={(x) => setF((y) => ({ ...y, [n]: x }))} error={fe[n]} testID={`pc-${n}`} {...extra} />
+  );
+  return (
+    <Appear><View testID="partner-contact" style={{ gap: space.sm }}>
+      <Text accessibilityRole="header" style={type.h3}>{CW.title}</Text>
+      <Text style={s.small} testID="pc-current">{[v.contact_name, v.phone ? formatPhone(v.phone) : null, v.email].filter(Boolean).join(' · ')}</Text>
+      {v.pending_email ? <Text style={s.small} testID="pc-pending">{CW.pending(v.pending_email)}</Text> : null}
+      {!open ? <Button label={CW.change} variant="outline" onPress={() => setOpen(true)} testID="pc-change" style={{ alignSelf: 'flex-start', minHeight: 40 }} /> : (
+        <View accessibilityLabel={CW.title}>
+          {input('contact_name', { autoComplete: 'name', textContentType: 'name' })}
+          {input('phone', { keyboardType: 'phone-pad', autoComplete: 'tel', textContentType: 'telephoneNumber' })}
+          {input('email', { keyboardType: 'email-address', autoComplete: 'email', autoCapitalize: 'none', textContentType: 'emailAddress' })}
+          {err ? <Say tone="bad">{err}</Say> : null}
+          <Button label={busy ? CW.saving : CW.save} onPress={() => void save()} busy={busy} testID="pc-save" style={{ alignSelf: 'flex-start' }} />
         </View>)}
     </View></Appear>
   );

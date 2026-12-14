@@ -57,6 +57,8 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
           {base === '/admin' && p.agreement_status !== 'signed' && <p className="small"><a className="link" href={`${base}/partners/${id}/agreement`} target="_blank" rel="noopener" data-testid="partner-agreement-print">Read the partner agreement</a> as the partner will sign it in the portal.</p>}
           {/* the stored files open for an Admin (/admin/documents); the staff route serves none of a partner's (it answered 404) */}
           {p.agreement_document_id && base === '/admin' && <p className="small"><Link prefetch={false} className="link" href={`${base}/documents/${p.agreement_document_id}`}>Open the signed agreement</Link></p>}
+          {/* REQ-157: the partner's own rental agreement, e-signed by the renter with ours (the PDF filler of Company documents) */}
+          {base === '/admin' && <p className="small"><Link prefetch={false} className="link" href="/admin/company-documents#cdoc-partner_rental_agreement" data-testid="partner-rental-agreements">Their rental agreement to e-sign</Link></p>}
         </Card>
         <Card title="Pricing" testId="partner-pricing" aside={<Act ops action="partner_pricing_save" payload={{ id }} label="Edit pricing" testId="partner-pricing-edit" refresh={refresh} fields={[
             { name: 'discount_bps', label: 'Discount on their listed rates, for our base rate (empty: Program settings)', type: 'percent', value: p.discount_bps },

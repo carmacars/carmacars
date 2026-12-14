@@ -60,6 +60,8 @@ export interface OwnerPassFacts { serial: string; name: string; month: string; e
 export function ownerPassJson(f: OwnerPassFacts, ids: PassIds): Record<string, unknown> {
   return {
     formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    // REQ-780: with the web service the phone fetches the pass again after each statement change (7182)
+    ...(ids.webServiceURL && ids.authenticationToken ? { webServiceURL: ids.webServiceURL, authenticationToken: ids.authenticationToken } : {}),
     organizationName: 'CarmaCars', description: 'CarmaCars owner earnings',
     foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
     generic: {

@@ -115,6 +115,11 @@ select test.throws('another owner cannot read them',
 select test.eq('Admin sees the owner''s exits and buyouts',
   (select jsonb_array_length(x -> 'exits') || '/' || jsonb_array_length(x -> 'buyouts')
      from (select app.door(test.id('h51o_admin'), 'aal2', 'admin_read', 'owner_leaving', jsonb_build_object('owner_id', test.id('owner:h51o_olive'))) x) q), '1/1');
+select test.eq('REQ-172 (7112): fleet staff see the same on the staff owner page',
+  (select jsonb_array_length(x -> 'exits') || '/' || jsonb_array_length(x -> 'buyouts')
+     from (select app.door(test.id('h51o_fleet'), 'aal2', 'va_read', 'owner_leaving', jsonb_build_object('owner_id', test.id('owner:h51o_olive'))) x) q), '1/1');
+select test.throws('REQ-172 (7112): an owner does not read another owner''s list',
+  format($$select app.door(%L, 'aal1', 'ops_read', 'owner_leaving', %L)$$, test.id('h51o_omar'), jsonb_build_object('owner_id', test.id('owner:h51o_olive'))), 'Not permitted');
 
 -- ---------------------------------------------------------------- 5. REQ-174: the terms name the policies
 select test.ok('the terms of use no longer point at "Part 2" or "Part 3"',

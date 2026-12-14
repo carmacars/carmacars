@@ -62,3 +62,10 @@ test('REQ-1145: a message that asks for something is answered, not only a questi
   const a = labelled('x '.repeat(400), 'sms');
   assert.ok(a.length <= 320 && a.startsWith(AI_LABEL.sms.before) && a.endsWith(AI_LABEL.sms.after));
 });
+
+test('REQ-266: a booking, payment or complaint never gets an automatic answer; a basic question can', async () => {
+  const { needsPerson } = await import('./faq.ts');
+  for (const q of ['Can I extend my booking to Sunday?', 'When will my deposit come back?', 'Do you take credit cards?', 'Why was I charged twice?',
+    'I want to complain about the car', 'What is the status of CC-10677?', 'How do I cancel?']) assert.equal(needsPerson(q), true, q);
+  for (const q of ['What age do I need to be to rent?', 'Do you deliver to the airport?', 'Is insurance included in the price?']) assert.equal(needsPerson(q), false, q);
+});

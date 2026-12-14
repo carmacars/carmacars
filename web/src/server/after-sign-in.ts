@@ -27,6 +27,14 @@ export async function afterSignIn(userId: string, next: string | null): Promise<
   return home;
 }
 
+/** REQ-556 (7030): why a staff account is suspended or ended, for the person themselves: by their id or by the restore link's
+ *  token. Null when the account is neither, or the read fails. */
+export type StaffAccessReason = { state: 'locked' | 'ended'; reason: string; since: string | null };
+export async function staffAccessReason(by: { user: string } | { token: string }): Promise<StaffAccessReason | null> {
+  const args = 'user' in by ? { p_user: by.user } : { p_token: by.token };
+  return ((await rpc('server_staff_access_reason', args, { role: 'service_role' }).catch(() => null)) as unknown as StaffAccessReason | null) ?? null;
+}
+
 /** The cookies that belong to one session in a browser: a view-as and the assistant's chosen function. */
 export async function clearSessionCookies(all: boolean) {
   try {

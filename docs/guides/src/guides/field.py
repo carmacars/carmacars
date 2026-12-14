@@ -79,6 +79,7 @@ def build():
         f'Fill in From and the Odometer (km), then press {B("Start the move now")}.',
         f'When you arrive, press {B("End the move")}, fill in Now at and the odometer, then press {B("End the move now")}.',
     ])
+    g.task('Pick up a car from its owner', f'A job with no booking (a registry run, a tracker install) shows {B("Pickup from owner and return to owner")}. Press {B("Record an owner handoff")}, choose Pickup from owner, add the km, the fuel and the photos of every side, then {B("Save")}. The photos go on the car; the Admin and the owner see them.')
 
     g.task('Documents to sign', 'Your staff agreement, when CarmaCars sends it.')
     g.steps([

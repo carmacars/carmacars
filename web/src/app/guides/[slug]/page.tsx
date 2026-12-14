@@ -1,4 +1,5 @@
 import { BusinessInfo } from '@/features/seo/BusinessInfo';
+import { ServicePromo } from '@/features/services/ServicePromo';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { CtaBand } from '@/components/Blocks';
@@ -72,6 +73,8 @@ export default async function GuidePage({ params }: Params) {
       {/* REQ-170: the business information and the ways to rent on every guide */}
       <div className="art__body"><BusinessInfo /></div>
       </div>
+      {/* REQ-076: every offer on every search page */}
+      <ServicePromo pageKey={a.path} />
       <CtaBand h="Ready to rent?" p="Pick a car and send a request. No payment until we confirm." />
     </div>
   );

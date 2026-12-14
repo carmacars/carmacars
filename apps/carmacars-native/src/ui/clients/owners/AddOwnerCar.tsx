@@ -10,6 +10,7 @@ import { AddressLookup } from './AddressInput';
 import { PermitScan } from './PermitScan';
 import type { PermitRead } from './_web';
 import { inv, InvoiceChoice, type Inv } from './ApproveStep';
+import { TIRE_SEASONS, tireSizeProblem } from '@/shared';
 import { ColourSwatches, emptyVin, vinPayload, vinProblem, VinEntry, type VinValue } from './vin-entry';
 
 // Add a car for an owner: Admin, customer service and fleet enter everything for the owner in one flow: the owner (found,
@@ -91,6 +92,7 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
     // the odometer and the next oil change are required (a draft with only the year, make and model may wait)
     if (car.mode !== 'none' && !(km(v.odometer_km) >= 1)) { setProblem('Enter the kilometres on the odometer.'); return; }
     if (car.mode !== 'none' && !(km(v.next_oil_change_km) >= 1 && km(v.next_oil_change_km) <= 2_000_000)) { setProblem('Enter the km at which the next oil change is due.'); return; }
+    if (tireSizeProblem(v.tire_size)) { setProblem(tireSizeProblem(v.tire_size)!); return; }
     if (car.mode === 'vin' && car.facts?.taken) { setProblem(`This VIN is already in the fleet: ${car.facts.taken.name}.`); return; }
     const n = { ins: toCents(terms.ins!), trk: toCents(terms.trk!), inst: toCents(terms.inst!), fl: toCents(terms.fl!), share: Math.round(Number(terms.share) * 100) };
     if (!sales && [n.ins, n.trk, n.inst, n.fl, n.share].some((x) => !Number.isFinite(x) || x < 0)) { setProblem('Enter every amount of the terms in dollars and cents.'); return; }
@@ -174,6 +176,9 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
         {car.mode === 'vin' ? field('plate', 'Plate') : null}
         {field('odometer_km', 'Odometer (km)', { mode: 'number-pad', req: car.mode !== 'none' })}
         {field('next_oil_change_km', 'Next oil change due (km)', { mode: 'number-pad', req: car.mode !== 'none', hint: 'On the oil change sticker on the windshield.' })}
+        {/* REQ-892 (6415, 7151): the tires on the car now, asked when it is added */}
+        {field('tire_size', 'Tire size', { hint: 'On the side of the tire, for example 225/45R17.' })}
+        <Pick label="Tires on the car now" value={v.tire_season ?? ''} onChange={(x) => setV({ ...v, tire_season: x })} options={[['', 'Not sure yet'], ...TIRE_SEASONS.map(([k, l]) => [k, l] as [string, string])]} testID="addcar-tire-season" />
         {field('current_insurer', 'Current insurer')}
         {field('permit_number', 'Ontario permit number')}
         <WhenField label="Plate sticker expires (optional)" mode="date" value={v.sticker_expires_on ?? ''} onChange={(x) => setV({ ...v, sticker_expires_on: x })} testID="addcar-sticker_expires_on" />

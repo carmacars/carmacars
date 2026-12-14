@@ -107,6 +107,12 @@ test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site 
   }
 });
 
+test('REQ-683: on the company server the public photos come from the site\'s own address, never the API host', () => {
+  const yml = readFileSync(join(ROOT, '.github/workflows/deploy-vps.yml'), 'utf8');
+  assert.match(yml, /NEXT_PUBLIC_VEHICLE_PHOTOS_URL="\$\{PHOTOS_URL:-\$APP_URL\/storage\/v1\/object\/public\/vehicle-public\}"/);
+  assert.match(yml, /APP_URL: https:\/\/carmacars\.ca/);
+});
+
 test('every file the deploy copies beside an Edge Function exists (a dead-code sweep once deleted one: email-combine.ts)', () => {
   const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
   const copied = [...sh.matchAll(/cp "\$ROOT\/([^"]+)"/g)].map((m) => m[1]!);

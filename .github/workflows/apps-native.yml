@@ -166,6 +166,27 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/carmacars-test-${{ inputs.version }}-${{ github.run_number }}.apk"
           rm -f google-services.json
           echo "APK_PATH=$RUNNER_TEMP/apk/carmacars-test-${{ inputs.version }}-${{ github.run_number }}.apk" >> "$GITHUB_ENV"
+      # REQ-326: the APK on the Android emulator (no paid phone-testing tool): each public screen opens and the app never crashes
+      - name: Emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Smoke test on the Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: apps/carmacars-native
+          script: bash scripts/emulator-smoke.sh "$APK_PATH" "$RUNNER_TEMP/emulator"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: carmacars-emulator-screens-${{ github.run_number }}
+          path: ${{ runner.temp }}/emulator
+          retention-days: 7
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: carmacars-test-apk-${{ inputs.version }}-${{ github.run_number }}

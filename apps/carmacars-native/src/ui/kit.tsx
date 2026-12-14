@@ -73,6 +73,8 @@ const ScrollCtx = createContext<{ scrollTo: (y: number) => void } | null>(null);
 export const GROUPED_BG = '#F2F2F7';
 const GroupedCtx = createContext(false);
 export const useGrouped = () => useContext(GroupedCtx);
+/** REQ-845: a grouped screen drawn by the shared pull-down (screen/pull-actions.tsx) instead of Screen. */
+export const GroupedProvider = GroupedCtx.Provider;
 export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
 
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID, grouped = false }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string; grouped?: boolean }) {
@@ -185,7 +187,7 @@ export function Field({ label, error, help, ...input }: { label: string; error?:
   return (
     <Animated.View style={{ marginBottom: space.md, transform: [{ translateX: shake }] }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
-      <TextInput accessibilityLabel={label} accessibilityHint={error ?? help} placeholderTextColor={color.muted} {...input}
+      <TextInput accessibilityLabel={label} accessibilityHint={error ?? help} placeholderTextColor={color.muted} returnKeyType={input.multiline ? undefined : 'done'} {...input}
         onFocus={(e) => { setFocus(true); input.onFocus?.(e); }} onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
         style={[s.input, focus && { borderColor: color.ink }, !!error && { borderColor: color.red }, input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, input.style]} />
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : help ? <Text style={[type.small, { marginTop: space.xs }]}>{help}</Text> : null}

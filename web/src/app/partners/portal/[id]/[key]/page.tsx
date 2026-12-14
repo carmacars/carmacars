@@ -11,6 +11,8 @@ import { NotificationPrefs } from '@/features/notifications/NotificationPrefs';
 import { savePartnerNotifyPref } from '@/server/actions/notify-prefs';
 import type { PrefState } from '@/features/notifications/prefs';
 import { PartnerBank, type PartnerBankView } from '@/features/referral/PartnerBank';
+import { PartnerContact } from '@/features/referral/PartnerContact';
+import type { PartnerContactView } from '@/server/actions/partner-contact';
 
 // A referral partner's own page (migration 0164): the link only they hold. Their referrals by the customer's first name and the
 // month, what is waiting and what was paid. No sign-in, no customer details beyond that, never indexed. The r27 portals
@@ -20,8 +22,8 @@ export const metadata = pageMeta({ title: W.title, path: '/partners/portal', noi
 
 const chip = (status: string) => `rp-chip--${chipTone(status)}`;
 
-export default async function PartnerPortal({ params }: { params: Promise<{ id: string; key: string }> }) {
-  const { id, key } = await params;
+export default async function PartnerPortal({ params, searchParams }: { params: Promise<{ id: string; key: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const [{ id, key }, sp] = await Promise.all([params, searchParams]);
   const d = await loadPortal(id, key);
   if (!d) notFound();
   const link = partnerLink(d.partner.referral_code);
@@ -31,6 +33,9 @@ export default async function PartnerPortal({ params }: { params: Promise<{ id: 
   const np = (await rpc('server_partner_notify_prefs' as never, { p_partner: id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null)) as unknown as PrefState | null;
   // REQ-793 (6060): where we pay the partner's commissions (last 4 digits only)
   const bank = ((await rpc('server_partner_bank_of' as never, { p_partner: id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null)) as unknown as PartnerBankView | null) ?? { current: null, pending: null };
+  // REQ-473 (7021): the contact name, mobile and email the partner can change
+  const contact = ((await rpc('server_partner_contact_of' as never, { p_partner: id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null)) as unknown as PartnerContactView | null)
+    ?? { contact_name: null, phone: null, email: null, pending_email: null };
   const t = d.totals;
   return (
     <div className="wrap rp" data-testid="partner-portal">
@@ -75,6 +80,7 @@ export default async function PartnerPortal({ params }: { params: Promise<{ id: 
         <p className="small muted">{W.rowsNote}</p>
       </section>
       <PartnerBank id={id} k={key} view={bank} />
+      <PartnerContact id={id} k={key} view={contact} confirmed={sp.email === 'confirmed'} />
       {np && <section className="stack" aria-labelledby="pp-np" data-testid="portal-notifications">
         <h2 className="d3" id="pp-np">{W.notifyTitle}</h2>
         <NotificationPrefs initial={np} idp="np-partner" save={savePartnerNotifyPref.bind(null, id, key)} />

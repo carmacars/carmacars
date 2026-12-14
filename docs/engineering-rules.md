@@ -18,6 +18,7 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 | Every view a browser session reads is `security_barrier` (or `security_invoker`). | Test: `99_r35sec_security.sql` |
 | Every `SECURITY DEFINER` function sets `search_path` with `pg_temp` last (`set search_path = public, app, pg_temp`; r48 audit). None is executable by `PUBLIC`: end each migration by revoking from `public, anon, authenticated` and granting `service_role` (and a browser role only on purpose). PostgreSQL grants execute to `PUBLIC` by default, and `alter default privileges in schema ...` cannot take that away. | Test: `99_r35sec_security.sql` |
 | The door allow-list: the functions the API serves to a visitor, and the ones it adds for a signed-in session, are listed in the test. Adding one is a decision, with its reason in the migration. Staff, owners and investors go through `public.door` from the server only. | Test: `99_r35sec_security.sql` (names any extra function) |
+| A new door call is a branch added in place to `app.door` (`pg_temp.door_add`, 7050), never a new `door_preNNNN` wrapper: each wrapper is a stack frame, and the assistant's Confirm runs the door inside the door (Dec 13: 369 wrappers passed the 2 MB stack limit). | Test: `60_usage_guard_assistant.sql` (Confirm: it runs) |
 | A visitor-callable function that writes checks `app.public_rate_check` (or is token-gated). | Test: `99_r35sec_security.sql` |
 | Business rules and role checks live in the database; the UI only mirrors them. Every rule has a DB test, role checks included. | Review; DB tests per release |
 | The service role key, the database driver and every secret stay on the server: server modules import `server-only`; `postgres` is imported only through `src/lib/db/repo.ts`; only `NEXT_PUBLIC_*` values reach the browser and none of them is a secret. | Lint: `no-restricted-imports`; build fails on `server-only` in a client bundle |
@@ -89,9 +90,11 @@ of the Nov 9 build): of 40.5 MiB, 30.7 MiB are Turbopack's server chunks, and 16
 copies of the same modules compiled into each route's chunks. Removing that duplication is the large win (see
 `docs/releases/r35.md`, security audit).
 
-## Standing owner rules (REQ-120, REQ-410, REQ-441, REQ-533)
+## Standing owner rules (REQ-113, REQ-120, REQ-226, REQ-410, REQ-441, REQ-533)
 
 - Every CarmaCars change is also built into each Almash build (REQ-120).
 - Keep the scroll position: a tab, filter or same-page button never jumps the page to the top, in every portal (REQ-410).
 - No page is wider than the screen at 375 and 390 px, with menus, chat and boxes open; pinch-zoom in stays allowed (REQ-441).
 - The Quo call setup adds no recording notice for callers; do not change it (REQ-533).
+- Browser work: use the CarmaCars Chrome profile for CarmaCars work, open your own tab, and close every tab you opened as soon as you are done with it (REQ-113).
+- Every merch and promo item (pens, caps, stickers, air fresheners, labels, business cards, plate frames) is ordered for CarmaCars and every supplier message about it is signed as CarmaCars, never another brand (REQ-226).

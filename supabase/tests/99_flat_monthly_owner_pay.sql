@@ -116,6 +116,13 @@ select test.eq('September invoice of FMA: the Insurance Fee for the 15 days afte
 select test.eq('the car''s terms: revenue share now, one flat period in the history',
   (app.ct_car(test.fmv('FMA'), true) #>> '{pay,arrangement}') || '/' || jsonb_array_length(app.ct_car(test.fmv('FMA'), true) #> '{pay,periods}'), 'revenue_share/1');
 
+-- ================================================================ REQ-482, REQ-449, REQ-448 (7111): every owner's terms in one list
+select test.eq('terms list: the car''s own Insurance Fee, Tracker Fee and share, from its records',
+  (select (e ->> 'insurance_fee_cents') || '/' || (e ->> 'tracker_fee_cents') || '/' || (e ->> 'revenue_share_bps') from jsonb_array_elements(app.door(test.id('fm_admin'), 'aal2', 'admin_read', 'owner_terms_list', '{}') -> 'rows') e
+    where e ->> 'vehicle_id' = test.fmv('FMB')::text), '45000/2500/3500');
+select test.ok('terms list: it counts the owner accounts holding shareholder cars', (app.door(test.id('fm_admin'), 'aal2', 'admin_read', 'owner_terms_list', '{}') ->> 'shareholder_accounts') is not null);
+select test.throws('terms list: customer service may not read it', $$select app.door(test.id('fm_cs'), 'aal2', 'ops_read', 'owner_terms_list', '{}')$$, '%Admins and Finance%');
+
 -- ================================================================ privileges
 set role authenticated;
 select test.throws('authenticated: no direct call', $$select app.car_pay_set(gen_random_uuid(), '{}')$$, null);

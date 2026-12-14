@@ -89,7 +89,7 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   await page.getByTestId('oc-date_of_birth').fill('1991-02-03');
   // REQ-421 (5720): a pickup under 48 hours away carries the short-notice upcharge, even on a typed charge; this test prices $250 plus HST
   // alone, so the trip starts six days out (the 0% band)
-  const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T');
+  const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T'); // date-safe: an e2e offer needs a pickup in the future
   await page.getByTestId('oc-pickup_at').fill(at(6));
   await page.getByTestId('oc-return_at').fill(at(9));
   await page.getByTestId('oc-vehicle_id').selectOption(car);
@@ -266,9 +266,9 @@ test('sales: an offer saved without telling the renter', async ({ browser }) => 
   await page.getByTestId('oc-send').click();
   await expect(page.getByTestId('oc-error')).toContainText('who found this client');
   await page.getByTestId('choice-sourced').check();
-  // the link goes by text by default (2026-11-01): neither box ticked, nothing is sent
-  await expect(page.getByTestId('oc-by-email')).not.toBeChecked();
-  await page.getByTestId('oc-by-text').uncheck();
+  // the link goes by email by default (REQ-390, Nov 29): untick it and nothing is sent
+  await expect(page.getByTestId('oc-by-text')).not.toBeChecked();
+  await page.getByTestId('oc-by-email').uncheck();
   await expect(page.getByTestId('oc-send')).toHaveText('Make the offer (not sent)');
   await check(page, 'sales offer screen');
   await page.getByTestId('oc-send').click();
