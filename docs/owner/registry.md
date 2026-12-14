@@ -6,7 +6,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 13 2026 21:20Z)
 - REQ: 1149 (1148 = 7xbllr role agents on the server, no migration; 1145 = lead auto-reply fix; 1141-1147 may be used on branches Dec 13)
-- Migration: 6772 (unchanged)
+- Migration: 6801 (6800 = 7xbllr academy quiz fixes for the role agents; 6780-6791 used)
 
 ## Next free (Dec 13 2026 03:30Z)
 - REQ: 1148 (1135-1144 used by heads not listed here; 1145 lead auto-replies; 1146 bws9ry fee removal; 1147 svgzz1 payout merged)
