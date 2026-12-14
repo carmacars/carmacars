@@ -12576,3 +12576,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/components/CarCard.tsx (driving, drivePhoto)
 - Test: web/tests/e2e/audit-fixes.spec.ts
 - Done when: a click on a sample-cover card plays the drive-off before the car page opens.
+
+### REQ-1158 Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 07:44 UTC. Abbas: "every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?"
+- Rule: every published car with a side cutout is a pull-to-refresh mover (it was capped at 24 of up to 400), and the home front-angle cutouts read every car too (was 24).
+- Proof: web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)
+- Test: web/src/lib/movers.test.ts
+- Done when: the pull-mover route returns as many movers as the home page has side cutouts.
