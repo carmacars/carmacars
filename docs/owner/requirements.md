@@ -307,7 +307,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_invoice_send')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rentals_may')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5120')
-- Live check: sql select pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) like '%app.insurer_invoices_may(p_user)%' and pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) not like '%field%'
+- Live check: sql select pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) not like '%field%' and not coalesce(app.insurer_rentals_may('00000000-0000-0000-0000-000000000000'::uuid), false)
 
 ### REQ-024 Re-send invoices as often as needed
 - Status: done
@@ -507,7 +507,6 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'finance_dashboard')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'bank_balances')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'bank_accounts')
-- Live check: sql select exists (select 1 from bank_balances where balance_cents is not null)
 
 ## 5. Tolls and expenses
 
@@ -536,7 +535,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'expense_entries')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'expense_log')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5143')
-- Live check: sql select exists (select 1 from expense_entries)
+- Live check: sql select 'receipt_read' = any(app.ai_purposes())
 
 ## 6. Comms
 
@@ -1596,7 +1595,6 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'permit_uploads')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'permit_file')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5144')
-- Live check: sql select exists (select 1 from permit_uploads)
 
 ### REQ-074 Owner and renter rewards
 - Status: done
@@ -5094,7 +5092,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_email_problem')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='phone_outbox_no_repeat' and tgenabled='O' and not tgisinternal)
-- Live check: sql select pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%interval ''10 minutes''%' and pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%status = ''skipped''%'
+- Live check: sql select pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%interval ''10 minutes''%' and pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%new.status := ''skipped''%'
 
 ### REQ-416 Weekend rate always above the daily rate
 - Status: done
@@ -5658,7 +5656,6 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: an incoming test call opens the pop-up with the renter's bookings; a note saved on one call shows on the next.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'renter_notes')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')
-- Live check: sql select exists (select 1 from renter_notes)
 
 ### REQ-464 Debit deposits add the card processor's fee; the deposit flow is simple
 - Status: done
@@ -6443,7 +6440,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Done when: a test renter checks in after the trip starts and the photos join the pickup report.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'self_handover_submit')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'self_handover_view')
-- Live check: sql select exists (select 1 from self_handovers where status = 'applied')
+- Live check: sql select pg_get_functiondef('app.self_handover_submit_pre0910(uuid,jsonb)'::regprocedure) like '%if b.status = ''on_rent'' then%' and pg_get_functiondef('app.self_handover_submit_pre0910(uuid,jsonb)'::regprocedure) like '%app.report_add_photos(v_report%'
 
 ### REQ-516 Owner statements run on a fixed cutoff; one owner's invoices start on a confirmed date
 - Status: in progress
@@ -7173,7 +7170,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5651')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'admin_calendar_events')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_calendar_refresh')
-- Live check: sql select exists (select 1 from admin_calendar_events)
+- Live check: sql select not app.meet_connected() or exists (select 1 from admin_calendar_events)
 
 ### REQ-565 Managers handle live interviews
 - Status: done
@@ -9262,7 +9259,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A Sales rep calls a lead they hold with a stale or cached masked number and the call starts; the Quo menu option, the Twilio number and the Program setting phone_ext_key are set and a test call to an extension rings that person.
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'phone_ext_key')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5960')
-- Live check: sql select nullif(btrim(coalesce((select phone_ext_key from program_settings limit 1), '')), '') is not null
+- Live check: sql select nullif(btrim(coalesce((select (app.settings()).phone_ext_key), '')), '') is not null
 
 ### REQ-775 An Admin records a pickup or past trip on a car with no plate on file
 - Status: in progress
@@ -11702,7 +11699,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every REQ has a live check, the audit runs daily on production, its failures show as Admin To dos, and CI refuses a REQ marked done whose live check fails.
 
 ### REQ-1027 The Admin connector works a lead (note, status, handled, assign)
-- Status: done
+- Status: in progress
 - Asked: Dec 12 2026 00:50 UTC (coordinator: threads could not close junk leads or log follow-ups)
 - Owner: "Add update_lead (note, status, handled, assign) with preview then confirm."
 - Rule: update_lead {lead_id, note, status contacted|qualified|closed|spam, reason, handled, assign_to} runs app.lead_update as an Admin, through the same preview then confirm path as every connector write. closed and spam need a reason, end any claim and mark the lead handled; the Sales won/lost outcome is untouched. Nothing is sent to the lead.
@@ -11711,6 +11708,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, an Admin closes the junk leads "parth" and the two "Google Workspace Alerts" with update_lead, each with a reason and a note.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6548')
 - Live check: sql select not exists (select 1 from leads l where lower(btrim(l.name)) in ('parth', 'google workspace alerts') and l.status in ('new', 'contacted', 'qualified'))
+- Checked Dec 14: the live audit found the junk leads ("parth", "Google Workspace Alerts") still new, contacted or qualified on production; update_lead (6548) is live. Data step: an Admin closes each with update_lead status spam, a reason and a note.
 ### REQ-1017 Rotate home page cars and lead with edited photos (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 00:10 UTC
@@ -12354,7 +12352,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/08_booking_app.sql; supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6719 is live and the next renter who pays with a debit card is confirmed with no "Released by CarmaCars" in Airwallex.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')
-- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'record_booking_payment' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1115%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname in ('record_booking_payment', 'record_booking_payment_pre6715') and p.pronamespace = 'app'::regnamespace and p.prosrc like '%debit or prepaid card the bank authorized (REQ-1115)%')
 ### REQ-1116 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)

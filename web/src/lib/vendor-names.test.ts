@@ -31,6 +31,8 @@ test('vendor names: the progress board writes neutral words for the services', (
 // REQ-1149: the live audit reads every Asked line, and lists each request not started a day after it was asked
 // @ts-expect-error a plain script, no types
 import { askedAt, staleReqs, staleLine } from '../../../scripts/req-asked.mjs';
+// @ts-expect-error a plain script, no types
+import { fleetCarSlug } from '../../../scripts/req-live-car.mjs';
 test('owner requests: every Asked date format parses, and stale requests are listed', () => {
   const iso = (s: string) => (askedAt(s) as Date | null)?.toISOString() ?? null;
   assert.equal(iso('Dec 13 2026 21:18 UTC (Abbas, via the coordinator)'), '2026-12-13T21:18:00.000Z');
@@ -51,4 +53,13 @@ test('owner requests: every Asked date format parses, and stale requests are lis
     { id: 'REQ-6', title: 'f', status: 'done', asked: 'Dec 1', live_checks: [] }];
   const changed = new Map([['REQ-3', new Date('2026-12-11T00:00:00Z')], ['REQ-4', new Date('2026-12-13T12:00:00Z')], ['REQ-5', new Date('2026-12-01T00:00:00Z')]]);
   assert.deepEqual(staleReqs(items, now, changed).map(staleLine), ['STALE REQ-3 in progress 12d unchanged 2d', 'STALE REQ-1 not started 3d']);
+});
+
+// REQ-306, REQ-697 (Dec 14): "{car}" in a live check is a car of the fleet, never a make page such as /cars/alfa-romeo
+test('live audit: {car} is the first car of the fleet, not a make', () => {
+  const ld = '<script type="application/ld+json">{"@graph":[{"@type":"BreadcrumbList"},{"@type":"ItemList","name":"CarmaCars fleet","itemListElement":[{"@type":"ListItem","position":1,"url":"https://carmacars.ca/cars/2022-toyota-corolla-le","name":"2022 Toyota Corolla"}]}]}</script>';
+  const makes = '<a href="/cars/alfa-romeo">Alfa Romeo</a><a href="/cars/land-rover">Land Rover</a>';
+  assert.equal(fleetCarSlug(makes + ld), '2022-toyota-corolla-le');
+  assert.equal(fleetCarSlug(makes + '<a href="/cars/2021-honda-civic">Civic</a>'), '2021-honda-civic');
+  assert.equal(fleetCarSlug(makes), null);
 });

@@ -13,13 +13,14 @@
 // --report-db sends them too: one roll-up Admin To do lists them all and the Admins get an alert (app.req_live_audit_report).
 // LIVE_SHA (scripts/live-sha.sh) is the commit the live website runs; "code" checks read their file from it.
 // BASE_URL defaults to https://carmacars.ca. Page text is the HTML with tags, scripts and styles removed, entities
-// decoded and spaces collapsed; matching ignores case. "{car}" in a path is the first car linked from /cars.
+// decoded and spaces collapsed; matching ignores case. "{car}" in a path is the first car of the fleet on /cars (scripts/req-live-car.mjs).
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { staleReqs, staleLine } from './req-asked.mjs'
+import { fleetCarSlug } from './req-live-car.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = (process.env.BASE_URL ?? 'https://carmacars.ca').replace(/\/$/, '')
@@ -63,7 +64,7 @@ async function resolvePath(p) {
   if (!p.includes('{car}')) return p
   if (carSlug === undefined) {
     const r = await fetch(BASE + '/cars', { headers: { 'user-agent': UA } }).then((x) => x.text()).catch(() => '')
-    carSlug = /href="\/cars\/([a-z0-9]+(?:-[a-z0-9]+)+)"/.exec(r)?.[1] ?? null
+    carSlug = fleetCarSlug(r)
   }
   return carSlug ? p.replace('{car}', carSlug) : null
 }

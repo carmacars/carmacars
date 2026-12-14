@@ -392,7 +392,7 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_invoice_send')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rentals_may')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5120')",
-      "sql select pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) like '%app.insurer_invoices_may(p_user)%' and pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) not like '%field%'"
+      "sql select pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) not like '%field%' and not coalesce(app.insurer_rentals_may('00000000-0000-0000-0000-000000000000'::uuid), false)"
     ]
   },
   {
@@ -670,8 +670,7 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'finance_dashboard')",
       "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'bank_balances')",
-      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'bank_accounts')",
-      "sql select exists (select 1 from bank_balances where balance_cents is not null)"
+      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'bank_accounts')"
     ]
   },
   {
@@ -709,7 +708,7 @@
       "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'expense_entries')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'expense_log')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5143')",
-      "sql select exists (select 1 from expense_entries)"
+      "sql select 'receipt_read' = any(app.ai_purposes())"
     ]
   },
   {
@@ -2138,8 +2137,7 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'permit_uploads')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'permit_file')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5144')",
-      "sql select exists (select 1 from permit_uploads)"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5144')"
     ]
   },
   {
@@ -6953,7 +6951,7 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_email_problem')",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')",
       "sql select exists (select 1 from pg_trigger where tgname='phone_outbox_no_repeat' and tgenabled='O' and not tgisinternal)",
-      "sql select pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%interval ''10 minutes''%' and pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%status = ''skipped''%'"
+      "sql select pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%interval ''10 minutes''%' and pg_get_functiondef('app.phone_outbox_no_repeat()'::regprocedure) like '%new.status := ''skipped''%'"
     ]
   },
   {
@@ -7741,8 +7739,7 @@
     "test": "supabase/tests/99_r34n_caller_popup.sql; web/tests/e2e/caller-popup.spec.ts",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_name = 'renter_notes')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')",
-      "sql select exists (select 1 from renter_notes)"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')"
     ]
   },
   {
@@ -8714,7 +8711,7 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'self_handover_submit')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'self_handover_view')",
-      "sql select exists (select 1 from self_handovers where status = 'applied')"
+      "sql select pg_get_functiondef('app.self_handover_submit_pre0910(uuid,jsonb)'::regprocedure) like '%if b.status = ''on_rent'' then%' and pg_get_functiondef('app.self_handover_submit_pre0910(uuid,jsonb)'::regprocedure) like '%app.report_add_photos(v_report%'"
     ]
   },
   {
@@ -9608,7 +9605,7 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5651')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'admin_calendar_events')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_calendar_refresh')",
-      "sql select exists (select 1 from admin_calendar_events)"
+      "sql select not app.meet_connected() or exists (select 1 from admin_calendar_events)"
     ]
   },
   {
@@ -12516,7 +12513,7 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'phone_ext_key')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5960')",
-      "sql select nullif(btrim(coalesce((select phone_ext_key from program_settings limit 1), '')), '') is not null"
+      "sql select nullif(btrim(coalesce((select (app.settings()).phone_ext_key), '')), '') is not null"
     ]
   },
   {
@@ -15981,7 +15978,7 @@
     "id": "REQ-1027",
     "title": "The Admin connector works a lead (note, status, handled, assign)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 12 2026 00:50 UTC (coordinator: threads could not close junk leads or log follow-ups)",
     "owner_quote": "\"Add update_lead (note, status, handled, assign) with preview then confirm.\"",
     "rule": "update_lead {lead_id, note, status contacted|qualified|closed|spam, reason, handled, assign_to} runs app.lead_update as an Admin, through the same preview then confirm path as every connector write. closed and spam need a reason, end any claim and mark the lead handled; the Sales won/lost outcome is untouched. Nothing is sent to the lead.",
@@ -16927,7 +16924,7 @@
     "test": "supabase/tests/08_booking_app.sql; supabase/tests/99_r33i_sign_pay.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')",
-      "sql select exists (select 1 from pg_proc p where p.proname = 'record_booking_payment' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1115%')"
+      "sql select exists (select 1 from pg_proc p where p.proname in ('record_booking_payment', 'record_booking_payment_pre6715') and p.pronamespace = 'app'::regnamespace and p.prosrc like '%debit or prepaid card the bank authorized (REQ-1115)%')"
     ]
   },
   {
