@@ -328,7 +328,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           : <p className="small muted">No sample yet: the gsc workflow inspects about 150 addresses each run (every three hours) once migration 0564 is live.</p>}
       </Card>
       <Card title="Indexed share by page family (last 4 weeks)" testId="seo-families">
-        <p className="small muted">The same sample by kind of page. The place sitemap lists the biggest places first; each day it grows by the step in Program settings (Sitemaps) when at least half of the known place addresses are indexed.</p>
+        <p className="small muted">The same sample by kind of page. The place ring grows once half the place family is indexed.</p>
         {fam.length ? <Table rows={fam as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.kind)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'kind', label: 'Family', render: (r) => String(r.kind) },
           { key: 'inspected', label: 'Inspected', num: true }, { key: 'known', label: 'Known to Google', num: true },
           { key: 'indexed', label: 'Indexed (of known)', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.known))})` }]} />
