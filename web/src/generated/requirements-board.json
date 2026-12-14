@@ -10328,5 +10328,15 @@
   "done_when": "after the deploy, Admin > AI model studio shows no image that fails to load for the CLA250 and the two partner cars, each view showing the car's readable photos, and the CRM job's answer shows the partner re-sync count.",
   "reason": "migrations/7171_req1150_studio_dead_photos.sql (photo_dead_sources, app.photo_r48_refs, server_studio_dead, server_partner_photos_recheck, server_partner_photo_checked, server_partner_photo_dead_url); web/src/server/ai-model-studio.ts (studioList, studioDead); web/src/f...",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block); web/src/features/listing/marketing-studio.test.ts (gemini studio test)"
+ },
+ {
+  "id": "REQ-1152",
+  "title": "A failed bank debit set-up shows its real reason (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got \"The bank account could not be sent to the payment account provider\" and nobody could see why)",
+  "done_when": "the owner of LC-1732 tries again and either the debit is set up or site errors show payment account provider's reason, and that cause is fixed.",
+  "reason": "web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit)",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1152)"
  }
 ]
