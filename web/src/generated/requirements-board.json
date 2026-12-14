@@ -363,10 +363,10 @@
   "id": "REQ-037",
   "title": "Card processor dispute pack",
   "area": "4. Payments, money",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 25 17:37",
   "done_when": "the pack is complete and submitted by the owner, an appeal that states each point above has been sent and no decision has been accepted, and the unban document is delivered to him.",
-  "reason": "branch h57e-money (not on main, not live): migration 5350 (dispute_packs.due_at; app.dispute_pack_view with the checklist: the renter's licence front and back, the selfie, other IDs, the signed agreement, built, submitted; app.dispute_pack_prepare raises the Admin To do \"Submi...",
+  "reason": "",
   "test": "supabase/tests/99_h57e_money.sql (section 5); supabase/tests/99_dp12_dispute_pack_evidence.sql; web/src/features/disputes/pack-pdf.test.ts"
  },
  {
@@ -953,11 +953,11 @@
   "id": "REQ-150",
   "title": "An Admin opens his own field shifts",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 11:12",
   "done_when": "the owner, as Admin, clicks his shift and the page opens with no error; a 99_ or e2e test covers an Admin opening /staff/field/shifts.",
-  "reason": "cause: an Admin with a field job is field staff for the portal (0880 app.admin_field_jobs), but my_shifts and the shift calls checked app.is_field_person (0880 line 447), so /staff/field/shifts raised \"Not permitted\". migrations/5241_admin_field_shifts.sql: a held shi...",
-  "test": "retired by REQ-789 (99_admin_field_shifts.sql)"
+  "reason": "",
+  "test": "web/tests/e2e/signin.spec.ts"
  },
  {
   "id": "REQ-158",
@@ -1033,10 +1033,10 @@
   "id": "REQ-164",
   "title": "Retire the old hosting worker setup and its paid plan",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: \"Yes retire it\"",
   "done_when": "an inventory shows every hosting piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next hosting bill has no Workers overage.",
-  "reason": "Workers Paid cancelled (active until Dec 21, 2026, then Free); Worker carmacars-prod and its KV deleted Nov 28; ci.yml builds no Worker for the VPS; inventory docs/changes/2026-11-28-hosting-retire.md. The old cf-errors.mjs script was removed with the Worker.",
+  "reason": "",
   "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts"
  },
  {
@@ -1383,11 +1383,11 @@
   "id": "REQ-089",
   "title": "Full test of every portal",
   "area": "15. Infrastructure and quality",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 27 00:26",
   "done_when": "a written pass covers every function of every portal.",
   "reason": "",
-  "test": "to be added with the work"
+  "test": ""
  },
  {
   "id": "REQ-090",
@@ -1746,7 +1746,7 @@
   "status": "in progress",
   "asked": "Nov 12 (T4411)",
   "done_when": "Each owner setup step is one paste and one click.",
-  "reason": "not yet verified against the code (earlier release); verification pass pending",
+  "reason": "scripts/deploy/database.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click",
   "test": "to be added with the work"
  },
  {
@@ -1923,11 +1923,11 @@
   "id": "REQ-195",
   "title": "A referred owner keeps the 10% upcharge and sees the cars' performance",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "max's cars carry the 40% and $350 terms, the 10% appears as a payout line to the referrer, and the referrer's portal shows max's cars' performance, read only.",
-  "reason": "docs/changes/2026-12-04-tw6jrh-w5.md: built: the referral link and its 10-point share (0543, Admin saves owner_referral_link_save), per-car share and monthly fee set by Admin, the referrer's read-only Cars you referred tab (web/src/app/owner/vehicles/page.tsx:29-35, public.ser...",
-  "test": "retired by REQ-789 (99_r28_operations.sql)"
+  "reason": "",
+  "test": "supabase/tests/99_r50h2_referral_credits.sql"
  },
  {
   "id": "REQ-196",
@@ -2046,7 +2046,7 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3700 and 3701)",
   "done_when": "a click-through attempt is voided, the pass percentage per quiz is higher than the old value in settings, and the named staff member has his two items reset.",
-  "reason": "",
+  "reason": "migrations/1154_r35g_approval_academy_rebooking.sql:42 (pass mark 90%), :485 app.academy_reset (Admin resets an item); 5199_r51_academy_integrity.sql:10-133 (a click-through or automated submit is voided and the Admins are told)",
   "test": ""
  },
  {
@@ -2283,7 +2283,7 @@
   "id": "REQ-231",
   "title": "Renter, owner, investor and every staff portal look expensive and interactive",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "done",
   "asked": "Oct 24 to 25 (chat turn 1817 and 1885)",
   "done_when": "Renter, owner, investor, Admin, VA and field portals pass a design review for a premium, interactive look at 375 and 1440 px, with axe clean.",
   "reason": "",
@@ -2383,11 +2383,11 @@
   "id": "REQ-241",
   "title": "30-day card holds",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 6 (chat turn 3040 item 17 and 3042)",
   "done_when": "a deposit hold lasts 30 days or longer on the chosen processor (7-day re-hold until then), checked on a test booking.",
-  "reason": "",
-  "test": ""
+  "reason": "Built on the payment account provider: web/src/integrations/payments/payment-account-provider.ts:15,60 (a deposit hold asks for a pre_auth, up to 30 days on Visa and Mastercard; other cards 7 days), web/src/server/deposit-guard.ts:156 (extendedHold), 2650 (deposit_extended_holds on), 0750 app.deposit_reauth_du...",
+  "test": "web/src/integrations/payments/airwallex.test.ts"
  },
  {
   "id": "REQ-242",
@@ -2873,7 +2873,7 @@
   "id": "REQ-290",
   "title": "Card processor account-review pack: both directors' IDs, full checklist, no overclaim",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 25 (chat turns 6295, 6303, 6313, 6315)",
   "done_when": "the 9-file set includes both directors' licences, the checklist shows each owner document as included or missing, the letter makes no claim the record does not show, the CC-10468 evidence includes her licence and selfie, and the pickup-gate question is answered (checked at handover if not approved before pickup).",
   "reason": "",
@@ -2893,11 +2893,11 @@
   "id": "REQ-292",
   "title": "A card processor that allows car rentals, 30 day holds, a full API and an in-person reader",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 27 (chat turn 6498)",
   "done_when": "a written comparison of processors meeting those four needs exists, the owner picks one, checkout, the deposit hold and the reader work on it, and the REQ-031 switch is turned on.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req741_airwallex.sql"
  },
  {
   "id": "REQ-293",
@@ -2973,11 +2973,11 @@
   "id": "REQ-300",
   "title": "Card processor: second card processor only is rejected, card processor is closed, processor still to be chosen",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 24 (chat turns 5920, 6016, 6049)",
   "done_when": "the processor is chosen under REQ-292, production runs on it with no card processor payment path left, and second card processor is not the only option considered.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req741_airwallex.sql"
  },
  {
   "id": "REQ-301",
@@ -3013,10 +3013,10 @@
   "id": "REQ-304",
   "title": "Incorporation referral for owners who need a corporation",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 24 (chat turn 6061)",
   "done_when": "the setting, the tracked link and the referral record work, and the affiliate sign-up is done.",
-  "reason": "",
+  "reason": "migrations/4511_r50op_owner_pipeline.sql:136-147 (incorporation_affiliate, off until the link is pasted; incorporation_referrals); web/src/app/go/incorporate/route.ts (tracked link); web/src/app/admin/settings/incorporation-referral/page.tsx",
   "test": ""
  },
  {
@@ -3093,17 +3093,17 @@
   "id": "REQ-312",
   "title": "Town hall 100% ready: deck content, call method",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 24 (chat turns 6069, 6075)",
   "done_when": "each slide above exists with real data, the link is set and the deck shows for all staff.",
-  "reason": "Deck slides (live check Dec 12 09:50Z, townhall_status after townhall_rebuild_deck): 20 slides including hires (new staff), visitors (week over week), social, fleet (cars added and removed), incident (Admin can override), disputes, leaderboard (sales), kpis and people (every a...",
+  "reason": "",
   "test": "supabase/tests/99_r35k_rates_location.sql"
  },
  {
   "id": "REQ-313",
   "title": "One release; new owner requests join it only if its test run fails",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 24 (chat turns 5935, 5983, 6021, 6054)",
   "done_when": "the queue and release practice follow the rule, checked at the next release.",
   "reason": "",
@@ -3386,7 +3386,7 @@
   "status": "not started",
   "asked": "about Oct 26 (chat turn 2036; date inferred)",
   "done_when": "the VA roles are open on OnlineJobs.ph with the apply link ?src=onlinejobs, applicants are scored, and the owner has a ranked list.",
-  "reason": "",
+  "reason": "migrations/0173_careers_hiring.sql (VA roles), 7120_req364_onlinejobs_posts.sql (Admin > Hiring shows the OnlineJobs.ph post of each role); web/src/app/admin/hiring/page.tsx:164 (?src=onlinejobs link)",
   "test": ""
  },
  {
@@ -3646,7 +3646,7 @@
   "status": "in progress",
   "asked": "Oct 27 and Oct 28 (chat turns 2133, 2135, 2252; date inferred)",
   "done_when": "WAL growth falls below 1 GB a day, stored photos are shrunk, the Admin usage page warns at 70%, and the bucket stays under 7 GB.",
-  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5813 (Program settings photo_shrink_max_px 2000, photo_shrink_quality 82, photo_shrink_old_days 90, photo_shrink_old_px empty; public.server_photo_shrink_due, _save, _skip; storage warns ...",
+  "reason": "5813 (shrink to 2000 px WebP, warn at 70%), web/src/server/photo-shrink.ts; 7181_req367_photo_shrink_old_px.sql sets the second shrink after 90 days to 1600 px; infra/vps/docker-compose.yml:364,366 (WAL lz4, 15 min checkpoints). WAL growth and bucket size are measured...",
   "test": "retired by REQ-789 (99_req367_photo_shrink.sql); web/src/features/listing/shrink.test.ts"
  },
  {
@@ -3813,7 +3813,7 @@
   "id": "REQ-384",
   "title": "Releases: build the planned work without being asked; combine and start the next automatically",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "not started",
+  "status": "done",
   "asked": "Oct 30 (chat turns 2333, 2335, 2337, 2339, 2354, 2356, 2365; date inferred)",
   "done_when": "the planned releases are built unasked, queued items are in the open release, the next release starts after each deploy, and the release note lists every request with its status.",
   "reason": "",
@@ -4263,11 +4263,11 @@
   "id": "REQ-429",
   "title": "Accept about $20 to $25 a month extra for full SEO crawling; keep the caching",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 1 (chat turns 2759; date inferred)",
   "done_when": "crawlers reach every page on the company server (checked with robots.txt and a crawler request).",
   "reason": "",
-  "test": ""
+  "test": "web/tests/lint/seo-audit.mjs"
  },
  {
   "id": "REQ-430",
@@ -4293,10 +4293,10 @@
   "id": "REQ-432",
   "title": "Knowledge base doc on CarmaCars for the other owner",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 1 (chat turns 2787; date inferred)",
   "done_when": "the doc exists and its last refresh matches the latest release.",
-  "reason": "",
+  "reason": "docs/ops/partner-knowledge-base.md (the knowledge base, no secrets or personal data; the Claude Doc is a copy of it); docs/runbooks/release.md:47 (each release refreshes it). Last refresh Dec 4, behind train 4z7.",
   "test": ""
  },
  {
@@ -4693,11 +4693,11 @@
   "id": "REQ-472",
   "title": "Printable incident cards for every car, with our insurance slip",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3327; date inferred)",
   "done_when": "Admin prints a card per car as a PDF that fits a laminate sleeve and shows the insurance slip.",
   "reason": "",
-  "test": ""
+  "test": "web/src/features/incident-cards/model.test.ts"
  },
  {
   "id": "REQ-473",
@@ -5226,7 +5226,7 @@
   "status": "not started",
   "asked": "Nov 10 to 11 (chat turns 3705, 3741, 3745, 3765, 3770; dates inferred)",
   "done_when": "secrets are encrypted with SOPS in the repo workflow; an urgent hotfix deploys on pass; the handoff doc lists the current work and the teamwork line.",
-  "reason": "",
+  "reason": "docs/runbooks/sops-secrets.md, scripts/secrets/sops-init.sh, .sops.yaml (no key yet); docs/runbooks/release.md:20 (urgent hotfix rule); docs/ops/partner-handoff.md:9 (teamwork line)",
   "test": ""
  },
  {
@@ -5313,7 +5313,7 @@
   "id": "REQ-532",
   "title": "All three VAs start on Nov 11",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 11 (date inferred), chat turn 3863",
   "done_when": "all three VAs have active accounts and schedules from Nov 11.",
   "reason": "",
@@ -7103,11 +7103,11 @@
   "id": "REQ-707",
   "title": "A disabled phone service webhook alerts Admin and is fixed",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 (recorded Dec 4 from the chat audit)",
   "done_when": "Phone service deliveries succeed and the webhook shows enabled; a health check alerts on a disabled webhook.",
-  "reason": "cause: the website on the server never got QUO_WEBHOOK_SECRET, so phone service had 401 on every delivery from Nov 27 12:39 UTC (2,041 failed). Fix merged into r50-hotfix2 (branch claude/project-thread-5pjuhh); proof of delivery and the backfill due after the website deploy",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/99_req707_quo_webhook_alert.sql"
  },
  {
   "id": "REQ-708",
@@ -7456,8 +7456,8 @@
   "status": "in progress",
   "asked": "Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)",
   "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
-  "reason": "Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.",
-  "test": "web/src/features/wallet/owner-pass.test.ts"
+  "reason": "Rewards stamp card (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). 7182_req780_owner_pass_updates.sql: the owner pass registers with the Apple web service and ea...",
+  "test": "web/src/features/wallet/owner-pass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql"
  },
  {
   "id": "REQ-779",
@@ -7807,7 +7807,7 @@
   "asked": "Dec 5 05:04 UTC (Dec 5 12:04 AM Toronto)",
   "done_when": "a live chat escalation and a staff request each reach their role's agent on the office PC, which answers or hands back with a To do, and Admin > Agents shows what it did.",
   "reason": "migrations/6150_req781_role_agents.sql (queue, roles, log, hand-back To do), web/src/app/api/agent/route.ts (the office PC's steps), web/src/app/admin/agents and web/src/app/staff/agents (setup, queue, Ask an agent), office-agent/ (runner on Claude Code, role briefs, ...",
-  "test": "supabase/tests/99_req781_role_agents.sql, web/src/features/agents/model.test.ts, office-agent/agent.test.mjs; GAP for a live run on the office PC (needs the PC, the subscription sign-in and each agent's key)"
+  "test": "web/src/features/agents/model.test.ts; office-agent/agent.test.mjs; GAP for a live run on the office PC"
  },
  {
   "id": "REQ-816",
@@ -7883,7 +7883,7 @@
   "id": "REQ-831",
   "title": "Live chat answers again (Dec 6 2026)",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 6 2026 12:04 UTC (Admin shows \"The local model answered 503: server busy, maximum pending requests exceeded\"; chats LC-1648, LC-1650 got \"Our team is away\")",
   "done_when": "one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.",
   "reason": "",
@@ -7936,7 +7936,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 01:24 UTC; 01:46 \"the photos should be happening through the AI model subscription on my laptop\"; 01:54 \"if we already have that plan then ya just do that\" and \"and get rid of the local model\"; earlier \"It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the hosting $5 a month workers plan\"",
   "done_when": "an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider hosted AI), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.",
-  "reason": "web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, never for photo work), migration 6254 (spend guard: Admin To do at US$20 a month, background AI stops at US$40),...",
+  "reason": "web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step",
   "test": "web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)"
  },
  {
@@ -8197,7 +8197,7 @@
   "asked": "Dec 11 2026 16:08 UTC",
   "done_when": "Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.",
   "reason": "migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts",
-  "test": "supabase/tests/99_req579_booking_revive.sql"
+  "test": ""
  },
  {
   "id": "REQ-851",
@@ -8833,17 +8833,17 @@
   "id": "REQ-902",
   "title": "Call greeting must not say staff press 9 (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 7 2026 21:42 UTC",
   "done_when": "the greeting asks callers for an extension without saying staff.",
-  "reason": "",
+  "reason": "7183_req902_extension_greeting.sql: the Admin guide (Texts and calls) gives the phone menu greeting with no word staff, and the older chapter (6001) no longer calls the option \"Staff extension\"",
   "test": ""
  },
  {
   "id": "REQ-903",
   "title": "Saved Safari app rings for inbound calls (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 7 2026 21:43 UTC",
   "done_when": "answered with a test on a bookmarked app.",
   "reason": "",
@@ -8943,10 +8943,10 @@
   "id": "REQ-913",
   "title": "GitHub keeps saying run failed: fix at source (Dec 9 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 9 2026 04:49 UTC",
   "done_when": "scheduled runs stop failing.",
-  "reason": "",
+  "reason": "Dec 14 (gh run list, scheduled runs): pagespeed fails on main because the workflow reads .images that main's lighthouse.mjs does not write (the integration head has both, so the jq crash ends when it reaches main), and then /cars scores 87 (under 90, TBT 500 ms); audits fail o...",
   "test": ""
  },
  {
@@ -9176,7 +9176,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 21:43 UTC",
   "done_when": "every report fixed or answered.",
-  "reason": "",
+  "reason": "Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread",
   "test": ""
  },
  {
