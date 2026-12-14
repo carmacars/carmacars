@@ -10478,5 +10478,15 @@
   "done_when": "after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.",
   "reason": "migrations/6705_req1101_auto_checkout.sql",
   "test": "supabase/tests/99_offer_claims.sql (6705 block)"
+ },
+ {
+  "id": "REQ-1129",
+  "title": "Field staff expense cards in Apple Pay, switched on only when needed (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 01:02 UTC (Abbas); go-ahead Dec 13 01:06 UTC",
+  "done_when": "Issuing is enabled at the payment account provider, a field person has a card in Apple Pay, it is frozen until they clock in on a job, works for a purchase while on, freezes after, and the purchase appears in Expenses with a receipt To do.",
+  "reason": "migrations/6760_req1129_field_staff_cards.sql; migrations/6761_req1129_staff_card_connector.sql (connector tools list_staff_cards, staff_card_switch); web/src/integrations/payments/payment-account-provider-issuing.ts; web/src/server/staff-cards.ts; web/src/app/api/jobs/staf...",
+  "test": "supabase/tests/99_airwallex_payouts.sql (sections 8-9); web/src/integrations/payments/airwallex.test.ts (REQ-1129)"
  }
 ]

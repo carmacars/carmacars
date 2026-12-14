@@ -25986,6 +25986,8 @@ export type Database = {
           payroll_approval_sends: boolean;
           payroll_auto_approve: boolean;
           contact_confirm_enabled: boolean;
+          field_cards_on: boolean;
+          field_cards_limit_cents: number;
         };
         Insert: {
           id?: string;
@@ -27060,6 +27062,8 @@ export type Database = {
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
           contact_confirm_enabled?: boolean;
+          field_cards_on?: boolean;
+          field_cards_limit_cents?: number;
         };
         Update: {
           id?: string;
@@ -28134,6 +28138,8 @@ export type Database = {
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
           contact_confirm_enabled?: boolean;
+          field_cards_on?: boolean;
+          field_cards_limit_cents?: number;
         };
         Relationships: [];
       };
@@ -33270,6 +33276,111 @@ export type Database = {
           edit_reason?: string | null;
           voided_at?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_card_txns: {
+        Row: {
+          id: string;
+          card_row: string;
+          txn_id: string;
+          status: string | null;
+          amount_cents: number;
+          currency: string;
+          merchant: string | null;
+          occurred_at: string;
+          field_job_id: string | null;
+          vendor_invoice_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          card_row: string;
+          txn_id: string;
+          status?: string | null;
+          amount_cents: number;
+          currency?: string;
+          merchant?: string | null;
+          occurred_at: string;
+          field_job_id?: string | null;
+          vendor_invoice_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          card_row?: string;
+          txn_id?: string;
+          status?: string | null;
+          amount_cents?: number;
+          currency?: string;
+          merchant?: string | null;
+          occurred_at?: string;
+          field_job_id?: string | null;
+          vendor_invoice_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_cards: {
+        Row: {
+          id: string;
+          user_id: string;
+          state: string;
+          holder_id: string | null;
+          card_id: string | null;
+          last4: string | null;
+          is_on: boolean;
+          applied_limit_cents: number | null;
+          manual_until: string | null;
+          manual_limit_cents: number | null;
+          manual_by: string | null;
+          last_error: string | null;
+          attempts: number;
+          synced_at: string | null;
+          txns_checked_at: string | null;
+          requested_by: string | null;
+          created_at: string;
+          closed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          state?: string;
+          holder_id?: string | null;
+          card_id?: string | null;
+          last4?: string | null;
+          is_on?: boolean;
+          applied_limit_cents?: number | null;
+          manual_until?: string | null;
+          manual_limit_cents?: number | null;
+          manual_by?: string | null;
+          last_error?: string | null;
+          attempts?: number;
+          synced_at?: string | null;
+          txns_checked_at?: string | null;
+          requested_by?: string | null;
+          created_at?: string;
+          closed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          state?: string;
+          holder_id?: string | null;
+          card_id?: string | null;
+          last4?: string | null;
+          is_on?: boolean;
+          applied_limit_cents?: number | null;
+          manual_until?: string | null;
+          manual_limit_cents?: number | null;
+          manual_by?: string | null;
+          last_error?: string | null;
+          attempts?: number;
+          synced_at?: string | null;
+          txns_checked_at?: string | null;
+          requested_by?: string | null;
+          created_at?: string;
+          closed_at?: string | null;
         };
         Relationships: [];
       };
@@ -43266,6 +43377,9 @@ export type Database = {
       server_staff_access_reason: { Args: { p_user?: string; p_token?: string }; Returns: Json };
       server_staff_agreement_auto_done: { Args: { p_user: string; p: Json }; Returns: Json };
       server_staff_agreements_due: { Args: { p_limit?: number }; Returns: Json };
+      server_staff_card_result: { Args: { p_id: string; p: Json }; Returns: Json };
+      server_staff_card_txn: { Args: { p: Json }; Returns: Json };
+      server_staff_cards_plan: { Args: never; Returns: Json };
       server_staff_line_bought: { Args: { p: Json }; Returns: Json };
       server_staff_line_check: { Args: { p_by: string; p_user: string }; Returns: Json };
       server_staff_line_claim: { Args: { p: Json }; Returns: Json };
