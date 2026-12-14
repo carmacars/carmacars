@@ -62,7 +62,7 @@ export const POLICY_TOPICS: Topic[] = [
   ['tracking', /\b(track(ed|ing|ers?)|do you track|spy|monitor(ed|ing)?)\b/i,
     () => 'Every car has a GPS tracker that records its location during the rental, and the car\'s owner can see its location too.', true],
   ['max_days', /\b(minimum (rental|days?|period)|how many days can|longest|maximum (days|rental)|how long can i (rent|keep))\b/i,
-    (f) => `A booking can run up to ${f.rules.max_days ?? 30} days. A longer rental gets a new agreement and a new invoice each month.`, true],
+    (f) => `A booking can run up to ${f.rules.max_days ?? 30} days. A booking longer than a month gets a new agreement and a new invoice for each month.`, true],
   ['change_booking', /\b(change|modify|edit|reschedule|move|update)\b.{0,30}\b(my )?(booking|dates?|reservation|pickup|return|car)\b/i,
     () => 'Tell us the new dates or the car you want in this chat, or tap Talk to a person. A salesperson updates it and shows any price difference before you pay.', true],
   ['lost_key', /\b(lost (the |my )?(key|keys|fob)|lose (the |my )?(key|keys|fob)|locked (myself )?out|spare key|key fob)\b/i,
