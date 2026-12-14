@@ -142,6 +142,7 @@ def admin(g):
     _checkout(g)
     _agents(g, True)
     _payouts(g, True)
+    _staff_cards(g, True)
 
     g.chapter('Practice runs in the academy',
               'Before their portal opens, staff do the real jobs of their role on a copy of the real screens, with a sample customer and car. Nothing is saved or sent.',
@@ -172,6 +173,30 @@ def admin(g):
         'It does exactly what the tick box did: the same setting, saved the same way.',
         'A list where you choose several things (people for a meeting, days of the week, items to include) keeps its tick boxes.',
     ])
+
+
+def _staff_cards(g, admin):
+    g.chapter('Field staff expense cards',
+              'A field person can have an expense card in Apple Pay. It stays frozen until they clock in on a job, then it works up to a spend limit, and it freezes again when they clock out.',
+              blurb='Who has a card, when it is on, and what to do with the receipt.')
+    if admin:
+        g.task('Issue and manage cards')
+        g.steps([
+            f'Open {P("Field jobs")} and find {B("Field staff cards")}.',
+            f'Turn cards on with {B("Turn cards on")} once Airwallex Issuing is enabled, and set the spend limit.',
+            f'Staff ask for their own card from {P("Today")} (they type their own date of birth and address). To do it for someone, open {B("Issue a card")}, choose the person and fill the same details. Airwallex checks the person first; the card appears as Ready.',
+            f'{B("Switch on")} turns a card on for a set time (for a purchase outside a job); {B("Freeze")} turns it off at once; {B("Close card")} ends it for good.',
+            'Every purchase appears in Expenses as a vendor invoice to file, with a To do for Finance to get the receipt.',
+        ])
+        g.tip('The person adds the card to Apple Pay once, in the Airwallex app. After that you only switch it on and off here.')
+    else:
+        g.task('Your expense card')
+        g.steps([
+            f'No card yet? Press {B("Get an expense card")} on {P("Today")}, type your date of birth and home address, and press {B("Request card")}. They go to Airwallex once and we do not keep them. Add the card to Apple Pay in the Airwallex app when it is ready.',
+            f'{P("Today")} shows whether your expense card is on. It switches on by itself when you clock in on a job and freezes when you finish.',
+            'Pay with it in Apple Pay for the job only.',
+            'Text or email the receipt for each purchase so Finance can file it.',
+        ])
 
 
 def _payouts(g, admin):
@@ -231,6 +256,7 @@ def va(g):
 
 def field(g):
     _meetings(g, False)
+    _staff_cards(g, False)
     _photos(g, 'field')
     _practice(g, 'Field work')
 

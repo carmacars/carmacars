@@ -201,3 +201,60 @@ select test.eq('contact: the new email is the partner''s and nothing waits',
   (select email || '/' || coalesce(pending_email, '-') || '/' || coalesce(pending_email_token::text, '-') from referral_partners where id = test.id('apo_partner')), 'apo.new@example.test/-/-');
 select test.ok('contact: the server only', not has_function_privilege('anon', 'public.server_partner_contact_save(uuid,jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_partner_email_confirm(uuid)', 'execute'));
+-- 8. field staff expense cards (migration 6760, REQ-1129): frozen unless clocked in on a job or an Admin switches it on; a purchase
+-- becomes a vendor invoice in review and a Finance To do; only an Admin manages them; the server-only functions stay server-only.
+select test.mk_user('apo_field', 'field');
+select test.mk_owner('apo_cowner');
+select test.mk_vehicle('apo_cv', 'apo_cowner');
+insert into staff_cards (id, user_id, state, card_id, last4, is_on) values (test.id('apo_card'), test.id('apo_field'), 'issued', 'card_apo_1', '4242', false);
+select test.eq('field cards are off until the switch is on', (app.staff_card_want(test.id('apo_field'), null, null) ->> 'why'), 'switch_off');
+select test.lives('an Admin turns field cards on', $$select test.apo_do('staff_cards_settings', '{"on": true, "limit_cents": 15000}')$$);
+select test.eq('...no job, no shift: frozen', (app.staff_card_want(test.id('apo_field'), null, null) ->> 'on'), 'false');
+insert into field_shifts (staff_id, started_at) values (test.id('apo_field'), now() - interval '1 hour');
+insert into field_jobs (id, kind, vehicle_id, assigned_to, scheduled_at, status) values (test.id('apo_fj'), 'handover', test.id('vehicle:apo_cv'), test.id('apo_field'), now() + interval '1 hour', 'scheduled');
+select test.eq('clocked in with a job within 6 hours: on, with the limit', (app.staff_card_want(test.id('apo_field'), null, null) ->> 'why') || '/' || (app.staff_card_want(test.id('apo_field'), null, null) ->> 'limit_cents'), 'job/15000');
+update field_shifts set ended_at = now() where staff_id = test.id('apo_field') and ended_at is null;
+select test.eq('clocked out: frozen again', (app.staff_card_want(test.id('apo_field'), null, null) ->> 'on'), 'false');
+update staff_cards set txns_checked_at = now() where id = test.id('apo_card');
+select test.eq('nothing to change and purchases read lately: the job is not due', (app.server_jobs_due() -> 'staff_cards')::text, 'false');
+select test.lives('an Admin switches the card on for an hour', format($s$select test.apo_do('staff_card_do', jsonb_build_object('act', 'on', 'id', %L, 'minutes', 60))$s$, test.id('apo_card')));
+select test.eq('...on by hand', (app.staff_card_want(test.id('apo_field'), (select manual_until from staff_cards where id = test.id('apo_card')), null) ->> 'why'), 'manual');
+select test.eq('...the job is due', (app.server_jobs_due() -> 'staff_cards')::text, 'true');
+select test.throws('a field staff member cannot switch cards', format($s$select public.door(%L, 'aal2', 'ops_do', 'staff_card_do', jsonb_build_object('act', 'on', 'id', %L))$s$, test.id('apo_field'), test.id('apo_card')), '%Only an Admin%');
+select test.lives('a purchase on the card', $$select public.server_staff_card_txn('{"card_id": "card_apo_1", "txn_id": "tx_apo_1", "status": "APPROVED", "amount_cents": 4321, "currency": "CAD", "merchant": "Apo Parts", "occurred_at": "2031-01-05T15:00:00Z", "counts": true}')$$);
+select test.eq('...a vendor invoice in review for it', (select v.status || '/' || v.amount_cents from staff_card_txns t join vendor_invoices v on v.id = t.vendor_invoice_id where t.txn_id = 'tx_apo_1'), 'review/4321');
+select test.eq('...and a Finance To do for the receipt', (select count(*) from tasks where dedupe_key = 'staff_card_receipt:tx_apo_1' and queue = 'finance'), 1::bigint);
+select test.lives('the same purchase again', $$select public.server_staff_card_txn('{"card_id": "card_apo_1", "txn_id": "tx_apo_1", "status": "CLEARED", "amount_cents": 4321, "occurred_at": "2031-01-05T15:00:00Z", "counts": true}')$$);
+select test.eq('...is not counted twice', (select count(*) from vendor_invoices where hints ->> 'staff_card_txn' = 'tx_apo_1'), 1::bigint);
+select test.lives('a declined purchase', $$select public.server_staff_card_txn('{"card_id": "card_apo_1", "txn_id": "tx_apo_2", "status": "DECLINED", "amount_cents": 900, "occurred_at": "2031-01-05T16:00:00Z", "counts": false}')$$);
+select test.eq('...makes no invoice', (select count(*) from vendor_invoices where hints ->> 'staff_card_txn' = 'tx_apo_2'), 0::bigint);
+select test.eq('the card functions are the server''s only', has_function_privilege('authenticated', 'public.server_staff_card_txn(jsonb)', 'execute') or has_function_privilege('authenticated', 'public.server_staff_cards_plan()', 'execute'), false);
+
+-- 9. the connector for field staff cards (migration 6761): a read, and a switch that needs a preview and the same arguments
+create function test.apo_h(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+select app.api_key_create(test.id('apo_a1'), test.id('apo_a1'), 'Laptop', array['admin:read', 'admin:write'], test.apo_h('cc_live_apo_full'), 'cc_live_apo_');
+create function test.apo_k(p_tool text, a jsonb) returns jsonb language sql as $$ select app.api_call(test.apo_h('cc_live_apo_full'), p_tool, a, 'test') $$;
+update program_settings set field_cards_on = true where id is not null;
+select test.eq('list_staff_cards shows the card', (test.apo_k('list_staff_cards', '{}') #>> '{result,cards,0,last4}'), '4242');
+update staff_cards set manual_until = null where id = test.id('apo_card');
+create temp table apo_pv as select test.apo_k('staff_card_switch', jsonb_build_object('person', 'card_apo_person', 'on', true)) as r;
+select test.eq('an unknown person is refused', (select r ->> 'ok' from apo_pv), 'false');
+truncate apo_pv;
+insert into apo_pv select test.apo_k('staff_card_switch', jsonb_build_object('person', (select email from users where id = test.id('apo_field')), 'on', true, 'minutes', 30));
+select test.ok('a switch first shows a preview and changes nothing', (select (r #>> '{result,preview}')::boolean from apo_pv) and (select manual_until is null from staff_cards where id = test.id('apo_card')));
+select test.eq('confirmed with the preview id: on for a set time', (test.apo_k('staff_card_switch', jsonb_build_object('person', (select email from users where id = test.id('apo_field')), 'on', true, 'minutes', 30, 'confirm', true,
+  'preview_id', (select r #>> '{result,preview_id}' from apo_pv))) #>> '{result,done}'), 'true');
+select test.ok('...the card now has a manual switch-on', (select manual_until > now() from staff_cards where id = test.id('apo_card')));
+select test.eq('a card the Admin did not preview is refused', (test.apo_k('staff_card_switch', jsonb_build_object('person', 'x@example.test', 'on', true, 'confirm', true, 'preview_id', gen_random_uuid())) ->> 'ok'), 'false');
+
+-- 10. a person asks for their own card (migration 6760): only active staff, only when cards are on, one live card
+select test.mk_user('apo_f2', 'field');
+select test.eq('a person with no card is told they can ask', public.door(test.id('apo_f2'), 'aal2', 'field_read', 'staff_card_mine', '{}') ->> 'can_request', 'true');
+select test.lives('they ask for their own card', $$select public.door(test.id('apo_f2'), 'aal2', 'field_do', 'staff_card_self', '{}')$$);
+select test.eq('...it opens a requested card for them', (select state from staff_cards where user_id = test.id('apo_f2')), 'requested');
+select test.eq('...and they see it is being set up', public.door(test.id('apo_f2'), 'aal2', 'field_read', 'staff_card_mine', '{}') ->> 'state', 'requested');
+update staff_cards set state = 'issued' where user_id = test.id('apo_f2');
+select test.throws('a person who has a card cannot ask again', $$select public.door(test.id('apo_f2'), 'aal2', 'field_do', 'staff_card_self', '{}')$$, '%already have%');
+update program_settings set field_cards_on = false where id is not null;
+delete from staff_cards where user_id = test.id('apo_f2');
+select test.throws('with cards switched off nobody can ask', $$select public.door(test.id('apo_f2'), 'aal2', 'field_do', 'staff_card_self', '{}')$$, '%not switched on%');

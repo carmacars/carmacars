@@ -360,6 +360,16 @@ export const AIRWALLEX_TOOLS: Tool[] = [
 ];
 TOOLS.push(...AIRWALLEX_TOOLS);
 
+// REQ-1129 (6761): field staff expense cards (Airwallex Issuing). Nothing here issues a card or moves money; a switch-on only lets a
+// card be used up to its limit for a set time, and the card freezes again by itself.
+export const STAFF_CARD_TOOLS: Tool[] = [
+  read('list_staff_cards', 'Field staff cards', 'Every live field staff expense card: who has one, its state, whether it is on now and why (on a job, switched on by an Admin, or idle), the last purchases, and the people who have no card. Read only.'),
+  write('staff_card_switch', 'Switch a field staff card', 'Switch a field person\'s expense card on for a set time with a spend limit (on: true), freeze it now (on: false), or close it for good (close: true). It also freezes by itself at clock-out. Cards must be switched on in Program settings first.', ['person'],
+    { person: str('The person\'s email, full name or id'), on: { type: 'boolean', description: 'true: switch on; false (default): freeze' }, minutes: { type: 'integer', minimum: 15, maximum: 1440, description: 'On for this long (240 by default)' },
+      limit_cents: { type: 'integer', minimum: 1000, maximum: 500000, description: 'Spend limit in cents (the Program setting by default)' }, close: { type: 'boolean', description: 'true: close the card for good' } }, true)
+];
+TOOLS.push(...STAFF_CARD_TOOLS);
+
 // r50 (3730): an owner's cars, as the Admin owner and application pages: approve with terms (a fleet supplier's car goes on
 // the lease at its requested tier, with the lease agreement and the ServiceOntario forms for e-signing), put a car on the
 // fleet lease (owner_agreements, the read, is r50-owners').

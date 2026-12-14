@@ -143,6 +143,8 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'owner_setup') r = await ownerSetup(r.result as Record<string, unknown>);
       // r48 (2923): the pay link is cancelled in the database; its payment intent is cancelled at the processor here (never captured)
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'pay_link_cancel') r = await payLinkCancel(r.result as Record<string, unknown>);
+      // REQ-1129 (6761): a card switched on, frozen or closed is changed at Airwallex now, not at the next tick
+      if (r.ok && name === 'staff_card_switch' && (r.result as { done?: boolean } | undefined)?.done) await (await import('@/server/staff-cards')).runStaffCards().catch(() => undefined);
       // r50 hotfix2 (5112): a setting changed through the connector reaches every page, as Admin > Settings does
       if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
       // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does

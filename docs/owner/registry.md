@@ -45,6 +45,7 @@ when the train merges, which is the point: the release thread resolves it before
 | 6705 | c642qt | REQ-1108 auto-checkout / open staff tasks |
 | 6715-6719 | e-Transfer checkout thread | REQ-1107 renter picks credit, debit or e-Transfer |
 | 6790 | bws9ry | REQ-1146 Admin voids fee and short-notice lines on confirmed/on_rent bookings, 0 removes a fee |
+| 6760-6762 | ic76bb | REQ-1129 field staff expense cards (Airwallex Issuing; 6760-6761 used, 6762 free) |
 
 ## Recent REQs
 1146 bws9ry Admin removes fees/short-notice on confirmed bookings (6790), from CC-10293.

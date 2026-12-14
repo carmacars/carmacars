@@ -259,6 +259,13 @@
   },
   {
    "kind": "chapter",
+   "slug": "field-staff-expense-cards",
+   "title": "Field staff expense cards",
+   "blurb": "Who has a card, when it is on, and what to do with the receipt.",
+   "body_md": "A field person can have an expense card in Apple Pay. It stays frozen until they clock in on a job, then it works up to a spend limit, and it freezes again when they clock out.\n\n## Issue and manage cards\n\n1. Open **Field jobs** and find **Field staff cards**.\n2. Turn cards on with **Turn cards on** once Airwallex Issuing is enabled, and set the spend limit.\n3. Staff ask for their own card from **Today** (they type their own date of birth and address). To do it for someone, open **Issue a card**, choose the person and fill the same details. Airwallex checks the person first; the card appears as Ready.\n4. **Switch on** turns a card on for a set time (for a purchase outside a job); **Freeze** turns it off at once; **Close card** ends it for good.\n5. Every purchase appears in Expenses as a vendor invoice to file, with a To do for Finance to get the receipt.\n\n> Tip: The person adds the card to Apple Pay once, in the Airwallex app. After that you only switch it on and off here.\n"
+  },
+  {
+   "kind": "chapter",
    "slug": "practice-runs-in-the-academy",
    "title": "Practice runs in the academy",
    "blurb": "What staff practise, what holds a portal closed, and where you see each person's runs.",
