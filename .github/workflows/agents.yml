@@ -7,6 +7,7 @@ name: agents
 #   keys      new site keys for every agent account, made on the server (the earlier office agent keys stop working)
 #   academy   each agent takes its role's academy quiz (a role can be switched on in Admin > Agents only after it passed)
 #   once      the live test: each role signs in and takes one waiting item
+#   on, off   every role switched on or off from the server as the acting Admin (as Admin > Agents; on needs the academy passed)
 #   stop      the container stopped
 on:
   workflow_dispatch:
@@ -16,7 +17,7 @@ on:
         required: true
         default: status
         type: choice
-        options: [status, install, keys, academy, once, stop]
+        options: [status, install, keys, academy, once, on, off, stop]
 
 permissions:
   contents: read
