@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { carBody, carIdentity, familyGroups } from './car-identity.ts';
+import { carBody, carIdentity, carMake, familyGroups } from './car-identity.ts';
 
 // The same cases as supabase/tests/99_r48an_renders_identity.sql (app.car_identity, 3151).
 const CASES = JSON.parse(readFileSync(new URL('./car-identity.cases.json', import.meta.url), 'utf8')) as Array<[string, string, string | null, string, string, string | null]>;
@@ -24,5 +24,19 @@ describe('one make, model family and trim per car (3151)', () => {
   it('the filter lists families only: CLA 250 and CLA-Class are one option', () => {
     const g = familyGroups([{ make: 'Mercedes', model: 'CLA 250' }, { make: 'Mercedes-Benz', model: 'CLA-Class', trim: 'CLA250-4M' }, { make: 'BMW', model: '330i' }, { make: 'BMW', model: '3 Series', trim: 'M340i' }]);
     assert.deepEqual(g, [{ make: 'BMW', families: [{ model: '3 Series', count: 2 }] }, { make: 'Mercedes-Benz', families: [{ model: 'CLA-Class', count: 2 }] }]);
+  });
+});
+
+describe('near-duplicate makes cannot come back (REQ-1155)', () => {
+  it('a one-letter typo of a known make is that make', () => {
+    const want: Record<string, string> = { 'Mecedes Benz': 'Mercedes-Benz', 'Mercedes Bens': 'Mercedes-Benz', 'Mercedez-Benz': 'Mercedes-Benz', Toyata: 'Toyota', Volkswagon: 'Volkswagen', Porshe: 'Porsche' };
+    for (const [t, m] of Object.entries(want)) assert.equal(carMake(t), m, t);
+  });
+  it('short names and unknown makes are left as typed', () => {
+    for (const t of ['Kia', 'Ram', 'Ford', 'Acme Motors']) assert.equal(carMake(t), t);
+  });
+  it('the make filter lists Mercedes-Benz once for every spelling', () => {
+    const mk = ['Mecedes Benz', 'Mercedes Benz', 'Mercedes-Benz'].map((m) => carMake(m));
+    assert.deepEqual([...new Set(mk)], ['Mercedes-Benz']);
   });
 });

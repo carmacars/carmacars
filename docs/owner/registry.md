@@ -4,13 +4,9 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
-## Next free (Dec 13 2026 21:20Z)
-- REQ: 1153 (1152 = owner debit set-up error reason, svgzz1, no migration; 1149-1151 taken (lszb3a and others); 1148 = 7xbllr role agents on the server, no migration; 1145 = lead auto-reply fix; 1141-1147 may be used on branches Dec 13)
-- Migration: 6801 (6800 = 7xbllr academy quiz fixes for the role agents; 6780-6791 used)
-
-## Next free (Dec 13 2026 03:30Z)
-- REQ: 1148 (1135-1144 used by heads not listed here; 1145 lead auto-replies; 1146 bws9ry fee removal; 1147 svgzz1 payout merged)
-- Migration: 6792 (6791 svgzz1 REQ-1147 payout merged, 6790 bws9ry fee removal, 6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
+## Next free (Dec 14 2026 07:30Z)
+- REQ: 1161 (1154-1157, 1160 car cards, make typos, car code title, sample drive-off (g3pv76); 1147/1148 train4z8, 1149/1150 lszb3a, 1151 7xbllr, 1152 bank debit fix (4z9), 1153 15wi0q indexing collapse)
+- Migration: 7211 (7210 g3pv76 make typos and card box; 7000-7199 lszb3a, 7200-7209 15wi0q indexing; 6790 bws9ry fee removal, 6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
@@ -56,3 +52,4 @@ when the train merges, which is the point: the release thread resolves it before
 - Out-of-order migration numbers are fine: the deploy applies unapplied migrations by version. A migration that needs a
   function from a later number must be numbered after it (6608 failed on a fresh DB for that reason, now 6690).
 - An applied migration is never edited: write a new one.
+1153 15wi0q indexing collapse after Google's Nov core / Dec spam updates: index only strong pages (7200-7209).

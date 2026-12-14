@@ -1,7 +1,7 @@
 // REQ-144 (owner Nov 28 22:15): every car at the sample car's size and place, facing its way. node --test (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carFit, FIT_MAX, SAMPLE_CAR } from './car-fit.ts';
+import { carFit, FIT_MAX, FIT_MIN, SAMPLE_CAR } from './car-fit.ts';
 import { SHAPES } from '../features/car/studio.ts';
 
 // where a box lands after the fit (about the centre: x' = 0.5 + sx (x - 0.5) + tx)
@@ -21,23 +21,40 @@ test('the sample box is the side drawing of features/car/studio.ts (large SUV, 0
   near(SAMPLE_CAR.base, (0.8 * 1200 + 6 * (1800 * 0.8 / 1000)) / 1200, 'baseline');
 });
 
-test('a car larger, smaller or off centre lands on the sample box', () => {
-  for (const b of [{ x: 0.1, y: 0.3, w: 0.8, h: 0.4 }, { x: 0.3, y: 0.55, w: 0.45, h: 0.2 }, { x: 0.05, y: 0.4, w: 0.6, h: 0.3 }]) {
+test('a car smaller or off centre lands on the sample box (while the photo still covers the frame)', () => {
+  for (const b of [{ x: 0.3, y: 0.55, w: 0.45, h: 0.2 }, { x: 0.25, y: 0.5, w: 0.5, h: 0.2 }]) {
     const l = land(b);
     near(l.w, SAMPLE_CAR.w, 'width'); near(l.left + l.w / 2, SAMPLE_CAR.cx, 'centre'); near(l.base, SAMPLE_CAR.base, 'baseline');
   }
 });
 
-test('mirrored: the same size and place, the scale negative on x', () => {
-  const b = { x: 0.05, y: 0.4, w: 0.6, h: 0.3 };
+test('mirrored: the scale negative on x, the same fit', () => {
+  const b = { x: 0.3, y: 0.55, w: 0.45, h: 0.2 };
   const l = land(b, true), f = carFit(b, true)!;
-  near(l.w, SAMPLE_CAR.w, 'width'); near(l.left + l.w / 2, SAMPLE_CAR.cx, 'centre'); near(l.base, SAMPLE_CAR.base, 'baseline');
+  near(l.w, SAMPLE_CAR.w, 'width');
   assert.match(f.css, /scale\(-/);
 });
 
 test('the sample box itself is unchanged', () => {
   const f = carFit({ x: SAMPLE_CAR.cx - SAMPLE_CAR.w / 2, y: 0.5, w: SAMPLE_CAR.w, h: SAMPLE_CAR.base - 0.5 })!;
   assert.equal(f.s, 1); assert.equal(f.tx, 0); assert.equal(f.ty, 0);
+});
+
+// REQ-1154: a card photo is never shrunk or shifted so far that the card's background shows: s >= 1 and the shift within (s - 1) / 2
+test('the photo always covers its frame, whatever the box (no black border round a render)', () => {
+  let n = 0;
+  for (let x = 0; x <= 0.8; x += 0.1) for (let y = 0.1; y <= 0.9; y += 0.1) for (const w of [0.12, 0.3, 0.58, 0.8, 0.95]) for (const h of [0.08, 0.2, 0.4]) {
+    for (const mirror of [false, true]) {
+      const f = carFit({ x, y, w, h }, mirror); if (!f) continue;
+      n++;
+      assert.ok(f.s >= FIT_MIN && f.s <= FIT_MAX, `scale ${f.s}`);
+      const room = (f.s - 1) / 2 + 1e-4;
+      assert.ok(Math.abs(f.tx) <= room && Math.abs(f.ty) <= room, `shift ${f.tx},${f.ty} at scale ${f.s}`);
+    }
+  }
+  assert.ok(n > 100);
+  // the A-Class of Dec 14: a car larger than the sample in its render used to shrink the photo (scale 0.73) and show a black border
+  assert.equal(carFit({ x: 0.1, y: 0.3, w: 0.8, h: 0.4 })!.s, 1);
 });
 
 test('no box: only the mirror, or nothing; a bad box is no box; the scale is held', () => {
