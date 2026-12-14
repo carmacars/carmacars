@@ -13422,7 +13422,9 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.rewards_tier_of')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.rewards_profile_sync')",
       "sql select exists (select 1 from pg_trigger where tgname = 'renters_rewards_profile_sync')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6320')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6320')",
+      "sql select exists (select 1 from reward_tiers where code = 'gold' and active)",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'rewards_tier_of' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%renter_profile_complete%')"
     ]
   },
   {
@@ -13484,7 +13486,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ensure_vehicle_prepaids')",
       "sql select exists (select 1 from pg_trigger where tgname = 'owner_invoices_upfront_prepaids')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6480')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6480')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'generate_owner_invoice' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')"
     ]
   },
   {
@@ -13566,7 +13569,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_revive')",
       "sql select pg_get_functiondef('app.booking_revive(uuid,jsonb)'::regprocedure) ilike '%silent%'",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6370')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6370')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'booking_revive' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%do_not_email%')"
     ]
   },
   {
@@ -13636,7 +13640,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ntf_paid_notices')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6392')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')",
-      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)"
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)",
+      "sql select app.booking_paid_cents('00000000-0000-0000-0000-000000000000') = 0"
     ]
   },
   {
@@ -13683,7 +13688,8 @@
     "test": "supabase/tests/99_req556_manager_invite_door.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.escalation_group_label')",
-      "sql select position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0"
+      "sql select position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0",
+      "sql select app.escalation_group_label('none', null, 'no such alert title', '2026-12-14 10:00-05'::timestamptz) = 'All staff'"
     ]
   },
   {
@@ -14007,7 +14013,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.person_handler')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.audience_label')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6404')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6413')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6413')",
+      "sql select app.audience_label('staff_va_sales') = 'All Sales' and app.audience_label('owner') = 'All owners' and app.audience_label('staff') = 'All staff'"
     ]
   },
   {
@@ -14041,7 +14048,8 @@
     "live_checks": [
       "sql select pg_get_functiondef('app.townhall_lockouts(timestamptz)'::regprocedure) ilike '%m3%'",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6401')",
-      "sql select exists (select 1 from cron.job where jobname = 'carmacars-townhall' and active and command ilike '%job_townhall%')"
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-townhall' and active and command ilike '%job_townhall%')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'townhall_lockouts' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%m3.meeting_at%')"
     ]
   },
   {
@@ -14058,7 +14066,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_row')",
       "sql select pg_get_functiondef('app.team_row(uuid)'::regprocedure) ilike '%phone%'",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6405')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6405')",
+      "sql select pg_get_functiondef('app.team_row(uuid)'::regprocedure) ilike '%u.email%'"
     ]
   },
   {
@@ -14304,7 +14313,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.handover_one_screen')",
       "sql select pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%scent%'",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')",
+      "sql select pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%smoke%' and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%dirt%'"
     ]
   },
   {
@@ -14758,7 +14768,8 @@
     "test": "supabase/tests/99_bookings_search.sql",
     "live_checks": [
       "sql select pg_get_functiondef('app.admin_search(uuid,text)'::regprocedure) ilike '%owner%'",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6444')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6444')",
+      "sql select pg_get_functiondef('app.admin_search(uuid,text)'::regprocedure) ilike '%phone_activity%' and exists (select 1 from pg_proc p where p.proname = 'admin_search_pre6446' and p.pronamespace = 'app'::regnamespace and p.prosrc ilike '%join owners%')"
     ]
   },
   {
@@ -14804,7 +14815,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_due')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_batch')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')",
-      "sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing' and active and command ilike '%job_marketing%')"
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing' and active and command ilike '%job_marketing%')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'marketing_new_cars_batch' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%isodow%')"
     ]
   },
   {
@@ -14836,7 +14848,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.email_lead_capture')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'public.server_email_lead')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6441')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6441')",
+      "sql select app.email_lead_inbox_kind('owners') = 'owner_program' and app.email_lead_inbox_kind('rent') = 'contact' and app.email_lead_inbox_kind('nobody') is null"
     ]
   },
   {
@@ -14946,7 +14959,8 @@
     "test": "supabase/tests/99_r37_no_credit_for_support.sql; supabase/tests/99_r33_fleet_supplier.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.application_approve_plan')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6442')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6442')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'application_approve' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%Decide the salesperson%')"
     ]
   },
   {
@@ -15119,7 +15133,8 @@
     "test": "GAP",
     "live_checks": [
       "code web/src/features/live-map/LiveMap.tsx has \"On site now\"",
-      "code web/next.config.ts has \"'/live-map', destination: '/admin/visitors'\""
+      "code web/next.config.ts has \"'/live-map', destination: '/admin/visitors'\"",
+      "page /live-map status 307 /admin/visitors"
     ]
   },
   {
@@ -15286,7 +15301,8 @@
     "proof": "supabase/migrations/6464_req994_switch_to_insurer.sql (app.insurer_switch_booking, app.insurer_switch_source, app.insurer_rental_create with from_booking, door insurer_switch_source, booking event switched_to_insurer), web/src/features/booking-page/BookingPage.tsx (Switch to insurance replacement), web/src/features/insurance/pages.tsx and NewInsuranceRental.tsx (Add filled in from the booking), apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx, web/src/features/api-access/tools.ts (from_booking)",
     "test": "supabase/tests/99_r50i_insurance_replacements.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_switch_booking')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_switch_booking')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'insurer_switch_booking' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%has a payment: move or refund it first%')"
     ]
   },
   {
@@ -15388,7 +15404,8 @@
       "sql select exists (select 1 from information_schema.tables where table_name = 'msg_groups')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'msg_group_members')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.msg_in_group')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')",
+      "sql select app.msg_in_group('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000') = false"
     ]
   },
   {
@@ -15648,7 +15665,8 @@
     "proof": "docs/seo/baseline-2026-12-11-spam-update.md (baseline saved Dec 11; the judging after the update ends is open)",
     "test": "GAP",
     "live_checks": [
-      "doc docs/seo/baseline-2026-12-11-spam-update.md has \"baseline\""
+      "doc docs/seo/baseline-2026-12-11-spam-update.md has \"baseline\"",
+      "page / lacks \"Car rental in Brampton\""
     ]
   },
   {
@@ -15740,7 +15758,8 @@
     "proof": "supabase/migrations/6548_req1027_update_lead_connector.sql; web/src/features/api-access/tools.ts (update_lead).",
     "test": "supabase/tests/99_req556_manager_invite_door.sql",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6548')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6548')",
+      "sql select not exists (select 1 from leads l where lower(btrim(l.name)) in ('parth', 'google workspace alerts') and l.status in ('new', 'contacted', 'qualified'))"
     ]
   },
   {
@@ -15930,7 +15949,8 @@
     "proof": "6695_req1102_new_car_email_ready.sql:32 (app.marketing_car_ready: live, terms signed, studio photos), app.marketing_car_photo; emails/src/emails/marketing_new_vehicles.mjs (picture per car)",
     "test": "supabase/tests/99_req814_automated_senders.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')",
+      "sql select app.marketing_car_ready('00000000-0000-0000-0000-000000000000') = false"
     ]
   },
   {
@@ -15945,7 +15965,8 @@
     "proof": "supabase/migrations/6706_req1117_undo_return.sql, web/src/features/booking-page/BookingPage.tsx, web/src/features/api-access/tools.ts",
     "test": "supabase/tests/99_r50_return_gate.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_undo_return')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_undo_return')",
+      "sql select exists (select 1 from status_transitions where entity = 'booking' and from_status = 'returned' and to_status = 'on_rent') and exists (select 1 from pg_trigger where tgname = 'a1_bookings_undo_return_guard')"
     ]
   },
   {
@@ -16343,7 +16364,8 @@
     "test": "supabase/tests/99_req556_manager_invite_door.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.sales_leads_sync_pre6630')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'sales_leads_sync' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%15 minutes%')"
     ]
   },
   {
@@ -16374,7 +16396,9 @@
     "test": "web/src/features/academy/practice/practice.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.contact_leaks')",
-      "code web/src/features/contact-guard/contact-leaks.ts has \"carmacars.ca\""
+      "code web/src/features/contact-guard/contact-leaks.ts has \"carmacars.ca\"",
+      "sql select app.contact_leaks('Mail help@carmacars.ca') = '{}'::text[] and cardinality(app.contact_leaks('Call 416-555-0199 or write bob@gmail.com')) = 2",
+      "sql select app.contact_leaks('Call 289-312-5991 ext 105') = '{}'::text[]"
     ]
   },
   {
@@ -16404,7 +16428,8 @@
     "proof": "supabase/migrations/6653_req1074_preview_demo_never_locked.sql (trigger staff_profiles_test_never_locked), supabase/migrations/6654_req1074_preview_demo_data.sql (agreement gate skips test accounts; app.preview_demo_refresh daily: a demo request on a sample car for verify-signin and a sample meeting for the demo staff; both left out of the request list, booking search, both calendars and the Admins' all-meetings list), docs/changes/2026-12-12-req1074-preview-demo-never-locked.md",
     "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_trigger where tgname = 'staff_profiles_test_never_locked')"
+      "sql select exists (select 1 from pg_trigger where tgname = 'staff_profiles_test_never_locked')",
+      "sql select not exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and app.staff_is_test(sp.user_id))"
     ]
   },
   {
@@ -16530,7 +16555,9 @@
     "test": "supabase/tests/99_r35sec_security.sql",
     "live_checks": [
       "code web/src/features/lens/capture.ts has \"startLens\"",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6678')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6678')",
+      "sql select exists (select 1 from lens_views where at > now() - interval '7 days')",
+      "sql select exists (select 1 from lens_recordings where at > now() - interval '30 days')"
     ]
   },
   {
@@ -16560,7 +16587,8 @@
     "proof": "supabase/migrations/6715_req1107_renter_pay_choice.sql:13 (bookings.renter_pay_choice; debit 2x plus 3% fee on the rental, e-Transfer 2x with the request sent); web/src/features/money/PayChoice.tsx; web/src/server/actions/etransfer-renter.ts:45; apps/carmacars-native/app/trip/[number]/pay.tsx:39",
     "test": "supabase/tests/99_r33i_sign_pay.sql",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')"
+      "sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')",
+      "sql select exists (select 1 from pg_constraint where conrelid = 'public.bookings'::regclass and pg_get_constraintdef(oid) like '%renter_pay_choice%' and pg_get_constraintdef(oid) like '%e_transfer%')"
     ]
   },
   {
@@ -16590,7 +16618,8 @@
     "proof": "supabase/migrations/6717_req1111_etransfer_match_name_amount.sql:26 (match by the sender's name and the amount owed; two candidates stay unmatched)",
     "test": "supabase/tests/99_h57e_money.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')"
+      "sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')",
+      "sql select app.etransfer_names_close('Jose Michael Alvarez', 'JOSÉ ÁLVAREZ') and not app.etransfer_names_close('John Smith', 'Jane Doe') and not app.etransfer_names_close('Madonna', 'Madonna')"
     ]
   },
   {
@@ -16605,7 +16634,8 @@
     "proof": "supabase/migrations/6717_req1111_etransfer_match_name_amount.sql:9 (timing step: a text from the renter 30 minutes either side)",
     "test": "supabase/tests/99_h57e_money.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')"
+      "sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'etransfer_receipt_unmatched' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1112%')"
     ]
   },
   {
@@ -16665,7 +16695,8 @@
     "proof": "supabase/migrations/6719_req1115_authorized_card_never_released.sql:22 (record_booking_payment takes an authorized debit or prepaid card and switches the choice); 6715 section 6",
     "test": "supabase/tests/08_booking_app.sql; supabase/tests/99_r33i_sign_pay.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')"
+      "sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')",
+      "sql select exists (select 1 from pg_proc p where p.proname = 'record_booking_payment' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1115%')"
     ]
   },
   {
@@ -16801,7 +16832,8 @@
     "proof": "supabase/migrations/6770_req1140_lines_paid_one_balance.sql:35 (app.booking_owed_cents), :44 (booking_lines_settle at commit), backfill; web/src/features/api-access/tools.ts:384 (cancel_pay_link by booking)",
     "test": "supabase/tests/99_r48_money_fixes.sql; web/src/features/api-access/tools.test.ts",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')"
+      "sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')",
+      "sql select not exists (select 1 from bookings b where b.created_at > now() - interval '30 days' and b.status::text in ('confirmed', 'on_rent', 'returned', 'closed') and exists (select 1 from booking_line_items l where l.booking_id = b.id and l.stage = 'booking' and l.voided_at is null and l.charged_to_renter and l.payment_id is null) and app.booking_owed_cents(b.id) = 0 and exists (select 1 from payments p where p.booking_id = b.id and p.status = 'succeeded' and p.kind in ('charge', 'capture') and p.purpose not in ('deposit', 'tip')))"
     ]
   },
   {
