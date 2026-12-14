@@ -191,6 +191,30 @@ function Faq({ items }: { items: Array<{ question: string; answer: string }> }) 
 /** The questions that hold every word typed in the page's "Search the answers" box. */
 const hit = (q: string) => (x: { question: string; answer: string }) => !q || `${x.question} ${x.answer}`.toLowerCase().includes(q);
 
+/** REQ-1144 (Abbas Dec 13: home sections far too tall): a step's checklist is one tap away, not always open. */
+function StepDetail({ d }: { d: { title: string; items: string[] } }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ marginTop: space.xs }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Text style={[type.label, { color: color.red }]}>{open ? 'Hide' : d.title}</Text>
+      </Pressable>
+      {open ? <View style={s.stepDetail}>{d.items.map((x, j) => <Text key={j} style={[type.small, { color: color.body, marginTop: j ? 4 : 0 }]}>✓ {x}</Text>)}</View> : null}
+    </View>
+  );
+}
+
+/** A long fact value shows three lines and a More tap (REQ-1144). */
+function ClampText({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Text style={style} numberOfLines={open ? undefined : 3}>{text}</Text>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[type.label, { color: color.red }]}>{open ? 'Less' : 'More'}</Text></Pressable>
+    </View>
+  );
+}
+
 function Facts({ rows, dark, title }: { rows: Array<[string, Rich]>; dark?: boolean; title?: string }) {
   // REQ-1144: the site's dark fact strip (From / Weekly from / ...) is a grid of short tiles, value in bold, not a list
   if (dark && !title && rows.length >= 2 && rows.every(([, v]) => typeof v === 'string' && v.length <= 30)) {
@@ -211,7 +235,7 @@ function Facts({ rows, dark, title }: { rows: Array<[string, Rich]>; dark?: bool
       {rows.map(([k, v], i) => (
         <View key={i} style={[s.factRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: dark ? color.body : color.line }]}>
           <Text style={[type.label, { color: dark ? color.quiet : color.muted, fontFamily: font.text }]}>{k}</Text>
-          <RichText text={v} style={[type.body, { color: dark ? color.white : color.ink }]} />
+          {typeof v === 'string' && v.length > 120 ? <ClampText text={v} style={[type.body, { color: dark ? color.white : color.ink }]} /> : <RichText text={v} style={[type.body, { color: dark ? color.white : color.ink }]} />}
         </View>
       ))}
     </View>
@@ -302,7 +326,7 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
               <Text style={type.h3}>{st.title}</Text>
               <Text style={[type.body, { marginTop: 2 }]}>{st.body}</Text>
               {st.who ? <Text style={[type.small, { color: color.red, fontFamily: font.semi, marginTop: space.xs }]}>{st.who}</Text> : null}
-              {st.detail ? <View style={s.stepDetail}><Text style={type.label}>{st.detail.title}</Text>{st.detail.items.map((x, j) => <Text key={j} style={[type.small, { color: color.body, marginTop: 4 }]}>✓ {x}</Text>)}</View> : null}
+              {st.detail ? <StepDetail d={st.detail} /> : null}
             </View>
           </Appear>
         ))}
