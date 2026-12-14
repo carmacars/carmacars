@@ -34,7 +34,7 @@ export const getCutouts = cache(async () => {
 });
 /** REQ-845: one real car's side cutout, the mover of the branded pull to refresh (website and app; the art of the drive-off). */
 export type { PullMover } from './movers';
-/** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout, a different one on each pull. REQ-1158: no
+/** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout, a different one on each pull. REQ-1160: no
  *  cap of 24 (the home parade already takes every car with a cutout), and the front angle reads every car too. */
 export const getMovers = cache(async (): Promise<PullMover[]> => moversOf(await getCutouts().catch(() => []), photoUrl));
 export const getMover = cache(async (): Promise<PullMover | null> => (await getMovers())[0] ?? null);

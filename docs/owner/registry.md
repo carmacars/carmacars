@@ -5,7 +5,7 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 14 2026 07:30Z)
-- REQ: 1159 (1154-1158 car cards, make typos, car code title, sample drive-off (g3pv76); 1147/1148 train4z8, 1149/1150 lszb3a, 1151 7xbllr, 1152 bank debit fix (4z9), 1153 15wi0q indexing collapse)
+- REQ: 1161 (1154-1157, 1160 car cards, make typos, car code title, sample drive-off (g3pv76); 1147/1148 train4z8, 1149/1150 lszb3a, 1151 7xbllr, 1152 bank debit fix (4z9), 1153 15wi0q indexing collapse)
 - Migration: 7211 (7210 g3pv76 make typos and card box; 7000-7199 lszb3a, 7200-7209 15wi0q indexing; 6790 bws9ry fee removal, 6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Migration blocks in use

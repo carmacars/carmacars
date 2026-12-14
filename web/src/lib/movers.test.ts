@@ -1,4 +1,4 @@
-// REQ-1158: every side cutout is a pull-to-refresh mover (no cap of 24); front angles are not. node --test (npm run test:unit)
+// REQ-1160: every side cutout is a pull-to-refresh mover (no cap of 24); front angles are not. node --test (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { moversOf } from './movers.ts';

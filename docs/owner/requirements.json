@@ -17253,7 +17253,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1158",
+    "id": "REQ-1160",
     "title": "Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
     "status": "in progress",
