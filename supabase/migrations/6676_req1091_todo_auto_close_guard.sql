@@ -33,4 +33,17 @@ grant execute on function app.todo_expires_after_pre6676(text) to service_role;
 revoke all on function app.todo_expires_after(text) from public, anon, authenticated;
 grant execute on function app.todo_expires_after(text) to service_role;
 
+alter table task_rules alter column auto_close set not null;
+create function app.task_rule_needs_auto_close() returns trigger language plpgsql as $$
+begin
+  if new.auto_close is null then
+    raise exception 'To do type % has no auto-close rule: set auto_close to expires or person (REQ-1091)', new.task_type using errcode = '23514';
+  end if;
+  if new.auto_close = 'person' and nullif(btrim(coalesce(new.auto_close_note, '')), '') is null then
+    raise exception 'To do type % is closed by a person: say why in auto_close_note', new.task_type using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger task_rules_auto_close before insert or update on task_rules for each row execute function app.task_rule_needs_auto_close();
+
 select app.job_todo_sweep(now());

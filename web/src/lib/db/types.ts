@@ -34622,8 +34622,6 @@ export type Database = {
           procedure_no: number | null;
           completion_rule: string | null;
           description: string | null;
-          auto_close: string;
-          auto_close_note: string | null;
         };
         Insert: {
           task_type: string;
@@ -34635,8 +34633,6 @@ export type Database = {
           procedure_no?: number | null;
           completion_rule?: string | null;
           description?: string | null;
-          auto_close: string;
-          auto_close_note?: string | null;
         };
         Update: {
           task_type?: string;
@@ -34648,8 +34644,6 @@ export type Database = {
           procedure_no?: number | null;
           completion_rule?: string | null;
           description?: string | null;
-          auto_close?: string;
-          auto_close_note?: string | null;
         };
         Relationships: [];
       };
