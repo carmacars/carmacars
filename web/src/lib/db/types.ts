@@ -23429,6 +23429,7 @@ export type Database = {
           awx_error: string | null;
           awx_attempts: number;
           partner_notice: string | null;
+          merged_into_statement_id: string | null;
         };
         Insert: {
           id?: string;
@@ -23470,6 +23471,7 @@ export type Database = {
           awx_error?: string | null;
           awx_attempts?: number;
           partner_notice?: string | null;
+          merged_into_statement_id?: string | null;
         };
         Update: {
           id?: string;
@@ -23511,6 +23513,7 @@ export type Database = {
           awx_error?: string | null;
           awx_attempts?: number;
           partner_notice?: string | null;
+          merged_into_statement_id?: string | null;
         };
         Relationships: [];
       };
