@@ -12529,7 +12529,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (state folder for the ledger)
 - Done when: agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.
 ### REQ-1149 No request is ever left not started
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 21:18 UTC (Abbas, via the coordinator)
 - Owner: "That is a lot of dropped requests. That's an insane amount. That can never happen again. Please finish up all of your work."
 - Context: a Dec 13 audit found 773 of 1,024 REQs not done, 398 of them never started.
@@ -12542,7 +12542,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from tasks where task_type = 'req_stale' and status = 'open')
 
 ### REQ-1150 Gemini studio never picks a dead photo
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 21:40 UTC (coordinator, from the Gemini photo thread)
 - Owner: (coordinator) Admin > Gemini studio picked source images that answer 404 (a CLA250 front three-quarter view, two partner cars) although those cars have readable photos.
 - Cause: a partner car's photos are copied into the public bucket (partners/<car>/..., server_partner_crm_photo), but app.photo_r48_refs named every listing photo as a private vehicle-originals file, so the studio and the worker asked the wrong bucket; and a photo whose file was gone stayed a source for ever.

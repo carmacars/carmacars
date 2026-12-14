@@ -10323,20 +10323,20 @@
   "id": "REQ-1149",
   "title": "No request is ever left not started",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 21:18 UTC (Abbas, via the coordinator)",
   "done_when": "after the deploy, the next req-live-audit run prints the STALE lines in its log and Admin > To do shows one \"owner requests are not started or not moving\" To do listing them, with one Admin alert that day.",
-  "reason": "scripts/req-asked.mjs (askedAt, staleReqs, staleLine); scripts/req-live-audit.mjs (entryChanges, --stale, the stale list in --report-db); .github/workflows/req-live-audit.yml (--stale, warning); scripts/check-requirements.mjs (Asked date check); migrations/7170_req114...",
+  "reason": "",
   "test": "web/src/lib/vendor-names.test.ts (REQ-1149 test); supabase/tests/99_offer_claims.sql (REQ-1149 block)"
  },
  {
   "id": "REQ-1150",
   "title": "AI model studio never picks a dead photo",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 21:40 UTC (coordinator, from the AI model photo thread)",
   "done_when": "after the deploy, Admin > AI model studio shows no image that fails to load for the CLA250 and the two partner cars, each view showing the car's readable photos, and the CRM job's answer shows the partner re-sync count.",
-  "reason": "migrations/7171_req1150_studio_dead_photos.sql (photo_dead_sources, app.photo_r48_refs, server_studio_dead, server_partner_photos_recheck, server_partner_photo_checked, server_partner_photo_dead_url); web/src/server/ai-model-studio.ts (studioList, studioDead); web/src/f...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block); web/src/features/listing/marketing-studio.test.ts (gemini studio test)"
  },
  {
