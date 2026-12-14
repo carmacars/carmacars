@@ -158,7 +158,14 @@ async function academy(role) {
         log(role, `section "${sec.title}" try ${tryNo}: ${r.correct}/${r.total}${r.passed ? ' passed' : ''}`);
         if (r.passed) break;
         feedback = `\nYour last try scored ${r.correct} of ${r.total}; the pass mark is ${a.pass_bps / 100}%. Read each lesson again. What was wrong:\n${(r.results ?? []).filter((x) => !x.right).map((x) => `- question ${x.id}: ${x.explain}`).join('\n')}\n`;
-        if (tryNo === 3) { log(role, 'academy: not passed after three tries, stopping here'); return false; }
+        if (tryNo === 3) {
+          // REQ-1148: name each missed question so a lesson that does not teach its answer can be fixed
+          for (const x of (r.results ?? []).filter((y) => !y.right)) {
+            const q = sec.questions.find((y) => String(y.id) === String(x.id));
+            log(role, `missed: "${q?.prompt ?? x.id}" answered ${JSON.stringify(q?.options?.[answers[x.id]] ?? answers[x.id])}; ${x.explain}`);
+          }
+          log(role, 'academy: not passed after three tries, stopping here'); return false;
+        }
       } finally { rmSync(dir, { recursive: true, force: true }); }
     }
   }
