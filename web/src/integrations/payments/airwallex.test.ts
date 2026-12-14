@@ -9,7 +9,6 @@ import { bankProblem, debitErrorCode, debitSetupRefusal, permanentRefusal } from
 import { AirwallexError } from './airwallex-api.ts';
 import { airwallexStep, disputeStatus } from '../../server/airwallex-events.ts';
 import { cadAvailableCents, findAirwallexPayments, payoutOf, walletView, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
-import { findAirwallexPayments, payoutOf, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
 import { airwallexIssuingApi, fakeIssuingApi, txnForDb } from './airwallex-issuing.ts';
 import { sweepPlan } from '../../features/money/airwallex-sweep-plan.ts';
 
@@ -391,6 +390,8 @@ test('REQ-1152: a failed debit set-up logs the real reason without bank numbers 
   assert.match(bad.owner, /refused the bank details/);
   assert.doesNotMatch(`${bad.log} ${bad.owner}`, /1234567/, 'no bank number is kept or shown');
   assert.match(debitSetupRefusal(new Error('boom')).log, /boom/);
+});
+
 // REQ-1129 (6760): field staff expense cards. The card is frozen with INACTIVE and unfrozen with ACTIVE plus a limit; a purchase
 // counts only when it was approved, in a positive amount and not a reversal.
 test('REQ-1129 issuing: freeze, unfreeze with a limit, close, and which purchases count', async () => {
