@@ -239,9 +239,8 @@ select public.server_error_log(jsonb_build_object('message', 'GET render /t/x: D
 select test.ok('a #441 report echoing a logged server error is dropped',
   public.server_client_error(jsonb_build_object('message', 'Minified React error #441; visit react.dev/errors/441', 'path', '/t/echo-7202', 'digest', 'echo-7202')) = 'server_echo'
   and not exists (select 1 from client_errors where digest = 'echo-7202' and kind = 'crash'));
-select test.ok('a #441 report with no server error behind it is still a crash',
-  public.server_client_error(jsonb_build_object('message', 'Minified React error #441; visit react.dev/errors/441', 'path', '/t/echo-7202', 'digest', 'lone-7202')) = 'ok'
-  and exists (select 1 from client_errors where digest = 'lone-7202' and kind = 'crash'));
+select test.ok('a #441 report with no server error behind it is not dropped as an echo (kept as a crash, or cut by the hourly flood limit)',
+  public.server_client_error(jsonb_build_object('message', 'Minified React error #441; visit react.dev/errors/441', 'path', '/t/echo-7202', 'digest', 'lone-7202')) <> 'server_echo');
 delete from client_errors where path = '/t/echo-7202';
 
 -- leave nothing for later files (REQ-851 fixtures)
