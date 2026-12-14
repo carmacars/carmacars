@@ -10065,6 +10065,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.rewards_profile_sync')
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'renters_rewards_profile_sync')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6320')
+- Live check: sql select exists (select 1 from reward_tiers where code = 'gold' and active)
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'rewards_tier_of' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%renter_profile_complete%')
 
 ### REQ-1025 Unpaid statements roll into the next one; insurance is billed from a car's first rental and, if not collected, deducted on the statement (Dec 12 2026)
 - Status: in progress
@@ -10107,6 +10109,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ensure_vehicle_prepaids')
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'owner_invoices_upfront_prepaids')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6480')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'generate_owner_invoice' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')
 
 ### REQ-972 Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)
 - Status: done
@@ -10168,6 +10171,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_revive')
 - Live check: sql select pg_get_functiondef('app.booking_revive(uuid,jsonb)'::regprocedure) ilike '%silent%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6370')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'booking_revive' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%do_not_email%')
 
 ## REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
 - Status: in progress
@@ -10223,6 +10227,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6392')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)
+- Live check: sql select app.booking_paid_cents('00000000-0000-0000-0000-000000000000') = 0
 
 ### REQ-1120 Handover photo catch-up built into the site and the app (Dec 12 2026)
 - Status: done
@@ -10253,6 +10258,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.escalation_group_label')
 - Live check: sql select position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0
+- Live check: sql select app.escalation_group_label('none', null, 'no such alert title', '2026-12-14 10:00-05'::timestamptz) = 'All staff'
 
 ### REQ-1079 The landing pages' snapshot job stops failing (Dec 12 2026)
 - Status: in progress
@@ -10491,6 +10497,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.audience_label')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6404')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6413')
+- Live check: sql select app.audience_label('staff_va_sales') = 'All Sales' and app.audience_label('owner') = 'All owners' and app.audience_label('staff') = 'All staff'
 
 ## REQ-866 Salespeople cannot message or offer until they do the call steps (Dec 7 2026)
 - Status: done
@@ -10515,6 +10522,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.townhall_lockouts(timestamptz)'::regprocedure) ilike '%m3%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6401')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-townhall' and active and command ilike '%job_townhall%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'townhall_lockouts' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%m3.meeting_at%')
 
 ## REQ-868 Managers see their staff with emails and phones (Dec 7 2026)
 - Status: done
@@ -10527,6 +10535,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_row')
 - Live check: sql select pg_get_functiondef('app.team_row(uuid)'::regprocedure) ilike '%phone%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6405')
+- Live check: sql select pg_get_functiondef('app.team_row(uuid)'::regprocedure) ilike '%u.email%'
 
 ## REQ-869 Staff cannot message leads until they have tried to call (Dec 7 2026)
 - Status: done
@@ -10699,6 +10708,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.handover_one_screen')
 - Live check: sql select pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%scent%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
+- Live check: sql select pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%smoke%' and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%dirt%'
 
 ## REQ-884 Speak instead of typing on all these fields (Dec 7 2026)
 - Status: in progress
@@ -11013,6 +11023,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6444 (Admin search: owners of every kind, leads, staff, investors, applications) on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: sql select pg_get_functiondef('app.admin_search(uuid,text)'::regprocedure) ilike '%owner%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6444')
+- Live check: sql select pg_get_functiondef('app.admin_search(uuid,text)'::regprocedure) ilike '%phone_activity%' and exists (select 1 from pg_proc p where p.proname = 'admin_search_pre6446' and p.pronamespace = 'app'::regnamespace and p.prosrc ilike '%join owners%')
 
 ## REQ-913 GitHub keeps saying run failed: fix at source (Dec 9 2026)
 - Status: in progress
@@ -11043,6 +11054,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_batch')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing' and active and command ilike '%job_marketing%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'marketing_new_cars_batch' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%isodow%')
 
 ## REQ-916 Check Stripe dashboard for refunds and payouts (Dec 7 2026)
 - Status: not started
@@ -11063,6 +11075,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.email_lead_capture')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'public.server_email_lead')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6441')
+- Live check: sql select app.email_lead_inbox_kind('owners') = 'owner_program' and app.email_lead_inbox_kind('rent') = 'contact' and app.email_lead_inbox_kind('nobody') is null
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
 - Status: done
@@ -11139,6 +11152,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6442 (approval decides the salesperson commission) on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.application_approve_plan')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6442')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'application_approve' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%Decide the salesperson%')
 
 ## REQ-925 Add to calendar automatically (Dec 9 2026)
 - Status: done
@@ -11253,6 +11267,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: map shows on-site count, rented cars and loads.
 - Live check: code web/src/features/live-map/LiveMap.tsx has "On site now"
 - Live check: code web/next.config.ts has "'/live-map', destination: '/admin/visitors'"
+- Live check: page /live-map status 307 /admin/visitors
 
 ## REQ-936 Work all bug reports and Mahad’s next change doc (Dec 7 2026)
 - Status: in progress
@@ -11357,6 +11372,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A request, an offer or an unpaid offer waiting for payment has "Switch to insurance replacement" for Admins, Finance and customer service, on the website and the app. It opens Insurance replacements > Add with the renter, car and dates of the booking filled in (and any claim already on it); the person picks the insurer and types the claim and the billing. On Add the old booking closes (declined, history says switched to an insurance replacement and names the new rental) and the renter is told nothing about it; the new rental is made as Add always makes it, so the renter gets its agreement to sign and nothing goes to the insurer. A booking with a payment taken is refused until the payment is moved or refunded. The connector takes from_booking on insurer_rental_create.
 - Done when: the insurance test switches a request and an offer, the old booking is declined with no renter notice, the new rental has the renter, car and dates billed to the insurer, and a paid booking is refused.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_switch_booking')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'insurer_switch_booking' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%has a payment: move or refund it first%')
 
 ### REQ-1009 Never email CAA again; record an insurer's payment on an invoice never sent (Dec 11 2026)
 - Status: done
@@ -11435,6 +11451,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'msg_group_members')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.msg_in_group')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')
+- Live check: sql select app.msg_in_group('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000') = false
 
 ### REQ-984 Simpler navigation in every portal (Mahad doc 2 edit 36)
 - Status: in progress
@@ -11627,6 +11644,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: a baseline is saved in docs/seo and the footer change ships in train 4t (owner decision Dec 11: removing the spam pattern is the safer side), with the 28-day comparison after Google marks the update finished.
 - Live check: doc docs/seo/baseline-2026-12-11-spam-update.md has "baseline"
+- Live check: page / lacks "Car rental in Brampton"
 - Dec 12 2026 13:15 UTC: second snapshot during the rollout (window end Dec 9: 583 clicks, 17,030 impressions; 53 pages with server errors) in the project files, seo/spam-update-2026-12-snapshot.md. Judge after Google marks the update finished.
 
 ### REQ-1005 Cloudflare Search for Agents toggle (Dec 11 2026)
@@ -11692,6 +11710,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: live, an Admin closes the junk leads "parth" and the two "Google Workspace Alerts" with update_lead, each with a reason and a note.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6548')
+- Live check: sql select not exists (select 1 from leads l where lower(btrim(l.name)) in ('parth', 'google workspace alerts') and l.status in ('new', 'contacted', 'qualified'))
 ### REQ-1017 Rotate home page cars and lead with edited photos (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 00:10 UTC
@@ -11821,6 +11840,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Cause: the Tesla's listing went live on Dec 4 while it was onboarding (terms VS-1034 unsigned, no studio photos). The old one-email-per-car campaign (2520, replaced by the weekly email on Dec 6) started that day and kept sending in daily portions: 282 of 319 subscribers by Dec 12. The owner's address is a subscriber under the name Test.
 - Done when: live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')
+- Live check: sql select app.marketing_car_ready('00000000-0000-0000-0000-000000000000') = false
 
 ### REQ-1117 Admin can undo a return recorded by mistake (booking goes back on rent)
 - Status: done
@@ -11829,6 +11849,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: only an Admin, only from returned, with a reason. Undo the return (booking page More, connector undo_return) puts the booking back on rent, clears the check-out fields, voids unpaid return charges, removes an unstarted deposit review, cancels the deposit release and review To dos (including prepared deposit releases), reopens the car tracker block and writes an audit entry. Refused once any deposit money was released or applied. Nothing is sent to the renter. A plain status change from returned to on_rent stays refused.
 - Proof: supabase/migrations/6706_req1117_undo_return.sql, web/src/features/booking-page/BookingPage.tsx, web/src/features/api-access/tools.ts
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_undo_return')
+- Live check: sql select exists (select 1 from status_transitions where entity = 'booking' and from_status = 'returned' and to_status = 'on_rent') and exists (select 1 from pg_trigger where tgname = 'a1_bookings_undo_return_guard')
 - Test: supabase/tests/99_r50_return_gate.sql
 - Done when: an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.
 
@@ -12099,6 +12120,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.sales_leads_sync_pre6630')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'sales_leads_sync' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%15 minutes%')
 
 ### REQ-1067 A toll inside a real rental goes to that renter; connector tie_toll
 - Status: in progress
@@ -12120,6 +12142,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.contact_leaks')
 - Live check: code web/src/features/contact-guard/contact-leaks.ts has "carmacars.ca"
+- Live check: sql select app.contact_leaks('Mail help@carmacars.ca') = '{}'::text[] and cardinality(app.contact_leaks('Call 416-555-0199 or write bob@gmail.com')) = 2
+- Live check: sql select app.contact_leaks('Call 289-312-5991 ext 105') = '{}'::text[]
 
 ## REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)
 - Status: in progress
@@ -12140,6 +12164,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r46b_canada_todo_test_accounts.sql
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'staff_profiles_test_never_locked')
+- Live check: sql select not exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and app.staff_is_test(sp.user_id))
 
 
 ### REQ-1078 Every staff car list and car picker is searchable and filters by owner and partner
@@ -12232,6 +12257,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/lens/capture.ts has "startLens"
 - Done when: 6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6678')
+- Live check: sql select exists (select 1 from lens_views where at > now() - interval '7 days')
+- Live check: sql select exists (select 1 from lens_recordings where at > now() - interval '30 days')
 
 ### REQ-1097 Watch the page a live visitor is on, right now
 - Status: done
@@ -12254,6 +12281,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
+- Live check: sql select exists (select 1 from pg_constraint where conrelid = 'public.bookings'::regclass and pg_get_constraintdef(oid) like '%renter_pay_choice%' and pg_get_constraintdef(oid) like '%e_transfer%')
 
 ### REQ-1110 Signing never waits for the signature check against the ID
 - Status: done
@@ -12275,6 +12303,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_h57e_money.sql
 - Done when: 6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')
+- Live check: sql select app.etransfer_names_close('Jose Michael Alvarez', 'JOSÉ ÁLVAREZ') and not app.etransfer_names_close('John Smith', 'Jane Doe') and not app.etransfer_names_close('Madonna', 'Madonna')
 
 ### REQ-1112 e-Transfers also match by timing: a renter's screenshot and what is owed then
 - Status: done
@@ -12285,6 +12314,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_h57e_money.sql
 - Done when: 6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'etransfer_receipt_unmatched' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1112%')
 
 ### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
 - Status: done
@@ -12324,6 +12354,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/08_booking_app.sql; supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6719 is live and the next renter who pays with a debit card is confirmed with no "Released by CarmaCars" in Airwallex.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'record_booking_payment' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1115%')
 ### REQ-1116 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)
@@ -12418,6 +12449,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_money_fixes.sql; web/src/features/api-access/tools.test.ts
 - Done when: 6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')
+- Live check: sql select not exists (select 1 from bookings b where b.created_at > now() - interval '30 days' and b.status::text in ('confirmed', 'on_rent', 'returned', 'closed') and exists (select 1 from booking_line_items l where l.booking_id = b.id and l.stage = 'booking' and l.voided_at is null and l.charged_to_renter and l.payment_id is null) and app.booking_owed_cents(b.id) = 0 and exists (select 1 from payments p where p.booking_id = b.id and p.status = 'succeeded' and p.kind in ('charge', 'capture') and p.purpose not in ('deposit', 'tip')))
 
 ### REQ-1142 Apple Hide My Email addresses on renter forms (Dec 13 2026)
 - Status: in progress
