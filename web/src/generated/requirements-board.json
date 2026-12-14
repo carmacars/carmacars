@@ -10408,5 +10408,75 @@
   "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
   "reason": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
   "test": "web/src/lib/movers.test.ts"
+ },
+ {
+  "id": "REQ-1081",
+  "title": "An alert someone has seen leaves the main list; every alert stays under All alerts",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 13:57 UTC",
+  "done_when": "the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.",
+  "reason": "web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx",
+  "test": "web/src/features/alerts/types.test.ts"
+ },
+ {
+  "id": "REQ-1082",
+  "title": "To do's of finished bookings close by themselves",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 13:57 UTC",
+  "done_when": "after the deploy the sweep's first run closes the backlog of finished-booking To do's.",
+  "reason": "migrations/6662_req1082_todo_auto_close.sql",
+  "test": "supabase/tests/99_offer_claims.sql (6662 block)"
+ },
+ {
+  "id": "REQ-1083",
+  "title": "A callback To do closes when the customer is called or texted back",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 13:57 UTC",
+  "done_when": "after the deploy the backlog of handled callbacks closes.",
+  "reason": "migrations/6662_req1082_todo_auto_close.sql",
+  "test": "supabase/tests/99_offer_claims.sql (6662 block)"
+ },
+ {
+  "id": "REQ-1091",
+  "title": "Every To do type closes by itself, and a type without a rule cannot be added",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 14:08 UTC",
+  "done_when": "no open To do type lacks a rule and an insert without one fails.",
+  "reason": "migrations/6676_req1091_todo_auto_close_guard.sql",
+  "test": "supabase/tests/99_offer_claims.sql (6676 block)"
+ },
+ {
+  "id": "REQ-1092",
+  "title": "Every existing car is marked insurer-confirmed",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 14:30 UTC",
+  "done_when": "no car without onboarding shows insurance not confirmed.",
+  "reason": "migrations/6677_req1092_cars_insurer_confirmed.sql",
+  "test": "none (one-off data change; the confirm action is tested in 99_guided_actions)"
+ },
+ {
+  "id": "REQ-1100",
+  "title": "One alert for one event: licence photos and live-chat lines",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 15:04 UTC",
+  "done_when": "the Alerts log shows one licence alert per booking and one chat alert per chat burst.",
+  "reason": "migrations/6693_req1093_alert_duplicates.sql",
+  "test": "supabase/tests/99_offer_claims.sql (6693 block)"
+ },
+ {
+  "id": "REQ-1108",
+  "title": "Rentals nobody checked out complete by themselves so owners can be paid",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 17:23 UTC",
+  "done_when": "after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.",
+  "reason": "migrations/6705_req1101_auto_checkout.sql",
+  "test": "supabase/tests/99_offer_claims.sql (6705 block)"
  }
 ]
