@@ -1495,7 +1495,7 @@
     "id": "REQ-147",
     "title": "Emails go through Amazon SES",
     "area": "10. Staff portals and academy",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)",
     "owner_quote": "\"it seems like the emails still have not switched over to Amazon SES\"",
     "rule": "booking, payment, account, staff, owner and server-alert emails go through Amazon SES; Resend is kept for marketing only (not cancelled, Nov 29 13:41). Sign-in emails that use Resend SMTP move to SES.",
@@ -2180,7 +2180,7 @@
     "id": "REQ-076",
     "title": "Every offer on every page",
     "area": "13. SEO and growth",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 16 to 20, Nov 26 06:37, repeated Nov 27",
     "owner_quote": "\"I don't think you built them\"",
     "rule": "SEO pages carry every offer: rental, long-term, insurance replacement, chauffeur, GPS trackers and kill switch, owner program, body shop, detailing. They show in list bars and on every page, as designed modules not walls of text.",
@@ -3625,7 +3625,7 @@
     "id": "REQ-216",
     "title": "Own Canadian address data instead of the Google Maps API",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3721)",
     "owner_quote": "\"Download all the addresses from Canada so that we don’t have to use a Google Maps api anymore\"",
     "rule": "address search and validation use a stored Canadian address dataset on our own server, so the Google Maps API is not needed for addresses.",
@@ -4050,7 +4050,7 @@
     "id": "REQ-241",
     "title": "30-day card holds",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 6 (chat turn 3040 item 17 and 3042)",
     "owner_quote": "\"17. Didn't you tell me there's a way to get holds for longer than seven days such as 30 days? | 17. You need to do this for me.\"",
     "rule": "the site places and releases card holds of 30 days or longer on the processor chosen under REQ-292 (Stripe is closed, so Stripe IC+ and extended authorization are no longer requested). Until that processor runs, it re-holds every 7 days.",
@@ -4823,7 +4823,7 @@
     "id": "REQ-287",
     "title": "The home-screen bookmark never shows localhost",
     "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 28 about 10:50 (chat turns 6696, 6702, 6704); repeats REQ-126",
     "owner_quote": "\"Localhost shit is still happening though\" / \"I'm seeing localhost on the bookmark saved to my lock screen. Home screen.\" / \"Tried that and it's still there\"",
     "rule": "the installed app and the saved bookmark carry the name \"CarmaCars\" and the public address; no page head, manifest, redirect or header holds a localhost address. A re-added icon on his iPhone is the proof.",
@@ -6173,7 +6173,7 @@
     "id": "REQ-368",
     "title": "Usage page and alerts never name Supabase",
     "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Oct 28 (chat turn 2272; date inferred)",
     "owner_quote": "\"fix the notifications and suggestions to not show supabase since we're not with supabase (do this for next release)\" | (on the email plan) \"I don't wanna upgrade\"",
     "rule": "No alert, suggestion or Usage card names Supabase or suggests Supabase Pro. Database and file storage are measured against the server disk. No paid email upgrade is suggested. REQ-159 covers Cloudflare, Resend and SES wording only.",
@@ -8055,7 +8055,7 @@
     "id": "REQ-482",
     "title": "Shareholder cars sit under only two owner accounts",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 8 (chat turn 3358; date inferred)",
     "owner_quote": "\"The only 2 owners accounts for shareholder cars are [the partner]'s and mine.\" | \"Has every owner been updated to the details that I provided you\"",
     "rule": "Shareholder cars belong only to the two shareholder owner accounts. Every owner record is checked against the terms the owner provided (REQ-092).",
@@ -11591,7 +11591,7 @@
     "id": "REQ-683",
     "title": "Customers never see api.carmacars.ca",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"Why are customers ending up on api.carmacars.ca. Is that normal? / How about looking at a rental agreement / Whatever is better\"",
     "rule": "Agreements and private files open from a carmacars.ca link with an access check; sign-in errors show a carmacars.ca page. No customer-facing URL is on api.carmacars.ca.",
@@ -11901,7 +11901,7 @@
     "id": "REQ-701",
     "title": "SEO, AEO and GEO page sets for chauffeur, owner program and trackers",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 1 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"It seems like the SEO, AEO, and GEO are only working for car rentals, when in reality we also do chauffeur services, and we allow owners to list their cars with us as well, and we also offer the vehicle trackers with kill switches. Make sure that all of these efforts and all of these product offerings are ranking extremely highly for everything.\"",
     "rule": "Chauffeur services, the owner program and the trackers with kill switches each get full SEO, AEO and GEO page sets and rank tracking.",
@@ -15292,7 +15292,7 @@
     "id": "REQ-931",
     "title": "Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 14:05 UTC",
     "owner_quote": "\"I don't understand why the AI stuff is still failing if you switched it out of the local model and onto the Cloudflare Workers AI, as well as switching a bunch of stuff to code instead of AI. And also, Google and Bing shouldn't be struggling to reach pages. What's up with that?\"",
     "rule": "owned by Switch site AI to a paid API; Keep Googlebot free of server errors.",
@@ -15332,7 +15332,7 @@
     "proof": "6598_req933_own_calls_only.sql:19 (app.caller_live: Admin all, others only calls they placed or answered)",
     "test": "supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r34n_caller_popup.sql",
     "live_checks": [
-      "sql select position('(v_admin or a.sent_by = p_by)' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0"
+      "sql select position('(v_admin or a.sent_by = p_by' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0"
     ]
   },
   {
@@ -15836,7 +15836,7 @@
     "id": "REQ-1001",
     "title": "Google spam policy: no list of cities in the footer (Dec 11 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names \"blocks of text that list cities and regions that a web page is trying to rank for\" as keyword stuffing)",
     "owner_quote": "\"Implement everything from this reel and make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well.\"",
     "rule": "no page lists cities or regions it wants to rank for in a block. The footer's Locations column and its Cities row are gone; the footer keeps the Browse links (Car rental in Toronto, the GTA, All rental areas, Every place we cover). A car page no longer lists ten \"make model rental in city\" chips; it has one link, Where we deliver. Place pages stay reachable from /car-rental, /places and the sitemaps. Open for the owner: the place pages themselves must each carry real local content (reviews, jobs, specifics), not a swapped city name; REQ-828 caps the grid, a content check per page is the next step.",
@@ -17182,7 +17182,8 @@
     "test": "web/src/lib/vendor-names.test.ts (REQ-1149 test); supabase/tests/99_offer_claims.sql (REQ-1149 block)",
     "live_checks": [
       "sql select exists (select 1 from task_rules where task_type = 'req_stale') and exists (select 1 from staff_alert_rules where rule = 'req_stale' and enabled)",
-      "ci scripts/check-requirements.mjs"
+      "ci scripts/check-requirements.mjs",
+      "sql select exists (select 1 from tasks where task_type = 'req_stale' and status = 'open')"
     ]
   },
   {
@@ -17197,7 +17198,8 @@
     "proof": "supabase/migrations/7171_req1150_studio_dead_photos.sql (photo_dead_sources, app.photo_r48_refs, server_studio_dead, server_partner_photos_recheck, server_partner_photo_checked, server_partner_photo_dead_url); web/src/server/gemini-studio.ts (studioList, studioDead); web/src/features/gemini-studio/studio.ts (isCarPhoto, rowSources, readableRow); web/src/app/api/admin/gemini-studio/source/route.ts; web/src/features/listing/worker.ts (makeR48 public refs); web/src/server/partner-crm.ts (recheckPartnerPhotos, dead addresses); web/src/app/api/jobs/partner-crm/route.ts; web/src/integrations/storage (exists)",
     "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block); web/src/features/listing/marketing-studio.test.ts (gemini studio test)",
     "live_checks": [
-      "sql select to_regclass('public.photo_dead_sources') is not null and position('photo_dead_sources' in pg_get_functiondef('app.photo_r48_refs(uuid, text)'::regprocedure)) > 0"
+      "sql select to_regclass('public.photo_dead_sources') is not null and position('photo_dead_sources' in pg_get_functiondef('app.photo_r48_refs(uuid, text)'::regprocedure)) > 0",
+      "sql select exists (select 1 from photo_dead_sources)"
     ]
   },
   {

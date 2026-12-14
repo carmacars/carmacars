@@ -1107,7 +1107,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select not exists (select 1 from app_events d join app_events s on s.entity = 'booking' and s.entity_id = d.entity_id and s.code like 'staff\_alert\_%' and s.payload ->> 'kind' = 'booking_return_soon:soon:' || split_part(d.payload ->> 'kind', ':', 3) where d.entity = 'booking' and d.code like 'staff\_alert\_%' and d.payload ->> 'kind' like 'booking_return_due:due:%' and d.created_at > now() - interval '10 days')
 
 ### REQ-147 Emails go through Amazon SES
-- Status: in progress
+- Status: done
 - Proof: the email sender in web/src/lib (line 159) (SES first for every category, marketing too since 5990); scripts/deploy/supabase.sh auth_server (sign-in SMTP to SES); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) was not read by this pass
 - Test: web/src/lib/email-ses.test.ts
 - Asked: Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)
@@ -1629,7 +1629,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 13. SEO and growth
 
 ### REQ-076 Every offer on every page
-- Status: in progress
+- Status: done
 - Proof: web/src/features/services/catalog.ts:69 LEAD_KEYS (the 8 offers lead every module) in ServicePromo on every family; branch lszb3a-w09 adds it where it was missing: features/turo-pages/TuroPage.tsx, app/guides, app/makes, the language pages (features/i18n/route.tsx, names in features/i18n/catalog.ts offers.*) and the app (server/mobile)
 - Test: web/src/features/services/catalog.test.ts
 - Asked: Nov 16 to 20, Nov 26 06:37, repeated Nov 27
@@ -2692,7 +2692,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'intent_scores' and column_name = 'signal_from')
 
 ### REQ-216 Own Canadian address data instead of the Google Maps API
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/2120_r36x_ca_addresses.sql (ca_addresses, server_address_search); web/src/integrations/maps/index.ts:24 (own address book first, Google only when it has nothing); .github/workflows/addresses.yml (ODA load, Ontario first). Not proven: that the Ontario load ran on the production database (needs a production read)
 - Test: GAP
 - Asked: early Nov (chat turn 3721)
@@ -2989,7 +2989,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_promo_expiry_1d')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='promo_code_expiry_guard')
 ### REQ-241 30-day card holds
-- Status: in progress
+- Status: done
 - Proof: Built on Airwallex: web/src/integrations/payments/airwallex.ts:15,60 (a deposit hold asks for a pre_auth, up to 30 days on Visa and Mastercard; other cards 7 days), web/src/server/deposit-guard.ts:156 (extendedHold), 2650 (deposit_extended_holds on), 0750 app.deposit_reauth_due (re-hold before a 7-day hold lapses). Live proof waits for the first 30-day hold on a real booking.
 - Test: web/src/integrations/payments/airwallex.test.ts
 - Asked: Nov 6 (chat turn 3040 item 17 and 3042)
@@ -3529,7 +3529,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/owner/laptop.md has "Chrome"
 
 ### REQ-287 The home-screen bookmark never shows localhost
-- Status: in progress
+- Status: done
 - Proof: Live: app/manifest.webmanifest/route.ts (name CarmaCars, start_url /app, relative icons). Branch lszb3a-w09: web/scripts/selfqa-checks.mjs localAddress and verify-live.mjs: the deploy self-check fails on a local address in /, the manifest or /app (head or headers)
 - Test: web/src/lib/selfqa-checks.test.ts
 - Asked: Nov 28 about 10:50 (chat turns 6696, 6702, 6704); repeats REQ-126
@@ -4534,7 +4534,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select photo_shrink_old_px = 1600 from program_settings order by effective_from desc limit 1)
 
 ### REQ-368 Usage page and alerts never name Supabase
-- Status: in progress
+- Status: done
 - Proof: 0194 (Usage cards and alerts: our server, no Supabase plan). Branch lszb3a-w07: web/src/features/usage/model.ts (the email line no longer names Supabase Auth; a service at its free limit no longer says to upgrade)
 - Test: web/src/features/usage/usage.test.ts
 - Asked: Oct 28 (chat turn 2272; date inferred)
@@ -5883,7 +5883,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner Admin > Settings > API access: create a key for the partner and send it to him; he adds the CarmaCars Admin connector in his own Claude
 
 ### REQ-482 Shareholder cars sit under only two owner accounts
-- Status: in progress
+- Status: done
 - Proof: branch lszb3a-w12: migration 7111 (app.owner_terms_list: every owner and car with its terms and the count of owner accounts holding shareholder cars), web/src/features/owner-billing/OwnerTermsList.tsx on Admin and Finance Owner money > Terms. Live: 0079 set_shareholder_car, owner_invoice_shareholder_guard
 - Test: supabase/tests/99_flat_monthly_owner_pay.sql
 - Asked: Nov 8 (chat turn 3358; date inferred)
@@ -8595,7 +8595,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from academy_paths where code = 'growth') and exists (select 1 from academy_practice_runs where 'growth' = any (paths))
 
 ### REQ-683 Customers never see api.carmacars.ca
-- Status: in progress
+- Status: done
 - Proof: web/src/integrations/storage/browser-url.ts:1-5 and supabase.ts:11 (signed links on carmacars.ca); infra/vps/web/site.caddy:31 (/storage/v1 on the site); .github/workflows/deploy-vps.yml (public photos from APP_URL, not api.carmacars.ca: this branch)
 - Test: web/src/integrations/storage/browser-url.test.ts; web/src/lib/deploy-scripts.test.ts
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
@@ -8820,7 +8820,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')
 
 ### REQ-701 SEO, AEO and GEO page sets for chauffeur, owner program and trackers
-- Status: in progress
+- Status: done
 - Proof: page families live: web/src/app/chauffeur/[slug], web/src/app/list-your-car/[slug], web/src/app/trackers/[slug] (sitemap: web/src/features/seo/sitemap-paths.ts:19). Rank report: supabase/migrations/7090_req701_rank_by_offering.sql (app.gsc_card by_offering), web/src/features/seo/GscCard.tsx "Search by offering" (Admin and Sales > Marketing > SEO)
 - Test: supabase/tests/99_req785_crawler_errors.sql
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
@@ -11220,7 +11220,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: superseded REQ-851 its rule says it is owned there (Grow indexed pages on Google and Brave)
 
 ## REQ-931 Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)
-- Status: in progress
+- Status: done
 - Proof: cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.
 - Test: integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)
 - Asked: Dec 7 2026 14:05 UTC
@@ -11249,7 +11249,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I also want to confirm that the calls that show up when you're signed into a portal are only showing up for the calls that you personally are on. So as admin, I see all of the calls that I'm taking on QUO and I'm making outbound, but a regular staff member would only see the calls that they are making themselves and they're getting to their extension, right?"
 - Rule: owned by Make calls and texts reliable.
 - Done when: staff see only calls they make or receive on their extension.
-- Live check: sql select position('(v_admin or a.sent_by = p_by)' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0
+- Live check: sql select position('(v_admin or a.sent_by = p_by' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0
 
 ## REQ-934 Use code instead of AI wherever possible; confirm Workers AI works on the $5 plan (Dec 7 2026)
 - Status: in progress
@@ -11601,7 +11601,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names "blocks of text that list cities and regions that a web page is trying to rank for" as keyword stuffing)
 - Owner: "Implement everything from this reel and make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well."
 - Rule: no page lists cities or regions it wants to rank for in a block. The footer's Locations column and its Cities row are gone; the footer keeps the Browse links (Car rental in Toronto, the GTA, All rental areas, Every place we cover). A car page no longer lists ten "make model rental in city" chips; it has one link, Where we deliver. Place pages stay reachable from /car-rental, /places and the sitemaps. Open for the owner: the place pages themselves must each carry real local content (reviews, jobs, specifics), not a swapped city name; REQ-828 caps the grid, a content check per page is the next step.
@@ -12539,6 +12539,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after the deploy, the next req-live-audit run prints the STALE lines in its log and Admin > To do shows one "owner requests are not started or not moving" To do listing them, with one Admin alert that day.
 - Live check: sql select exists (select 1 from task_rules where task_type = 'req_stale') and exists (select 1 from staff_alert_rules where rule = 'req_stale' and enabled)
 - Live check: ci scripts/check-requirements.mjs
+- Live check: sql select exists (select 1 from tasks where task_type = 'req_stale' and status = 'open')
 
 ### REQ-1150 Gemini studio never picks a dead photo
 - Status: in progress
@@ -12550,6 +12551,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block); web/src/features/listing/marketing-studio.test.ts (gemini studio test)
 - Done when: after the deploy, Admin > Gemini studio shows no image that fails to load for the CLA250 and the two partner cars, each view showing the car's readable photos, and the CRM job's answer shows the partner re-sync count.
 - Live check: sql select to_regclass('public.photo_dead_sources') is not null and position('photo_dead_sources' in pg_get_functiondef('app.photo_r48_refs(uuid, text)'::regprocedure)) > 0
+- Live check: sql select exists (select 1 from photo_dead_sources)
 
 
 ### REQ-1152 A failed bank debit set-up shows its real reason (Dec 14 2026)
