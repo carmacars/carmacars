@@ -12534,3 +12534,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block); web/src/features/listing/marketing-studio.test.ts (gemini studio test)
 - Done when: after the deploy, Admin > Gemini studio shows no image that fails to load for the CLA250 and the two partner cars, each view showing the car's readable photos, and the CRM job's answer shows the partner re-sync count.
 - Live check: sql select to_regclass('public.photo_dead_sources') is not null and position('photo_dead_sources' in pg_get_functiondef('app.photo_r48_refs(uuid, text)'::regprocedure)) > 0
+
+
+### REQ-1152 A failed bank debit set-up shows its real reason (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got "The bank account could not be sent to Airwallex" and nobody could see why)
+- Rule: when Banking > Set up pre-authorized debit fails at Airwallex, Airwallex's status, code and message go to the site's errors (Admin > site errors, path /owner/account) with every run of 4+ digits masked. The owner reads Airwallex's reason when the bank details were refused, and "not available right now, our team has been told" for any problem of ours (key, permission, outage), never a request to retype.
+- Proof: web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit)
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1152)
+- Done when: the owner of LC-1732 tries again and either the debit is set up or site errors show Airwallex's reason, and that cause is fixed.
