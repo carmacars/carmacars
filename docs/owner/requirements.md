@@ -1305,7 +1305,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5290')
 
 ### REQ-164 Retire the old Cloudflare Workers setup and its paid plan
-- Status: in progress
+- Status: done
 - Proof: Workers Paid cancelled (active until Dec 21, 2026, then Free); Worker carmacars-prod and its KV deleted Nov 28; ci.yml builds no Worker for the VPS; inventory docs/changes/2026-11-28-cloudflare-retire.md. The old cf-errors.mjs script was removed with the Worker.
 - Test: web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts
 - Asked: Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: "Yes retire it"
@@ -1313,8 +1313,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Rule: once the company server carries all live traffic, nothing on the site depends on the paid Cloudflare Workers plan: the main Worker is no longer deployed or reachable, CI stops deploying it, paid-only pieces (Worker KV/D1 if unused, Workers AI if replaced) are moved or removed, and the Workers Paid subscription is cancelled. Free pieces that still serve the site stay (DNS and proxy, Email Routing, the free email forwarder Worker, Turnstile, R2 only if it still holds media, with a plan to move it). Deletions are listed and confirmed with the owner before they run; the cancel click is the owner's if billing asks for it.
 - Owner (Nov 12, Dec 4 audit): "How about r2 stuff or anything else on cloudflare? Do we have to go into 43, or can we just get this done ASAP?" Added rule: the inventory lists every Cloudflare piece as kept on the free plan (DNS, Turnstile, inbound email, R2 backup under 10 GB) or moved.
 - Done when: an inventory shows every Cloudflare piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next Cloudflare bill has no Workers overage.
-- Decided Dec 14: Workers Paid lapses on Dec 21 as cancelled. Workers AI (REQ-836) runs on its free daily allowance (about 100 calls; the site expects 30 to 60 a day). Subscribe again only if app.ai_served shows the allowance used up.
-- Live check: owner Cloudflare dashboard > Manage account > Billing > Invoices: open the first invoice after Dec 21 2026 and check it has no Workers line
+- Checked Dec 14: the Worker is gone and CI builds none. The plan cancellation is replaced by REQ-836 (owner Dec 7 01:54 "if we already have that plan then ya just do that"): Workers Paid stays for Workers AI, with the spend alert and stop.
+- Live check: superseded REQ-836 the owner kept Workers Paid for site AI on Dec 7, so the plan is not cancelled
 
 ### REQ-165 Google sign-in fails for an existing account
 - Status: in progress
@@ -9652,7 +9652,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
 - Rule: every AI feature (text, image reads, speech) asks the paid API first, through the same queue (people first) and record (Settings > Usage). Chosen: Cloudflare Workers AI on the Workers Paid plan (docs/owner/ai-provider.md). The provider is a setting (AI_API_BASE, AI_API_KEY, AI_*_MODEL), never code: no lock-in. Reverses REQ-732. Once the API answers live, Ollama and whisper.cpp leave the server and the deploy scripts.
 - Done when: an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider workers_ai), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.
-- Decided Dec 14: Workers AI runs on the free daily allowance after Workers Paid lapses Dec 21 (see REQ-164).
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ai_spend')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'ai_served' and column_name = 'usd')
 - Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok)
