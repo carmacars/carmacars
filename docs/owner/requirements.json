@@ -17400,5 +17400,18 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc where proname = 'server_staff_cards_plan')"
     ]
+  },
+  {
+    "id": "REQ-1164",
+    "title": "Guides, academy, investor deck and help pages match every shipped change",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 14 2026 17:41 UTC (Abbas, via the coordinator)",
+    "owner_quote": "\"Did you update the Academy and guides and investor portal and anything else like that?\"",
+    "rule": "after each train the guides, academy sections, practice runs, investor deck and help pages say what the screens do. A guide edit reaches production by a migration (REQ-1069 guard).",
+    "done_when": "7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.",
+    "proof": "supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
+    "test": "GAP (guide-labels.mjs and check-guides-published.mjs are the checks)",
+    "live_checks": []
   }
 ]

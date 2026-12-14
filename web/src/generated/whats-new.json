@@ -867,9 +867,9 @@
      "Every car list has a search box and a Whose car choice, as the guides now say."
     ],
     "admins": [
-     "The Admin guide names the menu paths that exist today and describes the field staff expense cards.",
      "Search: the term, for-sale, detailing, body shop and colour car pages are out of Google so the strong pages get indexed; switch a tier back in Settings > Vehicle pages",
      "Search: place pages of smaller towns join Google by themselves as the place ring grows",
+     "The Admin guide names the menu paths that exist today and describes the field staff expense cards.",
      "A busy-database page no longer shows twice in the error log (as a server error and again as a React #441 crash)."
     ],
     "investors": [
