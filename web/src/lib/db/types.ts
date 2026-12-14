@@ -25975,6 +25975,9 @@ export type Database = {
           money_sync_day: number;
           owner_rebill_markup_bps: number;
           toll_dispute_first: boolean;
+          sitemap_place_ring: number | null;
+          sitemap_place_ring_step: number;
+          sitemap_place_ring_max: number;
           lens_enabled: boolean;
           lens_sample_percent: number;
           lens_keep_days: number;
@@ -25983,9 +25986,6 @@ export type Database = {
           payroll_approval_sends: boolean;
           payroll_auto_approve: boolean;
           contact_confirm_enabled: boolean;
-          sitemap_place_ring: number | null;
-          sitemap_place_ring_step: number;
-          sitemap_place_ring_max: number;
         };
         Insert: {
           id?: string;
@@ -27049,6 +27049,9 @@ export type Database = {
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
           toll_dispute_first?: boolean;
+          sitemap_place_ring?: number | null;
+          sitemap_place_ring_step?: number;
+          sitemap_place_ring_max?: number;
           lens_enabled?: boolean;
           lens_sample_percent?: number;
           lens_keep_days?: number;
@@ -27057,9 +27060,6 @@ export type Database = {
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
           contact_confirm_enabled?: boolean;
-          sitemap_place_ring?: number | null;
-          sitemap_place_ring_step?: number;
-          sitemap_place_ring_max?: number;
         };
         Update: {
           id?: string;
@@ -28123,6 +28123,9 @@ export type Database = {
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
           toll_dispute_first?: boolean;
+          sitemap_place_ring?: number | null;
+          sitemap_place_ring_step?: number;
+          sitemap_place_ring_max?: number;
           lens_enabled?: boolean;
           lens_sample_percent?: number;
           lens_keep_days?: number;
@@ -28131,9 +28134,6 @@ export type Database = {
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
           contact_confirm_enabled?: boolean;
-          sitemap_place_ring?: number | null;
-          sitemap_place_ring_step?: number;
-          sitemap_place_ring_max?: number;
         };
         Relationships: [];
       };

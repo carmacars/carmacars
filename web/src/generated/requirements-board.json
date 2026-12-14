@@ -10358,5 +10358,55 @@
   "done_when": "live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on \"Crawled - currently not indexed\", and the indexed share by page family (search_console_issues \"families\") rises week over week.",
   "reason": "migrations/7200_req1153_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here)",
   "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1153 section)"
+ },
+ {
+  "id": "REQ-1154",
+  "title": "Every car card frames its photo edge to edge (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 07:17 UTC. Abbas (phone screenshots of /cars): \"Why r a lot of the cars so far away on the background compared to others\"",
+  "done_when": "on /cars at 375 px and 1440 px no card shows a wide dark border round its render, on several cars, not one sample.",
+  "reason": "web/src/lib/car-fit.ts, migrations/7210_req1155_make_typos_card_fit.sql (app.photo_car_box)",
+  "test": "web/src/lib/car-fit.test.ts (REQ-1154)"
+ },
+ {
+  "id": "REQ-1155",
+  "title": "One spelling of each make in the filter, and a guard (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 07:17 UTC. Abbas: \"And there r filters for mecedes Benz and Mercedes Benz\"",
+  "done_when": "the Make filter on /cars lists Mercedes-Benz once and no make two spellings.",
+  "reason": "web/src/features/vin/car-identity.ts, migrations/7210_req1155_make_typos_card_fit.sql",
+  "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_make_typos_card_fit.sql"
+ },
+ {
+  "id": "REQ-1156",
+  "title": "The car page title is the model only; the car code is the small line (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 07:17 UTC. Abbas: \"Also why is the car code so big for the c class but not visible for the amg GTC\"",
+  "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
+  "reason": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
+  "test": "web/tests/e2e/audit-fixes.spec.ts (car-code)"
+ },
+ {
+  "id": "REQ-1157",
+  "title": "Sample covers drive off too (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
+  "done_when": "a click on a sample-cover card plays the drive-off before the car page opens.",
+  "reason": "web/src/components/CarCard.tsx (driving, drivePhoto)",
+  "test": "web/tests/e2e/audit-fixes.spec.ts"
+ },
+ {
+  "id": "REQ-1160",
+  "title": "Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 07:44 UTC. Abbas: \"every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?\"",
+  "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
+  "reason": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
+  "test": "web/src/lib/movers.test.ts"
  }
 ]
