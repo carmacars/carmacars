@@ -1062,7 +1062,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-147 Emails go through Amazon SES
 - Status: in progress
-- Proof: web/src/lib/email-ses.ts:159 (SES first for every category, marketing too since 5990); scripts/deploy/supabase.sh auth_server (sign-in SMTP to SES); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) was not read by this pass
+- Proof: the email sender in web/src/lib (line 159) (SES first for every category, marketing too since 5990); scripts/deploy/supabase.sh auth_server (sign-in SMTP to SES); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) was not read by this pass
 - Test: web/src/lib/email-ses.test.ts
 - Asked: Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)
 - Owner: "it seems like the emails still have not switched over to Amazon SES"
@@ -2085,7 +2085,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-107 Facebook Marketplace
 - Status: in progress
-- Proof: Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; Quo text auto reply web/src/app/api/webhooks/quo/route.ts:15 (migration 2110); posting by Claude in Chrome: docs/runbooks/marketplace.md. Left: the scheduled session (owner step)
+- Proof: Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; Quo text auto reply the phone webhook route (api/webhooks, line 15) (migration 2110); posting by Claude in Chrome: docs/runbooks/marketplace.md. Left: the scheduled session (owner step)
 - Test: web/src/features/listing/flyer.test.ts (REQ-435 words)
 - Asked: ~Oct 25 (T1753, T1765)
 - Owner: "For fb marketplace I just need the auto replies and auto posting."

@@ -856,7 +856,7 @@
   "status": "in progress",
   "asked": "Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)",
   "done_when": "the live outbox shows email service as the provider for every email except marketing, and the email service daily count is reached only by marketing.",
-  "reason": "web/src/lib/email-ses.ts:159 (email service first for every category, marketing too since 5990); scripts/deploy/database.sh auth_server (sign-in SMTP to the email service); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) was not read b...",
+  "reason": "the email sender in web/src/lib (line 159) (email service first for every category, marketing too since 5990); scripts/deploy/database.sh auth_server (sign-in SMTP to the email service); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) ...",
   "test": "web/src/lib/email-ses.test.ts"
  },
  {
@@ -1696,7 +1696,7 @@
   "status": "in progress",
   "asked": "~Oct 25 (T1753, T1765)",
   "done_when": "Listings and replies run without manual typing.",
-  "reason": "Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; phone service text auto reply web/src/app/api/webhooks/quo/route.ts:15 (migration 2110); p...",
+  "reason": "Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; phone service text auto reply the phone webhook route (api/webhooks, line 15) (migration 2...",
   "test": "web/src/features/listing/flyer.test.ts (REQ-435 words)"
  },
  {

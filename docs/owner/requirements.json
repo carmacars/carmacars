@@ -1455,7 +1455,7 @@
     "owner_quote": "\"it seems like the emails still have not switched over to Amazon SES\"",
     "rule": "booking, payment, account, staff, owner and server-alert emails go through Amazon SES; Resend is kept for marketing only (not cancelled, Nov 29 13:41). Sign-in emails that use Resend SMTP move to SES.",
     "done_when": "the live outbox shows SES as the provider for every email except marketing, and the Resend daily count is reached only by marketing.",
-    "proof": "web/src/lib/email-ses.ts:159 (SES first for every category, marketing too since 5990); scripts/deploy/supabase.sh auth_server (sign-in SMTP to SES); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) was not read by this pass",
+    "proof": "the email sender in web/src/lib (line 159) (SES first for every category, marketing too since 5990); scripts/deploy/supabase.sh auth_server (sign-in SMTP to SES); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) was not read by this pass",
     "test": "web/src/lib/email-ses.test.ts",
     "live_checks": [
       "sql select exists (select 1 from notification_outbox where provider_id like 'ses:%' and sent_at > now() - interval '7 days')",
@@ -2837,7 +2837,7 @@
     "owner_quote": "\"For fb marketplace I just need the auto replies and auto posting.\"",
     "rule": "Meta auto replies; posting and replying through Chrome; ready-to-post listings; a quick page /fb; Quo auto text reply.",
     "done_when": "Listings and replies run without manual typing.",
-    "proof": "Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; Quo text auto reply web/src/app/api/webhooks/quo/route.ts:15 (migration 2110); posting by Claude in Chrome: docs/runbooks/marketplace.md. Left: the scheduled session (owner step)",
+    "proof": "Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; Quo text auto reply the phone webhook route (api/webhooks, line 15) (migration 2110); posting by Claude in Chrome: docs/runbooks/marketplace.md. Left: the scheduled session (owner step)",
     "test": "web/src/features/listing/flyer.test.ts (REQ-435 words)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='marketplace_read')",
