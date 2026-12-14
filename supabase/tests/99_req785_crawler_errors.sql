@@ -159,6 +159,11 @@ select test.eq('10 every offering is listed in order with its pages, clicks, imp
   (select string_agg(format('%s:%s/%s/%s/%s', x ->> 'offering', x ->> 'pages', x ->> 'clicks', x ->> 'impressions', coalesce(x ->> 'position', '-')), ' ')
      from jsonb_array_elements(app.gsc_card(true) -> 'by_offering') x),
   'rental:1/10/200/6.0 chauffeur:2/6/200/6.0 owner:1/2/50/3.0 trackers:0/0/0/- accident:0/0/0/- partners:0/0/0/-');
+insert into app.gsc_sitemap_log (at, path, is_index, is_pending, errors, warnings, submitted, indexed) values
+  ((date '2030-03-10' + time '10:00') at time zone 'America/Toronto', '/req701-a.xml', false, false, 0, 0, 10, 0);
+select test.eq('10 the card keeps 7080''s sitemap files beside the report by offering (7090 wraps the card, never replaces it)',
+  (select format('%s|%s', jsonb_array_length(c -> 'by_offering'), c #>> '{sitemap_files,files}') from (select app.gsc_card(true) c) x), '6|1');
+delete from app.gsc_sitemap_log where path like '/req701-%';
 delete from app.gsc_page_totals;
 
 -- ================================================================ 11. REQ-599 (7092): the reel ideas on the web presence list

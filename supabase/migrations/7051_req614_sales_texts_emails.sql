@@ -3,7 +3,8 @@
 -- inbound row of public.messages, but a customer's text is kept in phone_activity (Quo and Twilio, 0085) and an email to our
 -- inboxes in inbound_emails (6394): neither alerted the salesperson. Now both do, with the same alert, to the same people
 -- (app.sales_handlers: the open offer or booking credited to them, a sale they closed, a lead assigned to them or held by
--- their claim; by the renter, the email or the phone). A machine sender (REQ-814: an automated thread or email) never alerts.
+-- their claim; by the renter, the email or the phone). A machine sender (REQ-814: a machine text, tested on the text itself
+-- as the thread trigger does, or an automated email) never alerts.
 -- The alert opens the conversation in Messages (REQ-982). No applied migration is edited: app.notification_payload is
 -- wrapped (ntf_payload_pre7051).
 set local check_function_bodies = off;
@@ -26,7 +27,12 @@ declare
   v_to uuid[];
 begin
   select * into t from phone_threads where id = new.thread_id;
-  if t.automated then return null; end if;
+  -- the machine-sender test of the thread (6140 app.phone_thread_automated) on this text itself: the thread's flag is set by
+  -- a later update of the thread, so it may not be set yet for the first machine text
+  if coalesce(new.renter_id, t.renter_id) is null and t.owner_id is null and t.staff_user_id is null and t.booking_id is null
+     and app.sender_is_automated(null, new.body) then
+    return null;
+  end if;
   v_to := app.sales_handlers(coalesce(new.renter_id, t.renter_id), null, t.number, coalesce(new.lead_id, t.lead_id));
   if cardinality(v_to) > 0 then
     perform app.ntf_emit('sales_customer_message', 'phone_activity', new.id, 'in', jsonb_build_object('to', to_jsonb(v_to)));

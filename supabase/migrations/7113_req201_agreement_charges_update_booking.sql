@@ -12,8 +12,11 @@
 --   The rate box ("<box>-rate") gives the rate a day. The amount box ("<box>-amount") gives it when the amount divides
 --   exactly by the booking's billable days; otherwise the amount stays a correction on the form only, as before, and the
 --   answer says so (charges_kept_on_form), so nothing is billed at a rate the form does not show.
--- A write-back the booking refuses (a closed booking, no right to change fees) keeps the typed value on the form and says
--- why. Money stays in the existing functions: their checks, their history lines and the insurer invoice's next version
+-- Only a box typed in this save is applied (one sent again unchanged is not), and only the applied box is cleared. The
+-- renter who pays is told by the function that writes the charge back: booking_winter_tire_set sends
+-- renter_winter_tire_changed (5142) with the new total, and booking_insurer_fees_set refuses a booking the renter pays
+-- (0191), so no second notice (renter_charge_added, 7000) is sent here. A write-back the booking refuses (a closed booking, no right to change fees) keeps the typed value on the
+-- form and says why. Money stays in the existing functions: their checks, their history lines and the insurer invoice's next version
 -- (5561 insurer_follow_booking) apply unchanged. No applied migration is edited: app.blindspot_boxes_save is wrapped.
 set local check_function_bodies = off;
 
@@ -40,8 +43,9 @@ alter function app.blindspot_boxes_save(uuid, jsonb) rename to blindspot_boxes_s
 create function app.blindspot_boxes_save(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  v_out jsonb := app.blindspot_boxes_save_pre7113(p_by, p);
   b bookings;
+  v_was jsonb := '{}'::jsonb;
+  v_out jsonb;
   k text;
   v text;
   v_code text;
@@ -51,12 +55,18 @@ declare
   v_kept jsonb := '[]'::jsonb;
   v_reason text := 'Typed into the Blind Spot agreement';
 begin
-  if jsonb_typeof(p -> 'boxes') <> 'object' then return v_out; end if;
-  select * into b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', '')));
+  if jsonb_typeof(p -> 'boxes') = 'object' then
+    select * into b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', '')));
+  end if;
+  -- the values already typed before this save: a box sent again unchanged is not typed now, so it is never applied again
+  if b.id is not null then
+    select coalesce(jsonb_object_agg(o.box, o.value), '{}'::jsonb) into v_was from blindspot_box_overrides o where o.booking_id = b.id;
+  end if;
+  v_out := app.blindspot_boxes_save_pre7113(p_by, p);
   if b.id is null then return v_out; end if;
   for k, v in select e.key, nullif(btrim(e.value), '') from jsonb_each_text(p -> 'boxes') e order by e.key loop
     v_code := app.blindspot_charge_box(k);
-    if v_code is null or v is null or v !~ '^\$?\s*[0-9][0-9,]*(\.[0-9]{1,2})?$' then continue; end if;
+    if v_code is null or v is null or v !~ '^\$?\s*[0-9][0-9,]*(\.[0-9]{1,2})?$' or v = v_was ->> k then continue; end if;
     v_cents := round(replace(regexp_replace(v, '[$\s]', '', 'g'), ',', '')::numeric * 100)::bigint;
     if k like '%-rate' then v_rate := v_cents;
     elsif coalesce(b.billable_days, 0) > 0 and v_cents % b.billable_days = 0 then v_rate := v_cents / b.billable_days;
@@ -70,9 +80,10 @@ begin
       else
         perform app.booking_insurer_fees_set(p_by, b.id, jsonb_build_object(v_code, v_rate), v_reason);
       end if;
-      -- the booking holds it now: the form prints the booking's figures again (the change stays in the edit log)
+      -- the booking holds it now: the form prints the booking's figure in this box again (the change stays in the edit log);
+      -- a sibling box of the same charge that was not applied keeps its typed value
       perform set_config('app.override_by', p_by::text, true);
-      delete from blindspot_box_overrides where booking_id = b.id and app.blindspot_charge_box(box) = v_code;
+      delete from blindspot_box_overrides where booking_id = b.id and box = k;
       perform set_config('app.override_by', '', true);
       v_back := v_back || jsonb_build_object('box', k, 'charge', v_code, 'rate_cents', v_rate);
     exception when others then

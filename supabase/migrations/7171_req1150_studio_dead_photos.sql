@@ -12,7 +12,8 @@
 --   3. the partner photo re-sync (web/src/server/partner-crm.ts, the 15-minute CRM tick): server_partner_photos_recheck gives
 --      the stored partner photos least recently checked; server_partner_photo_checked records the answer. A missing file
 --      drops the photo (replaced_at, the next photo becomes the cover) and its copy record, so the next read of their site
---      copies it again while their site still has it. server_partner_photo_dead_url: an address their site answers 404 or
+--      copies it again while their site still has it. Only a confirmed 404 or 410 counts (a 5xx or a timeout is asked again);
+--      a photo copied again to the same path clears its dead mark. server_partner_photo_dead_url: an address their site answers 404 or
 --      410 for is recorded and never fetched again; a staff-listed address is removed.
 -- Tests: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block). Re-run safe.
 
@@ -25,8 +26,11 @@ create table if not exists photo_dead_sources (
 );
 comment on table photo_dead_sources is '7171 (REQ-1150): a car photo file found missing in storage; never offered again as a Gemini studio or render source.';
 alter table photo_dead_sources enable row level security;
-drop policy if exists admin_read on photo_dead_sources;
-create policy admin_read on photo_dead_sources for select to authenticated using (app.is_admin());
+drop policy if exists admin_all on photo_dead_sources;
+create policy admin_all on photo_dead_sources for all to authenticated using (app.is_admin()) with check (app.is_admin());
+revoke all on photo_dead_sources from anon, authenticated;
+grant select on photo_dead_sources to authenticated;
+grant all on photo_dead_sources to service_role;
 
 alter table partner_crm_photos add column if not exists checked_at timestamptz;
 
@@ -88,7 +92,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
            limit greatest(least(coalesce(p_limit, 20), 200), 1)) x
 $$;
 
--- p: {"photo": uuid, "readable": boolean}
+-- p: {"photo": uuid, "readable": boolean, "status": the storage answer's HTTP status}. Only a confirmed 404 or 410 marks the
+-- file dead and drops the photo; any other failure (a 5xx, a timeout, no status) changes nothing and the photo is asked again.
 create or replace function public.server_partner_photo_checked(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare ph vehicle_photos;
@@ -99,6 +104,7 @@ begin
     update partner_crm_photos set checked_at = now() where photo_id = ph.id;
     return jsonb_build_object('ok', true, 'dropped', false);
   end if;
+  if coalesce(p ->> 'status', '') not in ('404', '410') then return jsonb_build_object('ok', true, 'dropped', false, 'retry', true); end if;
   insert into photo_dead_sources (bucket, path, found_by) values ('vehicle-public', ph.original_path, 'partner_resync') on conflict (bucket, path) do nothing;
   update vehicle_photos set replaced_at = now(), is_cover = false where id = ph.id;
   delete from partner_crm_photos where photo_id = ph.id;
@@ -110,6 +116,20 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'dropped', true, 'vehicle_id', ph.vehicle_id);
 end $$;
+
+-- a photo copied again to a path once found missing is readable again
+create or replace function app.photo_dead_source_cleared() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  delete from photo_dead_sources
+   where path = new.original_path and bucket = case when new.original_path like 'partners/%' then 'vehicle-public' else 'vehicle-originals' end;
+  return null;
+end $$;
+drop trigger if exists vehicle_photos_dead_cleared on vehicle_photos;
+create trigger vehicle_photos_dead_cleared after insert or update of original_path on vehicle_photos
+  for each row when (nullif(new.original_path, '') is not null) execute function app.photo_dead_source_cleared();
+revoke all on function app.photo_dead_source_cleared() from public, anon, authenticated;
+grant execute on function app.photo_dead_source_cleared() to service_role;
 
 -- p: {"vehicle_id": uuid, "url": "https://..."}: their site answered 404 or 410
 create or replace function public.server_partner_photo_dead_url(p jsonb) returns jsonb

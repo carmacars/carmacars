@@ -13,7 +13,8 @@
 --   * an insurer invoice with no booking opens its insurer (Admin).
 -- Customers: a notice written without a link (5760) now opens the booking or car it names where it names one: an offer
 -- ready opens that offer, a ticket naming the renter opens its booking, a ticket on an owner's car opens the car.
--- No applied migration is edited: app.alert_target is renamed and wrapped, the two lists are replaced.
+-- No applied migration is edited: app.alert_target and app.alert_default_path (5992's codes and fallbacks) are renamed
+-- and wrapped, the page list is replaced.
 
 -- ================================================================ 1. every Admin and staff page (web/src/app, Dec 13)
 create or replace function app.alert_routes() returns text[]
@@ -100,6 +101,9 @@ begin
     if v_id is not null and p_admin then return '/admin/insurers/' || v_id; end if;
   elsif p_entity = 'calendar_feed' then
     return v_portal || '/calendar-sync';
+  elsif p_entity = 'field_spend' then
+    -- money a field staff member spent: Finance approves it on Field spending, the Admin on Field pay's spending tab
+    return case when p_admin then '/admin/money/field-pay?tab=spending' else '/staff/field-spending' end;
   elsif p_entity in ('outbox', 'notification_outbox') then
     select x.booking_id, x.owner_id, x.renter_id, x.vehicle_id into o from notification_outbox x where x.id = p_id;
     if o.booking_id is not null then v_path := app.alert_target_pre7070(p_user, p_admin, p_field_only, 'booking', o.booking_id, p_rule, p_payload); end if;
@@ -113,7 +117,9 @@ revoke all on function app.alert_target(uuid, boolean, boolean, text, uuid, text
 grant execute on function app.alert_target(uuid, boolean, boolean, text, uuid, text, jsonb), app.alert_target_pre7070(uuid, boolean, boolean, text, uuid, text, jsonb) to service_role;
 
 -- ================================================================ 3. a customer notice written without a link
-create or replace function app.alert_default_path(p_code text, p_entity text, p_entity_id uuid) returns text
+-- 5992 holds every code's page (and the portal fallbacks): it is wrapped, the record lookups come first.
+alter function app.alert_default_path(text, text, uuid) rename to alert_default_path_pre7070;
+create function app.alert_default_path(p_code text, p_entity text, p_entity_id uuid) returns text
 language plpgsql stable set search_path = public, app, pg_temp as $$
 declare
   v_num text;
@@ -131,27 +137,10 @@ begin
       if v_id is not null then return '/owner/vehicles/' || v_id; end if;
     end if;
   end if;
-  return case p_code
-    when 'admin_call_invite' then '/admin/admin-call'
-    when 'investor_notice_received' then '/investor/updates'
-    when 'investor_return_paid' then '/investor/statements'
-    when 'investor_statement_ready' then '/investor/statements'
-    when 'owner_master_agreement_ready' then '/owner/sign'
-    when 'owner_plate_needed' then '/owner/vehicles'
-    when 'owner_toll_ticket' then '/owner/vehicles'
-    when 'renter_continue_request' then '/account/bookings'
-    when 'renter_named_to_authority' then '/account/bookings'
-    when 'renter_offer_ready' then '/account/bookings'
-    when 'renter_recovery_request' then '/account/bookings'
-    when 'staff_access_suspended' then '/staff/no-access'
-    when 'staff_calendar_feed_failing' then '/staff/calendar-sync'
-    when 'staff_chat_waiting' then '/staff/chat'
-    when 'staff_commission_approved' then '/staff/my-sales'
-    when 'staff_commission_paid' then '/staff/my-sales'
-    when 'staff_pay_statement' then '/staff/field/pay'
-    when 'staff_inactivity_warning' then '/staff/today'
-    else null end;
+  return app.alert_default_path_pre7070(p_code, p_entity, p_entity_id);
 end $$;
+revoke all on function app.alert_default_path(text, text, uuid), app.alert_default_path_pre7070(text, text, uuid) from public, anon, authenticated;
+grant execute on function app.alert_default_path(text, text, uuid), app.alert_default_path_pre7070(text, text, uuid) to service_role;
 -- the insert trigger (5760) runs as the definer, so the lookup reads the booking or ticket whoever writes the notice
 create or replace function app.notice_default_link() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$

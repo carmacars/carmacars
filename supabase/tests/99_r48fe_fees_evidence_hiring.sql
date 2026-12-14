@@ -192,6 +192,8 @@ select test.ok('the referral email links to the one click', position('/careers/s
 select test.eq('REQ-364 (7120): Admin Hiring reads each remote role''s function and duties for its OnlineJobs.ph post',
   (select (x ->> 'va_function') || '/' || (jsonb_array_length(x -> 'details' -> 'duties') > 0)::text
      from jsonb_array_elements(app.hiring_read(test.id('fe_admin'), '{}'::jsonb) -> 'roles') x where x ->> 'slug' = 'va-fleet-operations'), 'fleet/true');
+select test.ok('REQ-364 (7120): only the server runs the wrapped reader', not has_function_privilege('authenticated', 'app.hiring_read_pre7120(uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'app.hiring_read_pre7120(uuid, jsonb)', 'execute') and has_function_privilege('service_role', 'app.hiring_read_pre7120(uuid, jsonb)', 'execute'));
 
 -- the bar: a Sales applicant at 87 whom the AI recommended declining, with an answer at 5, passes; another role does not
 insert into job_applications (id, role_id, status, full_name, email) values

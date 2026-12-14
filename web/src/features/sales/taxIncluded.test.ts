@@ -190,7 +190,7 @@ test('REQ-1121: a price limit stops at the closest total instead of looping, and
 
 // REQ-347 (Nov 12): the switch changes how a typed amount is read: $320 typed is $320.00 with HST under After tax, $361.60 under Before tax
 test('the same amount typed gives a different total under Before tax and After tax', () => {
-  const total = (mode: 'before' | 'after') => { const b = linesBeforeTax([{ key: 'rental', typed: 32000, hst: true }], mode, HST).cents.rental; return withTax(b, HST); };
+  const total = (mode: 'before' | 'after') => { const b = linesBeforeTax([{ key: 'rental', typed: 32000, hst: true }], mode, HST).cents.rental ?? 0; return withTax(b, HST); };
   assert.equal(total('after'), 32000);
   assert.equal(total('before'), 36160);
 });

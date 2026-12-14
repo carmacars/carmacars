@@ -176,6 +176,15 @@ select test.eq('Paste text: sales may (REQ-114)', app.door(test.id('r50i_sales')
 select test.eq('REQ-114: sales add an insurance replacement', (app.insurer_rental_create(test.id('r50i_sales'), test.r50inew(jsonb_build_object('renter_name', 'Sal Example',
   'claim_number', 'R50I-SALES', 'car', jsonb_build_object('year', 2025, 'make', 'Kia', 'model', 'Soul', 'plate', 'RFI114'), 'daily_rate_cents', 6000))) ->> 'booking_number') is not null, true);
 select test.throws('REQ-114: sales do not send an insurer invoice (Finance or an Admin)', $$select app.insurer_assert(test.id('r50i_sales'), true)$$, '%Finance or an Admin%');
+select test.eq('REQ-114: sales read the rental and the list with no invoice, payments or amounts',
+  (select format('%s|%s|%s|%s|%s', x ->> 'may_invoices', x -> 'invoice', jsonb_array_length(x -> 'payments'), x ? 'rates',
+                 (select count(*) from jsonb_array_elements(l -> 'rows') e where e ? 'paid_cents' or e ? 'invoice_number'))
+     from (select app.insurer_rental_json(test.id('r50i_sales'), jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES'))) x,
+                  app.insurer_rentals_json(test.id('r50i_sales'), '{}') l) q),
+  'false|null|0|f|0');
+select test.throws('REQ-114: sales do not edit an insurer invoice', $$select app.insurer_invoice_save(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
+select test.throws('REQ-114: sales do not read the authorized vs billed report', $$select app.insurer_rate_report(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
+select test.eq('REQ-114: customer service still reads the invoice side', app.insurer_rentals_json(test.id('r50i_cs'), '{}') ->> 'may_invoices', 'true');
 
 -- 3. an extension keeps the lines typed by hand and bills the new days: a typed-in car with no rate card, at the rate agreed
 insert into test.r50i select 'ext', app.insurer_rental_create(test.id('r50i_cs'), test.r50inew(jsonb_build_object('renter_name', 'Ext Example', 'claim_number', 'R50I-EXT',

@@ -213,7 +213,7 @@ select test.ok('the alert names the lead and opens the conversation',
   (select x ->> 'customer_name' = 'M981 Lead' and x ->> 'channel' = 'text' and x ->> '_url' like '%/staff/messages?c=l:%'
      from (select app.notification_payload('sales_customer_message', e, '{}'::jsonb) x from app_events e
             where e.code = 'sales_customer_message' and e.entity = 'phone_activity' and e.entity_id = (select id from phone_activity where body = 'm981 is the car free')) q));
-update phone_threads set automated = true where number = '+16475550981';
-insert into phone_activity (thread_id, kind, direction, body, started_at) values ((select id from phone_threads where number = '+16475550981'), 'text', 'in', 'm981 code 123456', now());
-select test.eq('a machine sender alerts nobody',
-  (select count(*) from app_events where code = 'sales_customer_message' and entity_id = (select id from phone_activity where body = 'm981 code 123456')), 0::bigint);
+-- the first machine text, before anything flags the thread
+insert into phone_activity (thread_id, kind, direction, body, started_at) values ((select id from phone_threads where number = '+16475550981'), 'text', 'in', 'm981 your verification code is 123456', now());
+select test.eq('a machine sender alerts nobody, from its first text',
+  (select count(*) from app_events where code = 'sales_customer_message' and entity_id = (select id from phone_activity where body = 'm981 your verification code is 123456')), 0::bigint);

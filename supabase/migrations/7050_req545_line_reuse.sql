@@ -7,8 +7,8 @@
 --      member, with its price and its Quo step. The calls follow at once: the number's Voice URL is the same for every
 --      line (web/src/features/phone/staff-line-buy.ts) and the database finds the person by the number. Nothing is sent to
 --      Twilio. The person is told, as after a purchase.
--- No applied migration is edited: app.server_staff_line_check is replaced in full (its 5200 body plus step 1), app.door is
--- wrapped (door_pre7050).
+-- No applied migration is edited: app.server_staff_line_check is replaced in full (its 5200 body plus step 1), app.door gains
+-- its branch in place (pg_temp.door_add, no new wrapper).
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -82,21 +82,24 @@ begin
 end $$;
 
 do $$ begin
-  if exists (select 1 from pg_proc where proname = 'door_pre7050' and pronamespace = 'app'::regnamespace) then raise exception '7050 ran twice'; end if;
+  if position('staff_line_reuse' in pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure)) > 0 then raise exception '7050 ran twice'; end if;
 end $$;
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre7050;
-create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app, pg_temp as $$
+-- the door gains a branch in place (no new wrapper: each wrapper is a stack frame, and the assistant's Confirm runs the
+-- door inside the door; 369 frames passed the 2 MB stack limit, fresh-eyes review Dec 13)
+create function pg_temp.door_add(p_branch text) returns void
+language plpgsql as $f$
+declare d text := pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure);
 begin
-  if p_call = 'admin_do' and p_name = 'staff_line_reuse' then
+  if position(E'AS $function$\nbegin\n' in d) = 0 then raise exception 'app.door does not start with begin: add the branch by hand'; end if;
+  execute replace(d, E'AS $function$\nbegin\n', E'AS $function$\nbegin\n' || p_branch);
+end $f$;
+select pg_temp.door_add($b$  if p_call = 'admin_do' and p_name = 'staff_line_reuse' then
     perform app.door_begin(p_user, p_aal);
     return app.staff_line_reuse(p_user, coalesce(p, '{}'::jsonb));
   end if;
-  return app.door_pre7050(p_user, p_aal, p_call, p_name, p);
-end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre7050(uuid, text, text, text, jsonb)'::regprocedure);
+$b$);
 
-revoke all on function app.staff_line_free(), app.server_staff_line_check(uuid, uuid), app.staff_line_reuse(uuid, jsonb), app.door_pre7050(uuid, text, text, text, jsonb)
+revoke all on function app.staff_line_free(), app.server_staff_line_check(uuid, uuid), app.staff_line_reuse(uuid, jsonb)
   from public, anon, authenticated;
-grant execute on function app.staff_line_free(), app.server_staff_line_check(uuid, uuid), app.staff_line_reuse(uuid, jsonb), app.door_pre7050(uuid, text, text, text, jsonb)
+grant execute on function app.staff_line_free(), app.server_staff_line_check(uuid, uuid), app.staff_line_reuse(uuid, jsonb)
   to service_role;

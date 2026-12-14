@@ -158,7 +158,9 @@ export async function recheckPartnerPhotos(max = 20): Promise<{ checked: number;
   for (const d of due) {
     const readable = await s.exists('vehicle-public', d.path).catch(() => null);
     if (readable === null) continue;
-    await rpc('server_partner_photo_checked' as never, { p: { photo: d.photo, readable } } as never, SR);
+    // exists() is false only on the storage's not-found answer (any other failure throws, skipped above): the database
+    // marks a file dead only on a 404 or 410 (7171)
+    await rpc('server_partner_photo_checked' as never, { p: { photo: d.photo, readable, status: readable ? 200 : 404 } } as never, SR);
     out.checked++;
     if (!readable) out.dropped++;
   }

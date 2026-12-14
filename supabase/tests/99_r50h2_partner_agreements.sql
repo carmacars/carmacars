@@ -521,13 +521,18 @@ select test.eq('REQ-1150 a dead file is never a reference again: the next readab
 select test.ok('REQ-1150 the re-sync lists the stored partner photos not checked yet',
   (select count(*) from jsonb_array_elements(public.server_partner_photos_recheck(200)) x where x ->> 'path' like 'partners/r1150/%') = 2);
 select public.server_partner_photo_checked(jsonb_build_object('photo', (select id from vehicle_photos where original_path = 'partners/r1150/b.jpg'), 'readable', true));
-select public.server_partner_photo_checked(jsonb_build_object('photo', (select id from vehicle_photos where original_path = 'partners/r1150/a.jpg'), 'readable', false));
+select test.eq('REQ-1150 a failed look-up that is not a 404 or 410 (a 5xx, a timeout) keeps the photo',
+  public.server_partner_photo_checked(jsonb_build_object('photo', (select id from vehicle_photos where original_path = 'partners/r1150/a.jpg'), 'readable', false, 'status', 503)) ->> 'dropped', 'false');
+select public.server_partner_photo_checked(jsonb_build_object('photo', (select id from vehicle_photos where original_path = 'partners/r1150/a.jpg'), 'readable', false, 'status', 404));
 select test.eq('REQ-1150 a missing file drops the photo and its copy record, the next photo is the cover, a checked one waits a week',
   (select format('%s %s %s %s', (select replaced_at is not null from vehicle_photos where original_path = 'partners/r1150/a.jpg'),
      (select is_cover from vehicle_photos where original_path = 'partners/r1150/b.jpg'),
      (select count(*) from partner_crm_photos where vehicle_id = test.id('vehicle:R1150V')),
      (select count(*) from jsonb_array_elements(public.server_partner_photos_recheck(200)) x where x ->> 'path' like 'partners/r1150/%'))),
   't t 1 0');
+select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', test.id('vehicle:R1150V'), 'url', 'https://example.test/r1150/a.jpg', 'path', 'partners/r1150/a.jpg', 'mime', 'image/jpeg', 'bytes', 1000));
+select test.ok('REQ-1150 a photo copied again to the same path is no longer dead',
+  not exists (select 1 from photo_dead_sources where bucket = 'vehicle-public' and path = 'partners/r1150/a.jpg'));
 select public.server_partner_photo_dead_url(jsonb_build_object('vehicle_id', test.id('vehicle:R1150V'), 'url', 'https://example.test/r1150/a.jpg'));
 select test.eq('REQ-1150 an address their site answers 404 for is never fetched again',
   (select count(*) from jsonb_array_elements(public.server_partner_photo_todo(jsonb_build_array(jsonb_build_object('vehicle_id', test.id('vehicle:R1150V'), 'urls', jsonb_build_array('https://example.test/r1150/a.jpg'))))) x

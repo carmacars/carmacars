@@ -31,6 +31,9 @@ select test.eq('free day: nothing is given to them', (select count(*) from staff
 
 -- 7020 (REQ-222): the stored schedule is what the Welcome page and the staff agreement say (a person's own schedule here, so
 -- no other file's rows matter)
+select test.ok('schedule: only the server runs the wrapped functions', (select bool_and(not has_function_privilege('authenticated', f, 'execute')
+    and not has_function_privilege('anon', f, 'execute') and has_function_privilege('service_role', f, 'execute'))
+  from unnest(array['app.staff_welcome_pre7020(uuid)', 'app.staff_agreement_prepare_pre7020(uuid, uuid)', 'app.hiring_emit_pre7020(text, job_applications, jsonb, text)']) f));
 insert into staff_schedules (function, user_id, weekdays, month_days, start_time, end_time, extra_days_per_week)
 values ('cs', test.id('sic_remote_ph'), '{1,3,4,5,6,7}', '{}', '08:00', '18:00', 0);
 select test.eq('schedule: in words, with the day off and Toronto time', app.staff_schedule_words('cs', test.id('sic_remote_ph')),

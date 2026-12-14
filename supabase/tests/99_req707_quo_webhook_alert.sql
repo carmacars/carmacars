@@ -75,12 +75,21 @@ select test.eq('REQ-653: no alert about a record opens a home page',
       and pg_temp.rec_exists(entity, entity_id) and not (entity in ('user', 'users', 'staff') and entity_id = user_id)), null);
 -- the pages added after release 48 are pages (they opened the home page before 7070)
 select test.ok('REQ-653: the Admin weekly call and staff rewards are pages', app.alert_route_ok('/admin/admin-call') and app.alert_route_ok('/staff/rewards'));
+-- a field expense has no Admin page of its own: the Admin opens Field pay's spending tab, Finance opens Field spending
+select test.eq('REQ-653: an alert about a field expense opens the spending list, not the home page',
+  app.alert_target(null, true, false, 'field_spend', gen_random_uuid()) || ' ' || app.alert_target(null, false, false, 'field_spend', gen_random_uuid()),
+  '/admin/money/field-pay?tab=spending /staff/field-spending');
 -- a customer notice written without a link opens the booking or car it names
 select test.eq('REQ-653: an offer ready opens that offer', app.alert_default_path('renter_offer_ready', 'booking', (select id from bookings where booking_number is not null order by booking_number limit 1)),
   '/account/bookings/' || (select booking_number from bookings where booking_number is not null order by booking_number limit 1) || '/offer');
 select test.ok('REQ-653: a ticket on an owner''s car opens the car',
   coalesce(app.alert_default_path('owner_toll_ticket', 'toll_ticket', (select id from toll_tickets where vehicle_id is not null limit 1)) like '/owner/vehicles/%-%', true));
 select test.eq('REQ-653: a notice with no record keeps its page', app.alert_default_path('renter_offer_ready', null, null), '/account/bookings');
+select test.eq('REQ-653: 5992''s pages and portal fallbacks stay (7070 wraps them)',
+  concat_ws('|', app.alert_default_path('staff_booking_request_new', null, null), app.alert_default_path('owner_stage_listed', null, null),
+            app.alert_default_path('renter_booking_reminder', 'booking', (select id from bookings where booking_number is not null order by booking_number limit 1)),
+            app.alert_default_path('investor_something_new', null, null)),
+  '/staff/requests|/owner/vehicles|/account/bookings/' || (select booking_number from bookings where booking_number is not null order by booking_number limit 1) || '|/investor');
 -- REQ-402: the alert rule table routes each alert by role. A hot visitor reaches the Admins and the customer service and
 -- Sales staff on duty, not Fleet; a test account never gets one; the same alert raised twice is sent once.
 select test.mk_user('r402_admin', 'admin');

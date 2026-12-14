@@ -28,3 +28,5 @@ begin
   return v;
 end $$;
 select pg_temp.copy_grants('app.hiring_read(uuid,jsonb)'::regprocedure, 'app.hiring_read_pre7120(uuid,jsonb)'::regprocedure);
+revoke all on function app.hiring_read_pre7120(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.hiring_read_pre7120(uuid, jsonb) to service_role;

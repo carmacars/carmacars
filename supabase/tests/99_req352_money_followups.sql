@@ -11,7 +11,7 @@ select test.mk_vehicle('mf_car', 'mf_owner');
 select test.mk_renter('mf_rita');
 select test.mk_renter('mf_paul');
 update rewards_settings set enabled = true;
-update reward_actions set enabled = true where code = 'rental';
+update reward_actions set enabled = true where code in ('rental', 'rebook');
 
 -- ================================================================ REQ-352: paid in full
 select test.mk_booking('MF-A', 'mf_car', 'mf_rita', '2031-03-03 10:00', '2031-03-06 10:00', 'returned');
@@ -44,7 +44,7 @@ select b.id, b.renter_id, 'booking_total', 'refund', 'card', (select v from test
   from bookings b where b.id = test.id('booking:MF-A');
 select test.eq('half the rental refunded takes back half the points',
   (select -sum(points) from reward_ledger where booking_id = test.id('booking:MF-A') and kind = 'reverse')::bigint,
-  ceil((select v from test.mf where k = 'earned') / 2.0)::bigint);
+  round((select v from test.mf where k = 'earned') * ((select v from test.mf where k = 'paid') / 2)::numeric / (select v from test.mf where k = 'paid'))::bigint);
 select test.ok('a part refund leaves the rental counted for the tier',
   (select reversed_at is null from reward_ledger where source_key = 'rental:' || test.id('booking:MF-A')));
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, parent_payment_id, processed_at)
@@ -57,6 +57,26 @@ select test.ok('a rental refunded in full is marked reversed',
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, parent_payment_id, processed_at)
 select b.id, b.renter_id, 'deposit', 'refund', 'card', 5000, 'succeeded', null, now() from bookings b where b.id = test.id('booking:MF-B');
 select test.ok('a deposit refund takes no points', not exists (select 1 from reward_ledger where booking_id = test.id('booking:MF-B') and kind = 'reverse'));
+-- a second rental earns rebook points too; a damage refund takes nothing; a part refund takes its share of both, rounded on
+-- the total; an Admin's Reverse after it takes only what still stands (never more than earned)
+select test.mk_booking('MF-C', 'mf_car', 'mf_rita', '2031-05-05 10:00', '2031-05-08 10:00', 'returned');
+update bookings set status = 'closed' where id = test.id('booking:MF-C');
+insert into test.mf select 'c_paid', sum(amount_cents) from payments where booking_id = test.id('booking:MF-C') and status = 'succeeded' and kind = 'charge';
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, parent_payment_id, processed_at)
+select b.id, b.renter_id, 'damage', 'refund', 'card', 5000, 'succeeded', null, now() from bookings b where b.id = test.id('booking:MF-C');
+select test.ok('a damage refund takes no points', not exists (select 1 from reward_ledger where booking_id = test.id('booking:MF-C') and kind = 'reverse'));
+insert into test.mf select 'c_ref', (select v from test.mf where k = 'c_paid') / 3;
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, parent_payment_id, processed_at)
+select b.id, b.renter_id, 'booking_total', 'refund', 'card', (select v from test.mf where k = 'c_ref'), 'succeeded', test.id('payment:MF-C'), now()
+  from bookings b where b.id = test.id('booking:MF-C');
+select test.eq('a third refunded takes a third of the rental and the rebook points, rounded on the total',
+  (select string_agg(e.action || ':' || (app.rewards_reversed_of(e.id) = round(e.points * (select v from test.mf where k = 'c_ref')::numeric / (select v from test.mf where k = 'c_paid')))::text, ',' order by e.action)
+     from reward_ledger e where e.booking_id = test.id('booking:MF-C') and e.kind = 'earn' and e.action in ('rental', 'rebook')),
+  'rebook:true,rental:true');
+select app.rewards_admin_do(test.id('mf_admin'), 'rewards_reverse', jsonb_build_object('id', (select id from reward_ledger where source_key = 'rental:' || test.id('booking:MF-C')), 'reason', 'mf check'));
+select test.eq('an Admin''s Reverse after a part refund takes only the rest: the total taken back is what was earned',
+  (select app.rewards_reversed_of(id) = points from reward_ledger where source_key = 'rental:' || test.id('booking:MF-C')), true);
+select test.throws('a second Reverse is refused', $$select app.rewards_admin_do(test.id('mf_admin'), 'rewards_reverse', jsonb_build_object('id', (select id from reward_ledger where source_key = 'rental:' || test.id('booking:MF-C')), 'reason', 'again'))$$, '%Already reversed%');
 
 -- ================================================================ REQ-560: the Airwallex dispute To do
 create function test.mf_dispute() returns uuid language plpgsql as $$

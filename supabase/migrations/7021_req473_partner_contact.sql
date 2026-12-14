@@ -75,5 +75,7 @@ insert into notification_catalogue (code, audience, also_sent_to, category, is_d
    'templates/partner_email_confirm.html', 'templates/partner_email_confirm.txt')
 on conflict (code) do nothing;
 
+update notification_catalogue set emitted_by = 'public.server_partner_contact_save (7021): a partner changes their email on their portal; the link confirms the new address'
+ where code = 'partner_email_confirm';
 revoke all on function public.server_partner_contact_of(uuid), public.server_partner_contact_save(uuid, jsonb), public.server_partner_email_confirm(uuid) from public, anon, authenticated;
 grant execute on function public.server_partner_contact_of(uuid), public.server_partner_contact_save(uuid, jsonb), public.server_partner_email_confirm(uuid) to service_role;

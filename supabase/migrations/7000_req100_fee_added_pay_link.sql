@@ -28,7 +28,7 @@ on conflict (code) do update set
   in_catalogue = true, updated_at = now();
 select app.notification_catalogue_refresh();
 -- CATALOGUE 7000 END
-update notification_catalogue set emitted_by = 'app.booking_fees_change (7000): a fee added to a confirmed booking or one on the road raises the balance' where code = 'renter_charge_added';
+update notification_catalogue set push_topic = 'payments', emitted_by = 'app.booking_fees_change (7000): a fee added to a confirmed booking or one on the road raises the balance' where code = 'renter_charge_added';
 
 alter function app.booking_fees_change(uuid, jsonb) rename to booking_fees_change_pre7000;
 create function app.booking_fees_change(p_by uuid, p jsonb) returns jsonb

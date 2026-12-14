@@ -36,16 +36,17 @@ end $$;
 revoke all on function app.owner_leaving_json(uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.owner_leaving_json(uuid, jsonb) to service_role;
 
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre7112;
-create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app, pg_temp as $$
+-- the door gains a branch in place (no new wrapper: each wrapper is a stack frame, and the assistant's Confirm runs the
+-- door inside the door; 369 frames passed the 2 MB stack limit, fresh-eyes review Dec 13)
+create function pg_temp.door_add(p_branch text) returns void
+language plpgsql as $f$
+declare d text := pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure);
 begin
-  if p_call in ('admin_read', 'ops_read', 'va_read') and p_name = 'owner_leaving' then
+  if position(E'AS $function$\nbegin\n' in d) = 0 then raise exception 'app.door does not start with begin: add the branch by hand'; end if;
+  execute replace(d, E'AS $function$\nbegin\n', E'AS $function$\nbegin\n' || p_branch);
+end $f$;
+select pg_temp.door_add($b$  if p_call in ('admin_read', 'ops_read', 'va_read') and p_name = 'owner_leaving' then
     perform app.door_begin(p_user, p_aal);
     return app.owner_leaving_json(p_user, coalesce(p, '{}'::jsonb) - '_va');
   end if;
-  return app.door_pre7112(p_user, p_aal, p_call, p_name, p);
-end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre7112(uuid, text, text, text, jsonb)'::regprocedure);
-revoke all on function app.door_pre7112(uuid, text, text, text, jsonb) from public, anon, authenticated;
-grant execute on function app.door_pre7112(uuid, text, text, text, jsonb) to service_role;
+$b$);

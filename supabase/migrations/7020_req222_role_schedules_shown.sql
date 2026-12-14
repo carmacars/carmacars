@@ -103,3 +103,7 @@ grant execute on function app.staff_schedule_words(text, uuid) to service_role;
 -- the hired email's new variable, in the catalogue
 update notification_catalogue set variables = variables || '[{"name":"schedule","type":"string"}]'::jsonb
  where code = 'applicant_hired' and not variables @> '[{"name":"schedule"}]'::jsonb;
+revoke all on function app.staff_welcome_pre7020(uuid), app.staff_agreement_prepare_pre7020(uuid, uuid), app.hiring_emit_pre7020(text, job_applications, jsonb, text)
+  from public, anon, authenticated;
+grant execute on function app.staff_welcome_pre7020(uuid), app.staff_agreement_prepare_pre7020(uuid, uuid), app.hiring_emit_pre7020(text, job_applications, jsonb, text)
+  to service_role;

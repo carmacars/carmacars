@@ -1,7 +1,7 @@
 import './insurance.css';
 import Link from '@/components/Link';
 import { ListFilters } from '@/features/list-filters/ListFilters';
-import { $, Badge, d, PageHead, Table, Tiles } from '@/features/admin/ui';
+import { $, Badge, d, PageHead, Table, Tiles, type Col } from '@/features/admin/ui';
 import { claimStatusLine, stageLabel } from './model';
 
 export interface InsRow extends Record<string, unknown> {
@@ -11,30 +11,34 @@ export interface InsRow extends Record<string, unknown> {
   /** 5560 (REQ-605) */
   claim_status?: string | null; claim_status_at?: string | null; claim_status_note?: string | null;
 }
-export interface InsList { rows: InsRow[]; count: number; call_back_count?: number; outstanding_cents: number; over_30: number; over_60: number; to_invoice: number; may_money: boolean }
+export interface InsList { rows: InsRow[]; count: number; call_back_count?: number; outstanding_cents: number; over_30: number; over_60: number; to_invoice: number; may_money: boolean; may_invoices?: boolean }
 export type InsBase = '/admin' | '/staff';
 
 const aging = (n: number | null) => n === null ? '' : `${n} d`;
+
+// 7110 (REQ-114): the columns of the insurer's money, left out for sales
+const MONEY_COLS: string[] = ['invoice_number', 'billed_cents', 'approved_cents', 'paid_cents', 'balance_cents', 'aging_days'];
 
 // Insurance replacements (5120): every rental billed to an insurer, with where its claim stands at a glance. One list for
 // Admin and the staff portal (Finance, customer service); the database decides what each person may do on a rental.
 export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase; sp: Record<string, string | undefined> }) {
   const href = `${base}/insurance-replacements`;
   const open = (r: InsRow) => `${href}/${encodeURIComponent(r.booking_number)}`;
+  const money = data.may_invoices !== false;   // 7110 (REQ-114): sales see the rentals, not the money
   return (<>
     <PageHead title="Insurance replacements" kicker="Insurers" purpose="Every rental an insurer pays for, with its invoice and payments.">
       <Link prefetch={false} className="btn btn--primary btn--sm" href={`${href}/new`} data-testid="ins-add">Add an insurance replacement</Link>
       {/* REQ-975: authorized by the insurer vs entered and billed, every rental (the filters of the list: insurer) */}
-      <span className="ins-actions small" data-testid="ins-rates-export">Authorized vs billed:
+      {money ? <span className="ins-actions small" data-testid="ins-rates-export">Authorized vs billed:
         <a className="link" href={`/api/staff/insurer-rates?format=csv${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>CSV</a>
         <a className="link" href={`/api/staff/insurer-rates?format=pdf${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>PDF</a>
-        <a className="link" href={`/api/staff/insurer-rates?format=csv&above=1${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>Only above authorized (CSV)</a></span>
+        <a className="link" href={`/api/staff/insurer-rates?format=csv&above=1${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>Only above authorized (CSV)</a></span> : null}
     </PageHead>
     <Tiles items={[
-      { k: 'Outstanding', v: $(data.outstanding_cents), sub: 'invoiced, not yet paid' },
+      ...(money ? [{ k: 'Outstanding', v: $(data.outstanding_cents), sub: 'invoiced, not yet paid' }] : []),
       { k: 'To invoice', v: String(data.to_invoice), sub: 'returned, no invoice sent', href: `${href}?stage=returned`, warn: data.to_invoice > 0 },
       { k: 'Call back needed', v: String(data.call_back_count ?? 0), href: `${href}?claim_status=call_back`, warn: (data.call_back_count ?? 0) > 0 },
-      { k: 'Over 30 days', v: String(data.over_30), sub: data.over_60 > 0 ? `${data.over_60} over 60 days` : undefined, href: `${href}?aging=30`, warn: data.over_30 > 0 }
+      ...(money ? [{ k: 'Over 30 days', v: String(data.over_30), sub: data.over_60 > 0 ? `${data.over_60} over 60 days` : undefined, href: `${href}?aging=30`, warn: data.over_30 > 0 }] : [])
     ]} />
     <ListFilters id="insurance-replacements" base={href} sp={sp} kept={['aging', 'insurer', 'claim_status']}
       search={{ placeholder: 'Claim, booking, name or plate' }}
@@ -43,7 +47,7 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
     {sp.aging ? <p className="small" data-testid="ins-aging-filter">Outstanding for {sp.aging} days or more. <Link prefetch={false} className="link" href={href}>Show all</Link></p> : null}
     <Table<InsRow> testId="ins-list" rows={data.rows} rowKey={(r) => r.booking_number} caption="Insurance replacements"
       empty="No insurance replacement here. Add one with Add an insurance replacement."
-      cols={[
+      cols={([
         { key: 'claim_number', label: 'Claim', render: (r) => <Link prefetch={false} className="link" href={open(r)} data-testid="ins-open">{r.claim_number || r.booking_number}</Link> },
         { key: 'insurer', label: 'Insurer', render: (r) => <span className="stack"><span>{r.insurer}</span>{r.adjuster ? <span className="small muted">{r.adjuster}</span> : null}</span> },
         { key: 'renter', label: 'Renter' },
@@ -57,6 +61,6 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
         { key: 'approved_cents', label: 'Approved', num: true, render: (r) => (r.approved_cents == null ? '' : $(r.approved_cents)) },
         { key: 'paid_cents', label: 'Paid', num: true, render: (r) => (r.paid_cents ? $(r.paid_cents) : '') },
         { key: 'balance_cents', label: 'Balance', num: true, render: (r) => (r.written_off_cents ? <span className="small">{$(r.written_off_cents)} written off</span> : r.balance_cents ? $(r.balance_cents) : '') },
-        { key: 'aging_days', label: 'Aging', num: true, render: (r) => <span className={r.aging_days != null && r.aging_days >= 30 ? 'ins-late' : ''}>{aging(r.aging_days)}</span> }]} />
+        { key: 'aging_days', label: 'Aging', num: true, render: (r) => <span className={r.aging_days != null && r.aging_days >= 30 ? 'ins-late' : ''}>{aging(r.aging_days)}</span> }] as Array<Col<InsRow>>).filter((c) => money || !MONEY_COLS.includes(c.key))} />
   </>);
 }

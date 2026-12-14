@@ -6,8 +6,9 @@ Migrations `7110_req114_sales_insurer_rentals.sql`, `7111_req482_owner_terms_lis
 
 ## What changed
 
-- REQ-114: sales staff add, change and extend insurance replacements (Bookings > Insurance replacements). Sending an
-  invoice and recording what an insurer approves or pays stays with Finance and Admins.
+- REQ-114: sales staff add, change and extend insurance replacements and their drafts (Bookings > Insurance replacements).
+  They do not see or edit the insurer's invoice, approvals, payments or the authorized vs billed report; sending an invoice
+  and recording what an insurer approves or pays stays with Finance and Admins.
 - REQ-448, REQ-449, REQ-482: Owner money > Terms (Admin, and Finance read only) lists every owner's cars with their terms:
   how the owner is paid (revenue share, a flat amount a month, a fleet lease tier), the Insurance Fee, Tracker Fee,
   Revenue Share and the agreement, and how many owner accounts hold shareholder cars (2 at most).
@@ -24,7 +25,7 @@ Migrations `7110_req114_sales_insurer_rentals.sql`, `7111_req482_owner_terms_lis
 
 ## For staff
 
-- Sales can now add and update insurance replacements.
+- Sales can now add and update insurance replacements. The invoice and payments stay hidden for Sales.
 - Finance: Owner money has a Terms tab with every owner's terms, car by car.
 - The staff owner page shows the owner's exit notices and buyout requests.
 - A rate a day typed into a charge box of the Blind Spot agreement now updates the booking.
