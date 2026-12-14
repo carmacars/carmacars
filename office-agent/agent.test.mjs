@@ -92,3 +92,24 @@ test('server keys: hashes to the database, secrets only in a mode 600 file, noth
   assert.doesNotMatch(deploy, /vps_ssh "[^"]*\$CARMA_ANTHROPIC_KEY/, 'the Anthropic key goes over stdin, never on a command line');
   assert.match(rd(new URL('./agent.mjs', import.meta.url), 'utf8'), /CARMA_STATE_DIR \|\| HERE, 'spend\.json'/, 'the ledger lives in the server state folder');
 });
+
+// REQ-1148 (Dec 14, owner: "Turn on the agents for me"): agents.yml on switches every role on from the server, through the same
+// set-role call as Admin > Agents (training gate included), as the acting Admin, keeping each role's account; no key is made.
+test('server switch: every role through server_agent_set_role, no keys touched', async () => {
+  const { mkdtempSync, writeFileSync, readFileSync: rd, chmodSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'sw-'));
+  const psql = join(dir, 'psql');
+  writeFileSync(psql, `#!/bin/bash\nin=$(cat)\necho "$* :: $in" >> ${dir}/args\ncase "$in" in *coalesce*) echo 11111111-2222-3333-4444-555555555555;; esac\n`); chmodSync(psql, 0o755);
+  writeFileSync(join(dir, 'agents.env'), 'CARMA_KEY_CS=keep\n');
+  execFileSync(new URL('../infra/vps/agents/make-keys.sh', import.meta.url).pathname, { env: { ...process.env, APP: dir, ROLES: 'cs sales', PSQL: psql, SWITCH: 'on' }, encoding: 'utf8' });
+  const args = rd(join(dir, 'args'), 'utf8');
+  assert.match(args, /server_agent_set_role\(:'admin'::uuid, r\.role, r\.user_id, :'on'::boolean, r\.note, r\.max_per_hour\)/);
+  assert.match(args, /-v on=true/);
+  assert.match(args, /-v roles=cs sales/);
+  assert.doesNotMatch(args, /server_agent_setup_make/, 'no keys made');
+  assert.equal(rd(join(dir, 'agents.env'), 'utf8'), 'CARMA_KEY_CS=keep\n');
+  assert.throws(() => execFileSync(new URL('../infra/vps/agents/make-keys.sh', import.meta.url).pathname, { env: { ...process.env, APP: dir, ROLES: 'cs', PSQL: psql, SWITCH: 'yes' }, stdio: 'pipe' }));
+});

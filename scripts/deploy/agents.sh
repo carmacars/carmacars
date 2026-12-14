@@ -10,6 +10,8 @@
 #   agents.sh status     container state, the month's spend ledger, which keys are set (never their values), the last log lines
 #   agents.sh academy    each agent takes the quiz of its role's academy path (needed before a role can be switched on)
 #   agents.sh once       each role signs in and takes one waiting item (the live test)
+#   agents.sh on | off   every role switched on or off on the server as the acting Admin (Admin > Agents does the same per role;
+#                        on needs the academy passed). Install first, so the server has this make-keys.sh
 #   agents.sh stop       the container stopped and kept stopped across deploys until install (Admin > Agents switches single roles off)
 # Environment: VPS_SSH_KEY (as web-vps.sh); CARMA_ANTHROPIC_KEY optional (install only). Never echo a secret value.
 set -euo pipefail
@@ -118,6 +120,7 @@ case "$cmd" in
   status) status ;;
   academy) oneoff --academy ;;
   once) oneoff --once ;;
+  on|off) vps_ssh "sudo APP=$APP ROLES='$ROLES' SWITCH=$cmd $APP/make-keys.sh" ;;
   stop) vps_ssh "sudo sh -c 'cd $APP 2>/dev/null && touch stopped && docker compose stop 2>&1 | tail -2 || echo not installed'" ;;
-  *) die "usage: agents.sh install | keys | status | academy | once | stop" ;;
+  *) die "usage: agents.sh install | keys | status | academy | once | on | off | stop" ;;
 esac
