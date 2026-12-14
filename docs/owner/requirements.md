@@ -10288,6 +10288,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "you shouldn't cancel the October owner payout. You should just make something there say that it's been pushed into the November one, or it's been merged into the November one."
 - Rule: an earlier statement's payout that a later statement brings forward is marked merged into that later payout, says so to the owner and Admin, and can never be paid on its own.
 - Done when: 6791 is live, the three October payouts show "Merged into the November 2026 payout" in Admin, and no call deck lists them.
+- Live check: sql select (select count(*) from payouts where status = 'merged' and merged_into_statement_id is not null) >= 3
 
 ### REQ-1136 An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)
 - Status: in progress
@@ -11891,6 +11892,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.
 - Scheduled jobs (Dec 12, after "Scheduled job failed" at 16:11 UTC: 6674's format string '%.0s' stopped app.job_staff_alerts every minute): every pg_cron job of the migrations runs once on the test database (scripts/test.sh, scripts/cron-jobs.mjs --sql), and CI rejects a format() string PostgreSQL does not accept (scripts/cron-jobs.mjs --check, with --self-test).
 - Live check: code supabase/migrations/6697_req1059_photo_standard_kept_row.sql has "REQ-1059"
+- Live check: sql select now() > timestamptz '2026-12-15 02:05+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-14 02:05+00')
+- Live check: sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
 - Status: in progress
@@ -12488,6 +12491,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_phone_gate.sql (section 7); web/src/features/chat/rules.test.ts (REQ-1145); web/src/features/auto-reply/faq.test.ts (REQ-1145)
 - Done when: 6780 is live, a test text and a test email to contact@ each get the instant reply within a minute and an answer, and app.lead_unanswered() lists nothing older than 15 minutes.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'job_lead_reply_watch')
+- Live check: sql select not exists (select 1 from app.lead_unanswered(now(), 15))
 
 ### REQ-1146 An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)
 - Status: in progress
@@ -12499,6 +12503,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).
 - Done when: 6790 is live and CC-10293 is cleaned through change_booking_fees ({"lead_time": 0, "custom_fee": 0} with the reason) to $1,850 with the Protection Plan at its price.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')
+- Live check: sql select coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'lead_time'), 0) = 0 and coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'custom_fee'), 0) = 0
 
 ### REQ-1148 The role agents run on the company's server, not an office PC (Dec 13 2026)
 - Status: in progress

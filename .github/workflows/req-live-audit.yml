@@ -85,6 +85,26 @@ jobs:
           path: ${{ runner.temp }}/req-live.*
           retention-days: 30
 
+  # REQ-1059 (Dec 14): /cars as an iPhone in Safari's engine (WebKit): photo memory budget, then a refresh, every sort and a
+  # filter must leave the cars on screen with no error page or script error (web/scripts/phone-memory.mjs).
+  phone:
+    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && !inputs.shots
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: /cars on an iPhone (WebKit)
+        env:
+          BASE_URL: https://carmacars.ca
+          PHONE_BROWSER: webkit
+        run: |
+          npm i --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pm" @playwright/test@1.56.1 > /dev/null
+          "$RUNNER_TEMP/pm/node_modules/.bin/playwright" install --with-deps webkit > /dev/null
+          cp web/scripts/phone-memory.mjs "$RUNNER_TEMP/pm/" && node "$RUNNER_TEMP/pm/phone-memory.mjs"
+
   # Any thread can ask for a live page at phone and desktop width (their containers cannot reach carmacars.ca):
   #   gh api -X POST repos/carmacars/carmacars/actions/workflows/req-live-audit.yml/dispatches -f ref=<branch> -f inputs[shots]=/cars,/about
   # The log lists status and sideways overflow per page and width; the pictures are at

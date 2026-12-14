@@ -13961,7 +13961,9 @@
     "done_when": "6791 is live, the three October payouts show \"Merged into the November 2026 payout\" in Admin, and no call deck lists them.",
     "proof": "supabase/migrations/6791_req1147_payout_merged.sql (payouts.status merged + merged_into_statement_id; approving a statement that brings an unpaid one forward marks its payout merged; a payout made later for a carried statement starts merged; a merged payout is never approved, sent or paid; owner_unpaid_statements lets a merged payout come forward again on a reissue; owner home payouts and statements carry merged_into; backfill of Karan, max and Kartik's October payouts remade Dec 12 and 13). Owner Money > Payouts and Statements, the app and Admin Payouts show it.",
     "test": "supabase/tests/99_r35g_owner_statement_periods.sql (merged on approval, payout run makes no second one, merged never approved, owner home says November); web/src/features/owner/insights.test.ts (a merged statement is never the next payout).",
-    "live_checks": []
+    "live_checks": [
+      "sql select (select count(*) from payouts where status = 'merged' and merged_into_statement_id is not null) >= 3"
+    ]
   },
   {
     "id": "REQ-1136",
@@ -16254,7 +16256,9 @@
     "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx; supabase/migrations/6697_req1059_photo_standard_kept_row.sql.",
     "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql",
     "live_checks": [
-      "code supabase/migrations/6697_req1059_photo_standard_kept_row.sql has \"REQ-1059\""
+      "code supabase/migrations/6697_req1059_photo_standard_kept_row.sql has \"REQ-1059\"",
+      "sql select now() > timestamptz '2026-12-15 02:05+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-14 02:05+00')",
+      "sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')"
     ]
   },
   {
@@ -17119,7 +17123,8 @@
     "proof": "supabase/migrations/6780_req1145_lead_auto_replies.sql, web/src/server/auto-reply.ts (inboundAck, answer step), web/src/server/chat.ts (channelAnswer), web/src/server/phone.ts, web/src/app/api/inbound/ask/route.ts, web/src/app/api/webhooks/meta/route.ts, web/src/features/chat/rules.ts (makeIn)",
     "test": "supabase/tests/99_phone_gate.sql (section 7); web/src/features/chat/rules.test.ts (REQ-1145); web/src/features/auto-reply/faq.test.ts (REQ-1145)",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'job_lead_reply_watch')"
+      "sql select exists (select 1 from pg_proc where proname = 'job_lead_reply_watch')",
+      "sql select not exists (select 1 from app.lead_unanswered(now(), 15))"
     ]
   },
   {
@@ -17134,7 +17139,8 @@
     "proof": "supabase/migrations/6790_req1146_admin_removes_fees.sql (app.booking_fees_change, app.short_notice_waive, app.lead_time_remove); web/src/features/money/fee-remove.ts, BookingEdit.tsx, BookingFees.tsx; apps/carmacars-native/src/ui/clients/money/pure.ts, BookingEdit.tsx, BookingFees.tsx.",
     "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')"
+      "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')",
+      "sql select coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'lead_time'), 0) = 0 and coalesce(app.booking_line_key_cents((select id from bookings where booking_number = 'CC-10293'), 'custom_fee'), 0) = 0"
     ]
   },
   {
