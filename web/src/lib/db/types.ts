@@ -25956,6 +25956,9 @@ export type Database = {
           payroll_approval_sends: boolean;
           payroll_auto_approve: boolean;
           contact_confirm_enabled: boolean;
+          sitemap_place_ring: number | null;
+          sitemap_place_ring_step: number;
+          sitemap_place_ring_max: number;
         };
         Insert: {
           id?: string;
@@ -27027,6 +27030,9 @@ export type Database = {
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
           contact_confirm_enabled?: boolean;
+          sitemap_place_ring?: number | null;
+          sitemap_place_ring_step?: number;
+          sitemap_place_ring_max?: number;
         };
         Update: {
           id?: string;
@@ -28098,6 +28104,9 @@ export type Database = {
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
           contact_confirm_enabled?: boolean;
+          sitemap_place_ring?: number | null;
+          sitemap_place_ring_step?: number;
+          sitemap_place_ring_max?: number;
         };
         Relationships: [];
       };
@@ -42836,6 +42845,7 @@ export type Database = {
       server_gift_order_paid: { Args: { p_id: string; p: Json }; Returns: Json };
       server_gift_rental_price: { Args: { p_vehicle: string; p_days: number }; Returns: Json };
       server_gsc_coverage_trend: { Args: { p_admin: string }; Returns: Json };
+      server_gsc_family_weeks: { Args: { p_admin: string }; Returns: Json };
       server_gsc_sync_begin: { Args: never; Returns: Json };
       server_gsc_sync_finish: { Args: { p: Json }; Returns: Json };
       server_guide_auto_update: { Args: { p: Json }; Returns: Json };

@@ -1335,6 +1335,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Oct (release 40); confirmed Nov 28 19:57
 - Owner: "We turned off USA and Mexico and other provinces didn't we? We can turn them back on in the future."
 - Owner (Nov 30, Dec 4 audit): "let's just delete every neighborhood page within other provinces and USA and Mexico." Amended by REQ-680: those neighbourhood pages are deleted, not kept switchable.
+- Amended Dec 12 (audit gap 1, REQ-680 and 5491): the regions outside Ontario are ON in production on purpose. 5491 deleted every non-Ontario place except the countries and the Canadian provinces and territories, so an enabled region holds only its own province or country page, which says CarmaCars operates in Ontario only (public_place_hub "operating" lists Ontario only; place copy "outside the area we serve"). `place_regions.is_enabled` controls SEO pages and sitemaps only; no booking, offer or request reads it. Not a bug; do not switch these regions off.
 - Done when: no page outside Ontario answers 200 or appears in a sitemap, and an Admin can switch a region back on.
 - Live check: sql select not exists (select 1 from places p left join place_regions r on r.id = p.region_id where p.kind between 3 and 8 and (p.country <> 'CA' or r.code <> 'CA-ON'))
 - Checked: Dec 12 2026 (coordinator): other regions are on for SEO by design (REQ-680, 5491: provinces, the USA and Mexico as region pages only); the rule that holds is no city or neighbourhood outside Ontario.
@@ -9790,8 +9791,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Plan: https://claude.ai/artifact/Dy9nYbSmVCz6RGhRXRqv1w (causes: the Nov 13-16 own cut, "Busy" 503 to Googlebot Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, and about 450,000 sitemap files against 4,000 to 10,000 Google crawls a day).
 - Rule: every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.
 - Proof: web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success").
+- Continued as REQ-1045 (below). Built Dec 12 (migration 6580, branch claude/project-thread-5dacty): the indexed share by page family, daily (`app.gsc_family_shares`, Admin > Settings > Search "Indexed share by page family", the connector tool search_console_issues "families" and "sitemap_place_ring"); rings for the place pages (`program_settings.sitemap_place_ring`, 500 places a term, the biggest by population first, countries and provinces always; `place_sitemap` reads `app.sitemap_ring_place`); the daily job `app.sitemap_ring_tick` grows the ring by `sitemap_place_ring_step` once a week when at least 100 known place addresses were inspected in 7 days and at least half are indexed, up to `sitemap_place_ring_max`; place pages list the places inside the ring first in their nearby and child links. The demand work (Business Profile, listings, backlinks) is in the growth agent's weekly search job (office-agent/briefs/growth.md). The car, vehicle and guide families already list every file, so only the place family has a ring.
 - Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
-- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851)
+- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851); supabase/tests/99_req785_crawler_errors.sql
 - Live check: view /robots.txt has "sitemap.xml"
 - Live check: page /sitemap-vehicles-1.xml status 404
 
@@ -10738,6 +10740,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 14:14 UTC
 - Owner: "My index pages fell from 225 to 116, which is ridiculous because we were over 3 million a few weeks ago. I need you to fix this ASAP."
 - Rule: owned by Grow indexed pages on Google and Brave.
+- Dec 12: five causes recorded (docs/changes/2026-12-04-req667-indexing.md, REQ-851 plan: own cut Nov 13-16, Busy 503 Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, 450,000 sitemap files against 4,000 to 10,000 crawls a day); the first four are fixed live, the fifth by the focused sitemaps (REQ-851) and the place ring (6580).
 - Done when: indexed pages recover and the cause is recorded in carmacars-seo-indexing.
 - Live check: view /sitemap.xml has "sitemap"
 
@@ -10746,6 +10749,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 14:15 UTC
 - Owner: "Might be a good idea to redo all of the sitemaps that have been submitted and fix all website issues."
 - Rule: owned by Grow indexed pages on Google and Brave.
+- Dec 12: the sitemaps are rebuilt by REQ-851 and 6580 (one index, ring-sized place files). Resubmit after the deploy that carries 6580: run the gsc workflow with submit=true (it deletes the old child sitemaps Search Console holds and submits the new ones).
 - Done when: every sitemap is rebuilt and resubmitted and Search Console shows no site errors.
 - Live check: view /sitemap.xml has "sitemap"
 
@@ -11436,6 +11440,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).
 - Live check: code supabase/migrations/6520_req1018_vendor_invoices_owner_charges.sql has "REQ-1018"
 
+### REQ-1045 Indexing plan, the rest: share by family, place rings, links to the best pages first, demand jobs
+- Status: in progress
+- Asked: Dec 10 2026 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is"; scope rule Dec 4 18:14 (build every part of an item). Parent: REQ-851.
+- Owner: Abbas
+- Rule: the daily indexed share by page family is stored and shown (Admin > Settings > Search, connector search_console_issues); the place sitemap lists the biggest places first and a daily job grows the ring when more than half of the place family is indexed; place pages link to the ring's places first; the growth agent has a weekly search and demand job. The ring lists live pages only (no 3xx, 404 or 410 in a sitemap).
+- Asked (added Dec 12 10:30 to 10:35 UTC): "I think the biggest issue was that Google decided not to index a lot of our pages, and it wasn't caused by any errors. It was just caused by them thinking the pages were too long." / "Or that Google thought they were AI written, or something like that." / "Another way that you could also pass the writing is to be done a combination. That is by having facts and stats and infographics rather than write-ups of the info, or short write-ups of the info along with that stuff." / "It should do the humanizer as well, but make sure it's powerful and it's actually going to pass the tests."
+- Evidence (Search Console, Dec 12): 3,516,335 pages "Crawled - currently not indexed", 10,140,641 "Discovered"; the examples are the long tail (car x year x small town, term x car x year x town). Live pages: place page about 3,100 words, car page about 4,400, about 18% to 24% of sentences identical between neighbours and about two thirds of three-word phrases shared (scripts/diag/page-duplication.mjs).
+- Plan: (1) a town page with no data of its own, outside the sitemap ring, is noindex and canonical to its year or term page, and rejoins when the ring grows (6581); (2) the shared text goes (FAQ fill 14 to 8 now; the shared blocks next); (3) pages lead with the place's and the car's own facts, stats and charts on the seo-viz board, with short write-ups in a varied, local voice from templates and the data, never an online spinner or humanizer and no per-page paid call; (4) measure the shared three-word phrases before and after, target under 20%. Whether a detector passes is checked on a sample once; Google does not use detectors, it judges scaled, low-value pages.
+- Proof: supabase/migrations/6580_req851_sitemap_rings.sql, 6581_req1045_noindex_outside_ring.sql; web/src/app/admin/settings/[section]/page.tsx (card); web/src/features/places/hub-data.ts (FAQ 8); scripts/diag/page-duplication.mjs; office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md
+- Test: supabase/tests/99_req785_crawler_errors.sql (REQ-851 section)
+- Done when: live, search_console_issues returns "families" and "sitemap_place_ring", the place files list at most the ring's places a term, verify-live selfqa finds no sitemap address answering 3xx/404/410, and the ring grows by itself once the place family passes half indexed.
 ### REQ-1047 Licence upload is fast on a phone (Mahad doc 2 edit 3, Dec 12 2026)
 - Status: done
 - Asked: Dec 7 2026 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 3); numbered Dec 12 2026
@@ -12003,3 +12018,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: infra/vps/agents/ (Dockerfile, docker-compose.yml, make-keys.sh), scripts/deploy/agents.sh, .github/workflows/agents.yml, .github/workflows/deploy-vps.yml (Role agents on the server), office-agent/agent.mjs (CARMA_STATE_DIR)
 - Test: office-agent/agent.test.mjs (state folder for the ledger)
 - Done when: agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.
+
+### REQ-1152 Win back Google indexing after the core and spam updates (Dec 14 2026)
+- Status: in progress
+- Asked: Dec 14 2026 05:21 UTC "This is fucked fix it" (on Search Console Page indexing: 85.1K indexed, 6.07M not indexed, last update Dec 10). Parent: REQ-667, REQ-1045.
+- Owner: Abbas
+- Evidence (Search Console, Dec 14): indexed 3,086,141 on Nov 14, 426,325 on Nov 16; the 2.7M became "Crawled - currently not indexed" (3,538,940 now) in one day, during Google's November core update (Nov 10 to 24, aimed at scaled template pages). Dec 8, Google's December spam update: known pages 13.9M to 6.07M, indexed 99,499 to 85,096, impressions about 700 a day to about 100. Clicks stayed at 25 to 35 a day. No manual action; Googlebot 0 server errors since Dec 12; robots.txt full; 359 sitemaps read without errors.
+- Rule: Google is asked to index only the strong pages. Every page stays live, linked, open to crawlers and keeps all its data (never discarded); a page outside the strong set is noindex, names its base page as canonical and is in no sitemap. Strong set: fixed pages, the fleet's cars, landing pages, guides, the vehicle pages down to the trim, place pages of countries, provinces and the places inside the ring (REQ-1045, grows by itself once half the place family is indexed), and the vehicle year-in-a-place pages inside the ring. Out: the search term (/t/), for-sale (/buy/), detailing and body shop car trees and the colour pages (7200); an Admin switches a tier back in Settings > Vehicle pages.
+- Proof: supabase/migrations/7200_req1152_index_strong_pages.sql; with REQ-1045 6580/6581 (branch claude/project-thread-5dacty, merged here)
+- Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1152 section)
+- Done when: live, a /t/ and a colour page answer 200 with noindex and are in no sitemap, a town outside the ring answers 200 with noindex, Search Console validation is started on "Crawled - currently not indexed", and the indexed share by page family (search_console_issues "families") rises week over week.
+- Live check: sql select not (s.vpage_term_index or s.vpage_colour_index) from app.settings() s

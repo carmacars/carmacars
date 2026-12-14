@@ -61,7 +61,7 @@ export async function hubData(h: Hub) {
     related: { places: h.nearby.slice(0, 8).map((n) => ({ href: hubPath(v, h.term.slug, n.slug), label: `${h.term.title} in ${n.name}` })),
       cars: (h.cars.length ? h.cars : fleet).slice(0, 6).map((x) => ({ href: x.path, label: `${[x.year, x.make, x.model].filter(Boolean).join(' ')} for rent` })),
       guides: articles.filter((a) => ['airports', 'driving', 'trips', 'drivers'].includes(a.topic ?? '')).slice(0, 4).map((a) => ({ href: a.path, label: a.title })) } });
-  const faq = auto ? [] : mergeFaq(c.faq, [...depth.faq, ...text.faq], 14);
+  const faq = auto ? [] : mergeFaq(c.faq, [...depth.faq, ...text.faq], 8);
   const kitLocal = text.sections.some((x) => x.id === 'local');
   const words = {
     carsH: v === 'rental' ? (h.term.slug === 'car-rental' ? 'Cars for rent' : `Cars for ${h.term.phrase}`) : 'Cars to rent meanwhile',
