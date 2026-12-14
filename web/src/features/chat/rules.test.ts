@@ -274,3 +274,12 @@ describe('REQ-1158 question bank', () => {
     assert.ok(POLICY_TOPICS.length >= 30);
   });
 });
+
+describe('REQ-1158 live check fixes', () => {
+  it('a smoking or pets answer is one clean answer: no doubled opener, no dates pitch', () => {
+    for (const q of ['is smoking allowed', 'can I bring my dog']) {
+      const r = policyReply(BANK_FACTS, q)!;
+      assert.ok(r && !/Thanks for asking first/.test(r.reply) && !/Tell me your dates/.test(r.reply), r.reply);
+    }
+  });
+});

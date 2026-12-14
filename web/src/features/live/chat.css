@@ -14,6 +14,7 @@
 .ccw-bubble__btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .ccw-panel { width: 380px; max-width: calc(100vw - 32px); height: min(600px, calc(100vh - 96px)); height: min(600px, calc(100dvh - 96px)); display: flex; flex-direction: column; background: var(--white); color: var(--text);
   border: 1px solid var(--line); border-radius: var(--ui-r-card); box-shadow: 0 12px 40px rgb(0 0 0 / 0.25); overflow: hidden; }
+.ccw-panel { position: relative; } /* REQ-1158: the contact sheet is placed inside the panel, not inside the whole widget (which also holds the launcher button) */
 .ccw-head { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; background: var(--black); color: var(--white); }
 .ccw-avatar { flex: none; width: 36px; height: 36px; border-radius: var(--r-2); }
 .ccw-head > div:first-of-type { flex: 1; min-width: 0; }
@@ -73,3 +74,4 @@
 .ccw-sheet .ccw-contact { flex: 1 1 auto; max-height: none; border-top: 0; padding-top: 4px; overflow-y: auto; }
 @keyframes ccw-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ccw-sheet__card { animation: none; } }
+html[data-cc-chat] .ccg { z-index: 59; }
