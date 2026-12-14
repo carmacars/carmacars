@@ -37,13 +37,14 @@ select set_config('app.settings_gen', gen_random_uuid()::text, true);
 -- The places inside the ring, kept in a table so no page render or sitemap file sorts the places (it is refreshed when the
 -- ring changes: a trigger on the setting, and the job).
 create table if not exists app.sitemap_ring_place (place_id integer primary key);
+alter table app.sitemap_ring_place enable row level security;
 revoke all on app.sitemap_ring_place from public, anon, authenticated;
 grant select on app.sitemap_ring_place to service_role;
 create or replace function app.sitemap_ring_refresh() returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare n integer;
 begin
-  delete from app.sitemap_ring_place;
+  delete from app.sitemap_ring_place where true;
   insert into app.sitemap_ring_place (place_id)
     select r.id from places r where r.is_active and r.kind > 2 and r.kind <> 8
      order by r.population desc nulls last, r.id limit (select sitemap_place_ring from app.settings());
@@ -54,6 +55,7 @@ revoke all on function app.sitemap_ring_refresh() from public, anon, authenticat
 grant execute on function app.sitemap_ring_refresh() to service_role;
 create or replace function app.sitemap_ring_trg() returns trigger language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin perform app.sitemap_ring_refresh(); return null; end $$;
+revoke all on function app.sitemap_ring_trg() from public, anon, authenticated;
 drop trigger if exists program_settings_sitemap_ring on program_settings;
 create trigger program_settings_sitemap_ring after update of sitemap_place_ring on program_settings for each statement execute function app.sitemap_ring_trg();
 select app.sitemap_ring_refresh();
@@ -137,7 +139,7 @@ begin
   if exists (select 1 from audit_log where action = 'sitemap_ring_grown' and at > p_now - interval '7 days') then
     return jsonb_build_object('changed', false, 'why', 'grown in the last 7 days'); end if;
   v_new := least(s.sitemap_place_ring + s.sitemap_place_ring_step, s.sitemap_place_ring_max);
-  update program_settings set sitemap_place_ring = v_new;  -- the trigger refreshes the ring's places
+  update program_settings set sitemap_place_ring = v_new where true;  -- the trigger refreshes the ring's places
   perform set_config('app.settings_gen', gen_random_uuid()::text, true);
   insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
   values (null, 'sitemap_ring_grown', 'program_settings', 'sitemap_place_ring', jsonb_build_object('from', s.sitemap_place_ring, 'to', v_new, 'known', v_known, 'indexed_of_known', v_share));

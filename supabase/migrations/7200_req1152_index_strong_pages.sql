@@ -15,6 +15,10 @@ update program_settings
    set vpage_term_index = false, vpage_buy_index = false, vpage_detailing_index = false, vpage_bodyshop_index = false,
        vpage_colour_index = false
  where vpage_term_index or vpage_buy_index or vpage_detailing_index or vpage_bodyshop_index or vpage_colour_index;
+-- a new dated settings row starts with the tiers out of search too
+alter table program_settings alter column vpage_term_index set default false, alter column vpage_buy_index set default false,
+  alter column vpage_detailing_index set default false, alter column vpage_bodyshop_index set default false,
+  alter column vpage_colour_index set default false;
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
