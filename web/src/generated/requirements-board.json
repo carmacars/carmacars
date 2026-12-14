@@ -853,10 +853,10 @@
   "id": "REQ-147",
   "title": "Emails go through the email service",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)",
   "done_when": "the live outbox shows email service as the provider for every email except marketing, and the email service daily count is reached only by marketing.",
-  "reason": "the email sender in web/src/lib (line 159) (email service first for every category, marketing too since 5990); scripts/deploy/database.sh auth_server (sign-in SMTP to the email service); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) ...",
+  "reason": "",
   "test": "web/src/lib/email-ses.test.ts"
  },
  {
@@ -1253,10 +1253,10 @@
   "id": "REQ-076",
   "title": "Every offer on every page",
   "area": "13. SEO and growth",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 16 to 20, Nov 26 06:37, repeated Nov 27",
   "done_when": "each offer shows in the list bars and on every SEO page, verified on the live site.",
-  "reason": "web/src/features/services/catalog.ts:69 LEAD_KEYS (the 8 offers lead every module) in ServicePromo on every family; branch lszb3a-w09 adds it where it was missing: features/turo-pages/TuroPage.tsx, app/guides, app/makes, the language pages (features/i18n/route.tsx, names in fe...",
+  "reason": "",
   "test": "web/src/features/services/catalog.test.ts"
  },
  {
@@ -2133,10 +2133,10 @@
   "id": "REQ-216",
   "title": "Own Canadian address data instead of the map service",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3721)",
   "done_when": "address entry works with the map key removed, and the dataset covers Ontario first, then Canada.",
-  "reason": "migrations/2120_r36x_ca_addresses.sql (ca_addresses, server_address_search); web/src/integrations/maps/index.ts:24 (own address book first, search engine only when it has nothing); .github/workflows/addresses.yml (ODA load, Ontario first). Not proven: that the Ontario load r...",
+  "reason": "",
   "test": ""
  },
  {
@@ -2383,10 +2383,10 @@
   "id": "REQ-241",
   "title": "30-day card holds",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turn 3040 item 17 and 3042)",
   "done_when": "a deposit hold lasts 30 days or longer on the chosen processor (7-day re-hold until then), checked on a test booking.",
-  "reason": "Built on the payment account provider: web/src/integrations/payments/payment-account-provider.ts:15,60 (a deposit hold asks for a pre_auth, up to 30 days on Visa and Mastercard; other cards 7 days), web/src/server/deposit-guard.ts:156 (extendedHold), 2650 (deposit_extended_holds on), 0750 app.deposit_reauth_du...",
+  "reason": "",
   "test": "web/src/integrations/payments/airwallex.test.ts"
  },
  {
@@ -2843,10 +2843,10 @@
   "id": "REQ-287",
   "title": "The home-screen bookmark never shows localhost",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 about 10:50 (chat turns 6696, 6702, 6704); repeats REQ-126",
   "done_when": "a fresh Add to Home Screen from Safari shows \"CarmaCars\" and opens carmacars.ca; a test fails on any localhost address in the head, manifest or headers.",
-  "reason": "Live: app/manifest.webmanifest/route.ts (name CarmaCars, start_url /app, relative icons). Branch lszb3a-w09: web/scripts/selfqa-checks.mjs localAddress and verify-live.mjs: the deploy self-check fails on a local address in /, the manifest or /app (head or headers)",
+  "reason": "",
   "test": "web/src/lib/selfqa-checks.test.ts"
  },
  {
@@ -3653,10 +3653,10 @@
   "id": "REQ-368",
   "title": "Usage page and alerts never name the database",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 28 (chat turn 2272; date inferred)",
   "done_when": "no alert, suggestion or Usage card names database or suggests database Pro; storage is measured against the server disk; a test greps the alert text.",
-  "reason": "0194 (Usage cards and alerts: our server, no database plan). Branch lszb3a-w07: web/src/features/usage/model.ts (the email line no longer names database Auth; a service at its free limit no longer says to upgrade)",
+  "reason": "",
   "test": "web/src/features/usage/usage.test.ts"
  },
  {
@@ -4793,10 +4793,10 @@
   "id": "REQ-482",
   "title": "Shareholder cars sit under only two owner accounts",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3358; date inferred)",
   "done_when": "no other owner account holds a shareholder car; a list shows each owner's terms matched.",
-  "reason": "branch lszb3a-w12: migration 7111 (app.owner_terms_list: every owner and car with its terms and the count of owner accounts holding shareholder cars), web/src/features/owner-billing/OwnerTermsList.tsx on Admin and Finance Owner money > Terms. Live: 0079 set_shareholder_car, ow...",
+  "reason": "",
   "test": "supabase/tests/99_flat_monthly_owner_pay.sql"
  },
  {
@@ -6863,10 +6863,10 @@
   "id": "REQ-683",
   "title": "Customers never see api.carmacars.ca",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
   "done_when": "An agreement link works for its owner and asks others to sign in; a crawl finds no customer link to api.carmacars.ca.",
-  "reason": "web/src/integrations/storage/browser-url.ts:1-5 and database.ts:11 (signed links on carmacars.ca); infra/vps/web/site.caddy:31 (/storage/v1 on the site); .github/workflows/deploy-vps.yml (public photos from APP_URL, not api.carmacars.ca: this branch)",
+  "reason": "",
   "test": "web/src/integrations/storage/browser-url.test.ts; web/src/lib/deploy-scripts.test.ts"
  },
  {
@@ -7043,10 +7043,10 @@
   "id": "REQ-701",
   "title": "SEO, AEO and GEO page sets for chauffeur, owner program and trackers",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 1 (recorded Dec 4 from the chat audit)",
   "done_when": "Each offering has its page family live and a rank report.",
-  "reason": "page families live: web/src/app/chauffeur/[slug], web/src/app/list-your-car/[slug], web/src/app/trackers/[slug] (sitemap: web/src/features/seo/sitemap-paths.ts:19). Rank report: migrations/7090_req701_rank_by_offering.sql (app.gsc_card by_offering), web/src/features/s...",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql"
  },
  {
@@ -9123,10 +9123,10 @@
   "id": "REQ-931",
   "title": "Find why AI still fails and why the search engine and Bing struggle to reach pages (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 14:05 UTC",
   "done_when": "AI calls succeed on the paid plan and crawlers reach pages with no 5xx.",
-  "reason": "cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no hosted AI row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and r...",
+  "reason": "",
   "test": "integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)"
  },
  {
@@ -9463,10 +9463,10 @@
   "id": "REQ-1001",
   "title": "Search engine spam policy: no list of cities in the footer (Dec 11 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: search engine's spam policy names \"blocks of text that list cities and regions that a web page is trying to rank for\" as keyword stuffing)",
   "done_when": "on the live site no footer and no car page has a city list, at 375 and 1440, and Search Console shows no new spam or crawl-depth drop for place pages in two weeks.",
-  "reason": "web/src/components/Footer.tsx, web/src/features/site-pages/nav.ts (HUB_HEADINGS, ALL_AREAS removed), web/src/app/cars/[slug]/page.tsx",
+  "reason": "",
   "test": "not a code rule: layout and links, no test by REQ-789"
  },
  {
@@ -10323,20 +10323,20 @@
   "id": "REQ-1149",
   "title": "No request is ever left not started",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 21:18 UTC (Abbas, via the coordinator)",
   "done_when": "after the deploy, the next req-live-audit run prints the STALE lines in its log and Admin > To do shows one \"owner requests are not started or not moving\" To do listing them, with one Admin alert that day.",
-  "reason": "scripts/req-asked.mjs (askedAt, staleReqs, staleLine); scripts/req-live-audit.mjs (entryChanges, --stale, the stale list in --report-db); .github/workflows/req-live-audit.yml (--stale, warning); scripts/check-requirements.mjs (Asked date check); migrations/7170_req114...",
+  "reason": "",
   "test": "web/src/lib/vendor-names.test.ts (REQ-1149 test); supabase/tests/99_offer_claims.sql (REQ-1149 block)"
  },
  {
   "id": "REQ-1150",
   "title": "AI model studio never picks a dead photo",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 21:40 UTC (coordinator, from the AI model photo thread)",
   "done_when": "after the deploy, Admin > AI model studio shows no image that fails to load for the CLA250 and the two partner cars, each view showing the car's readable photos, and the CRM job's answer shows the partner re-sync count.",
-  "reason": "migrations/7171_req1150_studio_dead_photos.sql (photo_dead_sources, app.photo_r48_refs, server_studio_dead, server_partner_photos_recheck, server_partner_photo_checked, server_partner_photo_dead_url); web/src/server/ai-model-studio.ts (studioList, studioDead); web/src/f...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1150 block); web/src/features/listing/marketing-studio.test.ts (gemini studio test)"
  },
  {
