@@ -295,6 +295,8 @@ jobs:
         env:
           BASE_URL: https://carmacars.ca
         run: |
+          # the script imports @playwright/test, and this job has no node_modules (REQ-1059, Dec 14: the step failed after the site shipped)
+          npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@1.56.1
           npx playwright install chromium >/dev/null 2>&1 || npx playwright install --with-deps chromium
           node scripts/phone-memory.mjs
       # REQ-1042: the site is live: the poster on the server is brought up to date and told the new updates, which it posts to the
