@@ -5,16 +5,14 @@ import { pullDistance, PULL } from './model';
 import { haptic, inApp } from '@/lib/native/bridge';
 import './pull-refresh.css';
 
-// r50: drag down from the top to refresh, where the browser gives none: the CarmaCars app (<html data-shell="app">, whose
-// body turns the bounce off) and the site added to a home screen (display-mode standalone). A phone browser keeps its own
-// pull to refresh, so nothing is added there. The page's data is fetched again in place (router.refresh: forms, open tabs
+// r50: drag down from the top to refresh on every touch device: the CarmaCars app, the site added to a home screen and the
+// phone browser tab (REQ-1146: Safari's own pull did not fire in a tab, so the page's own handler now runs there too, and
+// body overscroll is off so the two never fight). The page's data is fetched again in place (router.refresh: forms, open tabs
 // and scroll stay), never a full reload. Touch only; one finger; vertical; from the very top; not while a dialog, a menu
 // or a scrolled inner list has the touch.
 const noop = () => () => undefined;
 function wanted(): boolean {
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  return touch && (document.documentElement.dataset.shell === 'app' || !!standalone);
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 }
 
 export function PullToRefresh() {
