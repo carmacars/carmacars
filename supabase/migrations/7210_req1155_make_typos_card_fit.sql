@@ -17,6 +17,7 @@ begin
   return substr(a, i + 1) = substr(b, i);
 end $$;
 revoke all on function app.car_key_near(text, text) from public;
+grant execute on function app.car_key_near(text, text) to service_role;
 
 create or replace function app.car_make(p text) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$

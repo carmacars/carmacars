@@ -15,3 +15,6 @@ Chapter `admin/search-car-pages-landing-pages-and-guides` (section "Index covera
 
 ## Towns outside the ring (6581)
 A city or neighbourhood page, and the year-in-a-place pages (and their /t/, /rent-vs-own and /buy twins) of a town outside the ring, answer noindex, follow with the canonical on the year or term page. They stay live and linked. They rejoin by themselves when the ring reaches the town (Search Console showed 3.5M such pages crawled and not indexed).
+
+## For staff
+- No change for staff.
