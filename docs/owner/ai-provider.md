@@ -2,6 +2,7 @@
 
 Decision: **Cloudflare Workers AI** on the Workers Paid plan the CarmaCars Cloudflare account already pays (US$5 a month).
 Abbas confirmed Dec 7 01:54 UTC ("if we already have that plan then ya just do that") and asked for the local model to go.
+Decided Dec 14 (REQ-164): Workers Paid lapses on Dec 21 as cancelled; Workers AI then runs on its free daily allowance (about 100 calls, the site expects 30 to 60). Subscribe again only if app.ai_served shows the allowance used up.
 
 ## Models
 | Job | Model | Price |
