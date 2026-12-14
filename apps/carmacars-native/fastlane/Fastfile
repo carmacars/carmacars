@@ -31,6 +31,8 @@ end
 platform :android do
   desc 'A signed App Bundle for Google Play'
   lane :build do
+    # a PKCS12 keystore (keytool's default) has one password for the store and the key: no separate secret needed
+    ENV['ANDROID_KEY_PASSWORD'] = ENV['ANDROID_KEYSTORE_PASSWORD'] if ENV['ANDROID_KEY_PASSWORD'].to_s.empty?
     need.call('ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD')
     gradle(
       project_dir: File.join(ROOT, 'android'), task: 'bundle', build_type: 'Release', print_command: false,
