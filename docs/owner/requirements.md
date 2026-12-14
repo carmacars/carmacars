@@ -6591,7 +6591,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: doc docs/changes/2026-12-04-tw6jrh-w5.md has "financing"
 
 ### REQ-736 Stripe is closed: leave it out for now and bring Airwallex in
-- Status: done
+- Status: in progress
 - Proof: supabase/migrations/5730_req741_airwallex.sql:4 (card_provider airwallex); web/src/integrations/payments/airwallex.ts; 6549 removed the Stripe and Helcim leftovers (REQ-1028); no payment screen offers Stripe
 - Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 4 12:13 (thread "Add partner inventory to Sales")
@@ -6599,6 +6599,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
 - Done when: no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.
 - Live check: sql select (select card_provider from program_settings limit 1) = 'airwallex'
+- Checked Dec 14: the live audit read card_provider not airwallex; cards stay off until Airwallex approves card payments (REQ-928 owner step), so this is not done.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')
 ### REQ-737 Partner websites: add all their collections and use their photos
 - Status: in progress

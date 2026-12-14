@@ -5,6 +5,10 @@
 - REQ-289 (7002): Confirm pay later and Start the rental, pay later now confirm a card booking with nothing paid yet. Before, the booking check asked for a card payment and refused it.
 - REQ-007, REQ-190, REQ-347: tests for Send the offer, the Today board's open steps, and the Before tax and After tax switch.
 
+## Guides
+No guide change: no button, page or menu changed. The renter gets a new email when a fee is added, and an offer past its pickup time is refused.
+
+
 ## For staff
 - A fee you add to a confirmed booking now emails the renter the amount to pay and a Pay link
 - An offer cannot be sent once its pickup time has passed: change the pickup first

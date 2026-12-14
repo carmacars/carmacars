@@ -5403,10 +5403,10 @@
   "id": "REQ-736",
   "title": "Card processor is closed: leave it out for now and bring payment account provider in",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 4 12:13 (thread \"Add partner inventory to Sales\")",
   "done_when": "no payment screen offers card processor; payment account provider is built in and shown when its account is approved; a test covers each.",
-  "reason": "",
+  "reason": "migrations/5730_req741_airwallex.sql:4 (card_provider payment account provider); web/src/integrations/payments/payment-account-provider.ts; 6549 removed the card processor and second card processor leftovers (REQ-1028); no payment screen offers card processor",
   "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
  },
  {

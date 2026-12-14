@@ -38,9 +38,9 @@ The buttons left need a person, each for a reason:
 - Call flags, Mark reviewed: optional; a flag clears by itself after 7 days.
 
 ## Guides
+- `owner/quick-reference`, `renter/quick-reference`, `investor/quick-reference`: the top right button is Menu (7072).
+- `va/my-team`: Add a salesperson under you is Me > My numbers > My team (7072).
 
-- Owner and renter quick reference: the top right button is Menu (7072).
-- Staff and Admin, Add a salesperson under you: Me > My numbers > My team (7072).
 
 ## For admins
 - Alerts that opened the home page now open the owner, car, booking or page they are about.

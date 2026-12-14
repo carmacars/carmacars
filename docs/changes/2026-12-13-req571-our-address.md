@@ -7,6 +7,10 @@ Abbas, Dec 3: "on the offer it still showed the delivery address instead of our 
 - The staff previews (Send an offer, and the offer review on the booking) show "Our location" with the CarmaCars address, the same words as the renter's offer page.
 - REQ-470 (test only): the book it now test now also shows the booking is not confirmed before the renter signs and pays, and that staff's ask books nothing until an Admin approves.
 
+## Guides
+No guide change: no button, page or menu changed; Our location now shows our address everywhere.
+
+
 ## For staff
 - Remove delivery on an offer and the offer shows our address, not the customer's.
 

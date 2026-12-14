@@ -89,7 +89,7 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   await page.getByTestId('oc-date_of_birth').fill('1991-02-03');
   // REQ-421 (5720): a pickup under 48 hours away carries the short-notice upcharge, even on a typed charge; this test prices $250 plus HST
   // alone, so the trip starts six days out (the 0% band)
-  const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T');
+  const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T'); // date-safe: an e2e offer needs a pickup in the future
   await page.getByTestId('oc-pickup_at').fill(at(6));
   await page.getByTestId('oc-return_at').fill(at(9));
   await page.getByTestId('oc-vehicle_id').selectOption(car);
