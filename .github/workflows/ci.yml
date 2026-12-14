@@ -142,6 +142,10 @@ jobs:
           git fetch --no-tags --filter=blob:none origin main
           export LIVE_SHA="$(bash scripts/live-sha.sh || true)"; [ -z "$LIVE_SHA" ] || git fetch --no-tags --filter=blob:none origin "$LIVE_SHA" || true
           base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); git fetch --no-tags --filter=blob:none origin "${base#origin/}" || true; fi
+          # a REQ with a "view" Live check needs a browser: its own copy of playwright beside the repo (as req-live-audit.yml does)
+          npm i --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1 > /dev/null
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium > /dev/null
+          export PLAYWRIGHT_DIR="$RUNNER_TEMP/pw"
           node scripts/req-live-audit.mjs --newly-done "$base" --sql
       - name: A release train stays small (REQ-783; scripts/check-train-size.mjs)
         if: ${{ startsWith(github.ref_name, 'release/') && github.ref_name != 'release/train2' && github.ref_name != 'release/train3' }}
