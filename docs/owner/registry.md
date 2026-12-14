@@ -5,7 +5,7 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 14 2026 05:45Z)
-- REQ: 1153 (1147/1148 train4z8, 1149/1150 lszb3a, 1151 7xbllr, 1152 15wi0q indexing collapse)
+- REQ: 1154 (1147/1148 train4z8, 1149/1150 lszb3a, 1151 7xbllr, 1152 bank debit fix (4z9), 1153 15wi0q indexing collapse)
 - Migration: 7210 (7000-7199 lszb3a, 7200-7209 15wi0q indexing; 6790 bws9ry fee removal, 6780-6789 lead auto-replies 6rugx0, 6771 used, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Migration blocks in use
@@ -52,4 +52,4 @@ when the train merges, which is the point: the release thread resolves it before
 - Out-of-order migration numbers are fine: the deploy applies unapplied migrations by version. A migration that needs a
   function from a later number must be numbered after it (6608 failed on a fresh DB for that reason, now 6690).
 - An applied migration is never edited: write a new one.
-1152 15wi0q indexing collapse after Google's Nov core / Dec spam updates: index only strong pages (7200-7209).
+1153 15wi0q indexing collapse after Google's Nov core / Dec spam updates: index only strong pages (7200-7209).
