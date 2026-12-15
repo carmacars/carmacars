@@ -15,3 +15,6 @@ Fix (migration 7216): the "+" is masked with the number; phone_unmask_for drops 
 so pages already open work without a reload. Test: supabase/tests/99_req1172_sales_call_plus.sql.
 
 Still open under REQ-1172: the Call check button (mic, token, test call) from the build notes.
+
+## Guides
+No guide change: the Call and Text buttons look and work as the guides already say; only the hidden number text changed.
