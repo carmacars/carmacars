@@ -78,6 +78,11 @@ step services node scripts/check-services.mjs
 step requirements node scripts/check-requirements.mjs
 step release-notes node scripts/check-release-notes.mjs
 step change-guides node scripts/check-change-guides.mjs
+# REQ-1172 (Dec 15): these ran in CI's fast job but not here, so a head passed preflight and failed CI
+step whats-new node scripts/check-whats-new.mjs
+step scheduled-runner node scripts/check-scheduled-runner.mjs
+step test-budget node scripts/check-test-budget.mjs
+step app bash -c 'cd apps/carmacars && node scripts/check-app.mjs'
 step guides-accuracy node scripts/check-guides-accuracy.mjs
 if [ "$DBONLY" = 0 ]; then
   ( cd web && npm ci --no-audit --no-fund > "$LOGS/npm-ci.log" 2>&1 ) || { echo "  FAIL  npm ci"; FAIL=1; }

@@ -12,9 +12,12 @@ app.phone_unmask_for compares it with "(647) •••-••34", so every looku
 Scope: every Sales Call and Text button (web and app) on a number stored with "+": bookings, requests, renters, leads, alerts.
 
 Fix (migration 7216): the "+" is masked with the number; phone_unmask_for drops a leading "+" or "+1" before the bracket,
-so pages already open work without a reload. Test: supabase/tests/99_req1172_sales_call_plus.sql.
+so pages already open work without a reload. Test: supabase/tests/99_sales_call_by_record.sql (REQ-1172 block).
 
 Still open under REQ-1172: the Call check button (mic, token, test call) from the build notes.
 
 ## Guides
 No guide change: the Call and Text buttons look and work as the guides already say; only the hidden number text changed.
+
+## For staff
+- Salespeople can call and text customers again from bookings, requests, leads and alerts
