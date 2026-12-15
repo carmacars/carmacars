@@ -578,6 +578,10 @@ function build() {
   add('r1040-dispute-first',
     S('See it: dispute a ticket first', 'Open the notice, file the dispute on the issuer page, press I filed the dispute, and record what the issuer decides. Only a lost dispute is paid.',
       flow('Dispute first', [['doc', 'Open the notice and its links'], ['phone', 'File the dispute with the issuer'], ['check', 'I filed the dispute'], ['star', 'Won: closed. Lost: an Admin pays']])));
+  // REQ-1129: the field staff expense card
+  add('r1129-field-expense-card',
+    S('See it: your expense card', 'Press Get an expense card on Today once. The card is frozen until you clock in on a job, switches on for the job, and freezes when you finish. Send each receipt to Finance.',
+      flow('Expense card', [['userPlus', 'Get an expense card'], ['check', 'Clock in: the card switches on'], ['doc', 'Buy for the job'], ['phone', 'Send the receipt']])));
   // REQ-1069: See it lines for the three sections that shipped without one (6396, 6435, 6492)
   add('r999-unmatched-comms',
     S('See it: tie an unmatched call, text or email', 'Open Unmatched, pick the person, tie the call, text or email to their booking, or mark it Not a customer.',

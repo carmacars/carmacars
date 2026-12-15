@@ -37,8 +37,10 @@ COPY --from=build --chown=node:node /src/node_modules/@img ./node_modules/@img
 COPY --from=build --chown=node:node /src/node_modules/detect-libc ./node_modules/detect-libc
 COPY --from=build --chown=node:node /src/node_modules/semver ./node_modules/semver
 # the last good copies of the public pages (a volume in docker-compose.yml: they outlive a deploy)
-RUN mkdir -p /data/copies && chown node:node /data/copies
+RUN mkdir -p /data/copies /data/assets && chown node:node /data/copies /data/assets
 ENV COPIES_DIR=/data/copies
+# REQ-422: earlier builds' static files (a volume in docker-compose.yml; web/src/lib/platform/kept-assets.ts)
+ENV KEPT_ASSETS_DIR=/data/assets
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=4 \

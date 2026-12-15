@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { historyThrottled, samePageHash, scrollOption, staysOnPage } from './same-page.ts';
-import { filterUseRows, newlyUsed } from '../../features/list-filters/use-counts.ts';
+import { filterUseRows, formFilters, newlyUsed } from '../../features/list-filters/use-counts.ts';
 
 describe('staysOnPage: a click on the page you are on keeps the scroll', () => {
   it('knows a tab, a filter, a page and a clear on the same path', () => {
@@ -92,6 +92,11 @@ test('REQ-453: only a filter whose value is new counts as a use, and the report 
   const r = filterUseRows([{ list: 'b', filter: 'x', uses: 1, days: 1 }, { list: 'a', filter: 'y', uses: 5, days: 2 }, { list: 'a', filter: 'x', uses: 1, days: 1 }]);
   assert.deepEqual(r.map((x) => `${x.list}.${x.filter}`), ['a.y', 'a.x', 'b.x']);
 });
+test('REQ-453: a filter form outside the shared bar counts its filled fields by name only, never a hidden tab or an unticked box', () => {
+  const f = [{ name: 'view', type: 'hidden', value: 'history' }, { name: 'from', type: 'text', value: '2026-12-01' }, { name: 'to', type: 'text', value: '' },
+    { name: 'device', type: 'select-one', value: 'phone' }, { name: 'converted', type: 'checkbox', value: '1', checked: false }, { name: 'Source', type: 'text', value: 'google' }];
+  assert.deepEqual(formFilters(f), ['from', 'device', 'source']);
+});
 
 test('REQ-1059: Safari refusing too many address writes is told apart from other errors (RouteProgress drops it, never breaks the page)', () => {
   const safari = Object.assign(new Error('Attempt to use history.replaceState() more than 100 times per 10 seconds'), { name: 'SecurityError' });
@@ -99,4 +104,17 @@ test('REQ-1059: Safari refusing too many address writes is told apart from other
   assert.equal(historyThrottled(Object.assign(new Error('The operation is insecure.'), { name: 'SecurityError' })), false);
   assert.equal(historyThrottled(new TypeError('more than 100 times')), false);
   assert.equal(historyThrottled(null), false);
+});
+
+test('REQ-1059: the branded pull is on for every page of a touch phone, and loads only the shown and the next car', async () => {
+  const { aheadCars, pullOn } = await import('../../features/pull-refresh/model.ts');
+  const { nextCar } = await import('../../features/pull-refresh/cars.ts');
+  assert.equal(pullOn({ shell: false, touch: true }), true);
+  assert.equal(pullOn({ shell: false, touch: false }), false);
+  assert.equal(pullOn({ shell: true, touch: false }), true);
+  const ahead = aheadCars(40, 3, nextCar);
+  assert.equal(ahead.length, 2);
+  assert.equal(ahead[0], 3);
+  assert.deepEqual(aheadCars(0, -1, nextCar), []);
+  assert.deepEqual(aheadCars(1, 0, nextCar), [0]);
 });

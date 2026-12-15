@@ -3,7 +3,8 @@ import { pageMeta } from '@/features/seo/meta';
 import { PageHead } from '@/features/admin/ui';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf } from '@/server/door';
-import { SignOutOrExit } from '@/features/access/Access';
+import { AccessReasonNote, SignOutOrExit } from '@/features/access/Access';
+import { staffAccessReason } from '@/server/after-sign-in';
 import { PayDetails } from '@/features/staff/PayDetails';
 import { payeeState, type PayeeSummary } from '@/features/staff/pay-details';
 
@@ -20,10 +21,11 @@ export default async function MyPay() {
   if (roles.field) redirect('/staff/field/pay');
   if (roles.va) redirect('/staff/profile#pay');
   if (!roles.payee_only) redirect('/staff/no-access');
-  const s = await door<PayeeSummary>(user.id, 'ops_read', 'payee_summary');
+  const [s, why] = await Promise.all([door<PayeeSummary>(user.id, 'ops_read', 'payee_summary'), staffAccessReason({ user: user.id })]);
   return (
     <div className="stack-lg" style={{ maxWidth: '40rem' }} data-testid="payee-page">
       <PageHead title="My pay" />
+      <AccessReasonNote r={why} />
       <p className="small">Your access has ended. This page stays open until everything owed to you is paid.</p>
       <PayDetails portal="payee" view={s.pay_details} />
       <section className="pt-card stack" aria-labelledby="payee-st">

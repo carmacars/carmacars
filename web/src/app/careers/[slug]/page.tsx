@@ -53,7 +53,8 @@ export default async function Role({ params, searchParams }: { params: Promise<{
             {d.about && <p className="lead">{d.about}</p>}
             {!!d.duties?.length && <><h2 className="d3">{W.duties}</h2><ul className="ticks">{d.duties.map((x) => <li key={x}>{x}</li>)}</ul></>}
             {!!d.requirements?.length && <><h2 className="d3">{W.needs}</h2><ul className="ticks">{d.requirements.map((x) => <li key={x}>{x}</li>)}</ul></>}
-            {d.hours && <><h2 className="d3">{W.hours}</h2><p>{d.hours}</p></>}
+            {/* REQ-222 (7020): a role with a stored schedule shows it, so the page and the agreement say the same */}
+            {(r.schedule || d.hours) && <><h2 className="d3">{W.hours}</h2><p data-testid="role-hours">{r.schedule || d.hours}</p></>}
             <h2 className="d3">{W.payH}</h2>
             {d.pay_detail?.length ? <ul className="ticks" data-testid="role-pay">{d.pay_detail.map((x) => <li key={x}>{x}</li>)}</ul> : <p data-testid="role-pay">{r.pay_text}</p>}
             {d.test_task && <><h2 className="d3">{W.test}</h2><p data-testid="role-test">{d.test_task}</p></>}

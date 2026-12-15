@@ -104,7 +104,7 @@ export const ctaBand = (h: string = W.ctaH, p: string = W.ctaP, btn: [string, st
 
 /** SeoShell (events, airports and the other release 36 families) as blocks. */
 export async function shellBlocks(x: ShellProps, extra: PageBlock[] = []): Promise<PageBlock[]> {
-  const [rv, sv] = await Promise.all([reviews(), x.lang ? Promise.resolve([]) : services(x.service ?? null, x.path)]);
+  const [rv, sv, biz] = await Promise.all([reviews(), x.lang ? Promise.resolve([]) : services(x.service ?? null, x.path), x.lang ? Promise.resolve([]) : business()]);
   const cars: PageBlock[] = !x.cars ? [] : x.cars.length > 0 && x.want === undefined ? [ownCars(x.carsTitle ?? W.carsReady, x.cars, undefined, 9)] : [readyCars(x.carsTitle ?? W.carsReady, x.cars, x.want ?? 'the car you need', x.path)];
   return [
     ...(x.facts?.length ? [{ t: 'facts', rows: x.facts, dark: true } as PageBlock] : []),
@@ -112,6 +112,7 @@ export async function shellBlocks(x: ShellProps, extra: PageBlock[] = []): Promi
     ...(x.lang ? [] : [trust(W.trustRent)]),
     ...extra,
     ...board(x.depth),
+    ...biz,
     ...rv,
     ...faqBlock(x.faq ?? []),
     ...linksBlock(x.linksTitle ?? W.related, x.links ?? []),

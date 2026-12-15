@@ -1,7 +1,7 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { staffDocumentUploadFinish, staffDocumentUploadStart, staffLicenceUpload } from '@/server/actions/sign-now';
+import { staffDocumentUploadFinish, staffDocumentUploadStart, staffLicenceCheck, staffLicenceUpload } from '@/server/actions/sign-now';
 import { InsurerSelect } from '@/features/insurers/InsurerSelect';
 import { DateInput } from '@/components/DateInput';
 import { realDay } from '@/lib/dates';
@@ -48,9 +48,10 @@ export function StaffDocUpload({ bookingId, drivers }: { bookingId: string; driv
       r = await staffDocumentUploadFinish(t.data.ticket, details);
     }
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    // the licence reader (release 31): a photo it could not use is taken again now
-    const retake = (r.data as { retake?: string | null } | null)?.retake ?? null;
-    setMsg(retake ? { ok: false, text: retake } : { ok: true, text: 'Uploaded. It is on the booking; review it with Review documents.' });
+    setMsg({ ok: true, text: 'Uploaded. It is on the booking; review it with Review documents.' });
+    // REQ-886: the licence reader runs after the upload; a photo it could not use is asked for again then
+    const check = (r.data as { check?: string | null } | null)?.check;
+    if (check) void staffLicenceCheck(check).then((c) => { if (c.ok && c.data?.retake) setMsg({ ok: false, text: c.data.retake }); }).catch(() => undefined);
     setFile(null); setF({ insurer_name: '', policy_number: '', policy_expiry: '', title: '', page_kind: '' }); setResets((n) => n + 1); router.refresh();
   });
   if (!open) return <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(true)} data-testid="sdu-open">Upload a document</button>;

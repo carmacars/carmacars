@@ -4,7 +4,7 @@
 // and keeps it; a Sales person never receives a number masked for them (the call goes by its id).
 // One phone a page: this module keeps it and its state; VoiceDock shows it, the Call buttons start calls through it.
 
-import { voiceErrorText } from './twilio.ts';
+import { httpReason, voiceErrorText } from './twilio.ts';
 import { startHoldMusic, type HoldMusic } from './hold-music.ts';
 import { tabLead, type LeadMsg, type TabLead } from '../../lib/tabs/lead.ts';
 
@@ -118,14 +118,22 @@ async function tokenOnce(): Promise<TokenAnswer> {
   try {
     const r = await fetch('/api/staff/phone?what=voice_token', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(15_000) });
     const j = (await r.json().catch(() => null)) as TokenAnswer | { error?: string } | null;
-    if (j && 'ok' in j) { if (j.ok) script = j.script ?? null; return j; }
-    return { ok: false, message: (j as { error?: string } | null)?.error ?? 'The phone could not start. Reload the page.' };
+    if (j && 'ok' in j && r.ok) { if (j.ok) script = j.script ?? null; return j; }
+    // REQ-715: an HTTP error (400, 403, 502, 504, ...) gets one more try and a plain reason with its code
+    const said = (j as { message?: string; error?: string } | null);
+    const why = said?.message ?? said?.error;
+    if (!r.ok) return { ok: false, slow: true, message: why ? `${why} (${r.status})` : httpReason(r.status, 'The phone could not start') };
+    return { ok: false, message: why ?? 'The phone could not start. Reload the page.' };
   } catch { return { ok: false, slow: true, message: 'The phone could not start: the server did not answer. Try again in a moment.' }; }
 }
 async function post(action: string, p: Record<string, unknown>): Promise<Record<string, unknown>> {
   const r = await fetch('/api/staff/phone', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', keepalive: true,
     body: JSON.stringify({ action, ...p }), signal: AbortSignal.timeout(20_000) });
-  return ((await r.json().catch(() => ({}))) as Record<string, unknown>) ?? {};
+  const j = ((await r.json().catch(() => ({}))) as Record<string, unknown>) ?? {};
+  if (r.ok) return j;
+  // REQ-715: an HTTP error gets one more try (slow) and a plain reason with its code
+  const why = typeof j.message === 'string' ? j.message : typeof j.error === 'string' ? j.error : null;
+  return { ...j, ok: false, slow: true, message: why ? `${why} (${r.status})` : httpReason(r.status, 'The call did not start') };
 }
 
 const whoOf = (c: TwilioCall) => c.customParameters?.get('who') || 'A caller';

@@ -12,13 +12,14 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
+import { guardCall } from './guardrails.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
 const API_KEY = process.env.CARMA_ANTHROPIC_KEY ?? '';
 const MODEL = process.env.CARMA_AGENT_MODEL || DEFAULT_MODEL;
 const RUN_BUDGET = Number(process.env.CARMA_RUN_BUDGET_USD ?? 1); // one run never spends more than this
-const LEDGER = new Ledger(join(HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1) });
+const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1) });
 const POLL_MS = Number(process.env.CARMA_POLL_SECONDS ?? 60) * 1000;
 const RUN_LIMIT_MS = Number(process.env.CARMA_RUN_MINUTES ?? 20) * 60_000;
 const BROWSER_MCP = process.env.CARMA_BROWSER_MCP ?? ''; // e.g. "npx @playwright/mcp@latest --user-data-dir C:\\agent-profile"
@@ -46,7 +47,7 @@ async function readTools(role) {
   return (j.result?.tools ?? []).filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
 }
 
-const brief = (role) => ['common.md', `${role}.md`].map((f) => join(HERE, 'briefs', f)).filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n\n');
+const brief = (role) => ['common.md', 'rules.md', 'recent.md', `${role}.md`].map((f) => join(HERE, 'briefs', f)).filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n\n');
 
 /** The system text: the brief, the Admin's note for this agent, and the lessons of its academy path (its handbook). */
 function system(role, label, note, handbook) {
@@ -87,7 +88,7 @@ async function runClaude(role, sys, text, dir) {
     mcpServers.browser = { type: 'stdio', command, args };
     allowed.push('mcp__browser');
   }
-  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, cwd: dir, timeoutMs: RUN_LIMIT_MS });
+  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: (tool, input) => guardCall(role, tool, input), cwd: dir, timeoutMs: RUN_LIMIT_MS });
 }
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
@@ -157,7 +158,14 @@ async function academy(role) {
         log(role, `section "${sec.title}" try ${tryNo}: ${r.correct}/${r.total}${r.passed ? ' passed' : ''}`);
         if (r.passed) break;
         feedback = `\nYour last try scored ${r.correct} of ${r.total}; the pass mark is ${a.pass_bps / 100}%. Read each lesson again. What was wrong:\n${(r.results ?? []).filter((x) => !x.right).map((x) => `- question ${x.id}: ${x.explain}`).join('\n')}\n`;
-        if (tryNo === 3) { log(role, 'academy: not passed after three tries, stopping here'); return false; }
+        if (tryNo === 3) {
+          // REQ-1148: name each missed question so a lesson that does not teach its answer can be fixed
+          for (const x of (r.results ?? []).filter((y) => !y.right)) {
+            const q = sec.questions.find((y) => String(y.id) === String(x.id));
+            log(role, `missed: "${q?.prompt ?? x.id}" answered ${JSON.stringify(q?.options?.[answers[x.id]] ?? answers[x.id])}; ${x.explain}`);
+          }
+          log(role, 'academy: not passed after three tries, stopping here'); return false;
+        }
       } finally { rmSync(dir, { recursive: true, force: true }); }
     }
   }

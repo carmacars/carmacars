@@ -14,6 +14,7 @@ import { runJob, type JobContext, type JobResult, type WorkerDeps } from './work
 import { fakePhotos } from '../../integrations/photos/fake.ts';
 import { fakeText } from '../../integrations/llm/fake.ts';
 import type { Rgba } from './subject-frame.ts';
+import { STUDIO_RULES } from '../gemini-studio/studio.ts';
 
 const CAR = { year: 2022, make: 'Mercedes-Benz', model: 'CLA 250', trim: '4MATIC', colour: 'Polar White' };
 
@@ -441,4 +442,14 @@ test('REQ-743 Gemini studio: a pasted render is keyed onto the dealership with n
   assert.equal(b.r45.pass, false);
   assert.equal(b.r45.wait, 'no_key');
   assert.ok(!bad.priv.has(STUDIO));
+});
+
+// REQ-841: the rules listed above the views on Admin > Gemini studio (gemini-studio/studio.ts).
+test('the studio rules name every view in the standard order, the same car, no plate and what to refuse', () => {
+  const all = STUDIO_RULES.join(' ');
+  assert.match(STUDIO_RULES[0]!, /side profile, front three-quarter, rear three-quarter, front, rear, dashboard, front seats, wheel detail/);
+  assert.equal(R48_ANGLES[0]!.shot, 'left', 'the side profile comes first');
+  for (const w of ['camera angle, height and framing', 'paint colour, wheels', 'No licence plate', 'Never skip a view', 'Make it again', 'without asking the owner'])
+    assert.ok(all.includes(w), w);
+  assert.ok(!/—/.test(all), 'no long dash');
 });

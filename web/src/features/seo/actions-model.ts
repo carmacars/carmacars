@@ -22,7 +22,11 @@ export interface GscCard {
   last_sync_at: string | null; last_error: string | null; last_error_at: string | null; sync_on: boolean; rewrite_on: boolean; rewrite_daily_max: number;
   totals: { clicks: number; impressions: number; ctr: number | null; position: number | null; window_start: string | null; window_end: string | null } | null;
   sitemap: { path: string | null; at: string | null; error: string | null }; inspected_last: number;
+  /** 7080 (REQ-285): what Google reports for the sitemaps of the last submission run (null: none stored yet) */
+  sitemap_files?: { at: string; files: number; read: number; errors: number; warnings: number; pending: number; problems: Array<{ path: string; errors: number; warnings: number; pending: boolean }> } | null;
   top_queries: SeoRow[]; queued: GscQueued[]; queued_waiting: number;
+  /** REQ-701 (7090): the rank report by offering (absent before the migration) */
+  by_offering?: Array<SeoRow & { offering: string; pages: number }>;
 }
 /** Why Search Console had a page written again, in words. */
 export function gscReason(q: Pick<GscQueued, 'reason' | 'impressions' | 'ctr' | 'position'>): string {

@@ -4,7 +4,7 @@
 //   BASE_URL=https://carmacars.ca node scripts/verify-live.mjs --out /tmp/verify [--request]
 import fs from 'node:fs';
 import path from 'node:path';
-import { serverFailure, standinUrls, standinSlugs, letteringOverflow, noindex, sitemapLocs, sitemapSlow } from './selfqa-checks.mjs';
+import { familyPaths, serverFailure, standinUrls, standinSlugs, letteringOverflow, localAddress, noindex, sitemapLocs, sitemapSlow } from './selfqa-checks.mjs';
 
 // The database and Supabase Auth's settings: the hosted project through the Management API, or the company's own
 // server (DB_BACKEND=vps, infra/vps/CUTOVER.md): SQL_API_URL (pg-meta through the job's SSH tunnel) and
@@ -60,6 +60,12 @@ async function selfQa() {
     const why = r.status === 0 ? `did not answer (${r.error})` : serverFailure(r.status, r.body, r.headers);
     if (why) fails.push({ check: 'http_5xx', detail: `${p} ${why}` });
   });
+  // REQ-287: no local address in the home page's head, the manifest or the app's start page (the saved home screen icon)
+  for (const p of ['/', '/manifest.webmanifest', '/app']) {
+    const r = await get(p);
+    const where = r.status ? localAddress(r.body, r.headers) : null;
+    if (where) fails.push({ check: 'localhost', detail: `${p} ${where}` });
+  }
   // 2. the stand-ins: a listed car on one while it has a real photo (the database knows the photos), lettering off its wall
   const standins = [...new Set([...standinSlugs(cars.body)])];
   const svgs = standinUrls(cars.body).concat(slug ? standinUrls((await get(`/cars/${slug}`)).body) : []).slice(0, 24);
@@ -101,6 +107,17 @@ async function selfQa() {
     // REQ-858: a sitemap lists live pages only: a moved (3xx) or removed (404, 410) address in a sitemap fails the check
     else if (pages.includes(u) && r.status >= 300) fails.push({ check: 'sitemap_page_moved', detail: `${path} answered ${r.status}${r.headers.get('location') ? ` to ${r.headers.get('location')}` : ''}` });
     else if (r.status === 200 && noindex(r.body, r.headers)) warns.push({ check: 'noindex_indexable', detail: `${path} carries noindex` });
+  });
+  // 3c. REQ-720 (self-healing incident #465): the used-car page Google met with a 5xx and 50 sibling pages of its family answer
+  // 200. A 5xx is a failure; the visitors' "Busy" 503 (REQ-561, a visitor without a session past the long-tail gate) is a warning.
+  const FAMILY = '/buy/used-cars/', EXAMPLE = `${FAMILY}scarborough-agincourt-toronto-on`;
+  const ex = await get(EXAMPLE), hub = await get('/car-rental/toronto');
+  const family = [EXAMPLE, ...familyPaths(FAMILY, EXAMPLE, [ex.body, hub.body, ...[...seen.values()].map((v) => v.body)], 50)];
+  if (family.length < 51) warns.push({ check: 'family_sample', detail: `${FAMILY}: ${family.length - 1} sibling pages found, 50 wanted` });
+  await pool(family, 3, async (p) => {
+    const r = await get(p);
+    if (r.status === 503 && /^Busy:/.test(r.body)) warns.push({ check: 'family_busy', detail: `${p} answered 503 Busy` });
+    else if (r.status !== 200) fails.push({ check: 'family_not_200', detail: `${p} ${serverFailure(r.status, r.body, r.headers) ?? `answered ${r.status}`}` });
   });
   if (Date.now() - T0 >= BUDGET) warns.push({ check: 'selfqa_time', detail: 'The self-check stopped at its time budget; some pages were not checked' });
   // 4. the database: saved, its own findings (stand-in with a real photo, covers from a poor cut-out), the Admins alerted

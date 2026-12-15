@@ -7,7 +7,7 @@ import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
 import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/logic/pull';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
-import { useReducedMotion } from '@/ui/kit';
+import { GROUPED_BG, GroupedProvider, useReducedMotion } from '@/ui/kit';
 import { AnchorCtx, type Anchors } from './anchors';
 import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
 
@@ -36,8 +36,9 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump }: {
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
+  /** the grouped screen look of Screen's grouped (the renter's trips), kept when the list takes the pull-down (REQ-845) */ grouped?: boolean;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
   /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
   jump?: MutableRefObject<((id: string) => boolean) | null>;
@@ -176,7 +177,8 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   useEffect(() => { if (refreshing) AccessibilityInfo.announceForAccessibility?.('Refreshing'); }, [refreshing]);
 
   return (
-    <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <GroupedProvider value={grouped}>
+    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
       <View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers}
         accessibilityActions={a11y}
@@ -248,6 +250,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
       </View>
       {footer ? <View style={s.footer}>{footer}</View> : null}
     </SafeAreaView>
+    </GroupedProvider>
   );
 }
 

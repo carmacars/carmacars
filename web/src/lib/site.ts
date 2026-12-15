@@ -2,6 +2,7 @@ import 'server-only';
 import { hasAddress } from './car-address';
 import { withStudio, type StudioCover } from './studio-covers';
 import type { SiteCutout } from './slot-cars';
+import { moversOf, type PullMover } from './movers';
 import { deliveryArea, deliveryFrom } from './delivery';
 export { deliveryArea, deliveryFrom } from './delivery';
 import { cache } from 'react';
@@ -28,14 +29,14 @@ export const getBlocks = cache(async () => (await rpc('site_content', {})) as un
 export const getCutouts = cache(async () => {
   // both angles (the side profile, the front three-quarter): the section picks the one that fits its sample car (slot-cars.ts)
   const read = async (shot: string, n: number) => ((await rpc('site_cutouts', { p_shot: shot, p_limit: n }).catch(() => [])) ?? []) as unknown as SiteCutout[];
-  const [side, front] = await Promise.all([read('left', 400), read('front_left', 24)]);
+  const [side, front] = await Promise.all([read('left', 400), read('front_left', 400)]);
   return [...side, ...front];
 });
 /** REQ-845: one real car's side cutout, the mover of the branded pull to refresh (website and app; the art of the drive-off). */
-export type PullMover = { url: string; width: number; height: number; facing: 'left' | 'right' };
-/** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout (up to 24), a different one on each pull. */
-export const getMovers = cache(async (): Promise<PullMover[]> => (await getCutouts().catch(() => [])).filter((x) => !x.shot || x.shot === 'left')
-  .slice(0, 24).map((c) => ({ url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing })));
+export type { PullMover } from './movers';
+/** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout, a different one on each pull. REQ-1160: no
+ *  cap of 24 (the home parade already takes every car with a cutout), and the front angle reads every car too. */
+export const getMovers = cache(async (): Promise<PullMover[]> => moversOf(await getCutouts().catch(() => []), photoUrl));
 export const getMover = cache(async (): Promise<PullMover | null> => (await getMovers())[0] ?? null);
 export const getStudioCovers = cache(async () => ((await rpc('site_studio_covers', { p_limit: 24 }).catch(() => [])) ?? []) as unknown as StudioCover[]);
 /** The fleet; a card whose photo is a sample photo carries real cars' studio covers to show in turn (`studio`). */

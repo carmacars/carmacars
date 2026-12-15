@@ -9,10 +9,11 @@ import { VIN_LIST_MAX, parseVinList } from './web';
 import { Small, Select } from './parts';
 import { VinScan } from './VinScan';
 import { pickTextFile } from './upload';
+import { TIRE_SEASONS, tireSizeProblem } from '@/shared';
 
-interface VinRow { vin: string; ok: boolean; why?: string; year?: number; make?: string; model?: string; trim?: string; title_status?: string; finance_party_name?: string; lease_tier?: string; plate?: string; odometer_km?: string; next_oil_change_km?: string }
+interface VinRow { vin: string; ok: boolean; why?: string; year?: number; make?: string; model?: string; trim?: string; title_status?: string; finance_party_name?: string; lease_tier?: string; plate?: string; odometer_km?: string; next_oil_change_km?: string; tire_size?: string; tire_season?: string }
 interface VinListResult { rows: VinRow[]; good: number; application_number?: string }
-type K = 'title_status' | 'finance_party_name' | 'lease_tier' | 'plate' | 'odometer_km' | 'next_oil_change_km';
+type K = 'title_status' | 'finance_party_name' | 'lease_tier' | 'plate' | 'odometer_km' | 'next_oil_change_km' | 'tire_size' | 'tire_season';
 const TITLE: Array<[string, string]> = [['owned_outright', 'Owned outright'], ['financed', 'Financed'], ['leased', 'Leased']];
 const TIER: Array<[string, string]> = [['regular', 'Regular'], ['troubled', 'Troubled']];
 const LEASED_WARNING = 'Leased: not advised. Needs the lease company\'s written permission.';
@@ -31,6 +32,8 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
   const lenderMissing = !fleet && good.some((r) => r.title_status && r.title_status !== 'owned_outright' && !(r.finance_party_name ?? '').trim());
   const fleetMissing = fleet && good.some((r) => !r.lease_tier);
   const kmMissing = good.some((r) => !(Number(r.odometer_km) >= 1) || !(Number(r.next_oil_change_km) >= 1));
+  // REQ-892 (7151): the tires are optional; a size typed must read as one
+  const tireBad = good.some((r) => tireSizeProblem(r.tire_size) !== null);
   const call = async (name: string, body: Record<string, unknown>): Promise<R> => { const r = await act('fn', name, body); return r.ok ? (r.data as R) : { ok: false, message: r.message }; };
   const preview = async () => {
     const { vins, extra: x } = parseVinList(text);
@@ -43,12 +46,12 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
   };
   const create = async () => {
     setPending(true);
-    const r = await call('fleet.vinListCreate', { ownerId, paths: refresh, rows: good.map((x) => ({ ...(fleet ? { vin: x.vin, lease_tier: x.lease_tier, plate: x.plate } : { vin: x.vin, title_status: x.title_status, finance_party_name: x.finance_party_name }), odometer_km: x.odometer_km, next_oil_change_km: x.next_oil_change_km })) });
+    const r = await call('fleet.vinListCreate', { ownerId, paths: refresh, rows: good.map((x) => ({ ...(fleet ? { vin: x.vin, lease_tier: x.lease_tier, plate: x.plate } : { vin: x.vin, title_status: x.title_status, finance_party_name: x.finance_party_name }), odometer_km: x.odometer_km, next_oil_change_km: x.next_oil_change_km, tire_size: x.tire_size, tire_season: x.tire_season })) });
     setPending(false);
     if (r.ok && r.data) { setMade(r.data); setRows(r.data.rows); ctx.reload(); } else setErr(r.message ?? 'That did not work.');
   };
   const set = (vin: string, k: K, v: string) => setRows((rs) => (rs ?? []).map((x) => (x.vin === vin ? { ...x, [k]: v } : x)));
-  const why = lenderMissing ? 'Enter the lender first' : fleetMissing ? 'Give each car its tier first' : kmMissing ? 'Enter the odometer and next oil change of each car first' : good.length === 0 ? 'Add at least one good VIN first' : null;
+  const why = lenderMissing ? 'Enter the lender first' : fleetMissing ? 'Give each car its tier first' : kmMissing ? 'Enter the odometer and next oil change of each car first' : tireBad ? 'Type each tire size as printed on the tire, for example 225/45R17' : good.length === 0 ? 'Add at least one good VIN first' : null;
   return (
     <Card testID="vin-list" style={{ marginBottom: space.md }}>
       <H2>Add cars from a list of VINs</H2>
@@ -81,6 +84,11 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
               <Field label={`Odometer (km): ${r.vin}`} placeholder="Odometer (km)" keyboardType="number-pad" value={r.odometer_km ?? ''} onChangeText={(v) => set(r.vin, 'odometer_km', v.replace(/[^\d]/g, ''))} testID="vin-list-odometer" />
               <Field label={`Next oil change due (km): ${r.vin}`} placeholder="Next oil change (km)" keyboardType="number-pad" value={r.next_oil_change_km ?? ''} onChangeText={(v) => set(r.vin, 'next_oil_change_km', v.replace(/[^\d]/g, ''))} testID="vin-list-next-oil" />
             </View>) : <Small>{r.odometer_km ? `${Number(r.odometer_km).toLocaleString('en-CA')} km` : ''}</Small>}
+          {r.ok && !made ? (
+            <View>
+              <Field label={`Tire size (optional): ${r.vin}`} placeholder="Tire size, for example 225/45R17" autoCapitalize="characters" value={r.tire_size ?? ''} onChangeText={(v) => set(r.vin, 'tire_size', v.toUpperCase())} testID="vin-list-tire-size" />
+              <Select label={`Tires on the car now: ${r.vin}`} testID="vin-list-tire-season" value={r.tire_season ?? ''} options={TIRE_SEASONS.map(([k, l]) => [k, l] as [string, string])} placeholder="Not sure" onChange={(v) => set(r.vin, 'tire_season', v)} />
+            </View>) : null}
           <Small style={r.ok ? undefined : { color: color.red }}>{r.ok ? (made ? 'Added' : 'Will be added') : r.why}</Small>
         </Card>)) : null}
       {rows && !made ? (

@@ -16,8 +16,9 @@ export const fromDay = (c: Pick<CarPage, 'daily_rate_cents' | 'long_term_rate_ce
 export const driveOf = (d: string | null) => (!d ? null : /all.?wheel|awd/i.test(d) ? 'All-wheel drive' : /four.?wheel|4wd|4x4/i.test(d) ? 'Four-wheel drive'
   : /front.?wheel|fwd/i.test(d) ? 'Front-wheel drive' : /rear.?wheel|rwd/i.test(d) ? 'Rear-wheel drive' : d);
 
-/** The heading: the make, then the model with a partner car's trim and a twin's mark (0104). */
-export const heading = (c: CarPage) => ({ make: c.make, rest: `${c.model}${c.guideline_rates && c.trim ? ` ${c.trim}` : ''}${c.seo_mark ? ` (${c.seo_mark})` : ''}` });
+/** The heading: the make, then the model with a partner car's trim (0104). REQ-1156: no twin's mark or car code in it; the code is
+ *  the small line under it (carCodeNote). */
+export const heading = (c: CarPage) => ({ make: c.make, rest: `${c.model}${c.guideline_rates && c.trim ? ` ${c.trim}` : ''}` });
 export function lead(c: CarPage, city: string): string {
   return `${[c.year, c.trim].filter(Boolean).join(' ')}${c.colour ? `${c.year || c.trim ? ', ' : ''}${c.colour}` : ''}${c.year || c.trim || c.colour ? '. ' : ''}For rent in ${city}.${c.year_approximate ? ' Year confirmed when you book.' : ''}`;
 }

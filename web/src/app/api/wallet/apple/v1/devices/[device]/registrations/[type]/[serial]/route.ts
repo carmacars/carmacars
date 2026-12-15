@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
-import { appleAuthorized, userOfSerial } from '@/server/wallet-card';
+import { appleAuthorized, ownerOfSerial, userOfSerial } from '@/server/wallet-card';
 import { walletReady } from '@/server/wallet';
 
-// Apple's pass web service (queue 240), registration: a phone that added the stamp card says it wants updates (POST, with
+// Apple's pass web service (queue 240), registration: a phone that added the stamp card or the owner pass (REQ-780) says it wants updates (POST, with
 // its push token) or no longer does (DELETE). Every call carries "Authorization: ApplePass <token>" (src/server/wallet-card.ts).
 export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ device: string; type: string; serial: string }> };
 
 async function gate(req: Request, p: P['params']) {
   const { device, type, serial } = await p;
-  if (!walletReady() || type !== env().WALLET_PASS_TYPE_ID || !userOfSerial(serial)) return { res: new NextResponse('Not found', { status: 404 }) } as const;
+  if (!walletReady() || type !== env().WALLET_PASS_TYPE_ID || !(userOfSerial(serial) || ownerOfSerial(serial))) return { res: new NextResponse('Not found', { status: 404 }) } as const;
   if (!(await appleAuthorized(req, serial))) return { res: new NextResponse('Unauthorized', { status: 401 }) } as const;
   return { device, type, serial } as const;
 }

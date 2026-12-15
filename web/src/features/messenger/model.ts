@@ -141,3 +141,12 @@ export function chatHeading(side: Side, convo: string, row: Row | null, t: Threa
 }
 /** "Ana is typing", "Ana, Bo are typing", or nothing. */
 export const typingWords = (names: string[]) => (names.length ? `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} typing` : '');
+
+/** REQ-778: a staff alert about a conversation opens /admin/messages?c=KEY or /staff/messages?c=KEY. Its key lets the phone
+ *  offer Reply in the alert (the alert's category REPLY_CATEGORY, web lib/push/fcm.ts and the app's src/push). */
+export const REPLY_CATEGORY = 'ccm';
+export function alertConvo(url: string | null | undefined): string | null {
+  const m = /^\/(?:admin|staff)\/messages\?(?:[^#]*&)?c=([^&#]+)/.exec(typeof url === 'string' ? url : '');
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]!); } catch { return null; }
+}

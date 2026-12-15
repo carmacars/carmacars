@@ -388,7 +388,7 @@ export function VisitorPulse() {
       <View testID="vp-live"><Row><View style={s.live} /><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{d ? `${n(d.live_now)} on the site now` : 'Loading'}</Text></Row></View>
       <Wrap style={{ marginTop: space.sm }}>
         <Stat label="Today" value={n(d?.today ?? 0)} sub={d ? delta(d.today, d.yesterday, 'vs yesterday') : null} testID="vp-today" />
-        <Stat label="This week" value={n(d?.this_week ?? 0)} sub={d ? delta(d.this_week, d.last_week, 'vs last week') : null} testID="vp-week" />
+        <Stat label="Last 7 days" value={n(d?.this_week ?? 0)} sub={d ? delta(d.this_week, d.last_week, 'vs the 7 days before') : null} testID="vp-week" />
         <Stat label="Requests today" value={n(d?.requests_today ?? 0)} testID="vp-requests" />
         <Stat label="Booked today" value={n(d?.bookings_today ?? 0)} testID="vp-booked" />
       </Wrap>

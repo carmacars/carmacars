@@ -13,7 +13,7 @@ export async function Incidents({ ctx: { list }, tab }: { ctx: AdminPage; tab: '
   const vehicles = await list<{ id: string; make: string; model: string; plate: string | null }>('vehicles', { order: 'make', asc: true, limit: 500 });
   const head = (<><PageHead title={tab === 'claims' ? 'Claims' : 'Incidents'} purpose={tab === 'claims' ? 'Claims with an insurer, opened from an incident: status, damage, result and the settlement.' : 'Accidents, thefts, breakdowns and damage reported during a rental. Open one for its claim, photos and costs.'}><Act action="incident_open" label="Open an incident" variant="primary" go="/admin/incidents/{id}" fields={[
     { name: 'kind', label: 'Kind', type: 'select', required: true, options: ['accident', 'damage_found_later', 'damage_at_return', 'breakdown', 'theft', 'vandalism', 'late_return', 'non_return', 'tracker_tampering', 'impound', 'other'].map((k) => [k, label(k)] as [string, string]) },
-    { name: 'vehicle', label: 'Vehicle', type: 'select', required: true, options: vehicles.rows.map((v) => [v.id, `${v.make} ${v.model} ${v.plate ?? ''}`]) },
+    { name: 'vehicle', label: 'Vehicle', type: 'car', required: true, options: vehicles.rows.map((v) => [v.id, `${v.make} ${v.model} ${v.plate ?? ''}`]) },
     { name: 'details', label: 'Details (what, where, when, drivable)', type: 'json', value: { description: '', place: '', drivable: true } }]} /></PageHead>
 </>);
   if (tab === 'claims') {

@@ -3,13 +3,15 @@
 // (guardrails.test.ts). The principle: the assistant may only repeat amounts the database gave it in this
 // conversation (a quote, a search, the rates and fees of the fleet); anything else is refused and replaced.
 
-export type Escalation = 'person' | 'complaint' | 'damage' | 'payment' | 'legal' | 'insurance';
+export type Escalation = 'person' | 'callback' | 'complaint' | 'damage' | 'payment' | 'legal' | 'insurance';
 
 const ESCALATE: Array<[Escalation, RegExp]> = [
   // 0370: not "a person" or "manager" alone ("a car for a person under 25" is a question for the assistant)
-  ['person', /\b(human|real person|an agent|live agent|representative|someone real|(talk|chat) (to|with) (someone|somebody|staff|a person|a human|an agent|a manager|the manager)|speak (to|with) (someone|somebody|a person|staff|a human|an agent|a manager|the manager)|call me|your manager)\b/i],
-  ['damage', /\b(accident|crash(ed)?|collision|damaged?|dent(ed)?|scratch(ed)?|broke down|breakdown|tow(ed)?|stolen|theft|police|injur(y|ed)|hit (a|another|my))\b/i],
-  ['payment', /\b(was charged|been charged|double charged|charged twice|overcharg\w*|refunds?|chargeback|dispute|payment (failed|didn'?t go|declined|issue|problem)|card (was |keeps |keeps getting |is |got )?declin\w*|declin(ed|ing)|charge on my card|my deposit (back|was|hasn'?t|has not))\b/i],
+  ['person', /\b(human|real person|an agent|live agent|representative|someone real|(talk|chat) (to|with) (someone|somebody|staff|a person|a human|an agent|a manager|the manager)|speak (to|with) (someone|somebody|a person|staff|a human|an agent|a manager|the manager)|your manager)\b/i],
+  // a callback: "can you call", "call me", "can I call you", "what is your number" (never sent: the visitor leaves theirs, REQ-613)
+  ['callback', /\b(?:(?:can|could|would|will|may)\s+(?:you|u|someone|somebody|anyone|a person|a salesperson|a rep|one of you|they|we)\s+(?:please\s+)?(?:call|phone|ring|text|give (?:me|us) a (?:call|ring))|(?:call|phone|ring) (?:me|us)\b|give (?:me|us) a (?:call|ring)|call ?back|call (?:me )?back|phone call|can i (?:call|phone|ring|talk on the phone)|(?:your|a) (?:phone )?number|do you (?:guys )?(?:call|phone)|i(?:'d| would) (?:like|prefer|rather)(?: to)? (?:a )?(?:call|phone call|talk on the phone))\b|^\s*(?:call|phone)(?:\s+please)?\s*\??\s*$/i],
+  ['damage', /\b(accident|crash(ed)?|collision|damaged?|dent(ed)?|scratch(ed)?|broke down|breakdown|towed|tow truck|need(s)? a tow|stolen|theft|police|injur(y|ed)|hit (a|another|my))\b/i],
+  ['payment', /\b(was charged|been charged|double charged|charged twice|overcharg\w*|refunds?|chargeback|dispute|payment (failed|didn'?t go|declined|issue|problem)|card (was |keeps |keeps getting |is |got )?declin\w*|declin(ed|ing)|charge on my card|my deposit (was|hasn'?t|has not|still|never))\b/i],
   ['complaint', /\b(complain\w*|terrible|awful|scam|ripped off|furious|angry|unacceptable|worst|disgusting|rude|never again|very disappointed)\b/i],
   ['insurance', /\b(insurance|insured|insurer|coverage|cover me|covered)\b/i],
   ['legal', /\b(lawyer|legal (advice|action|question|issue|problem)|sue|lawsuit|court|liabilit(y|ies)|liable)\b/i]
@@ -21,8 +23,17 @@ const OUT_OF_SCOPE = /\b(unlimited|mileage|kilomet\w*|outside (of )?(the )?(city
 export const needsPerson = (text: string) => OUT_OF_SCOPE.test(text);
 
 export const ESCALATION_WORDS: Record<Escalation, string> = {
-  person: 'asked for a person', damage: 'damage, an accident or a breakdown', payment: 'a payment, charge or refund',
+  person: 'asked for a person', callback: 'asked for a callback', damage: 'damage, an accident or a breakdown', payment: 'a payment, charge or refund',
   complaint: 'a complaint', insurance: 'a question about insurance or protection', legal: 'a legal question'
+};
+
+/** REQ-1145: what the visitor reads at once when the message goes to a person for one of these reasons (it replaces "A person
+ *  will reply shortly"; staff are still alerted). Never the words insurance or coverage, never an amount or a contact. */
+export const ESCALATION_HOLD: Partial<Record<Escalation, string>> = {
+  callback: 'Yes, a salesperson can call you back. Add your phone number in the form that just opened and we will call you as soon as we can.',
+  insurance: 'You do not need your own plan to send a booking request. You can add the Protection Plan, and its price shows in your offer before you pay anything. A team member will reply here shortly with the details for your dates.',
+  damage: 'If anyone is hurt, call 911 first. A team member will reply here shortly.',
+  payment: 'We will check the payment on our side. A team member will reply here shortly.'
 };
 
 /** Why a visitor's message goes to a person straight away (no model call), or null. */

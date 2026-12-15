@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { depositNext, depositWord, failedAttemptState, isDeposit, paidTotals, rentalDue } from './money-panels.ts';
+import { feeEditPayload, mayWaiveHere } from './fee-remove.ts';
+import { linkChannel } from './link-channel.ts';
 
 test('the deposit in one word', () => {
   assert.equal(depositWord(null, 50000), 'Not collected');
@@ -59,4 +61,27 @@ test('r48 part 2: a tip is not rental money', () => {
     { purpose: 'tip', kind: 'charge', method: 'cash', amount_cents: 300, status: 'succeeded', covers: 'tip' }]);
   assert.equal(t.rental_cents, 1000);
   assert.equal(t.total_cents, 1000);
+});
+
+// REQ-1146 (6790): Edit the booking's fees and short-notice waiver payload
+test('a fee typed 0 is removed with the reason, and an Admin waives the short-notice line on any edit', () => {
+  const base = { lines: {}, reason: '', admin: true, extending: false, shortNotice: true, waive: false, waiveReason: '' };
+  assert.equal(mayWaiveHere(true, false, true), true);
+  assert.equal(mayWaiveHere(true, false, false), false);
+  assert.equal(mayWaiveHere(true, true, false), true);
+  assert.deepEqual(feeEditPayload({ ...base, lines: { custom_fee: 0 } }), { error: 'Type why the fee is removed (kept with the booking).' });
+  assert.deepEqual(feeEditPayload({ ...base, lines: { custom_fee: 0 }, reason: 'Agreed flat price' }), { lines: { custom_fee: 0 }, reason: 'Agreed flat price' });
+  assert.deepEqual(feeEditPayload({ ...base, waive: true, waiveReason: 'Goodwill' }), { lines: { lead_time: 0 }, reason: 'Goodwill' });
+  assert.deepEqual(feeEditPayload({ ...base, waive: true, waiveReason: 'x' }), { error: 'Type why the short-notice upcharge is waived, or switch it off.' });
+  assert.deepEqual(feeEditPayload({ ...base, admin: false, waive: true, waiveReason: 'Goodwill' }), { lines: {}, reason: '' });
+  assert.deepEqual(feeEditPayload({ ...base, admin: false, extending: true, waive: true, waiveReason: 'Goodwill' }),
+    { lines: {}, reason: '', waive_short_notice: true, short_notice_waive_reason: 'Goodwill' });
+});
+
+test('REQ-390: a pay link goes by email first, by text only without an email', () => {
+  assert.equal(linkChannel({ renter_has_email: true, renter_has_mobile: true }), 'email');
+  assert.equal(linkChannel({ renter_has_email: false, renter_has_mobile: true }), 'text');
+  assert.equal(linkChannel({ renter_has_email: true, renter_has_mobile: false }), 'email');
+  assert.equal(linkChannel({ renter_has_email: false, renter_has_mobile: false }), null);
+  assert.equal(linkChannel({}), null);
 });

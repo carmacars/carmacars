@@ -53,6 +53,8 @@ g.fetch = async (url: string, init?: { body?: string }) => {
   if (b.action !== 'phone_call') return { ok: true, json: async () => ({ ok: true }) };
   const d = deferred<Body>(); answers.push(d);
   const j = await d.promise;
+  // REQ-715: an answer with _http is an HTTP error; with _page its body is not JSON (a proxy's 502 or 504 page)
+  if (typeof j._http === 'number') return { ok: false, status: j._http, json: async () => { if (j._page) throw new Error('not JSON'); return j; } };
   return { ok: true, json: async () => j };
 };
 
@@ -201,6 +203,37 @@ test('REQ-638: hold without Web Audio mutes (silence) and resume restores the ea
   await tick();
   assert.equal(voice.voiceState().held, false);
   assert.deepEqual(c.muteLog, [true, false]);
+});
+
+test('REQ-715: an HTTP error (504 page, 403) gets one more try and a plain reason with its code', async () => {
+  reset();
+  const p = voice.placeCall({ number: '+16475550112' });
+  await tick();
+  at(answers, 0).resolve({ _http: 504, _page: true });
+  while (answers.length < 2) await new Promise((r) => setTimeout(r, 50));
+  at(answers, 1).resolve({ _http: 504, _page: true });
+  await p;
+  assert.equal(phoneCalls().length, 2, 'one retry only');
+  assert.equal(voice.voiceState().phase, 'problem');
+  assert.match(String(voice.voiceState().message), /busy or down \(504\)/);
+
+  reset();
+  const q = voice.placeCall({ number: '+16475550113' });
+  await tick();
+  at(answers, 0).resolve({ _http: 403, error: 'Not permitted' });
+  while (answers.length < 2) await new Promise((r) => setTimeout(r, 50));
+  at(answers, 1).resolve({ ok: true, id: 'call-10', t: 't10' });
+  await q;
+  assert.equal(voice.voiceState().phase, 'calling', 'the second try connects');
+
+  reset();
+  const n = voice.placeCall({ number: '+16475550114' });
+  await tick();
+  at(answers, 0).resolve({ _http: 400, error: 'Unknown action' });
+  while (answers.length < 2) await new Promise((r) => setTimeout(r, 50));
+  at(answers, 1).resolve({ _http: 400, error: 'Unknown action' });
+  await n;
+  assert.match(String(voice.voiceState().message), /Unknown action \(400\)/);
 });
 
 test('REQ-715: a socket drop while connecting (31005) is tried once more, then the reason shows', async () => {

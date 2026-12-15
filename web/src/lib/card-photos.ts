@@ -1,6 +1,7 @@
 'use client';
 import type { Photo } from '@/lib/types';
 import { photoUrl } from '@/lib/photo';
+import { fitSrcSet } from '@/lib/photo-fit';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
 import { carFitOf } from '@/lib/car-fit';
@@ -18,7 +19,7 @@ import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, OPEN_FALLBACK_MS, RE
 // - Keyboard: the arrow keys on the focused card (its link) move through the photos.
 // - The drive-off: a click or tap on a car whose side render has its matte (data-matte) plays the drive-off on the cover and
 //   starts the car page 140 ms later (the page loads while the car pulls away). Hover only scrubs photos, so the two never
-//   fight. The layers are made on first intent (hover, focus, touch, or the card coming into view on a phone).
+//   fight. The layers are made on first intent (hover, focus or touch).
 // - Reduced motion, or the pause control: no drive-off and no crossfade; the swipe and the arrow keys still change the photo.
 // The slides are React's empty elements (dangerouslySetInnerHTML ''), so React never diffs what is added here.
 
@@ -37,7 +38,7 @@ function photosOf(slug: string): Promise<Photo[]> {
   }
   return p;
 }
-const srcSetOf = (p: Photo) => (p.variants?.length ? p.variants.map((v) => `${photoUrl(v.path)} ${v.width}w`).join(', ') : '');
+const srcSetOf = (p: Photo) => (p.variants?.length ? p.variants.map((v) => `${photoUrl(v.path)} ${v.width}w`).join(', ') : fitSrcSet(p.path) ?? '');
 // React marks every element it owns with a fiber key: nothing is added to a card before React has hydrated it
 const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 const coverOf = (c: Card) => c.slides[0]?.querySelector('img') ?? null;
@@ -45,7 +46,6 @@ const coverOf = (c: Card) => c.slides[0]?.querySelector('img') ?? null;
 /** prefetch: the router's prefetch, so the car page is ready by the time the car has driven off (Dec 11). */
 export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): () => void {
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const state = new WeakMap<HTMLElement, Card>();
   let hovered: Card | null = null;
   let intent = 0;
@@ -163,7 +163,8 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
     near!.unobserve(en.target);
     const c = cardOf(en.target); if (!c) return;
     void load(c).then(() => { fill(c, 1, true); for (let i = 2; i < c.slides.length; i++) fill(c, i, false); });
-    if (!saveData) prepareDrive(c);
+    // REQ-1059: the drive-off layers (three more copies of the cover) are made on the touch (onDown), never for every card
+    // that scrolls by: on /cars they held about 1.5 GB of photos in an iPhone and iOS ended the tab
   }), { rootMargin: '200px 0px' }) : null;
   const watched = new WeakSet<Element>();
   let tries = 0, scanT = 0;

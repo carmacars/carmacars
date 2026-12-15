@@ -75,3 +75,31 @@ export function sitemapLocs(xml) {
   const s = String(xml ?? '');
   return { index: /<sitemapindex\b/i.test(s), locs: [...s.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, '&')) };
 }
+
+/** REQ-287 (the owner: "I'm seeing localhost on the bookmark saved to my home screen"): a local address in a page's head,
+ *  the manifest or a response header (a canonical, an og:url, a redirect, a start_url) is a failure. Returns where, or null. */
+const LOCAL = /(?:https?:)?\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?\b/i;
+export function localAddress(body, headers) {
+  if (headers && typeof headers.forEach === 'function') {
+    let hit = null;
+    headers.forEach((v, k) => { if (!hit && LOCAL.test(String(v))) hit = `header ${k}`; });
+    if (hit) return hit;
+  }
+  const head = String(body ?? '').split(/<\/head>/i)[0].slice(0, 200000);
+  const m = LOCAL.exec(head);
+  return m ? `body has ${m[0]}` : null;
+}
+
+/** REQ-720 (incident #465): the Ontario place slugs linked from page or sitemap texts (/car-rental/<place> or
+ *  /buy/<term>/<place>, one segment, ending in -on), as sibling pages of one family (`prefix` + slug), without `self`. */
+export function familyPaths(prefix, self, texts, n = 50) {
+  const out = new Set();
+  for (const t of texts) {
+    for (const m of String(t ?? '').matchAll(/\/(?:car-rental|buy\/[a-z0-9-]+)\/([a-z0-9]+(?:-[a-z0-9]+)*-on)(?=["'<\s?#])/g)) {
+      const p = prefix + m[1];
+      if (p !== self) out.add(p);
+      if (out.size >= n) return [...out];
+    }
+  }
+  return [...out];
+}

@@ -1,7 +1,8 @@
 -- 99_req785_crawler_errors: what Google and Bing met on the website (6020). The heal agent hands the server's per-minute counts
 -- to app.heal_agent_crawl; the problems it answers go into the agent's report, and the self-healing engine runs the fixes.
 -- Every minute here is relative to now() and the file clears crawler_minutes first, so no other file decides the results.
--- Section 9: REQ-910 (6599), the error log's noise kinds and the site_errors read.
+-- Section 9: REQ-910 (6599), the error log's noise kinds and the site_errors read. Section 10: REQ-701 (7090) the rank report by
+-- offering. Section 11: REQ-599 (7092) the reel ideas on the web presence work list.
 select test.suite('99 REQ-785 crawler errors');
 select test.mk_user('crawl_admin', 'admin');
 select test.mk_user('crawl_sales', 'va', 'sales');
@@ -136,5 +137,113 @@ select test.eq('9 site_errors groups after masking: one group, two people, both 
 select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
 delete from client_errors where path like '/req910/%';
 
+-- ================================================================ 10. REQ-285 (7080): the sitemaps Google holds, on the Search Console card
+delete from app.gsc_sitemap_log where path like '/req285-%';
+insert into app.gsc_sitemap_log (at, path, is_index, is_pending, errors, warnings, submitted, indexed) values
+  ((date '2030-03-10' + time '10:00') at time zone 'America/Toronto', '/req285-a.xml', false, false, 0, 0, 1200, 0),
+  ((date '2030-03-10' + time '10:00') at time zone 'America/Toronto', '/req285-b.xml', false, true, 2, 1, 300, 0),
+  ((date '2030-03-09' + time '10:00') at time zone 'America/Toronto', '/req285-old.xml', false, false, 5, 0, 10, 0);
+select test.eq('10 the card counts the last run only: files, addresses read, errors, warnings, pending, and names the file with a problem',
+  (select format('%s|%s|%s|%s|%s|%s', x ->> 'files', x ->> 'read', x ->> 'errors', x ->> 'warnings', x ->> 'pending', x -> 'problems' -> 0 ->> 'path')
+     from (select app.gsc_card(true) -> 'sitemap_files' x) t),
+  '2|1500|1|1|1|/req285-b.xml');
+delete from app.gsc_sitemap_log where path like '/req285-%';
+select test.eq('10 no stored run: no sitemap line', app.gsc_card(true) -> 'sitemap_files' = 'null'::jsonb or (app.gsc_card(true) -> 'sitemap_files') is null, true);
+-- ================================================================ 10. REQ-701 (7090): the rank report by offering
+delete from app.gsc_page_totals;
+insert into app.gsc_page_totals (path, clicks, impressions, position, window_start, window_end) values
+  ('/chauffeur/airport-chauffeur', 5, 100, 4, date '2030-01-01', date '2030-01-28'), ('/fr/chauffeur', 1, 100, 8, date '2030-01-01', date '2030-01-28'),
+  ('/list-your-car', 2, 50, 3, date '2030-01-01', date '2030-01-28'), ('/car-rental/toronto', 10, 200, 6, date '2030-01-01', date '2030-01-28'),
+  ('/trackers/kill-switch', 0, 0, null, date '2030-01-01', date '2030-01-28');
+select test.eq('10 every offering is listed in order with its pages, clicks, impressions and impression weighted position; none shown is 0',
+  (select string_agg(format('%s:%s/%s/%s/%s', x ->> 'offering', x ->> 'pages', x ->> 'clicks', x ->> 'impressions', coalesce(x ->> 'position', '-')), ' ')
+     from jsonb_array_elements(app.gsc_card(true) -> 'by_offering') x),
+  'rental:1/10/200/6.0 chauffeur:2/6/200/6.0 owner:1/2/50/3.0 trackers:0/0/0/- accident:0/0/0/- partners:0/0/0/-');
+insert into app.gsc_sitemap_log (at, path, is_index, is_pending, errors, warnings, submitted, indexed) values
+  ((date '2030-03-10' + time '10:00') at time zone 'America/Toronto', '/req701-a.xml', false, false, 0, 0, 10, 0);
+select test.eq('10 the card keeps 7080''s sitemap files beside the report by offering (7090 wraps the card, never replaces it)',
+  (select format('%s|%s', jsonb_array_length(c -> 'by_offering'), c #>> '{sitemap_files,files}') from (select app.gsc_card(true) c) x), '6|1');
+delete from app.gsc_sitemap_log where path like '/req701-%';
+delete from app.gsc_page_totals;
+
+-- ================================================================ 11. REQ-599 (7092): the reel ideas on the web presence list
+select test.eq('11 the AI visibility listings and the competitor gap are on the work list',
+  (select string_agg(name, ',' order by name) from web_presence_targets where name in ('Wikidata item', 'Crunchbase profile', 'Competitor backlink gap')),
+  'Competitor backlink gap,Crunchbase profile,Wikidata item');
+delete from web_presence_runs where week_of >= date '2030-01-01';
+update web_presence_targets set status = 'live', live_url = 'https://example.test/links' where name = 'Competitor backlink gap';
+select app.job_web_presence((date '2030-03-05' + time '10:00') at time zone 'America/Toronto');
+select test.eq('11 the first run of a month puts the competitor gap back on the work list',
+  (select status from web_presence_targets where name = 'Competitor backlink gap'), 'todo');
+update web_presence_targets set status = 'live', live_url = 'https://example.test/links' where name = 'Competitor backlink gap';
+select app.job_web_presence((date '2030-03-12' + time '10:00') at time zone 'America/Toronto');
+select test.eq('11 a later run in the same month leaves it as it is',
+  (select status from web_presence_targets where name = 'Competitor backlink gap'), 'live');
+delete from web_presence_runs where week_of >= date '2030-01-01';
+delete from web_presence_log where week_of >= date '2030-01-01';
+delete from tasks where dedupe_key like 'web_presence_work:2030-%';
+
 -- leave nothing for later files
 delete from crawler_minutes;
+
+-- ================================================================ REQ-851 (6580): the share by family, the place ring and the ring job
+
+delete from app.gsc_coverage_log;
+insert into app.gsc_coverage_log (inspected, by_state, by_kind) values
+  (100, '{}', '{"place": {"indexed": 30, "crawled": 10, "discovered": 40, "unknown": 20, "other": 0}, "car": {"indexed": 5, "crawled": 0, "discovered": 0, "unknown": 0, "other": 0}}'),
+  (100, '{}', '{"place": {"indexed": 30, "crawled": 10, "discovered": 40, "unknown": 20, "other": 0}}');
+select test.eq('the family share adds the runs of the last days',
+  (select format('%s/%s/%s', f -> 'place' ->> 'indexed', f -> 'place' ->> 'known', f -> 'place' ->> 'indexed_of_known') from (select app.gsc_family_shares(7) f) x), '60/160/0.3750');
+select test.eq('a family with no unknown has its share of all too', (select app.gsc_family_shares(7) -> 'car' ->> 'indexed_of_all'), '1.0000');
+
+-- the ring: the biggest places by population, countries and provinces always
+update program_settings set sitemap_place_ring = 500;
+select test.ok('a fresh ring is kept in its own table', (select count(*) from app.sitemap_ring_place) <= 500);
+insert into places (kind, region_id, slug, name, country, population, is_active, lat, lng)
+select 5, (select id from place_regions where code = 'CA-ON'), 'ring-t-' || g, 'Ring T ' || g, 'CA', 1000 + g, true, 43.65, -79.38 from generate_series(1, 600) g;
+update program_settings set sitemap_place_ring = 100;
+select test.eq('the ring has the setting''s count of places', (select count(*) from app.sitemap_ring_place), 100::bigint);
+select test.ok('the biggest place is inside it and the smallest of the fixtures is not',
+  exists (select 1 from app.sitemap_ring_place r join places p on p.id = r.place_id where p.slug = 'ring-t-600')
+  and not exists (select 1 from app.sitemap_ring_place r join places p on p.id = r.place_id where p.slug = 'ring-t-1'));
+select test.ok('the place sitemap lists the ring''s places and leaves the others out',
+  exists (select 1 from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e where e ->> 'path' like '%/ring-t-600')
+  and not exists (select 1 from jsonb_array_elements(public.place_sitemap('rental', 'car-rental', 1)) e where e ->> 'path' like '%/ring-t-1'));
+update program_settings set sitemap_place_ring = 200;
+select test.eq('the trigger refreshes the ring when the setting changes', (select count(*) from app.sitemap_ring_place), 200::bigint);
+
+-- the ring job
+select test.eq('under half indexed: the ring stays', (app.sitemap_ring_tick(now()) ->> 'changed'), 'false');
+delete from app.gsc_coverage_log;
+insert into app.gsc_coverage_log (inspected, by_state, by_kind) values (150, '{}', '{"place": {"indexed": 90, "crawled": 10, "discovered": 40, "unknown": 10, "other": 0}}');
+update program_settings set sitemap_place_ring = 200, sitemap_place_ring_step = 100, sitemap_place_ring_max = 250;
+select test.eq('half indexed or more with 100 known: the ring grows by the step', (app.sitemap_ring_tick(now()) ->> 'to'), '250');
+select test.eq('the ring is at 250 in the settings', (select sitemap_place_ring from app.settings()), 250);
+update program_settings set sitemap_place_ring = 200;
+select test.eq('it grows once a week', (app.sitemap_ring_tick(now() + interval '1 hour') ->> 'why'), 'grown in the last 7 days');
+select test.eq('a week later it can grow again, never past the maximum', (app.sitemap_ring_tick(now() + interval '8 days') ->> 'to'), '250');
+select test.eq('at the maximum it stops', (app.sitemap_ring_tick(now() + interval '20 days') ->> 'why'), 'at the maximum');
+select test.eq('every growth is in the audit log', (select count(*) from audit_log where action = 'sitemap_ring_grown'), 2::bigint);
+
+-- REQ-1045 (6581): a town outside the ring is noindex, inside it is indexable
+select test.ok('a place page inside the ring is indexable and one outside it is not',
+  app.place_hub_indexable((select p from places p where p.slug = 'ring-t-600'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0)
+  and not app.place_hub_indexable((select p from places p where p.slug = 'ring-t-1'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0));
+
+-- REQ-1153 (7200): the repeated vehicle tiers are out of search, the base vehicle and place tiers stay
+select test.ok('the term, for-sale, detailing, body shop and colour tiers were switched out of search once, on record',
+  (select count(*) = 1 and bool_and(after ->> 'term' = 'false' and after ->> 'colour' = 'false') from audit_log where action = 'vpage_tiers_noindex'));
+
+-- REQ-910 (7202): a browser #441 with the digest of a server error just logged is not stored again; without one it is a crash
+select public.server_error_log(jsonb_build_object('message', 'GET render /t/x: Database call vehicle_year_page gave up: the database is busy', 'path', '/t/echo-7202', 'digest', 'echo-7202'));
+select test.ok('a #441 report echoing a logged server error is dropped',
+  public.server_client_error(jsonb_build_object('message', 'Minified React error #441; visit react.dev/errors/441', 'path', '/t/echo-7202', 'digest', 'echo-7202')) = 'server_echo'
+  and not exists (select 1 from client_errors where digest = 'echo-7202' and kind = 'crash'));
+select test.ok('a #441 report with no server error behind it is not dropped as an echo (kept as a crash, or cut by the hourly flood limit)',
+  public.server_client_error(jsonb_build_object('message', 'Minified React error #441; visit react.dev/errors/441', 'path', '/t/echo-7202', 'digest', 'lone-7202')) <> 'server_echo');
+delete from client_errors where path = '/t/echo-7202';
+
+-- leave nothing for later files (REQ-851 fixtures)
+delete from places where slug like 'ring-t-%';
+delete from app.gsc_coverage_log;
+update program_settings set sitemap_place_ring = 500, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;

@@ -20,7 +20,7 @@ const dialogOpen = () => !!document.querySelector('dialog[open], [role="dialog"]
 // REQ-984 (Dec 12, "when I click create and click one of the buttons don't work. It just closes the menu"): a tap on a link to
 // another page closed the menu at once, and the page (an Admin page takes a few seconds) arrived later, so the tap looked dead.
 // Now the menu stays open with the item marked "Opening" until the new page is there (the address changes), then closes.
-export function AccountMenu({ children, label = 'Account', icon = 'user', testId = 'account-menu', className = '' }: { children: React.ReactNode; label?: string; icon?: 'user' | 'plus'; testId?: string; className?: string }) {
+export function AccountMenu({ children, label = 'Menu', icon = 'user', testId = 'account-menu', className = '' }: { children: React.ReactNode; label?: string; icon?: 'user' | 'plus'; testId?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const [going, setGoing] = useState<string | null>(null);
   const path = usePathname();

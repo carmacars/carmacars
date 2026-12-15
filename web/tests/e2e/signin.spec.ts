@@ -449,7 +449,7 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
 });
 
 // REQ-984 (Dec 12, "There's just too many of them ... when I click create and click one of the buttons don't work"): a phone
-// shows five buttons on the bar and the rest (Insurance, Visitors, every Create item) in Menu; each Create item opens its
+// shows five buttons on the bar (a desktop six, in one row: REQ-143) and the rest (Insurance, Visitors, every Create item) in Menu; each Create item opens its
 // page, on a phone from Menu and on a desktop from Create.
 test('top bar: five buttons on a phone, every Menu and Create item opens its page', async ({ browser }) => {
   test.setTimeout(240_000);
@@ -461,6 +461,11 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
   await page.goto('/admin/sales-leads', { waitUntil: 'networkidle' });
   const bar = page.locator('.ad__who .gd-frame-links > :is(.hd-act, .hd-more):visible');
   if (phone) expect(await bar.count()).toBeLessThanOrEqual(5);
+  // REQ-143: a desktop rail is one row of at most six too (never the old grid of three rows)
+  if (!phone) {
+    expect(await bar.count()).toBeLessThanOrEqual(6);
+    expect(new Set(await bar.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size).toBe(1);
+  }
   const menu = phone ? 'account-menu' : 'create-menu';
   // Dec 12 (Abbas: "None of these buttons work and also this menu is a mess"): on a phone every page row of Menu (Go to and
   // Create, in their titled groups) is tapped and must open its page

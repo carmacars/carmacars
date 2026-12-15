@@ -41,13 +41,6 @@ do_action() { # name -> prints the result, returns 0 when it worked
     restart_livekit)
       docker inspect carmacars-livekit > /dev/null 2>&1 || { echo "no media server on this server"; return 1; }
       docker restart carmacars-livekit > /dev/null 2>&1 && echo "restarted" || { echo "restart failed"; return 1; } ;;
-    restart_llm)
-      # REQ-831: the server's own model clogged (its line is full: "503 server busy"). Restarting it drops every queued request;
-      # the website asks again (a person's call waits through busy answers, background work starts again later)
-      docker inspect carmacars-llm > /dev/null 2>&1 || { echo "no local model on this server"; return 1; }
-      docker restart carmacars-llm > /dev/null 2>&1 || { echo "restart failed"; return 1; }
-      local _; for _ in $(seq 1 20); do docker exec carmacars-llm ollama list > /dev/null 2>&1 && { echo "restarted, answering"; return 0; }; sleep 3; done
-      echo "restarted, not answering after 1 minute"; return 1 ;;
     renew_certs)
       docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force > /dev/null 2>&1 || { echo "Caddy refused the reload"; return 1; }
       [ -x "$L/up.sh" ] && "$L/up.sh" > /dev/null 2>&1 || true

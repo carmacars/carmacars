@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { MAKES } from '@/features/site-pages/seo-copy';
 import { PageHead } from '@/components/Blocks';
+import { ServicePromo } from '@/features/services/ServicePromo';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -30,6 +31,8 @@ export default async function Makes() {
           </section>
         ))}
       </div></section>
+      {/* REQ-076: every offer on every search page */}
+      <ServicePromo pageKey="/makes" />
     </div>
   );
 }

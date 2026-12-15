@@ -12,7 +12,7 @@ import { DecisionEmails, type DecisionsData } from '@/features/careers/admin/Dec
 import { FieldCallsCard, type FieldCall } from '@/features/field-portal/FieldCalls';
 import { Badge, Card, Filters, Kv, PageHead, Table, Tabs, d, t } from '@/features/admin/ui';
 import { CopyText } from '@/features/ads/CopyText';
-import { applyPath, DECISIONS, fmtSlot, inviteMessage, SOURCE_WORDS, STATUS_FILTERS, STATUS_WORDS } from '@/features/careers/model';
+import { applyPath, DECISIONS, fmtSlot, inviteMessage, onlineJobsPost, SOURCE_WORDS, STATUS_FILTERS, STATUS_WORDS, type RoleDetails } from '@/features/careers/model';
 import { siteUrl } from '@/lib/site';
 import { AI_STATE_WORDS, RECOMMENDATION_WORDS, type InterviewState, type Recommendation } from '@/features/careers/ai-interview';
 import { ContactButtons } from '@/features/phone/QuoButtons';
@@ -26,7 +26,7 @@ const aiWeek = (w?: Record<string, number>) => AI_WEEK
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Hiring', path: '/admin/hiring', noindex: true, description: 'Applications from carmacars.ca/careers, interview days, the calls, the rubric and the ranked shortlist.' });
 type R = Record<string, unknown>;
-type Role = { id: string; slug: string; title: string; short_title: string; active: boolean; pass_mark: number; pay_text: string; remote: boolean; staff_kind: string; test_task: string | null; counts: Record<string, number>; total: number };
+type Role = { id: string; slug: string; title: string; short_title: string; active: boolean; pass_mark: number; pay_text: string; remote: boolean; staff_kind: string; test_task: string | null; counts: Record<string, number>; total: number; summary?: string | null; details?: RoleDetails | null; va_function?: string | null };
 type App = { id: string; role: string; role_slug: string; status: string; full_name: string; email: string | null; phone: string | null; source: string; score: number | null; pass_mark: number;
   knockouts: string[]; created_at: string; location?: string | null; location_area?: string | null; location_mismatch?: boolean; move_remote?: boolean; phone_country?: string | null; ip_country?: string | null; slot_starts_at: string | null; mode: string | null; interview_score: number | null; final_score: number | null; decision: string | null; rank: number | null;
   referred_role: string | null; referred_from: string | null; referral_application: string | null; note: string | null;
@@ -175,7 +175,8 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
               {r.active && <Link prefetch={false} className="link" href={`/careers/${r.slug}`}>Public page</Link>}
             </div>
             <CopyText label={src === 'indeed' ? 'Indeed apply link' : 'OnlineJobs.ph apply link'} value={link} testId={`link-${r.slug}`} />
-            <CopyText label={src === 'indeed' ? 'Indeed message' : 'OnlineJobs.ph message'} value={inviteMessage(r.title, link)} rows={4} testId={`msg-${r.slug}`} />
+            <CopyText label={src === 'indeed' ? 'Indeed message' : 'OnlineJobs.ph message'} value={inviteMessage(r.title, link, r.pay_text)} rows={4} testId={`msg-${r.slug}`} />
+            {r.remote && r.staff_kind === 'va' && r.va_function !== 'sales' && <CopyText label="OnlineJobs.ph post (no link)" value={onlineJobsPost(r)} rows={8} testId={`post-${r.slug}`} />}
             <CopyText label={otherSrc === 'indeed' ? 'Indeed apply link' : 'OnlineJobs.ph apply link'} value={site + applyPath(r.slug, otherSrc)} testId={`link2-${r.slug}`} />
           </Card>);
       })}</>);

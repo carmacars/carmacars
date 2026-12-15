@@ -432,6 +432,9 @@ test('REQ-741: the Airwallex tools read live, and write only with a preview and 
   for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
   for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
   assert.equal(AIRWALLEX_TOOLS.length, 5);
+  assert.equal(by('list_staff_cards')?.readOnly, true);
+  assert.equal(by('staff_card_switch')?.readOnly, false);
+  assert.equal(by('staff_card_switch')?.scope, 'admin:write');
 });
 
 // 5620 (REQ-733, REQ-735): override_handover, previewed then confirmed, runs the booking page's override (ops_do handover_override)
@@ -471,4 +474,14 @@ test('5576: waive_deposit_decide is a two-step Admin write that runs app.deposit
   assert.match(SQL5576, /app\.api_call_pre5576\(p_hash, p_tool, p_args, p_client\); end if;/);
   assert.match(SQL5576, /pv\.args is distinct from v_args/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5576), 'search_path ends with pg_temp');
+});
+
+test('REQ-523 (7042): send_text answers a text through the connector, previewed then confirmed, Admins only', () => {
+  const t = TOOLS.find((x) => x.name === 'send_text');
+  assert.ok(t && !t.readOnly && t.scope === 'admin:write');
+  assert.deepEqual((t!.inputSchema as { required: string[] }).required, ['to', 'body']);
+  const sql = readFileSync(new URL('../../../../supabase/migrations/7042_req523_connector_send_text.sql', import.meta.url), 'utf8');
+  assert.match(sql, /if p_tool <> 'send_text' then return app\.api_call_pre7042/);
+  assert.match(sql, /if not app\.user_is_admin\(p_by\) then raise exception 'Only an Admin sends a text here'/);
+  assert.match(sql, /'staff', coalesce\(v_booking, t\.booking_id\), t\.renter_id, null, null, null, now\(\), 'queued', p_by\)/);
 });

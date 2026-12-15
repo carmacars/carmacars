@@ -7,11 +7,13 @@ import { color, font, radius, space, type } from '@/theme';
 import { Appear, Button, Chip, Row, Screen } from '@/ui/kit';
 import { Gate, Panel, SearchTraction, Traction, useInvestor } from '@/ui/investor';
 import { TextLink } from '@/ui/investor-sheets';
+import { VideoView, useVideoPlayer } from 'expo-video';
 
 // The investor deck (app/investor/deck/page.tsx): the closed notice while the Admin has not shown it, else the 2026 pitch
 // deck (features/deck/PitchDeck.tsx) as a pager of slides, one swipe each, with the counter, Previous and Next and a jump
 // to any slide; then Traction and Search traction. Every word and number comes from app-words (investor-pitch.ts).
-interface Deck { shown: boolean; multiplier: number; search: DeckSearch | null; traction: DeckTraction | null; today: string }
+// REQ-239: the narrated deck video above the slides (features/deck/DeckVideo.tsx), when it is uploaded.
+interface Deck { shown: boolean; multiplier: number; search: DeckSearch | null; traction: DeckTraction | null; video?: { sd: string; poster: string } | null; today: string }
 type Tone = PitchSlide['tone'];
 const NOTICE = `${FOOTNOTES.internal} ${FOOTNOTES.offer}.`;
 
@@ -29,12 +31,21 @@ export default function InvestorDeck() {
           <Text style={type.body}>{DECK_PAGE.closedBody} <TextLink label={DECK_PAGE.closedLink} onPress={() => router.push('/investor' as never)} />.</Text>
         </Panel>
       ) : <>
+        {d.video ? <DeckVideo uri={d.video.sd} /> : null}
         <Pitch multiplier={d.multiplier} />
         <Traction t={d.traction} today={d.today} />
         <SearchTraction s={d.search} />
       </>}
     </Screen>
   );
+}
+
+function DeckVideo({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri);
+  return <View testID="deck-video" style={{ marginBottom: space.lg, gap: space.sm }}>
+    <Text accessibilityRole="header" style={type.h3}>{DECK_PAGE.video}</Text>
+    <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={DECK_PAGE.videoLabel} style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: color.black, borderRadius: radius.lg }} />
+  </View>;
 }
 
 // ---------------------------------------------------------------- the pager (features/deck/DeckFrame.tsx)

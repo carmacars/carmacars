@@ -166,12 +166,25 @@ insert into rental_drafts (id, kind, created_by, data, title) values (test.id('d
   '{"form": "insurer", "f": {"renter_name": "Dee Example", "renter_phone": "4165550100", "renter_email": "dee@example.test"}}', 'Dee Example');
 select test.eq('an insurer draft: customer service sees it, Sales and Field do not',
   (select string_agg(u || ':' || exists (select 1 from jsonb_array_elements(app.drafts_list(test.id(u), '{"kind": "rental"}')) e where e ->> 'id' = test.id('draft:r50i2')::text), ',' order by u)
-     from unnest(array['r50i_cs', 'r50i_field', 'r50i_sales']) u), 'r50i_cs:true,r50i_field:false,r50i_sales:false');
-select test.throws('Sales cannot open it by its link', $$select app.draft_get(test.id('r50i_sales'), jsonb_build_object('id', test.id('draft:r50i2')))$$, '%insurance replacement%');
+     from unnest(array['r50i_cs', 'r50i_field', 'r50i_sales']) u), 'r50i_cs:true,r50i_field:false,r50i_sales:true');
+-- REQ-114 (7110): sales enter insurance replacements too
+select test.lives('Sales open it by its link (REQ-114)', $$select app.draft_get(test.id('r50i_sales'), jsonb_build_object('id', test.id('draft:r50i2')))$$);
 select test.throws('Field cannot restore it', $$select app.draft_restore(test.id('r50i_field'), jsonb_build_object('id', test.id('draft:r50i2')))$$, '%Not permitted%');
 -- 2. Paste text (the AI read) asks the database first
 select test.eq('Paste text: customer service may', app.door(test.id('r50i_cs'), 'aal2', 'ops_read', 'insurer_may', '{}') ->> 'ok', 'true');
-select test.throws('Paste text: Sales may not', $$select app.door(test.id('r50i_sales'), 'aal2', 'ops_read', 'insurer_may', '{}')$$, '%Admins, Finance and customer service%');
+select test.eq('Paste text: sales may (REQ-114)', app.door(test.id('r50i_sales'), 'aal2', 'ops_read', 'insurer_may', '{}') ->> 'ok', 'true');
+select test.eq('REQ-114: sales add an insurance replacement', (app.insurer_rental_create(test.id('r50i_sales'), test.r50inew(jsonb_build_object('renter_name', 'Sal Example',
+  'claim_number', 'R50I-SALES', 'car', jsonb_build_object('year', 2025, 'make', 'Kia', 'model', 'Soul', 'plate', 'RFI114'), 'daily_rate_cents', 6000))) ->> 'booking_number') is not null, true);
+select test.throws('REQ-114: sales do not send an insurer invoice (Finance or an Admin)', $$select app.insurer_assert(test.id('r50i_sales'), true)$$, '%Finance or an Admin%');
+select test.eq('REQ-114: sales read the rental and the list with no invoice, payments or amounts',
+  (select format('%s|%s|%s|%s|%s', x ->> 'may_invoices', x -> 'invoice', jsonb_array_length(x -> 'payments'), x ? 'rates',
+                 (select count(*) from jsonb_array_elements(l -> 'rows') e where e ? 'paid_cents' or e ? 'invoice_number'))
+     from (select app.insurer_rental_json(test.id('r50i_sales'), jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES'))) x,
+                  app.insurer_rentals_json(test.id('r50i_sales'), '{}') l) q),
+  'false|null|0|f|0');
+select test.throws('REQ-114: sales do not edit an insurer invoice', $$select app.insurer_invoice_save(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
+select test.throws('REQ-114: sales do not read the authorized vs billed report', $$select app.insurer_rate_report(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
+select test.eq('REQ-114: customer service still reads the invoice side', app.insurer_rentals_json(test.id('r50i_cs'), '{}') ->> 'may_invoices', 'true');
 
 -- 3. an extension keeps the lines typed by hand and bills the new days: a typed-in car with no rate card, at the rate agreed
 insert into test.r50i select 'ext', app.insurer_rental_create(test.id('r50i_cs'), test.r50inew(jsonb_build_object('renter_name', 'Ext Example', 'claim_number', 'R50I-EXT',

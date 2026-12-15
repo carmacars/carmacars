@@ -50,6 +50,7 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
   const save = () => run(async () => {
     setMsg(null);
     if (!changed.length) { setMsg({ ok: false, text: 'Type the new amount of at least one fee.' }); return; }
+    if (changed.some(([, v]) => cents(v) === 0) && reason.trim().length < 3) { setMsg({ ok: false, text: 'Type why the fee is removed (kept with the booking).' }); return; }
     const lines = Object.fromEntries(changed.map(([k, v]) => [k, cents(v)]));
     const r = await offersDo<{ changes: unknown[]; total_cents: number; total_before_cents: number; open_cents: number; offer_version?: number }>('booking_fees_change', { booking: x.booking_number, lines, reason: reason.trim() || undefined });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
@@ -92,7 +93,7 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
           <p><><button className="btn btn--ghost btn--sm" type="button" disabled={pending || !own.label.trim() || !cents(own.amount)} onClick={addOwn} data-testid="bf-own-add" aria-describedby="why-bookingfees-85">Add the charge</button><WhyDisabled id="why-bookingfees-85" why={((!own.label.trim()) || (!cents(own.amount))) ? 'Enter the fee name and the amount first' : null} /></></p>
         </fieldset>
         <div className="field"><label className="label" htmlFor="bf-reason">Reason (optional)</label><input className="input" id="bf-reason" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="bf-reason" /></div>
-        <p className="small muted">Amounts before HST. {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit to refund.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</p>
+        <p className="small muted">Amounts before HST; 0 removes a fee (with the reason). {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit to refund.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</p>
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="bf-save">{pending ? 'Saving' : 'Save the fees'}</button>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setEdit(false); setTyped({}); setAdd(''); }}>Cancel</button></div></div>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="bf-msg"><span>{msg.text}</span></p>}

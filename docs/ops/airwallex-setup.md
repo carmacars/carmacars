@@ -79,6 +79,23 @@ from the wallet as the docs say (check the first transfer).
 - Connector: airwallex_account, airwallex_find_payments (90 days), airwallex_record_paid, airwallex_payment_link,
   airwallex_import_payouts (writes preview first). Booking page: Link a payment and Record card payment take an int_ id.
 
+## Deposits: where the money sits and what it costs (REQ-204)
+
+A deposit return never needs money sent back from the company account when the deposit is a card hold: the hold stays
+with Airwallex and is captured (in part) or cancelled there. Every return, release or refund is prepared as an Admin To
+do and done by a person (REQ-236); no job releases a deposit.
+
+| How the renter pays the deposit | Where the money sits | How it comes back | Fee to the renter | Fee to CarmaCars |
+| --- | --- | --- | --- | --- |
+| Credit card hold (Visa, Mastercard: `pre_auth` up to 30 days; other cards 7 days, renewed) | Never taken: a hold on the card at Airwallex | The hold is cancelled (or captured in part) | None | Not known yet: read the fee of the first cancelled hold on the Airwallex statement |
+| Debit or prepaid card (no hold possible: charged) | Airwallex wallet | Refund through Airwallex to the same card | 2x deposit (`debit_deposit_multiplier`); a processing fee of `debit_deposit_fee_bps` (3%) of the deposit, added to the rental (REQ-1107) | Airwallex's card fee on the charge |
+| e-Transfer | Company bank account | e-Transfer back | 2x deposit (`offline_deposit_multiplier`) | None known |
+| Cash | Office | Cash back | 2x deposit (`offline_deposit_multiplier`) | None |
+
+The lowest cost to CarmaCars is the credit card hold, then e-Transfer and cash. The card hold is the default (Program
+settings, Card types accepted: Credit only). Owner step: read Airwallex's fee for an authorization that is cancelled or
+captured, from the first live hold on the Airwallex statement, and write it in the table above.
+
 ## Not yet known (check on the first live settlement)
 
 - Whether a settlement's `amount` is net of fees. payoutOf() treats it as the paid-out amount and each record's fee

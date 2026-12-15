@@ -50,3 +50,63 @@ select test.ok('a fresh report of this check still lets the round of the others 
 -- put it back as the other suites expect it
 select public.server_quo_webhook_state(jsonb_build_object('ok', true));
 select app.uptime_notify(now());
+
+-- REQ-653 (7070): every alert opens the exact record it is about. For each kind of staff alert the earlier suites raised
+-- (one notice of each code and record kind), the link its reader gets (app.alert_path_for: the bell, the pop-up and the phone
+-- alert) is a page of their portal, and an alert about a record that exists never opens a home page (an alert about the
+-- reader themselves, such as their own jobs today, opens their own page).
+create function pg_temp.rec_exists(e text, id uuid) returns boolean language plpgsql as $$
+declare t text := app.alert_entity_table(e); r boolean;
+begin
+  if t is null or id is null then return false; end if;
+  execute format('select exists (select 1 from %I where id = $1)', t) into r using id;
+  return r;
+end $$;
+create temp table req653 as
+  select x.code, x.entity, x.entity_id, x.user_id, app.alert_path_for(x.user_id, x.url, x.code, x.entity, x.entity_id, x.event_id) as p
+    from (select distinct on (n.code, n.entity) n.* from notifications n join notification_catalogue c on c.code = n.code
+           where c.audience like 'staff%' order by n.code, n.entity, n.created_at desc) x;
+select test.ok('REQ-653: the earlier suites raised many kinds of staff alert', (select count(*) from req653) >= 50);
+select test.eq('REQ-653: every staff alert opens a page of its reader''s portal',
+  (select string_agg(code || ' ' || p, ', ') from req653 where not app.alert_route_ok(regexp_replace(p, '[?#].*$', ''))), null);
+select test.eq('REQ-653: no alert about a record opens a home page',
+  (select string_agg(code || ' ' || p, ', ') from req653
+    where p in ('/admin', '/staff', '/staff/field') and app.alert_entity_kind(entity) in ('booking', 'record')
+      and pg_temp.rec_exists(entity, entity_id) and not (entity in ('user', 'users', 'staff') and entity_id = user_id)), null);
+-- the pages added after release 48 are pages (they opened the home page before 7070)
+select test.ok('REQ-653: the Admin weekly call and staff rewards are pages', app.alert_route_ok('/admin/admin-call') and app.alert_route_ok('/staff/rewards'));
+-- a field expense has no Admin page of its own: the Admin opens Field pay's spending tab, Finance opens Field spending
+select test.eq('REQ-653: an alert about a field expense opens the spending list, not the home page',
+  app.alert_target(null, true, false, 'field_spend', gen_random_uuid()) || ' ' || app.alert_target(null, false, false, 'field_spend', gen_random_uuid()),
+  '/admin/money/field-pay?tab=spending /staff/field-spending');
+-- a customer notice written without a link opens the booking or car it names
+select test.eq('REQ-653: an offer ready opens that offer', app.alert_default_path('renter_offer_ready', 'booking', (select id from bookings where booking_number is not null order by booking_number limit 1)),
+  '/account/bookings/' || (select booking_number from bookings where booking_number is not null order by booking_number limit 1) || '/offer');
+select test.ok('REQ-653: a ticket on an owner''s car opens the car',
+  coalesce(app.alert_default_path('owner_toll_ticket', 'toll_ticket', (select id from toll_tickets where vehicle_id is not null limit 1)) like '/owner/vehicles/%-%', true));
+select test.eq('REQ-653: a notice with no record keeps its page', app.alert_default_path('renter_offer_ready', null, null), '/account/bookings');
+select test.eq('REQ-653: 5992''s pages and portal fallbacks stay (7070 wraps them)',
+  concat_ws('|', app.alert_default_path('staff_booking_request_new', null, null), app.alert_default_path('owner_stage_listed', null, null),
+            app.alert_default_path('renter_booking_reminder', 'booking', (select id from bookings where booking_number is not null order by booking_number limit 1)),
+            app.alert_default_path('investor_something_new', null, null)),
+  '/staff/requests|/owner/vehicles|/account/bookings/' || (select booking_number from bookings where booking_number is not null order by booking_number limit 1) || '|/investor');
+-- REQ-402: the alert rule table routes each alert by role. A hot visitor reaches the Admins and the customer service and
+-- Sales staff on duty, not Fleet; a test account never gets one; the same alert raised twice is sent once.
+select test.mk_user('r402_admin', 'admin');
+select test.mk_user('r402_sales', 'va', 'sales');
+select test.mk_user('r402_fleet', 'va', 'fleet');
+select test.mk_user('r402_test_sales', 'va', 'sales');
+update users set email = 'delivered+verify-r402-sales@resend.dev' where id = test.id('r402_test_sales');
+insert into chat_staff_prefs (user_id, last_seen_at) values (test.id('r402_sales'), now()), (test.id('r402_fleet'), now()), (test.id('r402_test_sales'), now())
+  on conflict (user_id) do update set last_seen_at = excluded.last_seen_at;
+select test.eq('REQ-402: a hot visitor goes to the Admin and the Sales person on duty, never Fleet or a test account',
+  (select string_agg(w, ' ' order by w) from (
+     select case u.user_id when test.id('r402_admin') then 'admin' when test.id('r402_sales') then 'sales'
+                           when test.id('r402_fleet') then 'fleet' when test.id('r402_test_sales') then 'test' end w
+       from app.staff_alert_users('staff_hot_visitor', '{}'::jsonb) u
+      where u.user_id in (test.id('r402_admin'), test.id('r402_sales'), test.id('r402_fleet'), test.id('r402_test_sales'))) x),
+  'admin sales');
+select app.staff_alert('staff_hot_visitor', 'visitor', test.id('r402_visit'), 'r402', 'Hot visitor', 'Viewed 6 cars');
+select app.staff_alert('staff_hot_visitor', 'visitor', test.id('r402_visit'), 'r402', 'Hot visitor', 'Viewed 6 cars');
+select test.eq('REQ-402: the same alert raised twice is one event',
+  (select count(*)::int from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'kind' = 'staff_hot_visitor:r402'), 1);

@@ -26,6 +26,7 @@ export const FNS: Record<string, PortalFn> = {
   'booking.staffDo': async (p) => (await import('@/server/actions/staff-tools')).staffDo(s(p.action), p.p as never),
   'booking.feeEvidenceUpload': async (p) => (await import('@/server/actions/fee-evidence')).feeEvidenceUpload(form(p)),
   'booking.staffLicenceUpload': async (p) => (await import('@/server/actions/sign-now')).staffLicenceUpload(form(p)),
+  'booking.staffLicenceCheck': async (p) => (await import('@/server/actions/sign-now')).staffLicenceCheck(s(p.check)),
   'booking.staffDocumentUploadStart': async (p) => (await import('@/server/actions/sign-now')).staffDocumentUploadStart(s(p.booking), s(p.kind), s(p.type), Number(p.size)),
   'booking.staffDocumentUploadFinish': async (p) => (await import('@/server/actions/sign-now')).staffDocumentUploadFinish(s(p.ticket), p.details as never),
   'booking.prepareAgreementNow': async (p) => (await import('@/server/actions/sign-now')).prepareAgreementNow(s(p.booking)),

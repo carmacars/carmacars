@@ -220,6 +220,11 @@ test('r48 CM: a Voice SDK error is named with its code', async () => {
   const { voiceErrorText } = await import('./twilio.ts');
   assert.match(voiceErrorText({ code: 20101 }), /token \(20101\)/);
   assert.match(voiceErrorText({ code: 31002 }), /call handler \(31002\)/);
+  // REQ-715: an HTTP error with no message of its own is named, with its code
+  const { httpReason } = await import('./twilio.ts');
+  assert.match(httpReason(504, 'The call did not start'), /^The call did not start: the server is busy or down \(504\)/);
+  assert.match(httpReason(403, 'The phone could not start'), /refused it \(403\)/);
+  assert.match(httpReason(400, 'The phone could not start'), /\(400\)/);
   assert.match(voiceErrorText({ code: 31401 }), /microphone/);
   assert.match(voiceErrorText({ code: 12345 }), /\(12345\)/);
   assert.match(voiceErrorText(null), /did not go through/);

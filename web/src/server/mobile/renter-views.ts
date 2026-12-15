@@ -226,7 +226,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     ...(b.status === 'on_rent' ? [tile('problem', 'Report a problem', roadside ? `Roadside help ${s.roadside_phone_display ?? roadside}` : 'A breakdown, damage or anything wrong', roadside ? `tel:${roadside}` : `${bookingPath(n)}?ask=problem#messages`, 'warn')] : []),
     ...(open(['on_rent', 'returned', 'closed']) ? [tile('report', 'Photo report', 'Check-in and check-out, every photo', bookingPath(n, 'condition-report'))] : []),
     tile('documents', 'Documents', 'Agreements, receipts, statements', `${bookingPath(n)}#documents`),
-    ...(b.status === 'closed' && b.booking_type !== 'owner' ? [tile('review', 'Review your rental', 'Stars and a few words', bookingPath(n, 'review'))] : []),
+    ...(['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner' ? [tile('review', 'Review your rental', 'Stars and a few words', bookingPath(n, 'review'))] : []),
     ...(b.status === 'confirmed' ? [tile('cancel', 'Cancel booking', 'See what you get back first', bookingPath(n, 'cancel'))] : []),
     ...(open(['closed', 'returned', 'cancelled', 'expired', 'declined']) ? [tile('book-again', 'Book again', 'Same car, new dates', b.slug ? `/cars/${b.slug}` : '/cars')] : [])
   ];

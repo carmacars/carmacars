@@ -109,7 +109,7 @@ export function nameIn(text: string, asked: boolean): string | undefined {
 const visitorTexts = (input: AgentInput) => [...input.history.filter((t) => t.sender === 'visitor').map((t) => t.body), input.text];
 const lastAi = (history: Turn[]) => [...history].reverse().find((t) => t.sender === 'ai' && !(t.meta as { greeting?: boolean } | undefined)?.greeting);
 
-export interface Slots { car?: FleetCar; range?: { from: string; to: string }; name?: string; email?: string; phone?: string; seats?: number; cls?: string }
+export interface Slots { car?: FleetCar; range?: { from: string; to: string }; name?: string; email?: string; phone?: string; seats?: number; cls?: string; make?: string }
 /** What the conversation has told us so far, newest message first. */
 export function slotsOf(f: ChatFacts, input: AgentInput): Slots {
   const texts = visitorTexts(input);
@@ -153,8 +153,20 @@ export function slotsOf(f: ChatFacts, input: AgentInput): Slots {
   if (seats) s.seats = Number(seats[1]);
   const cls = ['suv', 'minivan', 'van', 'truck', 'sedan', 'economy', 'luxury', 'premium', 'compact', 'electric'].find((c) => new RegExp(`\\b${c}s?\\b`).test(t));
   if (cls && !['electric'].includes(cls)) s.cls = cls === 'van' ? 'minivan' : cls;
+  // REQ-1145: a make asked for ("BMW", "any Mercedes?") narrows the list instead of the cheapest cars of every make
+  if (!s.car) s.make = makeIn(f, input.text);
   return s;
 }
+
+/** The make of a car in the fleet named in a message (the word after the year in a car's name), lower case. */
+export function makeIn(f: Pick<ChatFacts, 'fleet'>, text: string): string | undefined {
+  const t = ` ${text.toLowerCase().replace(/[^a-z0-9-]+/g, ' ')} `;
+  const makes = new Set(f.fleet.map((c) => c.name.replace(/^\d{4}\s+/, '').split(/\s+/)[0]!.toLowerCase()).filter((m) => m.length > 1));
+  return [...makes].find((m) => t.includes(` ${m} `));
+}
+/** "bmw" reads BMW, "toyota" reads Toyota. */
+const makeWord = (m: string) => (m.length <= 3 ? m.toUpperCase() : m[0]!.toUpperCase() + m.slice(1));
+const makeOf = (name: string) => name.replace(/^\d{4}\s+/, '').split(/\s+/)[0]!.toLowerCase();
 
 const BOOK = /\b(book|booking|reserve|reservation|request|rent it|take it|sign me up|let'?s do it|go ahead|proceed)\b/i;
 const YES = /^(yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|sounds good|let'?s do it|that works|perfect)\b/i;
@@ -171,7 +183,7 @@ function missingWords(missing: string[]): string {
 }
 
 /** The next step for one visitor message, from the facts, the conversation and the results of the tools already run this turn. */
-export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
+function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
   const text = input.text.trim();
   const slots = slotsOf(f, input);
   const open = f.fleet.filter((c) => c.taking_requests !== false);
@@ -183,7 +195,16 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
   }
   if (st.quoteFailed) return { action: 'reply', reply: `The ${st.quoteFailed.car.name} is not free for those dates${st.quoteFailed.message ? ` (${st.quoteFailed.message.slice(0, 140)})` : ''}. I can check which other cars are free: tell me and I will search the same dates.` };
   if (st.rows) {
-    const { rows, from, to } = st.rows;
+    const { from, to } = st.rows;
+    // REQ-1145: the class or make asked for, checked here too (the search's own class filter is wider than the words)
+    const asked = slots.make ?? slots.cls;
+    const fit = st.rows.rows.filter((x) => (!slots.make || x.make.toLowerCase() === slots.make)
+      && (!slots.cls || x.vehicle_class.toLowerCase().includes(slots.cls) || `${x.make} ${x.model}`.toLowerCase().includes(slots.cls)));
+    if (asked && !fit.length && st.rows.rows.length) {
+      const near = st.rows.rows.slice(0, 3).map((x) => `${x.vehicle_year} ${x.make} ${x.model}: ${money(x.total_cents)} in total with HST`).join('; ');
+      return { action: 'reply', reply: `No ${slots.make ? makeWord(slots.make) : slots.cls} is free from ${from} to ${to}. Free on those dates: ${near}. These are estimates, not final prices.` };
+    }
+    const rows = asked ? fit : st.rows.rows;
     if (!rows.length) return { action: 'reply', reply: `No car is free from ${from} to ${to}. Try other dates, or send a booking request and a salesperson will look for a car.` };
     const list = rows.slice(0, 4).map((x) => `${x.vehicle_year} ${x.make} ${x.model} (${x.seats} seats): ${money(x.total_cents)} in total with HST for ${x.billable_days} days, Deposit ${money(x.deposit_cents)}`).join('; ');
     return { action: 'reply', reply: `Free from ${from} to ${to}: ${list}${rows.length > 4 ? `; and ${rows.length - 4} more` : ''}. These are estimates, not final prices. Tell me which car you want and I can start a booking request (it is not a booking).` };
@@ -193,7 +214,7 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
   const lastBody = lastAi(input.history)?.body ?? '';
   const offered = /start a booking request|booking request/i.test(lastBody);
   const wantsBook = BOOK.test(text) || (offered && YES.test(text)) || (offered && !!contactIn(text).email);
-  const asksPrice = PRICE.test(text) || FLEET.test(text);
+  const asksPrice = PRICE.test(text) || FLEET.test(text) || !!slots.make;
   const contactPhase = offered || /full name|your name|email|phone/i.test(lastBody);
 
   // book: every detail present starts the request, else ask for what is missing
@@ -220,20 +241,23 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
     if (slots.car && !slots.cls && !slots.seats) return { action: 'quote', car: slots.car.slug, pickup_date: from, return_date: to };
     return { action: 'search_cars', pickup_date: from, return_date: to, ...(slots.seats ? { seats: slots.seats } : {}), ...(slots.cls ? { class: slots.cls } : {}) };
   }
-  if (asksPrice || slots.car && text) {
+  // the car in the conversation answers only a message about a car (REQ-1158: "can you call" got the Maybach pitch again)
+  const aboutCar = carsNamed(f, text).length > 0 || codesIn(text).length > 0;
+  if (asksPrice || (slots.car && aboutCar)) {
     if (slots.car) {
-      return { action: 'reply', reply: `${cap(carLine(slots.car))}. What are your pickup and return dates? I will check it is free and give you the total with HST.` };
+      return { action: 'reply', reply: `${aboutCar ? 'Good pick. ' : ''}${cap(carLine(slots.car))}. What are your pickup and return dates? I will check it is free and give you the total with HST.` };
     }
     // a size or class asked for
     let pool = open;
     if (slots.seats) pool = pool.filter((c) => c.seats >= slots.seats!);
     if (slots.cls) pool = pool.filter((c) => c.class.toLowerCase().includes(slots.cls!) || c.name.toLowerCase().includes(slots.cls!));
+    if (slots.make) pool = pool.filter((c) => makeOf(c.name) === slots.make);
     // nothing of that type or size: say so plainly and offer the closest (the most seats, then the lowest price)
-    const none = !pool.length && !!(slots.seats || slots.cls);
+    const none = !pool.length && !!(slots.seats || slots.cls || slots.make);
     if (none) pool = [...open].sort((a, b) => b.seats - a.seats || a.daily_rate_cents - b.daily_rate_cents);
     else if (!pool.length) pool = open;
     const shown = (none ? pool : [...pool].sort((a, b) => a.daily_rate_cents - b.daily_rate_cents)).filter((c) => !c.sample).slice(0, 4);
-    const sorry = none ? `We have no ${slots.seats ? `${slots.seats}-seat` : slots.cls} available right now. The closest we have: ` : '';
+    const sorry = none ? `We have no ${slots.seats ? `${slots.seats}-seat` : slots.make ? makeWord(slots.make) : slots.cls} available right now. The closest we have: ` : '';
     if (shown.length) return { action: 'reply', reply: `${sorry}${shown.map(carLine).join('; ')}. What are your pickup and return dates? I will check which are free and give you the total with HST.` };
   }
 
@@ -242,6 +266,19 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
   if (slots.range) return { action: 'search_cars', pickup_date: slots.range.from, return_date: slots.range.to };
   // nothing we understand: a person answers
   return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'A team member will help you with that.' };
+}
+
+/** REQ-1158: never say the same thing twice in a row. A reply that starts like the assistant's last one is replaced by a short
+ *  way forward, so a visitor who asked something else is not given the same pitch again. */
+const norm60 = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
+export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
+  const s = planStepRaw(f, input, st);
+  if (s.action !== 'reply' || !s.reply || st.quote || st.rows || st.quoteFailed) return s;
+  const prev = lastAi(input.history)?.body;
+  if (prev && norm60(prev) === norm60(s.reply)) {
+    return { action: 'reply', reply: 'I do not want to repeat myself. Tell me what you need: a price on your dates, which cars are free, or how booking works. Or tap Talk to a person and a team member will help.' };
+  }
+  return s;
 }
 
 export const CONTACT_PROMPT = CONTACT_ASK;

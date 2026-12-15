@@ -276,3 +276,31 @@ select test.eq('rewards: a review with a photo earns review_photo (100) once, on
   '100/1');
 select test.eq('rewards: the Rewards page lists review, Google, referral, photo and rebook actions',
   (select count(*) from jsonb_array_elements(app.rewards_state(test.id('renter:ra_n')) -> 'actions') x where x ->> 'code' in ('review_site', 'referral_referrer', 'review_photo', 'rebook')), 4);
+
+-- ---------------------------------------------------------------- REQ-007, REQ-253, REQ-190, REQ-100 (7000, 7001)
+select test.mk_vehicle('RAQ9', 'ra_o');
+select test.rq_new('raS', 'ra_q', 'RAQ9', test.ho_local(interval '30 hours'), test.ho_local(interval '78 hours'));
+select app.send_offer(test.b('raS'), test.id('ra_admin'), 'Here is your offer', null);
+select test.eq('REQ-007: Send the offer moves the request to offered and emails the renter the offer',
+  test.st('raS') || ':' || (select count(*) from app_events where code = 'renter_offer_ready' and entity_id = test.b('raS')), 'offered:1');
+select test.rq_new('raP', 'ra_q', 'RAQ9', test.ho_local(interval '10 days'), test.ho_local(interval '12 days'));
+update bookings set pickup_at = pickup_at - interval '10 days 3 hours', return_at = return_at - interval '10 days 3 hours' where id = test.b('raP');
+select test.throws('REQ-253: an offer for a pickup time already past is refused',
+  format($$select app.send_offer(%L, %L, 'x', null)$$, test.b('raP'), test.id('ra_admin')), '%Pickup time has passed%');
+-- confirmed with no payment and no pickup recorded: booked on the calendar and on Today with its two open steps
+select app.approve_offer(test.b('raS'), (select current_offer_version from bookings where id = test.b('raS')), (select user_id from renters where id = test.id('renter:ra_q')));
+select test.eq('REQ-289: an Admin confirms pay later a card booking with nothing paid yet',
+  app.door(test.id('ra_admin'), 'aal2', 'admin_do', 'booking_pay_later', jsonb_build_object('booking', test.b('raS'), 'reason', 'Pays at the counter on pickup')) ->> 'status', 'confirmed');
+select test.eq('REQ-190: a confirmed booking not paid and not picked up holds its car and shows on Today with both steps open',
+  (select (x ->> 'payment_open') || ':' || (x ->> 'pickup_open') from jsonb_array_elements(app.today_board(test.id('ra_admin'))) x where x ->> 'booking_number' = (select booking_number from bookings where id = test.b('raS')))
+  || ':' || app.vehicle_is_available(test.id('vehicle:RAQ9'), now() + interval '40 hours', now() + interval '50 hours'), 'true:true:false');
+create temp table ra_bal as select app.booking_part_open(test.b('raS'), 'balance') v;
+select app.booking_fees_change(test.id('ra_admin'), jsonb_build_object('booking', test.b('raS'), 'reason', 'Agreed with the renter',
+  'lines', jsonb_build_array(jsonb_build_object('op', 'add', 'fee', 'other', 'amount_cents', 7000, 'note', 'Young driver fee agreed'))));
+select test.eq('REQ-100: a fee added to a confirmed booking raises the balance and emails the renter what was added and what to pay',
+  (app.booking_part_open(test.b('raS'), 'balance') > (select v from ra_bal)) || ':'
+  || (select count(*) || ':' || bool_and(payload ->> 'charge_summary' like '%Young driver fee agreed, $70.00 plus HST%') || ':' || bool_and(payload ->> 'balance_due' = app.fmt_money(app.booking_part_open(test.b('raS'), 'balance')))
+        from app_events where code = 'renter_charge_added' and entity_id = test.b('raS')), 'true:1:true:true');
+select test.flush();
+select test.eq('REQ-100: the charge added email is built with every variable',
+  (select count(*) filter (where o.missing_variables = '{}') || '/' || count(*) from notification_outbox o where o.code = 'renter_charge_added'), '1/1');

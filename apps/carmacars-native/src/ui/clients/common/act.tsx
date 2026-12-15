@@ -9,11 +9,12 @@ import { doneWord, infoText, instantOfTorontoInput, torontoInputOf } from './rul
 import { MorphButton, Picker, Sheet, useMorph, useProps, useShake, type Look } from './parts';
 import { DateBox } from './date-input';
 import { Tip } from './info-tip';
+import { CarPick } from './car-pick';
 
 // features/admin/Act.tsx: the portal's action controls. One button or one form per database action: fields are typed
 // (money in dollars becomes cents, a percentage becomes basis points, a Toronto date and time becomes an instant), the
 // server decides, and its refusal is shown as written. A web dialog is a bottom sheet here.
-export type FieldType = 'text' | 'textarea' | 'money' | 'number' | 'percent' | 'date' | 'datetime' | 'select' | 'bool' | 'json' | 'email' | 'tel' | 'list' | 'address' | 'vin';
+export type FieldType = 'text' | 'textarea' | 'money' | 'number' | 'percent' | 'date' | 'datetime' | 'select' | 'bool' | 'json' | 'email' | 'tel' | 'list' | 'address' | 'vin' | 'car';
 export interface Field { name: string; label: string; type?: FieldType; options?: Array<[string, string]>; required?: boolean; hint?: string; value?: unknown; placeholder?: string; wide?: boolean;
   min?: number; max?: number; siblings?: string[]; anywhere?: boolean; info?: string | false }
 type Val = string | boolean;
@@ -85,6 +86,10 @@ export function ActField({ f, value, set, err }: { f: Field; value: Val; set: (v
   if (t === 'select') {
     const opts: Array<[string, string]> = [...(f.required ? [] : [['', 'None'] as [string, string]]), ...(f.options ?? [])];
     return <Frame f={f} err={err}><Picker label={f.label} value={String(value)} options={opts} onChange={set} error={err} testID={f.name} /></Frame>;
+  }
+  // REQ-1078: a car field: the shared search and whose-car filter (car-pick.tsx), as on the website
+  if (t === 'car') {
+    return <Frame f={f} err={err} label={false}><CarPick label={f.label} value={String(value)} onChange={set} options={f.options ?? []} none={f.required ? undefined : 'None'} error={err} testID={f.name} /></Frame>;
   }
   if (t === 'date' || t === 'datetime') {
     return <Frame f={f} err={err} label={false}><DateBox kind={t === 'date' ? 'date' : 'datetime-local'} value={String(value)} onChange={set} label={f.label} required={f.required} error={err} testID={f.name} /></Frame>;

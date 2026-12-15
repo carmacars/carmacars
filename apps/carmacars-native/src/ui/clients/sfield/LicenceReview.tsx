@@ -41,7 +41,7 @@ function LicenceChecks({ read, checks }: { read?: Read | null; checks?: Check[] 
 }
 
 const SWAP: Record<Swap['state'], string> = { needed: 'Primary driver: Ontario licence needed. Pickup is blocked until it is met.', resolved: 'Met: the main driver holds an Ontario licence.',
-  undone: 'Undone by an Admin: the first main driver is back.', overridden: 'Let go by an Admin' };
+  undone: 'Undone by an Admin: the first main driver is back.', overridden: 'Let go for this booking (staff or an Admin)' };
 /** PrimarySwapPanel with canDecide false: who was moved and why. */
 function SwapNote({ swap }: { swap: Swap }) {
   return (

@@ -118,3 +118,14 @@ select test.eq('a reading on file is never overwritten',
 select test.eq('the history says who added what', (select count(*) from booking_events where booking_id = test.b('fbA') and details ->> 'catchup' = 'true'), 2::bigint);
 select test.eq('done: Tagged to me no longer lists it',
   (select count(*) from jsonb_array_elements(public.door(test.id('fb_field2'), 'aal2', 'ops_read', 'catchup_tagged', '{}'::jsonb) -> 'rows') r where r ->> 'booking_id' = test.b('fbA')::text), 0::bigint);
+
+-- ================================================================ REQ-188: the car picked up from its owner, photographed by field staff
+create temp table fb_oh as select public.door(test.id('fb_field'), 'aal2', 'ops_do', 'owner_handoff_save', jsonb_build_object(
+  'vehicle', test.id('vehicle:FBB'), 'kind', 'pickup_from_owner', 'at', (date '2026-12-01' + time '10:00') at time zone 'America/Toronto', 'odometer_km', 30100, 'fuel_pct', 50,
+  'photos', jsonb_build_array(jsonb_build_object('bucket', 'condition-photos', 'path', 'vehicles/' || test.id('vehicle:FBB') || '/owner-handoff/' || test.id('fb_photo1') || '.jpg', 'angle', 'front')))) r;
+select test.eq('field staff record a pickup from the owner with its photos, on the car',
+  (select h.kind || ':' || jsonb_array_length(h.photos) || ':' || h.odometer_km from vehicle_owner_handoffs h where h.vehicle_id = test.id('vehicle:FBB')), 'pickup_from_owner:1:30100');
+select test.eq('Admin reads it on the car', jsonb_array_length(public.door(test.id('fb_admin'), 'aal2', 'ops_read', 'owner_handoffs', jsonb_build_object('vehicle', test.id('vehicle:FBB')))), 1);
+select test.eq('the owner reads it on their car', jsonb_array_length(public.server_owner_handoffs(test.id('fb_o'), test.id('vehicle:FBB'))), 1);
+select test.throws('customer service does not record one', format($$select public.door(%L, 'aal2', 'ops_do', 'owner_handoff_save', %L)$$, test.id('fb_cs'),
+  jsonb_build_object('vehicle', test.id('vehicle:FBB'), 'kind', 'pickup_from_owner', 'photos', '[]'::jsonb)), 'An Admin, Fleet or field staff');

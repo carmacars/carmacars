@@ -1,9 +1,9 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { driverLicenceSave, driverLicenceUpload } from '@/server/actions/driver-licence';
+import { driverLicenceCheck, driverLicenceSave, driverLicenceUpload } from '@/server/actions/driver-licence';
 import { toStandardImage } from '@/features/uploads/standard-image';
-import { PHOTO_ACCEPT } from '@/features/uploads/formats';
+import { ID_TARGET_BYTES, PHOTO_ACCEPT } from '@/features/uploads/formats';
 import type { LicenceStatus } from '@/features/handover/types';
 import { DateInput } from '@/components/DateInput';
 import { expiryRange } from '@/lib/date-input';
@@ -24,11 +24,14 @@ export function DriverLicence({ token, l, selfie }: { token: string; l: LicenceS
     start(async () => {
       setErr(null);
       let body: Blob;
-      try { body = await toStandardImage(f); } catch (e) { setErr(e instanceof Error ? e.message : 'We could not read that file.'); return; }
+      try { body = await toStandardImage(f, ID_TARGET_BYTES); } catch (e) { setErr(e instanceof Error ? e.message : 'We could not read that file.'); return; }
       const fd = new FormData(); fd.set('kind', kind); fd.set('file', body, `${kind}.jpg`);
       const r = await driverLicenceUpload(token, fd);
-      // the licence read straight away (release 31): a photo it cannot use is taken again now
-      if (!r.ok) setErr(r.message); else { setErr(r.data?.retake ?? null); router.refresh(); }
+      if (!r.ok) { setErr(r.message); return; }
+      router.refresh();
+      // REQ-886: the licence read runs after the upload, never waited on; a photo it cannot use is asked for again
+      const check = r.data?.check;
+      if (check) void driverLicenceCheck(token, check).then((c) => { if (c.ok && c.data?.retake) setErr(c.data.retake); }).catch(() => undefined);
     });
   };
   return (

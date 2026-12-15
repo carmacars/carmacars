@@ -66,7 +66,7 @@ describe('chat in plain code', () => {
     assert.match(b.reply ?? '', /not a booking/);
   });
   it('hands a question it does not understand to a person, and a complaint at once', async () => {
-    const a = await runAgent(deps(), { history: [], text: 'can I bring my dog on a boat' });
+    const a = await runAgent(deps(), { history: [], text: 'what is the weather like on mars' });
     assert.equal(a.reply, undefined);
     assert.equal(a.handoff?.retry, true);
     const b = await runAgent(deps(), { history: [], text: 'this is a scam, I want my refund' });
@@ -158,4 +158,128 @@ describe('ai fallback', () => {
     assert.equal(called, false); assert.ok(r.handoff);
   });
   it('is skipped without a model', async () => assert.equal(await aiAnswer({ facts: PF } as never, { history: [], text: 'x' }), null));
+});
+
+describe('REQ-1145: a make or class asked for narrows the list', () => {
+  const rows = [{ slug: 'toyota-corolla', make: 'Toyota', model: 'Corolla', vehicle_year: 2023, seats: 5, vehicle_class: 'economy', billable_days: 2, total_cents: 13334, deposit_cents: 50000, daily_rate_cents: 5900 },
+    { slug: 'tesla-model-3', make: 'Tesla', model: 'Model 3', vehicle_year: 2023, seats: 5, vehicle_class: 'premium', billable_days: 2, total_cents: 23334, deposit_cents: 100000, daily_rate_cents: 9900 }];
+  const after = (text: string) => planStep(FACTS, { history: [], text }, { rows: { rows, from: '2026-11-02', to: '2026-11-04' } });
+  it('lists only the make named', () => {
+    const r = after('Tesla');
+    assert.match(r.reply ?? '', /Tesla Model 3/); assert.doesNotMatch(r.reply ?? '', /Corolla/);
+  });
+  it('says plainly when no car of that make is free, then the nearest', () => {
+    const f = { ...FACTS, fleet: [...FACTS.fleet, { ...FACTS.fleet[0]!, slug: 'bmw-x5', name: '2022 BMW X5', vehicle_id: 'v3' }] };
+    const r = planStep(f, { history: [], text: 'Bmw' }, { rows: { rows, from: '2026-11-02', to: '2026-11-04' } });
+    assert.match(r.reply ?? '', /^No BMW is free from 2026-11-02 to 2026-11-04/);
+  });
+  it('lists only the class named', () => assert.doesNotMatch(after('premium?').reply ?? '', /Corolla/));
+});
+
+describe('REQ-1158: answer the question asked, never repeat the pitch', () => {
+  const history: Turn[] = [
+    { sender: 'visitor', body: 'Tell me about the Tesla Model 3' },
+    { sender: 'ai', body: 'Good pick. 2023 Tesla Model 3 (5 seats, premium) from $99.00 a day, Deposit $1,000.00. What are your pickup and return dates?', meta: { car: 'tesla-model-3' } }
+  ];
+  it('"can you call" is a callback, not the car pitch', async () => {
+    const r = await runAgent(deps(), { history, text: 'Can you call' });
+    assert.equal(r.reply, undefined);
+    assert.equal(r.handoff?.escalation, 'callback');
+  });
+  it('callback wordings', async () => {
+    for (const t of ['call me please', 'Can someone call me?', 'can I call you', 'what is your phone number', 'give me a call', 'can you phone me back']) {
+      const r = await runAgent(deps(), { history: [], text: t });
+      assert.equal(r.handoff?.escalation, 'callback', t);
+    }
+    for (const t of ['how much is the corolla', 'what is the deposit']) {
+      const r = await runAgent(deps(), { history: [], text: t });
+      assert.notEqual(r.handoff?.escalation, 'callback', t);
+    }
+  });
+  it('an unrelated message does not repeat the car pitch', () => {
+    const s = planStep(FACTS, { history, text: 'hmm ok' });
+    assert.notEqual(s.action === 'reply' && /from \$99\.00 a day/.test(s.reply ?? ''), true);
+  });
+  it('the same reply twice in a row is replaced', () => {
+    const h: Turn[] = [{ sender: 'ai', body: 'Hello! I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?' }];
+    const s = planStep(FACTS, { history: h, text: 'hi' });
+    assert.equal(s.action, 'reply');
+    assert.match(s.reply ?? '', /repeat myself/);
+  });
+});
+
+// REQ-1158: the question bank. Every kind of question a renter realistically asks, the intent it must reach, and a warm answer
+// that passes the reply rules (no amount, no insurance words, no promise).
+const BANK_FACTS: ChatFacts = { ...PF, rules: { ...PF.rules, max_days: 30, max_additional_drivers: 4, cancellation: { early_hours: 48, early_bps: 10000, late_hours: 24, mid_bps: 5000, late_bps: 0 } },
+  site: { brand: 'CarmaCars', city: 'Toronto', hours: 'Open 24 hours', reply: 'within 2 hours' }, pay: { card_on: false, offline_multiplier: 1, release_days: 7 },
+  fleet: [{ slug: 'toyota-corolla', name: '2023 Toyota Corolla LE', class: 'economy', seats: 5, transmission: 'Automatic', fuel: 'gasoline', daily_rate_cents: 5900, deposit_cents: 50000, vehicle_id: 'v1' }] };
+const BANK: Array<[string, string]> = [
+  ['Can you call', 'esc:callback'], ['call me', 'esc:callback'], ['Can I call you?', 'esc:callback'], ['what is your phone number', 'esc:callback'], ['can someone phone me back', 'esc:callback'],
+  ['I want to talk to a human', 'esc:person'], ['speak to a manager', 'esc:person'],
+  ['Do I need my own insurance?', 'esc:insurance'], ['is coverage included', 'esc:insurance'], ['I had an accident', 'esc:damage'], ['the car broke down', 'esc:damage'],
+  ['I want a refund', 'esc:payment'], ['my card was declined', 'esc:payment'], ['this is a scam', 'esc:complaint'], ['I will sue', 'esc:legal'],
+  ['Can I take it to the USA?', 'policy:ontario_only'], ['can I drive to Quebec', 'policy:ontario_only'], ['is the border ok', 'policy:ontario_only'],
+  ['I have a G2, can I rent', 'policy:young_licence'], ['how old do I have to be', 'faq:requirements'], ['I am 19', 'policy:young_licence'], ['under 25 fee?', 'policy:young_licence'],
+  ['can I use my international licence', 'policy:licence_elsewhere'], ['I am a tourist visiting Toronto', 'policy:licence_elsewhere'], ['licence from India', 'policy:licence_elsewhere'],
+  ['What is the deposit', 'faq:deposit'], ['how do I get my deposit back', 'faq:deposit'],
+  ['Do you take e-transfer', 'policy:payment_method'], ['can I pay with credit card', 'policy:payment_method'], ['how do I pay', 'policy:payment_method'], ['do you accept cash', 'policy:payment_method'],
+  ['when do I pay', 'policy:when_pay'], ['am I charged upfront', 'policy:when_pay'],
+  ['Do you deliver to the airport', 'faq:delivery'], ['can you drop it at my house', 'faq:delivery'],
+  ['can I pick up at 3am', 'policy:after_hours'], ['office is closed can I return', 'policy:after_hours'],
+  ['how many km are included', 'policy:kilometres'], ['is mileage unlimited', 'policy:kilometres'],
+  ['do I need to fill the tank', 'policy:fuel'], ['what if I return it with less gas', 'policy:fuel'], ['how do I charge the electric car back', 'policy:fuel'],
+  ['are tolls included', 'policy:tolls'], ['what about the 407', 'policy:tolls'], ['who pays for parking tickets', 'policy:tolls'],
+  ['can I extend my rental', 'policy:extension'], ['I need it a bit longer', 'policy:extension'], ['can I add a day', 'policy:extension'],
+  ['how do I cancel', 'faq:cancellation'], ['cancel my request', 'policy:withdraw_request'],
+  ['is there a late fee', 'policy:late_return'], ['what if I am running late', 'policy:late_return'],
+  ['is smoking allowed', 'policy:smoking'], ['can I vape in the car', 'policy:smoking'],
+  ['can I bring my dog', 'policy:pets'], ['are pets allowed', 'policy:pets'],
+  ['can my wife drive too', 'policy:additional_driver'], ['add an additional driver', 'policy:additional_driver'], ['who can drive the car', 'policy:additional_driver'],
+  ['can I use it for Uber', 'policy:rideshare'], ['I want to do DoorDash', 'policy:rideshare'], ['can I rent it out on Turo', 'policy:turo'],
+  ['do you have winter tires', 'policy:seasonal_extras'], ['need a baby seat', 'policy:seasonal_extras'],
+  ['any discounts?', 'policy:discounts'], ['do you have a promo code', 'policy:discounts'], ['can you do a better price', 'policy:discounts'], ['student discount', 'policy:discounts'],
+  ['where are you located', 'policy:location'], ['what is your address', 'policy:location'], ['do you serve Mississauga', 'policy:location'],
+  ['what are your hours', 'faq:hours'], ['when are you open', 'faq:hours'],
+  ['where is my offer', 'policy:offer_status'], ['I still have not heard back', 'policy:offer_status'], ['how long until you reply', 'policy:offer_status'],
+  ['what do I need to bring', 'policy:what_to_bring'], ['do I need my passport', 'policy:what_to_bring'],
+  ['is the car tracked', 'policy:tracking'], ['do you have GPS trackers', 'policy:tracking'],
+  ['what is the longest I can rent', 'policy:max_days'], ['maximum rental days', 'policy:max_days'],
+  ['can I change my dates', 'policy:change_booking'], ['I need to reschedule my pickup', 'policy:change_booking'],
+  ['I lost the key', 'policy:lost_key'], ['do I have to clean the car', 'policy:cleaning'],
+  ['can I tow a trailer', 'policy:not_allowed'], ['can I go off road', 'policy:not_allowed'],
+  ['can I list my car with you', 'policy:list_my_car'], ['are you hiring', 'policy:jobs'], ['is carmacars legit', 'policy:about_us'],
+  ['how does booking work', 'faq:booking'], ['how do I rent a car', 'faq:booking']
+];
+async function routeOf(q: string): Promise<string> {
+  const d = { facts: BANK_FACTS, plan: planStep, quote: async () => ({ available: false }), search: async () => [], lead: async () => ({ ok: false }), instant: (a: string, t: string) => `${a}T${t}` } as unknown as AgentDeps;
+  const r = await runAgent(d, { history: [], text: q });
+  if (r.handoff?.escalation) return `esc:${r.handoff.escalation}`;
+  if (r.model === 'policy' || r.model === 'faq') return `${r.model}:${r.meta.faq}`;
+  return r.handoff ? 'handoff' : 'plan';
+}
+describe('REQ-1158 question bank', () => {
+  for (const [q, want] of BANK) it(`${q} -> ${want}`, async () => {
+    const got = await routeOf(q);
+    assert.ok(got === want || got.split(':')[0] === want.split(':')[0] && got.split(':')[1]!.split('+').includes(want.split(':')[1]!), `${q}: got ${got}`);
+  });
+  it('every topic answer passes the reply rules and stays warm and short', async () => {
+    const { POLICY_TOPICS } = await import('./policy.ts');
+    const { checkReply } = await import('./guardrails.ts');
+    const { replyContext } = await import('./agent.ts');
+    for (const [name, , say] of POLICY_TOPICS) {
+      const c = checkReply(say(BANK_FACTS), replyContext(BANK_FACTS, [], []));
+      assert.ok(c.ok, `${name}: ${c.ok ? '' : c.reason}`);
+      assert.ok(say(BANK_FACTS).length < 420 && !/\$|@|\d{3}[- ]\d{4}/.test(say(BANK_FACTS)), `${name}: long, or an amount, address or number`);
+    }
+    assert.ok(POLICY_TOPICS.length >= 30);
+  });
+});
+
+describe('REQ-1158 live check fixes', () => {
+  it('a smoking or pets answer is one clean answer: no doubled opener, no dates pitch', () => {
+    for (const q of ['is smoking allowed', 'can I bring my dog']) {
+      const r = policyReply(BANK_FACTS, q)!;
+      assert.ok(r && !/Thanks for asking first/.test(r.reply) && !/Tell me your dates/.test(r.reply), r.reply);
+    }
+  });
 });

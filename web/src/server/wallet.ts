@@ -36,10 +36,10 @@ export async function buildLoyaltyPass(f: LoyaltyFacts, ws?: { url: string; toke
 }
 
 /** The owner's earnings pass (REQ-780). Same signing; off until the five WALLET_* values are set. */
-export async function buildOwnerPass(f: OwnerPassFacts): Promise<Uint8Array> {
+export async function buildOwnerPass(f: OwnerPassFacts, ws?: { url: string; token: string }): Promise<Uint8Array> {
   const e = env();
   if (!walletReady()) throw new Error('Apple Wallet is not set up');
-  return signPass(ownerPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }));
+  return signPass(ownerPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID!, ...(ws ? { webServiceURL: ws.url, authenticationToken: ws.token } : {}) }));
 }
 
 async function signPass(json: Record<string, unknown>): Promise<Uint8Array> {

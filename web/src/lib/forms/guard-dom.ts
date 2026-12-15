@@ -10,12 +10,12 @@
 //   2. fields the form itself marked aria-invalid (the wizards, the contact forms, Act and SaveForm): listed in the summary with
 //      the message the form wrote under them, and focused;
 //   3. an error message the server sent, shown by the form as an alert: the field whose label the message names is marked.
-// The guard is purely additive (r41): it never calls preventDefault or stopPropagation, so the browser's and the app's own
+// The guard is purely additive (r41): it never calls preventDefault or stopPropagation (except Enter on a phone's Next key, REQ-599), so the browser's and the app's own
 // validation and handlers run as without it; a form that shows its own errors (noValidate, aria-invalid set by the app) gets only
 // the summary and the focus. The summary lists field LABELS (the message is under the field), so no message appears twice.
 // A button outside any form (a wizard's Next) is covered too: the scope is the nearest block around it that holds fields.
 // A form opts out with data-form-guard="off". The words and the matching are in guard.ts (unit tested).
-import { cleanLabel, fieldsNamedIn, humanName, problemSig, summaryTitle, validityMessage, type ControlFacts, type FieldRef, type Problem } from './guard';
+import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemSig, summaryTitle, validityMessage, type ControlFacts, type FieldRef, type Problem } from './guard';
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 interface State {
@@ -326,6 +326,29 @@ export function installFormGuard(): () => void {
     e.preventDefault();
     goTo(a.getAttribute('data-fg-go') ?? '');
   };
+  // REQ-599: Next and Done on the phone keyboard. A typed field without its own enterkeyhint gets Next (Enter moves to the next
+  // typed field) or Done on the form's last one (Enter sends as before). Only on touch screens; a computer's Enter is unchanged.
+  const typedIn = (form: Element) => [...form.querySelectorAll('input')].filter((i) => enterKeyFor(i.type, 0, 1) && !i.disabled && !i.readOnly && i.offsetParent !== null);
+  const onFocusIn = (e: Event) => {
+    const c = e.target;
+    if (!(c instanceof HTMLInputElement) || (c.hasAttribute('enterkeyhint') && !c.hasAttribute('data-fg-key')) || !matchMedia('(pointer: coarse)').matches) return;
+    const form = c.form;
+    if (!form || off(form)) return;
+    const all = typedIn(form);
+    const k = enterKeyFor(c.type, all.indexOf(c), all.length);
+    if (k) { c.setAttribute('enterkeyhint', k); c.setAttribute('data-fg-key', k); }
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const c = e.target;
+    if (e.key !== 'Enter' || e.isComposing || !(c instanceof HTMLInputElement) || c.getAttribute('data-fg-key') !== 'next' || !c.form) return;
+    const all = typedIn(c.form);
+    const next = all[all.indexOf(c) + 1];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+  };
+  document.addEventListener('focusin', onFocusIn, true);
+  document.addEventListener('keydown', onKey, true);
   document.addEventListener('invalid', onInvalid, true);
   document.addEventListener('submit', onSubmit, true);
   document.addEventListener('click', onClick, true);
@@ -336,6 +359,8 @@ export function installFormGuard(): () => void {
   document.addEventListener('focusout', onLeave, true);
   return () => {
     installed = false;
+    document.removeEventListener('focusin', onFocusIn, true);
+    document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('invalid', onInvalid, true);
     document.removeEventListener('submit', onSubmit, true);
     document.removeEventListener('click', onClick, true);

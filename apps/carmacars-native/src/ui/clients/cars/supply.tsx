@@ -7,6 +7,7 @@ import type { ClientComp } from '../types';
 import { Line, Section, Seg, Select, pickPhotos, useCall, useRun, type Picked, type Res } from './parts';
 import { RateFields, ratePayload, ratesEmpty, type RateCheck } from './rates';
 import { uploadDoc } from './vehicle';
+import { VinScan } from '../fleet/VinScan';
 
 // Supply (REQ-842): Add a car (web/src/features/supply/AddCarForm.tsx, with the VIN entry of features/vin/VinEntry.tsx) and
 // Show or hide sample cars (SampleCarsToggle.tsx). The VIN rules below are copies of vin/vin.ts and vin/entry.ts (pure).
@@ -202,6 +203,7 @@ function VinEntry({ value, onChange, onOpenCar }: { value: VinValue; onChange: (
           onChangeText={(x) => set({ vin: x.toUpperCase(), ...(cleanVin(x) !== value.facts?.vin ? { facts: null, edits: {}, rate: null } : {}) })}
           help={msg ?? 'On the ownership permit, the insurance slip and the driver\'s door frame. The car\'s details come from it.'}
           error={st.kind === 'bad_chars' || st.kind === 'too_long' ? msg : null} />
+        <VinScan prefix="add-car" onVin={(vin) => { setProblem(null); set({ vin, facts: null, edits: {}, rate: null }); }} />
         <Button label="No VIN at hand? Add the car by its plate" variant="outline" onPress={() => { setProblem(null); set({ mode: 'plate', facts: null, edits: {} }); }} testID="add-car-use-plate" />
       </> : <>
         <Field label="Plate" value={value.plate} autoCapitalize="characters" onChangeText={(x) => set({ plate: x.toUpperCase() })} help="The car's checklist asks for the VIN later; its details fill in once it is entered." testID="add-car-plate" />

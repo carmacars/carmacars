@@ -59,6 +59,8 @@ export const ACCOUNT_ROUTES = {
   'link.driverLicence': send('POST', '/links/sign/driver/:token/licence', obj({ licence_number: str({ min: 1, max: 40, what: 'The licence number' }), licence_issuer: str({ min: 2, max: 10 }),
     licence_expiry: str({ max: 10, what: 'The expiry date' }) }), 'public'),
   'link.driverPhoto': linkPhoto('/links/sign/driver/:token/photo'),
+  // REQ-886: the licence read of a stored photo, after the upload answered (never waited on)
+  'link.driverCheck': send('POST', '/links/sign/driver/:token/check', obj({ check: str({ min: 20, max: 1000 }) }), 'public'),
   'link.owner': get('/links/sign/owner/:token', 'public'),
   'link.ownerSign': send('POST', '/links/sign/owner/:token', obj({ session: str({ min: 30, max: 40 }), method: oneOf('drawn', 'typed'), drawnPath: opt(str({ max: 300 })), typedName: opt(str({ max: 120 })),
     secondsToSign: num({ int: true, min: 0, max: 10_000_000 }) }), 'public'),
@@ -75,7 +77,9 @@ export const ACCOUNT_ROUTES = {
   'link.partnerNotify': send('PUT', '/links/partner/:id/:key/notifications', obj({ type: opt(str({ re: /^[a-z][a-z0-9_]{2,40}$/, what: 'the kind of notification' })),
     channel: opt(oneOf('push', 'email', 'text')), on: opt(bool), quiet_on: opt(bool), quiet_from: opt(num({ int: true, min: 0, max: 1439 })), quiet_until: opt(num({ int: true, min: 0, max: 1439 })),
     cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool), app_instead: opt(bool) }), 'public'),
-  'link.partnerBank': send('POST', '/links/partner/:id/:key/bank', obj({ holder: str({ max: 120 }), institution_no: str({ max: 10 }), transit_no: str({ max: 10 }), account_no: str({ max: 40 }) }), 'public')
+  'link.partnerBank': send('POST', '/links/partner/:id/:key/bank', obj({ holder: str({ max: 120 }), institution_no: str({ max: 10 }), transit_no: str({ max: 10 }), account_no: str({ max: 40 }) }), 'public'),
+  // REQ-473 (7021): the partner's contact name, mobile and email (a new email waits for its link)
+  'link.partnerContact': send('POST', '/links/partner/:id/:key/contact', obj({ contact_name: str({ max: 120 }), phone: str({ max: 40 }), email: str({ max: 254 }) }), 'public')
 } as const;
 
 // ---------------------------------------------------------------- what comes back
@@ -147,7 +151,8 @@ export interface AccountResponses {
   'link.driver': { valid: boolean; booking_number?: string; signer_name?: string; signed_at?: string | null; open?: boolean; sha?: string; blocks?: AccBlock[];
     statements?: Array<{ code: string; n: number; title: string; text: string }>; terms?: AccTerm[]; consents?: Record<string, string>;
     licence?: { licence: { complete: boolean; missing: string[]; expiry: string | null; expiry_ok: boolean; licence_front?: string | null; licence_back?: string | null; selfie?: string | null }; selfie_required: boolean } | null };
-  'link.driverPhoto': { retake: string | null };
+  'link.driverPhoto': { check: string | null };
+  'link.driverCheck': { retake: string | null };
   'link.owner': { valid: boolean; legal_name?: string; signer_name?: string; status?: string; docs?: Array<{ key: string; title: string; blocks: AccBlock[] }>; statements?: Array<{ code: string; text: string }>;
     terms?: AccTerm[]; consents?: Record<string, string>; consent?: string; button?: string };
   'link.ownerSign': { next?: string; signed: number; message?: string };
@@ -160,6 +165,7 @@ export interface AccountResponses {
   'link.partner': AccPartner;
   'link.partnerNotify': unknown;
   'link.partnerBank': { last4: string };
+  'link.partnerContact': AccPartner['contact'];
 }
 /** A referral partner's own page: what server_referral_partner_portal returns, the short link, the invoices sent to them, their notification choices and the bank account (last 4 digits only). */
 export interface AccPartner {
@@ -170,4 +176,5 @@ export interface AccPartner {
   invoices: Array<{ invoice_number: string; state: string; issued_on: string; due_on: string | null; claim_number: string | null; total_cents: number; balance_cents: number; view_token: string }>;
   notify: unknown;
   bank: { current: { last4: string; holder: string } | null; pending: { last4: string } | null };
+  /** REQ-473 (7021) */ contact: { contact_name: string | null; phone: string | null; email: string | null; pending_email: string | null };
 }

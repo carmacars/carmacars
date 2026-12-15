@@ -55,3 +55,18 @@ select test.eq('the import setting no longer rewrites the database allowance an 
 update program_settings set db_plan = 'pro' where id = (app.settings()).id;
 update usage_services set included = 8589934592 where service = 'supabase_db';
 select test.ok('the alert email no longer names Supabase', (select trigger_text not ilike '%supabase%' from notification_catalogue where code = 'staff_usage_alert'));
+
+-- ================================================================ REQ-235 (7150): the address lookups against the free limit
+create function test.su_maps_at(p_day date) returns timestamptz language sql immutable as $$ select (p_day + time '10:00') at time zone 'America/Toronto' $$;
+delete from app.rate_limit_hits where key like 'maps:routes:%';
+insert into app.rate_limit_hits (key, window_start, window_length, hits) values
+  ('maps:routes:2026-11-30', timestamptz '2000-01-01 00:00+00', interval '100000 days', 5),
+  ('maps:routes:2026-12-01', timestamptz '2000-01-01 00:00+00', interval '100000 days', 7);
+select test.ok('a lookup within the cap goes to Google', app.maps_take('routes', test.su_maps_at(date '2026-12-14')));
+select test.eq('the day''s first lookup drops only the earlier months'' counters',
+  (select string_agg(key, ',' order by key) from app.rate_limit_hits where key like 'maps:routes:%'), 'maps:routes:2026-12-01,maps:routes:2026-12-14');
+select test.eq('today against the daily cap, the month against the free 10,000',
+  (select (m ->> 'today') || '/' || (m ->> 'daily_cap') || ':' || (m ->> 'month') || '/' || (m ->> 'free_month')
+     from jsonb_array_elements(app.maps_usage(test.su_maps_at(date '2026-12-14'))) m where m ->> 'sku' = 'routes'),
+  '1/' || (app.settings()).maps_daily_cap_routes || ':8/10000');
+select test.eq('Settings > Usage lists the three kinds of lookup', jsonb_array_length(app.usage_page(test.id('safeupd194_admin')) -> 'maps'), 3);

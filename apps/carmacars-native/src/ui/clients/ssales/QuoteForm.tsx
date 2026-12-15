@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import type { ClientComp, ClientProps } from '../types';
 import { Msg, Pick, Radio, useVa } from './parts';
 import { CarPick } from '../common/car-pick';
+import { PICKUP_FROM_NOW } from '../booking/rules';
 
 // web features/va/QuoteForm.tsx: a quote from a phone, email or WhatsApp lead. It becomes a request (the database prices
 // it and checks the car, the ages and the licence); the offer is then sent from the booking's review screen.
@@ -30,7 +31,7 @@ function SourcedChoice({ value, onChange }: { value: Choice; onChange: (v: Choic
   );
 }
 
-function Quote({ p: { vehicles, minNotice }, ctx }: ClientProps<P>) {
+function Quote({ p: { vehicles }, ctx }: ClientProps<P>) {
   const va = useVa();
   const [f, setF] = useState({ vehicle_id: '', from_day: '', from_time: '', to_day: '', to_time: '', source: 'phone', full_name: '', email: '', mobile: '', date_of_birth: '',
     licence_class: 'G', coverage_option: '', rental_charge: '', price_tax: 'plus', price_reason: '', note: '' });
@@ -65,7 +66,7 @@ function Quote({ p: { vehicles, minNotice }, ctx }: ClientProps<P>) {
         <WhenField label="Pickup" mode="date" value={f.from_day} onChange={set('from_day')} error={need('from_day')} />
         <WhenField label="Time" mode="time" value={f.from_time} onChange={set('from_time')} error={need('from_time')} />
       </View>
-      <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.md }]}>At least {Math.round(minNotice / 60)} hours from now.</Text>
+      <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.md }]}>{PICKUP_FROM_NOW}</Text>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <WhenField label="Return" mode="date" value={f.to_day} onChange={set('to_day')} min={f.from_day || undefined} error={need('to_day')} />
         <WhenField label="Time" mode="time" value={f.to_time} onChange={set('to_time')} error={need('to_time')} />

@@ -107,6 +107,9 @@ async function handle(req: Request, hash: string): Promise<Response> {
       const name = String(msg.params?.name ?? '');
       if (!TOOLS.some((t) => t.name === name)) return json(fail(msg.id, -32602, `Unknown tool: ${name}`));
       // r50 (3740): add_car reads the VIN's year, make, model and trim from the decode the site records; decoded here first (vPIC)
+      // REQ-1071 (6343): an agent's key is held to the agent limits by the database: tools no agent may use, and previews only for the General Admin agent
+      const refused = name === 'whoami' ? null : ((await rpc('server_agent_guard', { p_hash: hash, p_tool: name, p_confirm: (msg.params?.arguments as { confirm?: unknown } | undefined)?.confirm === true }, SR)) as unknown as string | null);
+      if (refused) return json(fail(msg.id, -32001, refused), 403);
       if (name === 'add_car') await decodeForConnector((msg.params?.arguments as { vin?: unknown } | undefined)?.vin);
       let r = name === 'whoami' ? who : await callTool(hash, name, msg.params?.arguments ?? {}, client);
       if (r.status === 401) return unauthorized(r.error ?? 'Not valid');
@@ -140,6 +143,8 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'owner_setup') r = await ownerSetup(r.result as Record<string, unknown>);
       // r48 (2923): the pay link is cancelled in the database; its payment intent is cancelled at the processor here (never captured)
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'pay_link_cancel') r = await payLinkCancel(r.result as Record<string, unknown>);
+      // REQ-1129 (6761): a card switched on, frozen or closed is changed at Airwallex now, not at the next tick
+      if (r.ok && name === 'staff_card_switch' && (r.result as { done?: boolean } | undefined)?.done) await (await import('@/server/staff-cards')).runStaffCards().catch(() => undefined);
       // r50 hotfix2 (5112): a setting changed through the connector reaches every page, as Admin > Settings does
       if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
       // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does
@@ -358,7 +363,8 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
     }
     if (run === 'airwallex_find') {
       const known = async (ids: string[]) => (await rpc('server_airwallex_known' as never, { p_ids: ids } as never, SR)) as unknown as AirwallexKnown;
-      const found = await findAirwallexPayments((q) => a.api.intents(q), { from: new Date(String(res.from)), to: new Date(String(res.to)), amount_cents: typeof res.amount_cents === 'number' ? res.amount_cents : null }, known);
+      const found = await findAirwallexPayments((q) => a.api.intents(q), { from: new Date(String(res.from)), to: new Date(String(res.to)), amount_cents: typeof res.amount_cents === 'number' ? res.amount_cents : null }, known,
+        async (q) => (await rpc('server_airwallex_suggest' as never, { p: q } as never, SR)) as unknown as Array<{ booking_number: string; why: string }>);
       return { ok: true, result: { from: res.from, to: res.to, amount_cents: res.amount_cents ?? null, ...found } };
     }
     if (run === 'airwallex_link_preview' || run === 'airwallex_payouts_preview') return { ok: true, result: { ...rest, can_confirm: true } };

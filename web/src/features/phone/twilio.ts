@@ -296,7 +296,7 @@ export function balanceProblem(status: number, j: { balance?: string; currency?:
 
 /** May Twilio show this caller ID: a number of the account, or a verified caller ID (the Quo number is one). */
 export function callerIdProblem(callerId: string | null, owned: string[], verified: string[]): { ok: boolean; detail: string; fix?: string } {
-  if (!callerId) return { ok: false, detail: 'No caller ID: TWILIO_CALLER_ID is empty and Site settings has no phone.', fix: 'Set TWILIO_CALLER_ID to +12893125991 (the Quo number).' };
+  if (!callerId) return { ok: false, detail: 'No caller ID: TWILIO_CALLER_ID is empty and Site settings has no phone.', fix: 'Set TWILIO_CALLER_ID to the company number of Site settings (the Quo main line).' };
   if (owned.includes(callerId)) return { ok: true, detail: `${callerId} is a number of this Twilio account.` };
   if (verified.includes(callerId)) return { ok: true, detail: `${callerId} is a verified caller ID.` };
   return { ok: false, detail: `${callerId} is not verified in Twilio, so Twilio refuses it as the caller ID (error 21210 or 13214).`,
@@ -325,6 +325,17 @@ export async function verifyTestCallToken(secret: string | null | undefined, use
 /** The test call's answer: a short message, then the end. Nobody is dialled and nothing is recorded. */
 export function testCallTwiml(): string {
   return hangupTwiml('CarmaCars test call. Your browser phone works: the token, the connection, the TwiML App and the webhook are all right. Goodbye.');
+}
+
+/** REQ-715: an error answer of our phone API in words, with its HTTP code, for an answer that carries no message of its own
+ *  (a 502 or 504 page from the proxy, a 403 from the edge). The code stays in the text, so a bug report carries it. */
+export function httpReason(status: number, what: string): string {
+  if (status === 401) return `${what}: you are signed out (401). Sign in again.`;
+  if (status === 403) return `${what}: the server refused it (403). Reload the page and sign in again; if it happens again, report a bug.`;
+  if (status === 400) return `${what}: the server could not read the request (400). Reload the page and try again.`;
+  if (status === 429) return `${what}: too many tries (429). Wait a minute and try again.`;
+  if (status >= 500) return `${what}: the server is busy or down (${status}). Try again in a moment.`;
+  return `${what}: the server answered ${status}. Try again in a moment.`;
 }
 
 /** A Voice SDK error in words, with its code (the Admin's test call and the staff phone). */

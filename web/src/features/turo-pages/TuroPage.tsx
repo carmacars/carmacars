@@ -3,6 +3,8 @@ import { AnswerBlock } from '@/components/AnswerBlock';
 import { Crumbs } from '@/components/Crumbs';
 import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
+import { ServicePromo } from '@/features/services/ServicePromo';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
 import { fill, getSettings, getTokensLite, siteUrl } from '@/lib/site';
 import { GUIDES_HUB, HUB_FAQ, HUB_LEAD, HUB_ROWS, TURO_HUB, TURO_HUB_TITLE, TURO_PAGES, turoPath, type TuroPage as Page } from './content';
@@ -49,6 +51,9 @@ export async function TuroPageView({ page, path, trail }: { page: Page | null; p
         </ul>
         <p className="small muted">{s.brand_name} is not part of Turo. Turo is a trademark of its owner. This page is general information, not legal or insurance advice.</p>
       </div></section>
+      {/* REQ-170, REQ-076: the business block and every offer */}
+      <div className="wrap landing__body"><BusinessInfo /></div>
+      <ServicePromo pageKey={path} />
     </div>
   );
 }

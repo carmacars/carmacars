@@ -94,6 +94,21 @@ the moment its train deploys.
 A build-script fix that only changes how the image builds (docker build context is `web/` alone) is the one
 change that may go out on its own.
 
+## Helpers, models and usage (REQ-090, Abbas Oct 24 to Nov 29)
+
+"Run ur builds in parallel and with a bunch of agents" (Oct 24), "be a little bit mindful of when you use each model" (Nov 20),
+"don't stop work" (Nov 29).
+
+- Build in parallel: 4 or 5 helpers at once (Nov 20: "Use 4 or 5 helpers it's fine"; this replaces the Nov 1 limit of 3).
+- Model split: Opus for new features, money, security, privacy and tricky debugging; Sonnet for merges, test fixes, guides,
+  small bugs and routine browser checks; Haiku for trivial lookups; Fable never.
+- One short report per helper. Helpers do not dispatch ci.yml; branch-check.yml is the one gate a thread runs (rule 2 above).
+  One full CI run per train. Screenshots only when a look changed. New owner requests join the next train. A fresh session per
+  release. No check is weakened to save usage.
+- During a rush, send only done notices and click requests. Give a timeline when asked.
+- Saving usage never drops work. Near the usage limit, pause helpers unless a deploy is about to finish, and resume after the
+  reset.
+
 ## After-live checklist (REQ-801, Abbas Dec 6)
 
 "I shouldn't be reminding you of everything that you've said will wait until the deployment is live. You should just be doing it."
@@ -104,6 +119,8 @@ change that may go out on its own.
 4. Standing items: tell every waiting thread it is live; post the team update in the CarmaCars Team WhatsApp (web.whatsapp.com in the CarmaCars Chrome only); run the live smoke test and report it; apply data steps (resends, revives, settings, imports) through the Admin connector (preview, then confirm); dispatch post-deploy workflows (seo-data, map tiles, imports).
 5. The fix library learns from every fix (REQ-196). For each production problem a release fixes by hand, the release owner either saves the fix as a playbook (Admin > Self-healing > Save as a fix on the incident: app.heal_save_fix, one action of the whitelist) or writes in the release notes one line on why no whitelisted action can repair it (a code bug, money, data only a person can judge). The site then repairs that kind of failure by itself next time (app.job_heal every minute).
 
+## Role agents learn each day's rules (REQ-1071)
+In each train run `node scripts/agent-rules-digest.mjs` and commit office-agent/briefs/recent.md: it copies the "Rule:" line of every REQ asked in the last 2 days into the role agents' brief. A rule that is lasting also goes into office-agent/briefs/rules.md (and the role's brief) by hand, with a line in office-agent/agent.test.mjs.
 ## Guides reach production by migration only (Dec 12)
 
 A chapter edited in docs/guides/content is invisible on the site until a migration with a GUIDES block publishes it. CI runs scripts/check-guides-published.mjs on release branches: every chapter that differs from the train base must be called in a migration added since. Fix: add a migration with GUIDES markers and run `node supabase/seed/gen-guides.mjs NNNN`.

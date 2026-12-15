@@ -13,6 +13,8 @@ export const metadata = pageMeta({ title: 'Usage', path: '/admin/settings/usage'
 
 type Row = ServiceState & { history: Array<{ day: string; used: number }>; decisions: Array<{ decision: string; until: string; starts_on: string; ends_on: string; cap_usd: number | null; at: string; by: string | null }> };
 interface Data { services: Row[]; alerts: Array<{ service: string; level: number; period_start: string; at: string; emailed_at: string | null; email_note: string | null }>; alert_email: string; cloudflare_at: string | null;
+  /** REQ-235 (7150): Google address lookups, today against the daily cap and this month against the free 10,000 */
+  maps?: Array<{ sku: string; label: string; today: number; daily_cap: number; month: number; free_month: number }>;
   cached_only?: { on: boolean; since: string | null; line_pct: number; service: string | null; label: string | null; share_bps: number; used_text: string | null; included_text: string | null; resets_at: string } }
 
 // Services the site no longer meters here (migration 5940 turned their rows off). Workers AI is paid again (REQ-836); its spend shows in the Cloudflare dashboard.
@@ -38,6 +40,11 @@ export default async function UsagePage() {
       </Card>}
       {/* 0320: whether Cloudflare Email Service sends, and the steps when it does not */}
       <EmailSetup userId={user.id} />
+      {u.maps && <Card title="Google address lookups" testId="usage-maps">
+        <dl className="pt-dl ad-kv">{u.maps.map((m) => (
+          <div key={m.sku}><dt>{m.label}</dt><dd data-testid={`usage-maps-${m.sku}`}>Today <span className="tnum">{m.today.toLocaleString('en-CA')}</span> of {m.daily_cap.toLocaleString('en-CA')} (the cap). This month <span className="tnum">{m.month.toLocaleString('en-CA')}</span> of {m.free_month.toLocaleString('en-CA')} free.</dd></div>))}
+        </dl>
+      </Card>}
       {/* 1860 (owner, 2026-10-31): from the Program setting's share of the month's Worker requests or CPU time, vehicle and SEO pages come from the edge copy only */}
       {u.cached_only && (
         <Card title="Cached pages" testId="usage-cached-only" tone={u.cached_only.on ? 'warn' : undefined}

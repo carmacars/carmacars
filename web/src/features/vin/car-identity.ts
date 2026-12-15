@@ -14,7 +14,28 @@ export const carKey = (s: string | null | undefined) => (s ?? '').toUpperCase().
 /** The make as we write it ("Mercedes", "MB", "mercedes benz" -> Mercedes-Benz); an unknown make as typed. */
 export function carMake(make: string | null | undefined): string {
   const m = clean(make);
-  return MAKE_NAMES[carKey(m)] ?? m;
+  const k = carKey(m);
+  return MAKE_NAMES[k] ?? nearMake(k) ?? m;
+}
+
+/** True when a and b differ by one typed letter: one wrong, one missing or one extra (the same rule as app.car_key_near). */
+export function oneLetterApart(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  const [lo, hi] = a.length < b.length ? [a, b] : [b, a];
+  return lo.slice(i) === hi.slice(i + 1);
+}
+
+/** A typo of a make we know ("Mecedes Benz", "Toyata"): the one make a name of six letters or more is one letter from, else null.
+ *  Short names are left alone (Kia, Ram, Ford, Audi are real words one letter from other names). Guards the filter lists
+ *  against near-duplicate makes (REQ-1155). */
+function nearMake(key: string): string | null {
+  if (key.length < 6) return null;
+  const hits = new Set<string>();
+  for (const [k, make] of Object.entries(MAKE_NAMES)) if (k.length >= 6 && oneLetterApart(key, k)) hits.add(make);
+  return hits.size === 1 ? [...hits][0]! : null;
 }
 
 const TRIM_CODES = new Set(['SLE', 'SLT', 'SEL', 'SE', 'LE', 'XLE', 'XSE', 'LX', 'EX', 'EX-L', 'LT', 'LS', 'LTZ', 'XLT', 'AWD', 'FWD', 'RWD', '4WD', 'ESV', 'HSE',

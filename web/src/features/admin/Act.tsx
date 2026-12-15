@@ -15,6 +15,7 @@ import { TypedInput } from '@/components/DateInput';
 import { instantOfTorontoInput, torontoInputOf } from '@/lib/dates';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 import { moResult } from '@/portable/motion/runtime';
 import { doneWord } from '@/portable/motion/feedback';
 // The admin portal's action controls. One button or one form per database action: fields are typed
@@ -22,7 +23,8 @@ import { doneWord } from '@/portable/motion/feedback';
 // instant), the database decides, and its refusal is shown as written. Keyboard: Enter submits, Esc
 // closes a dialog.
 export type FieldType = 'text' | 'textarea' | 'money' | 'number' | 'percent' | 'date' | 'datetime' | 'select' | 'bool' | 'json' | 'email' | 'tel' | 'list' | 'address'
-  /** release 28: a VIN, with the barcode scan and the photo reader (features/vin/VinScan.tsx) */ | 'vin';
+  /** release 28: a VIN, with the barcode scan and the photo reader (features/vin/VinScan.tsx) */ | 'vin'
+  /** REQ-1078: a car from a list of cars (options), with the shared search and "whose car" filter (features/car-picker) */ | 'car';
 export interface Field { name: string; label: string; type?: FieldType; options?: Array<[string, string]>; required?: boolean; hint?: string; value?: unknown; placeholder?: string; wide?: boolean;
   /** For a number: the smallest and largest value allowed (the database checks the same). */
   min?: number; max?: number;
@@ -85,6 +87,16 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
   fill?: (patch: Record<string, string>) => void }) {
   const id = `${idp}-${f.name}`;
   const desc = [err ? `${id}-err` : '', f.hint ? `${id}-hint` : ''].filter(Boolean).join(' ') || undefined;
+  if (f.type === 'car') {
+    return (
+      <div className={`field ad-field${err ? ' has-error' : ''}${f.wide ? ' ad-field--wide' : ''}`}>
+        <CarPicker cars={(f.options ?? []).map(([cid, label]) => ({ id: cid, label }))} value={String(value)} onChange={set} id={id} label={f.label} required={f.required}
+          placeholder={f.required ? 'Choose the car' : 'None'} invalid={!!err} describedBy={desc} testId={`${idp}-${f.name}`} />
+        {f.hint && <p className="hint" id={`${id}-hint`}>{f.hint}</p>}
+        {err && <p className="error" role="alert" id={`${id}-err`}>{err}</p>}
+      </div>
+    );
+  }
   if (f.type === 'bool') {
     return (
       <div className={`field ad-field${f.wide ? ' ad-field--wide' : ''}`}>

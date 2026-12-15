@@ -18,5 +18,6 @@
   ["Ferrari", "California T", null, "Ferrari", "California", "T"],
   ["Audi", "A5 Cabriolet", null, "Audi", "A5", "Cabriolet"],
   ["Rolls Royce", "Ghost", null, "Rolls-Royce", "Ghost", null],
-  ["Acme", "Thing", "x", "Acme", "Thing", "x"]
+  ["Acme", "Thing", "x", "Acme", "Thing", "x"],
+  ["Mecedes Benz", "C-Class", "C300-4M", "Mercedes-Benz", "C-Class", "C300 4MATIC"]
 ]

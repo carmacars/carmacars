@@ -1,13 +1,42 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import { marketingItem, studioItem, type MarketingStudioItem, type MarketingStudioRow, type StudioItem, type StudioItemRow } from '@/features/gemini-studio/studio';
+import type { Json } from '@/lib/db/types';
+import { storage, type Bucket } from '@/integrations/storage';
+import { marketingItem, readableRow, rowSources, sourceKey, studioItem, type MarketingStudioItem, type MarketingStudioRow, type StudioItem, type StudioItemRow } from '@/features/gemini-studio/studio';
 
 // REQ-743: the Gemini studio's reads and writes (migration 5740). Every call names the Admin; the database checks it again.
 const SR = { role: 'service_role' as const };
 
-export async function studioList(adminId: string, limit = 60): Promise<StudioItem[]> {
+async function studioRows(adminId: string, limit: number): Promise<StudioItemRow[]> {
   const r = (await rpc('server_studio_list', { p_admin: adminId, p_limit: limit }, SR)) as unknown as { items?: StudioItemRow[] } | null;
-  return (r?.items ?? []).map(studioItem);
+  return r?.items ?? [];
+}
+/** REQ-1150 (7171): the files of the views are checked in storage first. A missing one is marked dead (server_studio_dead), and
+ *  the list is read again, so the next readable photo of that angle takes its place; a check that fails is not a dead file. */
+export async function studioList(adminId: string, limit = 60): Promise<StudioItem[]> {
+  let rows = await studioRows(adminId, limit);
+  const seen = new Set<string>();
+  const dead = new Set<string>();
+  const s = await storage();
+  for (let round = 0; round < 3; round++) {
+    const fresh = rowSources(rows).filter((x) => !seen.has(sourceKey(x.bucket, x.path)));
+    if (!fresh.length) break;
+    const found: Array<{ bucket: string; path: string }> = [];
+    for (let i = 0; i < fresh.length; i += 8) {
+      await Promise.all(fresh.slice(i, i + 8).map(async (x) => {
+        seen.add(sourceKey(x.bucket, x.path));
+        if (!(await s.exists(x.bucket as Bucket, x.path).catch(() => true))) { found.push(x); dead.add(sourceKey(x.bucket, x.path)); }
+      }));
+    }
+    if (!found.length) break;
+    await rpc('server_studio_dead' as never, { p_admin: adminId, p_sources: found as unknown as Json } as never, SR);
+    rows = await studioRows(adminId, limit);
+  }
+  return rows.map((r) => studioItem(readableRow(r, dead)));
+}
+/** REQ-1150: a source the studio page could not load is marked dead, so it is not offered again. */
+export async function studioDead(adminId: string, bucket: string, path: string): Promise<void> {
+  await rpc('server_studio_dead' as never, { p_admin: adminId, p_sources: [{ bucket, path }] as unknown as Json } as never, SR);
 }
 export async function studioFill(adminId: string, cars: number): Promise<{ cars: number; queued: number }> {
   return (await rpc('server_studio_fill', { p_admin: adminId, p_cars: cars }, SR)) as unknown as { cars: number; queued: number };

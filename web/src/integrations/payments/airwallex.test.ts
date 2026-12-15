@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
 import { cardProvider, holdWindowDays } from './provider.ts';
-import { bankProblem, debitErrorCode, permanentRefusal } from '../../features/owner/debit-rules.ts';
+import { bankProblem, debitErrorCode, debitSetupRefusal, permanentRefusal } from '../../features/owner/debit-rules.ts';
 import { AirwallexError } from './airwallex-api.ts';
 import { airwallexStep, disputeStatus } from '../../server/airwallex-events.ts';
 import { cadAvailableCents, findAirwallexPayments, payoutOf, walletView, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
+import { airwallexIssuingApi, fakeIssuingApi, txnForDb } from './airwallex-issuing.ts';
 import { sweepPlan } from '../../features/money/airwallex-sweep-plan.ts';
 
 const T0 = Date.parse('2026-12-04T15:00:00Z');
@@ -267,6 +268,19 @@ test('connector: find flags untied payments; a settlement becomes reconciliation
   assert.deepEqual(p.items.map((x) => [x.kind, x.amount_cents, x.fee_cents]), [['charge', 41298, 1230], ['refund', -2000, 0]]);
 });
 
+test('REQ-297: an untied payment carries its likely bookings, asked with the card fingerprint, the cardholder and the amount', async () => {
+  const items: AwxIntent[] = [
+    { id: 'int_u', status: 'SUCCEEDED', amount: 250, currency: 'CAD', created_at: '2026-12-03T18:00:00Z', latest_payment_attempt: { payment_method: { card: { brand: 'visa', last4: '4321', name: 'Rita Renter', fingerprint: 'fp1' } } } },
+    { id: 'int_k', status: 'SUCCEEDED', amount: 300, currency: 'CAD', created_at: '2026-12-03T19:00:00Z', metadata: { booking_id: 'b9', purpose: 'booking_total' } }
+  ];
+  const asked: unknown[] = [];
+  const found = await findAirwallexPayments(async () => ({ items, has_more: false }), { from: new Date(T0 - 86400000 * 3), to: new Date(T0), amount_cents: null },
+    async () => ({}), async (q) => { asked.push(q); return [{ booking_number: 'CC-7', why: 'the same card is saved for this renter' }]; });
+  assert.deepEqual(asked, [{ fingerprint: 'airwallex:fp1', card_name: 'Rita Renter', amount_cents: 25000 }], 'only the untied payment is looked up');
+  assert.deepEqual(found.payments.find((x) => x.payment_intent === 'int_u')!.likely_bookings, [{ booking_number: 'CC-7', why: 'the same card is saved for this renter' }]);
+  assert.equal(found.payments.find((x) => x.payment_intent === 'int_k')!.likely_bookings, undefined);
+});
+
 test('REQ-580 sweep: known payments are left alone, the site\'s own are settled, the rest are untied', () => {
   const p = sweepPlan([
     { id: 'int_known1', status: 'SUCCEEDED', amount: 10, currency: 'CAD', metadata: { purpose: 'booking_total' } },
@@ -366,4 +380,47 @@ test('REQ-1125: the wallet balance is read per currency and shown in cents', asy
   assert.deepEqual(walletView(b)[0], { currency: 'CAD', available_cents: 129650, pending_cents: 1000, reserved_cents: 0, total_cents: 130650 });
   assert.equal(cadAvailableCents(b), 129650);
   assert.equal(cadAvailableCents([{ currency: 'USD', available_amount: 5 }]), null);
+});
+
+test('REQ-1152: a failed debit set-up logs the real reason without bank numbers and tells the owner what to do', () => {
+  const perm = debitSetupRefusal(new AirwallexError(403, 'unauthorized', 'Insufficient permissions'));
+  assert.match(perm.log, /403 unauthorized: Insufficient permissions/);
+  assert.doesNotMatch(perm.owner, /check them/i, 'our own key problem never asks the owner to retype');
+  const bad = debitSetupRefusal(new AirwallexError(400, 'validation_error', 'account_number 1234567 is invalid'));
+  assert.match(bad.owner, /refused the bank details/);
+  assert.doesNotMatch(`${bad.log} ${bad.owner}`, /1234567/, 'no bank number is kept or shown');
+  assert.match(debitSetupRefusal(new Error('boom')).log, /boom/);
+});
+
+// REQ-1129 (6760): field staff expense cards. The card is frozen with INACTIVE and unfrozen with ACTIVE plus a limit; a purchase
+// counts only when it was approved, in a positive amount and not a reversal.
+test('REQ-1129 issuing: freeze, unfreeze with a limit, close, and which purchases count', async () => {
+  const seen: Array<{ path: string; body: Record<string, unknown> | null }> = [];
+  const f = (async (url: string | URL, init?: RequestInit) => {
+    const path = new URL(String(url)).pathname;
+    if (path.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 't', expires_at: new Date(T0 + 1_800_000).toISOString() }), { status: 201 });
+    seen.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null });
+    return new Response(JSON.stringify({ card_id: 'c1', card_status: 'X', items: [] }), { status: 200 });
+  }) as typeof fetch;
+  const api = airwallexIssuingApi({ clientId: 'x', apiKey: 'y', env: 'demo' }, f, () => T0);
+  await api.setCard('c1', false, 20000);
+  await api.setCard('c1', true, 15050);
+  await api.closeCard('c1');
+  assert.deepEqual(seen[0], { path: '/api/v1/issuing/cards/c1/update', body: { card_status: 'INACTIVE' } });
+  assert.equal(seen[1]!.body!.card_status, 'ACTIVE');
+  assert.deepEqual((seen[1]!.body!.authorization_controls as { transaction_limits: { limits: unknown[] } }).transaction_limits.limits, [{ amount: 150.5, interval: 'PER_TRANSACTION' }, { amount: 150.5, interval: 'DAILY' }]);
+  assert.equal(seen[2]!.body!.card_status, 'CLOSED');
+  const t = { transaction_id: 'a', status: 'APPROVED', billing_amount: 43.21, billing_currency: 'CAD', merchant: { name: 'Parts' }, transaction_date: '2026-12-13T15:00:00Z' };
+  assert.equal(txnForDb('c1', t).amount_cents, 4321);
+  assert.equal(txnForDb('c1', t).counts, true);
+  assert.equal(txnForDb('c1', { ...t, status: 'DECLINED' }).counts, false);
+  assert.equal(txnForDb('c1', { ...t, transaction_type: 'REFUND' }).counts, false);
+  assert.equal(txnForDb('c1', { ...t, failure_reason: 'x' }).counts, false);
+  const fake = fakeIssuingApi();
+  const h = await fake.createCardholder({ email: 'a@example.test', first_name: 'A', last_name: 'B', date_of_birth: '1990-01-01', address: { line1: '1 St', city: 'Toronto', postcode: 'M1M1M1', country: 'CA' } });
+  assert.equal((await fake.cardholder(h.cardholder_id)).status, 'PENDING');
+  assert.equal((await fake.cardholder(h.cardholder_id)).status, 'READY');
+  const c = await fake.createCard({ request_id: 'r', cardholder_id: h.cardholder_id, created_by: 'x', nick_name: 'n', limit_cents: 100 });
+  await fake.setCard(c.card_id, false, 100);
+  assert.equal(fake.cards.get(c.card_id)!.status, 'INACTIVE');
 });

@@ -10,6 +10,7 @@ import { getAirport, getAirports } from '@/features/airports/data';
 import { requestHref } from '@/features/vehicles/parts';
 import { pickSimilar } from '@/features/seo/steer';
 import { faqLd } from '@/features/seo/meta';
+import { ServicePromo } from '@/features/services/ServicePromo';
 import { money } from '@/lib/format';
 import { getClasses, getFacts, getFleet, getSettings, siteUrl } from '@/lib/site';
 import type { CarRow } from '@/lib/types';
@@ -152,6 +153,9 @@ export async function LocalizedPage({ code, kind, slug = '' }: { code: string; k
         <p className="xs muted" data-testid="machine-note">{t('common.machine_note')}</p>
         <p className="small muted">{t('common.no_payment')}</p>
       </div>
+      {/* REQ-076: every offer on every search page, named in the page's language */}
+      <div lang={b.lang.hreflang}><ServicePromo pageKey={pathOf(code, b)} n={8} title={t('offers.title')} names={{ rental: t('offers.rental'), monthly: t('offers.monthly'), replacement: t('offers.replacement'),
+        chauffeur: t('offers.chauffeur'), trackers: t('offers.trackers'), owner: t('offers.owner'), bodyshop: t('offers.bodyshop'), detailing: t('offers.detailing') }} /></div>
     </div>
   );
 }

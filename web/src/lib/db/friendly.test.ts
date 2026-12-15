@@ -28,7 +28,9 @@ test('raw PostgreSQL errors are recognised', () => {
 });
 
 test('each kind reads as a plain sentence with the reference', () => {
-  assert.match(friendlyText({ message: 'duplicate key value violates unique constraint "x"', code: '23505' }, 'E-ABC123'), /already recorded.*E-ABC123/);
+  assert.match(friendlyText({ message: 'duplicate key value violates unique constraint "x"', code: '23505' }, 'E-ABC123'), /^Nothing was saved: .*Refresh the page and check.*E-ABC123/);
+  // REQ-248 (Nov 17): never "That is already recorded", which read as done while the deposit showed Not collected
+  assert.doesNotMatch(friendlyText({ message: 'duplicate key value violates unique constraint "x"', code: '23505' }, 'E-1'), /already recorded/);
   assert.match(friendlyText({ message: 'insert or update on table "x" violates foreign key constraint "y"', code: '23503' }, 'E-1'), /no longer exists/);
   assert.match(friendlyText({ message: 'new row for relation "x" violates check constraint "y"', code: '23514' }, 'E-1'), /missing or not allowed/);
   assert.match(friendlyText({ message: 'canceling statement due to statement timeout', code: '57014' }, 'E-1'), /busy/);
@@ -62,4 +64,14 @@ const set = src.slice(src.indexOf('const SHARED_READS'), src.indexOf(']);', src.
 test('REQ-939: the owner calculator is one shared read, kept an hour', () => {
   assert.match(set, /'owner_calc_data'/);
   assert.match(src, /owner_calc_data: 3600_000/);
+});
+
+// REQ-1059 (Dec 14): a scraper's 400 vehicle pages a minute each priced every car straight from the browser
+// (search_available) and the pages' own reads failed busy. The vehicle page's availability is the shared read only.
+test('REQ-1059: vehicle page availability reads the shared copy, never the database from the browser', () => {
+  const av = readFileSync(new URL('../../features/vehicles/Availability.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(av, /browserRpc|supabaseBrowser/);
+  assert.match(av, /\/api\/availability\?p=/);
+  assert.match(set, /'search_available'/);
+  assert.match(src, /search_available: 60_000/);
 });

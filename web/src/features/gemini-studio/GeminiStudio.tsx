@@ -108,7 +108,7 @@ function groupCopies(items: readonly MarketingStudioItem[]) {
   return out;
 }
 
-export function GeminiStudio({ cars, copies }: { cars: Car[]; copies: MarketingStudioItem[] }) {
+export function GeminiStudio({ cars, copies, rules }: { cars: Car[]; copies: MarketingStudioItem[]; /** REQ-841: studio.ts STUDIO_RULES */ rules: readonly string[] }) {
   const router = useRouter();
   const [fill, setFill] = useState<string>('');
   const queue = async () => {
@@ -125,6 +125,10 @@ export function GeminiStudio({ cars, copies }: { cars: Car[]; copies: MarketingS
         <button type="button" className="btn btn--ghost" onClick={() => router.refresh()}>Refresh the list</button>
         {fill ? <span className="gs-note" role="status">{fill}</span> : null}
       </div>
+      <details open data-testid="gs-rules">
+        <summary className="gs-section">The rules for every view</summary>
+        <ol className="gs-note">{rules.map((r) => <li key={r}>{r}</li>)}</ol>
+      </details>
       {cars.length === 0 ? <p className="ad-empty">No view is waiting for an image. Queue the next cars to start.</p> : cars.map((c) => (
         <Card key={c.vehicleId} title={c.car} aside={c.slug ? <Link className="link" href={`/cars/${c.slug}`}>Car page</Link> : undefined} testId="gs-car">
           <ol className="gs-views">{c.items.map((it) => <View key={it.photoId} it={fromView(it)} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>

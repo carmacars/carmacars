@@ -43,16 +43,16 @@
 .msg__b { max-width: min(78%, 34rem); display: flex; flex-direction: column; gap: 2px; }
 .msg__b--in { align-self: flex-start; }
 .msg__b--out { align-self: flex-end; align-items: flex-end; }
-.msg__text { margin: 0; padding: 8px 12px; border-radius: 18px; font-size: var(--fs-sm); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg__b--in .msg__text { background: var(--white); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
-.msg__b--out .msg__text { background: var(--black); color: var(--white); border-bottom-right-radius: 6px; }
+.msg__text { margin: 0; padding: 8px 12px; border-radius: var(--ui-r-card); font-size: var(--fs-sm); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg__b--in .msg__text { background: var(--white); border: 1px solid var(--line); border-bottom-left-radius: var(--r-2); }
+.msg__b--out .msg__text { background: var(--black); color: var(--white); border-bottom-right-radius: var(--r-2); }
 .msg__meta { font-size: var(--fs-2xs); color: var(--text-2); display: flex; gap: 6px; flex-wrap: wrap; }
 .msg__tick--read { color: var(--ui-ok-strong); font-weight: 600; }
 .msg__tick--failed { color: var(--red-700); font-weight: 600; }
 .msg__note { align-self: stretch; margin: 4px 0; padding: 8px 12px; border: 1px dashed var(--ui-warn-line); border-radius: var(--ui-r-tile); background: var(--ui-warn-bg); font-size: var(--fs-sm); }
 .msg__note b { display: block; font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .04em; }
 .msg__sys { align-self: center; max-width: 90%; text-align: center; font-size: var(--fs-xs); color: var(--text-2); margin: 2px 0; }
-.msg__img { display: block; max-width: min(100%, 260px); max-height: 260px; border-radius: 14px; object-fit: cover; }
+.msg__img { display: block; max-width: min(100%, 260px); max-height: 260px; border-radius: var(--ui-r-tile); object-fit: cover; }
 .msg__audio { max-width: 100%; width: 260px; }
 .msg__typing { font-size: var(--fs-xs); color: var(--text-2); font-style: italic; padding: 0 var(--s-3) 4px; min-height: 18px; }
 .msg__compose { flex: none; border-top: 1px solid var(--line); padding: var(--s-2) var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); background: var(--white); }
@@ -60,7 +60,7 @@
 .msg__bar { display: flex; gap: var(--s-1); align-items: center; flex-wrap: wrap; font-size: var(--fs-2xs); }
 .msg__bar select { min-height: 36px; font: inherit; font-size: var(--fs-xs); border: 1px solid var(--line); border-radius: var(--ui-r-pill); padding: 0 var(--s-2); background: var(--white); max-width: 100%; }
 .msg__row2 { display: flex; gap: var(--s-1); align-items: flex-end; }
-.msg__input { flex: 1 1 auto; min-width: 0; min-height: 44px; max-height: 140px; resize: none; padding: 10px 14px; border: 1px solid var(--grey-400); border-radius: 22px; font: inherit; font-size: 16px; }
+.msg__input { flex: 1 1 auto; min-width: 0; min-height: 44px; max-height: 140px; resize: none; padding: 10px 14px; border: 1px solid var(--grey-400); border-radius: var(--ui-r-pill); font: inherit; font-size: 16px; }
 .msg__input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: transparent; }
 .msg__send { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: var(--ui-r-pill); background: var(--black); color: var(--white); font: inherit; font-weight: 600; padding: 0 var(--s-3); cursor: pointer; }
 .msg__send:disabled { opacity: .45; cursor: default; }
@@ -74,7 +74,7 @@
 .msg__pop { position: relative; }
 .msg__menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 5; width: min(20rem, calc(100vw - 32px)); max-height: 18rem; overflow-y: auto; margin: 0; padding: 4px; list-style: none;
   background: var(--white); border: 1px solid var(--line); border-radius: var(--ui-r-tile); box-shadow: var(--shadow-2); }
-.msg__menu button { width: 100%; min-height: 44px; text-align: left; border: 0; background: none; font: inherit; font-size: var(--fs-xs); padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.msg__menu button { width: 100%; min-height: 44px; text-align: left; border: 0; background: none; font: inherit; font-size: var(--fs-xs); padding: 6px 10px; border-radius: var(--r-2); cursor: pointer; }
 .msg__menu button:hover { background: var(--grey-100); }
 .msg__dialog { border: 1px solid var(--line); border-radius: var(--ui-r-card); padding: var(--s-4); width: min(28rem, calc(100vw - 32px)); }
 .msg__dialog::backdrop { background: rgb(0 0 0 / .35); }

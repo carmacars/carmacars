@@ -174,6 +174,17 @@ begin
   perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
   perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
+  -- 6343 (REQ-1071): the database holds an agent key to the agent limits
+  foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
+    perform test.ok('the sales agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), x, false) is not null);
+    perform test.ok('the admin agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), x, false) is not null);
+  end loop;
+  perform test.ok('the sales agent may preview and confirm a booking update', public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'update_booking', true) is null);
+  perform test.ok('the finance agent may still prepare a refund', public.server_agent_guard(encode(sha256('rq856-finance'::bytea), 'hex'), 'request_refund', true) is null);
+  perform test.ok('the General Admin agent may preview a booking update', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', false) is null);
+  perform test.ok('the General Admin agent may not confirm one', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', true) is not null);
+  perform test.ok('the General Admin agent may not confirm complete_todo either', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'complete_todo', true) is not null);
+  perform test.ok('a key that is not an agent is not held to it', public.server_agent_guard(encode(sha256('rq856-nobody'::bytea), 'hex'), 'set_setting', true) is null);
 end $$;
 -- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
 select test.mk_user('mi6405_renter', 'renter');
@@ -254,6 +265,10 @@ select app.sales_leads_sync(now());
 select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
 select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
 
+-- REQ-1071 (6342): the lesson "Passing a quiz" matches the quiz rules (fix at once, 1 minute, 10 tries a day)
+select test.ok('academy lesson passing a quiz is current (6342)',
+  (select scenes::text like '%10 tries a day%' and scenes::text not like '%30 minutes%' and scenes::text not like '%3 tries a day%'
+   from academy_lessons where title = 'Passing a quiz' and section_id = (select id from academy_sections where slug = 'new-r35-team-rules')));
 -- REQ-1072 (Dec 12): our own number (any format, with an extension) and carmacars.ca emails pass; every other number and email is blocked
 update site_settings set phone = '+12893125991';
 select test.eq('contact guard: the main line with an extension in any format passes', (select count(*)::integer from unnest(array['Call 289-312-5991, press 9 then enter extension 105', 'Call (289) 312-5991 ext. 105', 'call 1-289-312-5991 x105', '+1 289 312 5991 ext 12', '289.312.5991', 'extension 1 0 5', 'sam.ahmed@CarmaCars.ca']) s where cardinality(app.contact_leaks(s)) > 0), 0);
@@ -303,7 +318,7 @@ select t.id, 'text', 'in', 'Hello are you there please answer me', now() - inter
 select app.sales_leads_sync(now());
 select test.eq('6674: one open lead per conversation at a time', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 2);
 select test.ok('6674: a text lead raises no alert of its own', not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id in (select id from leads where phone = '+14165550662')));
-select test.ok('6674: the duplicate request rule alert is off (staff_booking_request_new is the one alert)', position('staff_alert' in pg_get_functiondef('app.booking_requested_alert()'::regprocedure)) = 0);
+select test.eq('6674: the request rule alert goes to the Admins only (staff_booking_request_new is the staff''s one alert; 7040)', (select who from staff_alert_rules where rule = 'booking_requested'), array['admin']);
 insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6674_s1'), 'staff_lead_new', 'tl6674 lead', 'tl6674:a' union all select test.id('tl6674_s2'), 'staff_lead_new', 'tl6674 lead', 'tl6674:b';
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
@@ -365,3 +380,58 @@ select app.job_staff_alerts(now());
 select test.eq('6723: one lead made under two codes escalates once', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: no6723 lead'), 1);
 select test.ok('6723: an alert unopened for hours is not escalated one by one after a pause', not exists (select 1 from app_events e where e.payload ->> 'alert_title' = 'Not opened: no6723 old lead'));
 select test.eq('6723: the older unopened alerts make one digest a day', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' like 'Not opened: % older alerts' and e.created_at > now() - interval '1 minute'), 1);
+
+-- 7030 (REQ-556): the suspended or ended staff member reads why (No access, My pay, the restore page, the email)
+select test.mk_user('sr7030_locked', 'va', 'cs');
+select test.mk_user('sr7030_ended', 'va', 'cs');
+update staff_profiles set inactive_locked_at = (date '2027-02-01' + time '10:00') at time zone 'America/Toronto', lock_reason = 'townhall' where user_id = test.id('sr7030_locked');
+update staff_profiles set is_active = false, ended_on = date '2027-02-02', end_reason = 'Left for school' where user_id = test.id('sr7030_ended');
+select test.eq('7030: a townhall suspension says so, by the person and by the restore link',
+  (public.server_staff_access_reason(test.id('sr7030_locked')) ->> 'reason') || ' / ' ||
+  (public.server_staff_access_reason(null, (select restore_token from staff_profiles where user_id = test.id('sr7030_locked'))) ->> 'state'),
+  'Weekly townhalls were missed in a row / locked');
+select test.eq('7030: an ended account shows the Admin''s reason and the day', (select r ->> 'state' || '/' || (r ->> 'reason') || '/' || (r ->> 'since')
+  from (select public.server_staff_access_reason(test.id('sr7030_ended')) r) x), 'ended/Left for school/2027-02-02');
+select test.ok('7030: an active account has no reason; a wrong token reads nothing', public.server_staff_access_reason(test.id('rq6150_staff')) is null
+  and public.server_staff_access_reason(null, gen_random_uuid()) is null);
+select test.ok('7030: the suspension email carries the reason', exists (select 1 from app_events e where e.code = 'staff_access_suspended'
+  and e.entity_id = test.id('sr7030_locked') and e.payload ->> 'reason' = 'Weekly townhalls were missed in a row'));
+select test.ok('7030: only the server reads it', not has_function_privilege('anon', 'public.server_staff_access_reason(uuid, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.server_staff_access_reason(uuid, uuid)', 'execute'));
+
+-- 7032 (REQ-987): the field job of a pickup shows the renter's emergency contact (the booking's, else the profile's)
+select test.mk_user('ec7032_field', 'field');
+select test.mk_owner('ec7032_own');
+select test.mk_vehicle('EC7032', 'ec7032_own');
+select test.mk_renter('ec7032_rita');
+select test.mk_booking('EC-7032', 'EC7032', 'ec7032_rita', '2027-03-01 10:00', '2027-03-04 10:00', 'confirmed');
+update renters set secondary_contact = '{"name": "Sam Doe", "relationship": "Brother", "phone": "+14165550142", "email": null, "updated_at": "2027-02-01T15:00:00Z"}'::jsonb
+ where id = test.id('renter:ec7032_rita');
+insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, place)
+values (test.id('job:ec7032'), 'handover', test.id('booking:EC-7032'), test.id('vehicle:EC7032'), test.id('ec7032_field'), now() + interval '2 hours', '1 Example Street, Toronto');  -- a field job shows within 36 hours of now (field_job_of)
+select test.eq('7032: the field job shows the emergency contact from the renter''s profile',
+  (select j #>> '{booking,emergency_contact,name}' || '/' || (j #>> '{booking,emergency_contact,source}')
+     from public.door(test.id('ec7032_field'), null, 'field_read', 'job', jsonb_build_object('id', test.id('job:ec7032'))) j), 'Sam Doe/profile');
+-- 7040 (REQ-016): a new request tells every Admin at once (the bell and a "Needs you now" email); customer service, fleet and
+-- finance keep their one staff_booking_request_new. Fixtures start with "rq7040".
+select test.mk_user('rq7040_admin', 'admin');
+select test.mk_owner('rq7040_olga');
+select test.mk_vehicle('RQ7040', 'rq7040_olga');
+select test.mk_renter('rq7040_rita');
+-- an Admin who also works as salaried customer service (staff first, made Admin later; 0882 refuses the other order) gets
+-- staff_booking_request_new only: no second bell, no second email
+select test.mk_user('rq7040_both', 'va', 'cs');
+insert into user_roles (user_id, role) values (test.id('rq7040_both'), 'admin');
+select test.mk_booking('RQ-7040', 'RQ7040', 'rq7040_rita', '2031-05-04 10:00', '2031-05-06 10:00', 'requested');
+update bookings set status = 'requested' where id = test.id('booking:RQ-7040');
+-- the staff alert the website's request raises (0023: the booking event requested; a fixture booking raises none)
+select app.ntf_emit('staff_booking_request_new', 'booking', test.id('booking:RQ-7040'), 'requested', jsonb_build_object('booking_id', test.id('booking:RQ-7040')));
+select app.process_events(100000);
+select test.eq('7040: the Admin has one bell notice for the new request, through the staff alert rule, never twice', (select count(*)::integer from notifications
+  where user_id = test.id('rq7040_admin') and entity_id = test.id('booking:RQ-7040') and code = 'staff_alert_urgent'), 1);
+select test.eq('7040: and one email at once', (select count(*)::integer from notification_outbox
+  where recipient_user_id = test.id('rq7040_admin') and dedupe_key = 'admin_now|booking_requested:' || test.id('booking:RQ-7040') || '|' || test.id('rq7040_admin') and status <> 'skipped'), 1);
+select test.eq('7040: an Admin who is also salaried staff gets the staff alert only, and no Admin email',
+  (select string_agg(code, ',') from notifications where user_id = test.id('rq7040_both') and entity_id = test.id('booking:RQ-7040') and code in ('staff_alert_urgent', 'staff_booking_request_new'))
+  || '|' || (select count(*) from notification_outbox where dedupe_key = 'admin_now|booking_requested:' || test.id('booking:RQ-7040') || '|' || test.id('rq7040_both') and status <> 'skipped'),
+  'staff_booking_request_new|0');

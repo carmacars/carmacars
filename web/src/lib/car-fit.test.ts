@@ -1,7 +1,7 @@
 // REQ-144 (owner Nov 28 22:15): every car at the sample car's size and place, facing its way. node --test (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carFit, FIT_MAX, SAMPLE_CAR } from './car-fit.ts';
+import { carFit, FIT_MAX, FIT_MIN, SAMPLE_CAR } from './car-fit.ts';
 import { SHAPES } from '../features/car/studio.ts';
 
 // where a box lands after the fit (about the centre: x' = 0.5 + sx (x - 0.5) + tx)
@@ -21,17 +21,17 @@ test('the sample box is the side drawing of features/car/studio.ts (large SUV, 0
   near(SAMPLE_CAR.base, (0.8 * 1200 + 6 * (1800 * 0.8 / 1000)) / 1200, 'baseline');
 });
 
-test('a car larger, smaller or off centre lands on the sample box', () => {
-  for (const b of [{ x: 0.1, y: 0.3, w: 0.8, h: 0.4 }, { x: 0.3, y: 0.55, w: 0.45, h: 0.2 }, { x: 0.05, y: 0.4, w: 0.6, h: 0.3 }]) {
+test('a car smaller or off centre lands on the sample box (while the photo still covers the frame)', () => {
+  for (const b of [{ x: 0.3, y: 0.55, w: 0.45, h: 0.2 }, { x: 0.25, y: 0.5, w: 0.5, h: 0.2 }]) {
     const l = land(b);
     near(l.w, SAMPLE_CAR.w, 'width'); near(l.left + l.w / 2, SAMPLE_CAR.cx, 'centre'); near(l.base, SAMPLE_CAR.base, 'baseline');
   }
 });
 
-test('mirrored: the same size and place, the scale negative on x', () => {
-  const b = { x: 0.05, y: 0.4, w: 0.6, h: 0.3 };
+test('mirrored: the scale negative on x, the same fit', () => {
+  const b = { x: 0.3, y: 0.55, w: 0.45, h: 0.2 };
   const l = land(b, true), f = carFit(b, true)!;
-  near(l.w, SAMPLE_CAR.w, 'width'); near(l.left + l.w / 2, SAMPLE_CAR.cx, 'centre'); near(l.base, SAMPLE_CAR.base, 'baseline');
+  near(l.w, SAMPLE_CAR.w, 'width');
   assert.match(f.css, /scale\(-/);
 });
 
@@ -40,9 +40,66 @@ test('the sample box itself is unchanged', () => {
   assert.equal(f.s, 1); assert.equal(f.tx, 0); assert.equal(f.ty, 0);
 });
 
+// REQ-1154: a card photo is never shrunk or shifted so far that the card's background shows: s >= 1 and the shift within (s - 1) / 2
+test('the photo always covers its frame, whatever the box (no black border round a render)', () => {
+  let n = 0;
+  for (let x = 0; x <= 0.8; x += 0.1) for (let y = 0.1; y <= 0.9; y += 0.1) for (const w of [0.12, 0.3, 0.58, 0.8, 0.95]) for (const h of [0.08, 0.2, 0.4]) {
+    for (const mirror of [false, true]) {
+      const f = carFit({ x, y, w, h }, mirror); if (!f) continue;
+      n++;
+      assert.ok(f.s >= FIT_MIN && f.s <= FIT_MAX, `scale ${f.s}`);
+      const room = (f.s - 1) / 2 + 1e-4;
+      assert.ok(Math.abs(f.tx) <= room && Math.abs(f.ty) <= room, `shift ${f.tx},${f.ty} at scale ${f.s}`);
+    }
+  }
+  assert.ok(n > 100);
+  // the A-Class of Dec 14: a car larger than the sample in its render used to shrink the photo (scale 0.73) and show a black border
+  assert.equal(carFit({ x: 0.1, y: 0.3, w: 0.8, h: 0.4 })!.s, 1);
+});
+
 test('no box: only the mirror, or nothing; a bad box is no box; the scale is held', () => {
   assert.equal(carFit(null), null);
   assert.equal(carFit(null, true)!.css, 'scaleX(-1)');
   assert.equal(carFit({ x: 0.5, y: 0.5, w: 0.9, h: 0.9 }), null, 'past the frame');
   assert.equal(carFit({ x: 0.45, y: 0.6, w: 0.11, h: 0.06 })!.s, FIT_MAX);
+});
+
+// REQ-1059 (Dec 13): a stored photo with no smaller copies (a partner's 4284 x 5712 original, about 98 MB decoded) is drawn
+// from the server's copies at card widths, never at full size; the route answers only stored photo paths
+test('REQ-1059: a photo with no copies of its own gets the server copies; the route reads only stored photo paths', async () => {
+  const { fitSrcSet, parseFit } = await import('./photo-fit.ts');
+  const { photoSrcSetWith } = await import('./photo-sizes.ts');
+  const partner = { path: 'partners/v1/85c9.jpg', variants: null };
+  assert.equal(photoSrcSetWith(partner, (x) => `/p/${x}`), undefined);
+  assert.equal(fitSrcSet(partner.path), '/api/photo-fit/480/partners/v1/85c9.jpg.webp 480w, /api/photo-fit/800/partners/v1/85c9.jpg.webp 800w, /api/photo-fit/1200/partners/v1/85c9.jpg.webp 1200w');
+  assert.equal(fitSrcSet('/sample-photos/suv.jpg'), undefined);
+  assert.equal(fitSrcSet('https://x.test/a.jpg'), undefined);
+  assert.deepEqual(parseFit('800', ['partners', 'v1', '85c9.jpg.webp']), { w: 800, path: 'partners/v1/85c9.jpg' });
+  assert.equal(parseFit('801', ['partners', 'v1', '85c9.jpg.webp']), null);
+  assert.equal(parseFit('800', ['..', 'secret.jpg.webp']), null);
+  assert.equal(parseFit('800', ['partners', 'v1', '85c9.jpg']), null);
+  assert.equal(parseFit('800', ['partners', 'v1', 'x.sql.webp']), null);
+});
+
+test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-off layers before a tap, and too much in all', async () => {
+  // @ts-expect-error a plain .mjs script without types
+  const { verdict, MAX_MP, BUDGET_MB } = await import('../../scripts/phone-memory.mjs');
+  assert.deepEqual(verdict({ images: [{ src: 'a', nat: '1200x1600', mp: 1.92 }], driveLayers: 0, decodedMB: 300 }), []);
+  const live = verdict({ images: [{ src: '/partners/x.jpg', nat: '4284x5712', mp: 24.5 }], driveLayers: 35, decodedMB: 2565 });
+  assert.equal(live.length, 3);
+  assert.match(live[0], new RegExp(`above ${MAX_MP} MP`));
+  assert.match(live[2], new RegExp(`budget ${BUDGET_MB} MB`));
+  assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, crashes: ['sort price'] }), ['the page broke after sort price']);
+});
+
+// REQ-1160: every side cutout is a pull-to-refresh mover (no cap of 24); front angles are not
+import { moversOf } from './movers.ts';
+import type { SiteCutout } from './slot-cars.ts';
+
+test('every side cutout becomes a mover, past 24, and a front cutout does not', () => {
+  const side = Array.from({ length: 150 }, (_, i) => ({ vehicle_id: `v${i}`, path: `c/${i}.webp`, width: 1600, height: 700, facing: 'left', shot: 'left' }) as unknown as SiteCutout);
+  const front = [{ vehicle_id: 'f', path: 'c/f.webp', width: 1600, height: 900, facing: 'left', shot: 'front_left' } as unknown as SiteCutout];
+  const m = moversOf([...side, ...front], (p) => `/p/${p}`);
+  assert.equal(m.length, 150);
+  assert.equal(m[149]!.url, '/p/c/149.webp');
 });

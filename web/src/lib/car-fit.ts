@@ -7,8 +7,10 @@
 export interface CarBox { x: number; y: number; w: number; h: number }
 /** The sample car's box in its frame (fractions): its width, its centre and its baseline (where the wheels stand). */
 export const SAMPLE_CAR = { w: 0.5824, cx: 0.5, base: 0.8072 } as const;
-/** The scale is held within these, so a wrong box never blows a photo up or shrinks it to a stamp. */
-export const FIT_MIN = 0.6, FIT_MAX = 1.6;
+/** The scale is held within these, so a wrong box never blows a photo up. REQ-1154: never below 1: a render shrunk under 1 leaves
+ *  the card's dark background showing round it (the A-Class card of Dec 14: a wide black border, the car small), so every
+ *  card photo fills its frame edge to edge. */
+export const FIT_MIN = 1, FIT_MAX = 1.6;
 
 export interface CarFit { s: number; mirror: boolean; tx: number; ty: number; css: string }
 
@@ -23,8 +25,10 @@ export function carFit(box: CarBox | null | undefined, mirror = false): CarFit |
   // mirrored, the car's centre is at 1 - its centre; its baseline does not change
   const cx = mirror ? 1 - (b.x + b.w / 2) : b.x + b.w / 2;
   // x' = 0.5 + s (x - 0.5) + tx about the centre: the car's centre to the sample's, its baseline to the sample's
-  const tx = SAMPLE_CAR.cx - 0.5 - s * (cx - 0.5);
-  const ty = SAMPLE_CAR.base - 0.5 - s * (b.y + b.h - 0.5);
+  // REQ-1154: the shift is held so the scaled photo still covers the frame (no empty edge), the car as near the sample's place as that allows
+  const room = (s - 1) / 2, hold = (n: number) => Math.min(room, Math.max(-room, n));
+  const tx = hold(SAMPLE_CAR.cx - 0.5 - s * (cx - 0.5));
+  const ty = hold(SAMPLE_CAR.base - 0.5 - s * (b.y + b.h - 0.5));
   const r = (n: number, d = 4) => +n.toFixed(d);
   const css = `translate(${r(tx * 100, 2)}%, ${r(ty * 100, 2)}%) scale(${mirror ? -r(s) : r(s)}, ${r(s)})`;
   return { s: r(s), mirror, tx: r(tx), ty: r(ty), css };

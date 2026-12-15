@@ -31,8 +31,8 @@ export function closest(question: string, faq: FaqEntry[], k = 4): FaqEntry[] {
 /** r40 (the owner, Nov 12: "make it more informative and obvious that it's ai"): every automatic answer says plainly it is
  *  the AI assistant answering from the FAQ, and that a person follows up. */
 export const AI_LABEL = {
-  sms: { before: 'CarmaCars automatic reply from our FAQ: ', after: ' A person from our team will follow up if you need more.' },
-  other: { before: 'This is an automatic answer from the CarmaCars FAQ.\n\n', after: '\n\nIf this does not answer your question, reply and a person from our team will help you.' }
+  sms: { before: 'CarmaCars automatic reply: ', after: ' A person from our team will follow up if you need more.' },
+  other: { before: 'This is an automatic answer from CarmaCars.\n\n', after: '\n\nIf this does not answer your question, reply and a person from our team will help you.' }
 } as const;
 
 export function tidy(s: string): string {
@@ -47,6 +47,11 @@ export function isQuestion(text: string): boolean {
   const asks = /\?/.test(t) || /^(what|when|where|how|do|does|can|is|are|which|who|why|will|should|could|would)\b/i.test(t);
   return asks && t.split(/\s+/).filter(Boolean).length >= 3 && words(t).length >= 1;
 }
+
+/** REQ-266 (Nov 12 and Nov 29: automatic replies by text, social and email only for basic, clear questions; never bookings,
+ *  payments or complaints): a message about a booking, money or a complaint always goes to a person. */
+const PERSON_ONLY = /\b(book(s|ed|ing|ings)?|reserv\w*|cancel\w*|extend\w*|extension|pay|paid|paying|payment\w*|charg\w*|refund\w*|deposit\w*|invoice\w*|cards?|e-?transfer\w*|receipt\w*|complain\w*|complaint\w*|terrible|awful|worst|scam\w*|rude|angry|upset|unacceptable|disappointed|damage\w*|accident\w*)\b|\bcc-?\d{3,}/i;
+export const needsPerson = (text: string): boolean => PERSON_ONLY.test(text);
 
 /** An email that must never get an automatic answer: from a robot or a list, an automatic reply, a bounce, our own address. */
 export function robotEmail(h: Record<string, string>, from: string, ownDomains: string[] = ['carmacars.ca']): boolean {
@@ -74,6 +79,24 @@ export function replyMime(o: { from: string; to: string; subject: string; text: 
   ].join('\r\n');
 }
 
+/** REQ-1145: a message worth an answer: a question, or a few words that ask for something (dates, a car, a price). Not "ok",
+ *  "thanks", STOP or a one-word reply; the assistant hands anything it is not sure of to a person. */
+export function worthAnswering(text: string): boolean {
+  if (isQuestion(text)) return true;
+  const t = text.trim();
+  if (/^(stop|start|unstop|unsubscribe|cancel|end|quit|help|yes|no|ok|okay|thanks|thank you|k|y|n)[.!]*$/i.test(t)) return false;
+  return t.split(/\s+/).filter(Boolean).length >= 4 && words(t).length >= 2;
+}
+
+/** An answer with the automatic-reply label of its channel, cut to fit one text. */
+export function labelled(answer: string, channel: Channel): string {
+  const lab = AI_LABEL[channel === 'sms' ? 'sms' : 'other'];
+  const max = (channel === 'sms' ? 320 : 1200) - lab.before.length - lab.after.length;
+  let a = tidy(answer);
+  if (a.length > max) a = `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+  return `${lab.before}${a}${lab.after}`;
+}
+
 /** REQ-835: the FAQ entry that answers a question, chosen in plain code (no model). An entry answers it only when it clearly
  *  leads: at least half of the question's meaningful words are in the entry, it scores at least 3, and the next entry
  *  scores at least 2 less. Anything else is "not sure" and goes to staff. The answer is the entry's own text.
@@ -91,9 +114,5 @@ export function pickAnswer(question: string, faq: FaqEntry[], channel: Channel):
   }).sort((a, b) => b.s - a.s);
   const top = scored[0];
   if (!top || top.s < 3 || top.cover < 0.5 || (scored[1] && top.s - scored[1].s < 2)) return none;
-  const lab = AI_LABEL[channel === 'sms' ? 'sms' : 'other'];
-  const max = (channel === 'sms' ? 320 : 1200) - lab.before.length - lab.after.length;
-  let a = tidy(top.e.a);
-  if (a.length > max) a = `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
-  return { faq: [top.e.key], answer: `${lab.before}${a}${lab.after}`, confident: true, confidence: 1 };
+  return { faq: [top.e.key], answer: labelled(top.e.a, channel), confident: true, confidence: 1 };
 }

@@ -25,7 +25,7 @@ export default async function Damages({ searchParams }: { searchParams: Promise<
   return (<>
     <PageHead title="Damage" purpose="Damage found at a return or reported later: cost it, match it to a booking and charge it.">
       <Act action="damage_log" nest="damage" label="Log damage" variant="primary" go="/admin/damages/{id}" testId="damage-log" fields={[
-        { name: 'vehicle_id', label: 'Vehicle', type: 'select', required: true, options: vehicles.rows.map((v) => [v.id, `${v.make} ${v.model} ${v.plate ?? ''}`]) },
+        { name: 'vehicle_id', label: 'Vehicle', type: 'car', required: true, options: vehicles.rows.map((v) => [v.id, `${v.make} ${v.model} ${v.plate ?? ''}`]) },
         { name: 'found_at', label: 'Found', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'occurred_at', label: 'Happened (if known)', type: 'datetime' },
         { name: 'window_from', label: 'or could have happened from', type: 'datetime' }, { name: 'window_to', label: 'to', type: 'datetime' },
         { name: 'location', label: 'Where on the car', required: true }, { name: 'description', label: 'What it is', type: 'textarea', required: true },

@@ -2,7 +2,7 @@
 
 Release 35, UX batch (November 9, 2026). Live: **/admin/style-guide** (every shared component, drawn by the same code the
 portals use). The sheet: `web/src/styles/ui-kit.css`, imported last by every portal layout (admin, staff, field, renter,
-owner, investor, partner) so it wins over the per-portal sheets. The guard: `web/src/styles/ui-kit.test.ts`.
+owner, investor, partner) so it wins over the per-portal sheets. The guard: `web/tests/lint/ui-kit-rules.mjs` (part of `npm run lint`).
 
 The owner: "make all the buttons on the portals ... have the same style, like the visitors tab", "theres a lot of very nice
 styling stuff on the bookings page but it doesnt match the requests page. make sure design styling is coherent across every
@@ -139,8 +139,8 @@ The owner: "the UI across all the portals isn't the exact same ... it should loo
   choice, `.option.is-right` / `.is-wrong` for a marked answer. The academy quiz uses it.
 - `--font-mono` is a token now; no sheet keeps its own monospace stack.
 - Inline styles in pages take tokens too: no hex colour and no corner of their own.
-- The guard: `web/src/styles/ui-kit.test.ts` (the REQ-151 tests) fails the unit run on any of these. Exempt on purpose:
-  the games' art, the dark live map and tracker screens, the portable kit shared with other brands, Google's sign-in
+- The guard: `web/tests/lint/ui-kit-rules.mjs` (the REQ-151 rules, part of `npm run lint` since Dec 13) fails on any of these. Exempt on purpose:
+  the games' art, the dark live map and tracker screens, the portable kit shared with other brands, the academy practice's drawing of a phone, Google's sign-in
   button, the colour swatch, the crash screens (they draw without the site's sheets), chart series colours and the card
   form's appearance object (Stripe reads plain values).
 

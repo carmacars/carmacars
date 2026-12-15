@@ -11,6 +11,7 @@ interface R2ObjectBody { arrayBuffer(): Promise<ArrayBuffer> }
 export interface R2BucketBinding {
   put(key: string, body: Uint8Array | ArrayBuffer | ReadableStream, o?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
   get(key: string): Promise<R2ObjectBody | null>;
+  head(key: string): Promise<unknown | null>;
   delete(key: string): Promise<void>;
 }
 
@@ -38,6 +39,9 @@ export function r2BindingStorage(publicBase: string, secret: string): StorageAda
     async get(bucket, key) {
       const o = await (await r2Binding(bucket)).get(key);
       return o ? new Uint8Array(await o.arrayBuffer()) : null;
+    },
+    async exists(bucket, key) {
+      return (await (await r2Binding(bucket)).head(key)) !== null;
     },
     async remove(bucket, key) {
       await (await r2Binding(bucket)).delete(key);

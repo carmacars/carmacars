@@ -3,6 +3,7 @@
 -- for the page, the owner portal and the PDF. Fixtures start with "osx"; every address is example.test.
 select test.suite('99 r44 statement period (2783)');
 
+update program_settings set statement_cutoff_day = 7 where id = (select id from app.settings()); -- REQ-1075: its own cutoff, whatever an earlier file left (99_r48rw_owner_money ends on another day)
 select test.mk_user('osx_admin', 'admin');
 select test.mk_owner('osx_sala');
 select test.mk_vehicle('OSX1', 'osx_sala');

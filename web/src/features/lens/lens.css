@@ -49,5 +49,5 @@
 .lens-watch { display: grid; gap: 10px; min-width: 0; background: var(--grey-100); border-radius: var(--ui-r-tile); padding: var(--s-4, 16px); }
 .lens-watch__head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
 .lens-dot { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--fs-sm); }
-.lens-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--grey-400, #999); }
+.lens-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--grey-400); }
 .lens-dot--live::before { background: var(--red-600); }

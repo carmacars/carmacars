@@ -15,6 +15,7 @@ import { onboardingData } from '@/server/onboarding';
 import { SignGate } from '@/features/owner-path/SignGate';
 import type { SignStatus } from '@/features/owner-path/path';
 import { StageTracker } from '@/features/owner-stages/StageTracker';
+import { LeavingCard, type LeavingData } from '@/features/admin/LeavingCard';
 import type { Stages } from '@/features/owner-stages/model';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +30,9 @@ export default async function StaffOwner({ params }: { params: Promise<{ id: str
   // r50 (4511): Sales too, for the owners they brought in (the database refuses the rest)
   const { user } = await vaPage(`/staff/owners/${id}`, ['cs', 'fleet', 'sales']);
   // r50 (3800): what still keeps the cars from moving (the agreements before cars), with Send reminder
-  const [ob, sign, stages] = await Promise.all([onboardingData(user.id, 'va_read', { owner_id: id }), door<SignStatus>(user.id, 'va_read', 'owner_sign_status', { owner_id: id }).catch(() => null),
-    door<Stages>(user.id, 'va_read', 'owner_stages', { owner_id: id }).catch(() => null)]);
+  // REQ-172 (7112): the owner's exit notices and buyout requests (customer service and fleet; sales get nothing)
+  const [ob, sign, stages, leaving] = await Promise.all([onboardingData(user.id, 'va_read', { owner_id: id }), door<SignStatus>(user.id, 'va_read', 'owner_sign_status', { owner_id: id }).catch(() => null),
+    door<Stages>(user.id, 'va_read', 'owner_stages', { owner_id: id }).catch(() => null), door<LeavingData>(user.id, 'va_read', 'owner_leaving', { owner_id: id }).catch(() => null)]);
   if (!ob.overview) notFound();
   const o = ob.overview.owner;
   const here = [`/staff/owners/${id}`];
@@ -49,6 +51,7 @@ export default async function StaffOwner({ params }: { params: Promise<{ id: str
       <div className="stack-lg">
         <OnboardingPhotos photos={ob.photos} ownerId={id} viewer="staff" refresh={here} cars={cars} />
         <GovernmentForms data={ob.forms} viewer="staff" refresh={here} />
+        {leaving && <LeavingCard data={leaving} refresh={here} decide={false} />}
         <details className="pt-card" id="add-vins"><summary className="link">Add cars from a list of VINs</summary><VinList ownerId={id} viewer="staff" refresh={here} fleet={o.fleet_supplier} /></details>
       </div>
       <aside className="pt-split__aside stack-lg">
