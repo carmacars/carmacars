@@ -36,6 +36,7 @@ test('the Admin: each task opens where its work is done', () => {
   assert.equal(adminTaskHref({ ...t, task_type: 'collect_upfront', owner_id: 'o1' }), '/admin/owners/o1?tab=invoices');
   assert.equal(adminTaskHref({ ...t, task_type: 'owner_intake', owner_id: 'o1' }), '/admin/owners/o1');
   assert.equal(adminTaskHref({ ...t, task_type: 'first_last_decide', owner_id: 'o1' }), '/admin/owners/o1?tab=terms');
+  assert.equal(adminTaskHref({ ...t, task_type: 'owner_invoice_skipped', owner_id: 'o1' }), '/admin/owners/o1?tab=terms');  // REQ-1200
   assert.equal(adminTaskHref({ ...t, task_type: 'live_rental_insurance', vehicle_id: 'v1' }), '/admin/vehicles/v1?tab=listing');
   assert.equal(adminTaskHref({ ...t, task_type: 'fleet_minimum' }), '/admin/overview');
 });
