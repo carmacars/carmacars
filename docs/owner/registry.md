@@ -4,6 +4,10 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+## Next free (Dec 15 2026 16:45Z)
+- REQ: 1200 (1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)
+- Migration: 7217 (7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)
+
 ## Next free (Dec 14 2026 17:45Z)
 - REQ: 1164 (1161-1163 shareholder agreement: lease guarantor, shareholder cars, send-ready version). 7211 is the To do auto-close guard (release thread).
 - Migration: 7212
