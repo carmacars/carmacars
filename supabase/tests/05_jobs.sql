@@ -102,6 +102,24 @@ select test.eq('J invoices: it does not run twice for one month', app.job_owner_
 select test.eq('J invoices: so there is still one March invoice for the vehicle',
   (select count(*) from owner_invoices where vehicle_id = test.id('vehicle:J1') and period_month = date '2028-03-01'), 1::bigint);
 
+-- REQ-1200 (7217): one car with no fee terms no longer stops every other car's invoice; it gets one Admin To do
+select test.mk_vehicle('K2', 'jonah', 'managed', 45000, 2500, 3500, date '2028-01-01');
+delete from vehicle_fee_history where vehicle_id = test.id('vehicle:K2');
+select test.eq('K invoices: a car with no fee terms does not fail the April run', app.job_owner_invoices(timestamptz '2028-04-15 10:00+00'), 'succeeded');
+select test.eq('K invoices: the other car still gets its April invoice',
+  (select count(*) from owner_invoices where vehicle_id = test.id('vehicle:J1') and period_month = date '2028-04-01' and kind = 'monthly'), 1::bigint);
+select test.eq('K invoices: one open To do for that car and month, on its owner',
+  (select count(*) || '/' || bool_and(owner_id = test.id('owner:jonah')) from tasks
+    where task_type = 'owner_invoice_skipped' and status = 'open'
+      and dedupe_key = format('owner_invoice_skipped:%s:2028-04-01', test.id('vehicle:K2'))), '1/true');
+insert into vehicle_fee_history (vehicle_id, effective_from, insurance_fee_cents, tracker_fee_cents, revenue_share_bps, source)
+  select test.id('vehicle:K2'), date '2028-01-01', insurance_fee_cents, tracker_fee_cents, revenue_share_bps, source
+    from vehicle_fee_history where vehicle_id = test.id('vehicle:J1') order by effective_from limit 1;
+select app.generate_owner_invoices(date '2028-04-01');
+select test.eq('K invoices: terms entered and the run again: the invoice is made and its To do closes',
+  (select count(*) from owner_invoices where vehicle_id = test.id('vehicle:K2') and period_month = date '2028-04-01' and kind = 'monthly')
+   || '/' || (select status from tasks where dedupe_key = format('owner_invoice_skipped:%s:2028-04-01', test.id('vehicle:K2'))), '1/done');
+
 -- ------------------------------------------------------------------ statements-draft: 5 days before the payout date
 select test.eq('J statements: the 4th is not the day', app.job_statements_draft(test.at('2028-04-04 09:00')), 'not_due');
 select test.eq('J statements: the 5th before 06:00 is too early', app.job_statements_draft(test.at('2028-04-05 05:00')), 'not_due');

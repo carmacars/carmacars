@@ -59,7 +59,7 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (n && t.task_type === 'renter_message') return `/admin/bookings/${n}?tab=messages`;
   if (['debit_failed', 'arrears', 'collect_upfront', 'owner_overpayment'].includes(t.task_type)) return t.invoice_number ? `/admin/invoices/${encodeURIComponent(t.invoice_number)}` : t.owner_id ? `/admin/owners/${t.owner_id}?tab=invoices` : '/admin/invoices';
   if (['owner_intake', 'onboarding_disclosure'].includes(t.task_type)) return t.owner_id ? `/admin/owners/${t.owner_id}` : '/admin/applications';
-  if (['first_last_decide', 'check_owner_document'].includes(t.task_type)) return t.owner_id ? `/admin/owners/${t.owner_id}${t.task_type === 'first_last_decide' ? '?tab=terms' : ''}` : '/admin/owner-forms';
+  if (['first_last_decide', 'owner_invoice_skipped', 'check_owner_document'].includes(t.task_type)) return t.owner_id ? `/admin/owners/${t.owner_id}${t.task_type === 'check_owner_document' ? '' : '?tab=terms'}` : '/admin/owner-forms';
   if (['live_rental_insurance', 'insurer_confirmation', 'list_vehicle', 'review_listing', 'book_registry', 'turo_expiry', 'safety_certificate_window', 'plate_renewal'].includes(t.task_type) && t.vehicle_id)
     return `/admin/vehicles/${t.vehicle_id}${['list_vehicle', 'review_listing', 'live_rental_insurance', 'insurer_confirmation'].includes(t.task_type) ? '?tab=listing' : ''}`;
   if (t.task_type === 'chauffeur_request') return '/admin/requests?tab=chauffeur';
