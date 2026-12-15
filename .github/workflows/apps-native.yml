@@ -30,6 +30,10 @@ on:
         description: Also send the store listing texts (after the app exists in each store)
         type: boolean
         default: false
+      app_group:
+        description: iOS, sign the app and widget with the app group group.ca.carmacars.app (needs the group registered in Apple Developer and App Groups on both App IDs; off = the widget cannot read the app's data)
+        type: boolean
+        default: true
       cert:
         description: voip-push only, the VoIP Services certificate Apple made (the .cer file in base64; public, not a secret)
         type: string
@@ -251,6 +255,13 @@ jobs:
           umask 077
           if [ -n "$FB" ]; then printf '%s' "$FB" | base64 -d > GoogleService-Info.plist; fi
           npx expo prebuild --platform ios --clean
+          if [ "${{ inputs.app_group }}" != "true" ]; then
+            # REQ-1123: without the group in Apple Developer the export finds no profile; keep push, drop only the group
+            for f in $(find ios -name '*.entitlements'); do
+              /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.application-groups' "$f" 2>/dev/null || true
+            done
+            echo "::warning title=ios::built without the app group: widgets cannot read the app's data"
+          fi
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
       - name: Archive
@@ -267,7 +278,7 @@ jobs:
           rm -f "$ASC_KEY_PATH" GoogleService-Info.plist
       - name: Entitlements of the signed app (app group, push) before any upload
         if: steps.has.outputs.ok == '1'
-        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa
+        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa group.ca.carmacars.app ${{ inputs.app_group && 'group' || 'nogroup' }}
       - name: Upload to TestFlight
         if: steps.has.outputs.ok == '1' && inputs.upload
         env:
