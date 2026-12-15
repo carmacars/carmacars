@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -108,6 +108,11 @@ jobs:
           printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
           if [ -n "$FB" ]; then printf '%s' "$FB" | base64 -d > google-services.json; fi
           npx expo prebuild --platform android --clean --no-install
+          # Dec 14-15: R8 on the release bundle ran the 16 GB runner out of memory twice ("runner has received a shutdown
+          # signal"); cap the Gradle heap and workers and add swap
+          sed -i '/^org.gradle.jvmargs=/d;/^org.gradle.workers.max=/d' android/gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\norg.gradle.workers.max=2\n' >> android/gradle.properties
+          sudo fallocate -l 8G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
       - name: Signed App Bundle
@@ -359,9 +364,9 @@ jobs:
 
   listing:
     # Only the App Store listing texts (apps/carmacars/store/ios) to the version being prepared, without a new build
-    if: inputs.platform == 'listing'
+    if: inputs.platform == 'listing' || inputs.platform == 'submit'
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -375,7 +380,7 @@ jobs:
         run: |
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
-          bundle exec fastlane ios listing
+          bundle exec fastlane ios ${{ inputs.platform == 'submit' && 'submit' || 'listing' }}
 
 
   voip:
