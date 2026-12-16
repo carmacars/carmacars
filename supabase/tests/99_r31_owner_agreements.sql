@@ -83,7 +83,7 @@ select test.eq('after signing, new rates wait for the supplier''s signature of a
 select test.eq('the signed one ended, a new one opened', test.q31ea(), 'standard:ended,fleet_lease:ended,fleet_lease:draft');
 select test.eq('meanwhile the cars keep the signed rate', (app.flat_arrangement_on(test.id('vehicle:Q31A'), app.today())).monthly_cents, 62000::bigint);
 update owner_agreements set status = 'signed' where owner_id = test.id('owner:q31_sup') and kind = 'enrollment' and status = 'draft';
-select test.eq('signed: the waiting rates apply from their date', (app.flat_arrangement_on(test.id('vehicle:Q31A'), date '2026-12-15')).monthly_cents, 63000::bigint);
+select test.eq('signed: the waiting rates apply from their date', (app.flat_arrangement_on(test.id('vehicle:Q31A'), app.today())).monthly_cents, 63000::bigint);
 select test.eq('nothing waits any more', (select count(*) from owner_fleet_lease_terms where owner_id = test.id('owner:q31_sup') and awaiting_signature), 0::bigint);
 
 -- ---------------------------------------------------------------- 5. upkeep: the right party pays
