@@ -124,6 +124,14 @@ delete from vehicle_catalog_makes where slug = 'req785make';
 select test.eq('9 a skipped page change is transition, the Outlook link scanner is foreign, a real error stays a crash',
   concat_ws('|', app.client_error_kind('Transition was skipped. Navigation aborted'), app.client_error_kind('Object Not Found Matching Id:5, MethodName:update, ParamCount:4'),
             app.client_error_kind('Minified React error #418')), 'transition|foreign|crash');
+-- REQ-1059 (7218): a #418 on a page a translator rewrote (its hints count <font> elements) is translation, not a crash
+select test.eq('9b a #418 with translator hints is translation; with clean hints it stays a crash',
+  concat_ws('|', app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div#goog-gt-tt] font=50 tel=2 rJ@x'),
+            app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div next-route-announcer] font=0 tel=2 rJ@x')), 'translation|crash');
+delete from client_errors where path = '/req1059/lens';
+select public.server_error_log(jsonb_build_object('path', '/req1059/lens', 'message', 'POST route /api/lens: aborted'));
+select test.eq('9b an upload the phone stopped sending (": aborted") is network', (select kind from client_errors where path = '/req1059/lens'), 'network');
+delete from client_errors where path = '/req1059/lens';
 delete from client_errors where path like '/req910/%';
 select public.server_error_log(jsonb_build_object('path', '/req910/sitemap.xml', 'message', 'GET route /sitemap-files/vehicles/[file]: failed to pipe response'));
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for ana@example.com'));

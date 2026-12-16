@@ -55,3 +55,11 @@ test('4730: the return is offered on a car out whose pickup was never recorded, 
   assert.equal(pickupNotRecorded({ status: 'confirmed', pickup_at: after, handed_over_at: null }, now), true);
   assert.equal(pickupNotRecorded({ status: 'confirmed', pickup_at: before }, now), false);
 });
+
+// REQ-1059 (Dec 15): the page posts claimPayload's own payload (odometer as a number) and the route checks it again
+test('REQ-1059: the payload checked a second time is the same payload (odometer as a number)', () => {
+  const first = claimPayload({ returned_at: '2026-11-06T14:00:00Z', odometer_km: '45,210', fuel_pct: '75' }, now);
+  assert.ok(first.ok);
+  const again = claimPayload(first.payload as never, now);
+  assert.deepEqual(again, first);
+});
