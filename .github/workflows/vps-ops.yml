@@ -488,6 +488,12 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
+          echo "== #418 and unknown crashes, 30 h (page, browser, hints, stack start; no person)"
+          Q <<'SQL'
+          select regexp_replace(split_part(path, '?', 1), '[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{3,}', ':id', 'g') page, created_at, left(ua, 120) ua,
+                 left(regexp_replace(coalesce(stack, ''), '\s+', ' ', 'g'), 900) stack, substring(message from 'args\[\]=([^&]*)') arg, left(message, 120) msg
+            from client_errors where kind = 'crash' and created_at > now() - interval '30 hours' order by created_at desc limit 20;
+          SQL
           echo "== server errors per minute, 24 h, minutes with 3 or more"
           Q <<'SQL'
           select date_trunc('minute', created_at) m, kind, count(*) n, count(distinct md5(coalesce(ua,''))) uas, count(*) filter (where ua is null) no_ua,
