@@ -12720,3 +12720,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (guide-labels.mjs and check-guides-published.mjs are the checks)
 - Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
 
+
+### REQ-1201 Data health alert: stop counting the site's own notices as leads nobody followed up
+- Status: built (migration 7219), not deployed
+- Asked: Dec 16 2026 15:24 UTC (Abbas): "Data health alert is concerning"
+- Rule: on Dec 16 the run showed 433 issues; 287 were "Leads not followed up", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.
+- Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md
+- Test: supabase/tests/99_req1201_lead_followup.sql
+- Done when: the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.
+- Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0
