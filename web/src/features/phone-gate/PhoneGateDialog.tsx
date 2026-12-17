@@ -29,12 +29,14 @@ export function PhoneGateDialog({ kind, rules, onDone, onClose }: { kind: GateKi
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (!d.open) d.showModal();
+    // the gallery's box is not modal: the greyed photo above it carries a Sign in button that must stay clickable
+    if (!d.open) { if (kind === 'gallery') d.show(); else d.showModal(); }
     // showModal moves the focus to the dialog's first control (React's autoFocus ran before it): the number field it is
     d.querySelector<HTMLInputElement>('input[name="phone"], input[name="code"]')?.focus();
     const cancel = (e: Event) => { e.preventDefault(); closeRef.current(); };
     d.addEventListener('cancel', cancel);
     return () => { d.removeEventListener('cancel', cancel); if (d.open) d.close(); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (left <= 0) return;
@@ -44,6 +46,8 @@ export function PhoneGateDialog({ kind, rules, onDone, onClose }: { kind: GateKi
 
   // Tab and Shift+Tab stay inside the box
   const trap = (e: KeyboardEvent<HTMLDialogElement>) => {
+    // the gallery's box is not modal (REQ-598), so the browser sends no cancel on Escape: close it here
+    if (e.key === 'Escape' && kind === 'gallery') { e.preventDefault(); onClose(); return; }
     if (e.key !== 'Tab' || !ref.current) return;
     const f = [...ref.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href]')].filter((x) => x.offsetParent !== null);
     if (!f.length) return;
@@ -84,7 +88,7 @@ export function PhoneGateDialog({ kind, rules, onDone, onClose }: { kind: GateKi
   const busy = pending || state === 'busy';
 
   return (
-    <dialog ref={ref} className="modal modal--sheet pgate" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} onKeyDown={trap} data-testid="phone-gate">
+    <dialog ref={ref} className={`modal modal--sheet pgate${kind === 'gallery' ? ' pgate--live' : ''}`} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} onKeyDown={trap} data-testid="phone-gate">
       <button type="button" className="modal__close pgate__x" aria-label="Close" onClick={onClose} data-testid="phone-gate-close">×</button>
       <form className="pgate__body" noValidate onSubmit={(e) => { e.preventDefault(); if (step === 'phone') { tried.current = ''; typed(phone); } else if (sent && cleanCode(code)) save({ phone: sent.phone, code }); }}>
         <h2 className="pgate__title" id={`${id}-t`}>{step === 'code' ? 'Check your texts\u00a0📱' : 'What’s your number?\u00a0😉'}</h2>

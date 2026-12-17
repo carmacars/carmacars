@@ -41,7 +41,7 @@ export function AccidentCard({ d, site }: { d: AccidentCardData; site: string })
 
 /** The card on a Letter sheet, for printing. */
 export function AccidentSheet({ d, site }: { d: AccidentCardData; site: string }) {
-  return <div className="ic-sheets" data-testid="accident-sheet"><div className="ic-sheet"><AccidentCard d={d} site={site} /></div></div>;
+  return <div className="ic-sheets" data-testid="accident-sheet" tabIndex={0} role="region" aria-label="Printable accident card"><div className="ic-sheet"><AccidentCard d={d} site={site} /></div></div>;
 }
 
 /** The card's content for the screen (the booking pages), at any width. */

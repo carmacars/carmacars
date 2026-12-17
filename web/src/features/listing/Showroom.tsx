@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
+import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { PlateCarry } from './PlateCarry';
@@ -45,25 +46,13 @@ export function geminiDone(queued: number, resorting: number): string {
   return `${parts.join('. ')}. Check the plates when asked.`;
 }
 
-/** r43 (2690): "Redo photos with Gemini": every outside photo of the car is made again in the showroom with the image model
- *  (Gemini) as the only engine. If Gemini cannot make a photo (no key, its daily limit, a refusal, a changed car) the photo is
- *  left as it was and the step fails with the reason (the listing's steps show it): never the free showroom or Cloudflare. */
+/** REQ-774 (owner, Dec 5): no Gemini API call anywhere. "Redo photos with Gemini" is the Gemini studio (REQ-743): every view
+ *  waiting for an image is listed there with its source photos and exact prompt, made in the Gemini app on the owner's
+ *  subscription and pasted back. */
 export function GeminiRedoCar({ vehicle }: { vehicle: string }) {
-  const router = useRouter();
-  const [sure, setSure] = useState(false);
-  const [res, setRes] = useState<Res>(null);
-  const [pending, start] = useTransition();
   return (
     <span className="stack" data-testid="gemini-redo-car">
-      {!sure
-        ? <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid="gemini-redo" onClick={() => setSure(true)}>Redo photos with Gemini</button>
-        : <span className="row"><span className="small">Make this car&apos;s outside photos again in the showroom with Gemini only? A photo Gemini cannot make is left as it is, and the reason is shown. The versions before are kept.</span>
-          <button className="btn btn--primary btn--sm" type="button" disabled={pending} data-testid="gemini-redo-yes" onClick={() => { setSure(false); start(async () => {
-            const r = await staffDo<{ queued: number; resorting?: number }>('photo_showroom', { action: 'gemini', vehicle });
-            setRes(r.ok ? { ok: true, text: geminiDone(r.data.queued, r.data.resorting ?? 0) } : { ok: false, text: r.message });
-            if (r.ok) router.refresh(); }); }}>Yes, redo with Gemini</button>
-          <button className="btn btn--ghost btn--sm" type="button" onClick={() => setSure(false)}>Cancel</button></span>}
-      <Note r={res} />
+      <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/gemini-studio?vehicle=${vehicle}`} data-testid="gemini-redo">Make the photos in the Gemini studio</Link>
     </span>
   );
 }

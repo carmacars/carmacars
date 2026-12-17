@@ -6,10 +6,6 @@ import { waitWords } from './time';
 // Under the target it is calm, in the last minute it warns, past it it turns red and says "late" in words (colour is
 // never the only signal). The server renders the figure as of the request; the browser keeps it ticking every second
 // (text only, no movement, so reduced motion does not stop it). Styles in queue.css.
-export function waitClock(sec: number): string {
-  return waitWords(Math.max(0, sec) / 60);
-}
-
 export function WaitTimer({ since, targetMin, now, bar = false, testId, label = 'Waiting' }: {
   /** when the wait began (ISO) */ since: string; /** the target in minutes; none: just the time */ targetMin?: number;
   /** the server's clock at render (ms), so the first paint matches */ now: number; bar?: boolean; testId?: string; label?: string;

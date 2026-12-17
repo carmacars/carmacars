@@ -43,6 +43,8 @@ the supplier's terms in Admin; none is written here.
 
 3.2 The Supplier keeps its own insurance on each Vehicle until the Company confirms in writing that the Vehicle is on the Fleet Policy.
 
+3.3 The Supplier delivers each Vehicle well maintained and in good condition. The Company records the condition of each Vehicle on its Delivery Date.
+
 ## 4. Lease payments
 
 4.1 The Company pays the Supplier, for each Vehicle, the Lease Rate of its Tier for each Period from its Delivery Date to its Exit Date, whether or not the Vehicle is rented, in repair or in a Claim.

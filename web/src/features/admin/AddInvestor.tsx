@@ -47,7 +47,7 @@ export function AddInvestor({ defaultBps }: { defaultBps: number }) {
         <div className="field ad-field"><span className="label-line"><label className="label" htmlFor="ai-roi">Yearly return offered (%)</label><InfoTip k="investor_roi" topic="the yearly return offered" testId="info-ai-roi" /></span>
           <input className="input" id="ai-roi" inputMode="decimal" value={f.roi} onChange={set('roi')} data-testid="ai-roi" /></div>
       </div>
-      <label className="check"><input type="checkbox" checked={f.invite} onChange={(e) => setF((x) => ({ ...x, invite: e.target.checked }))} data-testid="ai-invite" /> <span>Invite now: email them a link to set a password for the investor portal</span></label>
+      <label className="check"><input type="checkbox" role="switch" className="switch" checked={f.invite} onChange={(e) => setF((x) => ({ ...x, invite: e.target.checked }))} data-testid="ai-invite" /> <span>Invite now: email them a link to set a password for the investor portal</span></label>
       {msg && <p className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'} data-testid="ai-msg">{msg.text}</p>}
       <span className="row" style={{ gap: 'var(--s-2)' }}><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="ai-submit">{pending ? 'Adding' : f.invite ? 'Add and invite' : 'Add the investor'}</button>
         <button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(false)}>Close</button></span>

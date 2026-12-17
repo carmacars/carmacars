@@ -4,12 +4,13 @@ import { ListFilters } from '@/features/list-filters/ListFilters';
 import { vaPage } from '@/server/va';
 import { tabOf } from '@/features/admin/hubs';
 import { $, Badge, PageHead, Table, Tiles, d } from '@/features/admin/ui';
+import { PayoutBoard, type PayoutBoardData } from '@/features/payouts/PayoutBoard';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Owner money', path: '/staff/owner-money', noindex: true, description: 'Owner invoices and owner statements.' });
+export const metadata = pageMeta({ title: 'Owner money', path: '/staff/owner-money', noindex: true, description: 'Owner invoices, owner statements and payouts.' });
 
 type R = Record<string, unknown>;
-const TABS = ['invoices', 'statements'] as const;
+const TABS = ['invoices', 'statements', 'payouts'] as const;
 const INV: Array<[string, string]> = [['', 'All'], ['open', 'Open'], ['partly_paid', 'Partly paid'], ['failed', 'Failed'], ['in_arrears', 'In arrears']];
 const ST: Array<[string, string]> = [['', 'All'], ['draft', 'Draft'], ['approved', 'Approved'], ['paid', 'Paid'], ['void', 'Void']];
 
@@ -17,8 +18,10 @@ const ST: Array<[string, string]> = [['', 'All'], ['draft', 'Draft'], ['approved
 // statement, read only (recording an owner's payment is on Money > To handle; approving a statement stays Admin's). The
 // rows come through va_list (finance lists owner_invoices and owner_statements, migration 0031).
 export default async function StaffOwnerMoney({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ list }, sp] = await Promise.all([vaPage('/staff/owner-money', ['finance']), searchParams]);
+  const [{ list, read }, sp] = await Promise.all([vaPage('/staff/owner-money', ['finance']), searchParams]);
   const tab = tabOf(TABS, sp.tab);
+  // REQ-793: every payout and where it is at Airwallex, read only (approving stays Admin's, in the Admin call)
+  if (tab === 'payouts') return <PayoutBoard data={await read<PayoutBoardData>('payouts_board', { status: sp.status ?? '' })} base="/staff/owner-money?tab=payouts" sp={sp} admin={false} />;
   if (tab === 'statements') {
     const status = ST.some(([k]) => k === sp.status) ? sp.status ?? '' : '';
     const { rows } = await list<R>('owner_statements', { eq: status ? { status } : {}, order: 'statement_month', limit: 300 });

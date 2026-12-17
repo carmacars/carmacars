@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { buildPlaces, parseCensusLine, parseGeonamesLine, parseOsmLine, toCsv } from '../../src/features/places/gazetteer.ts';
+import { cleanAltNames } from '../../src/features/places/alt-names.ts';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const IN = arg('--in', path.join(import.meta.dirname, 'fixtures'));
@@ -48,6 +49,14 @@ for (const f of files(path.join(IN, 'census'), /\.txt$/)) {
   for await (const l of lines(f)) { if (!header) { header = l.split('\t').map((x) => x.trim()); continue; } const c = parseCensusLine(l, header); if (c) census.push(c); }
 }
 
+// REQ-572: the other names of the places of Ontario (the market; GeoNames alternate names), kept in alt-names.json as
+// { src_id: [names] } for scripts/places/alt-names.mjs, which loads them after the places
+const ontario = new Map(geonames.filter((g) => g.cc === 'CA' && g.admin1 === '08').map((g) => [g.id, g]));
+const altRows = new Map();
+for (const f of files(gnDir, /^alternateNames-CA\.txt$/)) for await (const l of lines(f)) { const c = l.split('\t'); const id = Number(c[1]); if (ontario.has(id)) (altRows.get(id) ?? altRows.set(id, []).get(id)).push(c); }
+const altNames = {};
+for (const [id, rows] of altRows) { const n = cleanAltNames(ontario.get(id).name, rows); if (n.length) altNames[id] = n; }
+
 const r = buildPlaces({ geonames, admin1Names, iata, osm, census, regions, countryIds, fixture });
 fs.mkdirSync(OUT, { recursive: true });
 const byRegion = new Map();
@@ -55,5 +64,6 @@ for (const p of r.places) { const k = p.region_code ?? `${p.country}-`; (byRegio
 for (const [k, rows] of byRegion) fs.writeFileSync(path.join(OUT, `${k}.csv`), toCsv(rows));
 const summary = { fixture, regions: [...byRegion.keys()].sort(), places: r.places.length, counts: r.counts, merged: r.merged, sources: { geonames: geonames.length, osm: osm.length, census: census.length },
   per_region: Object.fromEntries([...byRegion].map(([k, v]) => [k, v.length])) };
+fs.writeFileSync(path.join(OUT, 'alt-names.json'), JSON.stringify(altNames));
 fs.writeFileSync(path.join(OUT, 'counts.json'), JSON.stringify(summary, null, 1));
 console.log(`places: ${r.places.length} in ${byRegion.size} regions; ${JSON.stringify(r.counts)}; matched ${r.merged.osm} OpenStreetMap and ${r.merged.census} Census places`);

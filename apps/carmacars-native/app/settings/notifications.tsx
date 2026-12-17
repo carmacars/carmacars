@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { useApp } from '@/app-state';
 import { applyChange, bookingNote, CADENCES, CHANNELS, channelNote, summaryLine, type PrefChange, type PrefState, type PrefType } from '@/shared';
 import { Badge, Card, Check, Chip, Failed, Line, Notice, P, Screen, Wrap } from '@/ui/kit';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 
 // Notification preferences (release 48): the same choices as the website's Notifications page, saved to the same place.
 // Each kind by push, email and text; quiet hours; instant or a daily or weekly summary. The kinds marked Always on are
@@ -36,7 +36,7 @@ export default function NotificationPreferences() {
   if (error && !s) return <Screen testID="notify-prefs"><Stack.Screen options={{ title: 'Notifications' }} /><Failed message={error} onRetry={() => void load()} /></Screen>;
   const row = (t: PrefType) => (
     <View key={t.code} style={{ paddingVertical: space.sm }}>
-      <Text style={[type.body, { fontWeight: '700' }]}>{t.label}</Text>
+      <Text style={[type.body, { fontFamily: font.semi }]}>{t.label}</Text>
       {t.detail ? <Text style={[type.small, { color: color.muted }]}>{t.detail}</Text> : null}
       {bookingNote(t) ? <View testID={`np-note-${t.code}`} style={{ marginTop: space.xs }}><Notice tone="info">{bookingNote(t)}</Notice></View> : null}
       {!t.live ? <Text style={[type.small, { color: color.muted }]}>Starts when your tracker is installed. Your choice is kept.</Text> : null}

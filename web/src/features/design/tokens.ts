@@ -1,0 +1,32 @@
+// The design tokens of web/src/styles/tokens.css as values, for the native app (apps/carmacars-native/src/theme.ts).
+// One design: the colours, corners, spaces and shadows are the website's. The type sizes are the CSS clamp() values at a
+// 375 px phone. apps/carmacars-native/scripts/check-app.mjs fails when a colour or corner here differs from tokens.css.
+// Pure: no imports.
+
+/** Same names as the CSS custom properties, without the leading dashes. */
+export const COLOR = {
+  'red-700': '#A30C14', 'red-600': '#D0111B', 'red-400': '#FF4D52', 'red-100': '#FAD4D6', 'red-50': '#FDEEEE',
+  black: '#000000', 'grey-950': '#111111', 'grey-900': '#1A1A1A', 'grey-800': '#2B2B2B', 'grey-700': '#474747', 'grey-600': '#5E5E5E',
+  'grey-500': '#7A7A7A', 'grey-400': '#A3A3A3', 'grey-300': '#C9C9C9', 'grey-200': '#E2E2E2', 'grey-100': '#F0F0F0', 'grey-50': '#F7F7F7', white: '#FFFFFF',
+  'ui-ok': '#1F7A3A', 'ui-ok-on-ink': '#5BD08A', 'ui-warn-on-ink': '#F5B94A', 'ui-ok-bg': '#EEF6F0', 'ui-ok-strong': '#1F5F31',
+  'ui-warn': '#7A4B00', 'ui-warn-bg': '#FFF4D6', 'ui-warn-line': '#A86B00'
+} as const;
+
+/** Corners in px (--r-1, --r-2, --r-3, --ui-r-tile, --ui-r-card, --r-pill). */
+export const RADIUS = { 'r-1': 4, 'r-2': 6, 'r-3': 16, 'ui-r-tile': 12, 'ui-r-card': 16, 'r-pill': 999 } as const;
+
+/** --s-1 to --s-10 in px. */
+export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64, 9: 96, 10: 128 } as const;
+
+/** Font sizes in px at 375 px wide, and the line heights (--lh-*). */
+export const FONT_SIZE = { hero: 38, d1: 36, d2: 28, d3: 22, d4: 18, lead: 17, body: 16, sm: 14, xs: 13, '2xs': 12 } as const;
+export const LINE_HEIGHT = { display: 1.04, tight: 1.15, body: 1.55 } as const;
+
+/** The font files the site serves (web/src/fonts), by family and weight. */
+export const FONTS = { display: { 600: 'inter-display-600', 700: 'inter-display-700', 800: 'inter-display-800' }, text: { 400: 'inter-400', 500: 'inter-500', 600: 'inter-600' } } as const;
+
+/** --t-1 to --t-4 in ms: every move 300 ms or less. */
+export const MOTION_MS = { 1: 120, 2: 220, 3: 280, 4: 300 } as const;
+
+/** --header-h in px. */
+export const HEADER_H = 60;

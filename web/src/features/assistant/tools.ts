@@ -5,7 +5,7 @@
 import { z } from 'zod';
 
 export type Portal = 'admin' | 'va' | 'field';
-export type VaFn = 'cs' | 'fleet' | 'finance' | 'sales';
+export type VaFn = 'cs' | 'fleet' | 'finance' | 'sales' | 'growth';
 export interface Who { portal: Portal; fn?: VaFn | null }
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a date like 2026-10-15');
@@ -76,7 +76,7 @@ export const SCHEMAS = {
   send_payment_link: z.object({ booking: text(3, 30).optional(), invoice: text(3, 30).optional() }).strict()
     .refine((a) => !!a.invoice !== !!a.booking, { message: 'name the booking or the owner invoice (one of them)' }),
   confirm_toll: z.object({ toll: text(3, 60) }).strict(),
-  create_task: z.object({ title: text(3, 200), detail: text(2, 2000).optional(), queue: z.enum(['finance', 'fleet', 'cs', 'sales', 'admin']).optional(),
+  create_task: z.object({ title: text(3, 200), detail: text(2, 2000).optional(), queue: z.enum(['finance', 'fleet', 'cs', 'sales', 'growth', 'admin']).optional(),
     due: dateTime.optional(), priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(), booking: text(3, 30).optional() }).strict()
 } as const;
 export type ToolName = keyof typeof SCHEMAS;

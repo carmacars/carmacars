@@ -2,13 +2,11 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
-import { textGenerator } from '@/integrations/llm';
-import { ANSWER_SCHEMA, closest, isQuestion, readAnswer, systemPrompt, userPrompt, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
+import { closest, isQuestion, pickAnswer, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
-// answer (the channel on, the sender's answers of the day, a person not already talking with them, room in the free Workers
-// AI allowance); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
-// question go to the small Workers AI model (through the usage guard, purpose faq_reply); the database records what was
+// answer (the channel on, the sender's answers of the day, a person not already talking with them, the AI switched on); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
+// question is picked in plain code (faq.ts pickAnswer, REQ-835, no model); the database records what was
 // done and decides the rest (a text held for the quiet hours, a To do for staff when the model is not sure). The caller
 // sends what comes back on its channel (sendSms, the email reply, the Meta message).
 const SR = { role: 'service_role' as const };
@@ -53,15 +51,9 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     const entries = closest(text, await faqEntries());
     // nothing in the FAQ is close: no model call at all, straight to staff
     if (!entries.length) return await record({ ...base, answer: '', confident: false, reason: 'no FAQ entry is close to it' });
-    const gen = await textGenerator(gate.model, 12_000);
-    if (gen.name === 'fake') return await record({ ...base, status: 'skipped', reason: 'No AI model is connected here (Workers AI or Gemini)' });
-    const t0 = Date.now();
-    const r = await gen.generate<unknown>({ task: 'faq_reply', system: systemPrompt(gate.brand ?? 'CarmaCars'), prompt: userPrompt(text, entries, channel), schema: ANSWER_SCHEMA,
-      maxOutputTokens: channel === 'sms' ? 140 : 320, temperature: 0.1 });
-    const call = { model: gen.model, neurons: r.usage?.neurons ?? 0, duration_ms: Date.now() - t0, ok: r.ok, error: r.ok ? null : `${r.reason}: ${r.message}`.slice(0, 300) };
-    if (!r.ok) return await record({ ...base, ...call, answer: '', confident: false, reason: r.reason === 'quota' ? 'the free Workers AI allowance of the day is used' : 'the model did not answer' });
-    const a = readAnswer(r.data, entries, channel);
-    return await record({ ...base, ...call, answer: a.answer, confident: a.confident, confidence: a.confidence, faq: a.faq });
+    // REQ-835: plain code picks the FAQ entry (faq.ts pickAnswer); no model, so nothing waits and nothing fails slowly
+    const a = pickAnswer(text, entries, channel);
+    return await record({ ...base, model: 'rules', neurons: 0, duration_ms: 0, ok: true, error: null, answer: a.answer, confident: a.confident, confidence: a.confidence, faq: a.faq });
   } catch (e) {
     console.error('auto-reply', e instanceof Error ? e.message.slice(0, 200) : e);
     return { status: 'failed', answer: null, reason: 'error', send: [] };

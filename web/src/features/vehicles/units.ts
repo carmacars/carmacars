@@ -83,7 +83,3 @@ export function bodyGroup(vclass: string | null | undefined): 'pickup' | 'van' |
   if (/two seaters|minicompact/.test(s)) return 'sports';
   return 'car';
 }
-
-/** Makes sold as premium brands in Canada: the price band for "similar cars" when a page has no price of its own. */
-export const PREMIUM_MAKES = new Set(['acura', 'alfa-romeo', 'audi', 'bmw', 'cadillac', 'genesis', 'infiniti', 'jaguar', 'land-rover', 'lexus', 'lincoln',
-  'lucid', 'mercedes-benz', 'polestar', 'porsche', 'rivian', 'tesla', 'volvo', 'maserati']);

@@ -5,7 +5,7 @@ import { DEFAULT_TIERS, lineText, pctText, tierFor, tierRange, toRows, toTiers }
 test('the default tiers in words', () => {
   const t = DEFAULT_TIERS;
   assert.deepEqual(t.map((x, i) => `${tierRange(x.from_hours, t[i + 1]?.from_hours ?? null)} ${pctText(x.bps)}`),
-    ['Under 24 hours +15%', '24 to 72 hours +10%', '3 to 13 days 0%', '14 days or more −5%']);
+    ['Under 12 hours +15%', '12 to 48 hours +10%', '2 to 13 days 0%', '14 days or more −5%']);
 });
 
 test('the line says what the database says', () => {
@@ -17,7 +17,7 @@ test('the line says what the database says', () => {
 
 test('the tier for so many hours, boundaries included', () => {
   const at = (h: number) => tierFor(DEFAULT_TIERS, h).bps;
-  assert.deepEqual([-3, 0, 23.99, 24, 71.99, 72, 335.99, 336, 1000].map(at), [1500, 1500, 1500, 1000, 1000, 0, 0, -500, -500]);
+  assert.deepEqual([-3, 0, 11.99, 12, 47.99, 48, 335.99, 336, 1000].map(at), [1500, 1500, 1500, 1000, 1000, 0, 0, -500, -500]);
 });
 
 test('rows typed become tiers, or the first problem', () => {

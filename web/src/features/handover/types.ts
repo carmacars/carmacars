@@ -6,9 +6,12 @@ export interface SigningState {
   /** 0185: confirmed on a payment received another way before the renter signed */ paid_unsigned?: boolean;
   agreement: { id: string; status: string; document_id: string; document_sha256: string; agreement_number: string | null } | null;
   companion: { status: string; document_id: string; document_sha256: string } | null;
+  /** REQ-157 (5280): the partner agreements signed with the renter's signature */
+  partners?: Array<{ id: string; title: string; status: string; document_id: string; document_sha256: string }>;
   signers: Signer[];
 }
-export interface ReportPhoto { seq: number; shot: string; bucket: string; path: string; taken_at: string | null; latitude: number | null; longitude: number | null; damage_label: string | null; angle?: string | null; taken_by?: 'renter' | 'staff' | null; taken_by_name?: string | null }
+export interface ReportPhoto { seq: number; shot: string; bucket: string; path: string; taken_at: string | null; latitude: number | null; longitude: number | null; damage_label: string | null; angle?: string | null; taken_by?: 'renter' | 'staff' | null; taken_by_name?: string | null;
+  /** 5186: added after the check-in or check-out (Add old photos), by whom; taken_at is then the phone's capture time */ added_later_at?: string | null; added_later_by?: string | null }
 export interface ReportDamage { label: string; location: string | null; description: string | null; kind: string | null; size_cm: number | null; is_new: boolean; found_later: boolean | null; status_vs_pickup: string | null }
 export interface ConditionSide {
   id: string; kind: 'pickup' | 'return' | 'swap_out' | 'swap_in'; performed_at: string | null; completed_at: string | null; performed_by_name: string | null;

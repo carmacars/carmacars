@@ -1,3 +1,4 @@
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { CtaBand } from '@/components/Blocks';
@@ -68,6 +69,8 @@ export default async function GuidePage({ params }: Params) {
         </aside>
       </div>
       {faq.length > 0 && <section className="car-sec art__body" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} /></section>}
+      {/* REQ-170: the business information and the ways to rent on every guide */}
+      <div className="art__body"><BusinessInfo /></div>
       </div>
       <CtaBand h="Ready to rent?" p="Pick a car and send a request. No payment until we confirm." />
     </div>

@@ -64,21 +64,21 @@ select test.eq('off by default', (select licence_auto_approve::text || '/' || li
 select test.throws('only an Admin turns it on', format($$select app.door(%L, 'aal2', 'ops_do', 'licence_settings', '{"auto_approve": true}')$$, test.id('lic_sales')), '');
 
 -- an Admin turns it on: both sides read sharp and whole and every check passing, the photos are approved in their name
-select test.mk_renter('lic_vera');
+select test.mk_renter('lic_walt');
 select test.mk_vehicle('LICCAR4', 'lic_olga');
-select test.mk_booking('LIC-4', 'LICCAR4', 'lic_vera', '2031-06-02 10:00', '2031-06-05 10:00', 'confirmed');
+select test.mk_booking('LIC-4', 'LICCAR4', 'lic_walt', '2031-06-02 10:00', '2031-06-05 10:00', 'confirmed');
 insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
-values (test.id('booking:LIC-4'), test.id('driver:lic_vera'), 'renter', 'Lic Vera', date '1990-05-05', 41, '26_plus');
+values (test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'renter', 'Lic Walt', date '1990-05-05', 41, '26_plus');
 insert into documents (id, kind, title, storage_bucket, storage_path, mime_type, retention, booking_id)
 values (test.id('doc:lic4f'), 'id_front', 'Licence front', 'identity', 'lic/4f.jpg', 'image/jpeg', 'id_face_90d', test.id('booking:LIC-4')),
        (test.id('doc:lic4b'), 'id_back', 'Licence back', 'identity', 'lic/4b.jpg', 'image/jpeg', 'id_face_90d', test.id('booking:LIC-4'));
 insert into verification_uploads (booking_id, driver_id, kind, document_id)
-values (test.id('booking:LIC-4'), test.id('driver:lic_vera'), 'licence_front', test.id('doc:lic4f')), (test.id('booking:LIC-4'), test.id('driver:lic_vera'), 'licence_back', test.id('doc:lic4b'));
+values (test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', test.id('doc:lic4f')), (test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_back', test.id('doc:lic4b'));
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": true}');
-select test.lic_read('LIC-4', 'lic_vera', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Vera", "full_name": "Lic Vera", "date_of_birth": "1990-05-05",
-  "licence_number": "V1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}'::jsonb);
+select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Walt", "full_name": "Lic Vera", "date_of_birth": "1990-05-05",
+  "licence_number": "W1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}'::jsonb);
 select test.eq('one side read: nothing approved yet', (select count(*) from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), 0::bigint);
-select test.lic_read('LIC-4', 'lic_vera', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Vera", "date_of_birth": "1990-05-05", "issuer": "ON", "model": "fake"}'::jsonb);
+select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Walt", "date_of_birth": "1990-05-05", "issuer": "ON", "model": "fake"}'::jsonb);
 select test.eq('both sides read and every check passing: approved automatically, in the Admin''s name',
   (select count(*) || '/' || bool_and(reviewed_by = test.id('lic_admin'))::text from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), '2/true');
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": false}');
@@ -144,6 +144,20 @@ select test.eq('overridden: the main driver back, pickup free, never moved again
   (select role from booking_drivers where booking_id = test.id('booking:LIC-3') and driver_id = test.id('driver:lic_ursa')) || '/' || app.primary_ontario_needed(test.id('booking:LIC-3'))::text, 'renter/false');
 select test.lic_read('LIC-3', 'lic_ursa', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Ursa", "issuer": "QC"}'::jsonb);
 select test.eq('a later read leaves the decision', (select role from booking_drivers where booking_id = test.id('booking:LIC-3') and driver_id = test.id('driver:lic_ursa')), 'renter');
+
+-- REQ-662 (5720): staff (sales here) let one booking keep a licence from outside Ontario, with a reason; undo stays an Admin's
+select test.mk_renter('lic_zeke');
+select test.mk_vehicle('LICCAR9', 'lic_olga');
+select test.mk_booking('LIC-9', 'LICCAR9', 'lic_zeke', '2031-06-02 10:00', '2031-06-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+values (test.id('booking:LIC-9'), test.id('driver:lic_zeke'), 'renter', 'Lic Zeke', date '1990-05-05', 41, '26_plus');
+select test.lic_read('LIC-9', 'lic_zeke', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Zeke", "date_of_birth": "1990-05-05", "issuer": "QC"}'::jsonb);
+select test.throws('staff need a reason to let it go', format($$select app.door(%L, 'aal2', 'ops_do', 'primary_swap_decide', %L)$$, test.id('lic_sales'),
+  jsonb_build_object('booking', test.id('booking:LIC-9'), 'action', 'override')), 'Say why');
+select app.door(test.id('lic_sales'), 'aal2', 'ops_do', 'primary_swap_decide', jsonb_build_object('booking', test.id('booking:LIC-9'), 'action', 'override', 'reason', 'International licence, agreed with the renter'));
+select test.eq('staff let it go: the main driver stays, pickup is free, who and when are recorded',
+  (select role from booking_drivers where booking_id = test.id('booking:LIC-9') and driver_id = test.id('driver:lic_zeke')) || '/' || app.primary_ontario_needed(test.id('booking:LIC-9'))::text
+  || '/' || (select (decided_by = test.id('lic_sales') and decided_at is not null)::text from booking_primary_swaps where booking_id = test.id('booking:LIC-9')), 'renter/false/true');
 
 -- ================================================================ staff only, the image's retention
 select test.ok('signed-in users reach the reads only through the admin policy', (select count(*) = 1 from pg_policies where tablename = 'licence_reads'));

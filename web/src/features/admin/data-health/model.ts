@@ -43,6 +43,6 @@ export function staffLink(href: string | null | undefined): string | null {
   const m = path.match(/^\/admin\/(bookings|vehicles)\/([^/#]+)/);
   if (m) return keep(`/staff/${m[1]}/${m[2]}`);
   const map: Record<string, string> = { '/admin/bookings': '/staff/bookings', '/admin/vehicles': '/staff/cars', '/admin/payments': '/staff/money?tab=payments',
-    '/admin/reconciliation': '/staff/money?tab=reconciliation', '/admin/requests': '/staff/requests', '/admin/tasks': '/staff', '/admin/leads': '/staff/leads', '/admin/calendar': '/staff/calendar' };
+    '/admin/reconciliation': '/staff/money?tab=reconciliation', '/admin/requests': '/staff/requests', '/admin/tasks': '/staff', '/admin/leads': '/staff/game-leads', '/admin/calendar': '/staff/calendar' };
   return map[path] ? keep(map[path]!) : null;
 }

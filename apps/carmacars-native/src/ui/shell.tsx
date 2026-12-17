@@ -3,7 +3,7 @@ import { Image, Modal, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { useApp } from '@/app-state';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { Button, Small } from '@/ui/kit';
 
 /** A thin black bar under the header while the server cannot be reached; screens keep showing what they last loaded. */
@@ -12,7 +12,7 @@ export function OfflineBanner() {
   if (online || !ready) return null;
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.offline} testID="offline-banner">
-      <Text style={{ color: color.white, fontWeight: '700', fontSize: 13 }}>No connection. Showing what was loaded; changes wait until you are back online.</Text>
+      <Text style={{ color: color.white, fontFamily: font.semi, fontSize: 13 }}>No connection. Showing what was loaded; changes wait until you are back online.</Text>
     </View>
   );
 }

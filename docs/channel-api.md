@@ -20,6 +20,13 @@ access): a channel key sees only our public cars and public prices.
   503 (the channel is switched off), 400 (refused request).
 - Every call is logged with the partner and the outcome.
 
+## Listing partners: read only (REQ-624)
+
+A key made with only `availability:read` and `rates:read` (the default in Admin) reads locations, cars, prices and
+availability and nothing else. A write call (`POST /bookings`, `DELETE /bookings/...`) with it is refused with HTTP 403,
+`code: "scope"` (supabase/tests/99_req624_listing_key_read_only.sql). Turn on `bookings:create` or `bookings:cancel` only
+for a partner that sends bookings. REQ-028 (the insurer key) is a different key.
+
 ## Calls (JSON)
 
 | Call | Scope | Answer |

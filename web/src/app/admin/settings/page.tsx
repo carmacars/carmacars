@@ -4,6 +4,7 @@ import { page } from '@/server/admin/api';
 import { Card, PageHead } from '@/features/admin/ui';
 import { SECTIONS } from './sections';
 import { walletReady } from '@/server/wallet';
+import { googleWalletReady } from '@/server/google-wallet';
 import { SettingsIndex } from '@/features/admin/settings-index/SettingsIndex';
 import { settingsSections } from '@/features/admin/settings-index/groups';
 
@@ -15,6 +16,7 @@ export default async function Settings() {
   const s = await read<{ problems: Array<{ message: string; href?: string | null }> }>('settings');
   // setup that needs a key only the owner's accounts can give (Release 22): listed until it is done
   if (!walletReady()) s.problems.push({ message: 'Add to Apple Wallet is hidden until CarmaCars has an Apple Pass Type ID certificate. In the Apple Developer account (Certificates, Identifiers & Profiles), create a Pass Type ID (pass.ca.carmacars.booking) and its certificate, then add deploy_wallet_pass_cert, deploy_wallet_pass_key, deploy_wallet_wwdr_cert, deploy_wallet_pass_type_id and deploy_wallet_team_id to the vault of the live database (the company server); the next deploy passes them to the Worker and the button then shows on every confirmed booking.', href: null });
+  if (!googleWalletReady()) s.problems.push({ message: 'Add to Google Wallet (the stamp card and the booking pass) is hidden until Google Wallet is set up. In the Google Pay and Wallet console, create an issuer account and accept the terms, then in Google Cloud create a service account, add it as a user of the issuer, and add deploy_google_wallet_issuer_id, deploy_google_wallet_sa_email and deploy_google_wallet_sa_key to the vault (the key is the PKCS#8 PEM). It is free.' });
   return (
     <>
       <PageHead title="Settings" kicker="Changes reach the public site at once" purpose="Everything you can change without a developer, in six sections. Type in the box to find one." />

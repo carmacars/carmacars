@@ -83,13 +83,14 @@ export function filterUpdates(list: Update[], q: string, area: Area | ''): Updat
 
 // ---------------------------------------------------------------- what investor material never says
 // Fleet size and car counts, utilization, insurance premiums or details, internal costs, margins, vendor pricing, pay;
-// any other business than CarmaCars; names (only "the founders"); personal data; security weak points; incident details.
+// any other business than CarmaCars; names (only "the founders"; the owners' names: web/tests/lint/private-names.mjs); personal data; security weak points; incident details.
 export const DENY: Array<[RegExp, string]> = [
   [/almash/i, 'another business'], [/blind\s*spot/i, 'another business'], [/\b01\s*motors\b/i, 'another business'],
   [/\bturo\b|ridealike|getaround/i, 'another business'], [/gohighlevel|\bghl\b/i, 'another business'],
   [/\bejar\b|zillions|piggybank|tokenrocket|cleanguys|avnts/i, 'another business'],
   [/\bstripe\b|\bresend\b|cloudflare|\bquo\b|onlinejobs|rentalcoverage|serviceontario|facebook|google|apple wallet/i, 'a vendor or another business'], [/App Store|Google Play/, 'a vendor or another business'],
-  [/\b(abbas|mahad|karan|max|yusuf|motala|hussain)\b/i, 'a personal name'],
+  // REQ-181: the owners' names are checked by web/tests/lint/private-names.mjs (held as hashes), never written here
+  [/\b(karan|max|yusuf|motala)\b/i, 'a personal name'],
   [/\b\d+\s+(cars|vehicles)\b|fleet\s+(size|of\s+\d)|\bcar\s+count/i, 'fleet size'],
   [/utili[sz]ation|occupancy/i, 'utilization'],
   [/premium|insurance|deductible/i, 'insurance details'],

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# REQ-275: after a push finishes, remove the helper worktrees whose branch is now pushed (scripts/dev/clean-helpers.sh).
+# Runs detached a few seconds later, so the push is never slowed or failed by it. Enable once: git config core.hooksPath .githooks
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ -x "$root/scripts/dev/clean-helpers.sh" ] || exit 0
+( sleep 8; cd "$root" && scripts/dev/clean-helpers.sh >>"${TMPDIR:-/tmp}/clean-helpers.log" 2>&1 ) >/dev/null 2>&1 &
+exit 0

@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
 import { cardPhotos } from '@/lib/card-photos';
+import { CAR_OUTLINE_SVG, PHOTO_SELECTOR, SAMPLE_FALLBACK, fallbackStep, imageBroken } from '@/lib/car-placeholder';
 
 // The site's motion runtime (src/styles/motion.css, docs/changes/2026-10-21-motion.md). One listener set for the
 // whole app, no library:
@@ -50,6 +51,31 @@ export function Effects() {
     };
     take();
     return () => { window.clearTimeout(t); io?.disconnect(); };
+  }, [path]);
+
+  // r50 hotfix2: a car photo that does not load (a missing file, the photo host down) shows the branded placeholder,
+  // never the browser's broken-image icon ("?" on an iPhone)
+  useEffect(() => {
+    const SEL = PHOTO_SELECTOR;
+    const broken = (img: HTMLImageElement) => {
+      const box = img.closest('.pu-photo');
+      if (box && fallbackStep(img) === 'sample') {
+        // the site's own sample photo, said to be one (never passed off as the car)
+        img.dataset.fallback = 'sample'; img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.src = SAMPLE_FALLBACK;
+        if (!box.querySelector('.pu-photo__sample')) box.insertAdjacentHTML('beforeend', '<span class="pu-photo__sample">Sample photo</span>');
+        return;
+      }
+      img.style.visibility = 'hidden';
+      if (!box) return;
+      box.classList.add('pu-photo--empty');
+      box.querySelector('.pu-photo__sample')?.remove();
+      // the car outline in its place (the photo box has no outline of its own when its file was the only content)
+      if (!box.querySelector('[data-car-placeholder]')) box.insertAdjacentHTML('beforeend', CAR_OUTLINE_SVG);
+    };
+    const onError = (e: Event) => { const t = e.target; if (t instanceof HTMLImageElement && t.matches(SEL)) broken(t); };
+    document.addEventListener('error', onError, true);
+    document.querySelectorAll<HTMLImageElement>(SEL).forEach((img) => { if (imageBroken(img)) broken(img); });
+    return () => document.removeEventListener('error', onError, true);
   }, [path]);
 
   // page transitions: link clicks, back and forward
@@ -110,9 +136,14 @@ export function Effects() {
       watch(location.href, covered);
     };
     const onPop = () => { window.setTimeout(enter, 0); };
+    // Chrome rejects a view transition's promise with InvalidStateError "Page already revealed" when the page changes under
+    // a running transition (the CSS cross-page transition and the click transition above overlap). Nothing is lost; it
+    // only showed as an uncaught error in the logs.
+    const onReject = (e: PromiseRejectionEvent) => { const r = e.reason as { name?: string; message?: string } | null; if (r?.name === 'InvalidStateError' && /transition/i.test(r.message ?? '')) e.preventDefault(); };
+    window.addEventListener('unhandledrejection', onReject);
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPop);
-    return () => { document.removeEventListener('click', onClick, true); window.removeEventListener('popstate', onPop); window.clearTimeout(timer); cancelAnimationFrame(raf); bar.remove(); };
+    return () => { window.removeEventListener('unhandledrejection', onReject); document.removeEventListener('click', onClick, true); window.removeEventListener('popstate', onPop); window.clearTimeout(timer); cancelAnimationFrame(raf); bar.remove(); };
   }, []);
 
   // reveals, image fade-in, counters (and again for what client components add later)
@@ -211,7 +242,21 @@ export function Effects() {
       window.setTimeout(() => b.classList.remove('is-ripple'), 600);
     };
     document.addEventListener('pointerdown', on, { passive: true });
-    return () => document.removeEventListener('pointerdown', on);
+    // spotlight under the pointer on every button, and a small magnetic pull on the primary one (mouse only)
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let held: HTMLElement | null = null;
+    const move = (e: PointerEvent) => {
+      const b = (e.target as Element | null)?.closest?.('.btn') as HTMLElement | null;
+      if (held && held !== b) { held.style.removeProperty('--mag-x'); held.style.removeProperty('--mag-y'); held = null; }
+      if (!b || b.matches('[disabled], [aria-disabled="true"]')) return;
+      const r = b.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      b.style.setProperty('--mx', `${dx}px`); b.style.setProperty('--my', `${dy}px`);
+      if (b.classList.contains('btn--primary')) {
+        b.style.setProperty('--mag-x', `${((dx / r.width - 0.5) * 6).toFixed(1)}px`); b.style.setProperty('--mag-y', `${((dy / r.height - 0.5) * 4).toFixed(1)}px`); held = b;
+      }
+    };
+    if (fine) document.addEventListener('pointermove', move, { passive: true });
+    return () => { document.removeEventListener('pointerdown', on); document.removeEventListener('pointermove', move); };
   }, []);
 
   return null;

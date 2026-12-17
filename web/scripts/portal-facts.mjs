@@ -96,7 +96,7 @@ function navFromLinks(code, group) {
 function nav() {
   const f = (p) => read(path.join(SRC, p));
   const hubs = f('features/admin/hubs.ts');
-  const admin = navFromGroups(f('features/admin/AdminNav.tsx'), 'GROUPS', hubs);
+  const admin = navFromGroups(f('features/admin/nav-groups.ts'), 'GROUPS', hubs);
   // r27: the Settings menu is the Settings page, whose cards are every settings page ("Settings > Program" still names a
   // place one tap away): their names, also without a trailing "settings", and the cards that are not settings pages
   const settings = admin.find((g) => g.group === 'Settings');

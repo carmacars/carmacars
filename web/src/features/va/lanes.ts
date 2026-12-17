@@ -4,7 +4,7 @@
 // target (Program settings, 5 minutes by default). Pure functions: the page reads, this sorts.
 import type { Task } from './tasks';
 
-export type Fn = 'finance' | 'fleet' | 'cs' | 'sales';
+export type Fn = 'finance' | 'fleet' | 'cs' | 'sales' | 'growth';
 export type LaneIcon = 'doc' | 'clock' | 'alert' | 'car' | 'pay' | 'bank' | 'sign' | 'check' | 'chart' | 'arrow';
 
 export interface LaneDef {
@@ -47,7 +47,9 @@ export const LANES: Record<Fn, LaneDef[]> = {
   cs: [PHONE, REQUESTS, MESSAGES, CHAT, OFFERS, SIGNING, FOLLOW],
   sales: [PHONE, CHAT, REQUESTS, OFFERS, FOLLOW, SIGNING],
   finance: [PAYMENTS, DEPOSITS, REFUNDS, STATEMENTS, TOLLS],
-  fleet: [INCIDENTS, HANDOVERS, CHECKS, CARS]
+  fleet: [INCIDENTS, HANDOVERS, CHECKS, CARS],
+  // REQ-682: the Growth operator's queue holds the tasks sent to Growth; its work is on the Growth page
+  growth: [FOLLOW]
 };
 export const OTHER: LaneDef = { key: 'other', label: 'Other tasks', verb: 'Open the task', href: '/staff?lane=other', icon: 'arrow', types: [] };
 

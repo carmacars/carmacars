@@ -1,3 +1,4 @@
+import { AccountMenu } from '@/components/AccountMenu';
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import '@/styles/portal.css';
 import '@/components/portal-ui/portal-ui.css';
@@ -12,7 +13,7 @@ import { DataCheckModal } from '@/features/data-checks/DataCheckModal';
 import { dataChecks } from '@/server/data-checks';
 import { viewAs } from '@/server/view-as';
 import { PortalSwitch, SignOutOrExit } from '@/features/access/Access';
-import { GuideBanner, GuideLink } from '@/features/guides/GuideFrame';
+import { GuideBanner } from '@/features/guides/GuideFrame';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { StuckHelp } from '@/features/help/StuckHelp';
 import { TermsGate } from '@/features/terms/TermsGate';
@@ -40,7 +41,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
       <div className="wrap pt__top">
         <div className="pt__hello">
           <p className="small muted">{v ? 'Viewing as' : 'Signed in as'} <b data-testid="account-email">{user.email}</b></p>
-          <span className="gd-frame-links"><WhatsNew portal="renter" userId={user.id} /><GuideLink portal="renter" /><GuideMe portal="renter" /><SignOutOrExit /></span>
+          <span className="gd-frame-links"><AccountMenu><WhatsNew portal="renter" userId={user.id} /><GuideMe portal="renter" /><SignOutOrExit /></AccountMenu></span>
         </div>
         <PortalSwitch current="account" />
         <PortalNav unread={unread || 0} />

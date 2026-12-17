@@ -32,7 +32,7 @@ export async function ReturnClaimCard({ booking, base, userId, aal }: { booking:
         {c.note && <p className="small">Renter&apos;s note: {c.note}</p>}
         {photos.length > 0 && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }} data-testid="return-claim-photos">
           {/* eslint-disable-next-line @next/next/no-img-element -- signed private photo */}
-          {photos.map((p) => p.url ? <a key={p.path} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Renter's return photo" width={96} height={72} style={{ objectFit: 'cover', borderRadius: 6 }} /></a> : null)}
+          {photos.map((p) => p.url ? <a key={p.path} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Renter's return photo" width={96} height={72} style={{ objectFit: 'cover', borderRadius: 'var(--r-2)' }} /></a> : null)}
         </div>}
         <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
           <Act ops action="return_claim_decide" payload={{ booking, decision: 'confirm' }} label="Confirm the return" variant="primary" testId="return-claim-confirm" refresh={[base]}

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# REQ-676 (5680): the Live map's street tiles, from the company's own server. Builds southern Ontario from OpenStreetMap (Geofabrik's
+# Ontario extract) into one PMTiles file in the OpenMapTiles schema with Planetiler, in a throwaway container, and swaps it in
+# atomically. The website serves it (web/src/app/live-map/tiles/ontario.pmtiles/route.ts, byte ranges, the folder mounted read
+# only into carmacars-web), so no tile service is involved. Until the file exists the map falls back to OpenFreeMap's free tiles.
+#   /opt/carmacars/tiles/ontario.pmtiles       the served file
+#   /opt/carmacars/state/live-map-tiles.json   at, seconds, bytes, image (the digest built with)
+# `live-map-tiles first` (or FORCE=1) builds now: the first build is started by hand, off peak (workflow vps-ops, action map-tiles),
+# never by a deploy. carmacars-live-map-tiles.timer (monthly) only refreshes a file that exists. The build is gentle: the container
+# has 4 GB (heap 3 GB), 2 CPUs at the lowest share and the lowest disk weight, the service Nice 19 and idle IO, and it refuses to
+# start with under 5 GB of free memory or a load above the CPU count. About 10 GB of disk while it runs (an hour or two). It does
+# not touch the database, the backups or the uploads. A failed build keeps the file that is there.
+set -euo pipefail
+D="${CARMACARS_DIR:-/opt/carmacars}"
+T=$D/tiles
+IMAGE="${PLANETILER_IMAGE:-ghcr.io/onthegomap/planetiler:latest}"
+# the map's frame (web/src/features/live-map/config.ts MAX_BOUNDS): south of Ontario with its neighbours' edges
+BOUNDS="${LIVE_MAP_BOUNDS:--83.6,41.6,-74.3,46.6}"
+MAX_AGE_DAYS="${LIVE_MAP_TILES_MAX_AGE_DAYS:-25}"
+install -d -m 755 "$T" "$D/state"
+[ "${1:-}" = first ] && FORCE=1
+exec 9>"$D/state/live-map-tiles.lock"
+flock -n 9 || { echo "live-map-tiles: a build is already running"; exit 0; }
+if [ "${FORCE:-0}" != 1 ] && [ ! -f "$T/ontario.pmtiles" ]; then
+  echo "live-map-tiles: no file yet; the first build is started by hand (live-map-tiles first)"; exit 0
+fi
+if [ "${FORCE:-0}" != 1 ] && [ -f "$T/ontario.pmtiles" ] && [ -n "$(find "$T/ontario.pmtiles" -mtime -"$MAX_AGE_DAYS" 2>/dev/null)" ]; then
+  echo "live-map-tiles: the file is under $MAX_AGE_DAYS days old; nothing to do"; exit 0
+fi
+free_gb=$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo)
+[ "$free_gb" -ge 5 ] || { echo "live-map-tiles: only ${free_gb} GB of memory free; not starting" >&2; exit 1; }
+load=$(awk '{printf "%d", $1}' /proc/loadavg); cpus=$(nproc)
+[ "$load" -le "$cpus" ] || { echo "live-map-tiles: the server load is $load on $cpus CPUs; not starting" >&2; exit 1; }
+t0=$(date +%s)
+rm -f "$T"/ontario-build.pmtiles "$T"/ontario-build.pmtiles.*
+docker run --rm --name carmacars-live-map-tiles --memory=4g --memory-swap=4g --cpus=2 --cpu-shares=64 --blkio-weight=10 -e JAVA_TOOL_OPTIONS="-Xmx3g" -v "$T:/data" "$IMAGE" \
+  --download --area=ontario --bounds="$BOUNDS" --maxzoom=14 --output=/data/ontario-build.pmtiles --force \
+  --download_dir=/data/sources --threads=2
+# the file must be a PMTiles archive of a real size before it replaces the good one
+size=$(stat -c %s "$T/ontario-build.pmtiles")
+[ "$size" -gt 5000000 ] && [ "$(head -c 7 "$T/ontario-build.pmtiles")" = "PMTiles" ] || { echo "live-map-tiles: the new file is not a PMTiles archive ($size bytes); keeping the old one" >&2; rm -f "$T/ontario-build.pmtiles"; exit 1; }
+chmod 644 "$T/ontario-build.pmtiles"
+mv -f "$T/ontario-build.pmtiles" "$T/ontario.pmtiles"
+digest=$(docker image inspect -f '{{index .RepoDigests 0}}' "$IMAGE" 2>/dev/null || echo "$IMAGE")
+printf '{"at":"%s","seconds":%d,"bytes":%d,"image":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(( $(date +%s) - t0 ))" "$size" "$digest" > "$D/state/live-map-tiles.json"
+echo "live-map-tiles: ontario.pmtiles $size bytes in $(( $(date +%s) - t0 )) s"

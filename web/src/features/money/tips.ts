@@ -1,7 +1,24 @@
 // r48 part 2 (3053): tips in words, for staff (the Money tab, My sales) and the renter (the tip chooser). Pure: tips.test.ts.
 export interface TipShare { staff_id: string | null; name: string; role: string; amount_cents: number }
 export interface TipRow { id: string; amount_cents: number; method: string; source: string; status: string; paid_at: string | null; reference: string | null; split_by_admin: boolean; shares: TipShare[] | null }
-export interface TipOptions { on: boolean; base_cents: number; options: Array<{ percent_bps: number; cents: number }>; paid: Array<{ id: string; amount_cents: number; method: string; paid_at: string }>; paid_cents: number }
+export interface TipPledge { id: string; amount_cents: number; method: 'e_transfer' | 'cash'; created_at: string }
+export interface TipOptions { on: boolean; base_cents: number; options: Array<{ percent_bps: number; cents: number }>; paid: Array<{ id: string; amount_cents: number; method: string; paid_at: string }>; paid_cents: number;
+  /** 5255 (REQ-163): card payments on; else the tip is pledged and paid by e-Transfer or in cash */
+  card?: boolean; method?: 'card' | 'e_transfer' | 'cash'; e_transfer_email?: string | null; pledged?: TipPledge | null }
+
+/** How the renter pays the tip they chose, in words (5255, REQ-163). */
+export function tipPledgeWords(p: Pick<TipPledge, 'amount_cents' | 'method'>, x: { bookingNumber: string; email: string | null | undefined; fmt: (c: number) => string }): string {
+  if (p.method === 'cash') return `Your tip of ${x.fmt(p.amount_cents)} is paid in cash when you pick up or return the car. Thank you!`;
+  return `Your tip of ${x.fmt(p.amount_cents)}: add it to the e-Transfer you send for the rental. Already paid the rental? Send the tip on its own to ${x.email || 'our e-Transfer email'} with ${x.bookingNumber} tip as the message. Thank you!`;
+}
+
+/** The label of the tip button: by card, added to the e-Transfer, or in cash. */
+export function tipButtonLabel(method: TipOptions['method'], cents: number | null, fmt: (c: number) => string): string {
+  const amt = cents !== null ? ` ${fmt(cents)}` : '';
+  if (method === 'e_transfer') return `Add a tip of${amt || ' this amount'} to my e-Transfer`;
+  if (method === 'cash') return `Tip${amt} in cash at handover`;
+  return cents !== null ? `Tip${amt} by card` : 'Tip by card';
+}
 
 const ROLE: Record<string, string> = { sales: 'the salesperson', handover: 'the handover', both: 'sold it and did the handover', company: 'CarmaCars', override: 'set by an Admin' };
 

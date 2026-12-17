@@ -1,6 +1,6 @@
 -- 99: the rental agreement's wording per booking (migration 0198, docs/changes/2026-10-30-agreement-wording.md): an
 -- Admin rewords a clause with a reason, it is kept with its history, the snapshot carries it, a change after signing is
--- a material version signed again; required clauses are not removed, the consents not reworded, other staff refused.
+-- an amended version the renter does not sign again (5532, rental terms 15.4); required clauses are not removed, the consents not reworded, other staff refused.
 -- Uses 87's booking test.agb('a') (signed and countersigned) and its users.
 select test.suite('99 agreement wording');
 
@@ -26,12 +26,15 @@ select test.eq('stored: the change with its reason and who made it',
 select test.eq('stored: the site reads the wording in force', public.server_agreement_wording(test.agb('a')) #>> '{damage,text}', '**9.1 Your responsibility.** Damage up to $500 for this rental.');
 select test.eq('snapshot: the wording is part of what the agreement prints', app.agreement_snapshot(test.agb('a')) #>> '{wording,damage}', '**9.1 Your responsibility.** Damage up to $500 for this rental.');
 -- (this booking is returned: the version is its closing copy, now signed again; a booking on rent makes a "changed" one)
-select test.eq('plan: after signing, a new version the renter signs (material, never a correction filed without signing)',
-  (select (p ->> 'state') || '/' || (p ->> 'material') || '/' || (p ->> 'kind' <> 'correction')::text from (select app.agreement_plan(test.agb('a')) p) x), 'version/true/true');
+select test.eq('plan: after signing, a new amended version nobody signs again (never a correction filed without signing)',
+  (select (p ->> 'state') || '/' || (p ->> 'material') || '/' || (p ->> 'kind' <> 'correction')::text || '/' || (p ->> 'amended') from (select app.agreement_plan(test.agb('a')) p) x), 'version/false/true/true');
 select test.eq('plan: the change list shows the clause before and after',
   (select x ->> 'label' || '|' || (x ->> 'before') || '|' || (x ->> 'material') from jsonb_array_elements(app.agreement_plan(test.agb('a')) -> 'changes') x where x ->> 'key' = 'wording.damage'),
   'Agreement wording: 9. Damage|Standard wording|true');
-select test.ok('plan: the renter signs it', exists (select 1 from jsonb_array_elements(app.agreement_plan(test.agb('a')) -> 'signers') s where s ->> 'role' = 'renter'));
+select test.ok('plan: the renter is not asked to sign again (REQ-200, REQ-372)', not exists (select 1 from jsonb_array_elements(app.agreement_plan(test.agb('a')) -> 'signers') s where s ->> 'role' = 'renter'));
+update program_settings set amend_without_signature = false;
+select test.ok('plan: with the switch off, the renter signs the new wording again', exists (select 1 from jsonb_array_elements(app.agreement_plan(test.agb('a')) -> 'signers') s where s ->> 'role' = 'renter'));
+update program_settings set amend_without_signature = true;
 select test.eq('touch: the booking''s agreements are queued', (select count(*) from agreement_jobs where kind = 'version' and ref = test.agb('a')), 1::bigint);
 select test.eq('history: the booking''s history says what changed and why',
   (select count(*) from booking_events where booking_id = test.agb('a') and kind = 'agreement_wording' and note like '%9. Damage: reworded. Reason: Long-term customer%'), 1::bigint);

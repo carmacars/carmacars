@@ -44,6 +44,8 @@ export default async function Messages({ searchParams }: { searchParams: Promise
           })}
         </ul>
       ) : <p className="ad-empty" data-testid="messages-inbox-empty">{all.length ? 'No message from a renter yet. Choose All to see every message.' : 'No messages yet. Messages with renters appear here as they come in.'}</p>}
+      {/* REQ-524: the staff playbook line for a call on WhatsApp (the site also answers it by itself) */}
+      <p className="pt-note small" data-testid="whatsapp-call-playbook">If somebody calls us on WhatsApp, tell them to call us back on the regular phone line. The site sends that reply by itself when the call comes in; if it did not, send it by hand.</p>
       {/* r36 (2110): the FAQ questions answered by themselves (texts, email, WhatsApp, Messenger, Instagram) and those left for a person */}
       <section className="stack" aria-labelledby="auto-replies-h"><h2 className="d4" id="auto-replies-h">Automatic answers</h2><AutoReplies /></section>
     </>

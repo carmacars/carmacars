@@ -363,7 +363,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
       <div>
         <BarChart title={`${$(examples[0])}: Returns paid to you or reinvested, after 1, 2, 3 and 5 years`} groups={horizons.map((y) => `${y} ${y === 1 ? 'year' : 'years'}`)}
           series={[{ name: 'Paid monthly: total received', color: '#000000', values: series(examples[0], false) }, { name: 'Reinvested: added to your investment', color: '#D0111B', values: series(examples[0], true) }]} />
-        <p className="dk-legend"><span><i style={{ background: '#000' }} />Paid monthly: Returns received</span><span><i style={{ background: '#D0111B' }} />Reinvested: growth of the Invested Amount</span></p>
+        <p className="dk-legend"><span><i style={{ background: 'var(--black)' }} />Paid monthly: Returns received</span><span><i style={{ background: 'var(--red-600)' }} />Reinvested: growth of the Invested Amount</span></p>
       </div>
       <div className="dk-scroll" tabIndex={0} role="region" aria-label="Worked examples"><table className="dk-tbl" data-testid="deck-examples">
         <thead><tr><th>Invested</th><th>Returns</th>{horizons.map((y) => <th key={y} className="n">{y} {y === 1 ? 'yr' : 'yrs'}</th>)}</tr></thead>

@@ -1,3 +1,5 @@
+-- 5721: holiday pricing is off in the test database, so no test depends on how far today is from a holiday; 99_pricing_fee_rules sets it itself.
+update reward_holidays set uplift_bps = 0;
 -- 00: the owner's settings of migration 0052 (October 16, 2026), checked before any later suite changes the site
 -- settings. The rest of the legal review is in 33_legal_review.sql.
 select test.suite('00 owner settings');

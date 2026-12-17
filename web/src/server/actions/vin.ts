@@ -1,18 +1,18 @@
 'use server';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { cleanVin, VIN_RE, type DecodedCar } from '@/features/vin/vin';
 import { decodeVin, modelsFor } from '@/integrations/vin';
 import { currentUser } from '@/server/portal/data';
 import { rolesOf } from '@/server/door';
+import { fail } from './common';
 
 // VIN-first entry for staff (migration 0082): Admin > Add a car and Add a car for an owner (an Admin, customer service,
 // fleet). One call at the 17th character: the decode on file, or vPIC now (recorded once per VIN, so a VIN is never
 // decoded twice), the check digit, a car already in the fleet, the class and the daily rate the car starts from.
 const SR = { role: 'service_role' as const };
 type R<T> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 export interface ClassHint { class: string; why: string; rule: string | null }
 export interface RateHint { daily_cents: number; source: 'similar' | 'class'; text: string }

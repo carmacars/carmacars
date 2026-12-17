@@ -1,11 +1,12 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { env } from '@/lib/env';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { signToken } from '@/server/links';
+import { fail } from './common';
 
 // Sales bring in car owners (migration 0340): the invitation a salesperson sends (the lead first, then the signed link by
 // email) and their commission request for an owner. The database checks that the person works in Sales and that the
@@ -13,7 +14,6 @@ import { signToken } from '@/server/links';
 type R<T = unknown> = ActionResult<T>;
 const SR = { role: 'service_role' as const };
 const INVITE_DAYS = 30;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 async function assertSales() {
   const user = await currentUser();

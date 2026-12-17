@@ -84,8 +84,12 @@ export function mimeMessage(m: SesMail, opts: { boundary?: string; date?: Date }
     ...Object.entries(m.headers ?? {}).filter(([k]) => /^[A-Za-z0-9-]+$/.test(k)).map(([k, v]) => `${k}: ${noBreak(v)}`)
   ];
   const part = (type: string, body: string) => `Content-Type: ${type}; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64utf8(body))}`;
-  const alt = `--${bnd}a\r\n${part('text/plain', m.text)}--${bnd}a\r\n${part('text/html', m.html)}--${bnd}a--\r\n`;
   const files = m.attachments ?? [];
+  // a calendar invite (text/calendar with a method) is also a part of the message body, as Google and Outlook send it: that is
+  // what makes the mail app offer Accept and move an event already in the calendar (an attachment alone is not read as an update)
+  const cal = files.find((f) => /^text\/calendar;.*method=/i.test(f.content_type));
+  const calPart = cal ? `--${bnd}a\r\nContent-Type: ${cal.content_type}\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(cal.content.replace(/\s+/g, ''))}` : '';
+  const alt = `--${bnd}a\r\n${part('text/plain', m.text)}--${bnd}a\r\n${part('text/html', m.html)}${calPart}--${bnd}a--\r\n`;
   if (!files.length) return `${head.join('\r\n')}\r\nContent-Type: multipart/alternative; boundary="${bnd}a"\r\n\r\n${alt}`;
   const att = files.map((f) => {
     const name = word(noBreak(f.filename).replace(/"/g, ''));

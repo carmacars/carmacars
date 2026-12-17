@@ -89,7 +89,7 @@ export function InvoiceEditor({ draft, cars, applicationId, hstBps, paths = [], 
             <div className={`field ob-line__unit${err(`line-${i}-unit`) ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-u${i}`}>Unit amount ($)</label>
               <input className="input" id={`${uid}-u${i}`} inputMode="decimal" value={r.unit} onChange={(e) => set(i, 'unit', e.target.value)} placeholder="0.00" data-testid="line-unit" aria-describedby={`${uid}-u${i}-e`} />
               <p className="error" role="alert" id={`${uid}-u${i}-e`}>{err(`line-${i}-unit`) ?? ''}</p></div>
-            <label className="check ob-line__hst" htmlFor={`${uid}-h${i}`}><input type="checkbox" id={`${uid}-h${i}`} checked={r.hst && !untaxed(r)} disabled={untaxed(r)} onChange={(e) => set(i, 'hst', e.target.checked)} data-testid="line-hst" /><span>{untaxed(r) ? 'No HST on this fee' : 'HST'}</span></label>
+            <label className="check ob-line__hst" htmlFor={`${uid}-h${i}`}><input type="checkbox" role="switch" className="switch" id={`${uid}-h${i}`} checked={r.hst && !untaxed(r)} disabled={untaxed(r)} onChange={(e) => set(i, 'hst', e.target.checked)} data-testid="line-hst" /><span>{untaxed(r) ? 'No HST on this fee' : 'HST'}</span></label>
             <span className="ob-line__amt" aria-label="Line amount">{money(amount(r), { cents: true })}</span>
             <div className="field ob-line__note"><label className="label" htmlFor={`${uid}-n${i}`}>Note (optional)</label>
               <input className="input" id={`${uid}-n${i}`} value={r.note} onChange={(e) => set(i, 'note', e.target.value)} /></div>
@@ -108,7 +108,7 @@ export function InvoiceEditor({ draft, cars, applicationId, hstBps, paths = [], 
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         <button className="btn btn--ghost" type="submit" disabled={a.pending} data-testid="invoice-save">{a.pending ? 'Saving' : 'Save as draft'}</button>
         <button className="btn btn--primary" type="button" disabled={a.pending} onClick={() => { if (window.confirm(emailOwner ? 'Issue this invoice? The owner is emailed and an issued invoice cannot be edited.' : 'Issue this invoice without emailing the owner? An issued invoice cannot be edited.')) save(true); }} data-testid="invoice-save-issue">Save and issue</button>
-        <label className="row small" style={{ gap: 'var(--s-1)' }}><input type="checkbox" checked={emailOwner} onChange={(e) => setEmailOwner(e.target.checked)} data-testid="invoice-email-owner" /> Email the owner (untick for a bill already paid outside the platform)</label>
+        <label className="row small" style={{ gap: 'var(--s-1)' }}><input type="checkbox" role="switch" className="switch" checked={emailOwner} onChange={(e) => setEmailOwner(e.target.checked)} data-testid="invoice-email-owner" /> Email the owner (untick for a bill already paid outside the platform)</label>
       </div>
     </form>
   );

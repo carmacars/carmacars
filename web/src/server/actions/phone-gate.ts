@@ -33,12 +33,12 @@ const REASON: Record<string, string> = {
   visitor: 'Reload the page and try again.'
 };
 
-/** Signed in with a verified mobile: no box. */
+/** REQ-598: signed in (a verified mobile or not): no box. */
 export async function phoneGateStatus(): Promise<R<{ pass: boolean; phone: string | null }>> {
   const user = await realUser().catch(() => null);
   if (!user) return { ok: true, data: { pass: false, phone: null } };
   const si = (await rpc('server_my_sign_in', { p_user: user.id }, SR).catch(() => null)) as unknown as { phone: string | null; phone_verified?: boolean } | null;
-  return { ok: true, data: { pass: !!si?.phone_verified && !!si.phone, phone: si?.phone ?? null } };
+  return { ok: true, data: { pass: true, phone: si?.phone ?? null } };
 }
 
 /** Texts a 6-digit code (the code setting on). */

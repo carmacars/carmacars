@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeText, coverageChoiceProblem, planText, resultText, whatHappens, type ProtectionOption } from './model.ts';
+import { changeText, coverageChoiceProblem, planText, resultText, totalText, whatHappens, type ProtectionOption } from './model.ts';
 
 const opt = (o: Partial<ProtectionOption>): ProtectionOption => ({ option: 3, label: 'the CarmaCars Protection Plan', current: false, available: true, problem: null,
   applies: 'now', change_cents: 5650, new_total_cents: 50000, deposit_change_cents: 0, needs: '', ...o });
@@ -41,4 +41,8 @@ test('the result line', () => {
   assert.equal(resultText({ applied: true, to_label: 'the CarmaCars Protection Plan', total_before_cents: 10000, total_after_cents: 15650, open_cents: 5650 }),
     'Changed to the CarmaCars Protection Plan. Total $100.00 to $156.50. $56.50 open to pay.');
   assert.match(resultText({ applied: true, to_label: 'x', override: true }), /Admin override/);
+});
+
+test('REQ-820: the total now and after the change is shown before staff confirm', () => {
+  assert.equal(totalText({ total_cents: 226000 }, opt({ new_total_cents: 430417 })), 'Total $2,260.00 now, $4,304.17 after the change.');
 });

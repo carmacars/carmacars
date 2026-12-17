@@ -141,7 +141,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
             <label className="small lv-tool"><span>Sort</span>
               <select className="select lv-select" value={sort} onChange={(e) => setSort(e.target.value as 'score' | 'recent')} data-testid="lv-sort">
                 <option value="score">Booking likelihood</option><option value="recent">Most recent</option></select></label>
-            <label className="check small"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /><span>Hot and warm only</span></label>
+            <label className="check small"><input type="checkbox" role="switch" className="switch" checked={only} onChange={(e) => setOnly(e.target.checked)} /><span>Hot and warm only</span></label>
             {inVisitors && <>
               <label className="small lv-tool"><span>Type</span>
                 <select className="select lv-select" value={kind} onChange={(e) => setKind(e.target.value)} data-testid="lv-kind">

@@ -26,6 +26,24 @@ export interface HealStatus {
     disk_pct: number | null; cert_days: number | null; problems: unknown[]; local_actions: Array<{ at?: string; action?: string; ok?: boolean; result?: string }> } | null;
   requests: Array<{ id: number; action: string; status: string; created_at: string; finished_at: string | null; ok: boolean | null; result: string | null }>;
   note: string;
+  crawlers?: CrawlerHealth;
+}
+
+// REQ-785: what Google and Bing met on the website (crawler_minutes, from the server's own count of verified crawlers)
+export interface CrawlerDay { engine: 'google' | 'bing'; hits: number; e5xx: number; busy: number; down: number; app: number; aborted: number; slow: number; copies: number; avg_ms: number }
+export interface CrawlerHealth {
+  last_minute: string | null;
+  day: CrawlerDay[];
+  days: Array<{ day: string; hits: number; e5xx: number; slow: number; avg_ms: number }>;
+  failing: Array<{ path: string; status: number; count: number; last: string }>;
+}
+
+/** One line on what a crawler met in 24 hours: clean, or the failures by cause. */
+export function crawlerWords(d: CrawlerDay): string {
+  const name = d.engine === 'google' ? 'Googlebot' : 'Bingbot';
+  const bad = [d.busy && `${d.busy} busy`, d.down && `${d.down} app not answering`, d.app && `${d.app} page errors`, d.aborted && `${d.aborted} gave up waiting`, d.slow && `${d.slow} slow`].filter(Boolean);
+  const head = `${name}: ${d.hits} pages, ${d.avg_ms} ms on average`;
+  return bad.length ? `${head}; ${bad.join(', ')}` : `${head}; no server errors`;
 }
 
 export const SOURCE_WORDS: Record<HealSource, string> = {

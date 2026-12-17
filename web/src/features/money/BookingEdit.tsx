@@ -101,7 +101,7 @@ export function BookingEdit({ x, fees }: { x: EditForm; fees: Fees | null }) {
             <textarea className="input ad-textarea" id="be-notes" value={f.notes} onChange={set('notes')} data-testid="be-notes" /></div>
           {text('reason', 'Why (kept with the edit, optional)')}
         </div>
-        <label className="check" htmlFor="be-tell"><input id="be-tell" type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} data-testid="be-tell" /> <span>Email the renter what changed (leave it off for a silent correction)</span></label>
+        <label className="check" htmlFor="be-tell"><input id="be-tell" type="checkbox" role="switch" className="switch" checked={tell} onChange={(e) => setTell(e.target.checked)} data-testid="be-tell" /> <span>Email the renter what changed (leave it off for a silent correction)</span></label>
         <p className="small muted">To have the renter accept and sign before the change applies, use Propose a change on the Changes tab instead.</p>
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="be-save">{pending ? 'Saving' : 'Save the changes'}</button>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(false)}>Cancel</button></div>

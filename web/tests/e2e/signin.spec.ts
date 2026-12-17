@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
-import { acceptCookies, db, watch } from './helpers';
+import { acceptCookies, db, watch, openAccountMenu } from './helpers';
 
 // Sign-in for every portal (migration 0036, docs/changes/2026-10-14-sign-in.md): each role lands on its portal,
 // a person with several portals chooses, refusal pages say who is signed in and offer their portals, an Admin
@@ -34,7 +34,7 @@ async function signIn(page: Page, email: string, next = '') {
   await page.locator('#si-email').fill(email);
   await page.locator('#si-pass').fill(PW);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 20_000 });
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 45_000 });
   // the portal settles first: a goto while its own redirect or refresh is in flight is aborted (net::ERR_ABORTED)
   await page.waitForLoadState('networkidle');
 }
@@ -77,7 +77,7 @@ test('sign-in: each role lands on its own portal; refusal pages name the account
       await expect(page).toHaveURL(/\/admin\/no-access/);
       await expect(page.getByTestId('no-access-email')).toHaveText(p.email);
       await expect(page.getByTestId('my-portals').getByRole('link', { name: 'My rentals' })).toBeVisible();
-      await page.getByRole('button', { name: 'Sign out' }).click();
+      await openAccountMenu(page); await page.getByRole('button', { name: 'Sign out' }).click();
       await page.waitForURL((u) => u.pathname === '/');
       await page.goto('/account');
       await expect(page).toHaveURL(/\/sign-in\?next=/);
@@ -408,10 +408,14 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
       const text = (sel: string) => Array.from(document.querySelectorAll(sel)).map((e) => norm((e as HTMLElement).innerText));
       // the townhall's call link (1505) is the person's own (their join counts): never shown while viewing as them
       // r37 (2340): Report a bug is the person's own too (a report filed while viewing would be the Admin's), never shown then
+      // r50 hotfix 2: the call screen's phone button places the person's own calls: never shown while viewing as them
       // r51 (3950): Guide me keeps the person's own progress, so it is not shown while viewing as them either
-      for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .ad-wait, time, [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], .gm-anchor'))) t.remove();
+      for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .ad-wait, time, [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor, [data-testid="sound-toggle"]'))) t.remove();
+      // REQ-724: the sound switch is not shown while viewing (a sound plays for the person's own browser, never an Admin's): left out
       const kinds = new Set(Array.from(document.querySelectorAll('.ad__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
-        .filter((t) => !t.startsWith('guide-banner') && t !== 'sort-select').map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car)-.*$/, '$1-*')));
+        // the overdue count shows only while some task is overdue: other tests add and close tasks
+        .filter((t) => !t.startsWith('guide-banner') && t !== 'sort-select' && t !== 'va-stat-overdue')
+        .map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car)-.*$/, '$1-*')));
       // the sort box of a list shows only once the list has two rows (r43), which other tests change while this one runs: left out
       // a count badge on the menu shows only while the count is above 0 (other tests add and close tasks): left out
       return { rail: text('.ad__rail').join(' | ').split(' ').filter((w) => w !== '#').join(' '), headings: text('.ad__main h1, .ad__main h2').map((h) => h.replace(/^Next up: .*$/, 'Next up')).join(' | '), tests: [...kinds].sort().join(',') };

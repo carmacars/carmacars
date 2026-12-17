@@ -1,10 +1,60 @@
 // One PostgREST function call (POST /rest/v1/rpc/<fn>), the request supabase-js's rpc() makes, as a plain fetch.
 // No imports, so the unit test runs it with a mocked fetch (postgrest.test.ts).
-export interface RpcTarget { url: string; anonKey: string; serviceKey?: string }
+/** `direct`: `url` is PostgREST itself (REQ-561: the staff pool on the server's Docker network), not the API gateway's /rest/v1 */
+export interface RpcTarget { url: string; anonKey: string; serviceKey?: string; direct?: boolean }
 export interface RpcCaller { role: 'anon' | 'authenticated' | 'service_role'; accessToken?: string; requestId?: string }
 export class RpcError extends Error {
   readonly code: string | undefined; readonly hint?: string; readonly status?: number;
   constructor(message: string, code: string | undefined, hint?: string, status?: number) { super(message); this.name = 'RpcError'; this.code = code; this.hint = hint; this.status = status; }
+}
+
+/** REQ-561, REQ-247: everything except a visitor's public page read goes to the staff pool (DB_STAFF_REST_URL on the
+ *  server), so crawler traffic on the public pages can never take a connection from staff, Admin, sign-in or calls. That is
+ *  any call as the signed-in user, every service-role call (Admin writes and offers, the phone, the jobs) except the few
+ *  that the public pages and sitemaps make for every crawler hit, and any call made for a person. An anonymous call is
+ *  public. */
+const PUBLIC_SERVICE_FN = /^(vehicle_tier_sitemap|vehicle_tiers|vehicle_tier_files_count|vehicle_sitemap_tree|vehicle_sitemap_index|place_sitemap|place_sitemap_files|server_seo_snapshots|server_error_log|service_facts|seo_fuel_prices|site_facts|seo_links|seo_hub_links|fleet|place_hub|app_links)$/;
+export function staffPool(fn: string, role: 'anon' | 'authenticated' | 'service_role', args: Record<string, unknown>): boolean {
+  if ('p_user' in args || 'p_by' in args) return true;
+  if (role === 'anon') return false;
+  if (role === 'authenticated') return true;
+  return !PUBLIC_SERVICE_FN.test(fn);
+}
+
+/** REQ-847 (Dec 11): the public lane. Every call a public page or sitemap makes (pool 'public') waits for one of `size` turns
+ *  before it reaches the database, so crawler traffic can use at most that many of the database's 8 cores and staff,
+ *  Admin and the jobs keep the rest (Dec 10-11: load 33 on 8 cores, the staff lead page failed while bots read car pages).
+ *  A call that cannot get a turn before its own deadline, or within `maxWaitMs`, fails as busy without touching the
+ *  database; the server then answers the page's last good copy. */
+export class Lane {
+  private busy = 0;
+  private readonly queue: Array<() => void> = [];
+  readonly size: number; readonly maxWaitMs: number;
+  constructor(size: number, maxWaitMs: number) { this.size = size; this.maxWaitMs = maxWaitMs; }
+  get inUse(): number { return this.busy; }
+  get waiting(): number { return this.queue.length; }
+  async run<T>(fn: string, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (this.busy >= this.size) await this.wait(fn, signal);
+    else this.busy++;
+    try { return await work(); } finally { this.release(); }
+  }
+  private wait(fn: string, signal?: AbortSignal): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      const give = () => { clearTimeout(timer); signal?.removeEventListener('abort', quit); resolve(); };
+      const quit = () => {
+        const i = this.queue.indexOf(give);
+        if (i < 0) return;
+        this.queue.splice(i, 1); clearTimeout(timer); signal?.removeEventListener('abort', quit);
+        reject(new RpcError(`Database call ${fn} gave up: the database is busy`, DEADLINE_CODE));
+      };
+      const timer = setTimeout(quit, this.maxWaitMs);
+      if (signal?.aborted) { clearTimeout(timer); reject(new RpcError(`Database call ${fn} gave up: the database is busy`, DEADLINE_CODE)); return; }
+      signal?.addEventListener('abort', quit, { once: true });
+      this.queue.push(give);
+    });
+  }
+  /** the turn passes straight to the next waiter (busy stays the same), else it is freed */
+  private release() { const next = this.queue.shift(); if (next) next(); else this.busy--; }
 }
 
 /** 0106: a public page's anonymous read gives up after this long (the database's own limit for anon is 2.5 s): a busy
@@ -21,7 +71,7 @@ export async function postgrestRpc(f: typeof fetch, t: RpcTarget, fn: string, ar
   if (signal?.aborted) throw new RpcError(`Database call ${fn} gave up: the database is busy`, DEADLINE_CODE);
   let res: Response;
   try {
-  res = await f(`${t.url.replace(/\/$/, '')}/rest/v1/rpc/${encodeURIComponent(fn)}`, {
+  res = await f(`${t.url.replace(/\/$/, '')}${t.direct ? '' : '/rest/v1'}/rpc/${encodeURIComponent(fn)}`, {
     method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${bearer}`, 'content-type': 'application/json', accept: 'application/json',
       ...(o.requestId ? { 'x-request-id': o.requestId } : {}) },
@@ -61,11 +111,19 @@ export function isRetryable(e: unknown): boolean {
 }
 // At run time only an error raised before the statement ran is tried again, twice, quickly: PostgREST reloading its
 // schema cache right after a deploy's migrations (PGRST002, the 500s of the first car pages rendered after a deploy),
-// no connection from the pool, or the server refusing connections. The statement never ran, so a write is safe to send
-// again; a timeout or any other error is not repeated.
-const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '53300', '08000', '08003', '08006', '57P03']);
+// or the server refusing connections. The statement never ran, so a write is safe to send again; a timeout or any other
+// error is not repeated. REQ-561: no free connection in the pool (PGRST003) is not tried again either: PostgREST already
+// waited its full acquisition timeout (10 s), and two more tries held each page 30 s and tripled the queue (2,200 failed
+// calls a minute on Dec 3 at 23:58 UTC from about 20 staff).
+const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', '53300', '08000', '08003', '08006', '57P03']);
 export function didNotRun(e: unknown): boolean {
   return e instanceof RpcError && e.code !== undefined && NOT_RUN.has(e.code);
+}
+/** REQ-561: the staff pool was never reached (no such host, connection refused), so the call was not sent and may go to
+ *  the public API instead. A connection that broke after sending is not (a write could run twice). */
+export function neverReached(e: unknown): boolean {
+  const code = (e as { cause?: { code?: string } } | null)?.cause?.code;
+  return e instanceof TypeError && (code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'EAI_AGAIN');
 }
 export async function withBuildRetry<T>(run: () => Promise<T>, o: { building: boolean; tries?: number; waitMs?: number; sleep?: (ms: number) => Promise<void> }): Promise<T> {
   const tries = o.building ? (o.tries ?? 5) : 3;

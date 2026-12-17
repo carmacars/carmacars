@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lineWords, priceChange, revertHref, OWNER_TRIP } from './model.ts';
 
-test('the owner trip badge says $0', () => { assert.equal(OWNER_TRIP, "Owner's own trip ($0)"); });
+test('the owner trip badge says $0', () => { assert.equal(OWNER_TRIP, "Owner booking ($0)"); });
 test('a line reads its description, else its type', () => {
   assert.equal(lineWords({ charge_type: 'delivery_fee', description: null, amount_cents: 1, hst_cents: 0 }), 'delivery fee');
   assert.equal(lineWords({ charge_type: 'x', description: 'Delivery', amount_cents: 1, hst_cents: 0 }), 'Delivery');

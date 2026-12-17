@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.owners,
   digest: false,
-  trigger: 'Owner rewards (release 48, migration 3262), to an owner in the Vehicle Owner Program, once per event: a merch kit ready to redeem (6 months) or the premium kit (12 months); a kit redeemed (on our list to ship) and shipped; a free upgrade request received, approved (with its code) or declined (with the reason); the credit for referring an owner (once their car has been live 30 days); the birthday rental credit; a friend\'s rental confirmed with the owner\'s code; a credit added by an Admin. The type "Owner rewards" on the owner\'s Notifications tab switches it per channel.',
+  trigger: 'Owner rewards (release 48, migration 3262), to an owner in the Vehicle Owner Program, once per event: a merch kit ready to redeem (6 months) or the premium kit (12 months); a kit redeemed (on our list to ship) and shipped; a free upgrade request received, approved (with its code) or declined (with the reason); the credit for referring an owner (referred from Nov 28, 2026, once they have been with us 6 months with a car live); the birthday rental credit; a friend\'s rental confirmed with the owner\'s code; a credit added by an Admin. The type "Owner rewards" on the owner\'s Notifications tab switches it per channel.',
   timing: 'Immediate, once per event',
   subject: '{{reward_title}}',
   preheader: '{{reward_text}}',

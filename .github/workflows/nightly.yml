@@ -1,0 +1,49 @@
+name: nightly
+
+# The full suite on the integration branch every night (REQ-783), so breakage surfaces the morning after it was merged
+# and not on the day a train must ship. It starts ci.yml with full = true (no deploy) on the newest release/* branch
+# (main when there is none) and waits for it, so this run is red when the suite is red and GitHub emails the owner.
+# 06:30 UTC is 01:30 in Toronto. Run workflow starts it by hand on any branch.
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to test. Empty means the newest release branch, else main'
+        default: ''
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Pick the branch
+        id: pick
+        run: |
+          b="${{ inputs.branch }}"
+          if [ -z "$b" ]; then
+            b="$(gh api 'repos/${{ github.repository }}/git/matching-refs/heads/release/' --jq 'map(.ref|sub("refs/heads/";""))|.[]' | while read -r r; do echo "$(gh api "repos/${{ github.repository }}/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
+          fi
+          echo "branch=${b:-main}" >> "$GITHUB_OUTPUT"
+      - name: Start the full suite and wait for it
+        run: |
+          b="${{ steps.pick.outputs.branch }}"
+          since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run ci.yml --ref "$b" -f full=true -f deploy=false
+          for i in $(seq 1 30); do
+            sleep 10
+            id="$(gh run list --workflow ci.yml --branch "$b" --event workflow_dispatch --created ">=$since" --json databaseId --jq '.[0].databaseId // empty')"
+            [ -n "$id" ] && break
+          done
+          [ -n "$id" ] || { echo "::error::the full run did not start"; exit 1; }
+          echo "Full run on $b: https://github.com/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$id" --exit-status --interval 60 > /dev/null

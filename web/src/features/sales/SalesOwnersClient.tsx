@@ -55,7 +55,7 @@ export function InviteOwner() {
             <Field id={`${idp}-e`} label="Email" err={err('email')}><input className="input" id={`${idp}-e`} type="email" inputMode="email" autoComplete="off" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="so-invite-email" aria-describedby={`${idp}-e-e`} /></Field>
             <Field id={`${idp}-p`} label="Phone (optional)"><input className="input" id={`${idp}-p`} type="tel" inputMode="tel" autoComplete="off" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} data-testid="so-invite-phone" /></Field>
           </div>
-          <label className={`check${err('asked') ? ' has-error' : ''}`} htmlFor={`${idp}-a`}><input type="checkbox" id={`${idp}-a`} checked={v.asked} onChange={(e) => setV({ ...v, asked: e.target.checked })} data-testid="so-invite-asked" />
+          <label className={`check${err('asked') ? ' has-error' : ''}`} htmlFor={`${idp}-a`}><input type="checkbox" role="switch" className="switch" id={`${idp}-a`} checked={v.asked} onChange={(e) => setV({ ...v, asked: e.target.checked })} data-testid="so-invite-asked" />
             <span>The owner asked me to send it</span></label>
           {err('asked') && <p className="error" role="alert">{err('asked')}</p>}
           {res && !res.ok && !res.fieldErrors && <p className="alert alert--error" role="alert"><span>{res.message}</span></p>}

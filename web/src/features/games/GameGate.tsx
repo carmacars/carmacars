@@ -9,10 +9,10 @@ import type { GamePopupProps } from './GamePopup';
 // Discount games (migrations 0069, 0081, 0094, 0100, 0171, 0172 and 0176): the watcher. Loaded after the page is idle (with the beacon and
 // the chat), it counts this visit's pages and time in the browser only (sessionStorage: nothing leaves the device for
 // this). 0353 (the owner, November 1, 2026): a visit ends after 30 minutes away (Program settings game_visit_gap_minutes),
-// at most one game a visit by default (game_max_per_visit 1, no daily cap), so the game comes back on every new visit,
+// no limit per visit (no per-visit cap since REQ-102; the daily cap is game_max_per_day), so the game comes back on every new visit,
 // also after a close without playing. 0100 (the owner's earlier defaults, all Admin settings): the first game on the 2nd page view (any page) or after 30
 // seconds, whichever first; after a close another game, never the one just shown, on the 3rd page view after the close
-// or 2 minutes later, whichever first; at most 4 a visit, no daily cap unless one is set; and again on later visits.
+// or 2 minutes later, whichever first; and again on later visits.
 // After a claim (0172) not again in that visit, and back on a later visit once the wait after it ends (a day by default,
 // the server's again_after); never once a booking request is in progress in this browser, and never as a new win once a
 // prize was won here: a small badge "Your 5% off is saved" with Get my code and Play again, and (0171, 0176) the prize
@@ -76,7 +76,7 @@ const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCa
  *  (localStorage cc_games_e2e_cfg); a person's browser never reads it. */
 export async function gameSettings(): Promise<GameCfg | null> {
   const c = read<{ at: number; v: GameCfg }>(globalThis.sessionStorage, CFG);
-  let v: GameCfg | null = c && Date.now() - c.at < 30 * 60_000 && typeof c.v.per_visit === 'number' ? c.v : null;
+  let v: GameCfg | null = c && Date.now() - c.at < 30 * 60_000 && typeof c.v.on === 'boolean' ? c.v : null;
   if (!v) { try { v = await browserRpc<GameCfg>('game_cfg', {}); write(globalThis.sessionStorage, CFG, { at: Date.now(), v }); } catch { return null; } }
   try { if (v && navigator.webdriver) { const o = read<Partial<GameCfg>>(globalThis.localStorage, 'cc_games_e2e_cfg'); if (o) v = { ...v, ...o }; } } catch { /* none */ }
   return v;

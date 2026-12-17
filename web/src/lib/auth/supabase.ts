@@ -5,8 +5,9 @@ import { required } from '@/lib/env';
 import { readSession } from './session-cookie';
 import { verifyAccessToken } from './jwt-verify';
 import type { AuthAdapter, AuthResult, PhoneCodeResult, SessionUser } from './types';
-import { OAUTH_PROVIDERS } from './oauth';
+import { OAUTH_PROVIDERS, resetRefusalLogged, resetRefusalMessage } from './oauth';
 import { mobileToken } from '@/server/mobile/context';
+import { authUnavailable } from './transient';
 
 // Who is signed in, per server render, from the session cookie: the access token is verified with the project's
 // public signing key (jwt-verify.ts), so a portal page neither builds a Supabase client nor waits for Supabase Auth.
@@ -33,7 +34,9 @@ const who = cache(async (): Promise<Who | null> => {
   if (claims) return { user: { id: claims.sub, email: claims.email ?? '' }, token, aal: claims.aal === 'aal2' ? 'aal2' : 'aal1' };
   if (bearer) return bearerWho(bearer);
   const s = await supabaseServer();
-  const { data } = await s.auth.getUser();
+  const { data, error } = await s.auth.getUser();
+  // REQ-716: an auth service that could not answer is an error page with Try again, never a sign-out
+  if (!data.user && authUnavailable(error)) throw new Error('The sign-in service is busy. Try again in a moment.');
   if (!data.user) return null;
   const { data: sd } = await s.auth.getSession();
   const { data: a } = await s.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -77,6 +80,13 @@ async function gotrue(path: string, body: unknown, opts: { service?: boolean; qu
   try { data = text ? (JSON.parse(text) as Record<string, unknown>) : {}; } catch { data = { msg: text.slice(0, 200) }; }
   const err = r.ok ? null : { status: r.status, code: (data.error_code ?? data.code) as string | undefined, message: String(data.msg ?? data.message ?? data.error_description ?? data.error ?? `The sign-in service answered ${r.status}`) };
   return { ok: r.ok, status: r.status, data, err };
+}
+
+/** REQ-165: a refused reset email in site errors (addresses and long tokens taken out, refusalText). */
+async function logResetRefusal(status: number, err: { message?: string; code?: string } | null | undefined): Promise<void> {
+  const { rpc } = await import('@/lib/db/repo');
+  await rpc('server_error_log', { p: { path: '/reset-password', message: resetRefusalMessage(status, err) } }, { role: 'service_role', skipViewAs: true })
+    .catch(() => undefined);
 }
 
 // Supabase Auth's answers to a code request in plain words (the hook's own refusal arrives as its message).
@@ -123,7 +133,12 @@ export function supabaseAuth(): AuthAdapter {
       await s.auth.signOut({ scope: 'local' });
     },
     async requestPasswordReset(email, redirectTo) {
-      await gotrue('/recover', { email: email.trim().toLowerCase() }, { query: { redirect_to: redirectTo } }).catch(() => undefined);
+      const r = await gotrue('/recover', { email: email.trim().toLowerCase() }, { query: { redirect_to: redirectTo } })
+        .catch((e: unknown) => ({ ok: false, status: 0, err: { message: String((e as Error)?.message ?? e) } as { message: string; code?: string } }));
+      // REQ-165: the person always sees the same answer (no hint whether the address has an account); a reset email the
+      // auth server failed to send (5xx, or no answer) is kept in site errors with its reason. 400, 422 and 429 are the
+      // person's own input or pace, not a fault
+      if (resetRefusalLogged(r.status)) await logResetRefusal(r.status, r.err);
     },
     async resendConfirmation(email, redirectTo) {
       const r = await gotrue('/resend', { type: 'signup', email: email.trim().toLowerCase() }, { query: { redirect_to: redirectTo } }).catch(() => null);

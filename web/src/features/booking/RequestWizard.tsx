@@ -1,9 +1,10 @@
 'use client';
+import { ReferrerPicker } from './ReferrerPicker';
 import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
 import Link from '@/components/Link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar } from '@/features/calendar/Calendar';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
@@ -28,14 +29,16 @@ import { CHANNEL_LABEL, type Channel } from '@/features/phone/alerts';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
 import { addonsPayload } from '@/features/addons/model';
 import { useBookingGame } from '@/features/games/BookingGame';
+import { RequestNotice } from './RequestNotice';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
+import { StuckHelp } from './StuckHelp';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { gatePhone, usePhoneGate } from '@/features/phone-gate/usePhoneGate';
+import { addDriver, removeLastDriver, stepperHint } from './drivers-stepper';
 import { addressWords, driverRow, driversToOffer, fillFromProfile, licenceWords, profileFlags, type RenterProfile } from './profile-fill';
 import { HEARD_ABOUT, ageOn, checkRequest, dobIso, emptyRequest, migrateExtras, nonRefAllowed, stepOfKey, type RequestData, type RequestRules } from './schema';
 
-import { WhyDisabled } from '@/components/WhyDisabled';
 // Request to book: five steps (0066: add-ons have their own), autosaved to form_drafts (and this device) and resumable, one schema
 // checked here and again on the server, Turnstile, and one call to submit_booking_request with an
 // idempotency key. No card and no payment at this step.
@@ -47,6 +50,8 @@ export interface WizardProps {
   options: CarOption[]; initialCar: WizardCar | null; initialSlug: string | null; rules: RequestRules; airports: { code: string; name: string; surcharge_cents: number | null }[];
   tokens: LabelTokens & Record<'notice' | 'turnaround' | 'offerHours' | 'hst' | 'minAge' | 'licence' | 'addDrvPct' | 'cEarly' | 'c2' | 'nonRef' | 'winter' | 'winterCap' | 'baby' | 'babyCap' | 'maxDays' | 'brand', string>;
   agreeLine: string; ourAddress: string | null;
+  /** REQ-711: the business phone for the call-us note on the pricing steps (null when none is set) */
+  phone?: { tel: string; display: string } | null;
   /** the RentalCoverage suggestion's name when an Admin has turned it on, else null */
   affiliate?: string | null;
   /** 0280: the phone number box (site_facts().phone_gate) */
@@ -69,6 +74,7 @@ const band = (age: number | null) => (age === null ? '26_plus' : age < 21 ? '18_
 
 export function RequestWizard(p: WizardProps) {
   const router = useRouter();
+  const kiosk = (usePathname() ?? '').startsWith('/kiosk');
   const today = torontoToday();
   const [d, setD] = useState<RequestData>(() => ({ ...emptyRequest(), car: p.initialSlug ?? '' }));
   const [step, setStep] = useState(1);
@@ -95,6 +101,7 @@ export function RequestWizard(p: WizardProps) {
   const gateRequest = gateOn(p.gate, 'request');
   const [gatePh, setGatePh] = useState<string | null>(null);
   const [editPhone, setEditPhone] = useState(false);
+  const [focusDriver, setFocusDriver] = useState(-1);
   useEffect(() => {
     const g = gatePhone();
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -119,13 +126,13 @@ export function RequestWizard(p: WizardProps) {
     if (!account?.signedIn || !ready.current) return;
     const prof = account.profile ?? null;
     setD((x) => {
-      const base = { ...x, phone: x.phone || (account.phone ? formatPhone(account.phone) : ''), email: x.email || (account.email ?? '') };
+      const base = { ...x, phone: x.phone || ((account.phone ?? prof?.mobile) ? formatPhone((account.phone ?? prof?.mobile) as string) : ''), email: x.email || (account.email ?? '') };
       if (!prof) return base;
       const f = fillFromProfile(base, prof, p.rules);
       if (f.filled.length) setFromProfile((was) => [...new Set([...was, ...f.filled])]);
       return f.data;
     });
-  }, [account, step, p.rules]);
+  }, [account, step, p.rules, readyTick]);
   const profile = account?.signedIn ? account.profile ?? null : null;
   const profileNotes = profile ? profileFlags(profile, { todayIso: today, returnIso: d.to || null }) : [];
   const onFile = profile ? driversToOffer(d, profile) : [];
@@ -159,7 +166,7 @@ export function RequestWizard(p: WizardProps) {
     const apply = (base: RequestData, st: number, was: boolean) => {
       const next = migrateExtras({ ...base, ...fromLink });
       if (next.from && next.from < today) { next.from = ''; next.to = ''; }
-      setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true;
+      setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true; setReadyTick((n) => n + 1);
     };
     if (s && !fresh) apply({ ...emptyRequest(), ...s.data }, s.step, true);
     else {
@@ -325,7 +332,7 @@ export function RequestWizard(p: WizardProps) {
       localStorage.removeItem(KEY);
     } catch { /* ignore */ }
     // r35a (1304): booked at once (a verified repeat renter): straight to Sign and pay
-    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}`;
+    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}${kiosk ? `${now ? '&' : '?'}kiosk=1` : ''}`;
     router.push(next, scrollOption(next));
   }
 
@@ -405,7 +412,8 @@ export function RequestWizard(p: WizardProps) {
       <div className="wrap req__head">
         <p className="small muted"><Link className="link" href="/cars">Fleet</Link> / Request to book</p>
         <h1 className="d2">Request to book</h1>
-        <p className="req__assure"><b>No payment and no card at this stage.</b> We confirm the car and the price first. The car is booked only when you approve, sign and pay.</p>
+        {!instant && <RequestNotice testId="rq-request-notice" />}
+        <p className="req__assure"><b>No payment and no card at this stage.</b> The car is booked only when you accept our offer, sign and pay.</p>
         <ol className="steps" aria-label="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1;
@@ -471,10 +479,11 @@ export function RequestWizard(p: WizardProps) {
               <span className="label" id="rq-add-l">Additional drivers</span>
               <p className="hint">{p.tokens.addDrvPct} of the car’s daily rate, a day, for each one. Each one needs a {p.tokens.licence} licence and signs the agreement.</p>
               <div className="qty">
-                <><button type="button" aria-label="Fewer additional drivers" disabled={!d.drivers.length} onClick={() => set('drivers', d.drivers.slice(0, -1))} aria-describedby="why-requestwizard-469">−</button><WhyDisabled id="why-requestwizard-469" why={((!d.drivers.length)) ? 'Add the drivers first' : null} /></>
+                <button type="button" aria-label="Fewer additional drivers" aria-describedby="rq-drivers-hint" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
                 <output aria-labelledby="rq-add-l">{d.drivers.length}</output>
-                <><button type="button" aria-label="More additional drivers" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => set('drivers', [...d.drivers, { first: '', last: '', email: '', licClass: '', dobY: '', dobM: '', dobD: '' }])} aria-describedby="why-requestwizard-471">+</button><WhyDisabled id="why-requestwizard-471" why={((d.drivers.length >= p.rules.maxAdditional)) ? 'That is the most additional drivers for this booking' : null} /></>
+                <button type="button" aria-label="More additional drivers" aria-describedby="rq-drivers-hint" data-testid="rq-add-driver" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => { set('drivers', addDriver(d.drivers, p.rules.maxAdditional)); setFocusDriver(d.drivers.length); }}>+</button>
               </div>
+              <p className="hint" id="rq-drivers-hint" data-testid="rq-drivers-hint">{stepperHint(d.drivers.length, p.rules.maxAdditional)}</p>
               <p className="error" role="alert">{err('drivers') ?? ''}</p>
             </div>
             {onFile.length > 0 && d.drivers.length < p.rules.maxAdditional && <p className="small" data-testid="rq-drivers-on-file">Drivers on your profile:{' '}
@@ -482,9 +491,9 @@ export function RequestWizard(p: WizardProps) {
             {d.drivers.map((x, i) => {
               const upd = (k: keyof typeof x, v: string) => { const n = d.drivers.slice(); n[i] = { ...x, [k]: v }; set('drivers', n); setErrors((e) => { const c = { ...e }; for (const kk of Object.keys(c)) if (kk.startsWith(`drivers.${i}.`)) delete c[kk]; return c; }); };
               return (
-                <fieldset className="panel stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
+                <fieldset className="ui-group stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
                   <div className="field-row">
-                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
+                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} autoFocus={focusDriver === i} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
                     <div className="field"><label className="label" htmlFor={`rq-ad${i}-last`}>Last name</label><input className="input" id={`rq-ad${i}-last`} value={x.last} onChange={(e) => upd('last', e.target.value)} /></div>
                   </div>
                   <div className={fieldCls(`drivers.${i}.email`)}><label className="label" htmlFor={`rq-ad${i}-email`}>Email</label><input className="input" id={`rq-ad${i}-email`} type="email" value={x.email} onChange={(e) => upd('email', e.target.value)} {...aria(`drivers.${i}.email`, `rq-ad${i}-email`)} />{errEl(`drivers.${i}.email`, `rq-ad${i}-email`)}</div>
@@ -496,7 +505,7 @@ export function RequestWizard(p: WizardProps) {
               <select className="select" id="rq-heard" value={d.heardAbout} onChange={(e) => set('heardAbout', e.target.value as RequestData['heardAbout'])} data-testid="rq-heard">
                 <option value="">Choose one</option>{HEARD_ABOUT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select></div>
-            <div className="field"><label className="label" htmlFor="rq-ref">Did someone refer you? <span className="opt">optional</span></label><input className="input" id="rq-ref" value={d.referrer} onChange={(e) => set('referrer', e.target.value)} aria-describedby="rq-ref-hint" /><p className="hint" id="rq-ref-hint">Their name, or the referral code from their flyer or card.</p></div>
+            <ReferrerPicker value={d.referrer} chosen={d.referrerKey} onChange={(text, key) => { set('referrer', text); set('referrerKey', key); }} />
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(1)}>Back</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(2)) show(3); }}>Continue to licence</button></div>
           </section>
 
@@ -589,22 +598,22 @@ export function RequestWizard(p: WizardProps) {
                 </fieldset>
               )}
             </div>
-            {instant ? <div className="alert" data-testid="rq-instant-what"><span className="alert__title">What Book instantly does</span><span>The car is yours at the website price as soon as you sign and pay{account?.cardsOn === false ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.</span></div> : <div className="alert"><span className="alert__title">What sending this does</span><span>It asks us to check the car and price. It does not book or hold the car, and it takes no payment. We send the final price as an offer that stays open for {p.tokens.offerHours} hours. The car is booked only when you approve, sign and pay. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.</span></div>}
+            {instant ? <div className="alert" data-testid="rq-instant-what"><span className="alert__title">What Book instantly does</span><span>The car is yours at the website price as soon as you sign and pay{account?.cardsOn === false ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.</span></div> : <div className="alert"><span className="alert__title">What sending this does</span><span>It asks us to check the car and price. It does not book or hold the car, and it takes no payment. The price you see is an estimate and may go up or down. A salesperson contacts you and sends the final price as an offer that stays open for {p.tokens.offerHours} hours. The car is booked only when you approve, sign and pay. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.</span></div>}
             <div className={fieldCls('agree')}>
               <label className="check"><input type="checkbox" name="agree" checked={d.agree} onChange={(e) => set('agree', e.target.checked)} aria-invalid={err('agree') ? true : undefined} aria-describedby={err('agree') ? 'rq-agree-err' : undefined} /><span>{p.agreeLine.replace(/Terms of use and Privacy policy\.$/, '')}<Link className="link" href="/terms">Terms of use</Link> and <Link className="link" href="/privacy">Privacy policy</Link>.</span></label>
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
             <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
-            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>Back</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? 'Sending' : instant ? 'Book instantly' : 'Send request'}</button></div>
-            <p className="small muted">{instant ? `Next you sign and pay${account?.cardsOn === false ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.` : 'No payment now. No card needed.'}</p>
+            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>Back</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? 'Sending' : instant ? 'Book instantly' : 'Send request (not a booking)'}</button></div>
+            <p className="small muted">{instant ? `Next you sign and pay${account?.cardsOn === false ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.` : 'No payment now. No card needed. This sends a request, not a booking.'}</p>
           </section>
         </form>
         {gateDialog}
 
         <aside className="req__side" aria-label="Your request">
           <details className="req__sum" open={sumOpen} onToggle={(e) => setSumOpen((e.target as HTMLDetailsElement).open)}>
-            <summary><span className="d4">Your request</span><b className="num">{q && haveDates ? money(q.total_cents, { cents: true }) : car ? `From ${money(car.from)} a day` : option ? `From ${money(option.from)} a day` : ''}</b></summary>
+            <summary><span className="d4">Your request <small className="muted">(estimate)</small></span><b className="num">{q && haveDates ? money(q.total_cents, { cents: true }) : car ? `From ${money(car.from)} a day` : option ? `From ${money(option.from)} a day` : ''}</b></summary>
             <div className="req__car">
               {car ? (
                 <>
@@ -614,12 +623,14 @@ export function RequestWizard(p: WizardProps) {
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">Choose a car to see the estimate.</p>}
             </div>
+            {!instant && <RequestNotice variant="line" testId="rq-side-notice" />}
             {car && <Estimate q={q} error={qErr} loading={loading} from={haveDates ? d.from : ''} to={haveDates ? d.to : ''} tf={d.tf} tt={d.tt} hst={p.tokens.hst} maxDays={p.rules.maxDays}
               rates={{ daily: car.daily, weekend: car.weekend, weekly: car.weekly, monthly: car.monthly, multi: car.multi ?? null }} labels={p.tokens} problem={problem} coverageChosen={d.coverage === '3' && !car.insuranceIncluded} />}
           </details>
         </aside>
       </div>
       {game.popup}
+      <StuckHelp active={step === 4 || step === 5} stepKey={step} phone={p.phone ?? null} />
     </div>
   );
 }

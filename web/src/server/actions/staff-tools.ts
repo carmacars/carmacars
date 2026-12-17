@@ -1,22 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { imageSniff } from '@/lib/file-sniff';
+import { fail, me } from './common';
 
 // The staff tools of migration 0042 (toll reading, plate covering, official forms) through the staff door's ops
 // calls: the same screens for an Admin and an assistant; the database decides who may do what (Finance and
 // Admins read notices; Fleet, customer service and Admins edit listing photos; Admins map the official forms).
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 export type StaffRead = 'toll_read_context' | 'toll_read' | 'toll_read_queue' | 'toll_profiles' | 'ai_vision_gate' | 'photo_plate_context' | 'showroom_carry_pending' | 'form_templates' | 'form_template_preview' | 'rental_form_preview'
   // r35 S2 (1053): marketing photo scenes
@@ -42,7 +35,9 @@ export type StaffRead = 'toll_read_context' | 'toll_read' | 'toll_read_queue' | 
   // r48 (3030): a car's studio set beside its originals
   | 'photo_r48_set'
   // r50 (3701): every published car's nine studio views side by side with the gate's verdict
-  | 'photo_r48_grid';
+  | 'photo_r48_grid'
+  // R50 hotfix 2 (5143, 5144): expenses from receipts, ownership permits in bulk
+  | 'expense_context' | 'expense_entries' | 'permit_uploads';
 export async function staffRead<T = Record<string, unknown>>(what: StaffRead, p: Record<string, unknown> = {}): Promise<R<T>> {
   try { const { user, aal } = await me(); return { ok: true, data: await door<T>(user.id, 'ops_read', what, p, aal) }; } catch (e) { return fail(e); }
 }

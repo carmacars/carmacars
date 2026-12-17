@@ -1,4 +1,4 @@
-// Brand constants. Red, black and white only, plus neutral greys. Values follow prototype/DESIGN.md.
+// Brand constants. Red, black and white only, plus neutral greys. Values follow docs/style-guide.md.
 // The sender is shown as CarmaCars only. No numbered company or "operated by" line appears in any
 // email. TO CONFIRM WITH THE LAWYER: whether the anti-spam law (or any other rule) requires the
 // legal name of the business on commercial (marketing) emails. If it does, add it back to the
@@ -52,7 +52,7 @@ export const C = {
   slot: '#1A1A1A',     // --grey-900, vehicle photo placeholder
 };
 
-// Matches the site tokens in prototype/assets/css/tokens.css. No web fonts are loaded in email.
+// Matches the site tokens (docs/style-guide.md). No web fonts are loaded in email.
 export const FONT = "Inter, 'Helvetica Neue', Helvetica, 'Segoe UI', Roboto, Arial, sans-serif";
 // Wordmark: bold italic condensed. Falls back through the condensed faces most systems carry, then to Arial bold italic.
 export const FONT_WORDMARK = "'Heros Condensed', 'HelveticaNeue-CondensedBold', 'Helvetica Neue Condensed', 'Arial Narrow', 'Roboto Condensed', 'Liberation Sans Narrow', Arial, Helvetica, sans-serif";

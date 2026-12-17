@@ -10,7 +10,7 @@ export function ShortNoticeWaiver({ idPrefix, on, reason, onChange, amount, fmt 
   return (
     <div className="stack" data-testid={id}>
       <label className="check" htmlFor={id}>
-        <input id={id} type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked, reason)} data-testid={`${id}-switch`} />
+        <input id={id} type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => onChange(e.target.checked, reason)} data-testid={`${id}-switch`} />
         <span>Waive short-notice upcharge{!on && amount && amount.amount_cents > 0 ? ` (${amount.description ?? 'short notice'}: ${fmt(amount.amount_cents)} before tax)` : ''}</span>
       </label>
       {on && <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-reason`}>Why it is waived (required, kept in the history)</label>

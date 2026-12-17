@@ -28,6 +28,9 @@ interface Preview {
 const $ = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' }) : '');
 const REASONS: Array<[string, string]> = [['pending_toll', 'Tolls or tickets may still come in'], ['pending_claim', 'A damage claim is pending'], ['pending_ticket', 'A ticket or fine is expected'], ['other', 'Something else']];
+/** REQ-462: why the whole deposit is kept (the database's app.deposit_keep_reasons, same codes) */
+export const KEEP_REASONS: Array<[string, string]> = [['damage', 'Damage to the car'], ['cleaning', 'Cleaning needed'], ['smoking', 'Smoking or odour'], ['missing_item', 'Missing key or item'],
+  ['mileage_overage', 'Mileage overage'], ['fuel', 'Fuel or charge short'], ['tolls_tickets', 'Tolls or tickets'], ['other', 'Other']];
 const cents = (s: string) => Math.max(0, Math.round(Number(s.replace(/[$,\s]/g, '')) * 100) || 0);
 
 export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { bookingId: string; bookingNumber?: string; refresh?: string[] }) {
@@ -44,6 +47,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
   const [override, setOverride] = useState('');
   const [panel, setPanel] = useState<'' | 'keep' | 'damage'>('');
   const [dmg, setDmg] = useState({ amount: '', reason: '', photos: '' });
+  const [keepCode, setKeepCode] = useState('');
   const [done, setDone] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -79,7 +83,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
     if (r.charged_to_card_cents > 0) parts.push(`${$(r.charged_to_card_cents)} charged to the card on file`);
     const failed = r.money.filter((m) => !m.ok);
     const bal = r.balance && r.balance.open_cents > 0 ? ` ${$(r.balance.open_cents)} is still owed: ${r.balance.action === 'pay_link' ? 'a pay link went to the renter by email and text' : r.balance.action === 'charge_card' ? 'the card on file is being charged' : 'Finance has a task to collect it'}.` : '';
-    return `Settled: ${parts.join(', ')}.${bal}${failed.length ? ' Stripe did not take one step yet: it is tried again by itself, and Finance gets a task if it keeps failing.' : ''}`;
+    return `Settled: ${parts.join(', ')}.${bal}${failed.length ? ' The card processor did not take one step yet: it is tried again by itself, and Finance gets a task if it keeps failing.' : ''}`;
   };
 
   const submit = () => start(async () => {
@@ -99,15 +103,18 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
 
   const keepWhole = () => start(async () => {
     setErr(null);
-    if (dmg.reason.trim().length < 10) { setErr('Say what was damaged (10 characters or more): the renter sees it.'); return; }
+    if (panel === 'keep' && !keepCode) { setErr('Choose why the deposit is kept.'); return; }
+    if (panel === 'keep' && keepCode === 'other' && dmg.reason.trim().length < 3) { setErr('Say what the other reason is: the renter sees it.'); return; }
+    if (panel === 'damage' && dmg.reason.trim().length < 10) { setErr('Say what was damaged (10 characters or more): the renter sees it.'); return; }
+    if (panel === 'keep' && keepCode === 'damage' && dmg.reason.trim().length < 10) { setErr('Say what was damaged (10 characters or more): the renter sees it.'); return; }
     const photos = dmg.photos.split(/\n|,/).map((x) => x.trim()).filter(Boolean);
-    if (!photos.length) { setErr('Name the damage photos (the condition report photos or the files).'); return; }
+    if (!photos.length) { setErr('Name the photos that show it (the condition report photos or the files).'); return; }
     const r = panel === 'keep'
-      ? await keepWholeDeposit({ booking: bookingId, reason: dmg.reason.trim(), photos }, refresh)
+      ? await keepWholeDeposit({ booking: bookingId, reason_code: keepCode, reason_detail: dmg.reason.trim(), photos }, refresh)
       : await addDamageCharge({ booking: bookingId, amount_cents: cents(dmg.amount), reason: dmg.reason.trim(), photos }, refresh);
     if (!r.ok) { setErr(r.message); return; }
     setDone(panel === 'keep' ? `The whole deposit${r.data.kept_cents ? ` (${$(r.data.kept_cents)})` : ''} is kept for the damage. The renter is told.` : 'The damage charge is on the booking. The renter is told.');
-    setPanel('');
+    setPanel(''); setKeepCode('');
     await load();
     router.refresh();
   });
@@ -154,7 +161,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
                 <DateInput className="input" id={`${id}-u`} type="date" value={until} max={pv.hold_back_until_max ?? undefined} onChange={(e) => setUntil(e.target.value)} /></div>
             </>}
           </div>
-          {needsNow && <label className="check" data-testid="deposit-release-now"><input type="checkbox" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} /> <span>Release now anyway (a toll or ticket that comes in later is charged to the card on file)</span></label>}
+          {needsNow && <label className="check" data-testid="deposit-release-now"><input type="checkbox" role="switch" className="switch" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} /> <span>Release now anyway (a toll or ticket that comes in later is charged to the card on file)</span></label>}
           {needsOverride && g.is_admin && <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-o`}>Release part of it anyway: the reason (Admin, recorded)</label>
             <input className="input" id={`${id}-o`} value={override} onChange={(e) => setOverride(e.target.value)} data-testid="deposit-override" /></div>}
           <p className="ad-tie" data-testid="deposit-release"><b>Back to the renter: {$(release)}</b>{!pv.may_release_without_approval && release > 0 ? ' (an amount above your limit goes to an Admin to approve)' : ''}</p>
@@ -169,8 +176,10 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
           {panel && <fieldset className="ad-form" data-testid="deposit-damage-form">
             <legend className="small"><b>{panel === 'keep' ? `Keep the whole deposit: ${$(g.remaining_cents)} becomes a damage charge` : `A damage charge (up to ${$(pv.deductible_cents)}; more goes through a claim)`}</b></legend>
             <div className="ad-fields">
+              {panel === 'keep' && <div className="field ad-field"><label className="label" htmlFor={`${id}-kr`}>Why is the deposit kept</label>
+                <select className="select" id={`${id}-kr`} value={keepCode} onChange={(e) => setKeepCode(e.target.value)} data-testid="keep-reason"><option value="">Choose a reason</option>{KEEP_REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>}
               {panel === 'damage' && <div className="field ad-field"><label className="label" htmlFor={`${id}-da`}>Amount ($)</label><input className="input" id={`${id}-da`} inputMode="decimal" value={dmg.amount} onChange={(e) => setDmg({ ...dmg, amount: e.target.value })} data-testid="damage-amount" /></div>}
-              <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-dr`}>What was damaged (the renter sees it)</label><input className="input" id={`${id}-dr`} value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} data-testid="damage-reason" /></div>
+              <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-dr`}>{panel === 'keep' && keepCode && keepCode !== 'damage' ? (keepCode === 'other' ? 'What is the other reason (the renter sees it)' : 'Details (the renter sees them, optional)') : 'What was damaged (the renter sees it)'}</label><input className="input" id={`${id}-dr`} value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} data-testid="damage-reason" /></div>
               <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-dp`}>Photos (the condition report photo numbers or file names, one per line)</label><textarea className="input" id={`${id}-dp`} rows={2} value={dmg.photos} onChange={(e) => setDmg({ ...dmg, photos: e.target.value })} data-testid="damage-photos" /></div>
             </div>
             <button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={keepWhole} data-testid="damage-go">{panel === 'keep' ? 'Keep the whole deposit' : 'Bill the damage'}</button>

@@ -178,8 +178,8 @@ create temp table pd_rv as select app.review_listing(test.id('pd_cs'), test.pd_k
 select test.eq('end to end: customer service approves; the car is published through app.publish_listing',
   (select r ->> 'status' from pd_rv) || '/' || (select status from vehicle_listings where vehicle_id = test.id('vehicle:pdW'))
   || '/' || (select state from listing_intakes where id = test.pd_k()), 'published/published/published');
-select test.eq('end to end: the public car page shows the drafted headline and, until its studio renders pass, the Photos coming soon photo (3701: the processed photos are never public)',
-  (select (c ->> 'headline') || '/' || (c #>> '{photos,0,placeholder}')
+select test.eq('end to end: the public car page shows the drafted headline and the processed photos (5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50)',
+  (select (c ->> 'headline') || '/' || (jsonb_array_length(c -> 'photos') >= 10)::text
      from public.car_page((select slug from vehicle_listings where vehicle_id = test.id('vehicle:pdW'))) c),
   'A 2023 Mercedes-Benz EQE 4MATIC sedan with all-wheel drive/true');
 select test.eq('end to end: the public page carries no plate, VIN or original path',
@@ -292,7 +292,7 @@ select test.eq('deposit: the preview says what is due and what may be held back'
 select test.throws('deposit: Fleet does not settle Deposits',
   format($$select public.door(%L, null, 'ops_read', 'deposit_preview', jsonb_build_object('booking', %L))$$, test.id('pd_fleet'), test.id('booking:PD1')), 'Finance or an Admin');
 select test.throws('deposit: the settlement is 0020''s, with its rules (a Check-in statement first)',
-  format($$select public.door(%L, null, 'ops_do', 'deposit_settle', jsonb_build_object('booking', %L, 'hold_back_cents', 0))$$, test.id('pd_fin'), test.id('booking:PD1')), 'Check-in statement');
+  format($$select public.door(%L, null, 'ops_do', 'deposit_settle', jsonb_build_object('booking', %L, 'hold_back_cents', 0))$$, test.id('pd_fin'), test.id('booking:PD1')), 'Check-out statement');
 
 insert into documents (id, kind, title, storage_bucket, storage_path) values (test.id('doc:pdnotice'), 'toll_ticket_notice', 'Notice', 'documents', 'admin/toll_ticket_notice/x.pdf'),
   (test.id('doc:pdother'), 'other', 'Other', 'documents', 'admin/other/x.pdf');

@@ -6,6 +6,7 @@ import { PageHead, Tabs } from '@/features/admin/ui';
 import { PushAlerts } from '@/features/push/PushAlerts';
 import { AlertsFeed } from '@/features/alerts/AlertsFeed';
 import { AlertSettings } from '@/features/alerts/AlertSettings';
+import { SoundSettings } from '@/features/sounds/SoundSettings';
 import { filterOf } from '@/features/alerts/types';
 import { alertFeed, alertPrefs, alertUnread } from '@/server/alerts';
 
@@ -33,6 +34,7 @@ export default async function StaffAlerts({ searchParams }: { searchParams: Prom
           <>
             <PushAlerts userId={user.id} portal={office ? 'staff' : 'field'} className="pt-card stack" />
             {prefs && <AlertSettings initial={prefs} />}
+            <SoundSettings userId={user.id} />
           </>
         ) : <AlertsFeed key={filter} initial={items} filter={filter} base="/staff/alerts" />}
       </div>

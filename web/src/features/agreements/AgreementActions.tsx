@@ -1,8 +1,9 @@
 'use client';
+import { VinScan } from '@/features/vin/VinScan';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { InsurerSelect } from '@/features/insurers/InsurerSelect';
-import { agreementFill, agreementOverride, agreementRegenerate, agreementResend, disputePackBuild, disputePackSubmit } from '@/server/actions/agreements';
+import { agreementFill, agreementMarkSignedScreenshot, agreementOverride, agreementRegenerate, agreementResend, disputePackBuild } from '@/server/actions/agreements';
 import { TypedInput } from '@/components/DateInput';
 import { MoreMenu, ToolItem, useTool } from '@/features/admin/MoreMenu';
 
@@ -50,20 +51,22 @@ export function MissingFields({ booking, missing, refresh, isAdmin, overrides }:
             // the renter's own insurer: the list of insurers, or Other with its name typed
             ? <div key={f.name} className="field" style={{ margin: 0 }}><label className="label" htmlFor="fill-coverage-insurer-name">{f.label}{missing.find((m) => f.name.startsWith(m.key))?.required ? ' *' : ''}</label>
                 <InsurerSelect id="fill-coverage-insurer-name" value={vals[f.name] ?? ''} onChange={(x) => setVals((v) => ({ ...v, [f.name]: x }))} testId="fill-coverage-insurer-name" /></div>
-            : <label key={f.name} className="field" style={{ margin: 0 }}><span className="label">{f.label}{missing.find((m) => f.name.startsWith(m.key))?.required ? ' *' : ''}</span>
-              <TypedInput className="input" type={f.type} value={vals[f.name] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [f.name]: e.target.value }))} data-testid={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`} /></label>
+            : <div key={f.name} className="field" style={{ margin: 0 }}><label className="label" htmlFor={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`}>{f.label}{missing.find((m) => f.name.startsWith(m.key))?.required ? ' *' : ''}</label>
+              <TypedInput className="input" id={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`} type={f.type} value={vals[f.name] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [f.name]: e.target.value }))} data-testid={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`} />
+              {/* REQ-194: the VIN has the camera and photo reader */}
+              {f.name === 'vehicle.vin' && <VinScan prefix="fill-vehicle-vin" compact onVin={(vin) => setVals((v) => ({ ...v, [f.name]: vin }))} />}</div>
           )}
         </div>
         {missing.some((m) => m.where === 'settings') && <p className="xs muted">CarmaCars&apos; HST number: Program settings, Company HST number.</p>}
         {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
         {fillable.length > 0 && <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="agreement-fill">{pending ? 'Saving' : 'Save the missing fields'}</button>}
       </form>
-      {isAdmin && required.length > 0 && <form className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await agreementOverride(booking, reason, refresh); setMsg(r.ok ? { ok: true, text: 'Check-in may go ahead without these fields. The reason is on the booking\'s history.' } : { ok: false, text: r.message }); if (r.ok) router.refresh(); }); }}>
-        <label className="field" style={{ margin: 0, flex: '1 1 16rem' }}><span className="label">Admin: let the check-in go ahead without them, because</span>
+      {isAdmin && required.length > 0 && <form className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await agreementOverride(booking, reason, refresh); setMsg(r.ok ? { ok: true, text: 'The renter may sign, and the check-in may go ahead, without these fields. The reason is on the booking\'s history.' } : { ok: false, text: r.message }); if (r.ok) router.refresh(); }); }}>
+        <label className="field" style={{ margin: 0, flex: '1 1 16rem' }}><span className="label">Admin or staff: let the renter sign and check in without them, because</span>
           <input className="input" value={reason} minLength={5} onChange={(e) => setReason(e.target.value)} data-testid="agreement-override-reason" /></label>
         <><button className="btn btn--ghost btn--sm" type="submit" disabled={pending || reason.trim().length < 5} data-testid="agreement-override" aria-describedby="why-agreementactions-63">Override</button><WhyDisabled id="why-agreementactions-63" why={((reason.trim().length < 5)) ? 'Write the reason first (5 characters or more)' : null} /></>
       </form>}
-      {overrides.length > 0 && <p className="xs muted">Overridden: {overrides.map((o) => `${o.by ?? 'an Admin'}, "${o.reason}"`).join('; ')}.</p>}
+      {overrides.length > 0 && <p className="xs muted">Overridden: {overrides.map((o) => `${o.by ?? 'staff'}, "${o.reason}"`).join('; ')}.</p>}
     </div>
   );
 }
@@ -101,7 +104,6 @@ export function AgreementActions({ booking, refresh, waiting, finance, disputes,
       </div>
       {disputes.map((d) => <p key={d.id} className="small" data-testid="dispute-pack">Dispute evidence pack: {d.status}{d.built_at ? `, built ${d.built_at.slice(0, 16).replace('T', ' ')}` : ''}{d.submitted_at ? `, submitted ${d.submitted_at.slice(0, 10)}` : ''}.
         {docBase && d.document_id && <> <a className="link" href={`${docBase}/${d.document_id}`} target="_blank" rel="noreferrer">Download</a></>}
-        {finance && d.status === 'staged' && <> <button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={() => act(() => disputePackSubmit(booking, d.id, refresh), 'Submitted to Stripe.')} data-testid="dispute-pack-submit">Submit to Stripe</button></>}
         {d.error && <span className="error"> {d.error}</span>}</p>)}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
     </div>
@@ -146,8 +148,10 @@ export function AgreementEditAll({ booking, current, refresh, isAdmin }: { booki
     ? <div key={name} className="field" style={{ margin: 0 }}><label className="label" htmlFor="edit-coverage-insurer-name">{label}</label>
         <InsurerSelect id="edit-coverage-insurer-name" value={vals[name] ?? ''} disabled={disabled} onChange={(x) => setVals((v) => ({ ...v, [name]: x }))} testId="edit-coverage-insurer-name" /></div>
     : (
-    <label key={name} className="field" style={{ margin: 0 }}><span className="label">{label}</span>
-      <TypedInput className="input" type={type} value={vals[name] ?? ''} disabled={disabled} onChange={(e) => setVals((v) => ({ ...v, [name]: e.target.value }))} data-testid={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`} /></label>);
+    <div key={name} className="field" style={{ margin: 0 }}><label className="label" htmlFor={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`}>{label}</label>
+      <TypedInput className={name === 'vehicle.vin' ? 'input vin-input' : 'input'} id={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`} type={type} value={vals[name] ?? ''} disabled={disabled} onChange={(e) => setVals((v) => ({ ...v, [name]: name === 'vehicle.vin' ? e.target.value.toUpperCase() : e.target.value }))} data-testid={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`} />
+      {/* REQ-194: the VIN has the camera and photo reader like every other VIN field */}
+      {name === 'vehicle.vin' && !disabled && <VinScan prefix="edit-vehicle-vin" compact onVin={(vin) => setVals((v) => ({ ...v, [name]: vin }))} />}</div>);
   const save = () => start(async () => {
     setMsg(null);
     const p: Record<string, unknown> = {}; const drivers: Record<string, Record<string, string>> = {};
@@ -177,5 +181,26 @@ export function AgreementEditAll({ booking, current, refresh, isAdmin }: { booki
       <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="agreement-edit-save">{pending ? 'Saving' : 'Save the agreement'}</button>
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setVals(init); setOpen(false); setMsg(null); }}>Cancel</button></div>
     </div>
+  );
+}
+
+// REQ-838 (6263): an Admin marks the renter's agreement signed from the renter's screenshot (the signing page failed, or
+// they sent the signed agreement). The screenshot is kept as evidence; nothing is sent to the renter.
+export function MarkSignedFromScreenshot({ booking, refresh }: { booking: string; refresh: string[] }) {
+  const router = useRouter();
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <details data-testid="mark-signed-screenshot"><summary className="link small">Mark signed from the renter&apos;s screenshot (Admin)</summary>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); fd.set('booking', booking); fd.set('refresh', refresh.join(','));
+        start(async () => { const r = await agreementMarkSignedScreenshot(fd); setMsg(r.ok ? { ok: true, text: 'Marked signed. The screenshot is on the booking\'s history; nothing was sent to the renter.' } : { ok: false, text: r.message }); if (r.ok) router.refresh(); }); }}>
+        <p className="xs muted">Only when the renter showed the signed agreement, or the signing page failing, in a screenshot. It is kept with your name and the date.</p>
+        <label className="field" style={{ margin: 0 }}><span className="label">The screenshot</span><input className="input" type="file" name="screenshot" accept="image/png,image/jpeg" required data-testid="mark-signed-file" /></label>
+        <label className="field" style={{ margin: 0 }}><span className="label">What it shows</span><input className="input" name="note" value={note} minLength={5} onChange={(e) => setNote(e.target.value)} data-testid="mark-signed-note" /></label>
+        {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+        <div><button className="btn btn--ghost btn--sm" type="submit" disabled={pending || note.trim().length < 5} data-testid="mark-signed-submit">{pending ? 'Saving' : 'Mark signed'}</button></div>
+      </form>
+    </details>
   );
 }

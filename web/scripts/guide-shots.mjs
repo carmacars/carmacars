@@ -4,13 +4,12 @@
 // steps. Writes <out>/<portal>/<nn>-<name>-<desktop|phone>.png and <out>/manifest.json (portal, step, name, path,
 // viewport, what the screen is for).
 //
-//   BASE_URL=http://localhost:3000 [PAY_URL=http://localhost:3001] node scripts/guide-shots.mjs --out reports/guides [--portals public,renter,...]
+//   BASE_URL=http://localhost:3000 node scripts/guide-shots.mjs --out reports/guides [--portals public,renter,...]
 //
 // Local stack only (DATA_BACKEND=local): it writes sample data. Run it after the end-to-end suite, which leaves
 // realistic records behind; every person on screen is then renamed to a fictional name with an example.com address
 // (RFC 2606), so no test address or real person appears. The renter's trip, the field handover and the photo
-// shoot are played through the screens themselves. PAY_URL is a second server of the same build with Stripe test
-// keys, used for the payment screen only (the session cookie is shared across ports).
+// shoot are played through the screens themselves. The payment screen shows the local card form (REQ-689).
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +19,6 @@ import postgres from 'postgres';
 // the browsers of this machine when present; otherwise Playwright's own cache (CI caches ~/.cache/ms-playwright)
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) process.env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
 const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
-const PAY = (process.env.PAY_URL ?? '').replace(/\/$/, '');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = arg('--out', 'reports/guides');
 const ONLY = (arg('--portals', '') ?? '').split(',').filter(Boolean);
@@ -421,14 +419,10 @@ async function renterStory(browser, ids) {
     throw e;
   });
   await giveLicence(b.id);   // paying needs the licence photos
-  // 4. pay (the Stripe form when a server with test keys is given; the local card form otherwise)
+  // 4. pay (the local card form)
   for (const page of P) {
     try {
-      if (PAY) {
-        await page.goto(`${PAY}/account/bookings/${number}/pay`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-        await page.locator('iframe[name^="__privateStripeFrame"]').first().waitFor({ timeout: 25_000 }).catch(() => problems.push('pay: the Stripe form did not appear'));
-        await page.waitForTimeout(2500);
-      } else await page.goto(`/account/bookings/${number}/pay`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`/account/bookings/${number}/pay`, { waitUntil: 'domcontentloaded' });
       await page.locator('#pt-card-name').fill('Jordan Lee').catch(() => {});
       await shoot(page, 'renter', 'pay', 'Pay: the card is authorized now and charged once the booking is confirmed; it becomes the Card on File for the deposit.');
     } catch (e) { problems.push(`renter/pay (${page.viewportSize().width}): ${String(e.message).split('\n')[0]}`); }

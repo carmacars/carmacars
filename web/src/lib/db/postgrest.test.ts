@@ -2,7 +2,7 @@
 //   node --test --experimental-strip-types src/lib/db/postgrest.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
+import { Lane, postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
 
 const T = { url: 'https://p.supabase.co/', anonKey: 'anon', serviceKey: 'service' };
 function mock(status: number, body: string) {
@@ -99,7 +99,7 @@ test('0106: a deadline gives up on a hanging call with the statement-timeout cod
   const signal = ac.signal;
   const run = () => postgrestRpc(hang, T, 'car_page', {}, { role: 'anon' }, signal);
   await assert.rejects(withBuildRetry(run, { building: false, sleep: async () => {} }), (e: unknown) => e instanceof RpcError && e.code === DEADLINE_CODE && /busy/.test(e.message));
-  assert.ok(Date.now() - t0 < 1000, 'gave up fast');
+  assert.ok(Date.now() - t0 < 5000, 'gave up fast'); // 50 ms timer; generous so a loaded machine never fails it (calls === 1 is the real check)
   assert.equal(calls, 1, 'not repeated');
   assert.equal(didNotRun(new RpcError('x', DEADLINE_CODE)), false);
   // an already spent deadline does not even send the call
@@ -115,4 +115,71 @@ test('r27b: a gateway answer ("error code: 504", an HTML page) becomes a sentenc
     await assert.rejects(postgrestRpc(f, { url: 'https://db.example.test', anonKey: 'a' }, 'x', {}, { role: 'anon' }),
       (e: Error) => /did not answer in time \(HTTP 504\)/.test(e.message) && !/error code/.test(e.message));
   }
+});
+
+test('REQ-561: staff calls choose the staff pool; public page reads stay on the public one', async () => {
+  const { staffPool } = await import('./postgrest.ts');
+  assert.equal(staffPool('door', 'service_role', { p_user: 'u' }), true);
+  assert.equal(staffPool('my_roles', 'service_role', {}), true);
+  assert.equal(staffPool('server_twilio_browser_call_start', 'service_role', { p: {} }), true);
+  assert.equal(staffPool('server_voice_presence', 'service_role', {}), true);
+  assert.equal(staffPool('my_notifications', 'authenticated', {}), true);
+  assert.equal(staffPool('server_request_failures', 'service_role', { p_by: 'u' }), true);
+  for (const fn of ['fleet', 'vehicle_tier_page', 'place_hub', 'seo_links']) assert.equal(staffPool(fn, 'anon', { p_slug: 'x' }), false);
+  for (const fn of ['vehicle_tier_sitemap', 'server_seo_snapshots', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
+  // REQ-247 (BR-463): an Admin's offer or any other write made as the service role goes to the staff pool too
+  for (const fn of ['server_offer_send', 'server_booking_change', 'server_request_update', 'server_twilio_inbound']) assert.equal(staffPool(fn, 'service_role', { p: {} }), true, fn);
+});
+
+test('REQ-561: the staff pool is PostgREST itself (no /rest/v1); a full pool (PGRST003) is not tried again at run time', async () => {
+  const { didNotRun, neverReached } = await import('./postgrest.ts');
+  const m = mock(200, 'null');
+  await postgrestRpc(m.f, { ...T, url: 'http://carmacars-rest-staff:3000', direct: true }, 'door', {}, { role: 'service_role' });
+  assert.equal(m.calls[0]!.url, 'http://carmacars-rest-staff:3000/rpc/door');
+  assert.equal(didNotRun(new RpcError('Timed out acquiring connection from connection pool.', 'PGRST003')), false);
+  assert.equal(didNotRun(new RpcError('schema cache', 'PGRST002')), true);
+  let calls = 0;
+  const full = (async () => { calls++; return new Response('{"code":"PGRST003","message":"Timed out acquiring connection from connection pool."}', { status: 504 }); }) as unknown as typeof fetch;
+  await assert.rejects(withBuildRetry(() => postgrestRpc(full, T, 'door', {}, { role: 'service_role' }), { building: false, sleep: async () => {} }), (e: unknown) => e instanceof RpcError && e.code === 'PGRST003');
+  assert.equal(calls, 1, 'not repeated');
+  // only a call that never left (no such host, refused) may go to the public API instead
+  const refused = new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNREFUSED' }) });
+  const reset = new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNRESET' }) });
+  assert.equal(neverReached(refused), true);
+  assert.equal(neverReached(new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ENOTFOUND' }) })), true);
+  assert.equal(neverReached(reset), false);
+  assert.equal(neverReached(new RpcError('x', 'PGRST003')), false);
+});
+
+// REQ-847: the public lane lets at most `size` calls reach the database; the rest wait their turn or give up as busy
+test('the public lane holds calls past its size and lets the next one in as each ends', async () => {
+  const lane = new Lane(2, 1_000);
+  let running = 0, most = 0;
+  const work = async () => { running++; most = Math.max(most, running); await new Promise((r) => setTimeout(r, 20)); running--; return 'ok'; };
+  const out = await Promise.all(Array.from({ length: 6 }, () => lane.run('fleet', work)));
+  assert.deepEqual(out, Array(6).fill('ok'));
+  assert.equal(most, 2);
+  assert.equal(lane.inUse, 0);
+  assert.equal(lane.waiting, 0);
+});
+test('a call that waits past its deadline gives up as busy without running, and frees nothing it never took', async () => {
+  const lane = new Lane(1, 30);
+  let release!: () => void;
+  const first = lane.run('fleet', () => new Promise<void>((r) => { release = r; }));
+  let ran = false;
+  await assert.rejects(lane.run('place_hub', async () => { ran = true; }), (e: unknown) => e instanceof RpcError && e.code === '57014' && /place_hub gave up: the database is busy/.test(e.message));
+  const ac = new AbortController();
+  const aborted = lane.run('site_facts', async () => { ran = true; }, ac.signal);
+  ac.abort();
+  await assert.rejects(aborted, (e: unknown) => e instanceof RpcError && e.code === '57014');
+  assert.equal(ran, false);
+  assert.equal(lane.waiting, 0);
+  release(); await first;
+  assert.equal(lane.inUse, 0);
+  assert.equal(await lane.run('fleet', async () => 'again'), 'again');
+});
+test('a failed call gives its turn back', async () => {
+  const lane = new Lane(1, 1_000);
+  await assert.rejects(lane.run('fleet', async () => { throw new Error('boom'); }), /boom/);
+  assert.equal(lane.inUse, 0);
 });

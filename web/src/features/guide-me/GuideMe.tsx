@@ -133,6 +133,16 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
     return () => window.removeEventListener(GUIDE_START_EVENT, go);
   }, [start]);
 
+  // REQ-283 (Nov 29): the "Need a hand?" prompt (StuckHelp) offers Guide me for this page's job: the first workflow of
+  // this page the person may run, named on the page root (data-guide-me-here) for the prompt to start
+  useEffect(() => {
+    if (!mounted || !pathname) return;
+    const el = document.documentElement;
+    const f = pageFirst(mine, portal, pathname, window.location.search).here[0];
+    if (f) el.dataset.guideMeHere = f.id; else delete el.dataset.guideMeHere;
+    return () => { delete el.dataset.guideMeHere; };
+  }, [mounted, mine, pathname, portal]);
+
   // kept on: on the first page of a workflow, a quiet offer (once a session for each workflow)
   const offer = useMemo(() => {
     if (!on || view || !mounted || !pathname) return null;
@@ -228,7 +238,9 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
   };
   const dismissOffer = (f: Flow) => { const n = [...offered, f.id]; store.set(OFFERED, n, sessionStorage); setOffered(n); };
 
-  if (!mine.length) return null;
+  // one Guide button (REQ-797): the written guide and the walk-throughs share it; with no walk-through, it is the plain guide link
+  const guideHref = GUIDE_HREF[portal];
+  if (!mine.length) return guideHref ? <a className="btn btn--quiet btn--sm gd-link hd-act" href={guideHref} title="Guide" data-testid="guide-link"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z" /></svg><span className="hd-lbl">Guide</span></a> : null;
   const groups = menu ? pageFirst(mine, portal, pathname ?? '', typeof window === 'undefined' ? '' : window.location.search) : { here: [], rest: [] };
   const item = (f: Flow) => <li key={f.id}><button type="button" onClick={() => start(f.id)} data-testid={`guide-me-start-${f.id}`}><b>{f.title}</b><span>{f.summary}</span></button></li>;
   const pg = view ? progress(view.run) : null;
@@ -238,12 +250,13 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
   const guide = view?.flow.guide && GUIDE_HREF[view.flow.guide.portal] && view.flow.guide.portal === portal ? `${GUIDE_HREF[portal]}#${view.flow.guide.slug}` : null;
   return (<>
     <span className="gm-anchor">
-      <button ref={btn} type="button" className={`btn btn--quiet btn--sm hd-act gm-btn${mounted && (on || view) ? ' is-on' : ''}`} title="Guide me" aria-haspopup="true" aria-expanded={menu}
+      <button ref={btn} type="button" className={`btn btn--quiet btn--sm hd-act gm-btn${mounted && (on || view) ? ' is-on' : ''}`} title="Guide" aria-haspopup="true" aria-expanded={menu}
         onClick={() => setMenu(!menu)} data-testid="guide-me-open" data-guide-me-ui>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>
-        <span className="hd-lbl">Guide me</span>
+        <span className="hd-lbl">Guide</span>
       </button>
       {menu && <div ref={menuRef} className="gm-menu mo-pop-in" role="dialog" aria-label="Guide me" data-testid="guide-me-menu" data-guide-me-ui>
+        {guideHref && <a className="btn btn--quiet btn--sm gm-menu__guide" href={guideHref} data-testid="guide-link">Read the guide</a>}
         <label className="gm-switch" htmlFor="gm-keep">
           <input id="gm-keep" type="checkbox" role="switch" checked={on} onChange={(e) => keepOn(e.target.checked)} data-testid="guide-me-keep" />
           <span><b>Keep Guide me on</b><span className="small muted">On the first page of a workflow, it offers to walk you through it.</span></span>

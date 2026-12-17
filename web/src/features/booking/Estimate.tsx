@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { browserRpc } from '@/lib/browser-rpc';
 import { emitTrack } from '@/lib/track/emit';
 import { clock, shortDate, torontoInstant } from '@/lib/dates';
-import { money, plural } from '@/lib/format';
+import { money } from '@/lib/format';
 import { deliveryWords } from '@/features/delivery/words';
 
 // PriceBreakdown (docs/blueprint/00-overview.md section 6): shows exactly the lines
@@ -142,7 +142,7 @@ export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labe
               {(coverageChosen ?? q.coverage.option === 3) && q.coverage.priced_in_offer && <tr><th scope="row">Protection Plan<small>By car and driver age</small></th><td>{q.coverage.price_note ?? 'Priced in your offer'}</td></tr>}
               <tr><th scope="row">HST ({hst})</th><td className="num">{money(q.hst_cents, { cents: true })}</td></tr>
             </tbody>
-            <tfoot><tr><th scope="row">Estimated total<small>Due when you approve, sign and pay. Nothing now.</small></th><td className="num"><Tween cents={q.total_cents} /></td></tr></tfoot>
+            <tfoot><tr><th scope="row">Estimated total<small>An estimate, not final: it may go up or down in your offer. Nothing is due now.</small></th><td className="num"><Tween cents={q.total_cents} /></td></tr></tfoot>
           </table>
           <dl className="estimate__after">
             <div><dt>Deposit before pickup</dt><dd className="num">{money(q.deposit_cents)} <small>{q.deposit_method === 'card_hold' ? 'card hold' : 'charged, then refunded'}</small></dd></div>
@@ -153,5 +153,3 @@ export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labe
     </div>
   );
 }
-
-export const daysLabel = (n: number) => plural(n, 'day');

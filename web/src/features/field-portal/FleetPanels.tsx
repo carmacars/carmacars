@@ -25,7 +25,7 @@ export function WorkListsPanel({ w }: { w: WorkLists }) {
         <li key={p.id} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--s-2)' }}>
           <p><b>{p.name}</b> · {p.shift ? `${clockText(p.shift.starts_at)} to ${clockText(p.shift.ends_at)}` : 'no shift'}{p.clocked_in ? ' · clocked in' : ''} · <b>{p.done} of {p.must} done</b></p>
           {p.cards.length > 0 && <p className="small">{p.cards.map((c) => `${c.done ? 'Done' : 'Open'}: ${WORDS[c.leg ?? c.type] ?? c.type} ${c.at ? clockText(c.at) : ''} ${c.vehicle}${c.booking ? ` ${c.booking}` : ''}`).join(' · ')}</p>}
-          {p.left_open.length > 0 && <p className="small" style={{ color: 'var(--danger, #9b0c16)' }}>Left open at clock out: {p.left_open.map((o) => `${o.label} (${o.reason})`).join('; ')}</p>}
+          {p.left_open.length > 0 && <p className="small" style={{ color: 'var(--red-700)' }}>Left open at clock out: {p.left_open.map((o) => `${o.label} (${o.reason})`).join('; ')}</p>}
         </li>))}</ul>}
     </section>
   );
@@ -61,7 +61,7 @@ export function PrepPanel({ p, vehicle, title = 'Onboarding prep' }: { p: PrepLi
           <div className="field"><label className="label" htmlFor={`prep-who-${vehicle?.id ?? 'all'}`}>Who</label><select id={`prep-who-${vehicle?.id ?? 'all'}`} className="select" value={staff} onChange={(e) => setStaff(e.target.value)}>
             {p.people.map((x) => <option key={x.id} value={x.id}>{x.name}{x.admin ? ' (Admin)' : ''}</option>)}</select></div>
           <div className="field"><label className="label" htmlFor={`prep-day-${vehicle?.id ?? 'all'}`}>Day (one they hold a shift)</label><DateInput id={`prep-day-${vehicle?.id ?? 'all'}`} type="date" className="input" value={day} onChange={(e) => setDay(e.target.value)} /></div>
-          <fieldset><legend className="label">What to do</legend>{choices.map(([c, l]) => <label key={c} className="row small"><input type="checkbox" checked={items.includes(c)} onChange={(e) => setItems(e.target.checked ? [...items, c] : items.filter((x) => x !== c))} /> {l}</label>)}</fieldset>
+          <fieldset className="stack"><legend className="label">What to do</legend>{choices.map(([c, l]) => <label key={c} className="check small"><input type="checkbox" checked={items.includes(c)} onChange={(e) => setItems(e.target.checked ? [...items, c] : items.filter((x) => x !== c))} /> {l}</label>)}</fieldset>
           <div className="field"><label className="label" htmlFor={`prep-note-${vehicle?.id ?? 'all'}`}>Note (optional)</label><input id={`prep-note-${vehicle?.id ?? 'all'}`} className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} /></div>
           <p><><button type="button" className="btn btn--primary btn--sm" disabled={pending || !car || !staff || !items.length} onClick={give} data-testid="prep-give" aria-describedby="why-fleetpanels-65">{pending ? 'Giving' : 'Give the prep'}</button><WhyDisabled id="why-fleetpanels-65" why={((!car) || (!staff) || (!items.length)) ? (!car) ? 'Choose the car first' : (!staff) ? 'Choose the staff member first' : 'Add at least one item first' : null} /></></p>
         </div></details>

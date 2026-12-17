@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readyNext, READY_TARGET, readinessHref, readinessLines, readinessSummary, showReadiness } from './readiness.ts';
+import { readyNext, READY_TARGET, readinessHref, readinessLines, readinessSummary, saleSteps, showReadiness, isLeftover, openToShow } from './readiness.ts';
 
 test('the get-ready checklist: each line done or not, from the booking\'s facts', () => {
   const lines = readinessLines({ status: 'confirmed', dueCents: 50000, paidCents: 50000, insurerBilled: false,
@@ -48,4 +48,26 @@ test('r48 part 2: one driver reads "No additional drivers"; two list the accepta
   const two = readinessLines({ status: 'confirmed', dueCents: 0, paidCents: 0, readiness: { drivers: [{ role: 'renter' }, { role: 'additional' }], additional_drivers_accepted: false }, insurerBilled: false });
   const d = two.find((l) => l.key === 'drivers');
   assert.equal(`${d?.label}:${d?.done}`, 'Additional drivers accepted:false');
+});
+
+test('REQ-685: a cent leftover is not owed; the deposit step never asks for a deposit that is held', () => {
+  assert.equal(isLeftover(15), true);
+  assert.equal(isLeftover(100), false);
+  assert.equal(openToShow(15), 0);
+  assert.equal(openToShow(2500), 2500);
+  const f = { status: 'confirmed', dueCents: 80230, paidCents: 80215, insurerBilled: false, readiness: { deposit_ok: true, drivers: [{ role: 'renter' }, { role: 'additional' }], additional_drivers_accepted: false } };
+  assert.equal(readinessLines(f).find((l) => l.key === 'paid')?.done, true);
+  const dep = saleSteps(f, '/admin/bookings/CC-1').find((x) => x.key === 'deposit')!;
+  assert.doesNotMatch(dep.hint ?? '', /deposit link/);
+  assert.match(dep.hint ?? '', /driver/);
+  const notHeld = saleSteps({ ...f, readiness: { drivers: [{ role: 'renter' }] } }, '/admin/bookings/CC-1').find((x) => x.key === 'deposit')!;
+  assert.match(notHeld.hint ?? '', /deposit link/);
+});
+
+test('REQ-685: the booking page draws one checklist and one protection card', () => {
+  const page = readFileSync(new URL('./BookingPage.tsx', import.meta.url), 'utf8');
+  assert.equal((page.match(/Ready for the rental/g) ?? []).length, 0);
+  assert.equal((page.match(/title="From sale to pickup"/g) ?? []).length, 1);
+  assert.equal((page.match(/title="Protection"/g) ?? []).length, 1);
+  assert.equal((page.match(/(title|summary)="Billing schedule"/g) ?? []).length, 1); // REQ-818: a fold, still one block
 });

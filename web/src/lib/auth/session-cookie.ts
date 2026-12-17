@@ -89,11 +89,6 @@ export function jwtClaims(token: string): Record<string, unknown> | null {
   if (p.length !== 3) return null;
   try { return JSON.parse(b64urlToText(p[1]!)) as Record<string, unknown>; } catch { return null; }
 }
-export function jwtHeader(token: string): Record<string, unknown> | null {
-  const p = token.split('.');
-  if (p.length !== 3) return null;
-  try { return JSON.parse(b64urlToText(p[0]!)) as Record<string, unknown>; } catch { return null; }
-}
 
 export const cookieHeader = (cookies: Map<string, string>) => [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
 /** A session cookie: HttpOnly (no script on the page reads it; the browser client makes only anonymous public reads),

@@ -24,7 +24,7 @@ export interface MonthCalendar { month: string; posts: CalendarPost[]; plan: Pla
 export const FORMATS: Format[] = ['reel', 'carousel', 'photo', 'story'];
 export const FORMAT_WORDS: Record<Format, string> = { reel: 'Reel', carousel: 'Carousel', photo: 'Photo', story: 'Story' };
 export const CHANNEL_WORDS: Record<CalChannel, string> = { instagram: 'Instagram', facebook_page: 'Facebook Page', tiktok: 'TikTok' };
-/** Where each format goes: a reel everywhere (TikTok takes videos only), a story on Instagram, the rest on Meta. */
+/** Where each format goes: a reel on Instagram and the Page (TikTok through the Chrome runner on tiktok.com until its posting API is approved: REQ-765), a story on Instagram, the rest on Meta. */
 export const FORMAT_CHANNELS: Record<Format, CalChannel[]> = { reel: ['instagram', 'facebook_page', 'tiktok'], carousel: ['instagram', 'facebook_page'], photo: ['instagram', 'facebook_page'], story: ['instagram'] };
 /** The weekdays posts go on, most wanted first (1 Monday to 7 Sunday): mid-week and the weekend lead. */
 const DAY_ORDER = [2, 4, 6, 1, 5, 3, 7];

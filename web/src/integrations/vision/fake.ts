@@ -19,12 +19,20 @@ export function fakeVision(): VisionModel {
       // an ownership permit (0290): a synthetic car, its VIN with a valid check digit; no real plate or permit
       if (req.purpose === 'permit_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: {
         plate: 'ZZZZ 123', vin: '3FAKEPRM5RT000042', year: 2024, make: 'TOYOT', model: 'CRL', body: '4DR', colour: 'GRY', permit_number: 'X0000001', sticker_expiry: '271130', confidence: 86 } };
+      // a receipt (5143): an oil change on the synthetic car's plate, dated today; amounts that add up
+      if (req.purpose === 'receipt_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: {
+        vendor: 'Example Quick Lube', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()), subtotal: 85, tax: 11.05, total: 96.05,
+        what: 'Synthetic oil change', plate: 'ZZZZ 123', vin: null, confidence: 90 } };
+      // a scanned partner agreement (5280, REQ-157): one signature line low on the page
+      if (req.purpose === 'agreement_fields') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { fields: [{ kind: 'signature', label: 'Renter signature', x: 0.1, y: 0.8, w: 0.4, h: 0.05 }] } };
       // a VIN photo (release 28): the same synthetic VIN, read with an O for the 0 the reader corrects
       if (req.purpose === 'vin_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { vin: '3FAKEPRM5RTOOOO42', other: [] } };
       // a licence photo (release 31): the front, sharp and whole, nothing printed read (the back's barcode carries the
       // details in tests); FAKE_VISION_LICENCE=blurry for a photo to take again
       // the pickup identity check (r48 ops, 3293): the two faces side by side. Unsure unless FAKE_VISION_FACE=same | different
       if (req.purpose === 'licence_read' && req.prompt.includes('"same_person"')) return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { same_person: process.env.FAKE_VISION_FACE || 'unsure', confidence: 90 } };
+      // REQ-186 (5420): the drawn signature against the ID's. A match unless FAKE_VISION_SIGNATURE=mismatch | unsure
+      if (req.purpose === 'licence_read' && req.prompt.includes('drawn on a screen')) return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { result: process.env.FAKE_VISION_SIGNATURE || 'match', reason: 'The fake model compares nothing' } };
       if (req.purpose === 'licence_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { side: 'front', quality: process.env.FAKE_VISION_LICENCE || 'ok' } };
       // a listing photo sorted (release 28): another outside view, no watermark
       // 0567: where the marks are on a photo: none

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLive } from './useLive';
-import { REFRESH_GAP_MS, topicsFor, TYPING_WAIT_MS, typingIn, type LiveArea } from './areas';
+import { REFRESH_GAP_MS, refreshPaused, topicsFor, TYPING_WAIT_MS, typingIn, type LiveArea } from './areas';
 
 // Live updates (hub.ts): a change to a watched topic reads the screen again (router.refresh: the server parts render
 // anew, the client parts keep their state, so what is typed in a form stays). While someone types, the refresh waits for
@@ -13,6 +13,7 @@ function useRefresher(): () => void {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const run = useCallback(() => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    if (refreshPaused(document)) return;
     last.current = Date.now();
     router.refresh();
     window.dispatchEvent(new Event('cc-live'));
@@ -20,6 +21,7 @@ function useRefresher(): () => void {
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return useCallback(() => {
     if (timer.current) return; // a refresh is already on its way
+    if (refreshPaused(document)) return; // REQ-148: the error panel retries by itself, with a growing wait
     const typing = typingIn(document.activeElement as HTMLElement | null);
     const wait = Math.max(0, last.current + REFRESH_GAP_MS - Date.now());
     if (!typing) { if (wait) timer.current = setTimeout(run, wait); else run(); return; }

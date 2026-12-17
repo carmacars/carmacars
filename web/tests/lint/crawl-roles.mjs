@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import postgres from 'postgres';
+import { privateName } from './private-names.mjs';
 
 // the browsers of this machine when present; otherwise Playwright's own cache (CI caches ~/.cache/ms-playwright)
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) process.env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
@@ -132,6 +133,26 @@ async function signIn(page, who, home) {
   await page.locator('input[type="password"]').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname.startsWith(home), { timeout: 30_000 });
+}
+
+/** REQ-655: a greyed-out primary button says what is needed first: its aria-describedby names a visible hint (WhyDisabled), or a
+ *  hint of the same form or card sits beside it. A button that is only busy (aria-busy) or hidden is left out. */
+async function disabledWithoutReason(page) {
+  return page.evaluate(() => {
+    const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+    const out = [];
+    for (const b of document.querySelectorAll('.btn--primary:is(button, a, input)')) {
+      const off = b.disabled || b.getAttribute('aria-disabled') === 'true';
+      if (!off || !vis(b) || b.getAttribute('aria-busy') === 'true' || b.closest('[inert], [hidden]')) continue;
+      const ids = (b.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      const described = ids.some((id) => { const e = document.getElementById(id); return e && vis(e) && (e.textContent || '').trim().length > 2; });
+      const scope = b.closest('form, .card, .modal, dialog, [role="dialog"], .stack') || b.parentElement;
+      const near = scope && [...scope.querySelectorAll('.why-disabled, .hint')].some((e) => vis(e) && (e.textContent || '').trim().length > 2);
+      if (described || near) continue;
+      out.push(((b.textContent || b.getAttribute('aria-label') || b.getAttribute('value') || '').trim().slice(0, 50)) || b.outerHTML.slice(0, 60));
+    }
+    return out;
+  });
 }
 
 /** Buttons a person can press that do nothing: no React handler on it or a near ancestor, no DOM listener, not a submit. */
@@ -289,11 +310,13 @@ async function crawlRole(browser, role) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, baseURL: BASE });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' && !IGNORE_CONSOLE.some((r) => r.test(m.text()))) errors.push(m.text().slice(0, 300)); });
+  // the Ontario street tiles are built on the VPS, not in CI: the map falls back to the hosted tiles, so their 404 is no defect (as tests/e2e/helpers.ts)
+  const ownTiles = (u) => String(u).includes('/live-map/tiles/');
+  page.on('console', (m) => { if (m.type() === 'error' && !IGNORE_CONSOLE.some((r) => r.test(m.text())) && !(/^Failed to load resource/.test(m.text()) && ownTiles(m.location().url))) errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
   page.on('response', (r) => {
     const u = new URL(r.url());
-    if (u.origin === BASE && r.status() >= 400 && r.request().resourceType() !== 'document') errors.push(`request ${r.request().method()} ${u.pathname}${u.search} answered ${r.status()}`);
+    if (u.origin === BASE && r.status() >= 400 && r.request().resourceType() !== 'document' && !ownTiles(u.pathname)) errors.push(`request ${r.request().method()} ${u.pathname}${u.search} answered ${r.status()}`);
   });
   if (who) await signIn(page, who, HOME[role]);
   else await page.goto(BASE + '/', { waitUntil: 'networkidle' });
@@ -403,6 +426,13 @@ async function crawlRole(browser, role) {
     if (/[\u2014\u2013]/.test(text)) bad(role, href, `long dash in the copy: "${/.{0,30}[\u2014\u2013].{0,30}/.exec(text)?.[0]}"`);
     if (/\bCarma[ -]+Cars\b|\bCarmacars\b|\bCARMACARS\b|\bCarmaCar\b(?!s)/.test(text)) bad(role, href, 'brand not written CarmaCars');
     if (role === 'anon' && /18122211|Canada Inc\b/i.test(text)) bad(role, href, 'numbered company name on a public page');
+    // REQ-181: no owner's name in a public page's text, title, description or JSON-LD
+    if (role === 'anon') {
+      const extra = await page.evaluate(() => [document.title, document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+        ...[...document.querySelectorAll('script[type="application/ld+json"]')].map((x) => x.textContent ?? '')].join('\n')).catch(() => '');
+      const hit = privateName(body + '\n' + extra);
+      if (hit) bad(role, href, `an owner's name on a public page: "${hit}"`);
+    }
     const found = await page.evaluate(() => ({
       links: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
       forms: [...document.querySelectorAll('form')].map((f) => ({ method: (f.getAttribute('method') || 'get').toLowerCase(), action: f.getAttribute('action'), q: new URLSearchParams(new FormData(f)).toString() }))
@@ -439,6 +469,7 @@ async function crawlRole(browser, role) {
     }
     const dead = await deadButtons(page);
     for (const d of dead) bad(role, href, `button without a handler: "${d}"`);
+    for (const d of await disabledWithoutReason(page)) bad(role, href, `greyed-out button with no reason beside it (REQ-655): "${d}"`);
     const tog = await pressToggles(page, errors);
     stats.toggles += tog.length;
     for (const t of tog) bad(role, href, `toggle ${t}`);

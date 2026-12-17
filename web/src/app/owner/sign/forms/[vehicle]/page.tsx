@@ -29,6 +29,6 @@ export default async function OwnerSignForms({ params }: { params: Promise<{ veh
       <p data-testid="gov-form-sign-summary">{summary || 'Each form is filled in from your application and your car. Check it, then sign it.'}</p></header>
     {!data.due || data.forms.length === 0
       ? <p className="pt-card" data-testid="gov-form-sign-none">Your government forms are made as soon as your terms are approved. We will email you when they are ready to sign.</p>
-      : <GovFormSign forms={data.forms} signerName={data.signer_name} action={(specs, input) => signGovernmentForms(vehicle, specs, input)} />}
+      : <GovFormSign forms={data.forms} signerName={data.signer_name} action={signGovernmentForms.bind(null, vehicle)} />}
   </>);
 }

@@ -9,6 +9,7 @@ import { Faq } from '@/components/Faq';
 import { Icon } from '@/components/Icon';
 import { JsonLd } from '@/components/JsonLd';
 import { BookBar, CarBooking } from '@/features/car/CarBooking';
+import { RememberCar } from '@/features/car-lists/RememberCar';
 import { KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { Gallery } from '@/features/car/Gallery';
@@ -20,6 +21,7 @@ import { money, FUEL_LABEL } from '@/lib/format';
 import { pickSimilar } from '@/features/seo/steer';
 import { getReviews, ReviewList } from '@/features/seo/SiteReviews';
 import { reviewLd } from '@/features/seo/reviews-ld';
+import { photoAlt, photoObjects } from '@/features/seo/photo-meta';
 import { deliveryFrom, fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl } from '@/lib/site';
 import type { CarPage as Car } from '@/lib/types';
 import { makePage, type MakePage } from '@/features/vehicles/data';
@@ -174,11 +176,12 @@ export default async function CarPage({ params }: Params) {
 
   return (
     <div className="p-car" data-page="car">
-      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
+      <RememberCar slug={c.slug} />
+      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, ...photoObjects(c.photos, { abs, pageUrl: url, title: [c.year, name(c), c.trim].filter(Boolean).join(' '), city: s.city, brand: s.brand_name, businessId: `${siteUrl()}/#business`, year: new Date().getUTCFullYear() }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
       <section className="car-top on-dark">
         <div className="wrap car-top__crumbs"><Crumbs trail={trail} /></div>
         <div className="car-top__grid">
-          <Gallery name={name(c)} photos={c.photos} gate={f.phone_gate ?? null} />
+          <Gallery name={name(c)} photos={c.photos.map((p) => ({ ...p, alt: photoAlt(p.alt, s.city, s.brand_name) }))} gate={f.phone_gate ?? null} />
           <div className="car-top__info">
             <p className="row"><span className="small muted">{classText}</span>{c.is_sample && <span className="badge badge--outline car-top__example" data-testid="example-car-badge">Example car</span>}<ShareButton title={name(c)} path={c.canonical_path} /></p>
             {/* 0104: a partner car's trim and every twin's mark, so no two cars share a heading */}
@@ -193,8 +196,8 @@ export default async function CarPage({ params }: Params) {
             {(c.description ?? '').split(/\n{2,}/).filter(Boolean).map((x, i) => <p key={i} className="car-top__blurb">{x}</p>)}
             <dl className="keyspecs">
               {c.seats ? <div><dt>Seats</dt><dd className="num">{c.seats}</dd></div> : null}
-              <div><dt>Gearbox</dt><dd>{/^automatic/i.test(c.transmission ?? '') ? 'Auto' : c.transmission}</dd></div>
-              <div><dt>{ev ? 'Power' : 'Fuel'}</dt><dd>{ev ? 'Electric' : c.fuel === 'gasoline' ? 'Gas' : FUEL_LABEL[c.fuel]}</dd></div>
+              <div><dt>Gearbox</dt><dd>{/^automatic/i.test(c.transmission ?? '') ? 'Automatic' : c.transmission}</dd></div>
+              <div><dt>{ev ? 'Power' : 'Fuel'}</dt><dd>{ev ? 'Electric' : FUEL_LABEL[c.fuel] ?? c.fuel}</dd></div>
               <div><dt>Km a day</dt><dd className="num">{c.km_allowance_per_day}</dd></div>
             </dl>
             <div className="car-top__cta">
@@ -214,7 +217,7 @@ export default async function CarPage({ params }: Params) {
               {c.popular && !c.is_sample && <p className="small car-top__popular" data-testid="car-popular"><b>Popular:</b> this car is in high demand. <a className="link" href="#h-sim">See similar cars</a> ready for your dates.</p>}
               {c.is_sample
                 ? <p className="small car-top__example-note" data-testid="example-car-note">This is an example of the cars we rent. Send your dates and we suggest a similar real car with its price. Nothing is booked or charged.</p>
-                : <p className="small muted">Request to book: no payment until we confirm and you approve. Gold Rewards members can book instantly and pay now.</p>}
+                : <p className="small muted">Request to book: no payment until we confirm and you approve. Signed in with a complete profile and a verified licence, you can book instantly and pay now.</p>}
             </div>
           </div>
         </div>
@@ -258,7 +261,7 @@ export default async function CarPage({ params }: Params) {
             <Suspense fallback={<section className="car-sec"><h2 className="d2">Dates and price</h2><div className="skeleton sk-img" /></section>}>
               <CarBooking vehicleId={c.vehicle_id} slug={c.slug} name={name(c)} deliveryFee={c.delivery_fee_cents} pickupFee={c.pickup_fee_cents}
                 rates={{ daily: c.daily_rate_cents, weekend: c.weekend_rate_cents, weekly: c.weekly_rate_cents, monthly: c.monthly_rate_cents, multi: c.multi_day_rate_cents ?? null }}
-                maxDays={f.max_rental_days} noticeMinutes={f.booking_min_notice_minutes} tokens={tokens} allowsYoung={c.allows_18_to_20} isSample={!!c.is_sample} gate={f.phone_gate ?? null} />
+                maxDays={f.max_rental_days} noticeMinutes={f.booking_min_notice_minutes} tokens={tokens} allowsYoung={c.allows_18_to_20} isSample={!!c.is_sample} instantBook={c.instant_book === true} gate={f.phone_gate ?? null} />
             </Suspense>
             </div>
           )}
@@ -352,7 +355,7 @@ export default async function CarPage({ params }: Params) {
 
           <section id="questions" className="car-sec" aria-labelledby="h-q">
             <h2 className="d2" id="h-q">Questions about the {c.model}</h2>
-            <Faq items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} />
+            <Faq items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} compact />
           </section>
         </div>
       </div>
@@ -366,7 +369,7 @@ export default async function CarPage({ params }: Params) {
         </div>
       </section>
       {/* r48: the other services on the car page too */}
-      {!c.is_sample && <ServicePromo pageKey={c.canonical_path} n={4} title="More from CarmaCars" />}
+      {!c.is_sample && <ServicePromo exclude="rental" pageKey={c.canonical_path} title="More from CarmaCars" />}
       {c.taking_requests && <BookBar name={name(c)} daily={c.daily_rate_cents} slug={c.slug} />}
     </div>
   );

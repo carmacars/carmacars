@@ -24,7 +24,7 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
   const r = await read<Data>('ads_report', { from: ok(sp.from), to: ok(sp.to), model });
   const conv = r.totals.requests ? Math.round((r.totals.bookings * 10000) / r.totals.requests) : 0;
   return (<>
-    <PageHead kicker="Marketing" title="Bookings by channel" purpose="Where requests and bookings came from, by month. Set the source on a booking by hand when the renter told you (a Kijiji reply, a walk-in)." />
+    <PageHead kicker="Sales and marketing" title="Bookings by channel" purpose="Where requests and bookings came from, by month. Set the source on a booking by hand when the renter told you (a Kijiji reply, a walk-in)." />
     <GetForm className="vh-filters" action="/admin/marketing/report" data-testid="ads-report-filters">
       <QuickRange base="/admin/marketing/report" keep={{ model: sp.model }} from={r.from} to={r.to} today={torontoToday()} customId="rp-from" />
       <DateRangePicker id="rp-from" label="Dates" from={r.from} to={r.to} quick={false} />

@@ -14,7 +14,8 @@ type Page = OwnInputs & { make: string; model: string; year: number; make_slug: 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const load = cache(async (make: string, model: string, year: string, city: string | null): Promise<Page | null> => {
   if (![make, model].every((x) => SLUG.test(x)) || !/^(19|20)\d\d$/.test(year) || (city !== null && !SLUG.test(city))) return null;
-  try { return ((await rpc('rent_vs_own_page', { p_make: make, p_model: model, p_year: Number(year), p_city: city as string })) ?? null) as unknown as Page | null; } catch { return null; }
+  // a database error is a server error (5xx, the crawler retries), never a 404: Googlebot drops a page it is told is gone (Dec 6: every page here answered 404 after the 5 s timeout)
+  return ((await rpc('rent_vs_own_page', { p_make: make, p_model: model, p_year: Number(year), p_city: city as string })) ?? null) as unknown as Page | null;
 });
 const pathOf = (p: Page) => `/rent-vs-own/${p.make_slug}/${p.model_slug}/${p.year}${p.city ? `/${p.city.slug}` : ''}`;
 
@@ -54,9 +55,9 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
           <h2 className="d2" id="h-own">The monthly cost of owning</h2>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="The monthly cost of owning">
             <table className="data data--min"><thead><tr><th scope="col">Cost</th><th scope="col">A month</th><th scope="col">How</th><th scope="col">Source</th></tr></thead>
-              <tbody>{lines.map((l) => <tr key={l.key}><th scope="row">{l.label}</th><td>{money(l.monthly_cents)}</td><td>{l.basis}</td><td>{l.source_url ? <a className="link" href={l.source_url} rel="nofollow noopener">{l.source}</a> : l.source}</td></tr>)}
-                <tr><th scope="row">Total, before insurance</th><td><b>{money(total)}</b></td><td /><td /></tr>
-                {rent && <tr><th scope="row">Renting from {s.brand_name}</th><td><b>from {money(rent)}</b></td><td>The monthly rate on this site, before HST</td><td>{s.brand_name}</td></tr>}</tbody></table>
+              <tbody>{lines.map((l) => <tr key={l.key}><th scope="row">{l.label}</th><td data-label="A month">{money(l.monthly_cents)}</td><td data-label="How">{l.basis}</td><td data-label="Source">{l.source_url ? <a className="link" href={l.source_url} rel="nofollow noopener">{l.source}</a> : l.source}</td></tr>)}
+                <tr><th scope="row">Total, before insurance</th><td data-label="A month"><b>{money(total)}</b></td></tr>
+                {rent && <tr><th scope="row">Renting from {s.brand_name}</th><td data-label="A month"><b>from {money(rent)}</b></td><td data-label="How">The monthly rate on this site, before HST</td><td data-label="Source">{s.brand_name}</td></tr>}</tbody></table>
           </div>
         </section>
       )}

@@ -178,8 +178,3 @@ export async function specFor(userId: string, ownerId: string, t: PrepTarget): P
   const f = await formCFacts(userId, t.vehicle);
   return f ? formCSpec(userId, ownerId, t.vehicle, f) : null;
 }
-
-/** For callers that need the document open now (an Admin's action, a page that is not the sign page). */
-export async function openNow(userId: string, spec: DocSpec): Promise<OpenDoc> {
-  return prepareSpec(userId, spec);
-}

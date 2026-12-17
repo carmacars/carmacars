@@ -14,8 +14,14 @@ test('nothing in the generated data is on the deny list', () => {
   assert.deepEqual(found, []);
 });
 
+test('no generated update names an owner (REQ-181, names from tests/lint/private-names.mjs)', async () => {
+  const { privateName } = await import('../../../tests/lint/private-names.mjs');
+  const hits = data.flatMap((u) => [u.title, u.summary, ...u.areas.flatMap((a) => a.items)].map((t) => privateName(t)).filter(Boolean));
+  assert.deepEqual(hits, []);
+});
+
 test('the deny list catches what investor material must never say', () => {
-  for (const t of ['Almash Auto cars', 'the Blind Spot agreement', 'cars from 01 Motors', 'Turo bookings', 'Abbas and Mahad', 'A fleet of 12 cars', '42 cars on the road',
+  for (const t of ['Almash Auto cars', 'the Blind Spot agreement', 'cars from 01 Motors', 'Turo bookings', 'Karan and Max', 'A fleet of 12 cars', '42 cars on the road',
     'utilization rose', 'occupancy', 'the insurance premium', 'insurance policy details', 'our margin', 'internal costs', 'VA pay', 'salary bands', '$1,200 a month',
     'staff commission rates', 'reach us at someone@example.test', 'call 647 555 0100', 'an XSS vulnerability', 'how the exploit worked', 'the outage of Nov 6',
     'scraper load', 'the email backlog', 'migration 0533', 'Stripe holds', 'Cloudflare Email']) assert.ok(denyHits(t).length > 0, t);

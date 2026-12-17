@@ -32,7 +32,7 @@ grant execute on all functions in schema test to authenticated, anon, service_ro
 select test.eq('settings: on, Monday Wednesday Friday, the toll link and the ticket places with their links',
   (select deposit_review_required || '/' || deposit_review_sweep_days || '/' || (deposit_review_toll_url like 'https://%') || '/' || jsonb_array_length(deposit_review_ticket_places)
           || '/' || (select bool_and(x ->> 'url' like 'https://%' and x ? 'key' and x ? 'name') from jsonb_array_elements(deposit_review_ticket_places) x) from program_settings limit 1),
-  'true/mon,wed,fri/true/17/true');
+  'true/mon,wed,fri/true/20/true');
 select test.ok('settings: the places include Toronto, the Durham towns and the provincial cameras',
   (select count(*) = 6 from jsonb_array_elements((select deposit_review_ticket_places from program_settings limit 1)) x
     where x ->> 'key' in ('toronto', 'pickering', 'ajax', 'whitby', 'oshawa', 'ontario_cameras')));
@@ -44,7 +44,7 @@ select test.dg_hold('RR-1', now() + interval '30 hours');
 select test.dg_statement('RR-1');
 select test.eq('review: made at the return with the seven items and the places', (select count(*) from deposit_review_items where booking_id = test.dgb('RR-1')) || '/' ||
   (select jsonb_array_length(places) || ':' || coalesce(plate, '-') from deposit_reviews where booking_id = test.dgb('RR-1')),
-  '7/17:' || (select coalesce(plate, '-') from vehicles where id = test.id('vehicle:RRA')));
+  '7/20:' || (select coalesce(plate, '-') from vehicles where id = test.id('vehicle:RRA')));
 select test.eq('review: Fleet gets the To do', test.rr_tasks('RR-1', 'deposit_review_fleet'), '1:fleet:high');
 select test.mk_booking('RR-O', 'RRB', 'rr_r', test.dgl(-6), test.dgl(-5), 'returned', null, 'owner');
 select test.ok('review: an Owner Booking gets none', not exists (select 1 from deposit_reviews where booking_id = test.dgb('RR-O')));
@@ -59,7 +59,7 @@ select test.eq('view: Fleet opens it: the items in order, the facts, the places 
   (select (v -> 'items' -> 0 ->> 'item') || ':' || (v -> 'items' -> 6 ->> 'item') || ':' || (v -> 'items' -> 0 -> 'facts' ? 'suggest') || ':' || jsonb_array_length(v -> 'places') || ':'
           || ((v ->> 'toll_url') like 'https://%') || ':' || (v #>> '{may,fleet}') || ':' || (v #>> '{may,finance}')
      from (select test.rr_read('rr_fleet', 'deposit_review', jsonb_build_object('booking', 'RR-1')) v) x),
-  'fuel:tolls:true:17:true:true:false');
+  'fuel:tolls:true:20:true:true:false');
 
 -- ================================================================ 3. Fleet first
 select test.throws('fleet: Finance cannot check an item before Fleet', $$select test.rr_sign('rr_fin', 'RR-1', 'finance', 'fuel')$$, 'Fleet checks this item first');
@@ -81,13 +81,13 @@ select test.eq('fleet: the Fleet To do is done, Finance gets one', (select statu
 select test.ok('fleet: in the booking history, with the issues', exists (select 1 from booking_events where booking_id = test.dgb('RR-1') and note like 'Fleet finished the deposit review: Fuel (Quarter tank short); Damage (Scratch rear bumper)%'));
 select test.eq('fleet: the blocker now names Finance''s part',
   (select x ->> 'label' from jsonb_array_elements(app.deposit_blockers(test.dgb('RR-1'))) x where x ->> 'kind' = 'review'),
-  'The deposit review is not finished: Finance checked 0 of 7 items and 0 of 17 ticket places');
+  'The deposit review is not finished: Finance checked 0 of 7 items and 0 of 20 ticket places');
 
 -- ================================================================ 4. then Finance
 select test.throws('finance: Fleet does not sign Finance''s check', $$select test.rr_sign('rr_fleet', 'RR-1', 'finance', 'fuel')$$, 'Finance or an Admin');
 select test.rr_sign('rr_fin', 'RR-1', 'finance', 'fuel', 'issue', '{"note": "Agreed, two eighths", "amount_cents": 2000}');
 select test.throws('finance: Fleet cannot change an item Finance checked', $$select test.rr_sign('rr_fleet', 'RR-1', 'fleet', 'fuel')$$, 'Finance already checked');
-select test.throws('finance: tickets wait for every place', $$select test.rr_sign('rr_fin', 'RR-1', 'finance', 'tickets')$$, 'Check every ticket place first (0 of 17)');
+select test.throws('finance: tickets wait for every place', $$select test.rr_sign('rr_fin', 'RR-1', 'finance', 'tickets')$$, 'Check every ticket place first (0 of 20)');
 select test.throws('finance: a place of the review only', $$select test.rr_do('rr_fin', 'deposit_review_ticket', '{"booking": "RR-1", "place": "nowhere", "result": "none_found"}')$$, 'Choose a place');
 select test.throws('finance: Fleet does not check the places', $$select test.rr_do('rr_fleet', 'deposit_review_ticket', '{"booking": "RR-1", "place": "toronto", "result": "none_found"}')$$, 'Finance or an Admin');
 select test.rr_do('rr_fin', 'deposit_review_ticket', jsonb_build_object('booking', 'RR-1', 'place', x ->> 'key', 'result', 'none_found'))
