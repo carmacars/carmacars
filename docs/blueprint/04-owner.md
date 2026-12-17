@@ -220,7 +220,7 @@ The rates form of `03-admin.md` section 8.3 with the same validation, action `sa
 
 | Element | Detail |
 | --- | --- |
-| Exit notice | `/owner/vehicles/[id]` Leaving tab. Shows: 30 days' notice; the Exit Date preview (end of notice or, if later, the end of a rental in progress); who pays the transfer-back fees (owner under 6 months on the Fleet Policy, CarmaCars after; computed by `calc_retransfer_payer()`); the final month's fee treatment; "Your other vehicles are not affected" |
+| Exit notice | `/owner/vehicles/[id]` Leaving tab. Shows: 2 months' notice (REQ-172, 5322), the buyout request (Canadian Black Book value plus 10%, the same notice); the Exit Date preview (end of notice or, if later, the end of a rental in progress); who pays the transfer-back fees (owner under 6 months on the Fleet Policy, CarmaCars after; computed by `calc_retransfer_payer()`); the final month's fee treatment; "Your other vehicles are not affected" |
 | Fields | Reason (optional), "Return the registration to" (me, or a named person with name and address), confirmation checkbox |
 | Action | `giveExitNotice` -> `vehicle_exits (initiated_by = 'owner', notice_received_at = now(), notice_ends_on, exit_date)`, vehicle `exit_notice`, an `exit` calendar block from the Exit Date, a `fleet` task (procedure 16), fleet minimum check. Emits `owner_exit_notice_received` (with the confirmed Exit Date) and `staff_exit_notice_received` |
 | Withdraw notice | Allowed until the Exit Date if no step has been taken (`withdrawExitNotice`) |

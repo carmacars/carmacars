@@ -241,7 +241,7 @@ export function vehicleFacts(x: VehicleIn, v: KitValues, tags: Set<string>) {
   // the body only when the read names one (a make page has none)
   if (x.bodyGroup || x.vclass) { const b = bodyWord(x.bodyGroup, x.vclass); v.body = b.word; v.aBody = withArticle(b.word); tags.add(b.tag); }
   if (x.vclass) v.vclass = x.vclass.toLowerCase();
-  if (x.cars > 0) { v.cars = x.cars; tags.add('cars'); } else tags.add('nocars');
+  if (x.cars <= 0) tags.add('nocars');
   if (x.similar && x.similar > 0) { v.similar = x.similar; tags.add('similar'); }
   if (x.fromDailyCents) { v.fromDaily = money(x.fromDailyCents); tags.add('price'); }
   if (x.seats) { v.seats = x.seats; tags.add('seats'); if (x.seats >= 7) tags.add('seats7'); }

@@ -70,7 +70,7 @@
 .fd-days { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; margin-bottom: var(--s-4); border: 2px solid var(--fd-rule); border-radius: calc(var(--r-2) + 4px); }
 .fd-days a { display: flex; align-items: center; justify-content: center; gap: 0.5em; min-height: 3.25rem; border-radius: var(--r-2); color: var(--fd-ink); text-decoration: none; font-weight: 700; font-size: 1.0625rem; }
 .fd-days a[aria-current="page"] { background: var(--fd-ink); color: var(--fd-bg); }
-.fd-days__n { min-width: 1.6em; height: 1.6em; padding: 0 0.4em; border-radius: 999px; display: inline-grid; place-items: center; font-size: var(--fs-sm); border: 1.5px solid currentColor; font-variant-numeric: tabular-nums; }
+.fd-days__n { min-width: 1.6em; height: 1.6em; padding: 0 0.4em; border-radius: var(--ui-r-pill); display: inline-grid; place-items: center; font-size: var(--fs-sm); border: 1.5px solid currentColor; font-variant-numeric: tabular-nums; }
 .fd-section-h { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 var(--s-3); }
 .fd-empty { border: 2px dashed var(--fd-hair); border-radius: var(--r-3); padding: var(--s-6) var(--s-4); text-align: center; display: grid; justify-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
 .fd-empty__ico { width: 3rem; height: 3rem; color: var(--fd-ink-2); }
@@ -85,7 +85,7 @@
 .fd-next__when { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
 .fd-next__time { font-family: var(--font-display); font-size: 3.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .fd-next__half { font-size: 1.125rem; font-weight: 600; letter-spacing: 0; margin-left: 0.3em; }
-.fd-next__rel { font-weight: 700; font-size: 1.0625rem; padding: 0.3em 0.7em; border-radius: 999px; background: var(--fd-slab-ink); color: var(--fd-slab); }
+.fd-next__rel { font-weight: 700; font-size: 1.0625rem; padding: 0.3em 0.7em; border-radius: var(--ui-r-pill); background: var(--fd-slab-ink); color: var(--fd-slab); }
 .fd-next__rel.is-late { background: var(--red-600); color: var(--white); }
 .fd-next__kind { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-weight: 600; font-size: 1.0625rem; }
 .fd-next__car { font-family: var(--font-display); font-size: 1.625rem; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; margin: 0; overflow-wrap: break-word; }
@@ -110,12 +110,12 @@
 .fd-bring ul { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s-1); }
 
 /* status chips: the job's state in words, never colour alone */
-.fd-chip { display: inline-flex; align-items: center; gap: 0.3em; font-size: var(--fs-sm); font-weight: 700; padding: 0.15em 0.6em; border-radius: 999px; border: 1.5px solid currentColor; }
+.fd-chip { display: inline-flex; align-items: center; gap: 0.3em; font-size: var(--fs-sm); font-weight: 700; padding: 0.15em 0.6em; border-radius: var(--ui-r-pill); border: 1.5px solid currentColor; }
 .fd-chip .fd-ico { width: 1em; height: 1em; }
 .fd-next .fd-chip.is-scheduled { background: var(--red-600); border-color: var(--red-600); color: var(--white); }
 
 /* the plate, as it looks on the car */
-.fd-plate { display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0.15em 0.65em; background: var(--white); color: var(--black); border: 2.5px solid var(--black); border-radius: 6px; box-shadow: inset 0 0 0 2px var(--white), inset 0 0 0 3.5px var(--black);
+.fd-plate { display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0.15em 0.65em; background: var(--white); color: var(--black); border: 2.5px solid var(--black); border-radius: var(--r-2); box-shadow: inset 0 0 0 2px var(--white), inset 0 0 0 3.5px var(--black);
   font-family: var(--font-display); font-weight: 800; font-size: 1.375rem; letter-spacing: 0.12em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fd-plate--sm { min-height: 1.75rem; font-size: 1rem; border-width: 2px; padding: 0.1em 0.5em; }
 .fd-plate--lg { min-height: 2.75rem; font-size: 1.75rem; }
@@ -181,14 +181,14 @@
 .fd-stepcount { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fd-stepcount__job { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 600; color: var(--fd-ink-2); }
 .fd-progress { display: flex; gap: 3px; height: 8px; }
-.fd-progress > span { flex: 1; border-radius: 2px; background: var(--fd-hair); }
+.fd-progress > span { flex: 1; border-radius: var(--r-1); background: var(--fd-hair); }
 .fd-progress > span.is-done { background: var(--fd-ink); }
 .fd-progress > span.is-now { background: var(--fd-red); }
 .fd-savestate { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; min-height: 1.75rem; font-size: var(--fs-sm); font-weight: 600; color: var(--fd-ink-2); }
 .fd-savestate .fd-ico { width: 1.15em; height: 1.15em; }
 .fd-savestate.is-saved { color: var(--fd-ok); }
 .fd-savestate.is-phone { color: var(--fd-bad); }
-.fd-savestate__retry { font: inherit; color: inherit; background: none; border: 1.5px solid currentColor; border-radius: 999px; padding: 0.3em 0.8em; min-height: 2.25rem; cursor: pointer; }
+.fd-savestate__retry { font: inherit; color: inherit; background: none; border: 1.5px solid currentColor; border-radius: var(--ui-r-pill); padding: 0.3em 0.8em; min-height: 2.25rem; cursor: pointer; }
 .fd-savestate__photos { margin-left: auto; color: var(--fd-ink-2); }
 .fd-step__h { font-family: var(--font-display); font-size: 2rem; line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; margin: 0; }
 .fd-bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--fd-bg); border-top: 3px solid var(--fd-rule); padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom)); display: flex; gap: var(--s-3); justify-content: center; z-index: 5; }
@@ -254,7 +254,7 @@
 
 /* photos: the next one big, then the whole list as tiles */
 .fd-upload { display: grid; gap: var(--s-2); }
-.fd-meter { height: 10px; border-radius: 999px; background: var(--fd-hair); overflow: hidden; }
+.fd-meter { height: 10px; border-radius: var(--ui-r-pill); background: var(--fd-hair); overflow: hidden; }
 .fd-meter > span { display: block; height: 100%; background: var(--fd-ok); border-radius: inherit; }
 .fd-upload__line { margin: 0; font-weight: 700; }
 .fd-upload__line.is-ok { color: var(--fd-ok); }
@@ -379,7 +379,7 @@
 .fd--in-staff .fd__frame { padding-bottom: var(--s-6); }
 /* 0291: how much of the rental walkthrough the renter has read */
 .fd-walk { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-2); background: rgb(255 255 255 / 0.08); }
-.fd-walk.is-ok b { color: #5BD08A; }
+.fd-walk.is-ok b { color: var(--ui-ok-on-ink); }
 .fd-home__acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 0; }
 .fd-home__acts .btn { min-height: 44px; padding-inline: 0.9rem; font-size: 0.95rem; }
 /* r27 consolidation: the Quo Call and Text buttons are the slab's own grid items, beside Open in maps */
@@ -397,7 +397,7 @@
 .fd-sec__mark .fd-ico { width: 1.1rem; height: 1.1rem; }
 .fd-tick { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: var(--fd-tap-lg); padding: var(--s-3); border: 2px solid var(--fd-rule); border-radius: var(--r-2); background: transparent; color: inherit; font: inherit; font-weight: 600; font-size: 1.0625rem; line-height: 1.3; text-align: left; cursor: pointer; }
 .fd-tick.is-on { background: var(--fd-ok-bg); border-color: var(--fd-ok); }
-.fd-tick__box { flex: 0 0 auto; width: 2rem; height: 2rem; border: 3px solid currentColor; border-radius: 4px; display: grid; place-items: center; }
+.fd-tick__box { flex: 0 0 auto; width: 2rem; height: 2rem; border: 3px solid currentColor; border-radius: var(--r-1); display: grid; place-items: center; }
 .fd-tick.is-on .fd-tick__box { background: var(--fd-ok); border-color: var(--fd-ok); color: var(--fd-bg); }
 .fd-tick__box .fd-ico { width: 1.2rem; height: 1.2rem; }
 .fd-bar--one { flex-direction: column; align-items: stretch; gap: var(--s-2); }
@@ -408,3 +408,6 @@
 @media (max-width: 30rem) {
   .fd__top .gd-frame-links { flex: 1 1 100%; flex-wrap: wrap; max-width: 100%; }
 }
+/* 5136: a salesperson's shift claims waiting for an Admin */
+.fd-claims { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.fd-claims li { overflow-wrap: anywhere; text-wrap: pretty; }

@@ -2,6 +2,7 @@ import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import Link from '@/components/Link';
 import { Badge, Card, PageHead, Table, Tabs, d, t } from '@/features/admin/ui';
 import { stageWords, sweepDays, type ListRow, type ReviewList as Data } from './model';
+import { CheckTools } from './CheckTools';
 
 // The deposit reviews (release 35 part RR, migration 1010): Fleet's list (returns to check), Finance's (to double-check),
 // the sweep (every plate returned since the last sweep and every booking still inside the toll and ticket window, with the
@@ -9,6 +10,7 @@ import { stageWords, sweepDays, type ListRow, type ReviewList as Data } from './
 // portal and the Fleet and Finance staff portals.
 export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string; bookingBase: string }) {
   const href = (n: string) => `${bookingBase}/${encodeURIComponent(n)}/deposit-review`;
+  const portal = base.startsWith('/admin') ? '/admin' : '/staff';
   const views: Array<[string, string]> = [[`${base}?view=open`, 'Open'], [`${base}?view=fleet`, 'Fleet to check'], [`${base}?view=finance`, 'Finance to double-check'],
     [`${base}?view=sweep`, 'This sweep'], [`${base}?view=done`, 'Done (30 days)']];
   return (
@@ -19,11 +21,8 @@ export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string;
       {v.view === 'sweep' ? (
         <div className="stack">
           <Card title="Where to check" testId="dr-sweep-links">
-            <p className="small">{v.last_sweep ? `Last sweep ${d(v.last_sweep.run_on)}: ${v.last_sweep.cars} ${v.last_sweep.cars === 1 ? 'car' : 'cars'}.` : 'No sweep yet.'} Search each plate below for its dates, then record what you found on each booking&apos;s review.</p>
-            <ul className="small" data-testid="dr-sweep-places">
-              <li><a className="link" href={v.toll_url} target="_blank" rel="noreferrer">Highway tolls</a></li>
-              {v.places.map((p) => <li key={p.key}><a className="link" href={p.url} target="_blank" rel="noreferrer">{p.name}</a></li>)}
-            </ul>
+            <p className="small" data-testid="dr-sweep-when">{v.next_sweep_on ? <><b>Next check: {d(v.next_sweep_on)}.</b> </> : null}{v.last_sweep ? `Last sweep ${d(v.last_sweep.run_on)}: ${v.last_sweep.cars} ${v.last_sweep.cars === 1 ? 'car' : 'cars'}.` : 'No sweep yet.'} Search each plate below for its dates, then record what you found on each booking&apos;s review.</p>
+            <CheckTools rin={v.rin} tollUrl={v.toll_url} places={v.places} readHref={`${portal}/tolls/read`} settingsHref={portal === '/admin' ? '/admin/settings/program' : null} />
           </Card>
           <Card title="Plates to check" testId="dr-sweep">
             {(v.sweep ?? []).length === 0 ? <p className="pt-empty">Nothing to check: no returns since the last sweep and nothing inside the toll and ticket window.</p> : (

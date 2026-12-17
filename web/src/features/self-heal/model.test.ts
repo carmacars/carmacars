@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { attemptWords, healedWords, saveOptions, splitIncidents, successRate, type HealAction, type HealIncident, type HealPlaybook } from './model.ts';
+import { attemptWords, crawlerWords, healedWords, saveOptions, splitIncidents, successRate, type HealAction, type HealIncident, type HealPlaybook } from './model.ts';
 
 const inc = (status: HealIncident['status'], healed_by: HealIncident['healed_by'] = null) => ({ id: status, status, healed_by }) as unknown as HealIncident;
 
@@ -27,4 +27,10 @@ test('self-healing: the success rate, and the fixes offered for an incident (its
   const actions: HealAction[] = [{ key: 'restart_web', label: 'Restart the website', kind: 'server', description: '' }, { key: 'requeue_outbox', label: 'Send stuck messages again', kind: 'db', description: '' }];
   const books = [{ source: 'queue', action: 'requeue_outbox' }] as HealPlaybook[];
   assert.deepEqual(saveOptions(actions, books, 'queue'), [['requeue_outbox', 'Send stuck messages again'], ['restart_web', 'Restart the website (server)']]);
+});
+
+test('crawlerWords says clean or names each failure (REQ-785)', () => {
+  const d = { engine: 'google' as const, hits: 1200, e5xx: 0, busy: 0, down: 0, app: 0, aborted: 0, slow: 0, copies: 3, avg_ms: 140 };
+  assert.equal(crawlerWords(d), 'Googlebot: 1200 pages, 140 ms on average; no server errors');
+  assert.equal(crawlerWords({ ...d, engine: 'bing', e5xx: 3, busy: 2, app: 1, aborted: 4 }), 'Bingbot: 1200 pages, 140 ms on average; 2 busy, 1 page errors, 4 gave up waiting');
 });

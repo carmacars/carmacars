@@ -4,8 +4,8 @@
 -- Then the second worked month from the VA hiring package (answer key: payout $1,364.05).
 select test.suite('02 owner month');
 
-select test.mk_user('admin_abbas', 'admin');
-select test.mk_user('admin_mahad', 'admin');
+select test.mk_user('admin_ann', 'admin');
+select test.mk_user('admin_max', 'admin');
 select test.mk_user('field_frank', 'field', null, 'driver_detailer', 'FRANK20');
 
 -- ------------------------------------------------------------------ owner spec section 10
@@ -116,7 +116,7 @@ select test.eq('O10 the other Owner is paid the $200 kickback',
 -- Admin approves the run; the deduction is applied; the payout exists; then it is paid
 select test.throws('O5 a VA cannot approve a payout run',
   format('select app.approve_owner_statement(%L, %L)', (select id from st_olivia), test.id('field_frank')), 'Only an Admin');
-select app.approve_owner_statement((select id from st_olivia), test.id('admin_abbas'));
+select app.approve_owner_statement((select id from st_olivia), test.id('admin_ann'));
 select test.eq('O10 approved payout row: $1,922.25 by bank transfer, scheduled December 10',
   (select amount_cents || '/' || method || '/' || scheduled_for || '/' || status from payouts where owner_statement_id = (select id from st_olivia)),
   '192225/bank_transfer/2026-12-10/approved');
@@ -170,7 +170,7 @@ select test.eq('R5 D2 cancellation is priced by the table: 75% of $452 = $339 re
   'notice_48h_plus/33900/11300');
 insert into refunds (id, booking_id, payment_id, reason, refund_bps, amount_cents, status, requested_by, approved_by, paid_at)
 values (test.id('refund:D2'), test.id('booking:D2'), test.id('payment:D2'), 'cancellation', 7500, 33900, 'paid',
-        test.id('admin_abbas'), test.id('admin_abbas'), timestamptz '2026-11-21 15:00+00');
+        test.id('admin_ann'), test.id('admin_ann'), timestamptz '2026-11-21 15:00+00');
 select app.allocate_refund(test.id('refund:D2'));
 select test.eq('R5 the retained amount is split across the lines in proportion: rental $300 + HST $39 refunded',
   (select amount_cents || '+' || hst_cents from refund_allocations where refund_id = test.id('refund:D2')), '30000+3900');

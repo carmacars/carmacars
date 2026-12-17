@@ -27,9 +27,9 @@ const config: CapacitorConfig = {
   server: {
     // the live site; /app routes to the right portal
     url: `${SITE}/app`,
-    // pages the app keeps inside itself: the site and Stripe's payment pages (card checks, 3-D Secure). Every other
+    // pages the app keeps inside itself: the site and Airwallex's payment pages (card checks, 3-D Secure). Every other
     // link (Google Maps, the guides' PDFs on other hosts, social pages) opens in the phone's browser.
-    allowNavigation: ['carmacars.ca', 'www.carmacars.ca', '*.stripe.com', '*.stripe.network', 'challenges.cloudflare.com'],
+    allowNavigation: ['carmacars.ca', 'www.carmacars.ca', '*.airwallex.com', 'challenges.cloudflare.com'],
     // no connection, or the site did not answer: the bundled screen with Try again
     errorPath: 'offline.html',
     cleartext: false,

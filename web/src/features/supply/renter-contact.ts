@@ -1,6 +1,6 @@
-// Add a rental: when the renter must be reachable (migration 2310). A rental billed to an insurer that does not block the
-// calendar needs only the renter's name: no account, phone or email. Every
-// other rental still asks for the email and the phone. The database enforces the same rule; this keeps the form honest.
+// Add a rental: when the renter must be reachable (migration 2310, REQ-607 in 5560). A rental needs only the renter's
+// name (and the date of birth unless an insurer pays): no account, phone or email, unless the renter pays by a payment
+// link or a saved card. The database enforces the same rule; this keeps the form honest.
 
 export interface RenterContactCase {
   /** the "paid by" choice on the form */ paidBy: string;
@@ -17,9 +17,11 @@ export function emailOptional(c: RenterContactCase): boolean {
 
 export const EMAIL_OPTIONAL_NOTE = 'No email needed here: the rental has ended, is billed to an insurer, or "Do not email the renter" is ticked. The agreement is signed online, so nothing is sent until you add an email later.';
 
-/** True when the renter's email and phone are optional: billed to an insurer and off the calendar. */
+/** True when the renter's email and phone are optional. REQ-607 (Dec 4, the owner: "U can sign an agreement without an
+ *  email or phone number"): any rental, insurer-billed or not, on the calendar or off, unless the renter pays by a payment
+ *  link or a saved card (those need an email). The renter signs in person on the staff device. */
 export function contactOptional(c: RenterContactCase): boolean {
-  return c.paidBy === 'insurer' && !c.blocks && !c.placeholder;
+  return c.paidBy !== 'link' && c.paidBy !== 'card_on_file' && !c.placeholder;
 }
 
 /** True when the renter's date of birth is optional (migration 2510): the rent is billed to an insurer. The name is still needed. */

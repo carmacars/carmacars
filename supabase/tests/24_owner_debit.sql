@@ -62,7 +62,7 @@ select test.eq('notice day: the invoices carry the debit day',
 select test.eq('notice day: the owner_debit_notice email is queued for Olga',
   (select count(*) from app_events e join owner_debit_notices n on n.id = e.entity_id where e.code = 'owner_debit_notice' and n.owner_id = test.id('owner:od_olga')), 1::bigint);
 select test.eq('no mandate: nothing is scheduled for Nina', (select count(*) from owner_debit_attempts where owner_id = test.id('owner:od_nina')), 0::bigint);
-select test.eq('no mandate: the notice is recorded as missing, Nina is asked to set up banking, an Admin gets the exception and a task',
+select test.eq('no mandate: the notice is recorded as missing, Nina is asked to set up banking (REQ-792, 6260: the set-up is on Airwallex again), an Admin gets the exception and a task',
   (select n.mandate_missing || '/' ||
           (select count(*) from app_events e where e.entity_id = n.id and e.code = 'owner_debit_setup_needed') || '/' ||
           (select count(*) from app_events e where e.entity_id = n.id and e.code = 'staff_owner_debit_exception') || '/' ||

@@ -64,9 +64,10 @@ select test.ok('a trim page with no car of ours is indexed, self-canonical', (pu
   and public.vehicle_trim_page('volkswagen', 'jetta', 2020, 'execline') ->> 'canonical' = '/cars/volkswagen/jetta/2020/execline');
 select test.ok('every page is in the sitemaps', (select count(*) from app.vpage_all() where not indexable) = 0
   and (select sum(urls) from app.vehicle_sitemap_files()) = (select count(*) from app.vpage_all()));
-select test.ok('sitemaps by make and level, each under 50,000', exists (select 1 from app.vehicle_sitemap_files() where file = 'makes') and exists (select 1 from app.vehicle_sitemap_files() where file = 'volkswagen-trims')
+select test.ok('sitemaps by make and level, each under 50,000; no trim file (REQ-678: trim pages are deleted)', exists (select 1 from app.vehicle_sitemap_files() where file = 'makes')
+  and exists (select 1 from app.vehicle_sitemap_files() where file = 'volkswagen-years') and not exists (select 1 from app.vehicle_sitemap_files() where file like '%-trims%')
   and (select max(urls) from app.vehicle_sitemap_files()) < 50000);
-select test.ok('a sitemap lists its pages with a lastmod', exists (select 1 from app.vehicle_sitemap('volkswagen-trims') where path = '/cars/volkswagen/jetta/2020/sportline' and lastmod is not null));
+select test.ok('a sitemap lists its pages with a lastmod', exists (select 1 from app.vehicle_sitemap('volkswagen-years') where path = '/cars/volkswagen/jetta/2020' and lastmod is not null));
 
 -- the rules mode is retired (1100): every page is indexed, with or without our car
 select test.throws('rules: the mode cannot be chosen any more', $$update program_settings set vpage_index_mode = 'rules' where id = (app.settings()).id$$, 'program_settings_vpage_index_all');
@@ -86,7 +87,8 @@ select test.ok('our 2020 Jetta Sportline is the exact car of its trim page', exi
 select test.eq('real cars counted for the gate', (public.vehicle_trim_page('volkswagen', 'jetta', 2020, 'sportline') -> 'inventory' ->> 'real_exact')::integer, 1);
 select test.ok('the gate flips: the trim page is indexed with our car, self-canonical', (public.vehicle_trim_page('volkswagen', 'jetta', 2020, 'sportline') ->> 'indexable')::boolean
   and public.vehicle_trim_page('volkswagen', 'jetta', 2020, 'sportline') ->> 'canonical' = '/cars/volkswagen/jetta/2020/sportline');
-select test.ok('and it joins its sitemap', exists (select 1 from app.vehicle_sitemap('volkswagen-trims') where path = '/cars/volkswagen/jetta/2020/sportline'));
+select test.ok('and its year page is in its sitemap (REQ-678: no trim address in any sitemap)', exists (select 1 from app.vehicle_sitemap('volkswagen-years') where path = '/cars/volkswagen/jetta/2020')
+  and not exists (select 1 from app.vehicle_sitemap('volkswagen-trims')));
 select test.ok('a car of the year makes its year page indexed', (public.vehicle_year_page('cadillac', 'cts', 2015) ->> 'indexable')::boolean);
 select test.ok('the same model in another year: listed under "other years"', exists (select 1 from jsonb_array_elements(public.vehicle_year_page('volkswagen', 'jetta', 2021) -> 'inventory' -> 'same_model') c
   where (c ->> 'vehicle_id')::uuid = test.id('vehicle:VP1')));
@@ -110,7 +112,8 @@ select app.vehicle_catalog_import_fail('{"error": "test"}'::jsonb);
 
 -- ---------------------------------------------------------------- Admin > Settings > Vehicle pages
 select test.mk_user('vp_admin', 'admin');
-select test.ok('the panel: counts by level', (app.door(test.id('vp_admin'), 'aal2', 'admin_read', 'vehicle_pages', '{}') -> 'counts' -> 'trim' ->> 'total')::integer > 0);
+select test.ok('the panel: counts by level, years and no trim pages (REQ-678)', (select (d -> 'counts' -> 'year' ->> 'total')::integer > 0 and d -> 'counts' -> 'trim' is null
+  from app.door(test.id('vp_admin'), 'aal2', 'admin_read', 'vehicle_pages', '{}') d));
 select test.eq('trims edited for one model, kept apart from the list', app.door(test.id('vp_admin'), 'aal2', 'admin_do', 'vehicle_pages_trims',
   '{"make": "volkswagen", "model": "jetta", "lines": "2020: Comfortline, Highline, United"}') ->> 'trims', '3');
 select test.eq('the edited trims are the pages', (select string_agg(slug, ',' order by rank) from vehicle_catalog_trims where make_slug = 'volkswagen' and model_slug = 'jetta'), 'comfortline,highline,united');
@@ -189,7 +192,15 @@ begin
   drop table places, place_regions, place_terms;
 end $do$;
 
--- the sitemaps: no file over 50,000, the slices read by keyset within one trim, every page once
+-- REQ-828 (6250): the page count stays under 5 billion, so the live search terms are at most 96 (about 50.8M pages a tree), and a merged
+-- term points to a live term of its own vertical, never to another merged term
+select test.ok('at most 96 live search terms, and every merged term points to a live term of its vertical',
+  (select count(*) from app.vpage_terms()) <= 96
+  and not exists (select 1 from place_terms d left join place_terms k on k.slug = d.canonical_slug
+                   where d.canonical_slug is not null and (k.slug is null or k.vertical <> d.vertical or k.canonical_slug is not null)));
+
+-- the sitemaps: no file over 50,000, the slices read by keyset within one model year, every page once (REQ-678: the place
+-- files list (model year, Ontario place) pairs, one address each)
 create function pg_temp.vp_all_tiers() returns table (f integer, g bigint, path text) language plpgsql as $f$
 declare n integer; a bigint; k integer; r record;
 begin
@@ -210,12 +221,13 @@ create temp table vp_all as select * from pg_temp.vp_all_tiers();
 create temp table vp_slices as select * from app.vehicle_tier_sitemap(1, -1, 3);
 insert into vp_slices select * from app.vehicle_tier_sitemap(1, (select max(g) from vp_slices), 3);
 select test.ok('the next slice starts after the last pair read (keyset), no address twice', (select count(path) from vp_slices) = (select count(distinct path) from vp_slices)
-  and (select count(path) from vp_slices) > 13);
-select test.ok('a pair is at most 13 addresses, a file at most 50,000', (select max(n) from (select count(*) n from vp_all group by g) x) <= 13
+  and (select count(path) from vp_slices) >= 1);
+select test.ok('a pair is one address, a file at most 50,000', (select max(n) from (select count(*) n from vp_all group by g) x) = 1
   and (select max(n) from (select count(*) n from vp_all group by f) x) <= 50000);
-select test.eq('every trim has its place pages, place and colour pages and colour pages, each once',
+select test.eq('every model year from 2005 has its Ontario place pages, each once; no trim or colour address',
   (select count(*) || '/' || count(distinct path) from vp_all),
-  (select n || '/' || n from (select (select count(*) from vehicle_catalog_trims) * ((select count(*) from app.vpage_places_range(1, app.vpage_place_max())) * 13 + 12) n) x));
+  (select n || '/' || n from (select (select count(*) from vehicle_catalog_years where year >= 2005) * (select count(*) from app.vpage_matrix_places(1, app.vpage_place_max())) n) x));
+select test.ok('every place address is a year page and a place', not exists (select 1 from vp_all where path !~ '^/cars/[a-z0-9-]+/[a-z0-9-]+/20[0-9]{2}/[a-z0-9-]+$'));
 select test.ok('no file past the last', not exists (select 1 from app.vehicle_tier_sitemap(public.vehicle_tier_files_count() + 1, -1, 4000)));
 select test.ok('the index: every tree has the level files and the tiers files', (public.vehicle_sitemap_index(0, 1) ->> 'total')::integer
   = (select count(*) from app.vpage_trees()) * ((select count(*) from app.vehicle_sitemap_files()) + public.vehicle_tier_files_count()));
@@ -268,7 +280,7 @@ select app.door(test.id('vp_admin'), 'aal2', 'admin_do', 'vehicle_for_sale', jso
 select test.eq('flagged by an Admin: on its /buy pages with the asking price', (public.vehicle_buy_extras('volkswagen', 'jetta', 2020, 'sportline') -> 'for_sale' -> 0 ->> 'asking_price_cents')::bigint, 2150000::bigint);
 select test.eq('and on its model''s, not on another trim''s', jsonb_array_length(public.vehicle_buy_extras('volkswagen', 'jetta', null, null) -> 'for_sale') || '/' || jsonb_array_length(public.vehicle_buy_extras('volkswagen', 'jetta', 2020, 'highline') -> 'for_sale'), '1/0');
 select test.throws('only an Admin flags a car for sale', $$select app.door(test.id('vp_cs'), 'aal2', 'admin_do', 'vehicle_for_sale', jsonb_build_object('vehicle_id', test.id('vehicle:VP1'), 'for_sale', false))$$);
-select test.ok('the panel counts every tier', (select (d -> 'tiers' -> 'place' ->> 'total')::bigint > 0 and (d -> 'tiers' -> 'sale' ->> 'total')::bigint > (d -> 'counts' -> 'trim' ->> 'total')::bigint
+select test.ok('the panel counts every tier', (select (d -> 'tiers' -> 'place' ->> 'total')::bigint > 0 and (d -> 'tiers' -> 'sale' ->> 'total')::bigint > (d -> 'counts' -> 'year' ->> 'total')::bigint
   and (d -> 'tiers' -> 'detailing_terms' ->> 'terms')::integer >= 1 and (d -> 'tiers' ->> 'for_sale')::integer = 1 and (d -> 'db' ->> 'bytes')::bigint > 0
   from app.door(test.id('vp_admin'), 'aal2', 'admin_read', 'vehicle_pages', '{}') d));
 update vehicles set for_sale = false where id = test.id('vehicle:VP1');

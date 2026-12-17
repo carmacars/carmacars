@@ -91,7 +91,7 @@ export const SAMPLES = {
 export const AUDIENCE_SAMPLES = {
   owner: { first_name: 'Daniel', vehicle_name: '2023 Toyota RAV4 XLE', vehicle_id: 'v-3f81c2', vehicle_plate: 'CXRV 310' },
   investor: { first_name: 'Amira' },
-  staff_admin: { first_name: 'Abbas' },
+  staff_admin: { first_name: 'Sam' },
   staff_va_finance: { first_name: 'Grace' },
   staff_va_fleet: { first_name: 'Paolo' },
   staff_va_cs: { first_name: 'Jessa' },

@@ -13,7 +13,7 @@ test('fraud: the cardholder made the rental, with the identity proof', () => {
   const l = letter('fraudulent');
   assert.match(l.title, /cardholder made this rental/);
   assert.ok(l.paragraphs.some((p) => /one-time code/.test(p) && /selfie matched/.test(p) && /203\.0\.113\.9/.test(p)));
-  assert.match(l.stripe['evidence[uncategorized_text]']!, /Smoking fee: \$300\.00 plus tax, under Part 3 Smoking fee/);
+  assert.ok(l.paragraphs.some((p) => /Smoking fee: \$300\.00 plus tax, under Part 3 Smoking fee/.test(p)));
 });
 
 test('not recognised: names the rental and the receipts', () => {
@@ -22,22 +22,19 @@ test('not recognised: names the rental and the receipts', () => {
   assert.equal(reasonOf('not_recognised'), 'unrecognized');
 });
 
-test('not received: the car was handed over, with the service date', () => {
+test('not received: the car was handed over', () => {
   const l = letter('product_not_received');
   assert.match(l.paragraphs[0]!, /handed over/);
-  assert.equal(l.stripe['evidence[service_date]'], '2026-11-01');
 });
 
-test('credit not processed: no credit owed, the refund refusal staged', () => {
+test('credit not processed: no credit owed', () => {
   const l = coverLetter({ ...base, reason: 'credit_not_processed', refundsCents: 5000 });
   assert.match(l.paragraphs[0]!, /\$50\.00 was refunded already/);
-  assert.ok(l.stripe['evidence[refund_refusal_explanation]']);
 });
 
 test('duplicate: each charge is separate', () => {
   const l = letter('duplicate');
   assert.match(l.paragraphs[0]!, /Each charge is separate/);
-  assert.ok(l.stripe['evidence[duplicate_charge_explanation]']);
 });
 
 test('every charge names its clause and its notice before billing', () => {
@@ -54,5 +51,4 @@ test('the non-card packs: e-Transfer or cash, insurer billing, small claims', ()
   const sc = coverLetter({ ...base, variant: 'small_claims' });
   assert.match(sc.title, /Small claims bundle: CarmaCars v\. Zion Renter/);
   assert.match(sc.paragraphs[0]!, /claim of \$339\.00/);
-  assert.deepEqual(coverLetter({ ...base, variant: 'insurer' }).stripe, {});
 });

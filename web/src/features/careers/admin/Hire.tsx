@@ -1,13 +1,15 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DateInput } from '@/components/DateInput';
 import { hireApplicant, hirePreview, sendHireAgreementNow, verifyStaffPay, type HirePreview } from '@/server/actions/hiring';
-import { HIRE_FUNCTION_LABEL, STEP_WORDS, payCents, type HireFunction, type HireStatus } from '@/features/careers/hire';
+import { HIRE_FUNCTION_LABEL, STEP_WORDS, onboardingChecklist, payCents, type HireFunction, type HireStatus } from '@/features/careers/hire';
+import { Act } from '@/features/admin/Act';
+import type { ApprovalRow } from '@/features/staff-onboarding/model';
 
 // One-step Hire (release 33, migration 0730): one short form (the role, the start date, the pay as the role's standard,
 // editable) and one confirm. Then the status card shows each onboarding step done or waiting.
-export function Hire({ id, name, status }: { id: string; name: string; status: HireStatus | null }) {
+export function Hire({ id, name, status, approval = null }: { id: string; name: string; status: HireStatus | null; approval?: ApprovalRow | null }) {
   const router = useRouter();
   const [mine, setSt] = useState<HireStatus | null>(null);
   // the server's card once the page refreshed; the one this confirm returned until then
@@ -29,6 +31,16 @@ export function Hire({ id, name, status }: { id: string; name: string; status: H
     const p = r.data.standard_pay[r.data.function] ?? r.data.pay;
     setPay(p.cents ? (p.cents / 100).toFixed(2) : ''); setCur(p.currency ?? 'USD');
   };
+  // REQ-569: the Hire button at the top of the candidate page links to #hire: the form opens at once, filled in, so the
+  // next tap (Confirm hire) hires
+  useEffect(() => {
+    if (status?.onboarding) return;
+    const open = () => { if (window.location.hash === '#hire') void load(); };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const choose = (f: string) => {
     setFn(f);
     const p = pv?.standard_pay[f];
@@ -48,7 +60,7 @@ export function Hire({ id, name, status }: { id: string; name: string; status: H
     setSt(r.data); setPv(null); router.refresh();
   }
 
-  if (st) return <HireStatusCard id={id} status={st} onChange={(s) => { setSt(s); router.refresh(); }} />;
+  if (st) return <HireStatusCard id={id} status={st} approval={approval} onChange={(s) => { setSt(s); router.refresh(); }} />;
   if (!pv) return (
     <span className="stack">
       <button type="button" className="btn btn--primary" onClick={() => load()} disabled={busy} data-testid="hire">{busy ? 'Opening' : `Hire ${name}`}</button>
@@ -81,12 +93,14 @@ export function Hire({ id, name, status }: { id: string; name: string; status: H
 
 /** Each onboarding step, done or waiting, with the two things an Admin may still do: send the agreement once its values are
  *  in, and verify the pay details the hire entered. */
-export function HireStatusCard({ id, status, onChange }: { id: string; status: HireStatus; onChange?: (s: HireStatus) => void }) {
+export function HireStatusCard({ id, status, approval = null, onChange }: { id: string; status: HireStatus; approval?: ApprovalRow | null; onChange?: (s: HireStatus) => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [how, setHow] = useState('');
   const steps = status.steps ?? [];
+  const list = onboardingChecklist(steps, approval);
+  const payStep = steps.find((x) => x.key === 'pay');
   const again = async () => {
     setBusy(true); setErr(null);
     const r = await sendHireAgreementNow(id);
@@ -104,6 +118,18 @@ export function HireStatusCard({ id, status, onChange }: { id: string; status: H
   return (
     <div className="stack" data-testid="hire-status">
       <p className="small"><b>{status.name}</b>, {status.function_label}, from {status.start_on}. Pay: {status.pay}.</p>
+      {/* REQ-639: one ordered checklist (approve, staff agreement, WhatsApp, status) and the next action as one button */}
+      <ol className="stack" aria-label="Steps for this person" data-testid="hire-checklist">
+        {list.items.map((i, n) => (
+          <li key={i.key} data-testid={`hire-check-${i.key}`} data-state={i.state}>
+            <span><span className="ad-b" data-status={i.state}>{STEP_WORDS[i.state]}</span> <b>{n + 1}. {i.label}</b></span>{' '}
+            <span className="small muted">{i.detail}</span>
+          </li>))}
+      </ol>
+      {list.next === 'approve' && approval && <Act ops action="staff_onboarding_approve" payload={{ user: approval.user_id }} label="Approve onboarding" variant="primary" confirm={`Approve ${status.name ?? 'this person'}'s onboarding? Their portal opens now.`} testId="hire-next" refresh={[`/admin/hiring/${id}`]} done="Approved." />}
+      {list.next === 'whatsapp' && approval && <Act ops action="staff_whatsapp_approve" payload={{ user: approval.user_id }} label="Confirm WhatsApp and approve" variant="primary" confirm={`Mark ${status.name ?? 'this person'}'s WhatsApp groups confirmed and approve their onboarding? Their portal opens now.`} testId="hire-next" refresh={[`/admin/hiring/${id}`]} done="Approved." />}
+      {list.next === 'agreement' && <button type="button" className="btn btn--primary" onClick={again} disabled={busy} data-testid="hire-next">Send the agreement</button>}
+      {list.next === 'pay' && payStep?.payout_id && <button type="button" className="btn btn--primary" onClick={() => verify(payStep.payout_id!)} disabled={busy || !how.trim()} title="Write how you checked them in the box below first" data-testid="hire-next">Verify pay details (write how you checked them below first)</button>}
       <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
         {steps.map((s) => (
           <li key={s.key} className="stack" data-testid={`hire-step-${s.key}`} data-state={s.state}>

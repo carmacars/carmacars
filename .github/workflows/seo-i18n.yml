@@ -2,7 +2,7 @@ name: seo-i18n
 
 # The language versions of the search pages (release 36, part 2; migration 2004; docs/changes/2026-11-11-r36-seo-growth.md):
 # stores the template strings of web/src/features/i18n/catalog.ts as data (seo_string_sources) and machine-translates
-# the missing ones once with Workers AI (m2m100, within the free daily allowance: max strings a run), loading them into
+# the missing ones once with the server's own model (REQ-732: the site's /api/jobs/translate, slow is fine), loading them into
 # seo_strings through the database path the other workflows use (scripts/deploy/sb.sh). A language's pages are indexed
 # only once enough of its strings are translated (Program settings seo_i18n_min_coverage_bps). Weekly, on a catalog
 # change, or by hand.
@@ -36,7 +36,7 @@ env:
 jobs:
   translate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,12 +44,14 @@ jobs:
           node-version: 22
       - name: Sources, translations, load
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APP_URL: https://carmacars.ca
+          DEADLINE_MIN: '300'
           MAX: ${{ inputs.max || '800' }}
         run: |
           set -euo pipefail
           sb="$GITHUB_WORKSPACE/scripts/deploy/sb.sh"
+          # the jobs' token is derived from the link key (the same vault entry the guides job reads)
+          LINK_SIGNING_KEY=$("$sb" vault deploy_link_signing_key); echo "::add-mask::$LINK_SIGNING_KEY"; export LINK_SIGNING_KEY
           load() { tag="j$(openssl rand -hex 6)"; { printf 'select app.server_i18n_load($%s$' "$tag"; cat "$1"; printf '$%s$::jsonb) r' "$tag"; } > "$RUNNER_TEMP/load.sql"; "$sb" sql-file "$RUNNER_TEMP/load.sql"; }
           node --experimental-strip-types --no-warnings web/scripts/seo-i18n.mjs sources > "$RUNNER_TEMP/sources.json"
           load "$RUNNER_TEMP/sources.json" | jq '.[0].r.missing' > "$RUNNER_TEMP/missing.json"

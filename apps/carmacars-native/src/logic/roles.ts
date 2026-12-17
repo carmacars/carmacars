@@ -2,8 +2,8 @@
 // besides the shared types.
 import type { Roles } from '../shared.ts';
 
-export type Tab = 'explore' | 'trips' | 'field' | 'leads' | 'owner' | 'profile';
-export const TAB_LABEL: Record<Tab, string> = { explore: 'Cars', trips: 'Trips', field: 'Today', leads: 'Leads', owner: 'My cars', profile: 'Profile' };
+export type Tab = 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'profile';
+export const TAB_LABEL: Record<Tab, string> = { explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', profile: 'Profile' };
 
 export function holdsSales(r: Roles): boolean {
   const fns = r.va_functions ?? [];
@@ -16,6 +16,7 @@ export function tabsFor(r: Roles | null): Tab[] {
   const held = !!(r.onboarding_locked || r.academy_locked || r.agreement_locked || r.inactive_locked);
   const t: Tab[] = [];
   if (r.field && !held) t.push('field');
+  if ((r.va || r.field || r.admin) && !held) t.push('inbox');
   if (holdsSales(r) && !held) t.push('leads');
   if (r.owner) t.push('owner');
   t.push('explore');

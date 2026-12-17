@@ -4,7 +4,7 @@
 .al-bell { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px 0; border-radius: 50%; color: var(--text); }
 .al-bell:hover { background: var(--grey-100); }
 .al-bell:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
-.al-bell__n { position: absolute; top: 4px; right: 2px; min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; border-radius: 999px; background: var(--red-600); color: var(--white);
+.al-bell__n { position: absolute; top: 4px; right: 2px; min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; border-radius: var(--ui-r-pill); background: var(--red-600); color: var(--white);
   font-size: var(--fs-2xs); font-weight: 700; line-height: 1.15rem; text-align: center; }
 
 /* the feed */
@@ -13,7 +13,7 @@
 .al__right { display: flex; align-items: center; gap: var(--s-2); margin-left: auto; }
 .al__count { font-size: var(--fs-xs); font-weight: 600; color: var(--red-700); white-space: nowrap; }
 .al__filters { display: flex; gap: var(--s-1); }
-.al__chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--s-3); border: 1px solid var(--grey-300); border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); text-decoration: none; }
+.al__chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--s-3); border: 1px solid var(--grey-300); border-radius: var(--ui-r-pill); font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); text-decoration: none; }
 .al__chip:hover { border-color: var(--grey-600); color: var(--text); }
 .al__chip[aria-current="page"] { background: var(--black); border-color: var(--black); color: var(--white); }
 .al__msg { margin: 0; }

@@ -91,3 +91,28 @@ test('worker: a background that did not change is refused; a lifestyle shot Gemi
   const person = deps({}, { person_not_ok: true });
   assert.match(String(mk(await runJob(person.d, job({ pose: 'driver', outfit: OUTFITS[2] }), budget)).note), /^Skipped: person not ok/);
 });
+
+test('REQ-743 (5741): with no API the copy waits for the Gemini studio; a paste from the Gemini app is published with no call, used once, and a paste of the same background is refused', async () => {
+  const PASTE = 'vehicles/v1/original/mk-studio-m1';
+  const idle = deps({ angleAi: null, checkPhoto: null });
+  const w = mk(await runJob(idle.d, job({}), budget));
+  assert.equal(w.status, 'needs_gemini');
+  assert.match(String(w.note), /Gemini studio/);
+  const priv = new Map<string, Uint8Array>([[PASTE, encodeJpeg(plain(600, 400, 20), 85)]]);
+  const checks: unknown[] = [];
+  const files = (base: WorkerDeps['files']) => ({ ...base, getPrivate: async (p: string) => priv.get(p) ?? null, removePrivate: async (p: string) => { priv.delete(p); } });
+  const ok = deps({ angleAi: null, checkPhoto: async () => { checks.push(1); return { data: {}, model: 'x' }; } });
+  ok.d.files = files(ok.d.files);
+  const m = mk(await runJob(ok.d, job({ pose: 'beside', outfit: OUTFITS[0] }), budget));
+  assert.equal(m.status, 'made', JSON.stringify(m));
+  assert.ok(ok.pub.has(m.path!));
+  assert.ok(!priv.has(PASTE), 'the paste is used once');
+  assert.equal(checks.length, 0, 'checked by eye on the studio page, no paid check');
+  priv.set(PASTE, SRC);
+  const same = deps({ angleAi: null, checkPhoto: null });
+  same.d.files = files(same.d.files);
+  const s = mk(await runJob(same.d, job({}), budget));
+  assert.equal(s.status, 'needs_gemini');
+  assert.match(String(s.note), /background did not change/);
+  assert.ok(!priv.has(PASTE));
+});

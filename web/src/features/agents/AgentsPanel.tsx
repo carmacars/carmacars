@@ -1,0 +1,130 @@
+'use client';
+import './agents.css';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Badge, Card, t } from '@/features/admin/ui';
+import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentOverview, type AgentRole } from './model';
+
+// REQ-781 (6150): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
+// Admin: every request with what the agent did (each connector call with the values before and after), retry, undo, and the setup of each agent.
+type Say = { kind: 'idle' | 'busy' | 'ok' | 'error'; text: string };
+
+async function post(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; number?: string }> {
+  const r = await fetch('/api/agents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+  return (await r?.json().catch(() => null)) ?? { ok: false, message: 'The site did not answer. Try again.' };
+}
+const j = (v: unknown) => (v === null || v === undefined ? 'not logged' : JSON.stringify(v));
+
+function Ask({ roles, onDone }: { roles: AgentRole[]; onDone: () => void }) {
+  const on = roles.filter((r) => r.enabled);
+  const [role, setRole] = useState(on[0]?.role ?? '');
+  const [title, setTitle] = useState('');
+  const [detail, setDetail] = useState('');
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  if (!on.length) return <p className="ag-note" data-testid="ag-none">No agent is switched on yet. An Admin switches them on in Admin, Agents.</p>;
+  const send = async () => {
+    setSay({ kind: 'busy', text: 'Sending...' });
+    const r = await post({ action: 'ask', role, title, detail });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not send.' });
+    setTitle(''); setDetail('');
+    setSay({ kind: 'ok', text: `Sent as ${r.number}. You get a notice when the agent answers.` });
+    onDone();
+  };
+  return (
+    <form className="ag-form" onSubmit={(e) => { e.preventDefault(); void send(); }} data-testid="ag-ask">
+      <div className="field"><label className="label" htmlFor="ag-role">Which agent</label>
+        <select className="select" id="ag-role" value={role} onChange={(e) => setRole(e.target.value)}>{on.map((r) => <option key={r.role} value={r.role}>{r.label}</option>)}</select></div>
+      <div className="field"><label className="label" htmlFor="ag-title">What should it do</label>
+        <input className="input" id="ag-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="Find the booking for the renter who called about a late return" /></div>
+      <div className="field"><label className="label" htmlFor="ag-detail">Details (booking number, name, what you already tried)</label>
+        <textarea className="input" id="ag-detail" rows={3} maxLength={3000} value={detail} onChange={(e) => setDetail(e.target.value)} /></div>
+      <div className="row"><button type="submit" className="btn" disabled={say.kind === 'busy' || title.trim().length < 3} title={title.trim().length < 3 ? 'Say what the agent should do first' : 'Send to the agent'} data-testid="ag-send">Send to the agent</button>
+        {say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}</div>
+    </form>
+  );
+}
+
+function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOverview['admins']; onDone: () => void }) {
+  const [user, setUser] = useState(role.user_id ?? '');
+  const [enabled, setEnabled] = useState(role.enabled);
+  const [note, setNote] = useState(role.note ?? '');
+  const [max, setMax] = useState(String(role.max_per_hour));
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const save = async () => {
+    setSay({ kind: 'busy', text: 'Saving...' });
+    const r = await post({ action: 'set_role', role: role.role, user, enabled, note, max: Number(max) });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not save.' });
+    setSay({ kind: 'ok', text: 'Saved.' });
+    onDone();
+  };
+  return (
+    <form className="ag-form" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid={`ag-setup-${role.role}`}>
+      <div className="field"><label className="label" htmlFor={`ag-u-${role.role}`}>Agent account (an Admin account with its own API key)</label>
+        <select className="select" id={`ag-u-${role.role}`} value={user} onChange={(e) => setUser(e.target.value)}><option value="">None</option>{admins.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+      <div className="field"><label className="label" htmlFor={`ag-n-${role.role}`}>Extra instructions for this agent</label>
+        <textarea className="input" id={`ag-n-${role.role}`} rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+      <div className="row">
+        <label className="field"><span className="label">Runs an hour at most</span><input className="input" type="number" min={1} max={120} value={max} onChange={(e) => setMax(e.target.value)} /></label>
+        <label className="row"><input type="checkbox" checked={enabled} disabled={!academyDone(role) && !role.enabled} title={academyDone(role) ? 'Switch this agent on' : 'The agent must pass its academy first'} onChange={(e) => setEnabled(e.target.checked)} /> <span>Switched on</span></label>
+      </div>
+      <div className="ag-note" data-testid={`ag-academy-${role.role}`}>{role.user_id ? `Academy (${role.academy.path}): ${role.academy.passed} of ${role.academy.sections} sections passed${academyDone(role) ? '' : '. On the office PC run the runner with --academy, then switch it on.'}` : 'Choose the agent account, then it takes the academy.'}</div>
+      <div className="row"><button type="submit" className="btn btn--ghost" disabled={say.kind === 'busy'} title="Save this agent's setup">Save</button>{say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}</div>
+    </form>
+  );
+}
+
+function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: () => void }) {
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const act = async (action: 'cancel' | 'retry' | 'undo') => {
+    setSay({ kind: 'busy', text: '...' });
+    const r = await post({ action, id: it.id });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not do that.' });
+    setSay({ kind: 'ok', text: action === 'undo' ? `Asked the agent to undo it (${r.number}).` : 'Done.' });
+    onDone();
+  };
+  return (
+    <li className="ag-item" data-testid="ag-item" data-status={it.status}>
+      <div className="ag-item__head"><strong>{it.number}</strong><Badge s={STATUS_TONE[it.status]}>{STATUS_LABEL[it.status]}</Badge><span>{it.title}</span></div>
+      <div className="ag-note">{SOURCE_LABEL[it.source]} · {it.role} · {t(it.created_at)}{it.asked_by ? ` · ${it.asked_by}` : ''}</div>
+      {it.outcome ? <p className="ag-text">{it.outcome}</p> : null}
+      {it.task_id ? <div className="ag-note">A To do was opened for a person.</div> : null}
+      {admin && it.actions.length ? (
+        <details><summary>What the agent did ({it.action_count})</summary>
+          <ol className="ag-log">{it.actions.map((a, i) => (
+            <li key={i}>{t(a.at)} {a.tool}{a.target ? ` on ${a.target}` : ''}{a.ok ? '' : ` (refused: ${a.error ?? 'error'})`}{a.before !== null || a.after !== null ? `. Before: ${j(a.before)}. After: ${j(a.after)}` : ''}</li>))}</ol>
+        </details>
+      ) : null}
+      <div className="ag-actions">
+        {it.status === 'queued' ? <button type="button" className="btn btn--ghost btn--sm" disabled={say.kind === 'busy'} title="Cancel this request" onClick={() => void act('cancel')}>Cancel</button> : null}
+        {admin && ['failed', 'cancelled', 'handed_back'].includes(it.status) ? <button type="button" className="btn btn--ghost btn--sm" disabled={say.kind === 'busy'} title="Put this request back in the queue" onClick={() => void act('retry')}>Try again</button> : null}
+        {admin && canUndo(it) ? <button type="button" className="btn btn--ghost btn--sm" disabled={say.kind === 'busy'} title="Ask the agent to reverse its changes" onClick={() => void act('undo')} data-testid="ag-undo">Undo its changes</button> : null}
+        {say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}
+      </div>
+    </li>
+  );
+}
+
+export function AgentsPanel({ data }: { data: AgentOverview }) {
+  const router = useRouter();
+  const refresh = () => router.refresh();
+  return (
+    <div className="ag" data-testid="agents">
+      <Card title="Ask an agent"><Ask roles={data.roles} onDone={refresh} /></Card>
+      {data.admin ? (
+        <Card title="The agents" testId="ag-roles">
+          <ul className="ag-roles">{data.roles.map((r) => (
+            <li key={r.role} className="ag-role">
+              <div className="ag-role__head"><strong>{r.label}</strong><Badge s={r.enabled ? 'approved' : 'cancelled'}>{r.enabled ? 'On' : 'Off'}</Badge></div>
+              <div className="ag-counts"><span>{r.queued} waiting</span><span>{r.running} working</span><span>{r.done_7d} done this week</span><span>{r.handed_back_7d} handed back</span><span>{r.failed_7d} failed</span></div>
+              {r.agent ? <div className="ag-note">Account: {r.agent}{r.last_seen ? `. Last call ${t(r.last_seen)}` : '. Has not called yet'}</div> : null}
+              {agentSilent(r) ? <div className="ag-warn" data-testid="ag-silent">Work is waiting and this agent has not called for 15 minutes: check that the office PC is on and signed in.</div> : null}
+              <Setup role={r} admins={data.admins} onDone={refresh} />
+            </li>))}</ul>
+        </Card>
+      ) : null}
+      <Card title={data.admin ? 'Every request' : 'Your requests'} testId="ag-items">
+        {data.items.length ? <ul className="ag-items">{data.items.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={refresh} />)}</ul> : <p className="ad-empty">Nothing yet.</p>}
+      </Card>
+    </div>
+  );
+}

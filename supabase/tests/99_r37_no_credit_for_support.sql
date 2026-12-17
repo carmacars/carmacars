@@ -42,11 +42,13 @@ select test.eq('Finance entered for CarmaCars: no credit either (the tracking cr
 select test.eq('Finance entered for CarmaCars: the choice stays on the booking (it is no credit), so no later offer asks again',
   (select coalesce(sales_choice, 'none') || '/' || (sales_choice_by = test.id('ncs_fin'))::text from test.ncsb('fin1')), 'for_carmacars/true');
 -- Sales still can
+select test.sales_called(test.id('ncs_sales'), test.id('renter:ncs_rita'));
 insert into ncs select 'sales1', app.door(test.id('ncs_sales'), 'aal2', 'ops_do', 'manual_rental_create', test.ncsrental(13, 'sourced'));
 select test.eq('Sales adds a rental and says sourced: credited, sourced, a commission accruing',
   (select (sales_staff_id = test.id('ncs_sales')) || '/' || sales_sourced from test.ncsb('sales1')) || '/'
   || (select count(*) from staff_commissions where booking_id = (test.ncsb('sales1')).id and staff_id = test.id('ncs_sales')), 'true/true/1');
 -- a person with Sales and customer service keeps credit for work as Sales; the window of customer service work credits nobody
+select test.sales_called(test.id('ncs_mix'), test.id('renter:ncs_rita'));
 insert into ncs select 'mix1', app.door(test.id('ncs_mix'), 'aal2', 'ops_do', 'manual_rental_create', test.ncsrental(18, 'sourced'));
 select test.eq('Sales and customer service together: credited as Sales', (select (sales_staff_id = test.id('ncs_mix')) || '/' || sales_sourced from test.ncsb('mix1')), 'true/true');
 select test.ok('working as customer service: blocked', (select app.credit_blocked(test.id('ncs_mix')) from (select set_config('app.sales_as_cs', test.id('ncs_mix')::text, true)) x));

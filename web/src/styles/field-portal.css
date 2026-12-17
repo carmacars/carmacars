@@ -10,11 +10,11 @@
   color: var(--fd-ink-2); text-decoration: none; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; }
 .fp-tabs a .fd-ico { width: 1.6rem; height: 1.6rem; }
 .fp-tabs a[aria-current="page"] { color: var(--fd-ink); font-weight: 800; }
-.fp-tabs a[aria-current="page"]::before { content: ''; position: absolute; top: -2px; left: 22%; right: 22%; height: 4px; border-radius: 0 0 4px 4px; background: var(--fd-red); }
+.fp-tabs a[aria-current="page"]::before { content: ''; position: absolute; top: -2px; left: 22%; right: 22%; height: 4px; border-radius: 0 0 var(--r-1) var(--r-1); background: var(--fd-red); }
 /* the content clears the tabs; a step-by-step flow (its own fixed bar of Back and Next, .fd-bar) has the screen to itself */
 .fd--in-staff:has(> .fp-tabs) > .fd__frame { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 .fd--in-staff:has(.fd-bar) > .fp-tabs, .fd--in-staff:has(.fd-bar) .fp-fab { display: none; }
-.fp-tabs__dot { position: absolute; top: 0.55rem; right: calc(50% - 1.2rem); min-width: 1.1rem; height: 1.1rem; padding: 0 0.3em; border-radius: 999px; background: var(--fd-red); color: var(--white);
+.fp-tabs__dot { position: absolute; top: 0.55rem; right: calc(50% - 1.2rem); min-width: 1.1rem; height: 1.1rem; padding: 0 0.3em; border-radius: var(--ui-r-pill); background: var(--fd-red); color: var(--white);
   font-size: 0.6875rem; font-weight: 800; display: grid; place-items: center; }
 
 /* ---------- Today: the shift strip ---------- */
@@ -31,7 +31,7 @@
 .fp-shift .input { background: var(--fd-bg); color: var(--fd-ink); }
 .fp-shift .label, .fp-shift .small { color: var(--fd-slab-ink-2); }
 .fp-meter { display: grid; gap: var(--s-1); }
-.fp-meter__bar { height: 10px; border-radius: 999px; background: var(--fd-slab-rule); overflow: hidden; }
+.fp-meter__bar { height: 10px; border-radius: var(--ui-r-pill); background: var(--fd-slab-rule); overflow: hidden; }
 .fp-meter__bar span { display: block; height: 100%; background: var(--fd-red); border-radius: inherit; transition: width 0.3s ease; }
 .fp-meter__text { display: flex; justify-content: space-between; font-size: var(--fs-sm); font-weight: 700; }
 .fp-open { display: grid; gap: var(--s-2); background: var(--fd-bg); color: var(--fd-ink); border-radius: var(--r-2); padding: var(--s-3); }
@@ -59,7 +59,7 @@
 .fp-card__time--sm { font-size: var(--fs-d3); }
 .fp-card__time small { font-size: 0.9rem; font-weight: 700; letter-spacing: 0; margin-left: 0.2em; }
 .fp-card__kind { display: inline-flex; align-items: center; gap: 0.35em; font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
-  padding: 0.35em 0.65em; border-radius: 999px; background: var(--fd-ink); color: var(--fd-bg); white-space: nowrap; }
+  padding: 0.35em 0.65em; border-radius: var(--ui-r-pill); background: var(--fd-ink); color: var(--fd-bg); white-space: nowrap; }
 .fp-card__kind.is-return { background: var(--fd-bg); color: var(--fd-ink); box-shadow: inset 0 0 0 2px var(--fd-ink); }
 .fp-card__kind.is-spare { background: var(--fd-surface); color: var(--fd-ink-2); }
 .fp-card__car { font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
@@ -68,7 +68,7 @@
 .fp-card__why { font-weight: 600; color: var(--fd-bad); }
 .fp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-radius: var(--r-2); overflow: hidden; background: var(--fd-hair); border: 1px solid var(--fd-hair); }
 .fp-steps li { display: flex; align-items: center; gap: var(--s-2); padding: 0.6rem var(--s-3); background: var(--fd-bg); font-weight: 600; min-height: 2.75rem; }
-.fp-steps__mark { width: 1.5rem; height: 1.5rem; flex: none; border-radius: 999px; border: 2px solid var(--fd-ink-2); display: grid; place-items: center; }
+.fp-steps__mark { width: 1.5rem; height: 1.5rem; flex: none; border-radius: var(--ui-r-pill); border: 2px solid var(--fd-ink-2); display: grid; place-items: center; }
 .fp-steps li.is-done .fp-steps__mark { background: var(--fd-ok); border-color: var(--fd-ok); color: var(--white); }
 .fp-steps li.is-done { color: var(--fd-ink-2); }
 .fp-steps__mark .fd-ico { width: 1rem; height: 1rem; }
@@ -101,7 +101,7 @@
 
 /* ---------- the Add button and its sheet ---------- */
 .fp-fab { position: fixed; z-index: 41; right: max(var(--s-4), calc(50vw - 15rem + var(--s-4))); bottom: calc(4.75rem + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: var(--s-2);
-  min-height: 3.75rem; padding: 0 var(--s-5) 0 var(--s-4); border-radius: 999px; border: 0; background: var(--fd-red); color: var(--white); font-weight: 800; font-size: 1.0625rem;
+  min-height: 3.75rem; padding: 0 var(--s-5) 0 var(--s-4); border-radius: var(--ui-r-pill); border: 0; background: var(--fd-red); color: var(--white); font-weight: 800; font-size: 1.0625rem;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.28); cursor: pointer; }
 .fp-fab .fd-ico { width: 1.6rem; height: 1.6rem; }
 .fp-sheet { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; background: rgb(0 0 0 / 0.55); }
@@ -109,7 +109,7 @@
   padding: var(--s-4) var(--s-4) calc(var(--s-5) + env(safe-area-inset-bottom)); display: grid; gap: var(--s-3); }
 .fp-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .fp-sheet__head h2 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
-.fp-sheet__x { min-width: 3rem; min-height: 3rem; border: 0; background: transparent; color: var(--fd-ink); display: grid; place-items: center; border-radius: 999px; }
+.fp-sheet__x { min-width: 3rem; min-height: 3rem; border: 0; background: transparent; color: var(--fd-ink); display: grid; place-items: center; border-radius: var(--ui-r-pill); }
 .fp-choices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .fp-choices button { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 0 var(--s-3); align-items: center; text-align: left; padding: var(--s-3); min-height: 4.5rem;
   border: 2px solid var(--fd-rule); border-radius: var(--r-2); background: var(--fd-bg); color: var(--fd-ink); cursor: pointer; }

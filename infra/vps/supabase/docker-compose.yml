@@ -261,7 +261,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    # OUTBOX_JOB_TOKEN, RESEND_API_KEY, APP_URL, LINK_SIGNING_KEY, DEBIT_JOB_TOKEN, STRIPE_SECRET_KEY,
+    # OUTBOX_JOB_TOKEN, RESEND_API_KEY, APP_URL, LINK_SIGNING_KEY,
     # CALSYNC_JOB_TOKEN (the hosted project's Edge Function secrets; scripts/deploy/lib.sh sb_fn_secrets)
     env_file:
       - path: ./functions.env

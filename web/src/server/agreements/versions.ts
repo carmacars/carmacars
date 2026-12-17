@@ -16,7 +16,9 @@ import { buildDisputePack } from '@/server/agreements/dispute-pack';
 
 // The versions of a booking's two agreements (migration 0154). The database decides (app.agreement_plan): nothing
 // changed, the open agreement to render again (unsigned), or a new version: the "as picked up" copy, the closing copy,
-// a correction filed without signing, or a material change the renter (and the drivers it affects) sign again. The
+// a correction filed without signing, or an amended version (REQ-200, REQ-372: a change after signing, wording included, is
+// not signed again, rental terms 15.4; only an Additional Driver who never signed signs; the switch amend_without_signature
+// turns signing again back on). The
 // site renders both documents and records them (public.server_agreement_version_add, refused when the booking changed
 // in between: the job runs again). A version signed by everyone gets its signed copies (the signatures page and the
 // certificate of completion added to the documents they signed, byte for byte).
@@ -59,8 +61,21 @@ export async function runVersionJob(bookingId: string): Promise<string> {
     : [{ party: 'Renter', name: renter, signature: plan.amendment_number ? `${original}; signed this change as amendment ${plan.amendment_number}` : amendedOn ? `${original}; this amended version applies under section 15.4 without a new signature` : `${original} (signature on the signed original; this version is not signed again)`, when: '' },
       { party: kind === 'pickup' ? 'CarmaCars (check-in)' : kind === 'return' ? 'CarmaCars (check-out)' : 'CarmaCars', name: staff ?? '',
         signature: kind === 'pickup' ? 'Countersigned electronically at check-in' : kind === 'return' ? 'Countersigned electronically at check-out' : 'Filed by CarmaCars as a corrected copy', when: when(new Date().toISOString()) }];
+  // REQ-186: a version not signed again prints the renter's own signature from the signed original (the drawing, or
+  // what the record says when there is none), never only the words "signature on the signed original"
+  const images = new Map<number, Uint8Array>();
+  if (!awaiting) {
+    const rec = (await rpc('server_signing_record', { p_booking: bookingId }, SR).catch(() => null)) as unknown as { records?: Array<{ signer_role: string; method: string; signed_at: string; provider_signature: string | null; typed_name: string | null }> } | null;
+    const r = rec?.records?.find((x) => x.signer_role === 'renter');
+    const png = r?.method === 'drawn' && r.provider_signature ? await (await storage()).get('agreements', r.provider_signature).catch(() => null) : null;
+    if (png) images.set(0, png);
+    if (r) {
+      const how = png ? 'Drawn signature' : r.method === 'typed' ? `Typed: ${r.typed_name ?? renter}` : r.method === 'paper' ? 'Signed on paper' : 'Electronic acceptance (click)';
+      signatures[0] = { ...signatures[0]!, signature: `${how}, from the signed original (${when(r.signed_at)})${plan.amendment_number ? `; signed this change as amendment ${plan.amendment_number}` : amendedOn ? '; this amended version applies under section 15.4 without a new signature' : '; this version is not signed again'}` };
+    }
+  }
   const label = kind === 'pickup' ? 'as picked up' : kind === 'return' ? 'as returned' : kind === 'change' ? (amendedOn ? `Amended ${amendedOn}` : 'changed') : 'corrected';
-  const cc = await renderCarmaCars(b, { version: header, signatures, title: `Rental agreement ${plan.agreement_number ?? ''}, version ${header.version_no} (${label})`, createdAt: new Date() });
+  const cc = await renderCarmaCars(b, { version: header, signatures, title: `Rental agreement ${plan.agreement_number ?? ''}, version ${header.version_no} (${label})`, createdAt: new Date(), images });
   // a version not signed again carries the signatures of the signed original (the renter's in 16, 17 and 20 with the
   // day, the drivers', the initials); the note "Signed on the original" only when they cannot be read
   const stamp = awaiting || !b.bs.template ? null : await formSignatures(bookingId, b).catch((e) => { console.error('blindspot signatures', bookingId, e instanceof Error ? e.message : e); return null; });

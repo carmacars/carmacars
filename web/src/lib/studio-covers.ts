@@ -1,4 +1,5 @@
 import type { CarRow, Photo } from './types.ts';
+import { SAMPLE_SLOT_SHOT } from './slot-cars.ts';
 
 // Release 48 (3040). The owner (Nov 15): "on the CarmaCars homepage and stuff, wherever there's a sample photo, we're going
 // to be rotating through real photos in all of the exact same angles as the sample photo so that it looks really clean."
@@ -8,7 +9,11 @@ import type { CarRow, Photo } from './types.ts';
 //   * a real car's card that has no photo of its own yet: only real cars of the same make and model;
 //   (the home hero: r48 O, 3080, shows real cars cut out instead, lib/slot-cars.ts)
 // No match: the sample photo stays. Pure (unit tested); the page reads the covers once when it is built.
-export interface StudioCover { vehicle_id: string; path: string; variants?: Photo['variants']; width?: number; height?: number; alt?: string | null }
+// R50 hotfix 2 (5080), the owner's spec: where a sample car is replaced by a real car, only the cutout. A cover is now the real
+// car's cutout (the car alone on transparency, its cover view's full frame) with `plate`, the one identical dealership room.
+export interface StudioCover { vehicle_id: string; path: string; /** REQ-144 (5270): the render's angle */ shot?: string | null; plate?: string | null; variants?: Photo['variants']; width?: number; height?: number; alt?: string | null;
+  /** REQ-144 (5360): the cutout faces the other way from the sample car (shown mirrored), and its car's box (fractions) */
+  mirror?: boolean; box?: Photo['box'] }
 /** The most covers a card shows in turn. */
 export const STUDIO_MAX = 4;
 
@@ -17,7 +22,8 @@ const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
 /** The real covers for one card whose photo is a sample photo (none for a card with its own photo). */
 export function studioPool(c: CarRow, covers: readonly StudioCover[], byId: ReadonlyMap<string, CarRow>, max = STUDIO_MAX): Photo[] {
   if (!c.cover?.sample) return [];
-  const real = covers.filter((x) => x.vehicle_id !== c.vehicle_id && byId.has(x.vehicle_id));
+  // REQ-144 (5270): a sample photo is a side profile: only a real car's side profile stands in for it
+  const real = covers.filter((x) => x.vehicle_id !== c.vehicle_id && byId.has(x.vehicle_id) && x.shot === SAMPLE_SLOT_SHOT);
   const car = (x: StudioCover) => byId.get(x.vehicle_id)!;
   let pick: StudioCover[];
   if (!c.is_sample) {
@@ -31,7 +37,7 @@ export function studioPool(c: CarRow, covers: readonly StudioCover[], byId: Read
   // each card starts at another car, so the cards of a grid do not all show the same car
   const k = [...c.slug].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % pick.length;
   return [...pick.slice(k), ...pick.slice(0, k)].slice(0, max).map((x) => ({
-    path: x.path, variants: x.variants ?? null, width: x.width ?? 1800, height: x.height ?? 1200,
+    path: x.path, ...(x.plate ? { plate: x.plate } : {}), ...(x.mirror ? { mirror: true } : {}), ...(x.box ? { box: x.box } : {}), variants: x.variants ?? null, width: x.width ?? 1800, height: x.height ?? 1200,
     alt: `${[c.year, c.make, c.model].filter(Boolean).join(' ')}: a photo of a similar car of our fleet`
   }));
 }

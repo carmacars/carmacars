@@ -1,0 +1,26 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { verifySteps } from './verify-steps.ts';
+
+const one = [{ role: 'renter' }];
+const two = [{ role: 'renter' }, { role: 'additional' }];
+const line = (s: ReturnType<typeof verifySteps>, k: string) => s.find((x) => x.key === k);
+
+test('REQ-469: one driver only: no additional-driver step', () => {
+  assert.equal(line(verifySteps([], one), 'additional_driver_acceptance'), undefined);
+  assert.equal(line(verifySteps(['additional_driver_acceptance'], one), 'additional_driver_acceptance'), undefined);
+});
+test('REQ-469: with an additional driver the step shows, to do then done', () => {
+  assert.deepEqual(line(verifySteps(['additional_driver_acceptance'], two), 'additional_driver_acceptance'), { key: 'additional_driver_acceptance', done: false, text: 'Each additional driver accepts the agreement' });
+  assert.equal(line(verifySteps([], two), 'additional_driver_acceptance')?.done, true);
+});
+test('REQ-469: the licence step reads reviewed and approved once approved, and asks for photos before', () => {
+  assert.equal(line(verifySteps([], one), 'identity')?.text, 'Driver\'s licence reviewed and approved');
+  assert.equal(line(verifySteps(['identity'], one), 'identity')?.text, 'Licence photos and selfie for every driver');
+  assert.equal(line(verifySteps([], one), 'coverage')?.text, 'Proof of coverage reviewed and approved');
+});
+test('REQ-469: the Ontario main-driver step shows only while it is missing; the agreement is not a step here', () => {
+  assert.equal(line(verifySteps([], one), 'primary_driver_ontario_licence'), undefined);
+  assert.equal(line(verifySteps(['primary_driver_ontario_licence'], one), 'primary_driver_ontario_licence')?.done, false);
+  assert.equal(line(verifySteps([], one), 'agreement'), undefined);
+});

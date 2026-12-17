@@ -27,8 +27,17 @@ const P = {
   card: <><rect x="3" y="6" width="18" height="12.500" rx="2" /><path d="M3 10.500h18M7 15h3.500" /></>,
   fleet: <><rect x="3" y="4" width="7.500" height="6.500" rx="1.500" /><rect x="13.500" y="4" width="7.500" height="6.500" rx="1.500" /><rect x="3" y="13.500" width="7.500" height="6.500" rx="1.500" /><rect x="13.500" y="13.500" width="7.500" height="6.500" rx="1.500" /></>,
   dollar: <><circle cx="12" cy="12" r="8.500" /><path d="M14.500 9.200c-.500-.900-1.400-1.400-2.500-1.400-1.500 0-2.600.800-2.600 2 0 2.900 5.300 1.400 5.300 4.300 0 1.200-1.200 2.100-2.700 2.100-1.200 0-2.200-.600-2.700-1.600M12 6v1.800M12 16.200V18" /></>,
-  arrow: <path d="M4 12h15M13.500 6.500L19 12l-5.500 5.500" />
+  arrow: <path d="M4 12h15M13.500 6.500L19 12l-5.500 5.500" />,
+  // REQ-678: the vehicle page sections
+  gauge: <><path d="M4.500 17a8 8 0 1 1 15 0" /><path d="M12 13l3.500-4" /><circle cx="12" cy="13" r="1.200" /></>,
+  fuel: <><path d="M5 20.500V5a1.500 1.500 0 0 1 1.500-1.500h6A1.500 1.500 0 0 1 14 5v15.500M3.500 20.500h12M5 10h9" /><path d="M14 8.500h1.500a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 0 3 0V8l-2.500-2.500" /></>,
+  drop: <path d="M12 3.500s6 6.300 6 10.500a6 6 0 0 1-12 0c0-4.200 6-10.500 6-10.500z" />,
+  camera: <><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z" /><circle cx="12" cy="13.500" r="3.200" /></>,
+  palette: <><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.200 0 1.800-.800 1.800-1.700 0-1.400-1.300-1.600-1.300-2.800 0-1 .800-1.800 1.800-1.800H17a3.500 3.500 0 0 0 3.500-3.500c0-4-3.800-7.200-8.500-7.200z" /><circle cx="8" cy="11" r="1" /><circle cx="11" cy="7.500" r="1" /><circle cx="15.500" cy="8.500" r="1" /></>,
+  bag: <><rect x="5" y="7.500" width="14" height="12.500" rx="2" /><path d="M9.500 7.500V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2.500M9 11v5.500M15 11v5.500" /></>
 } as const;
+/** The kit's icon names, for a value that arrives as text (a section's icon). */
+export const isKitIcon = (s: string | undefined): s is KitIcon => !!s && s in P;
 export type KitIcon = keyof typeof P;
 export function Ico({ name, lg }: { name: KitIcon; lg?: boolean }) {
   return <svg className={lg ? 'sk-ico sk-ico--lg' : 'sk-ico'} viewBox="0 0 24 24" aria-hidden="true" focusable="false">{P[name]}</svg>;

@@ -1,0 +1,14 @@
+/* REQ-743: the Gemini studio (layout only: buttons, cards and empty states are the kit's) */
+.gs { display: grid; gap: 16px; }
+.gs-views { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.gs-view { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--grey-200); }
+.gs-view:last-child { border-bottom: 0; }
+.gs-view__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.gs-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gs-note { color: var(--grey-600); font-size: 0.875rem; }
+.gs-words p { white-space: pre-wrap; font-size: 0.875rem; color: var(--grey-600); overflow-wrap: anywhere; }
+.gs-paste { min-height: 96px; display: grid; place-items: center; text-align: center; cursor: pointer; }
+.gs-paste:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
+.gs-preview { max-width: 100%; max-height: 240px; height: auto; }
+.gs-file { font-size: 0.875rem; color: var(--grey-600); }
+.gs-section { margin: 24px 0 4px; font-size: 1.125rem; }

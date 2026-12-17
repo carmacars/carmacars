@@ -18,13 +18,12 @@ export default async function HelpOne({ params }: { params: Promise<{ number: st
   const { user } = await requireStaff('field', `/staff/field/help/${number}`);
   const b = await door<HelpBooking>(user.id, 'field_read', 'help_booking', { booking: number }).catch(() => null);
   if (!b) notFound();
-  const readers = await door<Array<{ id: string; label: string }>>(user.id, 'ops_read', 'terminal_readers').catch(() => []);
   return (
     <>
       <p><Link prefetch={false} className="fd-back" href="/staff/field"><FdIcon name="back" />Today</Link></p>
       <header className="fp-hello"><h1>{b.renter?.name ?? 'The renter'}</h1><p>{b.number}</p></header>
       <p className="small fp-stack">{b.vehicle}. {shiftText(b.pickup_at, b.return_at).replace(' to ', ' until ')}.</p>
-      <RenterHelp b={b} can={bookingCan(FIELD)} readers={Array.isArray(readers) ? readers : []} />
+      <RenterHelp b={b} can={bookingCan(FIELD)} />
     </>
   );
 }

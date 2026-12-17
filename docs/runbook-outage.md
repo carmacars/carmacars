@@ -27,6 +27,11 @@
    Cloudflare. Check the Cloudflare dashboard status, then Actions > ci > Run workflow with the last good commit.
 2. API down for over an hour after the automatic reboot: Actions > vps-ops > backup-report to see the server answers over SSH,
    then infra/vps/CUTOVER.md, section Upkeep.
-3. Traffic spike (Worker requests or CPU): Actions > cf-logs (hours: 1); add the offending bot to BLOCKED_BOT in web/src/lib/edge/bot-shield.ts.
+3. Traffic spike: docker logs carmacars-web on the server (the cf-logs workflow went with the Worker, Nov 28); add the offending bot to BLOCKED_BOT in web/src/lib/edge/bot-shield.ts.
 4. Email not going out: Admin > Messages. Held for the limit is normal late in the day; transactional email keeps priority.
 5. Never run SQL by hand to fix an outage without a backup (Actions > backup).
+
+## Incident 465 and "Busy" pages (REQ-720, REQ-561)
+
+Cause: a long-tail page (for example `/buy/used-cars/scarborough-agincourt-toronto-on`) with no kept copy renders on demand. When the database pool was full (crawlers and staff shared 20 connections), the render failed or waited, and `tailGate` in `web/scripts/vps-server.mjs` (6 renders, 3 s wait) answered 503 "Busy". Crawlers hit many such pages at once, so the incident repeated per page.
+Fixes: staff traffic has its own pool (carmacars-rest-staff); tier sitemaps are kept 6 h; AI work runs on the server model only, in the background. Self-heal: `db_pool_busy` and `db_pool_timeouts` in infra/vps/bin/heal-agent alert at the first bad check. Check with vps-ops `db-load`; test with `load-test`.

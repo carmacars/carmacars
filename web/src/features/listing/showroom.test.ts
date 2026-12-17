@@ -7,7 +7,6 @@ import { FALLBACK_TEXT, PHOTO_SPEC, PLATE_RULE, SHARP_RULE, backgroundReplaced, 
   type ShowroomProvider } from './showroom.ts';
 import { encodePng, type Rgba } from './subject-frame.ts';
 import { resample } from '../../integrations/photos/local.ts';
-import { geminiEditImage, GEMINI_DEFAULT_MODEL } from '../../integrations/photos/gemini.ts';
 import { runJob, type JobContext, type WorkerDeps } from './worker.ts';
 import { fakePhotos } from '../../integrations/photos/fake.ts';
 import { fakeText } from '../../integrations/llm/fake.ts';
@@ -153,32 +152,7 @@ test('fallback: a quota, a refusal or an error keeps the free showroom with the 
   assert.deepEqual([changed.provider, changed.reason, changed.note], ['local', 'changed', FALLBACK_TEXT.changed]);
 });
 
-test('the image model: key in a header, image in and out; 429 is a quota, 404 a model not allowed, a throw an error', async () => {
-  const seen: Array<{ url: string; init: RequestInit }> = [];
-  const png = await encodePng({ width: 4, height: 4, data: new Uint8ClampedArray(64).fill(200) });
-  const answer = (status: number, body: unknown) => async (url: string | URL | Request, init?: RequestInit) => {
-    seen.push({ url: String(url), init: init! });
-    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-  };
-  const img = { bytes: new Uint8Array([0xff, 0xd8, 1, 2]), contentType: 'image/jpeg' };
-  const ok = await geminiEditImage({ apiKey: 'k-example', fetch: answer(200, { candidates: [{ content: { parts: [{ text: 'here' }, { inlineData: { mimeType: 'image/png', data: Buffer.from(png).toString('base64') } }] } }] }) as typeof fetch }, img, 'p');
-  assert.ok(ok.ok && ok.provider === 'ai' && ok.model === GEMINI_DEFAULT_MODEL);
-  assert.ok(seen[0]!.url.endsWith(`/models/${GEMINI_DEFAULT_MODEL}:generateContent`));
-  assert.ok(!seen[0]!.url.includes('k-example'), 'the key is never in the address');
-  assert.equal((seen[0]!.init.headers as Record<string, string>)['x-goog-api-key'], 'k-example');
-  const sent = JSON.parse(String(seen[0]!.init.body));
-  assert.equal(sent.contents[0].parts[1].inline_data.mime_type, 'image/jpeg');
-  assert.deepEqual(sent.generationConfig.responseModalities, ['IMAGE']);
-  const q = await geminiEditImage({ apiKey: 'k', fetch: answer(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded' } }) as typeof fetch }, img, 'p');
-  assert.deepEqual(q.ok ? null : q.reason, 'quota');
-  const m = await geminiEditImage({ apiKey: 'k', model: 'gemini-9-image', fetch: answer(404, { error: { status: 'NOT_FOUND', message: 'models/gemini-9-image is not found' } }) as typeof fetch }, img, 'p');
-  assert.deepEqual(m.ok ? null : m.reason, 'model');
-  const e = await geminiEditImage({ apiKey: 'k', fetch: (async () => { throw new TypeError('network down'); }) as typeof fetch }, img, 'p');
-  assert.deepEqual(e.ok ? null : e.reason, 'error');
-  const none = await geminiEditImage({ apiKey: 'k', fetch: answer(200, { candidates: [{ finishReason: 'IMAGE_SAFETY', content: { parts: [{ text: 'no' }] } }] }) as typeof fetch }, img, 'p');
-  assert.deepEqual(none.ok ? null : [none.reason, none.message], ['blocked', 'IMAGE_SAFETY']);
-  const bad = await geminiEditImage({ apiKey: 'k', model: 'bad name!', fetch: answer(200, {}) as typeof fetch }, img, 'p');
-  assert.deepEqual(bad.ok ? null : bad.reason, 'model');
+test('the showroom prompt: the lettering, the sign, no plate, no model name on the wall', async () => {
   assert.match(showroomPrompt({ cover: true, name: 'CLA' }), /lettering "CLA"/);
   assert.match(showroomPrompt({ cover: false }), /same make, model, generation/);
   assert.match(showroomPrompt({ cover: false }), /large illuminated sign, the dominant feature/);
@@ -324,7 +298,7 @@ test('worker: engine gemini with no key fails the step and puts nothing on the s
   const none = await runJob(s.deps({ showroomNoKey: true }), gem(), budget);
   assert.equal(none.ok, false);
   assert.equal(none.retryable, false);
-  assert.match(none.error ?? '', /^Redo with Gemini: Gemini is not set up/);
+  assert.match(none.error ?? '', /^Redo with Gemini: Gemini photos are made in Admin > Listings > Gemini studio/);
   assert.match(none.error ?? '', /The photo was not changed/);
   assert.equal(s.pub.size, 0, 'nothing was stored on the site');
   assert.equal(s.composited(), 0, 'and nothing was drawn by the Cloudflare composite');

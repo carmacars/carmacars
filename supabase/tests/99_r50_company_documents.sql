@@ -41,8 +41,8 @@ select test.eq('a new version is version 2 of the same document', (select (r ->>
 select test.eq('both versions are kept, never overwritten', (select string_agg(version || ':' || path, ',' order by version) from company_document_versions where document_id = (select (r ->> 'document')::uuid from cdoc_a)),
   '1:' || test.cdoc_path('cdoc:doc', 'cdoc:f1') || ',2:' || test.cdoc_path('cdoc:doc', 'cdoc:f2'));
 select test.eq('the notes stay with the document', (select notes from company_documents where id = (select (r ->> 'document')::uuid from cdoc_a)), 'Signed by both shareholders');
-select test.eq('the list: six kinds in order', (select string_agg(k ->> 'key', ',') from jsonb_array_elements(test.cdoc_read('cdoc_admin') -> 'kinds') k),
-  'shareholder_agreement,articles,franchise_agreement,insurance_policy,lease,other');
+select test.eq('the list: seven kinds in order (5280: partner rental agreements)', (select string_agg(k ->> 'key', ',') from jsonb_array_elements(test.cdoc_read('cdoc_admin') -> 'kinds') k),
+  'shareholder_agreement,articles,franchise_agreement,insurance_policy,lease,partner_rental_agreement,other');
 select test.eq('the list: the latest version with its history, never a storage path',
   (select (d ->> 'version') || '/' || jsonb_array_length(d -> 'history') || '/' || (d -> 'history' -> 0 ->> 'note') || '/' || (d::text like '%company-documents/%')::text
      from jsonb_array_elements(test.cdoc_read('cdoc_admin') -> 'kinds') k, jsonb_array_elements(k -> 'documents') d where d ->> 'id' = (select r ->> 'document' from cdoc_a)),
@@ -243,7 +243,7 @@ select test.id('cdoc_fin'), kind, 'Not allowed', 'cc_live_cdof', test.cdoc_h('cc
 create function test.cdoc_api(p_key text, p_tool text, a jsonb) returns jsonb language sql as $$ select app.api_call(test.cdoc_h(p_key), p_tool, a, 'test') $$;
 create temp table cdoc_args as select jsonb_build_object('title', 'Signed Shareholder Agreement', 'kind', 'shareholder_agreement', 'pdf_base64', 'JVBERi0xLjQKJSBjZG9j', 'notes', 'The signed copy') as a;
 
-select test.eq('list_company_documents with a read key: the kinds', jsonb_array_length(test.cdoc_api('cc_live_cdoc_read', 'list_company_documents', '{}') #> '{result,kinds}'), 6);
+select test.eq('list_company_documents with a read key: the kinds', jsonb_array_length(test.cdoc_api('cc_live_cdoc_read', 'list_company_documents', '{}') #> '{result,kinds}'), 7);
 select test.eq('list_company_documents for a key whose person is not an Admin is refused', test.cdoc_api('cc_live_cdoc_fin', 'list_company_documents', '{}') ->> 'ok', 'false');
 select test.eq('a read key cannot upload', test.cdoc_api('cc_live_cdoc_read', 'company_document_upload', (select a from cdoc_args)) ->> 'status', '403');
 create temp table cdoc_pv as select test.cdoc_api('cc_live_cdoc_full', 'company_document_upload', (select a from cdoc_args)) as r;

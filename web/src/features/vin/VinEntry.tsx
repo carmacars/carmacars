@@ -5,6 +5,7 @@ import { vinClassHint, vinClassOptions, vinFacts, vinModels } from '@/server/act
 import { COLOURS, FUEL_WORDS, MAKES, carName, cleanVin, detailLine, vinMessage, vinState, yearChoices } from './vin';
 import { decoded, effectiveCar, type CarEdits, type VinValue } from './entry';
 import { VinScan } from './VinScan';
+import { InfoTip } from '@/components/InfoTip';
 export { effectiveCar, emptyVin, vinPayload, vinProblem, type VinValue } from './entry';
 
 // VIN-first entry (migration 0082), shared by Admin > Add a car and Add a car for an owner (an Admin or an assistant):
@@ -158,7 +159,7 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowPlate = true, a
     <div className="stack vin-entry" data-testid={`${prefix}-entry`}>
       {value.mode === 'vin' ? (
         <div className={`field${err || st.kind === 'bad_chars' || st.kind === 'too_long' ? ' has-error' : ''}`}>
-          <label className="label" htmlFor={`${uid}-vin`}>VIN</label>
+          <span className="label-line"><label className="label" htmlFor={`${uid}-vin`}>VIN</label><InfoTip k="vin" topic="VIN" testId={`info-${uid}-vin`} /></span>
           <input className="input vin-input" id={`${uid}-vin`} value={value.vin} maxLength={24} autoComplete="off" autoCapitalize="characters" spellCheck={false}
             onChange={(e) => set({ vin: e.target.value.toUpperCase(), ...(cleanVin(e.target.value) !== value.facts?.vin ? { facts: null, edits: {}, rate: null } : {}) })}
             aria-describedby={`${uid}-vin-m`} aria-invalid={err ? true : undefined} data-testid={`${prefix}-vin`} placeholder="17 characters" />

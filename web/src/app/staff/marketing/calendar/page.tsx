@@ -10,7 +10,7 @@ export const metadata = pageMeta({ title: 'Content calendar', path: '/staff/mark
 // Marketing > Content calendar (release 48, migration 3263), for Sales, customer service and Fleet (the staff who may
 // schedule social posts): the same screen as Admin > Marketing > Content calendar.
 export default async function StaffContentCalendar({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/marketing/calendar', ['sales', 'cs', 'fleet']), searchParams]);
+  const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/marketing/calendar', ['sales', 'cs', 'fleet', 'growth']), searchParams]);
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : undefined;
   const d = await door<CalData>(user.id, 'ops_read', 'social_calendar', { month: month ?? '' }, aal);
   return (<>

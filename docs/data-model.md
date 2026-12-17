@@ -204,7 +204,7 @@ Columns added: `bookings.request_key`, `request_details`, `awaiting_renter_since
 | `incident_steps` | The first-response steps of an incident, ticked as they are done |
 | `payout_reconciliations`, `payout_reconciliation_items` | Processor payouts and the payments they carried, matched or flagged |
 
-Columns added: Condition Report signatures, diagram, belongings, findings and completion; damage kind, size and position; photo device time, place and size; `booking_line_items.assessment_key` and `supporting_refs` (every line the Check-in assessment writes carries both); field job `auto_created`, `cancel_reason`; task `sla_minutes`, `wake_at`, `waiting_reason`, `completion_rule`, `completion_note`, `dedupe_key`; 19 timing settings. Views: `field_job_list` and the six work queues. Sequence `renter_statement_number_seq` (`RS-20001` onward).
+Columns added: Condition Report signatures, diagram, belongings, findings and completion; damage kind, size and position; photo device time, place and size; `booking_line_items.assessment_key` and `supporting_refs` (every line the Check-out assessment writes carries both); field job `auto_created`, `cancel_reason`; task `sla_minutes`, `wake_at`, `waiting_reason`, `completion_rule`, `completion_note`, `dedupe_key`; 19 timing settings. Views: `field_job_list` and the six work queues. Sequence `renter_statement_number_seq` (`RS-20001` onward).
 
 ### Tolls, damage and statements (0021)
 
@@ -354,7 +354,7 @@ draft or issued ─▶ void          paid ─▶ failed (a debit returned after 
 | 1 | Mileage overage; fuel; late return; loss of use; interest | `calc_mileage_overage()`, `calc_fuel_charge()`, `calc_late_return()`, `calc_loss_of_use()`, `calc_monthly_interest()` |
 | 1 | Damage under / over $2,500, deductible, administration fees | `calc_damage_billing()`, `app.open_claim()` |
 | 2 | Billable days; rate selection; 30-day maximum | `calc_billable_days()`, `calc_rental_charge()`; check constraints on `bookings` |
-| 3 | Deposit: hold or charge, expiry, hold-back, release, carry-over | `deposits`, `deposit_events`, `calc_deposit_method()`, `app.guard_deposit()`; release date set at Check-in |
+| 3 | Deposit: hold or charge, expiry, hold-back, release, carry-over | `deposits`, `deposit_events`, `calc_deposit_method()`, `app.guard_deposit()`; release date set at Check-out |
 | 4 | Confirmed only when paid; deposit before handover; verification before release | `app.booking_before_write()` |
 | 5 | Cancellation tiers, 95% rule, non-refundable, CarmaCars cancels | `calc_cancellation()`, `calc_refund_bps()`, `app.booking_cancellation_fill()` |
 | 5 | Retained amount split across lines | `app.allocate_refund()`, `refund_allocations` |
@@ -403,7 +403,7 @@ Where the specifications are silent or disagree, the reading closest to the agre
 5. **HST on a payout** to an HST-registered owner is 13% of net earnings (Owner Revenue less Revenue Share, Turo net included), not of kickbacks or deductions. Flagged for the accountant in the specification.
 6. **Deductions on a statement.** Unpaid fees come off the vehicle's own net earnings first (fees and their HST before the Late Fee), then off the owner's other vehicles; what is left stays on the invoice as a debt. Owner costs and refund shares are deducted in full and can take a vehicle below zero; a negative owner total is carried forward.
 7. **Fee periods.** Fees run on both the Enrollment Date and the Exit Date. A part month is monthly fee x days / days in the month. The terms in force on the billing date apply to the whole month. A vehicle enrolled after the 15th is billed for that part month in the next run. Prepaid months are collected with HST and credited with HST. The unused part of the prepaid last month is flagged as due back and paid as its own payout.
-8. **"Once collected".** A rental reaches a statement when every Owner Revenue line on it is tied to a successful payment; otherwise it waits for a later statement. A rental "ends" on the Toronto date of Check-in.
+8. **"Once collected".** A rental reaches a statement when every Owner Revenue line on it is tied to a successful payment; otherwise it waits for a later statement. A rental "ends" on the Toronto date of Check-out.
 9. **Debit timing.** The specification's 15th and 18th assume a debit result on the day; the payment notes say results take up to five business days. The invoice flow has a `processing` step, accepts a failure after `paid`, and the retry date defaults to the 18th.
 10. **Shareholder as a case, not a mode.** The Enrollment Agreement has three Management Modes and the owner specification lists a separate shareholder flag. Built as the flag plus a derived `billing_case` with four values.
 11. **VA money limits.** A finance VA may release a refund from the cancellation table or a deposit release up to their Single Limit; everything else, and every payout, needs an admin. The Dual Approval Threshold is stored but adds nothing while it is above the Single Limit. Both start at $0.

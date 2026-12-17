@@ -139,7 +139,7 @@ test('trips: on trip first, then upcoming by pickup, then past newest first', ()
 
 // ---------------------------------------------------------------- signing
 const view = (o: Partial<EsignView> = {}): EsignView => ({ id: 's1', signer_name: 'Rita Renter', channels: [{ channel: 'sms', to: '(647) •••-••99' }], code_sent_to: null, verified: false, viewed: false, code_required: false,
-  required_initials: ['km', 'fuel'], required_consents: ['esign', 'erecords', 'card'], initials: [], consents: [], signature: null, typed_fallback_allowed: true, signed: false, ready: false, ...o });
+  required_initials: ['km', 'fuel'], required_consents: ['esign', 'erecords', 'card'], initials: [], consents: [], signature: null, signed: false, ready: false, ...o });
 test('signing: one step at a time, in the order the site asks, and the code only when Program settings ask for it', () => {
   assert.equal(stageOf(view()), 'read');
   assert.equal(stageOf(view({ code_required: true })), 'code');

@@ -7,7 +7,7 @@ const BOOKING_REVIEW = ['booking_request', 'request_open_to_sales', 'offer_chang
 const VERIFY = ['verify_renter', 'chase_verification', 'protection_plan_request', 'coverage_review'];
 const CHANGES = ['review_extension', 'booking_change_approval'];
 const MONEY = ['etransfer_check', 'refund_cancellation', 'take_deposit', 'release_deposit', 'settle_holdback', 'price_findings', 'charge_question'];
-const FLEET = ['schedule_handover', 'schedule_detail', 'late_return', 'job_unacknowledged', 'vehicle_swap', 'incident', 'breakdown'];
+const FLEET = ['field_jobs_no_shift', 'schedule_handover', 'schedule_detail', 'late_return', 'job_unacknowledged', 'vehicle_swap', 'incident', 'breakdown'];
 
 export function taskHref(t: Task): string {
   const n = t.booking_number ? encodeURIComponent(t.booking_number) : null;
@@ -33,7 +33,9 @@ export function taskHref(t: Task): string {
   if (t.task_type === 'owner_unfinished_application') return '/staff/my-sales#owners';
   // r35 (0950): a task about a lead (a new owner program enquiry, a website enquiry, a game lead, an expired offer) opens that lead
   if (t.related_table === 'leads' && t.related_id) return `/staff/sales-leads/${t.related_id}`;
-  if (['owner_intake', 'check_owner_document', 'enquiry', 'lost_property'].includes(t.task_type)) return '/staff/leads';
+  // REQ-152: /staff/leads was merged: owners onboarding are on the Owner pipeline, enquiries on Leads
+  if (['owner_intake', 'check_owner_document'].includes(t.task_type)) return '/staff/owner-pipeline';
+  if (['enquiry', 'lost_property'].includes(t.task_type)) return '/staff/sales-leads';
   if (['turo_expiry', 'safety_certificate_window', 'plate_renewal', 'book_registry'].includes(t.task_type)) return '/staff/fleet#expiry';
   // maintenance (0089): the car's Maintenance with the record pop-up open
   if (['maintenance_due', 'maintenance_backfill'].includes(t.task_type) && t.vehicle_id) return `/staff/vehicles/${t.vehicle_id}?tab=maintenance&record=1`;
@@ -63,6 +65,8 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (t.task_type === 'chauffeur_request') return '/admin/requests?tab=chauffeur';
   // r50 (5020): a resignation's offboarding To do opens Staff and roles, where the Resigning badge and its actions are
   if (t.task_type === 'staff_offboarding') return '/admin/settings/staff';
+  // REQ-552 (5851): past insurer rentals to attribute to a referral partner: the partner's page lists them, then Attribute
+  if (t.task_type === 'referral_partner_past') return rel('referral_partners') ? `/admin/referral-partners/${rel('referral_partners')}` : '/admin/referral-partners';
   if (t.task_type === 'listing_similarity') return '/admin/similar-cars';
   if (t.task_type === 'match_toll') return '/admin/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/admin/reconciliation';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_LABEL, closest, isQuestion, readAnswer, replyMime, robotEmail, systemPrompt, userPrompt, words, type FaqEntry } from './faq.ts';
+import { AI_LABEL, closest, isQuestion, pickAnswer, replyMime, robotEmail, words, type FaqEntry } from './faq.ts';
 
 const FAQ: FaqEntry[] = [
   { key: 'f1', q: 'How old do I have to be to rent?', a: 'You must be 21 or older. Drivers aged 18 to 20 can rent selected cars.' },
@@ -15,19 +15,16 @@ test('the closest entries share the question\'s words; nothing for small talk', 
   assert.deepEqual(words('Deposits, please'), ['deposit']);
 });
 
-test('the prompt: only the FAQ, the rules, the length of the channel', () => {
-  assert.match(systemPrompt('CarmaCars'), /ONLY the FAQ entries given/);
-  assert.match(systemPrompt('CarmaCars'), /booking, a payment, a complaint/);
-  assert.match(userPrompt('deposit?', FAQ.slice(1, 2), 'sms'), /\[f2\] Q: Is there a security deposit\?[\s\S]*at most 300 characters/);
-});
-
-test('the answer is checked: unknown keys dropped, no key means not sure, long answers cut for a text', () => {
-  const ok = readAnswer({ faq: ['f2', 'zz'], answer: 'Hi! Yes — a refundable deposit is held on your card.', confident: true, confidence: 0.9 }, FAQ, 'email');
-  assert.deepEqual(ok, { faq: ['f2'], answer: `${AI_LABEL.other.before}Yes, a refundable deposit is held on your card.${AI_LABEL.other.after}`, confident: true, confidence: 0.9 });
-  assert.equal(readAnswer({ faq: ['zz'], answer: 'Made up.', confident: true, confidence: 1 }, FAQ, 'sms').confident, false);
-  assert.equal(readAnswer('not json', FAQ, 'sms').confident, false);
-  const long = readAnswer({ faq: ['f1'], answer: 'word '.repeat(200), confident: true, confidence: 0.8 }, FAQ, 'sms');
-  assert.ok(long.answer.length <= 320);
+test('REQ-835: plain code picks the FAQ entry that clearly answers, else not sure', () => {
+  const a = pickAnswer('How old must I be to rent a car?', FAQ, 'email');
+  assert.deepEqual(a.faq, ['f1']);
+  assert.equal(a.confident, true);
+  assert.equal(a.answer, `${AI_LABEL.other.before}You must be 21 or older. Drivers aged 18 to 20 can rent selected cars.${AI_LABEL.other.after}`);
+  assert.equal(pickAnswer('Can you deliver to the airport?', FAQ, 'sms').faq[0], 'f3');
+  assert.equal(pickAnswer('Can I rent a tractor for my farm wedding?', FAQ, 'email').confident, false);
+  assert.equal(pickAnswer('thanks!', FAQ, 'email').confident, false);
+  const long = pickAnswer('deposit security', [{ key: 'x', q: 'Security deposit?', a: 'word '.repeat(200) }], 'sms');
+  assert.ok(long.answer.length <= 320 && long.answer.startsWith(AI_LABEL.sms.before));
 });
 
 test('a question, not a keyword or a thank you', () => {
@@ -37,8 +34,6 @@ test('a question, not a keyword or a thank you', () => {
   // r40: only clear questions: a statement or a two-word note gets no automatic answer
   assert.equal(isQuestion('I am outside now'), false);
   assert.equal(isQuestion('deposit?'), false);
-  const sms = readAnswer({ faq: ['f1'], answer: 'word '.repeat(200), confident: true, confidence: 0.95 }, FAQ, 'sms');
-  assert.ok(sms.answer.startsWith(AI_LABEL.sms.before) && sms.answer.endsWith(AI_LABEL.sms.after) && sms.answer.length <= 320);
 });
 
 test('robots, lists, bounces and our own address never get an answer', () => {

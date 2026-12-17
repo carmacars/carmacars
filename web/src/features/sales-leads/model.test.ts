@@ -13,7 +13,7 @@ const claim = (mine: boolean, min = 10): LeadClaim => ({ by: 'u', name: 'Val Sal
 test('claim line: mine says until when and that contacts add time; another person\'s locks the buttons', () => {
   const m = claimWords(claim(true), now);
   assert.equal(m.mine, true); assert.equal(m.locked, false);
-  assert.match(m.text ?? '', /^Yours until 10:10 am \(10 min\)\. Each call, text, email or note adds time, up to 10:55 am\.$/);
+  assert.match(m.text ?? '', /^Yours until 10:10 am \(10 min\)\. Each call, text, email, note or visit to this page adds time\.$/);
   const o = claimWords(claim(false), now);
   assert.deepEqual([o.mine, o.locked, o.text], [false, true, 'Val Sales is on it until 10:10 am']);
 });
@@ -62,7 +62,9 @@ test('tasks about a lead open that lead (the new owner program enquiry and the o
 test('the alerts and pages use the same lead address', () => {
   const sql = readFileSync(join(import.meta.dirname, '../../../../supabase/migrations/0950_r35y_sales_leads.sql'), 'utf8');
   assert.match(sql, /'\/admin\/sales-leads' else '\/staff\/sales-leads'/);
-  for (const p of ['admin/sales-leads/[id]/page.tsx', 'staff/sales-leads/[id]/page.tsx', 'staff/owner-leads/page.tsx']) assert.ok(readFileSync(join(import.meta.dirname, '../../app', p), 'utf8').includes('SalesLead'), p);
+  for (const p of ['admin/sales-leads/[id]/page.tsx', 'staff/sales-leads/[id]/page.tsx']) assert.ok(readFileSync(join(import.meta.dirname, '../../app', p), 'utf8').includes('SalesLead'), p);
+  // REQ-152: the old owner leads page opens All leads
+  assert.ok(readFileSync(join(import.meta.dirname, '../../app/staff/owner-leads/page.tsx'), 'utf8').includes("'/staff/sales-leads'"));
 });
 
 test('1152: the claiming limits in words: held of the most, and the next claim in mm:ss', () => {
@@ -153,4 +155,33 @@ test('lead phone: masked, and who Show the phone goes to', () => {
   assert.match(readFileSync(join(import.meta.dirname, 'LeadList.tsx'), 'utf8'), /<PhoneValue /);
   assert.match(readFileSync(join(import.meta.dirname, '../admin/todo/registry.tsx'), 'utf8'), /lead_phone_ask:/);
   assert.match(readFileSync(join(import.meta.dirname, '../../app/admin/renters/ExpiredOfferLeads.tsx'), 'utf8'), /<LeadPhoneAccess /);
+});
+
+test('REQ-152: the merged lead pages open All leads, the type chip set and the old filters kept', async () => {
+  const { movedLeads } = await import('./model.ts');
+  assert.equal(movedLeads('/admin/sales-leads', { view: 'leads', q: 'Jane', status: 'new' }, 'owner'), '/admin/sales-leads?type=owner&q=Jane&status=new');
+  assert.equal(movedLeads('/staff/sales-leads', {}), '/staff/sales-leads');
+  assert.equal(movedLeads('/staff/sales-leads', { tab: 'x', type: 'renter' }, 'owner'), '/staff/sales-leads?type=owner');
+  const { STAFF_HUBS, ADMIN_HUBS } = await import('../admin/hubs.ts');
+  const hrefs = [...STAFF_HUBS, ...ADMIN_HUBS].flatMap((h) => h.tabs.map((t) => t.href));
+  for (const gone of ['/staff/leads', '/staff/owner-leads', '/admin/owners?view=leads']) assert.ok(!hrefs.includes(gone), gone);
+  const t = { id: 't', task_type: 'owner_intake' } as unknown as Task;
+  assert.equal(taskHref(t), '/staff/owner-pipeline');
+  assert.equal(taskHref({ ...t, task_type: 'lost_property' }), '/staff/sales-leads');
+});
+
+import { isBusy } from './busy.ts';
+test('BR-460: a busy database is not a missing lead', () => {
+  assert.equal(isBusy(new Error('The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-02AGOT.')), true);
+  assert.equal(isBusy(new Error('Timed out acquiring connection from connection pool.')), true);
+  assert.equal(isBusy(new Error('Lead not found')), false);
+  assert.equal(isBusy('x'), false);
+});
+
+test('BR-460: the lead page starts its three reads together, and only a missing lead is a 404', () => {
+  const src = readFileSync(join(import.meta.dirname, 'pages.tsx'), 'utf8');
+  const lead = src.slice(src.indexOf('export async function SalesLeadPage'));
+  const all = lead.slice(lead.indexOf('Promise.all(['), lead.indexOf(']);'));
+  for (const read of ["'sales_lead'", "'intent'", "'lead_context'"]) assert.ok(all.includes(read), `${read} is read inside the one Promise.all`);
+  assert.ok(lead.includes('isBusy(e)'), 'a busy database is rethrown, not turned into notFound');
 });

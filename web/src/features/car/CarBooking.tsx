@@ -14,6 +14,7 @@ import { addonsPayload, type AddonChoice } from '@/features/addons/model';
 import { SampleMatch } from '@/features/booking/SampleMatch';
 import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate, useGatePassed } from '@/features/phone-gate/usePhoneGate';
+import { RequestNotice } from '@/features/booking/RequestNotice';
 import { BookChoice, useInstantOffer, type BookHow } from '@/features/booking/BookChoice';
 
 export interface CarBookingProps {
@@ -23,6 +24,8 @@ export interface CarBookingProps {
   allowsYoung: boolean;
   /** 0102: a sample (example) car offers the best real car free for the chosen dates */
   isSample?: boolean;
+  /** r50 hotfix2 (5114): the car may be booked at once (the fleet read says; false for sample cars and owners kept off it) */
+  instantBook?: boolean;
   /** 0280: the phone number box (site_facts().phone_gate) */
   gate?: GateRules | null;
 }
@@ -129,7 +132,7 @@ export function CarBooking(p: CarBookingProps) {
   const query = new URLSearchParams();
   if (ready) { query.set('from', from); query.set('to', to); query.set('tf', tf); query.set('tt', tt); }
   // instant only for a real car on dates it shows free (Any car, any time on taken dates is a request for Fleet)
-  const carInstantOk = !p.isSample && !(ready && (problem || clash(from, tf, to, tt, blocks)));
+  const carInstantOk = !p.isSample && p.instantBook !== false && !(ready && (problem || clash(from, tf, to, tt, blocks)));
   const instant = how === 'instant' && instantOk.canBookNow && carInstantOk;
   if (instant) query.set('how', 'instant');
   if (deliver) query.set('deliver', '1'); if (collect) query.set('collect', '1'); if (age !== '26_plus') query.set('age', age);
@@ -162,7 +165,7 @@ export function CarBooking(p: CarBookingProps) {
             <TimeSelect id="car-tt" label="Return time" value={tt} onChange={setTt} />
           </div>
           <div className="stack booking__opts">
-            {p.deliveryFee > 0 && <label className="check"><input type="checkbox" name="deliver" checked={deliver} onChange={(e) => setDeliver(e.target.checked)} /><span>Deliver it to me <span className="muted num">+{money(p.deliveryFee)} plus distance</span></span></label>}
+            {p.deliveryFee > 0 && <label className="check"><input type="checkbox" role="switch" className="switch" name="deliver" checked={deliver} onChange={(e) => setDeliver(e.target.checked)} /><span>Deliver it to me <span className="muted num">+{money(p.deliveryFee)} plus distance</span></span></label>}
             {p.pickupFee > 0 && <label className="check"><input type="checkbox" name="collect" checked={collect} onChange={(e) => setCollect(e.target.checked)} /><span>Pick it up from me at the end <span className="muted num">+{money(p.pickupFee)} plus distance</span></span></label>}
             <div className="field">
               <label className="label" htmlFor="car-age">Driver’s age at pickup</label>
@@ -186,11 +189,12 @@ export function CarBooking(p: CarBookingProps) {
           {p.isSample && ready && <SampleMatch vehicleId={p.vehicleId} name={p.name} from={from} to={to} tf={tf} tt={tt}
             href={(slug) => `/book/${slug}?${new URLSearchParams({ from, to, tf, tt }).toString()}`} />}
           <Estimate q={q} error={error} loading={loading} from={ready ? from : ''} to={ready ? to : ''} tf={tf} tt={tt} rates={p.rates} hst={p.tokens.hst} maxDays={p.maxDays} labels={p.tokens} problem={problem} />
+          {!instant && <RequestNotice testId="car-request-notice" />}
           <BookChoice idPrefix="car" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={instantOk.canBookNow} cardsOn={instantOk.cardsOn} carOk={carInstantOk} />
           <Link className="btn btn--primary btn--lg btn--block" href={href} data-book data-testid="car-book-go"><span>{instant ? 'Book instantly' : 'Request to book'}</span></Link>
           {instant
             ? <p className="small muted booking__assure" data-testid="car-instant-assure"><b>You pay now.</b> You fill in your details, then sign and pay{instantOk.cardsOn ? '' : ' by Interac e-Transfer'}; the car is confirmed at this price. If it was taken a moment ago, it goes to us as a request with no charge.</p>
-            : <p className="small muted booking__assure"><b>No payment now.</b> We confirm the car and send the final price as an offer, open for {p.tokens.offerHours} hours. The car is booked only when you approve, sign and pay. If someone else pays for it first, we offer another car or other dates.</p>}
+            : <p className="small muted booking__assure"><b>No payment now.</b> A salesperson sends the final price as an offer, open for {p.tokens.offerHours} hours. The car is booked only when you accept it, sign and pay. If someone else pays for it first, we offer another car or other dates.</p>}
         </div>
       </div>
       {dialog}

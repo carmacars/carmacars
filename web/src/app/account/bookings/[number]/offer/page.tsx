@@ -3,7 +3,9 @@ import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { rpc } from '@/lib/db/repo';
-import { getFacts } from '@/lib/site';
+import { getFacts, getSettings } from '@/lib/site';
+import { ourPlace } from '@/features/portal/our-place';
+import { ourAddress } from '@/features/portal/trip';
 import { when } from '@/features/agreement/model';
 import { bookingPath, carName, offerChanges } from '@/features/portal/status';
 import { Back, Dl, PriceBreakdown, placeText } from '@/features/portal/Blocks';
@@ -33,6 +35,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
   const cardOff = !(await cardPaymentsOn());
   const last = b.offers[b.offers.length - 1];
   const f = await getFacts();
+  const addr = ourAddress(await getSettings());
   const c = (f as unknown as { cancellation?: { grace_bps: number; early_bps: number; mid_bps: number; late_bps: number; grace_hours: number; early_hours: number; late_hours: number } }).cancellation;
   const pc = (bps: number) => `${bps / 100}%`;
   const tiers = c ? [
@@ -68,7 +71,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
         <div className="stack-lg">
           <header className="stack">
             <p className="pt-kicker">Offer, version {o.version}</p>
-            <h1 className="d2">Your offer for the {o.vehicle ? `${o.vehicle.year} ${o.vehicle.make} ${o.vehicle.model}` : carName(b)}</h1>
+            <h1 className="d2">Your offer for the {o.vehicle ? `${o.vehicle.year ? `${o.vehicle.year} ` : ''}${o.vehicle.make} ${o.vehicle.model}` : carName(b)}</h1>
           </header>
           <p className="pt-note" data-testid="offer-hold-rule"><b>This offer does not hold the car until you approve it.</b> Once you approve, the car is booked for you; you then sign and pay before pickup. If someone else approves it first, we will offer you another.</p>
           {o.message && <section className="pt-card" aria-labelledby="pt-msg"><h2 className="d4" id="pt-msg">Message from our team</h2><p>{o.message}</p></section>}
@@ -81,8 +84,8 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
           <LicenceNotice number={b.booking_number} missing={missing} when="offer" />
           <section className="pt-card" aria-labelledby="pt-trip"><h2 className="d4" id="pt-trip">Trip</h2>
             <Dl rows={[
-              ['Pickup', `${when(o.pickup_at)}, ${placeText(b.pickup_place, b.pickup_method, true)}`],
-              ['Return', `${when(o.return_at)}, ${placeText(b.return_place, b.return_method, false)}`],
+              ['Pickup', `${when(o.pickup_at)}, ${placeText(ourPlace(b.pickup_place, addr), b.pickup_method, true)}`],
+              ['Return', `${when(o.return_at)}, ${placeText(ourPlace(b.return_place, addr), b.return_method, false)}`],
               ['Length', `${o.billable_days} days`],
               ['Rate', b.booking_type === 'non_refundable' ? 'Non-refundable (10% off the rental charge)' : 'Standard: cancel under our policy'],
               cardOff ? ['Deposit (refundable)', `${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way`] : ['Deposit (on the day of pickup)', `${money(o.deposit_cents)}${offlineDeposit ? `; ${money(offlineDeposit)} by e-Transfer, cash or debit` : debitDeposit ? `; ${money(debitDeposit)} with a debit or prepaid card` : ''}`],

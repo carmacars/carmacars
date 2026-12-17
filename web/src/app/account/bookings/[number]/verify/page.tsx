@@ -1,3 +1,4 @@
+import { verifySteps } from '@/features/portal/verify-steps';
 import { ChecklistProgress } from '@/features/motion/Progress';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -17,7 +18,6 @@ import { LicenceForm } from '@/features/portal/LicenceForm';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Licence, selfie and coverage', path: '/account/bookings', noindex: true, description: 'Upload your licence, a selfie and proof of coverage before pickup.' });
 
-const MISSING: Record<string, string> = { primary_driver_ontario_licence: 'A main driver with an Ontario licence', identity: 'Licence photos and selfie for every driver', coverage: 'Proof of coverage', additional_driver_acceptance: 'Each additional driver accepts the agreement', deposit: 'Deposit, a hold on the day of pickup', calendar_switch: 'Final check by our team', agreement: 'Signed agreement', pickup_condition_report: 'Condition Report, done at pickup' };
 
 // Identity and coverage (02 section 7.3, 08-forms.md section 7): three photos per driver and the proof
 // for the chosen coverage option, each reviewed by our team. Status from booking_readiness.
@@ -68,9 +68,9 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
       {!early && b.readiness && (
         <section className="pt-card" aria-labelledby="pt-ready" data-testid="readiness"><h2 className="d4" id="pt-ready">Before pickup</h2>
           {/* r36: how far along the checklist is, the bar filling to it */}
-          {(() => { const ks = Object.keys(MISSING).filter((k) => k !== 'agreement' && (k !== 'primary_driver_ontario_licence' || missing.includes(k)));
-            return <ChecklistProgress done={ks.filter((k) => !missing.includes(k)).length} total={ks.length} label="Before pickup" testId="readiness-progress" />; })()}
-          <ol className="pt-steps">{Object.keys(MISSING).filter((k) => k !== 'agreement' && (k !== 'primary_driver_ontario_licence' || missing.includes(k))).map((k) => <li key={k} className={missing.includes(k) ? '' : 'is-done'}>{MISSING[k]}<span className="vh">{missing.includes(k) ? ', to do' : ', done'}</span></li>)}</ol>
+          {(() => { const steps = verifySteps(missing, b.drivers);
+            return <><ChecklistProgress done={steps.filter((x) => x.done).length} total={steps.length} label="Before pickup" testId="readiness-progress" />
+              <ol className="pt-steps">{steps.map((x) => <li key={x.key} className={x.done ? 'is-done' : ''}>{x.text}<span className="vh">{x.done ? ', done' : ', to do'}</span></li>)}</ol></>; })()}
         </section>
       )}
       {b.drivers.filter((d) => !early || d.role === 'renter').map((d) => (

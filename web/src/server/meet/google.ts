@@ -1,9 +1,11 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { siteUrl } from '@/lib/site';
 import { CALENDAR_SCOPE, meetLinkOf, meetRequest, type MeetCall } from '@/features/meet/event';
+import { eventId, firstRequest, updateRequest, type AdminCalEvent, type AdminCalRequest } from '@/features/meet/admin-event';
 
 // Interview calls on Google Meet (release 37, migration 2303). An Admin connects the company's Google Calendar once
 // (Admin > Hiring, "Connect Google Calendar"): OAuth with the site's Google client (GOOGLE_CALENDAR_CLIENT_ID/SECRET, else
@@ -83,6 +85,47 @@ export async function runMeetJob(f: typeof fetch = fetch): Promise<{ ok: boolean
     } catch (e) {
       failed++;
       await done({ id: c.id, ok: false, error: e instanceof Error ? e.message : 'Google refused the event' }).catch(() => undefined);
+    }
+  }
+  return { ok: failed === 0, done: ok, failed };
+}
+
+// ================================================================ REQ-564 (5651): every calendar event on the company calendar
+interface AdminDue { connected: boolean; calendar_id: string | null; refresh_token: string | null; events: Array<AdminCalEvent & { hash: string }> }
+
+/** Every calendar invite event (town hall, Admin call, interview, shift) written to the connected company Google Calendar:
+ *  inserted, or written again when it is already there, or cancelled. Nobody is invited from Google. Each result is kept. */
+export async function runAdminCalendar(f: typeof fetch = fetch): Promise<{ ok: boolean; done: number; failed: number }> {
+  const due = (await rpc('server_admin_calendar_due', {}, SR)) as unknown as AdminDue;
+  if (!due?.connected || !due.events?.length) return { ok: true, done: 0, failed: 0 };
+  const report = (ev: { uid: string; hash: string }, ok: boolean, error?: string) =>
+    rpc('server_admin_calendar_done', { p: { uid: ev.uid, hash: ev.hash, ok, ...(error ? { error } : {}) } as unknown as Json }, SR).catch(() => undefined);
+  let token: string;
+  try {
+    if (!due.refresh_token) throw new Error('The calendar connection has no token: connect Google Calendar again');
+    token = await accessToken(due.refresh_token, f);
+  } catch (e) {
+    const error = e instanceof Error ? e.message : 'Google refused the token';
+    for (const ev of due.events) await report(ev, false, error);
+    return { ok: false, done: 0, failed: due.events.length };
+  }
+  const calendar = due.calendar_id ?? 'primary';
+  const send = (r: AdminCalRequest) => f(r.url, { method: r.method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(r.body), signal: AbortSignal.timeout(20_000) });
+  let ok = 0, failed = 0;
+  for (const ev of due.events) {
+    const id = eventId(createHash('md5').update(ev.uid).digest('hex'));
+    try {
+      let r = await send(firstRequest(ev, id, calendar));
+      // already there (also one cancelled earlier): the whole event is written again
+      if (r.status === 409) r = await send(updateRequest(ev, id, calendar));
+      // a cancel of an event Google does not have needs nothing
+      if (ev.cancelled && (r.status === 404 || r.status === 410)) r = new Response(null, { status: 200 });
+      if (!r.ok) throw new Error(`Google answered ${r.status}`);
+      await report(ev, true);
+      ok++;
+    } catch (e) {
+      failed++;
+      await report(ev, false, e instanceof Error ? e.message : 'Google refused the event');
     }
   }
   return { ok: failed === 0, done: ok, failed };

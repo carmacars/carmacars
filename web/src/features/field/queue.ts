@@ -138,6 +138,11 @@ export async function preparePhoto(file: File, preset: ShrinkPreset = PHOTO): Pr
     const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), 'image/jpeg', preset.quality));
     return { blob, width: w, height: h, flags };
   } catch {
-    return { blob: file, width: 0, height: 0, flags: ['unchecked'] };
+    // REQ-713: a file this browser cannot draw directly (a PDF scan, HEIC outside Safari) is made a standard JPEG the way the
+    // licence upload does; only when that fails too is the file sent as it is (the server then says why it is refused)
+    try {
+      const { toStandardImage } = await import('@/features/uploads/standard-image');
+      return { blob: await toStandardImage(file), width: 0, height: 0, flags: ['unchecked'] };
+    } catch { return { blob: file, width: 0, height: 0, flags: ['unchecked'] }; }
   }
 }

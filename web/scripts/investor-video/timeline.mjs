@@ -1,6 +1,6 @@
 // The investor video, step 3: the timeline (docs/investor-video/script.md).
 //   node scripts/investor-video/timeline.mjs --dir <out> [--estimate]
-// Reads <dir>/plan.json and <dir>/voice/durations.json (tts.mjs; --estimate: from the word count, for a preview) and
+// Reads <dir>/plan.json and <dir>/voice/durations.json (tts_local.py; --estimate: from the word count, for a preview) and
 // writes <dir>/timeline.json (every slide's moment on screen, its transition, where each voice line and whoosh goes) and
 // <dir>/captions.vtt (the script's words, timed to the voice).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -95,7 +95,7 @@ begin
   for k in select unnest(required_consents) from esign_sessions where id = test.nc() loop
     perform public.server_esign_step(test.nc(), 'consent', jsonb_build_object('code', k, 'text', 'I agree'), '203.0.113.9', 'test');
   end loop;
-  perform public.server_esign_step(test.nc(), 'signature', '{"method": "drawn", "path": "bookings/nc/sig.png"}', '203.0.113.9', 'test');
+  perform public.server_esign_step(test.nc(), 'signature', '{"method": "drawn", "path": "bookings/nc/sig.png"}'::jsonb || jsonb_build_object('full_name', (select signer_name from esign_sessions where id = test.nc())), '203.0.113.9', 'test');
 end $$;
 select test.eq('ready: read, initialled, consented and drawn, without a code', public.server_esign_view(test.nc()) ->> 'ready', 'true');
 select public.server_esign_step(test.nc(), 'initial_clear', '{"code": "fees"}', '203.0.113.9', 'test');
@@ -131,7 +131,7 @@ begin
   for k in select unnest(required_consents) from esign_sessions where id = v loop
     perform public.server_esign_step(v, 'consent', jsonb_build_object('code', k, 'text', 'I agree'), '203.0.113.9', 'test');
   end loop;
-  perform public.server_esign_step(v, 'signature', '{"method": "drawn", "path": "drivers/nc/sig.png"}', '203.0.113.9', 'test');
+  perform public.server_esign_step(v, 'signature', '{"method": "drawn", "path": "drivers/nc/sig.png"}'::jsonb || jsonb_build_object('full_name', (select signer_name from esign_sessions where id = v)), '203.0.113.9', 'test');
 end $$;
 select test.lives('off: the driver signs without a code',
   $$select public.driver_sign_agreement(test.ag_signer('nc', 'additional_driver'), 'I sign.', repeat('a', 64), test.ag_consents(), null, 'drivers/nc/sig.png', '203.0.113.8', 'test')$$);

@@ -1,4 +1,5 @@
 'use client';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { fieldAct } from '@/server/actions/field';
@@ -91,18 +92,18 @@ export function JobChecklist({ j, listing }: { j: FieldJob; listing?: ReactNode 
         return (<>
           <p className="small">{(v.photos ?? []).length} photo(s) sent{s.min ? `; at least ${s.min}` : ''}.</p>
           <label className="btn btn--ghost fd-wide">{busy === s.key ? 'Sending' : 'Take a photo'}
-            <input className="vh" type="file" accept="image/*" capture="environment" multiple data-testid={`ck-${s.key}-photo`} onChange={(e) => { void addPhotos(s, e.target.files); e.target.value = ''; }} /></label>
+            <input className="vh" type="file" accept={PHOTO_ACCEPT} multiple data-testid={`ck-${s.key}-photo`} onChange={(e) => { void addPhotos(s, e.target.files); e.target.value = ''; }} /></label>
         </>);
       case 'shots':
         return <ul className="fd-shots">{j.shots.map((x) => {
           const have = (j.report?.photos ?? []).some((p) => p.shot === x.shot) || q.arrived(x.seq);
           return <li key={x.shot}><span>{have ? '✓ ' : ''}{nice(x.shot)}</span>
-            <label className="btn btn--ghost btn--sm">{have ? 'Retake' : 'Take'}<input className="vh" type="file" accept="image/*" capture="environment" data-testid={`ck-shot-${x.shot}`} onChange={(e) => { void shot(x.seq, x.shot, e.target.files?.[0], false); e.target.value = ''; }} /></label></li>;
+            <label className="btn btn--ghost btn--sm">{have ? 'Retake' : 'Take'}<input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`ck-shot-${x.shot}`} onChange={(e) => { void shot(x.seq, x.shot, e.target.files?.[0], false); e.target.value = ''; }} /></label></li>;
         })}</ul>;
       case 'reshoot':
         return <ul className="fd-shots">{(c.reshoot?.shots ?? []).map((x) => (
           <li key={x.shot}><span>{x.done ? '✓ ' : ''}{nice(x.shot)}{x.guide ? <span className="xs muted"> · {x.guide}</span> : null}</span>
-            <label className="btn btn--ghost btn--sm">{busy === x.shot ? 'Sending' : x.done ? 'Retake' : 'Take'}<input className="vh" type="file" accept="image/*" capture="environment" data-testid={`ck-reshoot-${x.shot}`} onChange={(e) => { void shot(x.seq, x.shot, e.target.files?.[0], true); e.target.value = ''; }} /></label></li>))}</ul>;
+            <label className="btn btn--ghost btn--sm">{busy === x.shot ? 'Sending' : x.done ? 'Retake' : 'Take'}<input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`ck-reshoot-${x.shot}`} onChange={(e) => { void shot(x.seq, x.shot, e.target.files?.[0], true); e.target.value = ''; }} /></label></li>))}</ul>;
       case 'listing':
         return listing ?? null;
       default:

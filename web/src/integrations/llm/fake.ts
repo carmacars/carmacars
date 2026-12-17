@@ -192,9 +192,8 @@ export function fakeText(): TextGenerator {
       // the AI interview (0380): a follow-up for a short answer, scores with real quotes from the answers
       if (req.task === 'interview_followup' || req.task === 'interview_score') {
         if (process.env.FAKE_LLM_FAIL === '1') return { ok: false, reason: 'unavailable', message: 'The fake model is set to fail' };
-        const { fakeFollowup, fakeScores } = await import('../../features/careers/ai-interview');
-        const topics = [...(req.system ?? '').matchAll(/^- ([a-z_]+): /gm)].map((m) => ({ key: m[1]! }));
-        const data = req.task === 'interview_followup' ? fakeFollowup(req.prompt) : fakeScores(req.prompt, topics);
+        const { fakeFollowup, fakeStep } = await import('../../features/careers/ai-interview');
+        const data = req.task === 'interview_followup' ? fakeFollowup(req.prompt) : fakeStep(req.prompt);
         return { ok: true, data: data as T, model: 'fake-interview-v1', usage: { inputTokens: Math.round(req.prompt.length / 4), outputTokens: 80, neurons: 0 } };
       }
       // a car's value (1202): a fixed, plausible figure, so the value job and its tests run without a model

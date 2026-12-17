@@ -90,6 +90,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
           <div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }} data-testid="deck-seo">
             {PLATFORM.search.map((x) => <div key={x.text} className="dk-card"><p className="dk-stat__big">{x.big}</p><p>{x.text}</p></div>)}
           </div>
+          <p className="dk-lead" data-testid="deck-programmatic">{PLATFORM.programmatic}</p>
           <ul className="dk-grid" data-testid="deck-ai">{PLATFORM.ai.map((x) => <li key={x} className="dk-card dk-card--accent"><p>{x}</p></li>)}</ul>
           <p className="dk-note">Google clicks and impressions, week by week, follow the slides.</p>
         </div>
@@ -128,7 +129,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
       <Slide s={about} n={10}>
         <Head s={about} lead={ABOUT.text} />
         <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
-          {ABOUT.people.map((p) => <div key={p.name} className="dk-card"><h3>{p.name}</h3><p>{p.role}</p></div>)}
+          {ABOUT.people.map((p, i) => <div key={i} className="dk-card"><h3>{p.name}</h3><p>{p.role}</p></div>)}
         </div></div>
       </Slide>
     </DeckFrame>

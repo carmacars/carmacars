@@ -8,7 +8,6 @@ import { draftProblems, normalizeDraft, systemPrompt, userPrompt, DEFAULT_RULES 
 import { fakeDraft, fakeText } from '../../integrations/llm/fake.ts';
 import { fakePhotos } from '../../integrations/photos/fake.ts';
 import { cloudflareImages } from '../../integrations/photos/cloudflare.ts';
-import { neuronsFor, workersAi } from '../../integrations/llm/workers-ai.ts';
 import type { TextGenerator } from '../../integrations/llm/types.ts';
 import type { PhotoProcessor } from '../../integrations/photos/types.ts';
 
@@ -93,7 +92,7 @@ test('draft: a valid draft is stored with its model, prompt version and proposed
 
 test('draft: a rule-breaking answer is rewritten once with the problems listed, then stored as it is', async () => {
   const prompts: string[] = [];
-  const bad: TextGenerator = { name: 'workers-ai', model: 'm', async generate<T>(req: { prompt: string }) {
+  const bad: TextGenerator = { name: 'api', model: 'm', async generate<T>(req: { prompt: string }) {
     prompts.push(req.prompt);
     return { ok: true as const, data: { ...fakeDraft(FACTS), headline: 'Too short — yes' } as T, model: 'm', usage: { inputTokens: 2500, outputTokens: 900, neurons: 251 } }; } };
   const r = await runJob(deps({ text: bad }), job('draft_copy'), budget);
@@ -106,29 +105,12 @@ test('draft: a rule-breaking answer is rewritten once with the problems listed, 
 });
 
 test('draft: above the free daily neurons the paid rate is recorded; a model outage is retried', async () => {
-  const pricey: TextGenerator = { name: 'workers-ai', model: 'm', async generate<T>() { return { ok: true as const, data: fakeDraft(FACTS) as T, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 300 } }; } };
+  const pricey: TextGenerator = { name: 'api', model: 'm', async generate<T>() { return { ok: true as const, data: fakeDraft(FACTS) as T, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 300 } }; } };
   const r = await runJob(deps({ text: pricey }), job('draft_copy'), { ...budget, ai_neurons_today: 9900 });
   assert.equal(r.cost_microusd, 200 * 11);
-  const down: TextGenerator = { name: 'workers-ai', model: 'm', async generate() { return { ok: false as const, reason: 'unavailable' as const, message: '5xx' }; } };
+  const down: TextGenerator = { name: 'api', model: 'm', async generate() { return { ok: false as const, reason: 'unavailable' as const, message: '5xx' }; } };
   const f = await runJob(deps({ text: down }), job('draft_copy'), budget);
   assert.deepEqual([f.ok, f.retryable], [false, true]);
-});
-
-test('Workers AI: JSON mode on the instruct model through the binding; neurons from the token counts', async () => {
-  const calls: Array<{ model: string; input: Record<string, unknown> }> = [];
-  const ai = { async run(model: string, input: Record<string, unknown>) { calls.push({ model, input }); return { response: JSON.stringify(fakeDraft(FACTS)), usage: { prompt_tokens: 2500, completion_tokens: 900 } }; } };
-  const t = workersAi(ai);
-  const r = await t.generate({ task: 'listing_draft', system: 's', prompt: 'p', schema: { type: 'object' }, maxOutputTokens: 1400 });
-  assert.equal(r.ok, true);
-  assert.equal(calls[0]!.model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
-  assert.deepEqual((calls[0]!.input.response_format as Record<string, unknown>).type, 'json_schema');
-  assert.equal(r.ok && r.usage.neurons, neuronsFor('@cf/meta/llama-3.3-70b-instruct-fp8-fast', 2500, 900));
-  const quota = workersAi({ async run() { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); } });
-  const q = await quota.generate({ task: 'listing_draft', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 });
-  assert.deepEqual([q.ok, !q.ok && q.reason], [false, 'quota']);
-  const junk = workersAi({ async run() { return { response: 'Sure! Here is your listing.' }; } });
-  const jr = await junk.generate({ task: 'listing_draft', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 });
-  assert.deepEqual([jr.ok, !jr.ok && jr.reason], [false, 'invalid_output']);
 });
 
 test('photo: an exterior is cut out, placed on the backdrop with the shadow, stored public under its SEO name', async () => {

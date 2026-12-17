@@ -111,7 +111,7 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
           <p className="small">{w.text}</p>
           {w.groups.map((g) => (
             <label key={g.code} className="check cookie__opt">
-              <input type="checkbox" name={g.code} checked={g.always ? true : analytics} disabled={g.always} onChange={(e) => setAnalytics(e.target.checked)} />
+              <input type="checkbox" role="switch" className="switch" name={g.code} checked={g.always ? true : analytics} disabled={g.always} onChange={(e) => setAnalytics(e.target.checked)} />
               <span><b>{g.name}</b><br /><span className="small muted">{g.text}</span></span>
             </label>
           ))}

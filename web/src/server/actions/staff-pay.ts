@@ -1,17 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import { checkPayDetails, type PayDetailsInput, type PayDetailsView } from '@/features/staff/pay-details';
+import { fail } from './common';
 
 // A staff member's own pay details (release 33, migration 0730): asked for by one-step Hire (the welcome email's link and a
 // first-day To do), entered here in their profile. The account number is encrypted before it leaves the server (as an
 // owner's, 0022) and only its last 4 digits are ever shown again; an Admin verifies new details.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 export async function savePayDetails(portal: 'va' | 'field', p: PayDetailsInput): Promise<R<PayDetailsView>> {
   const fe = checkPayDetails(p);

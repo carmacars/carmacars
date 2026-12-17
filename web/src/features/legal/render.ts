@@ -11,7 +11,8 @@ const mail = (a: string) => `<a class="link" href="mailto:${esc(a)}">${esc(a)}</
 export async function legalValues(): Promise<Record<string, string>> {
   const [s, f, meta] = await Promise.all([getSettings(), getFacts(), block('legal.meta')]);
   const m = (meta?.data ?? {}) as { last_updated?: string; other_countries?: string | null };
-  const officer = [f.privacy_officer_name ? esc(f.privacy_officer_name) : '', f.privacy_officer_email ? `${mail(f.privacy_officer_email)} (email)` : '', s.mailing_address ? `${esc(s.mailing_address)} (address)` : ''].filter(Boolean).join(', ');
+  // REQ-181: the public pages never name a person; the Privacy Officer is reached by email and mail (the name stays in Admin)
+  const officer = [f.privacy_officer_email ? `${mail(f.privacy_officer_email)} (email)` : '', s.mailing_address ? `${esc(s.mailing_address)} (address)` : ''].filter(Boolean).join(', ');
   return {
     legalLastUpdated: esc(m.last_updated ?? ''),
     contactEmail: s.public_email ? mail(s.public_email) : '',

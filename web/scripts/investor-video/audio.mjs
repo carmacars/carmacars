@@ -1,6 +1,6 @@
 // The investor video, step 5: the sound (docs/investor-video/script.md).
 //   node scripts/investor-video/audio.mjs --dir <out>
-// Lays each scene's voice (tts.mjs) where the timeline puts it, under it a soft ambient pad synthesized here (sine
+// Lays each scene's voice (tts_local.py) where the timeline puts it, under it a soft ambient pad synthesized here (sine
 // partials of two slow alternating chords, filtered and echoed: no recorded or copyrighted music) ducked whenever the
 // voice speaks, and a filtered-noise whoosh at each transition (quieter between the slides of a feature group).
 // Loudness normalized to -16 LUFS. Writes <out>/mix.wav (48 kHz stereo).

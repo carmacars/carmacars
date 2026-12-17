@@ -1,22 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { storage, type Bucket } from '@/integrations/storage';
 import type { DocReview } from '@/features/admin/todo/types';
+import { fail, me } from './common';
 
 // The guided actions (migration 0078): the pop-ups of Admin > Today and of the records. The database checks the person
 // (an Admin, or the assistant function the action belongs to) and the rule; its refusal is shown as written.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 // what each action changes on the public site
 const PUBLIC = new Set(['todo_publish']);

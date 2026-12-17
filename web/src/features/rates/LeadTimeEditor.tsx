@@ -3,6 +3,7 @@ import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminAct, adminSaveRow } from '@/server/actions/admin-portal';
 import { money } from '@/lib/format';
+import { InfoTip } from '@/components/InfoTip';
 import { MAX_TIERS, pctText, tierRange, toRows, toTiers, type Tier, type TierRow } from './lead-time';
 
 // Lead-time pricing (migration 0360) in Admin: the tiers as a small table, Program settings' on and off and the insurer
@@ -24,9 +25,11 @@ function TierTable({ rows, setRows, idp, disabled }: { rows: TierRow[]; setRows:
             <tr key={i} data-testid={`lt-tier-${i}`}>
               <th scope="row" className="lt-when">{t ? tierRange(t.from_hours, tiers?.[i + 1]?.from_hours ?? null) : 'Check this row'}</th>
               <td data-label="From (hours before)"><label className="vh" htmlFor={`${idp}-f${i}`}>Tier {i + 1}: hours before pickup</label>
-                <input className="input lt-in" id={`${idp}-f${i}`} inputMode="numeric" value={r.from} disabled={disabled || i === 0} onChange={(e) => set(i, 'from', e.target.value)} /></td>
+                <input className="input lt-in" id={`${idp}-f${i}`} inputMode="numeric" value={r.from} disabled={disabled || i === 0} onChange={(e) => set(i, 'from', e.target.value)} />
+                <InfoTip topic={`tier ${i + 1} hours`} text="How many hours before pickup this tier starts. The first tier starts at 0 hours; each next tier starts later. A booking uses the tier its notice falls in." /></td>
               <td data-label="Adjustment (%)"><label className="vh" htmlFor={`${idp}-p${i}`}>Tier {i + 1}: adjustment in percent</label>
-                <input className="input lt-in" id={`${idp}-p${i}`} inputMode="decimal" value={r.pct} disabled={disabled} onChange={(e) => set(i, 'pct', e.target.value)} /></td>
+                <input className="input lt-in" id={`${idp}-p${i}`} inputMode="decimal" value={r.pct} disabled={disabled} onChange={(e) => set(i, 'pct', e.target.value)} />
+                <InfoTip topic={`tier ${i + 1} adjustment`} text="The change to the rental charge for this tier, in percent. Positive adds a premium for short notice, negative takes a little off for booking ahead." /></td>
               <td className="num lt-eg" data-label={`On a ${money(EXAMPLE_CENTS)} rental`}>{t ? (t.bps === 0 ? 'No change' : `${t.bps > 0 ? '+' : '−'}${money(Math.abs(amt!), { cents: true })} (${pctText(t.bps)})`) : ''}</td>
               <td className="lt-rm">{i > 0 && !disabled && <button type="button" className="btn btn--quiet btn--sm" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>Remove</button>}</td>
             </tr>

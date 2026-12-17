@@ -4,10 +4,10 @@ import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { Back } from '@/features/portal/Blocks';
 import { AgreementView } from '@/features/agreement/AgreementView';
-import { FormDSignForm } from '@/features/owner/FormDSignForm';
+import { WitnessSignForm } from '@/features/owner/WitnessSignForm';
 import type { WForm } from '@/features/owner/WitnessedForms';
 import { FORM_TITLE, screenFormDBlocks, witnessStatement } from '@/features/owner-agreement/witnessed';
-import { signFormD } from '@/server/actions/form-c';
+import { signWitnessForm } from '@/server/actions/form-c';
 import { requireOwner } from '@/server/owner/data';
 import { companySigners, findOpen, formDFacts, formDSpec } from '@/server/signing/prepare';
 import { PrepareDocs } from '@/features/signing/PrepareDocs';
@@ -43,8 +43,8 @@ export default async function FormDScreen() {
       <div className="stack-lg" style={{ maxWidth: '48rem' }}>
         <AgreementView blocks={screenFormDBlocks(facts, signers)} id="form-d" label={FORM_TITLE.D1} />
         {open ? <section className="pt-card stack" aria-labelledby="fd-sign"><h2 className="d4" id="fd-sign">Sign Form D</h2>
-          <FormDSignForm ownerName={facts.owner.legal_name} statement={witnessStatement(facts.owner.legal_name)}
-            esign={{ kind: 'documents', role: 'owner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: FORM_TITLE.D1 }] }} action={signFormD.bind(null, open.id, open.sha)} /></section>
+          <WitnessSignForm form="D" ownerName={facts.owner.legal_name} statement={witnessStatement(facts.owner.legal_name)}
+            esign={{ kind: 'documents', role: 'owner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: FORM_TITLE.D1 }] }} action={signWitnessForm.bind(null, 'D', open.id, open.sha)} /></section>
           : viewing ? <p className="small muted">Read only.</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
       </div>
     </>

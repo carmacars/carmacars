@@ -87,7 +87,7 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
   if (f.type === 'bool') {
     return (
       <div className={`field ad-field${f.wide ? ' ad-field--wide' : ''}`}>
-        <span className="label-line"><label className="check" htmlFor={id}><input id={id} type="checkbox" checked={Boolean(value)} onChange={(e) => set(e.target.checked)} aria-describedby={desc} /> <span>{f.label}</span></label>{tip(f)}</span>
+        <span className="label-line"><label className="check" htmlFor={id}><input id={id} type="checkbox" role="switch" className="switch" checked={Boolean(value)} onChange={(e) => set(e.target.checked)} aria-describedby={desc} /> <span>{f.label}</span></label>{tip(f)}</span>
         {f.hint && <p className="hint" id={`${id}-hint`}>{f.hint}</p>}
       </div>
     );

@@ -38,6 +38,8 @@ export const STATUS_WORDS: Record<string, string> = {
 export const STATUS_FILTERS: Array<[string, string]> = [['', 'All'], ['open', 'Open (to act on)'], ['below_bar', 'Below the bar'], ['invited', 'Invited'], ['booked', 'Booked'],
   ['interviewed', 'Interviewed'], ['referred', 'Referred'], ['declined', 'Declined'], ['hired', 'Hired'], ['rejected', 'Not hired'], ['no_show', 'No show'], ['withdrawn', 'Withdrawn']];
 export const DECISIONS: Array<[string, string]> = [['hire', 'Hire'], ['maybe', 'Maybe'], ['no', 'No'], ['sales', 'Good fit for Sales instead'], ['no_show', 'No show']];
+/** 5500 (REQ-673): the note beside an answer that failed the screening, when the applicant goes back to change it. */
+export const FIX_MESSAGE = 'This answer does not meet what the role needs. Change it if it was a mistake.';
 export const OUTCOME_WORDS: Record<string, { h: string; p: string }> = {
   invited: { h: 'Thank you. We would like to talk.', p: 'Your answers fit what this role needs. Book a short call now, or use the link we just emailed you.' },
   // 0380: a remote assistant role: the AI interview instead of the call

@@ -32,7 +32,7 @@ test('Data health links in the staff portal', () => {
   assert.equal(staffLink('/admin/vehicles/abc?tab=records'), '/staff/vehicles/abc?tab=records');
   assert.equal(staffLink('/admin/payments'), '/staff/money?tab=payments');
   assert.equal(staffLink('/admin/reconciliation'), '/staff/money?tab=reconciliation');
-  assert.equal(staffLink('/admin/leads?q=x'), '/staff/leads?q=x');
+  assert.equal(staffLink('/admin/leads?q=x'), '/staff/game-leads?q=x');
   assert.equal(staffLink('/admin/owners/abc'), null);
   assert.equal(staffLink('/admin/settings/usage'), null);
   assert.equal(staffLink(null), null);

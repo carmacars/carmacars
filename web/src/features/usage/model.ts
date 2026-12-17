@@ -121,8 +121,8 @@ export function resendDay(n: number | string | null | undefined): string {
 /** Whether Cloudflare sends the emails, in one sentence; null when it does (1750: it sent in the last 48 hours, or its last
  * result was a success). The reason is the database's, from Cloudflare's own last error. */
 export function cfEmailSentence(c: CfEmail | null | undefined): string | null {
-  if (!c || c.state === 'ok') return null;
-  if (c.state === 'off') return 'Cloudflare Email Service is turned off in Program settings: booking and system email go through Amazon SES, then Resend\'s free plan; marketing through Resend\'s free plan.';
+  // REQ-159 (Nov 28): Cloudflare Email switched off is the setup (Amazon SES sends): nothing to warn about
+  if (!c || c.state === 'ok' || c.state === 'off') return null;
   const why = c.reason ?? (c.state === 'failing' ? `Cloudflare refused the last email${c.error ? `: ${c.error}` : ''}` : 'no email went through Cloudflare in the last 48 hours');
   return `Cloudflare Email Service has not sent in the last 48 hours: ${why}. Emails go through Resend meanwhile.`;
 }
@@ -133,7 +133,9 @@ export const cfEmailNeedsSetup = (c: CfEmail | null | undefined) => !!c && c.sta
 /** 1750 (the owner's rule, 2026-11-11): Cloudflare first up to its daily budget (never past the month's included emails),
  * then Resend's free plan; when both are used the emails wait by priority. Every number comes from the email pace read. */
 export interface EmailToday { day_used: number; cf_today?: number; cf_day_budget?: number; resend_today?: number; resend_day_budget?: number; auth_today?: number;
-  fallback_today?: number; cf_month?: number; cf_included?: number; cf_left?: number; held?: number }
+  fallback_today?: number; cf_month?: number; cf_included?: number; cf_left?: number; held?: number;
+  /** 2570: Amazon SES's day (email_pace): sent today, the day's maximum (email_ses_daily_max) and what is left */
+  ses_today?: number; ses_day_budget?: number; ses_left?: number }
 /** "Cloudflare 25 of 100, Resend 6 of 100" (Resend's count includes the sign-in emails Supabase Auth sends through it) */
 export function emailTodayLine(p: EmailToday): string {
   const n = (x: number) => x.toLocaleString('en-US');
@@ -141,7 +143,12 @@ export function emailTodayLine(p: EmailToday): string {
   const cf = p.cf_today ?? 0;
   const resend = (p.resend_today ?? Math.max(0, p.day_used - cf)) + auth;
   const of = (x: number, b: number | undefined) => (typeof b === 'number' ? `${n(x)} of ${n(b)}` : n(x));
-  let line = `Cloudflare ${of(cf, p.cf_day_budget)}, Resend ${of(resend, p.resend_day_budget)}`;
+  // REQ-159: Amazon SES first; Cloudflare only while it has a budget or sent today (email_cloudflare_enabled)
+  const parts: string[] = [];
+  if (typeof p.ses_day_budget === 'number' || (p.ses_today ?? 0) > 0) parts.push(`Amazon SES ${of(p.ses_today ?? 0, p.ses_day_budget)}`);
+  if (typeof p.ses_day_budget !== 'number' || (p.cf_day_budget ?? 0) > 0 || cf > 0) parts.push(`Cloudflare ${of(cf, p.cf_day_budget)}`);
+  parts.push(`Resend ${of(resend, p.resend_day_budget)}`);
+  let line = parts.join(', ');
   if (auth > 0) line += ` (Resend's count includes ${n(auth)} sign-in email${auth === 1 ? '' : 's'}: Supabase Auth sends them through Resend)`;
   if (p.fallback_today) line += `; ${n(p.fallback_today)} went through Resend after a Cloudflare error`;
   return line;
@@ -154,7 +161,8 @@ export function emailNowLine(p: EmailToday): string {
   const monthUsed = typeof p.cf_month === 'number' && typeof p.cf_included === 'number' && p.cf_month >= p.cf_included;
   const resendUsed = typeof p.resend_day_budget === 'number' && (p.resend_today ?? 0) + (p.auth_today ?? 0) >= p.resend_day_budget;
   let now: string;
-  if ((p.cf_left ?? 0) > 0) now = `Cloudflare sends (${n(p.cf_left!)} left today).`;
+  if ((p.ses_left ?? 0) > 0) now = `Amazon SES sends booking, payment, account, staff and owner email (${n(p.ses_left!)} left today); Resend's free plan sends marketing and is the fallback.`;
+  else if ((p.cf_left ?? 0) > 0) now = `Cloudflare sends (${n(p.cf_left!)} left today).`;
   else if (!resendUsed) now = `${monthUsed ? 'The month\'s Cloudflare emails are used' : 'Cloudflare\'s emails for today are used'}: Resend's free plan sends the rest${monthUsed ? ' until the 1st' : ' of today'}.`;
   else now = 'Both are used for today: booking, payment and sign-in emails go first, the others wait for tomorrow.';
   const held = p.held ? ` ${n(p.held)} waiting.` : '';
