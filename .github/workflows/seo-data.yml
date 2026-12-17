@@ -41,7 +41,7 @@ env:
 
 jobs:
   load:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
