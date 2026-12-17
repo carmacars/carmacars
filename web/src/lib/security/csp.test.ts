@@ -37,3 +37,10 @@ test('r50 (5010): the media server is allowed on the call pages only', async () 
   assert.match(cspHeader('n', { calls: mediaOrigins('wss://meet.carmacars.ca') }), /connect-src [^;]*wss:\/\/meet\.carmacars\.ca/);
   assert.doesNotMatch(cspHeader('n', {}), /meet\.carmacars\.ca/);
 });
+
+// Francis, Dec 12: the owner's government form is a filled PDF shown in an iframe from a blob: link. frame-src had no
+// blob:, so Chrome showed "This content is blocked". Blob links are made in the page itself, never from another site.
+test('the policy lets the page show its own blob: PDF in a frame', () => {
+  const p = Object.fromEntries(cspHeader('n').split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k!, v]; }));
+  assert.ok(p['frame-src']!.includes('blob:'));
+});
