@@ -25,6 +25,7 @@ import { ViewAsBanner } from '@/features/access/ViewAsBanner';
 import { SiteAssist } from '@/features/live/SiteAssist';
 import { JsonLd } from '@/components/JsonLd';
 import { AppShellMount } from '@/features/app-shell/AppShellMount';
+import { LaunchScreen } from '@/features/app-shell/LaunchScreen';
 import { SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import { businessLd, websiteLd } from '@/features/seo/business';
 import { getHubLinks, getSeoLinks } from '@/features/seo/data';
@@ -116,6 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <MotionRuntime hooks={MOTION_HOOKS} />
         <SiteAssist />
         <AppShellMount />
+        <LaunchScreen />
         {/* r50: drag down from the top to refresh, in the app and the home-screen site (browsers have their own) */}
         <PullToRefresh />
         <ClientErrorListener />

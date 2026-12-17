@@ -37,3 +37,12 @@ test('a section with several sample cars gets a car each; a car facing the other
 test('a car stands as long as the sample car, on its ground line', () => {
   assert.deepEqual(carPlace({ left: 51.04, top: 50.67, width: 41.92, height: 25.75 }), { left: 51.04, width: 41.92, bottom: 23.58 });
 });
+
+test('a cutout at another angle (another length-to-height) does not stand in the sample car\'s spot', () => {
+  // home.hero: the sample car is about 3.3 times as long as it is high on the wide frame
+  const side = cut('side'), tall = { ...cut('front'), width: 900, height: 700 };
+  const s = slotScene('home.hero', photo('home-hero'), [tall, side], { rotate: true })!;
+  assert.deepEqual(s.cars[0]!.map((c) => c.alt), ['Car side']);
+  // when none is close, the nearest still show (the section never goes bare)
+  assert.equal(slotScene('home.hero', photo('home-hero'), [tall])!.cars[0]!.length, 1);
+});

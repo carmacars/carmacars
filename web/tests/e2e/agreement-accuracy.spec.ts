@@ -128,6 +128,7 @@ test('the Rental agreements card: missing fields filled; a material change signe
   await sql`update vehicles set replacement_value_cents = coalesce(replacement_value_cents, 3000000) where id = (select vehicle_id from bookings where id = ${bk.booking})`;
   await sql`update bookings set coverage_option = 3 where id = ${bk.booking}`;
   await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('agreement-tools').evaluate((d) => { (d as HTMLDetailsElement).open = true; }); // REQ-455: the tools fold away
   await page.getByTestId('agreement-more').getByText('More').click();
   await page.getByTestId('agreement-regenerate').click();
   await expect.poll(async () => (await sql`select count(*)::int n from agreement_versions where booking_id = ${bk.booking} and status = 'awaiting_signature'`)[0]!.n, { timeout: 90_000 }).toBe(1);

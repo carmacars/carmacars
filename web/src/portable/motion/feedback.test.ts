@@ -12,7 +12,7 @@ test('a finishing action gets its past tense; navigation and sign in never morph
   assert.equal(doneWord('Approve'), 'Approved');
   assert.equal(doneWord('Copy the link'), 'Copied');
   assert.equal(doneWord('Put aside'), 'Done');
-  for (const l of ['Next', 'Continue', 'Search', 'Sign in', 'Sign up', 'Back', '', null, undefined, 'Cancel']) assert.equal(doneWord(l), null, String(l));
+  for (const l of ['Next', 'Continue', 'Search', 'Sign in', 'Sign up', 'Back', '', null, undefined, 'Cancel', 'Menu', 'Close']) assert.equal(doneWord(l), null, String(l));
 });
 
 test('a status that reports a finished thing is a success; a refusal is not', () => {
