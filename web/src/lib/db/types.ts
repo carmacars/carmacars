@@ -17139,6 +17139,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      live_activity_tokens: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: string;
+          activity_id: string;
+          push_token: string;
+          last_hash: string | null;
+          sent_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: string;
+          activity_id: string;
+          push_token: string;
+          last_hash?: string | null;
+          sent_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          kind?: string;
+          activity_id?: string;
+          push_token?: string;
+          last_hash?: string | null;
+          sent_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       location_job_points: {
         Row: {
           id: number;
@@ -36006,6 +36039,81 @@ export type Database = {
         };
         Relationships: [];
       };
+      tracker_customer_alerts: {
+        Row: {
+          id: string;
+          device_id: string;
+          kind: string;
+          at: string;
+          lat: number | null;
+          lng: number | null;
+          title: string;
+          detail: string | null;
+          dedupe_key: string;
+        };
+        Insert: {
+          id?: string;
+          device_id: string;
+          kind: string;
+          at: string;
+          lat?: number | null;
+          lng?: number | null;
+          title: string;
+          detail?: string | null;
+          dedupe_key: string;
+        };
+        Update: {
+          id?: string;
+          device_id?: string;
+          kind?: string;
+          at?: string;
+          lat?: number | null;
+          lng?: number | null;
+          title?: string;
+          detail?: string | null;
+          dedupe_key?: string;
+        };
+        Relationships: [];
+      };
+      tracker_customer_trips: {
+        Row: {
+          id: string;
+          device_id: string;
+          started_at: string;
+          ended_at: string;
+          start_lat: number | null;
+          start_lng: number | null;
+          end_lat: number | null;
+          end_lng: number | null;
+          km: number;
+          max_speed_kmh: number | null;
+        };
+        Insert: {
+          id?: string;
+          device_id: string;
+          started_at: string;
+          ended_at: string;
+          start_lat?: number | null;
+          start_lng?: number | null;
+          end_lat?: number | null;
+          end_lng?: number | null;
+          km: number;
+          max_speed_kmh?: number | null;
+        };
+        Update: {
+          id?: string;
+          device_id?: string;
+          started_at?: string;
+          ended_at?: string;
+          start_lat?: number | null;
+          start_lng?: number | null;
+          end_lat?: number | null;
+          end_lng?: number | null;
+          km?: number;
+          max_speed_kmh?: number | null;
+        };
+        Relationships: [];
+      };
       tracker_customers: {
         Row: {
           user_id: string;
@@ -43098,6 +43206,9 @@ export type Database = {
       server_listing_claim: { Args: { p_worker: string; p_limit?: number }; Returns: Json };
       server_listing_image_mode: { Args: never; Returns: Json };
       server_listing_result: { Args: { p_job: string; p: Json }; Returns: Json };
+      server_live_activity_done: { Args: { p_id: string; p_hash: string; p_drop?: boolean }; Returns: undefined };
+      server_live_activity_due: { Args: { p_limit?: number }; Returns: Json };
+      server_live_activity_register: { Args: { p_user: string; p_kind: string; p_activity: string; p_token: string }; Returns: undefined };
       server_live_topics: { Args: { p_user: string; p_scopes: string[] }; Returns: Json };
       server_log_contact_block: { Args: { p_by: string; p_channel: string; p_detail: string }; Returns: undefined };
       server_manual_rental_sign_charge: { Args: { p_booking: string; p_by: string }; Returns: Json };
@@ -43449,8 +43560,10 @@ export type Database = {
       server_tip_options: { Args: { p_booking: string }; Returns: Json };
       server_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       server_today_board: { Args: { p_user: string }; Returns: Json };
-      server_tracker_customer_join: { Args: { p_user: string; p_serial: string; p_imei6: string; p_label?: string }; Returns: Json };
+      server_tracker_customer_join: { Args: { p_user: string; p_serial: string; p_imei6: string; p_label?: string; p_ref?: string }; Returns: Json };
+      server_tracker_customer_release: { Args: { p_user: string; p_device: string }; Returns: boolean };
       server_tracker_customer_view: { Args: { p_user: string }; Returns: Json };
+      server_tracker_customers_admin: { Args: { p_user: string }; Returns: Json };
       server_tracker_ingest: { Args: { p: Json }; Returns: Json };
       server_tracker_ingest_key: { Args: never; Returns: string };
       server_tracker_ingest_signed: { Args: { p: Json; p_sig: string; p_ts: number }; Returns: Json };

@@ -13,7 +13,8 @@ export const RENTER_MENU: MenuLink[] = [
 /** The account menu's links (top right): the pages the short menu left out. */
 export const RENTER_MORE: MenuLink[] = [
   { href: '/account/profile', label: 'Account', icon: 'user', count: 'unread', also: ['/account/notifications'] },
-  { href: '/account/rewards', label: 'Rewards', icon: 'star', also: ['/account/gift-cards'] }
+  { href: '/account/rewards', label: 'Rewards', icon: 'star', also: ['/account/gift-cards'] },
+  { href: '/account/trackers', label: 'My trackers', icon: 'car' }
 ];
 
 /** Account: the profile (details, sign-in, card, drivers) and the notifications (messages and email preferences). */

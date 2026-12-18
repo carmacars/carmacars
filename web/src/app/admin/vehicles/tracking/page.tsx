@@ -8,6 +8,7 @@ import { More } from '@/features/portal/Chrome';
 import { FleetTracking } from '@/features/tracking/FleetTracking';
 import { IngestKey } from '@/features/tracking/IngestKey';
 import type { Fleet, TrackedCar, Unpaired } from '@/features/tracking/model';
+import { TrackerCustomers } from './customers';
 import { TrackerEventsPanel } from '@/features/tracking/TrackerEvents';
 import type { TrackerEvents } from '@/features/tracking/events';
 
@@ -18,7 +19,7 @@ const R = ['/admin/vehicles/tracking'];
 
 // Cars > Fleet tracking (migration 0400): part of Cars, beside the list (the Vehicles and Fleet tracking tabs), not a page
 // of its own in the menu. REQ-1034: one view per tab (Cars, Alerts, Trips, Events, Setup), never all of them stacked.
-const VIEWS = ['cars', 'alerts', 'trips', 'events', 'setup'] as const;
+const VIEWS = ['cars', 'alerts', 'trips', 'events', 'customers', 'setup'] as const;
 type View = (typeof VIEWS)[number];
 const pick1 = (v: string | string[] | undefined) => (typeof v === 'string' && /^[0-9a-z-]{1,64}$/i.test(v) ? v : null);
 export default async function Tracking({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -44,8 +45,9 @@ export default async function Tracking({ searchParams }: { searchParams: Promise
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/live-map">Live map</Link>
       </PageHead>
       <Tabs label="Fleet tracking" current={`${P}?tab=${tab}`} items={[[`${P}?tab=cars`, 'Cars'], [`${P}?tab=alerts`, 'Alerts', open], [`${P}?tab=trips`, 'Trips'],
-        [`${P}?tab=events`, 'Events', ev?.flags.filter((x) => x.status === 'open').length], [`${P}?tab=setup`, 'Setup']]} />
+        [`${P}?tab=events`, 'Events', ev?.flags.filter((x) => x.status === 'open').length], [`${P}?tab=customers`, 'Customers'], [`${P}?tab=setup`, 'Setup']]} />
       {tab === 'events' ? <TrackerEventsPanel d={ev} />
+        : tab === 'customers' ? <TrackerCustomers adminId={user.id} />
         : tab === 'setup' ? <div className="stack">
           <Card title={`Trackers (${paired.length} on cars)`} id="trackers" testId="trackers"
             aside={<Act ops action="tracker_pair" label="Pair a tracker" variant="primary" fields={pairFields()} refresh={R} done="Paired." testId="pair" />}>

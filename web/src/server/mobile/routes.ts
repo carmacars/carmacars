@@ -410,11 +410,15 @@ export const HANDLERS: Handlers = {
     return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/rewards/${await signToken('wallet-rewards', { u: me(c).id }, 300)}` });
   },
   'tracker.view': async (c) => {
-    const v = (await rpc('server_tracker_customer_view', { p_user: me(c).id }, SR)) as unknown as { devices: TrackerCustomerView['devices']; points: number | null } | null;
-    return ok(v ? { customer: true, ...v } : { customer: false, devices: [], points: null });
+    const v = (await rpc('server_tracker_customer_view', { p_user: me(c).id }, SR)) as unknown as Omit<TrackerCustomerView, 'customer'> | null;
+    return ok(v ? { customer: true, ...v } : { customer: false, devices: [], points: null, trips: [], alerts: [] });
+  },
+  'live.token': async (c) => {
+    try { await rpc('server_live_activity_register', { p_user: me(c).id, p_kind: c.body.kind, p_activity: c.body.activity, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
+    catch { return fail('invalid', 'The activity could not be registered.', 400); }
   },
   'tracker.join': async (c) => {
-    try { return ok((await rpc('server_tracker_customer_join', { p_user: me(c).id, p_serial: c.body.serial, p_imei6: c.body.imei6, p_label: c.body.label ?? undefined }, SR)) as unknown as { device_id: string }); }
+    try { return ok((await rpc('server_tracker_customer_join', { p_user: me(c).id, p_serial: c.body.serial, p_imei6: c.body.imei6, p_label: c.body.label ?? undefined, p_ref: c.body.referral ?? undefined }, SR)) as unknown as { device_id: string }); }
     catch (e) { return fail('not_found', e instanceof Error && /No tracker matches/.test(e.message) ? 'No tracker matches those numbers. Check the serial number and the last 6 digits of the IMEI on the box.' : 'The tracker could not be added.', 404); }
   },
   'me.pass': async (c) => {

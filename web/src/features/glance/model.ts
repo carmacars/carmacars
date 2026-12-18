@@ -78,3 +78,16 @@ function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
   if (g.roles.owner && out.length) return { kind: 'owner', title: out.length === 1 ? 'Your car is out' : `${out.length} of your cars are out`, detail: out.slice(0, 2).join(', '), until: null, path: '/owner' };
   return null;
 }
+
+/** REQ-1191: what each Live Activity shows for a glance (null: none). The app (src/widgets/sync.ts) and the server's APNs update
+ *  (server/live-activity-push.ts) both read it, so a push never says anything the app would not. `props` is what the activity's
+ *  widget code reads; an empty `until` means no clock. */
+export type LiveKind = 'trip' | 'work';
+export function liveProps(v: GlanceView | null, kind: LiveKind): Record<string, string | boolean> | null {
+  if (kind === 'trip') {
+    const t = v?.trip;
+    return t ? { car: t.car, label: t.label, until: t.until, number: t.number, pickup: /^pickup/i.test(t.label) } : null;
+  }
+  const w = v?.work;
+  return w ? { kind: w.kind, title: w.title, detail: w.detail, until: w.until ?? '', path: w.path } : null;
+}
