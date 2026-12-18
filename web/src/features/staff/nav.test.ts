@@ -13,7 +13,8 @@ const actions = (fns: string[]) => STAFF_ACTIONS.filter((a) => !a.fns || a.fns.s
 
 test('Sales in person with field work: the Sales jobs and the field jobs in one menu', () => {
   const h = hrefs(['sales', 'field']);
-  for (const p of ['/staff/requests', '/staff/visitors', '/staff/marketing', '/staff/field', '/staff/field/shifts', '/staff/field/pay']) assert.ok(h.includes(p), p);
+  for (const p of ['/staff/requests', '/staff/marketing', '/staff/field', '/staff/field/shifts', '/staff/field/pay']) assert.ok(h.includes(p), p);
+  assert.ok(reach(['sales', 'field']).includes('/staff/visitors'));
   assert.ok(reach(['sales', 'field']).includes('/staff/my-sales'));
   assert.deepEqual(groups(['sales', 'field']), ['To do', 'Sales', 'Field work', 'Bookings', 'Me']);
   // the office pages cover adding a rental, the sales and the profile
@@ -42,10 +43,10 @@ test('a page two functions share is listed once', () => {
   assert.equal(h.length, new Set(h).size);
   const cs = staffNav(['cs', 'sales']).find((g) => g.key === 'cs')!;
   assert.ok(cs.links.some((l) => l.href === '/staff/requests' && l.label === 'Requests and offers'));
-  // REQ-152: Sales' other pages are customer service's already: the group left is its one link, Marketing
+  // REQ-152: Sales' pages that customer service already has are not repeated in the Sales group
   const sales = staffNav(['cs', 'sales']).find((g) => g.key === 'sales')!;
-  assert.deepEqual(sales.links.map((l) => l.href), ['/staff/marketing']);
-  assert.equal(sales.label, 'Marketing');
+  assert.ok(!sales.links.some((l) => l.href === '/staff/requests'));
+  assert.ok(sales.links.some((l) => l.href === '/staff/marketing'));
 });
 
 test('every link is under /staff', () => {
@@ -67,11 +68,14 @@ test('the academy is one tap from the menu of every staff member (Release 21b): 
 // REQ-152 (Nov 28): a role's group lists its pages (at most seven, by the day's work); no "More" link. Admin's upgrades
 // stay in each role's menu (Visitors for customer service and Sales, Marketing for Sales, the fleet map for Fleet, Owner
 // money and Deposits for Finance); actions are buttons on their page.
+// REQ-1187 (Abbas cards Dec 18 2026): customer service To do, Requests, Customers, Cars, Bookings, Me; Fleet To do, Field
+// jobs, Cars, Bookings, Me; Finance To do, Money, Owner money, Tolls and tickets, Expenses, Bookings, Me; Sales To do,
+// Requests and offers, Leads, Owners, Marketing, Bookings, Me.
 const TOP: Record<string, string[]> = {
-  cs: ['/staff/requests', '/staff/visitors', '/staff/unanswered', '/staff/sales-leads', '/staff/owners', '/staff/listings', '/staff/check-ins'],
-  fleet: ['/staff/fleet', '/staff/checks', '/staff/check-ins', '/staff/maintenance', '/staff/listings', '/staff/owners'],
-  finance: ['/staff/money', '/staff/money?tab=deposits', '/staff/owner-money?tab=invoices', '/staff/tolls', '/staff/turo', '/staff/maintenance'],
-  sales: ['/staff/requests', '/staff/visitors', '/staff/sales-leads', '/staff/owner-pipeline', '/staff/marketing'],
+  cs: ['/staff/requests', '/staff/unanswered', '/staff/listings'],
+  fleet: ['/staff/fleet', '/staff/listings'],
+  finance: ['/staff/money', '/staff/owner-money?tab=invoices', '/staff/tolls', '/staff/expenses'],
+  sales: ['/staff/requests', '/staff/sales-leads', '/staff/owner-pipeline', '/staff/marketing'],
   field: ['/staff/field', '/staff/messages', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']
 };
 
@@ -81,9 +85,9 @@ test('each role: its group lists its pages in order, at most seven links, the re
     assert.deepEqual(g.links.map((l) => l.href), jobs, fn);
   }
   // pages that are tabs of a link
-  for (const p of ['/staff/renters', '/staff/review-requests', '/staff/owner-forms', '/staff/chauffeur', '/staff/old-photos', '/staff/game-leads', '/staff/unanswered']) assert.ok(reach(['cs']).includes(p), `cs ${p}`);
-  for (const p of ['/staff/fleet/map', '/staff/field-hours', '/staff/calendar-sync', '/staff/addons', '/staff/owners/add-car', '/staff/renters', '/staff/reviews', '/staff/old-photos', '/staff/government-forms', '/staff/owner-pipeline']) assert.ok(reach(['fleet']).includes(p), `fleet ${p}`);
-  for (const p of ['/staff/expenses', '/staff/renters', '/staff/owner-money', '/staff/deposit-reviews', '/staff/finance', '/staff/payments']) assert.ok(reach(['finance']).includes(p), `finance ${p}`);
+  for (const p of ['/staff/renters', '/staff/review-requests', '/staff/owner-forms', '/staff/chauffeur', '/staff/old-photos', '/staff/game-leads', '/staff/unanswered', '/staff/visitors', '/staff/check-ins', '/staff/owners']) assert.ok(reach(['cs']).includes(p), `cs ${p}`);
+  for (const p of ['/staff/fleet/map', '/staff/field-hours', '/staff/calendar-sync', '/staff/addons', '/staff/owners/add-car', '/staff/renters', '/staff/reviews', '/staff/old-photos', '/staff/government-forms', '/staff/owner-pipeline', '/staff/checks', '/staff/check-ins', '/staff/maintenance', '/staff/expenses', '/staff/owners']) assert.ok(reach(['fleet']).includes(p), `fleet ${p}`);
+  for (const p of ['/staff/expenses', '/staff/renters', '/staff/owner-money', '/staff/deposit-reviews', '/staff/finance', '/staff/payments', '/staff/turo', '/staff/maintenance']) assert.ok(reach(['finance']).includes(p), `finance ${p}`);
   for (const p of ['/staff/calendar', '/staff/cars', '/staff/card-coverage', '/staff/scorecard', '/staff/today', '/staff/my-sales', '/staff/chauffeur', '/staff/game-leads', '/staff/my-owner-leads', '/staff/marketplace']) assert.ok(reach(['sales']).includes(p), `sales ${p}`);
   // the actions that left the menu: buttons on their page
   for (const a of ['/staff/offers/new', '/staff/quotes/new', '/staff/bookings/new']) {
@@ -94,9 +98,9 @@ test('each role: its group lists its pages in order, at most seven links, the re
   for (const p of ['/staff/live', '/staff/chat']) assert.ok(!hrefs(['cs', 'sales']).includes(p), p);
 });
 
-test('the menu link of a merged page is current only on its own tab (REQ-152: Money and Deposits share /staff/money)', async () => {
+test('REQ-1187: Deposits are a tab of Money, so Money is current on them', async () => {
   const { currentLink } = await import('../admin/current-link.ts');
-  assert.equal(currentLink(staffNav(['finance']), '/staff/money', 'tab=countdowns').link?.label, 'Deposits');
+  assert.equal(currentLink(staffNav(['finance']), '/staff/money', 'tab=countdowns').link?.label, 'Money');
   assert.equal(currentLink(staffNav(['finance']), '/staff/money', 'tab=day').link?.label, 'Money');
 });
 
@@ -115,10 +119,10 @@ test('the rows on a page: the section, then the group\'s tabs; Finance\'s money 
   const at = (fns: string[], path: string, q = '') => placeOf(staffSections(fns), staffHubs(fns), path, q);
   const fin = at(['finance'], '/staff/money', 'tab=day');
   assert.equal(fin.section?.label, 'Finance');
-  assert.deepEqual(fin.hub?.hub.tabs.map((t) => t.label), ['To handle', 'Finance', 'By day', 'All payments', 'Refunds', 'Reconciliation', 'Gift cards', 'Partner invoices', 'Kickbacks and repairs', 'Field spending', 'Insurance replacements']);
-  // REQ-152: the deposits are their own group on the same page, as in Admin
-  assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').hub?.hub.key, 'deposits');
-  assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').section?.current.label, 'Deposits');
+  assert.deepEqual(fin.hub?.hub.tabs.map((t) => t.label), ['To handle', 'Finance', 'By day', 'All payments', 'Refunds', 'Reconciliation', 'Gift cards', 'Partner invoices', 'Kickbacks and repairs', 'Field spending', 'Insurance replacements', 'Deposits', 'Deposit reviews', 'Countdowns', 'Turo trips']);
+  // REQ-1187: the deposits are tabs of Money
+  assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').hub?.tab.label, 'Countdowns');
+  assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').section?.current.label, 'Money');
   assert.equal(fin.hub?.tab.label, 'By day');
   assert.deepEqual(at(['finance'], '/staff/owner-money', 'tab=statements').hub?.tab.label, 'Statements');
   // REQ-982: Messages is a page of To do for every office role

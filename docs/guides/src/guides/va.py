@@ -159,7 +159,7 @@ def build():
     g.steps([
         f'Find the customer by name, phone or email, or press {B("Add a new customer")}: full legal name, mobile, email and date of birth. Already on file with that email or phone? Use them: never a second record.',
         'Choose the car (by car code, plate or name; each says Free or Not free), the dates and the places.',
-        'The price: the rate sheet, a total or a rate per day, with the reason for a price you type. The deposit, discounts and fees are set by an Admin; customer service sets the Protection Plan price. Amounts I type, at the top of the price: Before tax, or After tax (HST included) to type what the renter pays, worked back to before tax for you. Or type the Total the renter pays (after tax): the rental charge is worked out from it.',
+        'The price: the rate sheet, a total or a rate per day, with the reason for a price you type. The deposit, discounts and fees are set by an Admin; customer service sets the Protection Plan price. Amounts I type, at the top of the price: Before tax, or After tax (HST included) to type what the renter pays, worked back to before tax for you. Or type the Total the renter pays (after tax): under the price, the short notice fee goes first, then (where you may change fees) the young driver fee and the Protection Plan, and the rental charge last.',
         'How the rental and the deposit are paid (card online, e-Transfer, cash, platform payout, the insurer; deposit by card hold, cash or e-Transfer), who found this client, the message, how long it is open (48 hours at most) and Email, Text or both.',
         f'Check the offer as the renter will see it on the right, then press {B("Send the offer")}.',
     ])
