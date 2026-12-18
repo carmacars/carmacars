@@ -54,10 +54,14 @@ export async function termRedirect(seg: string[], lang = ''): Promise<string | n
   return termTreeRedirect(seg, (await getTiers()).synonyms, lang);
 }
 
-/** The tree of /t/<term> (404 for a term that is not active). */
-export async function termTree(slug: string): Promise<Tree> {
+/** The tree of /t/<term> (404 for a term that is not active). With `rest` (the segments after the term), a term that is not active answers
+ *  301 with the same address in the car rental tree (/cars/...), which redirects further to the closest live page (incident 696, REQ-858). */
+export async function termTree(slug: string, rest?: string[]): Promise<Tree> {
   const t = (await getTiers()).terms.find((x) => x.slug === slug);
-  if (!t) notFound();
+  if (!t) {
+    if (rest && SLUG.test(slug) && rest.length <= 6 && rest.every((s) => SLUG.test(s) && s.length <= 60)) permanentRedirect(['/cars', ...rest].join('/'));
+    notFound();
+  }
   return { base: `/t/${t.slug}`, mode: t.kind, term: t };
 }
 export const BUY: Tree = { base: '/buy', mode: 'sale', term: null };
@@ -66,8 +70,8 @@ export const BUY: Tree = { base: '/buy', mode: 'sale', term: null };
  *  so the metadata and the page share one read). */
 export const twinPage = (tree: Tree, seg: string[]) => twinRead(tree.term?.slug ?? '', seg.join('/'));
 const twinRead = cache(async (termSlug: string, path: string): Promise<Twin> => {
-  const tree = termSlug ? await termTree(termSlug) : BUY;
   const seg = path.split('/');
+  const tree = termSlug ? await termTree(termSlug, seg) : BUY;
   const [make, model, year, trim, city, colour] = seg;
   if (!make || !seg.every((s) => SLUG.test(s) && s.length <= 60) || seg.length > 6) notFound();
   let p: AnyPage;

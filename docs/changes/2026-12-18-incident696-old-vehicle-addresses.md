@@ -11,6 +11,7 @@ Cause (live catalog read, vps-ops catalog-check): the catalog's model slug is `f
 - The address now goes to the year in the place it names when that page exists, else its year page, else its model page
   (or where that redirects to), else its make page, all with a permanent redirect (REQ-858). A 404 stays only for a car
   we have no make page for. `closestPath` in web/src/features/vehicles/data.ts.
+- A `/t/<term>/...` address whose search term is no longer active (`termTree` in features/vehicles/twin.tsx) answers 301 with the same address under `/cars`, which redirects on to the closest live page. It was a 404.
 
 ## Guides
 No guide change: no screen or button changed.
