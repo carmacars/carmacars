@@ -101,3 +101,15 @@ test('an on-rent pin takes the tracker position of its car', () => {
   assert.equal(v.pins[0]?.lng, -79.4);
   assert.equal(v.pins[0]?.precision, 'tracker');
 });
+
+// REQ-1059 (Dec 16): the staff Visitors page read the whole live map in one call next to the map's own refresh; three
+// reads at once ran past the 8 s limit. The page goes through staffLiveMap: layers apart, one read per person in flight,
+// kept CACHE_MS, the last good answer when the database is busy.
+test('REQ-1059: the staff Visitors page reads the live map through staffLiveMap only', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../../app/staff/visitors/page.tsx', import.meta.url), 'utf8');
+  const lib = readFileSync(new URL('../../server/admin/live-map.ts', import.meta.url), 'utf8');
+  assert.match(page, /staffLiveMap\(user\.id/);
+  assert.doesNotMatch(page, /read<[^>]*>\('live_map'\)/);
+  assert.match(lib, /staffPending\.get\(userId\)/);
+});
