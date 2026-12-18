@@ -7,6 +7,7 @@ speak with the insurer, so no price is shown.
   included). The renter types the insurance company and, if they have them, the claim number, the adjuster, at fault and
   whether their car can be driven. No price shows in the summary, the confirmation, the request email or the booking page,
   and Book instantly is not offered.
+- The phone app's request form has the same option and fields; its estimate bar, review and trip screen show no price.
 - The request is kept with those fields and customer service gets one To do: **Insurance replacement request: call the
   insurer**. **Switch to insurance replacement** starts from what the renter typed.
 - In the live chat, a visitor who writes about an accident sees **What to do after an accident** and **Ask for a

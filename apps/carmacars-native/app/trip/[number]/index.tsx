@@ -215,8 +215,10 @@ export default function TripScreen() {
       </Section>
 
       <MoneyCard paid={b.money.paid_cents} owing={b.money.owing_cents} parts={b.money.parts} pay={b.money.pay}>
-        <Button label={b.money.price_title} variant="outline" onPress={() => setPriceOpen(!showPrice)} testID="price-details" />
-        {showPrice ? <Appear><PriceLines p={b.money.price} /></Appear> : null}
+        {/* REQ-1171: an insurance replacement request has no price to show */}
+        {b.money.price_note ? <Small testID="price-insurer">{b.money.price_note}</Small> : (<>
+          <Button label={b.money.price_title} variant="outline" onPress={() => setPriceOpen(!showPrice)} testID="price-details" />
+          {showPrice ? <Appear><PriceLines p={b.money.price} /></Appear> : null}</>)}
         {b.money.receipts.length ? <View testID="money-receipts" style={{ marginTop: space.md }}><Text style={[type.eyebrow, { color: color.muted }]}>Receipts</Text><Docs list={b.money.receipts} accent /></View> : null}
       </MoneyCard>
     </Screen>

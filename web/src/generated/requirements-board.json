@@ -10557,7 +10557,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.",
   "reason": "migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking....",
-  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1171 block)"
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1171 block); apps/carmacars-native/src/logic/book/book.test.ts (cover=5 link, no coverage price)"
  },
  {
   "id": "REQ-1172",

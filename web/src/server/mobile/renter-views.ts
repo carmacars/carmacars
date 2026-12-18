@@ -20,6 +20,7 @@ import { accidentSteps, coverageBlock, type AccidentCardData } from '@/features/
 import { incidentHref } from '@/features/incident-cards/digital';
 import { READING_CHARGE_KEYS } from '@/features/handover/reading';
 import { nextLine } from '@/features/checkins/model';
+import { WIZ } from '@/features/booking/wizard-copy';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import type { HandoverReportData } from '@/features/handover/types';
 import type { MyAddons } from '@/features/addons/PortalAddons';
@@ -272,6 +273,8 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,
         b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents, b.deposit_cents),
+      // REQ-1171: an insurance replacement request shows no price (the insurer sets the rate), as the website's booking page
+      price_note: b.status === 'requested' && b.insurance_replacement ? WIZ.insPrice : null,
       receipts },
     id: b.id,
     moments: {
