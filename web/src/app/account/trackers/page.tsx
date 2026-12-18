@@ -8,7 +8,8 @@ import { AddTracker } from '@/features/tracker-customer/AddTracker';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'My trackers', path: '/account/trackers', noindex: true, description: 'Your CarmaCars trackers: where each one is, its battery and your points.' });
 
-interface View { devices: Array<{ id: string; name: string; status: string; reported_at: string | null; battery_pct: number | null; power_on: boolean | null }>; points: number | null }
+interface View { devices: Array<{ id: string; name: string; status: string; reported_at: string | null; battery_pct: number | null; power_on: boolean | null }>; points: number | null;
+  trips: Array<{ device: string; started_at: string; ended_at: string; km: number; max_speed_kmh: number | null }>; alerts: Array<{ device: string; at: string; title: string; detail: string | null }> }
 const at = (d: string) => new Date(d).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
 
 // REQ-1180: a person who uses CarmaCars trackers without renting: each tracker with its live status, the Rewards points it
@@ -28,6 +29,12 @@ export default async function Trackers() {
             : <p>No trackers yet.</p>}
         </section>
       ) : <section className="pt-card"><p>Add your tracker below to see it here and to earn points.</p></section>}
+      {v && v.alerts.length ? (
+        <section className="pt-card stack" aria-label="Alerts" data-testid="tracker-alerts"><h2 className="h3">Alerts</h2>
+          <ul className="stack">{v.alerts.map((a) => <li key={a.device + a.at}><b>{a.title}</b><br /><span className="small muted">{[at(a.at), a.detail].filter(Boolean).join(' · ')}</span></li>)}</ul></section>) : null}
+      {v && v.trips.length ? (
+        <section className="pt-card stack" aria-label="Recent trips" data-testid="tracker-trips"><h2 className="h3">Recent trips</h2>
+          <ul className="stack">{v.trips.map((t) => <li key={t.device + t.started_at}><b>{t.device}</b>: {t.km} km<br /><span className="small muted">{at(t.started_at)} to {new Date(t.ended_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', timeStyle: 'short' })}{t.max_speed_kmh ? ` · top speed ${t.max_speed_kmh} km/h` : ''}</span></li>)}</ul></section>) : null}
       <AddTracker />
     </>
   );

@@ -17,9 +17,10 @@ export default function Trackers() {
   const [serial, setSerial] = useState('');
   const [imei, setImei] = useState('');
   const [label, setLabel] = useState('');
+  const [referral, setReferral] = useState('');
   const add = async () => {
-    const r = await act('add', () => api.call('tracker.join', { body: { serial: serial.trim(), imei6: imei.trim(), label: label.trim() || undefined } }));
-    if (r.ok) { setSerial(''); setImei(''); setLabel(''); view.reload(); void reloadMe(); }
+    const r = await act('add', () => api.call('tracker.join', { body: { serial: serial.trim(), imei6: imei.trim(), label: label.trim() || undefined, referral: referral.trim() || undefined } }));
+    if (r.ok) { setSerial(''); setImei(''); setLabel(''); setReferral(''); view.reload(); void reloadMe(); }
   };
   const d = view.data;
   return (
@@ -37,6 +38,8 @@ export default function Trackers() {
               </View>
             </Card>
           )) : <Empty title="No trackers yet" body="Add the tracker from your box below." />}
+          {d.alerts.length ? <Card><Text style={type.h3}>Alerts</Text>{d.alerts.map((a) => <View key={a.device + a.at} style={{ gap: 2 }}><P>{a.title}</P><Small>{[when(a.at, false), a.detail].filter(Boolean).join(' · ')}</Small></View>)}</Card> : null}
+          {d.trips.length ? <Card><Text style={type.h3}>Recent trips</Text>{d.trips.map((t) => <View key={t.device + t.started_at} style={{ gap: 2 }}><P>{t.device}: {t.km} km</P><Small>{[when(t.started_at, false), t.max_speed_kmh ? `top speed ${t.max_speed_kmh} km/h` : null].filter(Boolean).join(' · ')}</Small></View>)}</Card> : null}
           {d.customer ? <WalletPasses /> : null}
         </>
       )}
@@ -47,6 +50,7 @@ export default function Trackers() {
         <Field label="Serial number" value={serial} onChangeText={setSerial} autoCapitalize="characters" autoCorrect={false} testID="tracker-serial" />
         <Field label="Last 6 digits of the IMEI" value={imei} onChangeText={setImei} keyboardType="number-pad" maxLength={6} testID="tracker-imei" />
         <Field label="Name (for example, My Civic)" value={label} onChangeText={setLabel} maxLength={40} testID="tracker-label" />
+        <Field label="A friend's referral code (optional)" value={referral} onChangeText={setReferral} autoCapitalize="characters" autoCorrect={false} maxLength={24} testID="tracker-ref" />
         <Button label="Add this tracker" onPress={() => void add()} busy={busy === 'add'} disabled={serial.trim().length < 3 || !/^\d{6}$/.test(imei.trim())} testID="tracker-add" />
       </Card>
     </Screen>
