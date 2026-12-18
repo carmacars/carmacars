@@ -31,6 +31,9 @@ Migrations claimed: 7230 (wallet kinds), 7231 (voice cap), 7232 (tracker custome
 - 7234: updates by push while the app is closed. The app posts each activity's push token (`live.token`); `server/live-activity-push.ts` reads the account's glance on every wallet-job tick (every 5 minutes while an activity is live, `server_jobs_due` wallet) and sends an APNs `liveactivity` push only when what it shows changed or should end (`features/glance/live-push.ts`). Needs the Apple push key: `APNS_KEY_P8` (the .p8 text), `APNS_KEY_ID`, `APNS_TEAM_ID` on the server; until then nothing is sent and the activities update when the app opens. An Admin's To do count is not pushed (the job has no two-step session).
 - Not built: starting an activity by push (push-to-start), a roadside request activity and a call timer activity.
 
+## For Staff
+- App home scenes are never taller than 0.8 of their width, and long checklists and facts fold behind a tap.
+
 ## Guides
 No guide change in this branch: the guides refresh adds the new places (Account > My trackers, Fleet tracking > Customers, the Apple Wallet rows, Speak buttons) after it is live.
 
