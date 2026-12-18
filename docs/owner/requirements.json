@@ -17454,6 +17454,22 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1204",
+    "title": "Townhall locks undone, under-minimum townhalls never count, unlock resets the count",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 18 2026 10:20 UTC (Abbas): \"a bunch of staff were, like, they have gotten their access suspended because they didn't attend the town hall. But again, we were supposed to implement the rule that if a town hall has less than a certain amount of people, then it doesn't count as a missed town hall. So you need to undo all the staff suspensions due to the missing town hall thing, and you have to adjust the calendar invites or the calendar setup, whatever, for the town hall, because it's currently set to like 1 p.m. or something when I told you to make it later in the day. And you also have to make sure the rules are working properly for the missed town hall stuff and suspensions.\"",
+    "owner_quote": null,
+    "rule": "REQ-559 (fewer than 4 attendees: the townhall does not count) applies when 0 staff attended too (5670 skipped 0 when a join row existed, so everyone was marked absent). A lock needs three held, counted townhalls missed in a row, all after the person's last unlock (REQ-867). Every past held townhall under the minimum is marked not held and every townhall lock is lifted once (the staff_access_restored email goes to each). The townhall stays Wednesday 6:30 pm Toronto (REQ-323); the calendar invite is sent again to every staff member and Admin with that time. Live Dec 18 (townhall_status and the 4y4o2r check): four staff were locked for the Dec 16 townhall; the minimum stays 4 as the owner set it (REQ-559), not raised.",
+    "done_when": "no staff profile has lock_reason townhall with a lock in place after the deploy; a townhall with 0 to 3 counted attendees is recorded not held; one miss after an unlock does not lock; everyone has the 6:30 pm Wednesday invite.",
+    "proof": "supabase/migrations/7260_req1204_townhall_minimum_unlock.sql, docs/changes/2026-12-18-req1204-townhall-locks.md",
+    "test": "supabase/tests/99_r50_in_site_calls.sql (REQ-1204 block)",
+    "live_checks": [
+      "sql select not exists (select 1 from staff_profiles where inactive_locked_at is not null and lock_reason = 'townhall' and inactive_locked_at < (select max(meeting_at) from townhall_meetings where not not_held))",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')"
+    ]
+  },
+  {
     "id": "REQ-1170",
     "title": "ChatGPT Business Hub set up for every business",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
