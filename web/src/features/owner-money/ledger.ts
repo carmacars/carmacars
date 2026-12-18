@@ -6,11 +6,14 @@ import { earnedThisMonth } from '../owner/now.ts';
 import { nextPayout } from '../owner/insights.ts';
 
 export type MoneyKind = 'earned' | 'billed' | 'paid';
-export interface MoneyLine { key: string; kind: MoneyKind; date: string; number: string; title: string; cents: number; status: string; href: string; due: boolean }
+export interface MoneyLine { key: string; kind: MoneyKind; date: string; number: string; title: string; cents: number; status: string; href: string; due: boolean;
+  /** a billed line: the invoice as read, for its title and status words (owner/types.ts invoiceTitle, invoiceStatus) */
+  invoice?: LedgerHome['invoices'][number] }
 export interface LedgerHome {
   next_payout_date: string;
   statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number; merged_into?: string | null }>;
-  invoices: Array<{ id: string; invoice_number: string; vehicle_name: string; billing_date: string; status: string; total_cents: number; balance_cents?: number; payable: boolean; kind?: string; title?: string | null }>;
+  invoices: Array<{ id: string; invoice_number: string; vehicle_name: string; billing_date: string; status: string; total_cents: number; balance_cents?: number; payable: boolean; kind?: string; title?: string | null;
+    period_month?: string | null; pending?: boolean; partly_paid?: boolean; from_statement?: boolean }>;
   payouts: Array<{ id: string; kind: string; amount_cents: number; scheduled_for: string; status: string; merged_into?: string | null }>;
 }
 export interface MoneyLinks { statement: (id: string) => string; invoice: (n: string) => string; payout: string }
@@ -43,7 +46,7 @@ export function moneyLines(home: LedgerHome, links: MoneyLinks, show: MoneyKind 
     ...home.statements.map((s): MoneyLine => ({ key: `s:${s.id}`, kind: 'earned', date: s.payout_date, number: s.statement_number, title: s.statement_month,
       cents: s.payout_cents, status: s.merged_into ? 'merged' : s.status, href: links.statement(s.id), due: false })),
     ...home.invoices.filter((i) => i.status !== 'void' && i.status !== 'draft').map((i): MoneyLine => ({ key: `i:${i.id}`, kind: 'billed', date: i.billing_date, number: i.invoice_number,
-      title: i.title ?? i.vehicle_name, cents: i.total_cents, status: i.status, href: links.invoice(i.invoice_number), due: i.payable })),
+      title: i.title ?? i.vehicle_name, cents: i.total_cents, status: i.status, href: links.invoice(i.invoice_number), due: i.payable, invoice: i })),
     ...home.payouts.map((p): MoneyLine => ({ key: `p:${p.id}`, kind: 'paid', date: p.scheduled_for, number: '', title: p.kind, cents: p.amount_cents,
       status: p.merged_into ? 'merged' : p.status, href: links.payout, due: false }))
   ];

@@ -6,6 +6,7 @@ import { Appear, Badge, Busy, Card, Failed, H1, Pair, Row, Screen, Small, Wrap }
 import { CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMoney, MoneyRow, More, Stat, Tabs } from '@/ui/owner-money';
 import { EXTRAS, FLEET_LEASE, INVOICES, LEDGER, MONEY, MTD, MTD_LINE } from '../../../../web/src/features/app-words/owner-money.ts';
 import { moneyLines, moneyNumbers, OWNER_LINKS, showOf, type MoneyKind } from '../../../../web/src/features/owner-money/ledger.ts';
+import { invoiceStatus, invoiceTitle } from '../../../../web/src/features/owner/types.ts';
 
 // Money (web app/owner/money/page.tsx, REQ-1175): three numbers (earned this month, billed and still open, what you receive
 // next) and one list of every statement, invoice and payout, from the same pure module as the web page and Admin. A partner
@@ -54,9 +55,9 @@ export default function MoneyScreen() {
           {lines.map((l, i) => (
             <Appear key={l.key} delay={Math.min(i, 6) * 40}>
               <DocRow testID="money-line" badge={LEDGER.badge[l.kind]} accent={l.due}
-                title={l.kind === 'earned' ? `${l.number} · ${monthOf(l.title)}` : l.kind === 'billed' ? `${l.number} · ${l.title}` : LEDGER.payoutKind[l.title] ?? l.title.replace(/_/g, ' ')}
-                meta={[day(l.date)]} amount={`${l.kind === 'billed' ? '-' : ''}${cash(l.cents)}`}
-                status={<Badge label={LEDGER.status[l.status] ?? l.status.replace(/_/g, ' ')} tone={l.status === 'paid' ? 'dark' : 'muted'} />}
+                title={l.kind === 'earned' ? `${l.number} · ${monthOf(l.title)}` : l.invoice ? `${l.number} · ${invoiceTitle({ kind: l.invoice.kind ?? '', period_month: l.invoice.period_month ?? null, title: l.invoice.title }, monthOf)}` : LEDGER.payoutKind[l.title] ?? l.title.replace(/_/g, ' ')}
+                meta={l.invoice ? [day(l.date), l.invoice.vehicle_name] : [day(l.date)]} amount={`${l.kind === 'billed' ? '-' : ''}${cash(l.cents)}`}
+                status={<Badge label={l.invoice ? invoiceStatus({ ...l.invoice, pending: !!l.invoice.pending }).label : LEDGER.status[l.status] ?? l.status.replace(/_/g, ' ')} tone={l.status === 'paid' ? 'dark' : 'muted'} />}
                 action={l.due ? <Text style={{ color: color.red, fontFamily: font.semi, marginTop: space.xs }} onPress={() => router.push(l.href as never)}>{LEDGER.payNow}</Text> : null}
                 onPress={() => router.push((l.kind === 'paid' ? '/owner/money?show=paid' : l.href) as never)} />
             </Appear>

@@ -6,7 +6,7 @@ import { DocumentList, DocumentRow, StatCard } from '@/components/portal-ui';
 import { PortalTabs } from '@/features/portal-nav/PortalTabs';
 import { LEDGER } from '@/features/app-words/owner-money';
 import { moneyLines, moneyNumbers, type LedgerHome, type MoneyKind, type MoneyLinks } from './ledger';
-import type { OwnerMonthToDate } from '@/features/owner/types';
+import { invoiceStatus, invoiceTitle, type OwnerMonthToDate } from '@/features/owner/types';
 
 // REQ-1175: the one owner money view. The owner's Money page and Admin's owner page (tab Money) both render it, so the two
 // always show the same three numbers and the same lines.
@@ -31,10 +31,11 @@ export function OwnerMoneyView({ home, mtd, links, base, show, nofees = false, c
         tabs={kinds.map((k) => ({ key: k, href: k === 'all' ? base : `${base}${sep}show=${k}`, label: LEDGER.show[k] }))} />
       {lines.length ? (
         <DocumentList testId="owner-money-lines" label={LEDGER.listLabel}>{lines.map((l) => (
-          <DocumentRow key={l.key} testId="money-line" dataAttrs={{ 'data-kind': l.kind }} href={l.href} badge={LEDGER.badge[l.kind]} accent={l.due}
-            title={l.kind === 'earned' ? `${l.number} · ${monthOf(l.title)}` : l.kind === 'billed' ? `${l.number} · ${l.title}` : LEDGER.payoutKind[l.title] ?? l.title.replace(/_/g, ' ')}
-            meta={<span>{day(l.date)}</span>} amount={`${l.kind === 'billed' ? '-' : ''}${money(l.cents, { cents: true })}`}
-            status={<span className={`badge ${l.status === 'paid' ? '' : 'badge--outline'}`}>{LEDGER.status[l.status] ?? l.status.replace(/_/g, ' ')}</span>}
+          <DocumentRow key={l.key} testId={l.invoice ? 'invoice-row' : 'money-line'} dataAttrs={{ 'data-kind': l.kind, ...(l.invoice ? { 'data-invoice': l.number } : {}) }} href={l.href} badge={LEDGER.badge[l.kind]} accent={l.due}
+            title={l.kind === 'earned' ? `${l.number} · ${monthOf(l.title)}` : l.invoice ? `${l.number} · ${invoiceTitle({ kind: l.invoice.kind ?? '', period_month: l.invoice.period_month ?? null, title: l.invoice.title }, monthOf)}` : LEDGER.payoutKind[l.title] ?? l.title.replace(/_/g, ' ')}
+            meta={<><span>{day(l.date)}</span>{l.invoice && <span>{l.invoice.vehicle_name}</span>}</>} amount={`${l.kind === 'billed' ? '-' : ''}${money(l.cents, { cents: true })}`}
+            status={l.invoice ? <span className={`badge ${invoiceStatus({ ...l.invoice, pending: !!l.invoice.pending }).badge}`} data-testid="invoice-status">{invoiceStatus({ ...l.invoice, pending: !!l.invoice.pending }).label}</span>
+              : <span className={`badge ${l.status === 'paid' ? '' : 'badge--outline'}`}>{LEDGER.status[l.status] ?? l.status.replace(/_/g, ' ')}</span>}
             action={l.due ? <Link className="btn btn--primary btn--sm" href={l.href}>{LEDGER.payNow}</Link> : undefined} />))}
         </DocumentList>
       ) : <p className="pt-empty muted">{LEDGER.empty}</p>}
