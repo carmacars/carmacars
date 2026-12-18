@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 18 2026 09:50Z)
-- REQ: unchanged below (1170-1199 = Dec 15 asks, ejv8qd; group 1 quick bugs: 1172 is also worked by a5xi1a)
-- Migration: 7250 (7240-7249 x408j7: REQ-1175 owner money page, 1186 car registration, 1187 tabs, 1189 discount order, guides; 7219-7239 left for threads started Dec 16-18 that took 7219+ without a row)
+- REQ: 1202 (1201 data health leads, qz031n; 1170-1199 = Dec 15 asks, ejv8qd)
+- Migration: 7250 (7240-7249 x408j7: REQ-1175 owner money page, 1186 car registration, 1187 tabs, 1189 discount order, guides; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059; 7220-7239 left for threads started Dec 16-18 that took 7219+ without a row)
 
 ## Next free (Dec 16 2026 15:40Z)
 - REQ: 1201 (1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)

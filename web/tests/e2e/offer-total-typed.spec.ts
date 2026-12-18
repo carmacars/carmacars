@@ -29,6 +29,8 @@ async function mkUser(sql: Sql, role: 'admin' | 'renter') {
 }
 // two cars free around the dates (the second is the one the offer moves to)
 async function freeCars(sql: Sql) {
+  // holiday pricing (5721) adds 10% to a pickup on Valentine's Day and the like: these totals are typed and exact, so the uplifts are off in the throwaway e2e database
+  await sql`update reward_holidays set uplift_bps = 0 where uplift_bps > 0`;
   // weeks ahead, where the sample bookings leave cars free (a random day, so runs side by side do not meet)
   const from = new Date(Date.now() + (40 + Math.floor(Math.random() * 20)) * 86_400_000); const to = new Date(from.getTime() + 2 * 86_400_000);   // date-safe: a free window weeks ahead; nothing depends on the day itself
   const rows = await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id
