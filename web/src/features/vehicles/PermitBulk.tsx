@@ -17,7 +17,7 @@ export type PermitCar = { id: string; name: string; plate: string | null; vin: s
 type Row = { key: string; name: string; state: 'reading' | 'filing' | 'filed' | 'waiting' | 'failed'; text: string };
 const HOW: Record<string, string> = { vin: 'by its VIN', plate: 'by its plate', hand: 'picked by hand' };
 
-/** REQ-1186 (7250): the cars with no registration (ownership permit) on file yet: the bulk upload is where they are all done. */
+/** REQ-1186 (7280): the cars with no registration (ownership permit) on file yet: the bulk upload is where they are all done. */
 export type MissingCar = { id: string; name: string; plate: string | null; vin: string | null };
 export function PermitBulk({ waiting, filed, cars, base, missing = [] }: { waiting: Waiting[]; filed: Filed[]; cars: PermitCar[]; base: '/admin' | '/staff'; missing?: MissingCar[] }) {
   const router = useRouter();
