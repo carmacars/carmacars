@@ -70,11 +70,11 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     when t.vehicle_id is null then 'The plate on the notice is not one of our cars'
     when exists (select 1 from toll_tickets o
                   where o.id <> t.id and o.vehicle_id = t.vehicle_id and o.kind = t.kind and o.amount_cents = t.amount_cents
-                    and abs(extract(epoch from o.occurred_at - t.occurred_at)) <= 300 and o.status <> 'closed'
+                    and abs(extract(epoch from o.occurred_at - t.occurred_at)) <= 300 and o.status <> 'closed' and t.kind <> 'toll_invoice'
                     and (o.created_at < t.created_at or (o.created_at = t.created_at and o.id < t.id)))
       then 'The same charge is already on notice ' || coalesce((select o.notice_number from toll_tickets o
                   where o.id <> t.id and o.vehicle_id = t.vehicle_id and o.kind = t.kind and o.amount_cents = t.amount_cents
-                    and abs(extract(epoch from o.occurred_at - t.occurred_at)) <= 300 and o.status <> 'closed'
+                    and abs(extract(epoch from o.occurred_at - t.occurred_at)) <= 300 and o.status <> 'closed' and t.kind <> 'toll_invoice'
                     and (o.created_at < t.created_at or (o.created_at = t.created_at and o.id < t.id))
                   order by o.created_at limit 1), 'another notice')
   end
@@ -203,7 +203,7 @@ begin
                 and tt.status not in ('closed', 'company_paid', 'forwarded_to_owner') and tt.matched_to not in ('owner_outside_program', 'turo_only')
               group by 1
     loop
-      if not exists (select 1 from tasks k where k.dedupe_key = 'ticket_pay:' || r.grp and k.status in ('open', 'in_progress', 'waiting')) then
+      if not exists (select 1 from tasks k where k.dedupe_key = 'ticket_pay:' || r.grp and k.status <> 'cancelled') then
         perform app.raise_task(p_type => 'ticket_pay', p_queue => 'admin',
             p_title => left(case when r.kind = 'toll_invoice'
                                  then format('Pay %s: %s toll%s, $%s', coalesce(r.authority, '407 ETR'), r.n, case when r.n > 1 then 's' else '' end, to_char(r.amount / 100.0, 'FM999990.00'))
@@ -252,6 +252,9 @@ begin
                              where li.booking_id = bk.id and li.statement_id is null and li.voided_at is null and li.charged_to_renter
                                and li.assessment_key is not null and li.toll_ticket_id is null and li.stage in ('check_in', 'after_return')
                                and li.amount_cents > 0 and f.family <> 'damage')
+                -- a damage line waiting goes on the Admin's statement with the rest (issue_booking_statement needs an Admin)
+                and not exists (select 1 from booking_line_items li join fee_types f on f.code = li.charge_type
+                                 where li.booking_id = bk.id and li.statement_id is null and li.voided_at is null and f.family = 'damage')
     loop
       select * into b from bookings where id = r.id;
       if coalesce(b.checked_in_at, b.return_at) < p_now - make_interval(days => s.deposit_auto_max_age_days) then
