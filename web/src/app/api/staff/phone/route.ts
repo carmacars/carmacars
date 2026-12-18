@@ -3,6 +3,7 @@ import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { staffCompose, staffDoor, staffDraft, staffReply } from '@/server/phone';
 import { rpc } from '@/lib/db/repo';
+import { failedText, staffSteps } from '@/features/phone/self-check-view';
 import type { Json } from '@/lib/db/types';
 import { viewAs } from '@/server/view-as';
 import { startBrowserCall, startStaffCall, twilioState, voicePresence, voiceSelfCheck, voiceSettings, voiceToken } from '@/server/twilio-call';
@@ -77,8 +78,13 @@ export async function GET(req: Request) {
   }
   // r48 CM: Test call (Admin, Settings > Calls): every step of a browser call, and a test token for the real test call
   if (what === 'voice_selfcheck') {
-    if (!w.admin || (await viewAs())) return NextResponse.json({ error: 'Only an Admin runs Test call, as themself' }, { status: 403, headers: H });
-    return NextResponse.json(await voiceSelfCheck(w.user.id), { headers: H });
+    if ((!w.admin && !w.va) || (await viewAs())) return NextResponse.json({ error: 'Only staff run Test call, as themself' }, { status: 403, headers: H });
+    const full = await voiceSelfCheck(w.user.id);
+    if (w.admin) return NextResponse.json(full, { headers: H });
+    // REQ-1172: a staff member sees which step works; the server keys and fixes stay with the Admin, in the error log
+    const text = failedText(full.steps);
+    if (text) await rpc('server_client_error', { p: { message: text, path: '/staff/call-check' } as unknown as Json }, { role: 'service_role' }).catch(() => null);
+    return NextResponse.json({ ok: full.ok, steps: staffSteps(full.steps), test: full.test }, { headers: H });
   }
   if (!READS.has(what) || (!w.admin && !w.va && !BUTTONS.has(what))) return NextResponse.json({ error: 'Unknown read' }, { status: 400, headers: H });
   // r44 (2790): the browser's phone. Never while viewing as someone else: the token would be theirs

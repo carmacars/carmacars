@@ -8,6 +8,10 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ: 1204 (1202 jgx595 insurer authorized vehicle vs car driven; 1203 jgx595 insurer invoice and dashboard edits; 1201 qz031n data health)
 - Migration: 7223 (7220-7222 jgx595 insurer; 7218-7219 qz031n data health)
 
+## Next free (Dec 18 2026 09:50Z)
+- REQ: 1202 (1201 data health leads, qz031n)
+- Migration: 7220 (7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
+
 ## Next free (Dec 16 2026 15:40Z)
 - REQ: 1201 (1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)
 - Migration: 7219 (7218 s04vnw REQ-1059 translated #418, lens aborted; 7217 a5xi1a REQ-1200; 7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)
