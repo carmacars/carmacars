@@ -6,7 +6,7 @@ import { cell, dollars } from '../insurers/rates.ts';
 
 export interface AuthLine { id: string; kind: 'initial' | 'extension' | 'change'; daily_rate_cents: number | null; days: number | null; total_cents: number | null;
   return_at: string | null; authorized_on: string | null; reference: string | null; note: string | null; at: string; by: string | null;
-  /** 7220 (REQ-1202): the vehicle and class authorized with this line */
+  /** 7261 (REQ-1206): the vehicle and class authorized with this line */
   vehicle?: string | null; class_code?: string | null }
 export interface RateCompare {
   authorized: { daily_rate_cents: number | null; days: number | null; total_cents: number | null; authorized_on: string | null; reference: string | null;

@@ -1,4 +1,4 @@
-# Insurance replacements: the car driven vs the vehicle the insurer authorized, and the invoice edits (REQ-1202, REQ-1203)
+# Insurance replacements: the car driven vs the vehicle the insurer authorized, and the invoice edits (REQ-1206, REQ-1207)
 
 The owner (Dec 16): an insurer authorizes an Audi Q7 while the renter drives a Mitsubishi Outlander (CC-10858). The
 Outlander's owner must be paid, and staff could not change the authorization or the invoice without changing the car.
@@ -18,7 +18,7 @@ Outlander's owner must be paid, and staff could not change the authorization or 
 - The list and the rental show the adjuster's email and the emails with the adjuster, with a link to the booking.
 
 ## Guides
-- `admin/insurance-replacements-rates-and-billing` and `va/finance` (published by 7222)
+- `admin/insurance-replacements-rates-and-billing` and `va/finance` (published by 7263)
 
 ## For Admin
 - Insurance replacements: change the car driven without changing what the insurer authorized; the owner of the car driven is paid.

@@ -10,12 +10,12 @@ import { PARSED_LABEL, type Parsed } from './model';
 import { CarPicker } from '@/features/car-picker/CarPicker';
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
-/** 7221 (REQ-1203): the insurer's claims phone and its saved adjusters fill the form when it is picked */
+/** 7262 (REQ-1207): the insurer's claims phone and its saved adjusters fill the form when it is picked */
 type Insurer = { id: string; name: string; claims_phone?: string | null; adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null }> };
 /** The short form's fields, all text as typed: saved as the draft (rental_drafts, data.form = 'insurer'). */
 export type InsF = Partial<Record<'renter_name' | 'renter_phone' | 'renter_email' | 'insurer_id' | 'insurer_name' | 'claim_number' | 'adjuster_name' | 'adjuster_email' | 'adjuster_phone'
   | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes'
-  /** REQ-1202/1203 (7220, 7221) */
+  /** REQ-1206/1207 (7261, 7262) */
   | 'authorized_vehicle' | 'insurer_phone' | 'at_fault' | 'rental_budget'
   /** REQ-994: the request or offer this rental replaces (it closes on Add, the renter told nothing about it) */
   | 'from_booking', string>>;
@@ -56,7 +56,7 @@ export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }:
   const set = (k: keyof InsF) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const outside = f.car_mode === 'outside';
   const ins = insurers.find((i) => i.id === f.insurer_id);
-  // REQ-1203: picking the insurer fills its claims phone; picking a saved adjuster fills the email and phone
+  // REQ-1207: picking the insurer fills its claims phone; picking a saved adjuster fills the email and phone
   const pickInsurer = (e: { target: { value: string } }) => { const i = insurers.find((x) => x.id === e.target.value);
     setF((x) => ({ ...x, insurer_id: e.target.value, ...(i?.claims_phone && !x.insurer_phone ? { insurer_phone: i.claims_phone } : {}) })); };
   const pickAdjuster = (e: { target: { value: string } }) => { const v = e.target.value; const a = ins?.adjusters?.find((x) => x.name === v || x.email === v);

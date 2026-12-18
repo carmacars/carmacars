@@ -1,4 +1,4 @@
--- 7220 (REQ-1202, Abbas Dec 16 2026): an insurance replacement keeps what the insurer authorized apart from the car the
+-- 7261 (REQ-1206, Abbas Dec 16 2026): an insurance replacement keeps what the insurer authorized apart from the car the
 -- renter drives. CC-10858: the renter drives a 2023 Mitsubishi Outlander of the fleet, the insurer authorized a 2023 Audi
 -- Q7. Staff could only make the paperwork say Q7 by moving the rental to a typed-in "Audi Q7" (a car not in the fleet), so
 -- the rental left the Outlander, its calendar and its owner's statement, and the owner was not paid.
@@ -13,7 +13,7 @@
 --     off the calendar is not the owner's revenue), unless bypass is given. A typed-in car that was standing in for the
 --     authorized one becomes the authorized vehicle when none is set. A confirmed or on-rent booking holding the car
 --     refuses the move; an offer out on those dates stays and gets a customer service To do (withdrawing it is a person's choice).
--- No applied migration is edited: functions are wrapped (_pre7220) or replaced from their live definition.
+-- No applied migration is edited: functions are wrapped (_pre7261) or replaced from their live definition.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -31,13 +31,13 @@ alter table bookings add column if not exists insurer_authorized_vehicle text
   check (insurer_authorized_vehicle is null or char_length(insurer_authorized_vehicle) between 1 and 120);
 alter table bookings add column if not exists insurer_authorized_class text references vehicle_classes (code);
 create index if not exists bookings_insurer_authorized_class_idx on bookings (insurer_authorized_class) where insurer_authorized_class is not null;
-comment on column bookings.insurer_authorized_vehicle is 'REQ-1202 (7220): the car the insurer authorized (for example "2023 Audi Q7 or similar"). Insurer paperwork prints it in place of the car driven (vehicle_id), which keeps the owner, the calendar and the statement. Null: the car driven.';
-comment on column bookings.insurer_authorized_class is 'REQ-1202 (7220): the car class the insurer authorized; its rate sheet row is the one used. Null: the class of the car driven.';
+comment on column bookings.insurer_authorized_vehicle is 'REQ-1206 (7261): the car the insurer authorized (for example "2023 Audi Q7 or similar"). Insurer paperwork prints it in place of the car driven (vehicle_id), which keeps the owner, the calendar and the statement. Null: the car driven.';
+comment on column bookings.insurer_authorized_class is 'REQ-1206 (7261): the car class the insurer authorized; its rate sheet row is the one used. Null: the class of the car driven.';
 
 alter table insurer_authorizations add column if not exists vehicle text check (vehicle is null or char_length(vehicle) between 1 and 120);
 alter table insurer_authorizations add column if not exists class_code text references vehicle_classes (code);
 create index if not exists insurer_authorizations_class_idx on insurer_authorizations (class_code) where class_code is not null;
-comment on column insurer_authorizations.vehicle is 'REQ-1202: the vehicle authorized with this line (the booking''s insurer_authorized_vehicle then).';
+comment on column insurer_authorizations.vehicle is 'REQ-1206: the vehicle authorized with this line (the booking''s insurer_authorized_vehicle then).';
 
 -- the name the insurer reads: the authorized vehicle, else the authorized class, else the car driven
 create function app.insurer_vehicle_name(b bookings) returns text
@@ -63,7 +63,7 @@ begin
     if new.insurer_id is null then new.insurer_rate_reason := null; end if;
     return new;
   end if;
-  -- REQ-1202: the class the insurer authorized, else the classes of the car driven
+  -- REQ-1206: the class the insurer authorized, else the classes of the car driven
   r := case when new.insurer_authorized_class is not null then app.insurer_rate_at(new.insurer_id, new.insurer_authorized_class, app.local_date(new.pickup_at))
             else app.insurer_rate_for(new.insurer_id, new.vehicle_id, app.local_date(new.pickup_at)) end;
   if r.daily_rate_cents is null then r := null; end if;
@@ -240,7 +240,7 @@ revoke all on function app.insurer_car_driven_set(uuid, uuid, jsonb) from public
 grant execute on function app.insurer_car_driven_set(uuid, uuid, jsonb) to service_role;
 
 -- ================================================================ 6. writing: Add and the claim
-alter function app.insurer_rental_create(uuid, jsonb) rename to insurer_rental_create_pre7220;
+alter function app.insurer_rental_create(uuid, jsonb) rename to insurer_rental_create_pre7261;
 create function app.insurer_rental_create(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -248,7 +248,7 @@ declare
   v jsonb;
   v_r0 bigint;
 begin
-  v := app.insurer_rental_create_pre7220(p_by, q - 'authorized_vehicle' - 'authorized_class');
+  v := app.insurer_rental_create_pre7261(p_by, q - 'authorized_vehicle' - 'authorized_class');
   if nullif(v ->> 'booking_id', '') is not null and (q ? 'authorized_vehicle' or q ? 'authorized_class') then
     select insurer_authorized_daily_rate_cents into v_r0 from bookings where id = (v ->> 'booking_id')::uuid;
     perform app.insurer_authorized_vehicle_set((v ->> 'booking_id')::uuid, q);
@@ -264,7 +264,7 @@ begin
   end if;
   return v;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_create(uuid, jsonb)'::regprocedure, 'app.insurer_rental_create_pre7220(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_create(uuid, jsonb)'::regprocedure, 'app.insurer_rental_create_pre7261(uuid, jsonb)'::regprocedure);
 
 -- the first line is written inside Add (6568) before the vehicle is set: the frozen-line trigger lets this one fill in
 -- the vehicle in the same transaction, never later
@@ -283,7 +283,7 @@ end $$;
 
 -- The claim: p as before, plus authorized_vehicle and authorized_class (what the insurer authorized; a change adds an
 -- authorization line) and vehicle_id (the car of the fleet the renter drives), with bypass.
-alter function app.insurer_rental_update(uuid, jsonb) rename to insurer_rental_update_pre7220;
+alter function app.insurer_rental_update(uuid, jsonb) rename to insurer_rental_update_pre7261;
 create function app.insurer_rental_update(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -313,7 +313,7 @@ begin
   if nullif(q ->> 'vehicle_id', '') is not null then v_rest := v_rest - 'bypass' - 'reason'; end if;
   if cardinality(v_auth) > 0 and not (v_rest ? 'record_authorization') then v_rest := v_rest || jsonb_build_object('record_authorization', true); end if;
   if (select count(*) from jsonb_object_keys(v_rest)) > 1 then
-    v := app.insurer_rental_update_pre7220(p_by, v_rest);
+    v := app.insurer_rental_update_pre7261(p_by, v_rest);
   else
     v := jsonb_build_object('booking_number', b.booking_number, 'changed', '[]'::jsonb);
   end if;
@@ -327,14 +327,14 @@ begin
   end if;
   return v;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_update(uuid, jsonb)'::regprocedure, 'app.insurer_rental_update_pre7220(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_update(uuid, jsonb)'::regprocedure, 'app.insurer_rental_update_pre7261(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 7. reading
-alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre7220;
+alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre7261;
 create function app.insurer_rental_json(p_user uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  x jsonb := app.insurer_rental_json_pre7220(p_user, p);
+  x jsonb := app.insurer_rental_json_pre7261(p_user, p);
   b bookings;
 begin
   select * into b from bookings where id = (x #>> '{booking,id}')::uuid;
@@ -349,24 +349,24 @@ begin
   end if;
   return x;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre7220(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre7261(uuid, jsonb)'::regprocedure);
 
-alter function app.insurer_rentals_json(uuid, jsonb) rename to insurer_rentals_json_pre7220;
+alter function app.insurer_rentals_json(uuid, jsonb) rename to insurer_rentals_json_pre7261;
 create function app.insurer_rentals_json(p_user uuid, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare x jsonb := app.insurer_rentals_json_pre7220(p_user, p);
+declare x jsonb := app.insurer_rentals_json_pre7261(p_user, p);
 begin
   return x || jsonb_build_object('rows', (select coalesce(jsonb_agg(e.value || jsonb_build_object('authorized_vehicle', app.insurer_vehicle_name(b)) order by e.ordinality), '[]'::jsonb)
     from jsonb_array_elements(x -> 'rows') with ordinality e left join bookings b on b.booking_number = e.value ->> 'booking_number'));
 end $$;
-select pg_temp.copy_grants('app.insurer_rentals_json(uuid, jsonb)'::regprocedure, 'app.insurer_rentals_json_pre7220(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rentals_json(uuid, jsonb)'::regprocedure, 'app.insurer_rentals_json_pre7261(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 8. what the insurer reads: the PDF and the emails
-alter function app.pdf_facts(text, text, uuid) rename to pdf_facts_pre7220;
+alter function app.pdf_facts(text, text, uuid) rename to pdf_facts_pre7261;
 create function app.pdf_facts(p_kind text, p_key text, p_user uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  f jsonb := app.pdf_facts_pre7220(p_kind, p_key, p_user);
+  f jsonb := app.pdf_facts_pre7261(p_kind, p_key, p_user);
   b bookings;
 begin
   -- a sent version (<invoice>:v<n>) prints as it was sent
@@ -375,13 +375,13 @@ begin
   if b.id is null or (b.insurer_authorized_vehicle is null and b.insurer_authorized_class is null) then return f; end if;
   return f || jsonb_build_object('vehicle', app.insurer_vehicle_name(b), 'plate', null);
 end $$;
-select pg_temp.copy_grants('app.pdf_facts(text, text, uuid)'::regprocedure, 'app.pdf_facts_pre7220(text, text, uuid)'::regprocedure);
+select pg_temp.copy_grants('app.pdf_facts(text, text, uuid)'::regprocedure, 'app.pdf_facts_pre7261(text, text, uuid)'::regprocedure);
 
-alter function app.notification_payload(text, app_events, jsonb) rename to notification_payload_pre7220;
+alter function app.notification_payload(text, app_events, jsonb) rename to notification_payload_pre7261;
 create function app.notification_payload(p_code text, p_event app_events, p_to jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  x jsonb := app.notification_payload_pre7220(p_code, p_event, p_to);
+  x jsonb := app.notification_payload_pre7261(p_code, p_event, p_to);
   b bookings;
 begin
   if p_code not in ('insurer_invoice', 'insurer_estimate') then return x; end if;
@@ -390,4 +390,4 @@ begin
   if b.id is null or (b.insurer_authorized_vehicle is null and b.insurer_authorized_class is null) then return x; end if;
   return x || jsonb_build_object('vehicle_name', app.insurer_vehicle_name(b));
 end $$;
-select pg_temp.copy_grants('app.notification_payload(text, app_events, jsonb)'::regprocedure, 'app.notification_payload_pre7220(text, app_events, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.notification_payload(text, app_events, jsonb)'::regprocedure, 'app.notification_payload_pre7261(text, app_events, jsonb)'::regprocedure);

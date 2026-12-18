@@ -12,13 +12,13 @@ import { AUTH_KIND, ENTERED_SOURCE, aboveWarning, compareRows, type RateCompare 
 export type Delivery = { to: string; at: string; status: 'queued' | 'sent' | 'delivered' | 'bounced' | 'failed'; reason: string | null; fallback: boolean };
 export interface InsRental {
   booking: { id: string; booking_number: string; status: string; pickup_at: string; return_at: string; bill_to: string; hst_bps: number; bypass: boolean; authorized_days: number | null; authorized_daily_rate_cents?: number | null; notes: string | null;
-    /** 7220 (REQ-1202): what the insurer authorized (printed on the insurer's paperwork), apart from the car driven */
+    /** 7261 (REQ-1206): what the insurer authorized (printed on the insurer's paperwork), apart from the car driven */
     authorized_vehicle?: string | null; authorized_class?: string | null; authorized_class_label?: string | null; insurer_vehicle?: string; counts_for_owner?: boolean };
   stage: string;
   claim: { insurer_id: string; insurer: string; claim_number: string | null; adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null; insurer_billing_email: string | null;
     /** 5560 (REQ-605): where the claim stands, as staff set it */
     status?: ClaimStatus | null; status_at?: string | null; status_note?: string | null;
-    /** 7221 (REQ-1203): at fault, the renter's own car repaired or written off, the insurer's claims phone */
+    /** 7262 (REQ-1207): at fault, the renter's own car repaired or written off, the insurer's claims phone */
     at_fault?: 'yes' | 'no' | 'unknown' | null; outcome?: 'repair' | 'write_off' | null; insurer_claims_phone?: string | null };
   renter: { name: string; email: string | null; phone: string | null };
   car: { name: string; year: number; make: string; model: string; plate: string | null; outside_fleet: boolean };
@@ -42,7 +42,7 @@ export interface InsRental {
   referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
   /** 6568 (REQ-975): authorized by the insurer, entered and billed by us, the difference, every authorization */
   rates?: RateCompare & { budget?: { budget_cents: number | null; billed_cents: number; left_cents: number | null; over: boolean } };
-  /** 7220/7221 (REQ-1202, REQ-1203): the car classes, the insurer's saved adjusters, the fees a line can be, the adjuster's emails */
+  /** 7261/7262 (REQ-1206, REQ-1207): the car classes, the insurer's saved adjusters, the fees a line can be, the adjuster's emails */
   classes?: Array<{ code: string; label: string }>;
   adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null }>;
   fee_options?: FeeOption[];
@@ -83,7 +83,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
         <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Set the status" variant="quiet" title="Where the claim stands" testId="ins-set-claim-status" refresh={R} done="Saved."
           fields={[{ name: 'claim_status', label: 'Status', type: 'select', value: x.claim.status ?? '', options: [['', 'Not set'], ...(Object.entries(CLAIM_STATUS) as Array<[string, string]>)] },
             { name: 'claim_status_note', label: 'Note (optional)', value: x.claim.status_note }]} />
-        {/* REQ-1203: a saved adjuster of this insurer fills the name, email and phone */}
+        {/* REQ-1207: a saved adjuster of this insurer fills the name, email and phone */}
         {x.adjusters?.length ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Use a saved adjuster" variant="quiet" title="The insurer's adjusters" testId="ins-pick-adjuster" refresh={R} done="Saved."
           fields={[{ name: 'adjuster_id', label: 'Adjuster', type: 'select', required: true, options: x.adjusters.map((a) => [a.id, [a.name, a.email, a.phone].filter(Boolean).join(', ')] as [string, string]) }]} /> : null}</div>
       <Kv rows={[['Insurer', x.claim.insurer], ['Claim number', x.claim.claim_number ?? 'not given'],
@@ -106,7 +106,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
           { name: 'authorized_days', label: 'Days authorized in all', type: 'number', min: 1, max: 400, hint: 'Empty: the days of the new dates' },
           { name: 'daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: x.rates?.authorized.daily_rate_cents ?? b.authorized_daily_rate_cents, hint: 'Empty: unchanged' },
           { name: 'authorized_on', label: 'Authorized on', type: 'date', value: today() }, { name: 'authorization_reference', label: 'Authorization reference (optional)' }]} />
-      {/* REQ-1202: the car the renter drives, from the fleet: its owner is paid; the insurer's paperwork keeps the vehicle authorized */}
+      {/* REQ-1206: the car the renter drives, from the fleet: its owner is paid; the insurer's paperwork keeps the vehicle authorized */}
       {cars.length && money && (b.status === 'confirmed' || b.status === 'on_rent') ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Change the car driven" title="The car of the fleet the renter drives" testId="ins-car-driven" refresh={R}
         done="Saved. The rental is on the car driven; the insurer's paperwork keeps the vehicle authorized."
         fields={[{ name: 'vehicle_id', label: 'Car driven', type: 'car', required: true, options: cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string]) },
@@ -189,7 +189,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       </div> : x.may_money ? <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
     </Card></> : <p className="small muted" data-testid="ins-money-hidden">Finance, customer service or an Admin handles the invoice and payments.</p>}
 
-    {/* REQ-1203: what the adjuster and the insurer wrote (rent@ inbox) */}
+    {/* REQ-1207: what the adjuster and the insurer wrote (rent@ inbox) */}
     <Card title="Emails with the adjuster" testId="ins-adjuster-emails">
       {x.adjuster_emails?.length ? <ul className="ins-history">{x.adjuster_emails.map((e) => <li key={e.id}><time>{t(e.at)}</time><b>{e.subject || '(no subject)'}</b>
         <span className="muted">, {e.from}</span><details><summary className="small">Read</summary><p className="small">{e.excerpt}</p></details></li>)}</ul>

@@ -7,7 +7,7 @@ import { insuranceDo } from '@/server/actions/insurance';
 import { diffVersions, lineAmount, totals, type BillTo, type Line, type Snapshot } from './model';
 
 type Row = { description: string; quantity: string; rate: string; amount: string; taxable: boolean };
-/** 7221 (REQ-1203): a fee an invoice line can be (Add a line) */
+/** 7262 (REQ-1207): a fee an invoice line can be (Add a line) */
 export type FeeOption = { label: string; per_day: boolean; code: string };
 export interface Working { lines: Line[]; hst_cents: number; notes?: string | null; period_start?: string | null; period_end?: string | null; invoice_date?: string | null; due_date?: string | null; bill_to?: BillTo | null; claim_number?: string | null }
 
@@ -31,7 +31,7 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
     bt_email: working.bill_to?.email ?? '', bt_address: working.bill_to?.address ?? '' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
-  // REQ-1203: one Days for every line a day (the rental line's days); a line with other days or a quantity keeps its own
+  // REQ-1207: one Days for every line a day (the rental line's days); a line with other days or a quantity keeps its own
   const [days, setDaysState] = useState<string>(() => { const r = (working.lines?.length ? working.lines : fromBooking.lines).find((l) => /^Replacement rental/i.test(l.description)); return r?.quantity == null ? '' : String(r.quantity); });
   const [pick, setPick] = useState('');
 

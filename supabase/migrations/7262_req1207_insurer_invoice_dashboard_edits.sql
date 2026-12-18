@@ -1,4 +1,4 @@
--- 7221 (REQ-1203, Abbas Dec 14 2026, held until the usage reset): the insurance replacement invoice and dashboard edits.
+-- 7262 (REQ-1207, Abbas Dec 14 2026, held until the usage reset): the insurance replacement invoice and dashboard edits.
 --   1. Invoice lines say what they are, never the days or the rate in the words ("Replacement rental", "VLF (vehicle
 --      licence fee)", "Winter tires"): the days and the rate are the line's own fields (app.insurer_from_booking wrapped;
 --      app.insurer_refresh_days keeps a fee line's days and rate when the booking's figures change).
@@ -11,7 +11,7 @@
 --   8. At fault (yes, no, unknown) and the claim outcome (repair, write_off) on the rental.
 --   9. The policy's rental budget, with what is left after the invoice (a warning when the invoice goes over it).
 --   10. The adjuster's emails (rent@ inbox, 6393) on the rental, and the list shows the adjuster's email.
--- No applied migration is edited: functions are wrapped (_pre7221) or replaced from their live definition.
+-- No applied migration is edited: functions are wrapped (_pre7262) or replaced from their live definition.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -28,9 +28,9 @@ end $$;
 alter table bookings add column if not exists insurer_at_fault text check (insurer_at_fault in ('yes', 'no', 'unknown'));
 alter table bookings add column if not exists insurer_claim_outcome text check (insurer_claim_outcome in ('repair', 'write_off'));
 alter table bookings add column if not exists insurer_rental_budget_cents bigint check (insurer_rental_budget_cents is null or insurer_rental_budget_cents between 0 and 100000000);
-comment on column bookings.insurer_at_fault is 'REQ-1203 (7221): the renter at fault in the accident (yes, no, unknown). Null: not recorded.';
-comment on column bookings.insurer_claim_outcome is 'REQ-1203 (7221): the renter''s own car is repaired or written off. Null: not known yet.';
-comment on column bookings.insurer_rental_budget_cents is 'REQ-1203 (7221): the rental budget of the renter''s policy (the most the insurer pays for the rental, HST included).';
+comment on column bookings.insurer_at_fault is 'REQ-1207 (7262): the renter at fault in the accident (yes, no, unknown). Null: not recorded.';
+comment on column bookings.insurer_claim_outcome is 'REQ-1207 (7262): the renter''s own car is repaired or written off. Null: not known yet.';
+comment on column bookings.insurer_rental_budget_cents is 'REQ-1207 (7262): the rental budget of the renter''s policy (the most the insurer pays for the rental, HST included).';
 
 -- ================================================================ 2. plain line words (1)
 -- "Replacement rental, 30 day(s)" is "Replacement rental", 30 days; "VLF (vehicle licence fee): 30 days at $2.50 a day" is
@@ -57,15 +57,15 @@ end $$;
 revoke all on function app.insurer_line_plain(jsonb) from public, anon, authenticated;
 grant execute on function app.insurer_line_plain(jsonb) to service_role;
 
-alter function app.insurer_from_booking(uuid) rename to insurer_from_booking_pre7221;
+alter function app.insurer_from_booking(uuid) rename to insurer_from_booking_pre7262;
 create function app.insurer_from_booking(p_booking uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare f jsonb := app.insurer_from_booking_pre7221(p_booking);
+declare f jsonb := app.insurer_from_booking_pre7262(p_booking);
 begin
   return f || jsonb_build_object('lines', (select coalesce(jsonb_agg(app.insurer_line_plain(e) order by n), '[]'::jsonb)
                                              from jsonb_array_elements(coalesce(f -> 'lines', '[]'::jsonb)) with ordinality x(e, n)));
 end $$;
-select pg_temp.copy_grants('app.insurer_from_booking(uuid)'::regprocedure, 'app.insurer_from_booking_pre7221(uuid)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_from_booking(uuid)'::regprocedure, 'app.insurer_from_booking_pre7262(uuid)'::regprocedure);
 
 -- the next version follows the booking: the rental line's days and rate, and a fee line of the booking its days, rate
 -- and amount (a line typed by hand stays as typed)
@@ -151,7 +151,7 @@ end $$;
 revoke all on function app.insurer_claim_extra_set(uuid, uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.insurer_claim_extra_set(uuid, uuid, jsonb) to service_role;
 
-alter function app.insurer_rental_update(uuid, jsonb) rename to insurer_rental_update_pre7221;
+alter function app.insurer_rental_update(uuid, jsonb) rename to insurer_rental_update_pre7262;
 create function app.insurer_rental_update(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -173,7 +173,7 @@ begin
   -- the budget is the insurer's money: Finance, customer service or an Admin (7110)
   if q ? 'rental_budget_cents' then perform app.insurer_invoices_assert(p_by); end if;
   if (select count(*) from jsonb_object_keys(v_rest)) > 1 then
-    v := app.insurer_rental_update_pre7221(p_by, v_rest);
+    v := app.insurer_rental_update_pre7262(p_by, v_rest);
   else
     v := jsonb_build_object('booking_number', b.booking_number, 'changed', '[]'::jsonb);
   end if;
@@ -186,21 +186,21 @@ begin
   end if;
   return v;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_update(uuid, jsonb)'::regprocedure, 'app.insurer_rental_update_pre7221(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_update(uuid, jsonb)'::regprocedure, 'app.insurer_rental_update_pre7262(uuid, jsonb)'::regprocedure);
 
-alter function app.insurer_rental_create(uuid, jsonb) rename to insurer_rental_create_pre7221;
+alter function app.insurer_rental_create(uuid, jsonb) rename to insurer_rental_create_pre7262;
 create function app.insurer_rental_create(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   q jsonb := coalesce(p, '{}'::jsonb);
-  v jsonb := app.insurer_rental_create_pre7221(p_by, q - 'insurer_phone' - 'at_fault' - 'claim_outcome' - 'rental_budget_cents');
+  v jsonb := app.insurer_rental_create_pre7262(p_by, q - 'insurer_phone' - 'at_fault' - 'claim_outcome' - 'rental_budget_cents');
 begin
   if nullif(v ->> 'booking_id', '') is not null then
     perform app.insurer_claim_extra_set(p_by, (v ->> 'booking_id')::uuid, q - case when app.insurer_invoices_may(p_by) then '' else 'rental_budget_cents' end);
   end if;
   return v;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_create(uuid, jsonb)'::regprocedure, 'app.insurer_rental_create_pre7221(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_create(uuid, jsonb)'::regprocedure, 'app.insurer_rental_create_pre7262(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 4. reading (2-10)
 -- the fees an invoice line can be (Add a line): every fee of the fee list but the rental, deposit and expense ones
@@ -221,11 +221,11 @@ $$;
 revoke all on function app.insurer_adjusters_of(uuid) from public, anon, authenticated;
 grant execute on function app.insurer_adjusters_of(uuid) to service_role;
 
-alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre7221;
+alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre7262;
 create function app.insurer_rental_json(p_user uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  x jsonb := app.insurer_rental_json_pre7221(p_user, p);
+  x jsonb := app.insurer_rental_json_pre7262(p_user, p);
   b bookings;
   i insurers;
   v_total bigint;
@@ -248,12 +248,12 @@ begin
   end if;
   return x;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre7221(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre7262(uuid, jsonb)'::regprocedure);
 
-alter function app.insurer_rentals_json(uuid, jsonb) rename to insurer_rentals_json_pre7221;
+alter function app.insurer_rentals_json(uuid, jsonb) rename to insurer_rentals_json_pre7262;
 create function app.insurer_rentals_json(p_user uuid, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare x jsonb := app.insurer_rentals_json_pre7221(p_user, p);
+declare x jsonb := app.insurer_rentals_json_pre7262(p_user, p);
 begin
   x := x || jsonb_build_object('rows', (select coalesce(jsonb_agg(e.value || jsonb_build_object('adjuster_email', b.insurer_adjuster_email) order by e.ordinality), '[]'::jsonb)
     from jsonb_array_elements(x -> 'rows') with ordinality e left join bookings b on b.booking_number = e.value ->> 'booking_number'));
@@ -263,15 +263,15 @@ begin
   end if;
   return x;
 end $$;
-select pg_temp.copy_grants('app.insurer_rentals_json(uuid, jsonb)'::regprocedure, 'app.insurer_rentals_json_pre7221(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rentals_json(uuid, jsonb)'::regprocedure, 'app.insurer_rentals_json_pre7262(uuid, jsonb)'::regprocedure);
 
 -- 7: every authorization of the insurer in the period, by class and by vehicle authorized (the class authorized, else
 -- the class of the car driven; the vehicle authorized, else the car driven)
-alter function app.insurer_billing(uuid, jsonb) rename to insurer_billing_pre7221;
+alter function app.insurer_billing(uuid, jsonb) rename to insurer_billing_pre7262;
 create function app.insurer_billing(p_by uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  x jsonb := app.insurer_billing_pre7221(p_by, p);
+  x jsonb := app.insurer_billing_pre7262(p_by, p);
   v_from date := nullif(x ->> 'from', '')::date;
   v_to date := nullif(x ->> 'to', '')::date;
 begin
@@ -287,4 +287,4 @@ begin
                and (v_from is null or app.local_date(bk.pickup_at) >= v_from) and (v_to is null or app.local_date(bk.pickup_at) <= v_to)
              group by 1, 2) g), '[]'::jsonb));
 end $$;
-select pg_temp.copy_grants('app.insurer_billing(uuid, jsonb)'::regprocedure, 'app.insurer_billing_pre7221(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_billing(uuid, jsonb)'::regprocedure, 'app.insurer_billing_pre7262(uuid, jsonb)'::regprocedure);

@@ -10,7 +10,7 @@ export interface InsRow extends Record<string, unknown> {
   billed_cents: number; approved_cents: number | null; paid_cents: number; balance_cents: number; written_off_cents: number; aging_days: number | null;
   /** 5560 (REQ-605) */
   claim_status?: string | null; claim_status_at?: string | null; claim_status_note?: string | null;
-  /** 7220/7221 (REQ-1202, REQ-1203): the vehicle the insurer reads, the adjuster's email */
+  /** 7261/7262 (REQ-1206, REQ-1207): the vehicle the insurer reads, the adjuster's email */
   authorized_vehicle?: string | null; adjuster_email?: string | null;
 }
 export interface InsList { rows: InsRow[]; count: number; call_back_count?: number; outstanding_cents: number; over_30: number; over_60: number; to_invoice: number; may_money: boolean; may_invoices?: boolean }

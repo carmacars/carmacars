@@ -28,7 +28,7 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
   by_adjuster?: Array<Sum & { adjuster_id: string | null; adjuster: string }>; class_charges?: Record<string, Sum>;
   booking_charges?: Record<string, { adjuster: string | null; vehicle: string; fees: Record<string, number>; rental_cents: number; hst_cents: number; share_cents: number }>;
   adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; notes: string | null; is_active: boolean; bookings: number }>;
-  // 7221 (REQ-1203): every authorization of the period, by class and vehicle authorized
+  // 7262 (REQ-1207): every authorization of the period, by class and vehicle authorized
   authorizations?: Auth[];
   totals: { bookings: number; days_authorized: number; days_used: number; days_covered: number; billed_cents: number; paid_cents: number; outstanding_cents: number; written_off_cents: number; average_rate_cents: number | null; days_to_pay: number | null } };
 
