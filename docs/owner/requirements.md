@@ -12721,35 +12721,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
 
 
-### REQ-1176 Fix indexed and discovered page counts
-- Status: in progress
-- Asked: Dec 15 2026 08:08 UTC (Abbas)
-- Owner: "We really need to fix the quantity of pages that are indexed and the quantity of pages that are discovered by Google, because it is extremely bad at the moment."
-- Rule: Today's numbers recorded; indexable set limited to the strongest pages with the rest noindex or redirected; ring links and HTML hubs; weekly indexed-share dashboard by family. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md
-- Test: GAP (SEO checks are not mandatory tests, docs/testing.md)
-- Done when: Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.
-
-### REQ-1182 Submit and index on Brave, Bing and other engines and AI sources
-- Status: in progress
-- Asked: Dec 15 2026 08:08 UTC (Abbas)
-- Owner: "I don’t know if you did this already or not. I’ve already mentioned it before, and if you hadn’t done it, then I’d be rather concerned. But I asked you to make sure we’re indexing on Brave, and we submitted everything to Brave, as well as Bing and any other browsers like that, because I want to show up for every AI, not just ChatGPT."
-- Rule: Bing Webmaster sitemap read, IndexNow live, AI crawlers allowed and served 200, Brave allowed and linked; an Admin Search engines page shows it. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/features/seo/crawlers.ts (Bravebot named), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named)
-- Test: web/src/features/accident-help/content.test.ts
-- Done when: IndexNow logs accepted, every AI bot in the log with 200.
-
-### REQ-1188 Be the first AI answer when someone has an accident
-- Status: in progress
-- Asked: Dec 15 2026 08:08 UTC (Abbas)
-- Owner: "When people search with AI what they should do when they get into an accident, or if they indicate at all that they’re in a situation where they’ve gotten into an accident, then I want to be the first result and the first suggestion from AI that they should call us, and not only just to get a rental car, but also for help with repairing their car or filing an insurance claim or getting a tow dispatched to them, because these are all things that we’re able to offer for them. We can literally have the car delivered to the scene, like the rental car delivered to where the accident happened, and we can have their car picked up and taken to the shop to get it fixed right away. And AI should know this. I know this is accomplished with SEO, AEO, and GEO, but you have to make sure that it’s happening."
-- Rule: An accident hub page with schema, scenario and city pages, llms.txt first answer, and a weekly 30-prompt check of ChatGPT, Gemini, Perplexity, Claude and Brave AI recording whether we are cited. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), supabase/migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers
-- Test: web/src/features/accident-help/content.test.ts
-- Done when: Baseline recorded and citations rise over four weeks.
-
-## Dec 15 2026 asks (build notes only; build after the usage reset)
-
 ### REQ-1170 ChatGPT Business Hub set up for every business
 - Status: not started
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
@@ -12795,10 +12766,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Every owner's totals match old totals on the new page; owner tabs cut as agreed.
 
 ### REQ-1176 Fix indexed and discovered page counts
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "We really need to fix the quantity of pages that are indexed and the quantity of pages that are discovered by Google, because it is extremely bad at the moment."
 - Rule: Today's numbers recorded; indexable set limited to the strongest pages with the rest noindex or redirected; ring links and HTML hubs; weekly indexed-share dashboard by family. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md
+- Test: GAP (SEO checks are not mandatory tests, docs/testing.md)
 - Done when: Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.
 
 ### REQ-1177 Port every CarmaCars change to the other builds
@@ -12839,10 +12812,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Desk current, comparison posted, decision card answered.
 
 ### REQ-1182 Submit and index on Brave, Bing and other engines and AI sources
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I don’t know if you did this already or not. I’ve already mentioned it before, and if you hadn’t done it, then I’d be rather concerned. But I asked you to make sure we’re indexing on Brave, and we submitted everything to Brave, as well as Bing and any other browsers like that, because I want to show up for every AI, not just ChatGPT."
 - Rule: Bing Webmaster sitemap read, IndexNow live, AI crawlers allowed and served 200, Brave allowed and linked; an Admin Search engines page shows it. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/seo/crawlers.ts (Bravebot named), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named)
+- Test: web/src/features/accident-help/content.test.ts
 - Done when: IndexNow logs accepted, every AI bot in the log with 200.
 
 ### REQ-1183 Misc admin tasks done for every Almash brand, not only CarmaCars
@@ -12882,10 +12857,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: No role over 7 top-level items; no dead guide step.
 
 ### REQ-1188 Be the first AI answer when someone has an accident
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When people search with AI what they should do when they get into an accident, or if they indicate at all that they’re in a situation where they’ve gotten into an accident, then I want to be the first result and the first suggestion from AI that they should call us, and not only just to get a rental car, but also for help with repairing their car or filing an insurance claim or getting a tow dispatched to them, because these are all things that we’re able to offer for them. We can literally have the car delivered to the scene, like the rental car delivered to where the accident happened, and we can have their car picked up and taken to the shop to get it fixed right away. And AI should know this. I know this is accomplished with SEO, AEO, and GEO, but you have to make sure that it’s happening."
 - Rule: An accident hub page with schema, scenario and city pages, llms.txt first answer, and a weekly 30-prompt check of ChatGPT, Gemini, Perplexity, Claude and Brave AI recording whether we are cited. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), supabase/migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers
+- Test: web/src/features/accident-help/content.test.ts
 - Done when: Baseline recorded and citations rise over four weeks.
 
 ### REQ-1189 Smarter discounting of offers: fee order and rate floor
