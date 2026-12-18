@@ -12,6 +12,9 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ: 1203 (1202 jf29vp Gemini sources: only the car's own photos; 1201 data health leads, qz031n)
 - Migration: 7221 (7220 jf29vp REQ-1202 photo_r48_refs skips test bookings; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
 
+- REQ: 1206 (1215 jg7qn9 partner WhatsApp requests (7225); 1204 riy8ow townhall locks; 1202/1203 insurer car driven, 1202 also used by 4y4o2r for the address; 1205 left for threads started Dec 18; 1201 data health leads, qz031n)
+- Migration: 7261 (7260 riy8ow REQ-1204; 7250-7259 left free; 7240-7249 x408j7; 7220-7239 threads Dec 16-18; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
+
 ## Next free (Dec 16 2026 15:40Z)
 - REQ: 1201 (1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)
 - Migration: 7219 (7218 s04vnw REQ-1059 translated #418, lens aborted; 7217 a5xi1a REQ-1200; 7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)

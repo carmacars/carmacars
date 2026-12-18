@@ -43218,6 +43218,8 @@ export type Database = {
       server_partner_site_done: { Args: { p_partner: string }; Returns: undefined };
       server_partner_site_vehicles: { Args: { p_partner: string }; Returns: Json };
       server_partner_sites_due: { Args: never; Returns: Json };
+      server_partner_wa_done: { Args: { p_id: string; p_ok: boolean; p_error?: string }; Returns: undefined };
+      server_partner_wa_pending: { Args: never; Returns: Json };
       server_passkey_challenge: { Args: { p_user: string; p_kind: string; p_ip?: string }; Returns: Json };
       server_passkey_challenge_read: { Args: { p_id: string; p_kind: string }; Returns: Json };
       server_passkey_lookup: { Args: { p_credential: string }; Returns: Json };
