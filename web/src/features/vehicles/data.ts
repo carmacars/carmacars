@@ -80,6 +80,16 @@ export const yearPage = cache(async (make: string, model: string, year: string):
   if (!p) notFound();
   return steered(p);
 });
+/** REQ-858 and incident 696: the closest live page of an old address below a year (a trim, place or colour of a car): its year page,
+ *  else its model page (or where that redirects to), else its make page; null when none exists (a real 404). */
+export async function closestPath(make: string, model: string, year: string): Promise<string | null> {
+  if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return null;
+  const y = (await rpc('vehicle_year_page', { p_make: make, p_model: model, p_year: Number(year) })) as unknown as { path: string } | null;
+  if (y) return y.path;
+  const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as (ModelPage & { redirect?: string }) | null;
+  if (m) return m.redirect ?? m.path;
+  return (await makePage(make)) ? `/cars/${make}` : null;
+}
 export const trimPage = cache(async (make: string, model: string, year: string, trim: string): Promise<TrimPage> => {
   if (!ok(make, model, trim) || !/^(19|20)\d\d$/.test(year)) notFound();
   const p = (await rpc('vehicle_trim_page', { p_make: make, p_model: model, p_year: Number(year), p_trim: trim })) as unknown as TrimPage | null;
