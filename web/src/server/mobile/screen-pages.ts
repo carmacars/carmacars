@@ -293,6 +293,7 @@ export const SCREEN_PAGES: Record<string, () => Promise<PageModule>> = {
   "/staff/bug-reports": () => import("@/app/staff/bug-reports/page"),
   "/staff/calendar": () => import("@/app/staff/calendar/page"),
   "/staff/calendar-sync": () => import("@/app/staff/calendar-sync/page"),
+  "/staff/call-check": () => import("@/app/staff/call-check/page"),
   "/staff/card-coverage": () => import("@/app/staff/card-coverage/page"),
   "/staff/cars": () => import("@/app/staff/cars/page"),
   "/staff/cars-to-buy": () => import("@/app/staff/cars-to-buy/page"),

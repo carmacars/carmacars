@@ -215,3 +215,17 @@ select test.eq('2 both fixes use a whitelisted action',
     where p.key in ('site-error.db-busy', 'server.db-pool') and a.key = 'reset_db_connections' and p.builtin and p.enabled), 2);
 select test.eq('2 the pool alerts of the heal agent match the server fix',
   (select 'db_pool_busy' ~ match_key and 'db_pool_timeouts' ~ match_key and 'db_connections' !~ match_key from heal_playbooks where key = 'server.db-pool'), true);
+
+-- REQ-1201 (7219): Leads not followed up counts leads a person sent, not the site's own notices. Fixtures "lf".
+insert into leads (kind, name, email, source, status, created_at) values
+  ('contact', 'Lf Real', 'lf.real@example.test', 'email', 'new', now() - interval '5 days'),
+  ('other', 'Lf Form', 'lf.form@example.test', 'unfinished_form', 'new', now() - interval '5 days'),
+  ('other', 'Lf Game', 'lf.game@example.test', 'discount_game', 'new', now() - interval '5 days'),
+  ('contact', 'Lf Offer', 'lf.offer@example.test', 'expired_offer', 'new', now() - interval '5 days');
+
+select test.ok('a lead who emailed is counted',
+  exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+           where c ->> 'key' = 'lead_followup' and i ->> 'text' like 'Lf Real%'));
+select test.ok('the site''s own notices are not counted',
+  not exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+               where c ->> 'key' = 'lead_followup' and (i ->> 'text' like 'Lf Form%' or i ->> 'text' like 'Lf Game%' or i ->> 'text' like 'Lf Offer%')));

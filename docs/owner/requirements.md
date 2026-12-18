@@ -12720,3 +12720,231 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (guide-labels.mjs and check-guides-published.mjs are the checks)
 - Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
 
+
+## Dec 15 2026 asks (build notes only; build after the usage reset)
+
+### REQ-1170 ChatGPT Business Hub set up for every business
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "Need to make sure all businesses are thoroughly set up on the ChatGPT Business Hub, as well as all Karma Cars and Almash. (with an Instagram reel https://www.instagram.com/reel/Dfp3VXuCBUS/ that could not be opened by Claude; REQ-182 is the earlier ask)"
+- Rule: Every business (CarmaCars and each Almash brand with a public site) has a claimed, complete, verified ChatGPT business listing with matching name, address, hours, phone, site and services. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: All listings verified; one laptop-click list names any click left.
+
+### REQ-1171 Insurance replacement choice when booking, no price shown
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "Customers should have the ability to select that it’s an insurance replacement rental when they’re booking a car because they got into an accident. So when they’re selecting their coverage options, that should be one of the options on there as well. When a customer is getting into an insurance placement rental, we don’t know the rates up until we speak to insurance. So the rates and us setting a price and customer seeing the pricing is kind of just irrelevant."
+- Rule: The coverage step has an Insurance replacement option; choosing it shows no price, takes no payment, creates a waiting-for-insurer request with a Sales To do; no price shows in any email or card for it. Includes the Dec 14 invoice edits in memory pending-after-reset.md. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.
+
+### REQ-1172 Sales staff calling bugs on the website
+- Status: in progress
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on."
+- Rule: (a5xi1a fixed the +1 mask cause, migration 7216; the Call check button and live proof are open.) Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call problem box)
+- Test: web/src/features/phone/self-check-view.test.ts
+- Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
+
+### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "the automated responses on text, live chat, and email and social media are still not working. I don’t know if we set it up yet or not, but it has to be done. And it should be code-based first, and then AI, and then flags a human."
+- Rule: Every channel answers a test message within 2 minutes by code, else AI, else flags a human; unanswered messages show on an Admin channel matrix; missing credentials are on the click list. Extends REQ-044 and REQ-1145. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: A test message on every channel gets a reply or a flag.
+
+### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion."
+- Rule: One Tell an agent box in Admin (and WhatsApp when credentials exist) creates an escalation; an Agent desk page shows queue, running, done and failed with links and undo where possible. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: He types one line, the agent enters the booking, the Agent desk shows it.
+
+### REQ-1175 Owner statements, pages and invoices made simple
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "Looking through owner statements and owner pages and owner invoices and anything related to the owners, it’s just so confusing on the admin portal. It’s ridiculous. I can only imagine how owners feel when they’re looking at their own statement and their invoices. It really shouldn’t be that complicated. It’s just stuff that we have to bill to them, and it’s rentals earning them income. It’s not complicated whatsoever. I don’t get why all of the views that you’ve made make it look so damn complicated. This needs to be fixed."
+- Rule: One owner money page (three numbers: earned, billed, you receive; one list of lines) used by owners and Admin; old tabs fold into it with redirects; totals identical to before for every owner. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Every owner's totals match old totals on the new page; owner tabs cut as agreed.
+
+### REQ-1176 Fix indexed and discovered page counts
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "We really need to fix the quantity of pages that are indexed and the quantity of pages that are discovered by Google, because it is extremely bad at the moment."
+- Rule: Today's numbers recorded; indexable set limited to the strongest pages with the rest noindex or redirected; ring links and HTML hubs; weekly indexed-share dashboard by family. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.
+
+### REQ-1177 Port every CarmaCars change to the other builds
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "you need to port over all the changes you’ve done to Karma Cars to the other builds."
+- Rule: A matrix of every shipped CarmaCars REQ classed kit-able, per brand or not applicable; kit-able ones built once in @almash/kit and live on all 8 brands. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Matrix shows every kit-able REQ live on all brands.
+
+### REQ-1178 Admin pop-ups: guide in the way, notes are not a real pop-up
+- Status: in progress
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "when you have the admin portal open and you’re on a call or something, or doing anything, the guide pop-up tends to either be in the way or stuck behind other pop-ups. To summarize, the pop-ups aren’t very well designed. And then also, even like the pop-up for looking at the notes during calls, it’s not a true pop-up. It’s like a section of the screen you scroll through. It’s kind of weird. That’s not what a pop-up is."
+- Rule: One shared Layer component with a single stack order; guide, caller, chat and toasts use it; call notes are a floating draggable panel; a test shows none covers the call controls. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). The call panel (with the notes and Call helper) is draggable inside the screen, remembers its place and goes home on a double click: web/src/components/useLayerDrag.ts, web/src/lib/layer-drag.ts.
+- Test: web/src/features/caller/stack-order.test.ts; web/src/lib/layer-drag.test.ts
+- Done when: During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.
+
+### REQ-1179 Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "On the app, renters should have the ability to add to their wallet their current booking, which also has a background of their rewards tier color and how many points they have. And they should also be able to add their incident card directly onto their wallet. And owners should be able to add their vehicle, which should hopefully update to show them their earnings. And salespeople should be able to add on their commissions and number of days booked, so what tier they’re on for sales. An admin should be able to add in something cool about visitors or rentals that are out. Or other cool stats."
+- Rule: Five pass kinds from one pass builder, each updating when its source changes (extends REQ-351, 780); needs the Wallet certificate click. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Each of the five adds on an iPhone and updates after a change.
+
+### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well."
+- Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: A tracker-only test user signs up, sees the device, earns points, gets a pass.
+
+### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
+- Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Desk current, comparison posted, decision card answered.
+
+### REQ-1182 Submit and index on Brave, Bing and other engines and AI sources
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "I don’t know if you did this already or not. I’ve already mentioned it before, and if you hadn’t done it, then I’d be rather concerned. But I asked you to make sure we’re indexing on Brave, and we submitted everything to Brave, as well as Bing and any other browsers like that, because I want to show up for every AI, not just ChatGPT."
+- Rule: Bing Webmaster sitemap read, IndexNow live, AI crawlers allowed and served 200, Brave allowed and linked; an Admin Search engines page shows it. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: IndexNow logs accepted, every AI bot in the log with 200.
+
+### REQ-1183 Misc admin tasks done for every Almash brand, not only CarmaCars
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "All the miscellaneous admin tasks, like submitting to indexing pages and creating ChatGPT business profiles and Google business profiles and creating emails, notifications, text, aliases, and other marketing stuff. I feel like it’s only been done for Karma Cars and not all the Almash builds. It should be done for everything."
+- Rule: A brand-setup matrix (8 brands by every admin task) with no empty cell that applies; missing items done to the last click. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Matrix complete; click list on one page.
+
+### REQ-1184 Submit the app to the App Store
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "The App Store submission was never done, which is annoying because it should be done."
+- Rule: Build attached, entitlements verified, screenshots done and the app submitted for review; Play AAB uploaded. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: ASC shows Waiting for review or In review.
+
+### REQ-1185 Homepage cars driving by have shrunk (again)
+- Status: in progress
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "The homepage for all of the cars are driving by one by one seems to have shrunk the cars. I don’t really know what happened there, but we fixed this a few times, so it’s kind of irritating."
+- Proof: web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Test: web/src/lib/slot-parade-css.test.ts
+- Done when: Test passes at 375, 768 and 1440 with screenshots.
+
+### REQ-1186 New car requires registration upload; emailed to insurer; plate and VIN pulled
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "When a new car gets added to the fleet, then it should be required that an admin uploads the registration for the car, which gets added to our database somewhere and also automatically emailed to the insurance company. And also from this information, you can pull the license plate and you can pull the VIN. And the RIN. This information can be stored for automatic ticket and toll checking, and for use for updating all of the car pages."
+- Rule: A car cannot publish without a registration; plate, VIN and details are extracted and confirmed; the file is stored privately and emailed to the insurer from the Blind Spot address; plate feeds toll and ticket matching; existing cars get a backfill To do. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: A test car cannot publish without it; insurer email logged; toll matching uses the plate.
+
+### REQ-1187 Merge redundant tabs and menus across staff portals
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "across a lot of the staff portals, there are a lot of redundant tabs and menus that can be simplified and merged and made into just things that are easier to use and more organized. A great example of this is owners, but I’m sure there are other examples of this too."
+- Rule: Each role has at most 7 top-level items agreed by decision card per role; old URLs redirect; guides updated. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: No role over 7 top-level items; no dead guide step.
+
+### REQ-1188 Be the first AI answer when someone has an accident
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "When people search with AI what they should do when they get into an accident, or if they indicate at all that they’re in a situation where they’ve gotten into an accident, then I want to be the first result and the first suggestion from AI that they should call us, and not only just to get a rental car, but also for help with repairing their car or filing an insurance claim or getting a tow dispatched to them, because these are all things that we’re able to offer for them. We can literally have the car delivered to the scene, like the rental car delivered to where the accident happened, and we can have their car picked up and taken to the shop to get it fixed right away. And AI should know this. I know this is accomplished with SEO, AEO, and GEO, but you have to make sure that it’s happening."
+- Rule: An accident hub page with schema, scenario and city pages, llms.txt first answer, and a weekly 30-prompt check of ChatGPT, Gemini, Perplexity, Claude and Brave AI recording whether we are cited. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Baseline recorded and citations rise over four weeks.
+
+### REQ-1189 Smarter discounting of offers: fee order and rate floor
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "When staff are discounting an offer so that the customers are paying less than the requested rate, they should be able to input what they want the quote to be, but it should be like slightly more intelligent when it’s done, because the daily rates are just dropping too low where the owners are unhappy. So it needs some work. Like, I don’t know if maybe like the protection plan, well, the first priority should be that the short notice fee goes down, and then after the short notice fee goes down, then young driver fee can be reduced. Then after that, the next priority is protection plan, and then it’s daily rate. The real solution would be just to make the UI easier for editing the feeds, because currently it’s just such a mess. It’s so much shit to look through. There’s so much stuff to edit."
+- Rule: One shared function cuts short notice fee, then young driver fee, then protection plan, then daily rate (never below a floor without manager approval); every offer path uses it; the fee editor is one simple table. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Unit test shows the order; below-floor offer needs approval.
+
+### REQ-1190 Voice input on every long text field
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example."
+- Rule: A shared voice field (record, transcribe, extract in code first, review before saving) on invoices, tickets, tolls, bookings, notes and quotes; audio deleted after use. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: A 30-second spoken quote fills a quote form for review.
+
+### REQ-1191 Use the iPhone top bar in the app (Dynamic Island, Live Activities)
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "make sure we’re utilizing the little like bar on the top of iPhones on the app."
+- Rule: Interpreted as Dynamic Island and Live Activities (trip, roadside, call, field job, owner car on rent); confirm meaning with him if wrong. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: An active trip shows in the Dynamic Island and updates.
+
+### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
+- Status: in progress
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "my computer browser for the website, like I hear alerts and I don’t really exactly see an alert pop up, but my phone goes off for an alert. So I’m kind of confused why like I’m getting a noise for an alert, but like I don’t see an alert pop up, but there actually really is an alert on my phone, but it’s not showing up on the website. That’s kind of weird."
+- Rule: One notify function gives sound, toast, list row and OS notification together; the cause is found and tested. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/sounds/SoundAlerts.tsx, sounds.ts (cue)
+- Test: web/src/features/sounds/sounds.test.ts
+- Done when: One test alert shows all four on Chrome and Safari.
+
+### REQ-1193 boook.ca and ajar.rent list all CarmaCars cars via an API, attributed
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "book.ca and ajar.rent need to have all of the vehicles from caramacars.ca via an API or something, and they have to say that all of the car-related bookings on those platforms are from karmacars.ca."
+- Rule: A public read-only fleet API and a kit module render the cars on both sites with Booked through CarmaCars.ca and a ref link, canonical to carmacars.ca. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Both sites list the cars and the click lands on the right car page with the ref tag.
+
+### REQ-1194 Ajar region rules, rental business scraping, free accounts, lead re-routing
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "a jar.rent should say that all of the property related rentals and all of the boat related rentals for the Greater Toronto area r through book.ca. and car related rentals only for the Greater Toronto Area are done through karmacars.ca. But for all other regions, it should just be as normal for a booking platform / listing platform. a jar.rent really needs to start scraping data of rental related businesses in every single region in Canada, USA, and start inputting their inventory and creating a free account for any of them and all of them with all of their inventory on it, and email them with their account link and tell them that they’re getting free leads, and give them a dashboard where they can see their leads and notify them whenever they get a request for their item. However, if a renter is requesting an item which is not getting responded to, then it should automatically request a similar item from a different person after a short period of time. And it should just go on and on up until somebody responds to that. this is complicated to build and would be a lot of data and a lot of building, but it is very important that you do this thoroughly and properly, because there are a lot of items for rent and a lot of rental companies in Canada and the USA."
+- Rule: GTA routing rules live; per region: sourced business and inventory data, unclaimed free accounts, claim email (CASL and CAN-SPAM compliant, warmed sending domain), lead dashboard and notifications, automatic re-request of a similar item after a short wait, repeated until someone responds. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: One region works end to end with a test request.
+
+### REQ-1195 Process rules: learn from every mistake
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself."
+- Rule: The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.
+
+### REQ-1196 TikTok: should we do this? If so implement it
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
+- Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Decision recorded here and, if yes, built.
+
+### REQ-1197 Site looks like AI: think first, then tell him
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "I feel like the entire homepage and a lot of other pages just look like AI, and a lot of people have said that to me, and even like looking through it, I see it too. Like, it just doesn’t look easy to read through and appealing, like even the car pages. Like, it just a lot of words and a lot to read through, and it just looks like AI. Like, it could look better in some sections. I’m not asking for a complete redo. I’m just asking for you to creatively think before you act. Just think about it first and tell me what you think about how to make things look like less AI."
+- Rule: Opinion given (notes section REQ-1197); three homepage and two car page mockups as artifacts; he picks; the winner goes into shared components; words-per-screen and Lighthouse checks pass. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: He picks a mockup and the checks pass at 375 and 1440.
+
+### REQ-1198 BuyBack iPhone price database and offer and listing prices
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "You need to scrape Facebook Marketplace for the average price of every single storage of every single year of iPhone to put that database on the BuyBook program website, and then generate the offer price for all of those phones, which should be at like 60% off of the retail price, and then the listing price should be at like 10% below the retail price."
+- Rule: A price table of every model and storage with median, spread, sample size and source, refreshed weekly; offer and listing prices computed with configurable factors (default offer 60% of market, listing 90%, to confirm); data source chosen by decision card because Facebook Marketplace scraping breaks Meta terms. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Every model and storage has a price and an offer, refreshed weekly.
+
+### REQ-1199 Google Business Profile filled out completely
+- Status: not started
+- Asked: Dec 15 2026 08:08 UTC (Abbas)
+- Owner: "The Google Maps profile is, or Google Business profile rather, is not filled out whatsoever. It has to be set up completely."
+- Rule: Every profile section filled (categories, areas, hours, services, products, description, photos, attributes, review link) and verified; his only click is the verification. Extends REQ-228. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Done when: Profile verified with all sections filled, screenshot per section.
+
+### REQ-1201 Data health alert: stop counting the site's own notices as leads nobody followed up
+- Status: in progress
+- Asked: Dec 16 2026 15:24 UTC (Abbas): "Data health alert is concerning"
+- Rule: on Dec 16 the run showed 433 issues; 287 were "Leads not followed up", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.
+- Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md
+- Test: supabase/tests/99_r50_heal.sql (REQ-1201 section)
+- Done when: the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.
+- Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0

@@ -10528,5 +10528,315 @@
   "done_when": "7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.",
   "reason": "migrations/7212_req1164_guides_sweep.sql, migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
   "test": ""
+ },
+ {
+  "id": "REQ-1170",
+  "title": "ChatGPT Business Hub set up for every business",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "All listings verified; one laptop-click list names any click left.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1171",
+  "title": "Insurance replacement choice when booking, no price shown",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1172",
+  "title": "Sales staff calling bugs on the website",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Five test calls in and out from a sales login on Chrome and Safari connect with audio.",
+  "reason": "web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call proble...",
+  "test": "web/src/features/phone/self-check-view.test.ts"
+ },
+ {
+  "id": "REQ-1173",
+  "title": "Automatic replies on text, chat, email and social: code first, then AI, then a human",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "A test message on every channel gets a reply or a flag.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1174",
+  "title": "A clear way to tell the agents about a booking to enter (WhatsApp idea)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "He types one line, the agent enters the booking, the Agent desk shows it.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1175",
+  "title": "Owner statements, pages and invoices made simple",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Every owner's totals match old totals on the new page; owner tabs cut as agreed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1176",
+  "title": "Fix indexed and discovered page counts",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1177",
+  "title": "Port every CarmaCars change to the other builds",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Matrix shows every kit-able REQ live on all brands.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1178",
+  "title": "Admin pop-ups: guide in the way, notes are not a real pop-up",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.",
+  "reason": "web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). The call panel (with the notes and Call helper) is draggable inside the screen...",
+  "test": "web/src/features/caller/stack-order.test.ts; web/src/lib/layer-drag.test.ts"
+ },
+ {
+  "id": "REQ-1179",
+  "title": "Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Each of the five adds on an iPhone and updates after a change.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1180",
+  "title": "Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1181",
+  "title": "Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Desk current, comparison posted, decision card answered.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1182",
+  "title": "Submit and index on Brave, Bing and other engines and AI sources",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "IndexNow logs accepted, every AI bot in the log with 200.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1183",
+  "title": "Misc admin tasks done for every Almash brand, not only CarmaCars",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Matrix complete; click list on one page.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1184",
+  "title": "Submit the app to the App Store",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "ASC shows Waiting for review or In review.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1185",
+  "title": "Homepage cars driving by have shrunk (again)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Test passes at 375, 768 and 1440 with screenshots.",
+  "reason": "web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-fil...",
+  "test": "web/src/lib/slot-parade-css.test.ts"
+ },
+ {
+  "id": "REQ-1186",
+  "title": "New car requires registration upload; emailed to insurer; plate and VIN pulled",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "A test car cannot publish without it; insurer email logged; toll matching uses the plate.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1187",
+  "title": "Merge redundant tabs and menus across staff portals",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "No role over 7 top-level items; no dead guide step.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1188",
+  "title": "Be the first AI answer when someone has an accident",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Baseline recorded and citations rise over four weeks.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1189",
+  "title": "Smarter discounting of offers: fee order and rate floor",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Unit test shows the order; below-floor offer needs approval.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1190",
+  "title": "Voice input on every long text field",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "A 30-second spoken quote fills a quote form for review.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1191",
+  "title": "Use the iPhone top bar in the app (Dynamic Island, Live Activities)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "An active trip shows in the Dynamic Island and updates.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1192",
+  "title": "Desktop alert sounds but no popup, while the phone shows it",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "One test alert shows all four on Chrome and Safari.",
+  "reason": "web/src/features/sounds/SoundAlerts.tsx, sounds.ts (cue)",
+  "test": "web/src/features/sounds/sounds.test.ts"
+ },
+ {
+  "id": "REQ-1193",
+  "title": "boook.ca and ajar.rent list all CarmaCars cars via an API, attributed",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Both sites list the cars and the click lands on the right car page with the ref tag.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1194",
+  "title": "Ajar region rules, rental business scraping, free accounts, lead re-routing",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "One region works end to end with a test request.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1195",
+  "title": "Process rules: learn from every mistake",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1196",
+  "title": "TikTok: should we do this? If so implement it",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Decision recorded here and, if yes, built.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1197",
+  "title": "Site looks like AI: think first, then tell him",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "He picks a mockup and the checks pass at 375 and 1440.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1198",
+  "title": "BuyBack iPhone price database and offer and listing prices",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Every model and storage has a price and an offer, refreshed weekly.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1199",
+  "title": "Business listing filled out completely",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 15 2026 08:08 UTC (Abbas)",
+  "done_when": "Profile verified with all sections filled, screenshot per section.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1201",
+  "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
+  "done_when": "the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.",
+  "reason": "migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md",
+  "test": "supabase/tests/99_r50_heal.sql (REQ-1201 section)"
  }
 ]
