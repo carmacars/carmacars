@@ -13,19 +13,13 @@ export function SlotScene({ sc, alt, radius = 0 }: { sc: AppScene; alt?: string 
   const [w, setW] = useState(0);
   const reduce = useReducedMotion();
   const h = w * (sc.height / sc.width);
-  // REQ-1144 (Abbas Dec 13: home sections far too tall): the site's phone frame is 4:5 (1200 x 1500), 491 pt of picture on a
-  // 393 pt phone, three times down the home. The section shows at most 0.8 of its width in height, the top of the plate
-  // cropped (the cars stand on the ground line at the bottom, so the spots keep their places).
-  const aspect = Math.max(sc.width / sc.height, 1.25);
   return (
-    <View style={{ width: '100%', aspectRatio: aspect, borderRadius: radius, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
+    <View style={{ width: '100%', aspectRatio: sc.width / sc.height, borderRadius: radius, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
       accessible accessibilityRole="image" accessibilityLabel={alt ?? undefined}>
-      <View style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', aspectRatio: sc.width / sc.height }}>
-        <Image source={{ uri: sc.plate }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-        {w > 0 ? sc.spots.map((spot, i) => sc.mode === 'parade'
-          ? <Parade key={i} spot={spot} w={w} h={h} dir={sc.dir} step={sc.step} still={reduce} />
-          : <Turns key={i} spot={spot} w={w} h={h} step={sc.step} fade={sc.fade} still={reduce} />) : null}
-      </View>
+      <Image source={{ uri: sc.plate }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+      {w > 0 ? sc.spots.map((spot, i) => sc.mode === 'parade'
+        ? <Parade key={i} spot={spot} w={w} h={h} dir={sc.dir} step={sc.step} still={reduce} />
+        : <Turns key={i} spot={spot} w={w} h={h} step={sc.step} fade={sc.fade} still={reduce} />) : null}
     </View>
   );
 }

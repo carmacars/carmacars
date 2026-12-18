@@ -129,7 +129,6 @@
   "message.inbound_from_sales_customer": {"staff_va_sales": "sales_customer_message"},
   "email.auto_reply_answer": {"renter": "renter_auto_reply_email"},
   "email.lead_reply": {"renter": "sales_lead_reply"},
-  "tracker.customer_alert": {"renter": "renter_tracker_alert"},
   "account.created": {"renter": "renter_account_created"},
   "account.security": {"renter": "account_security_notice"},
   "account.password_reset": {"renter": "account_password_reset"},

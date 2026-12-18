@@ -58,15 +58,6 @@ for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
     sleep 18
     xcrun simctl io "$id" screenshot --type=png "$OUT/$name/$file.png" >/dev/null
   done
-  # the whole home page on the iPhone, stretch by stretch (a layout check of the real build: tall or cut sections show here)
-  if [ "$name" = iphone ]; then
-    mkdir -p "$OUT/diag/iphone/home"
-    for y in 0 800 1600 2400 3200 4000 4800 5600 6400 7200 8000 8800 9600 10400; do
-      xcrun simctl launch --terminate-running-process "$id" "$bundle" -shotPath / -shotScroll "$y" >/dev/null
-      sleep 16
-      xcrun simctl io "$id" screenshot --type=png "$OUT/diag/iphone/home/$(printf %05d "$y").png" >/dev/null
-    done
-  fi
   xcrun simctl shutdown "$id"
 done
 # REQ-1006: a short headline band over each shot that says what the person gets (scripts/shot-bands.mjs)

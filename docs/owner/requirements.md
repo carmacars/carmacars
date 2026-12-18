@@ -9311,7 +9311,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-780 Apple Wallet for Rewards and for owners' earnings, and home-screen widgets
 - Status: in progress
 - Proof: Rewards stamp card (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). 7182_req780_owner_pass_updates.sql: the owner pass registers with the Apple web service and each statement change marks it changed, so the phone fetches it again. Widgets: REQ-1123.
-- Test: web/src/features/wallet/pkpass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql
+- Test: web/src/features/wallet/owner-pass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql
 - Asked: Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)
 - Owner: "apple wallet should also be for the rewards tho and owners should have it for their cars showing their earnings or something and widgets should be in place too"
 - Rule: A renter adds the Rewards stamp card to Apple Wallet from the app. An owner adds an earnings pass (this month's earnings and each car). Home-screen widgets on iPhone and Android show the next trip for a renter, earnings for an owner and open leads for Sales. Widgets need native extension code (WidgetKit, Android app widget) and a phone to test, so they ship in v1.1.

@@ -1,7 +1,6 @@
 'use client';
 import { RenterOnFile } from '@/features/booking/RenterOnFile';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { VoiceFill } from '@/features/dictation/VoiceFill';
 import { playMoment } from '@/features/motion/moment';
 import { PICKUP_FROM_NOW, PICKUP_PASSED, pickupPassed } from './pickup-passed';
 import { scrollOption } from '@/lib/nav/same-page';
@@ -395,14 +394,6 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
       <form className="pt-card ad-card ad-form ad-form--narrow oc-form" aria-label="The offer" noValidate onSubmit={(e) => { e.preventDefault(); if (!pickupPassed(f.pickup_at)) send(); }}>
         <p className="small muted" role="status" aria-live="polite" data-testid="oc-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}
           {draftId && <> <button className="btn btn--quiet btn--sm" type="button" onClick={() => run(async () => { await draftClose(draftId, 'discarded'); router.push(`${base}/offers/new`, scrollOption(`${base}/offers/new`)); })} data-testid="oc-discard-draft">Discard the draft</button></>}</p>
-
-        {/* REQ-1190: speak the quote; each find is reviewed before it goes into the form */}
-        <VoiceFill testId="oc-voice" onApply={(v) => {
-          if (v.name && !chosen) setQ(v.phone ?? v.name);
-          setF((x) => ({ ...x, ...(chosen ? {} : { full_name: v.name ?? x.full_name, email: v.email ?? x.email, mobile: v.phone ?? x.mobile }),
-            pickup_at: v.pickup ?? x.pickup_at, return_at: v.ret ?? x.return_at, note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
-          if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
-        }} />
 
         {phase(1, 'Car and dates')}
         {step(n, 'Who is renting and when', 'Find the renter (or add them), then set when they pick up and return the car.', <>

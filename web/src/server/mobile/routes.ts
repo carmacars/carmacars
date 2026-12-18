@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { photoUrl } from '@/lib/photo';
 import { getClasses, getFacts, getFleet, getSettings } from '@/lib/site';
 import { torontoInstant } from '@/lib/dates';
-import type { ApiResult, BodyOf, Me, ResponseOf, Roles, RouteId, TrackerCustomerView } from '@/features/mobile-api/contract';
+import type { ApiResult, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
 import { door, rolesOf } from '@/server/door';
 import { requestCountry, requestMeta } from '@/server/request';
 import { deviceLabel } from '@/features/push/topics';
@@ -239,9 +239,7 @@ export const HANDLERS: Handlers = {
       rpc('server_account_deletion_state', { p_user: u.id }, SR).catch(() => null) as Promise<unknown>, import('@/server/push')]);
     const card = await pushCard(u.id, true);
     const phone = ((await rpc('my_profile', {}, asUser(u.id)).catch(() => null)) as unknown as { mobile?: string | null } | null)?.mobile ?? null;
-    // REQ-1180: a tracker customer gets the Trackers tab
-    const trackerClient = !!(await rpc('server_tracker_customer_view', { p_user: u.id }, SR).catch(() => null));
-    const out: Me = { user: { id: u.id, email: u.email, phone }, aal: u.aal, roles: trackerClient ? { ...roles, tracker_client: true } : roles, needs_two_step: twoStep, deletion: deletion as Me['deletion'], push: (card?.state ?? null) as Me['push'], push_available: !!card?.native };
+    const out: Me = { user: { id: u.id, email: u.email, phone }, aal: u.aal, roles, needs_two_step: twoStep, deletion: deletion as Me['deletion'], push: (card?.state ?? null) as Me['push'], push_available: !!card?.native };
     return ok(out);
   },
   'me.name': async ({ body }) => (await import('@/server/actions/phone-auth')).savePhoneName(body.name, null),
@@ -408,29 +406,6 @@ export const HANDLERS: Handlers = {
     if (!(await loyaltyFacts(me(c).id))) return fail('not_found', 'You have no Rewards card yet.', 404);
     const { signToken } = await import('@/server/links');
     return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/rewards/${await signToken('wallet-rewards', { u: me(c).id }, 300)}` });
-  },
-  'tracker.view': async (c) => {
-    const v = (await rpc('server_tracker_customer_view', { p_user: me(c).id }, SR)) as unknown as Omit<TrackerCustomerView, 'customer'> | null;
-    return ok(v ? { customer: true, ...v } : { customer: false, devices: [], points: null, trips: [], alerts: [] });
-  },
-  'live.token': async (c) => {
-    try { await rpc('server_live_activity_register', { p_user: me(c).id, p_kind: c.body.kind, p_activity: c.body.activity, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
-    catch { return fail('invalid', 'The activity could not be registered.', 400); }
-  },
-  'tracker.join': async (c) => {
-    try { return ok((await rpc('server_tracker_customer_join', { p_user: me(c).id, p_serial: c.body.serial, p_imei6: c.body.imei6, p_label: c.body.label ?? undefined, p_ref: c.body.referral ?? undefined }, SR)) as unknown as { device_id: string }); }
-    catch (e) { return fail('not_found', e instanceof Error && /No tracker matches/.test(e.message) ? 'No tracker matches those numbers. Check the serial number and the last 6 digits of the IMEI on the box.' : 'The tracker could not be added.', 404); }
-  },
-  'me.pass': async (c) => {
-    const { walletReady } = await import('@/server/wallet');
-    const { PASS_KINDS } = await import('@/server/wallet-card');
-    const { passAvailable } = await import('@/server/wallet-kinds');
-    const kind = (PASS_KINDS as readonly string[]).find((k) => k === c.body.kind) as (typeof PASS_KINDS)[number] | undefined;
-    if (!kind) return fail('invalid', 'Unknown pass.', 400);
-    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
-    if (!(await passAvailable(kind, me(c).id))) return fail('not_found', 'This pass is not available for this account.', 404);
-    const { signToken } = await import('@/server/links');
-    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/pass/${await signToken('wallet-pass', { u: me(c).id, k: kind }, 300)}` });
   },
   'owner.wallet': async (c) => {
     const { walletReady } = await import('@/server/wallet');

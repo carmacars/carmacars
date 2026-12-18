@@ -135,12 +135,3 @@ test('REQ-1123: widget data never holds a null (iOS app group storage stops the 
   }
   assert.equal(seen, 2);
 });
-
-test('REQ-1132: a tab without a button stays reachable (no href: null, which Expo Router 58 sends back home)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { join, dirname } = await import('node:path');
-  const { fileURLToPath } = await import('node:url');
-  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
-  assert.ok(!/href:[^,}]*\bnull\b/.test(src), 'href: null hides the screen as guarded: More > Account and settings went home (Dec 13)');
-  assert.ok(/tabBarButton: \(\) => null/.test(src), 'a tab the account does not hold has no button');
-});

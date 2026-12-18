@@ -16,9 +16,7 @@ export interface GlanceCard {
   /** an instant the card counts down to (the trip's pickup or return), else null */ until: string | null;
 }
 export interface GlanceTrip { number: string; car: string; label: string; until: string; path: string }
-/** REQ-1191: the second Live Activity: a staff member's next check-in or check-out (with its clock) or an owner's car that is out now */
-export interface GlanceWork { kind: 'job' | 'owner'; title: string; detail: string; until: string | null; path: string }
-export interface GlanceView { at: string; cards: GlanceCard[]; /** a trip whose pickup or return is within a day, or any rental in progress until its return: the Live Activity */ trip: GlanceTrip | null; work: GlanceWork | null }
+export interface GlanceView { at: string; cards: GlanceCard[]; /** a trip whose pickup or return is within a day: the Live Activity */ trip: GlanceTrip | null }
 
 export interface GlanceInput {
   now: string;
@@ -27,8 +25,6 @@ export interface GlanceInput {
   handovers: Array<{ booking_number: string; kind: 'pickup' | 'return'; at: string; vehicle: string; late: boolean }> | null;
   trip: { number: string; car: string; label: string; until: string } | null;
   earned: { cents: number | null; final: boolean } | null;
-  /** REQ-1191: the owner's cars that are out now (names only) */
-  carsOut?: string[] | null;
 }
 
 type Row = NonNullable<GlanceInput['handovers']>[number];
@@ -61,33 +57,6 @@ export function glanceView(g: GlanceInput): GlanceView {
     cards.push({ who: 'owner', title: 'Your cars', big: dollars(g.earned.cents), small: g.earned.final ? 'paid out this month' : 'earned this month so far', lines: [], path: '/owner', until: null });
   }
   const t = g.trip;
-  // REQ-1191: a trip in progress shows its return clock the whole rental (iOS ends an activity after 8 hours; the app starts it again when opened)
-  const future = !!t && Date.parse(t.until) >= Date.parse(g.now);
-  const soon = future && (Math.abs(Date.parse(t!.until) - Date.parse(g.now)) <= LIVE_WINDOW_MS || /^return/i.test(t!.label));
-  return { at: g.now, cards, trip: soon && t ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work: workOf(g, rows) };
-}
-
-/** The Live Activity for work: the next check-in or check-out within 6 hours (staff), else an owner's car that is out now. A lock screen shows a booking number and a car only. */
-function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
-  const now = Date.parse(g.now);
-  const next = rows.find((r) => Date.parse(r.at) >= now - 30 * 60_000 && Date.parse(r.at) <= now + 6 * 3600_000);
-  if (next && (g.roles.staff || g.roles.admin)) {
-    return { kind: 'job', title: `${next.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${next.booking_number}`, detail: `${next.vehicle}${next.late ? ' · late' : ''}`.trim(), until: next.at, path: g.roles.admin ? '/admin' : '/staff/today' };
-  }
-  const out = g.carsOut ?? [];
-  if (g.roles.owner && out.length) return { kind: 'owner', title: out.length === 1 ? 'Your car is out' : `${out.length} of your cars are out`, detail: out.slice(0, 2).join(', '), until: null, path: '/owner' };
-  return null;
-}
-
-/** REQ-1191: what each Live Activity shows for a glance (null: none). The app (src/widgets/sync.ts) and the server's APNs update
- *  (server/live-activity-push.ts) both read it, so a push never says anything the app would not. `props` is what the activity's
- *  widget code reads; an empty `until` means no clock. */
-export type LiveKind = 'trip' | 'work';
-export function liveProps(v: GlanceView | null, kind: LiveKind): Record<string, string | boolean> | null {
-  if (kind === 'trip') {
-    const t = v?.trip;
-    return t ? { car: t.car, label: t.label, until: t.until, number: t.number, pickup: /^pickup/i.test(t.label) } : null;
-  }
-  const w = v?.work;
-  return w ? { kind: w.kind, title: w.title, detail: w.detail, until: w.until ?? '', path: w.path } : null;
+  const soon = t && Math.abs(Date.parse(t.until) - Date.parse(g.now)) <= LIVE_WINDOW_MS && Date.parse(t.until) >= Date.parse(g.now);
+  return { at: g.now, cards, trip: soon ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null };
 }
