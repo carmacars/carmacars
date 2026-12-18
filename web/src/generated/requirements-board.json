@@ -10747,7 +10747,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Unit test shows the order; below-floor offer needs approval.",
   "reason": "web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/f...",
-  "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)"
+  "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)"
  },
  {
   "id": "REQ-1190",

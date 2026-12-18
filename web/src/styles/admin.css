@@ -480,6 +480,7 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .oc-charges { list-style: none; margin: 0; padding: 0; display: grid; }
 .oc-charge { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-4); align-items: center; padding: var(--s-2) 0; border-top: 1px solid var(--grey-200); }
 .oc-charge:first-child { border-top: 0; }
+.oc-charge--head { display: none; color: var(--grey-600); }
 .oc-charge__label { display: flex; align-items: center; gap: var(--s-1); min-width: 0; overflow-wrap: break-word; }
 .oc-charge__amt { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .oc-charge__state { grid-column: 1; }
@@ -490,6 +491,9 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
   .oc-charge { grid-template-columns: minmax(0, 1fr) auto auto auto; }
   .oc-charge__state, .oc-charge__do { grid-column: auto; }
   .oc-charge.is-editing .oc-charge__do { grid-column: 1 / -1; justify-content: flex-end; }
+  /* REQ-1189: the fee table: one row a fee, its box in line */
+  .oc-charges--table .oc-charge--head { display: grid; }
+  .oc-charges--table .oc-charge.is-editing .oc-charge__do { grid-column: auto; justify-content: flex-start; }
   .oc-charge--own { grid-template-columns: minmax(0, 1fr) auto; }
 }
 /* the summary */
