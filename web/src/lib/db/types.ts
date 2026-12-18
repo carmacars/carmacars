@@ -11832,6 +11832,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          new_car_email: string | null;
         };
         Insert: {
           id?: string;
@@ -11847,6 +11848,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          new_car_email?: string | null;
         };
         Update: {
           id?: string;
@@ -11862,6 +11864,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          new_car_email?: string | null;
         };
         Relationships: [];
       };
