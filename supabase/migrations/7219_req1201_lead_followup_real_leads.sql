@@ -48,3 +48,13 @@ begin
                    '{issues}', to_jsonb((r ->> 'issues')::integer - coalesce(v_old, 0) + case when v_old is null then 0 else (c ->> 'count')::integer end));
 end $$;
 select pg_temp.copy_grants('app.data_health(timestamptz)'::regprocedure, 'app.data_health_pre7219(timestamptz)'::regprocedure);
+
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'app' and p.proname in ('data_health', 'data_health_pre7219') loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+    execute format('grant execute on function %s to service_role', f.sig);
+  end loop;
+end $$;

@@ -17452,5 +17452,20 @@
     "proof": "supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
     "test": "GAP (guide-labels.mjs and check-guides-published.mjs are the checks)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1201",
+    "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
+    "owner_quote": null,
+    "rule": "on Dec 16 the run showed 433 issues; 287 were \"Leads not followed up\", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.",
+    "done_when": "the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.",
+    "proof": "supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md",
+    "test": "supabase/tests/99_req1201_lead_followup.sql",
+    "live_checks": [
+      "sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0"
+    ]
   }
 ]

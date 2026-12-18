@@ -12722,7 +12722,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ### REQ-1201 Data health alert: stop counting the site's own notices as leads nobody followed up
-- Status: built (migration 7219), not deployed
+- Status: in progress
 - Asked: Dec 16 2026 15:24 UTC (Abbas): "Data health alert is concerning"
 - Rule: on Dec 16 the run showed 433 issues; 287 were "Leads not followed up", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.
 - Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md
