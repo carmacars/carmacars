@@ -1,8 +1,8 @@
--- 7221 (REQ-1174, Abbas Dec 15: WhatsApp as the front door to tell an agent what to enter). A WhatsApp message from the phone number
+-- 7236 (REQ-1174, Abbas Dec 15: WhatsApp as the front door to tell an agent what to enter). A WhatsApp message from the phone number
 -- of an active Admin becomes a Tell an agent request (7220 app.agent_tell, role from the words). The number is the one Meta
 -- verified on the delivery. Any other number is not handled here and goes the normal reply path. The row is the same
 -- agent_escalations row the Admin box makes, so the Agent desk shows it. Nothing sends until the WhatsApp number id and token exist.
--- SCHEMA_MARKER 7221. No applied migration is edited.
+-- SCHEMA_MARKER 7236. No applied migration is edited.
 create function app.agent_tell_whatsapp(p_phone text, p_text text) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v_user uuid; r jsonb;

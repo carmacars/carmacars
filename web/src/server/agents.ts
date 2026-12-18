@@ -16,7 +16,7 @@ export async function agentAsk(userId: string, role: string, title: string, deta
 export async function agentTell(userId: string, text: string, role: string | null): Promise<{ id: string; number: string; role: string }> {
   return (await rpc('server_agent_tell', { p_user: userId, p_text: text, p_role: role ?? undefined }, SR)) as unknown as { id: string; number: string; role: string };
 }
-/** REQ-1174 (7221): a WhatsApp message from an Admin's own number is a Tell an agent request. handled false: not an Admin, carry on as usual. */
+/** REQ-1174 (7236): a WhatsApp message from an Admin's own number is a Tell an agent request. handled false: not an Admin, carry on as usual. */
 export async function agentTellWhatsapp(phone: string, text: string): Promise<{ handled: boolean; reply?: string }> {
   return (await rpc('server_agent_tell_whatsapp', { p_phone: phone, p_text: text }, SR)) as unknown as { handled: boolean; reply?: string };
 }

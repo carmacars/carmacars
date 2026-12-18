@@ -15,9 +15,9 @@ REQ-1174 (Abbas Dec 15: how to tell the agents about a booking to input). Admin,
 box, Tell an agent: type it in your own words, Pick for me sends it to the agent whose role the words name
 (app.agent_role_for), or choose the agent. Below it, the Agent desk lists every request by state (Needs a person and Failed
 first), links each booking number it names, and keeps Undo for what is reversible. Agents still never move money or accept
-offers. The box has Speak instead of typing (REQ-1190). WhatsApp is a second front door (migration 7221): a message from an active Admin's own number to the CarmaCars WhatsApp number becomes the same request and gets a one-line reply; it works once the WhatsApp number id and WHATSAPP_TOKEN exist (REQ-660). The agent's answer shows on the Agent desk, not in WhatsApp.
+offers. The box has Speak instead of typing (REQ-1190). WhatsApp is a second front door (migration 7236): a message from an active Admin's own number to the CarmaCars WhatsApp number becomes the same request and gets a one-line reply; it works once the WhatsApp number id and WHATSAPP_TOKEN exist (REQ-660). The agent's answer shows on the Agent desk, not in WhatsApp.
 
-Migrations 7220 and 7221. Tests: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, matrix, probe alert),
+Migrations 7220 and 7236. Tests: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, matrix, probe alert),
 web/src/features/agents/model.test.ts.
 
 ## Guides

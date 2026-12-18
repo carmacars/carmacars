@@ -119,6 +119,8 @@
 .vc-launch { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 76; display: grid; place-items: center; width: 48px; height: 48px;
   border-radius: 50%; border: 0; background: var(--vc-go); color: var(--white); cursor: pointer; box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.55); }
 .vc-launch:hover { background: var(--vc-go-hover); }
+.vc-launch { transition: transform 0.2s ease; }
+@media (max-width: 640px) { .vc-launch--tuck { transform: translateX(-38px); } }
 .vc-launch .vc-ic { width: 22px; height: 22px; }
 @media (max-width: 47.99rem) {
   .vc { inset: 0; width: auto; max-height: none; border-radius: 0; padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
