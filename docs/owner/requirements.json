@@ -17652,13 +17652,13 @@
     "id": "REQ-1185",
     "title": "Homepage cars driving by have shrunk (again)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"The homepage for all of the cars are driving by one by one seems to have shrunk the cars. I don’t really know what happened there, but we fixed this a few times, so it’s kind of irritating.\"",
-    "rule": "Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.",
+    "rule": null,
     "done_when": "Test passes at 375, 768 and 1440 with screenshots.",
-    "proof": null,
-    "test": null,
+    "proof": "web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.",
+    "test": "web/src/lib/slot-parade-css.test.ts",
     "live_checks": []
   },
   {

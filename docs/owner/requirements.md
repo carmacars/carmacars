@@ -12829,10 +12829,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: ASC shows Waiting for review or In review.
 
 ### REQ-1185 Homepage cars driving by have shrunk (again)
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The homepage for all of the cars are driving by one by one seems to have shrunk the cars. I don’t really know what happened there, but we fixed this a few times, so it’s kind of irritating."
-- Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Test: web/src/lib/slot-parade-css.test.ts
 - Done when: Test passes at 375, 768 and 1440 with screenshots.
 
 ### REQ-1186 New car requires registration upload; emailed to insurer; plate and VIN pulled
