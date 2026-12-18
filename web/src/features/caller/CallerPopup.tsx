@@ -4,6 +4,7 @@ import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { poller } from '@/lib/poll/poll';
+import { useLayerDrag } from '@/components/useLayerDrag';
 import { useLive } from '@/features/live/realtime/useLive';
 import { clock } from '@/features/live/staff';
 import { phoneDo, phoneRead } from '@/features/phone/client';
@@ -130,12 +131,13 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [minimized]);
 
   const newest = shown[0];
+  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel');
   return (
     <div className="cpop" ref={region} data-testid="caller-popup-region">
       <p className="cpop-sr" role="status" data-testid="caller-announce">{newest ? `${callState(newest)}: ${callerTitle(newest)}` : ''}</p>
       {open.length > 0 && (
-        <section className="cpop-panel" aria-label="Who is calling" data-testid="caller-popup">
-          {open.map((c) => <CallCard key={c.id} c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp}
+        <section className="cpop-panel" aria-label="Who is calling" data-testid="caller-popup" ref={dragRef} style={dragStyle}>
+          {open.map((c) => <CallCard key={c.id} c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp} handle={dragHandle}
             onClose={() => close(c.id)} onMinimize={() => minimize([c.id], true)} />)}
         </section>)}
       {chips.length > 0 && (
@@ -155,15 +157,15 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   );
 }
 
-function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize }: {
-  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void;
+function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize, handle }: {
+  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void; handle: ReturnType<typeof useLayerDrag>['handle'];
 }) {
   const r = c.renter;
   const who = callerTitle(c);
   const tools = help && !helpHidden ? <HelperTools help={help} portal={portal} /> : null;
   return (
     <article className={`cpop-card${c.live ? ' is-live' : ''}`} data-testid="caller-card" data-kind={c.kind}>
-      <header className="cpop-head">
+      <header className="cpop-head" {...handle}>
         <div className="cpop-who">
           <p className="small cpop-state"><span className="cpop-dot" aria-hidden="true" /><span>{callState(c)}</span>
             {now > 0 && <span className="cpop-timer" data-testid="caller-timer" suppressHydrationWarning>{callTimer(c, now)}</span>}</p>
