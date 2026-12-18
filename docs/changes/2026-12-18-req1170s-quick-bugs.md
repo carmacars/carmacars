@@ -14,3 +14,6 @@ Abbas, Dec 15: the sales calling bugs, the guide pop-up in the way, the shrunken
 ## For admins
 - Failed Check my phone steps appear in the error log (path /staff/call-check).
 - A sound for a new lead, visitor, chat or notification now also shows a line on screen.
+
+## Guides
+No guide change: the Check my phone button and the movable call panel are described on the screen itself, and no guide names a moved or renamed button.
