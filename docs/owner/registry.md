@@ -4,6 +4,10 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+## Next free (Dec 18 2026 14:55Z, zvypsa claim)
+- REQ: 1217 (1216 zvypsa tolls, tickets, km and gas charged by themselves; dispute only with grounds)
+- Migration: 7293 (7290-7292 zvypsa REQ-1216: 7290 flow, 7291 guides, 7292 academy)
+
 ## Next free (Dec 18 2026 13:45Z, the release thread: THIS file on release/registry is the one place to claim from)
 - REQ: 1216 (highest taken 1215 jg7qn9; 1210 address; 1206/1207 jgx595; 1204 town hall; 1201 data health; 1202 Gemini photos; 1193 fleet API)
 - Migration: 7290 (7280-7289 x408j7 owner money/tabs). Claimed, by number: 7219 REQ-1201; 7220-7222 ehxlan (1188 guides, 1188 checks, 1182 bot hits); 7223 REQ-1202 jf29vp; 7224 and 7226 xoirlj (1173/1174; its new head asks 7236 for WhatsApp: keep 7226); 7225 jg7qn9 (1215); 7230-7234 app head 1dwcnq; 7237 release thread (app tables/grants); 7240 and 7242 address change (1210); 7250 ehxlan (admin guide line); 7260 town hall (1204); 7261-7263 jgx595 insurer. Free holes: 7227-7229, 7235-7236, 7238-7239, 7241, 7243-7249, 7251-7259, 7264-7279.
