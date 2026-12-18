@@ -4,6 +4,10 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+## Next free (Dec 18 2026 11:10Z)
+- REQ: 1208 (1206 jgx595 insurer authorized vehicle vs car driven; 1207 jgx595 insurer invoice and dashboard edits; renumbered from 1202/1203, which 4y4o2r and riy8ow use)
+- Migration: 7264 (7261-7263 jgx595 insurer)
+
 ## Next free (Dec 18 2026 10:50Z)
 - REQ: 1206 (1204 riy8ow townhall locks; 1202/1203 insurer car driven, 1202 also used by 4y4o2r for the address; 1205 left for threads started Dec 18; 1201 data health leads, qz031n)
 - Migration: 7261 (7260 riy8ow REQ-1204; 7250-7259 left free; 7240-7249 x408j7; 7220-7221 REQ-1173/1174 (this thread), 7222-7239 threads Dec 16-18; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
