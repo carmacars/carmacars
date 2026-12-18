@@ -10528,5 +10528,15 @@
   "done_when": "7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.",
   "reason": "migrations/7212_req1164_guides_sweep.sql, migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
   "test": ""
+ },
+ {
+  "id": "REQ-1201",
+  "title": "AI model views use only the actual car's own photos, at the sample angle",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 (Abbas, via the coordinator)",
+  "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
+  "reason": "web/src/features/ai-model-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); migrations/7219_req1201_gemini_sources_no_test_bookings.sql",
+  "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_gemini_sources_test_bookings.sql (REQ-937)"
  }
 ]
