@@ -41,6 +41,7 @@ create table partner_wa_posts (
   failed_at     timestamptz,
   unique (booking_id, partner_id)
 );
+create index partner_wa_posts_partner_idx on partner_wa_posts (partner_id);
 alter table partner_wa_posts enable row level security;
 revoke all on table partner_wa_posts from public, anon, authenticated;
 grant select, insert, update, delete on table partner_wa_posts to service_role;
