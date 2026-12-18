@@ -48,7 +48,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, catalog-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -783,3 +783,23 @@ jobs:
           source scripts/deploy/vps.sh
           rm -f "$RUNNER_TEMP"/vps-ssh/cm-* || true
           timeout 60 bash -c 'source scripts/deploy/vps.sh; vps_ssh "sudo /opt/carmacars/bin/dc ps --format \"{{.Name}} {{.Status}}\"; sudo docker logs --tail 30 supabase-db 2>&1 | cut -c1-240"' || true
+
+  catalog-check:
+    # REQ-1059 incident #696 (coordinator Dec 18): which F-150 years and Ford model slugs the vehicle catalog holds. Read only, two selects, catalog names only.
+    if: inputs.action == 'catalog-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ford catalog years and model slugs (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/catalog.txt
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 300; }
+          echo "== years of the Ford F-150 models"
+          P "select model_slug, year from vehicle_catalog_years where make_slug='ford' and model_slug like 'f-150%' order by 1, 2"
+          echo "== Ford model slugs"
+          P "select slug from vehicle_catalog_models where make_slug='ford' order by 1"
+          REMOTE
+          echo "::notice title=catalog-check::$(tr '\n' ';' < /tmp/catalog.txt | cut -c1-900)"
