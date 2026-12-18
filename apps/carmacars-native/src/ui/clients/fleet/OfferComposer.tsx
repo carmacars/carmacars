@@ -13,10 +13,10 @@ import type { ClientComp } from '../types';
 import { Small, Disclose, Info, Select, usd } from './parts';
 import { AddressLookup } from './AddressLookup';
 import {
-  COVERAGE, DEPOSIT_PAY, PICKUP_PASSED, PLACES, RENTAL_LINE, RENTAL_PAY, SUPPLY_FILTERS, TAX_MODE_OPTIONS, addressWords, beforeTax, convertTyped, daysBetween, droppedByPrice, filterBySupply, firstName, hasMobile, hstOf, licenceWords,
+  COVERAGE, DEPOSIT_PAY, PICKUP_PASSED, PLACES, RENTAL_LINE, RENTAL_PAY, SUPPLY_FILTERS, TAX_MODE_OPTIONS, addressWords, beforeTax, convertTyped, daysBetween, discountOrder, discountWords, droppedByPrice, filterBySupply, firstName, hasMobile, hstOf, licenceWords,
   lineHelp, lineKey, linesBeforeTax, liveFees, missing as missingOf, missingFields, offerChannels, offerChoices, offerPayload, ownerChoiceInitial, ownerChoicePayload, partnerSteps, periodShares, pickupPassed, profileFlags,
   shownAmount, solveRental, supplyFilter, totalDifference, typedRental, VISIBILITY,
-  TAX_MODE_KEY, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
+  TAX_MODE_KEY, type DiscountCut, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
 import { CarPick } from '../common/car-pick';
 import { PICKUP_FROM_NOW } from '../booking/rules';
@@ -270,11 +270,40 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     if (!gone.length) return;
     setF((s) => { const fees = { ...s.fees }; for (const k of gone) delete fees[k]; return { ...s, fees, plan_price: gone.includes('coverage_sold') ? '' : s.plan_price }; });
   }, [fresh, priced]); // eslint-disable-line react-hooks/exhaustive-deps
+  // REQ-1189 (as the website's offer form): a total under the price is cut from the young driver fees and the
+  // Protection Plan before the rental charge (the typed price already drops the short notice fee, 0360)
+  const [settled, setSettled] = useState(totalTyped);
+  useEffect(() => { const t = setTimeout(() => setSettled(totalTyped), 600); return () => clearTimeout(t); }, [totalTyped]);
+  const [autoCut, setAutoCut] = useState<{ total: string; words: string; before: { fees: Record<string, string>; plan_price: string } | null } | null>(null);
+  useEffect(() => {
+    if (autoCut && autoCut.total !== settled) {
+      const was = autoCut.before;
+      if (was) setF((s) => ({ ...s, fees: was.fees, plan_price: was.plan_price }));
+      setAutoCut(null); setSolvedW(null);
+      return;
+    }
+    if (autoCut || totalCents === null || settled !== totalTyped) return;
+    if (solvedW !== null) { setSolvedW(null); return; }
+    if (!priced || !fresh) return;
+    const pb = priced.booking;
+    const lines = pb.lines.filter((l) => l.stage === 'booking');
+    const plan = discountOrder(totalCents, 'after', { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines }, editFees);
+    if (!plan.cuts.length) { setAutoCut({ total: settled, words: '', before: null }); return; }
+    const box = (c: DiscountCut) => { const hst = c.cut > 0 && lines.some((l) => l.charge_type === c.charge_type && l.hst_cents !== 0); return ((taxMode === 'after' || !hst || bps === null ? c.left : beforeTax(c.left, bps)) / 100).toFixed(2); };
+    const before = { fees: f.fees, plan_price: f.plan_price };
+    setF((s) => {
+      const fees = { ...s.fees };
+      let plan_price = s.plan_price;
+      for (const c of plan.cuts) { if (c.kind === 'young_driver') fees[c.charge_type] = box(c); if (c.kind === 'protection') plan_price = box(c); }
+      return { ...s, fees, plan_price };
+    });
+    setAutoCut({ total: settled, words: discountWords(plan, usd), before });
+  }, [settled, priced, fresh, totalCents, taxMode, editFees, solvedW]); // eslint-disable-line react-hooks/exhaustive-deps
   const solveSteps = useRef(0);
   const othersKey = JSON.stringify({ ...payload, rental_charge_cents: null, price_tax: null, price_reason: null, expires_at: null });
   useEffect(() => { solveSteps.current = 0; if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (totalCents === null || !priced || !fresh) return;
+    if (totalCents === null || !priced || !fresh || autoCut?.total !== totalTyped) return;   // REQ-1189: after the fee cuts
     const t = priced.booking.total_due_at_booking_cents;
     if (t === totalCents || solveSteps.current >= 6) return;
     const rl = priced.booking.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
@@ -282,7 +311,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     if (w === null || w === solvedW) return;
     solveSteps.current += 1;
     setSolvedW(w);
-  }, [priced, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [priced, fresh, totalTyped, autoCut]); // eslint-disable-line react-hooks/exhaustive-deps
   const changeTaxMode = (m: TaxMode) => {
     if (m === taxMode) return;
     const lineHst = (k: string) => { const l = (pricedLines ?? []).find((x) => (x.booking_addon_id && x.addon_code ? `addon:${x.addon_code}` : lineKey({ charge_type: x.charge_type })) === k); return l ? (l.hst_applies ?? l.hst_cents !== 0) : true; };
@@ -515,9 +544,10 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
             <Disclose testID="oc-total-typed-d" title="Type the total the renter pays" open={!!totalTyped.trim() || taxMode === 'after'}>
               <Field label="Total the renter pays (after tax, $)" keyboardType="decimal-pad" placeholder={b ? (b.total_due_at_booking_cents / 100).toFixed(2) : ''} value={totalTyped} onChangeText={setTotalTyped} testID="oc-total-typed" />
               {totalTyped.trim() ? <Button label="Clear the total" variant="ghost" onPress={() => setTotalTyped('')} testID="oc-total-clear" /> : null}
-              <Small testID="oc-total-breakdown">{totalCents === null ? 'The car rental is worked out so the total comes to exactly this; the other lines stay as they are.'
+              <Small testID="oc-total-breakdown">{totalCents === null ? 'Under the price, the short notice fee, the young driver fee and the Protection Plan are cut first, the car rental last.'
                 : !b || !fresh || b.total_due_at_booking_cents !== totalCents ? (b && fresh && (() => { const rl = b.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge'); return solveRental(totalCents, b.total_due_at_booking_cents, rl ? rl.amount_cents + rl.hst_cents : 0) === null; })() ? 'The other lines already come to more than this total: lower a fee or type a higher total.' : 'Working out the car rental…')
                 : `Before tax: ${b.lines.filter((l) => l.stage === 'booking' && l.amount_cents !== 0).map((l) => `${plain(l)} ${usd(l.amount_cents)}`).join(' + ')}; HST ${usd(b.hst_at_booking_cents)}; total ${usd(b.total_due_at_booking_cents)}.`}</Small>
+              {totalCents !== null && autoCut?.words ? <Small testID="oc-discount-order">{autoCut.words}</Small> : null}
             </Disclose>
           </View>
           {waive || (b?.lines ?? []).some((l) => l.stage === 'booking' && l.charge_type === 'lead_time' && l.amount_cents > 0) ? (

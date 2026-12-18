@@ -12857,11 +12857,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Baseline recorded and citations rise over four weeks.
 
 ### REQ-1189 Smarter discounting of offers: fee order and rate floor
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When staff are discounting an offer so that the customers are paying less than the requested rate, they should be able to input what they want the quote to be, but it should be like slightly more intelligent when it’s done, because the daily rates are just dropping too low where the owners are unhappy. So it needs some work. Like, I don’t know if maybe like the protection plan, well, the first priority should be that the short notice fee goes down, and then after the short notice fee goes down, then young driver fee can be reduced. Then after that, the next priority is protection plan, and then it’s daily rate. The real solution would be just to make the UI easier for editing the feeds, because currently it’s just such a mess. It’s so much shit to look through. There’s so much stuff to edit."
 - Rule: One shared function cuts short notice fee, then young driver fee, then protection plan, then daily rate (never below a floor without manager approval); every offer path uses it; the fee editor is one simple table. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Unit test shows the order; below-floor offer needs approval.
+- Proof: web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/fleet/OfferComposer.tsx) and the assistant (web/src/features/assistant/agent.ts). The short notice fee goes with any typed price (0360, line 211). The floor already exists: the owner's or car's minimum daily rate adds a price_limit line unless an Admin overrides it (1205); a price under the Program floor is flagged below_floor for an Admin (0058). Open: the simpler fee editor table (his "the real solution").
+- Test: web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
 
 ### REQ-1190 Voice input on every long text field
 - Status: not started

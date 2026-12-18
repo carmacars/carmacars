@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beforeTax, bpsOf, breakdown, convertBoxes, convertTyped, dollarsToCents, hstOf, linesBeforeTax, solveRental, shownAmount, splitIncluded, taxWords, toBeforeTax, totalDifference, newMemo, totalSendable, totalState, totalWords, withTax } from './taxIncluded.ts';
+import { beforeTax, discountOrder, bpsOf, breakdown, convertBoxes, convertTyped, dollarsToCents, hstOf, linesBeforeTax, solveRental, shownAmount, splitIncluded, taxWords, toBeforeTax, totalDifference, newMemo, totalSendable, totalState, totalWords, withTax } from './taxIncluded.ts';
 
 const HST = 1300;   // the tests' setting; the screens read it from the quote or the booking
 
@@ -193,4 +193,39 @@ test('the same amount typed gives a different total under Before tax and After t
   const total = (mode: 'before' | 'after') => { const b = linesBeforeTax([{ key: 'rental', typed: 32000, hst: true }], mode, HST).cents.rental ?? 0; return withTax(b, HST); };
   assert.equal(total('after'), 32000);
   assert.equal(total('before'), 36160);
+});
+
+test('REQ-1189: a lower total is cut from short notice, then young driver, then the Protection Plan, then the rental', () => {
+  const lines = [
+    { charge_type: 'rental_charge', amount_cents: 30000, hst_cents: 3900 },
+    { charge_type: 'lead_time', amount_cents: 3000, hst_cents: 390 },
+    { charge_type: 'young_driver_21_25', amount_cents: 4500, hst_cents: 585 },
+    { charge_type: 'coverage_sold', amount_cents: 6000, hst_cents: 780 }
+  ];
+  const priced = { total: 43500 + 5655, hst: 5655, lines };
+  // before tax: 435.00 priced; 420.00 typed = 15.00 cut: the short notice fee goes whole (30.00, the typed price drops the lead-time line), the rental takes back 15.00
+  let p = discountOrder(42000, 'before', priced);
+  assert.deepEqual(p.cuts.map((c) => [c.kind, c.cut, c.left]), [['short_notice', 3000, 0]]);
+  assert.equal(p.rentalCut, 0);
+  // 360.00 typed = 75.00 cut: short notice 30, young driver 45 (all), plan untouched, rental untouched
+  p = discountOrder(36000, 'before', priced);
+  assert.deepEqual(p.cuts.map((c) => [c.kind, c.cut, c.left]), [['short_notice', 3000, 0], ['young_driver', 4500, 0]]);
+  assert.equal(p.rentalCut, 0);
+  // 320.00 typed = 115.00 cut: plan cut 40 of 60, rental untouched
+  p = discountOrder(32000, 'before', priced);
+  assert.deepEqual(p.cuts.map((c) => [c.kind, c.cut, c.left]), [['short_notice', 3000, 0], ['young_driver', 4500, 0], ['protection', 4000, 2000]]);
+  assert.equal(p.rentalCut, 0);
+  // 250.00 typed = 185.00 cut: every fee gone, the rental charge takes the last 50.00
+  p = discountOrder(25000, 'before', priced);
+  assert.equal(p.cuts.length, 3);
+  assert.equal(p.rentalCut, 5000);
+  // after tax: measured with HST; the same order
+  p = discountOrder(49155 - 3390, 'after', priced);
+  assert.deepEqual(p.cuts.map((c) => [c.kind, c.cut]), [['short_notice', 3390]]);
+  // staff who may not change fees: only the short notice fee, the rest from the rental
+  p = discountOrder(36000, 'before', priced, false);
+  assert.deepEqual(p.cuts.map((c) => c.kind), ['short_notice']);
+  assert.equal(p.rentalCut, 4500);
+  // a total at or above the price: nothing is cut
+  assert.deepEqual(discountOrder(43500, 'before', priced).cuts, []);
 });
