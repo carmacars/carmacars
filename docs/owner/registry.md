@@ -12,7 +12,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 18 2026 11:10Z)
 - REQ: 1208 (1206 jgx595 insurer authorized vehicle vs car driven; 1207 jgx595 insurer invoice and dashboard edits; renumbered from 1202/1203, which 4y4o2r and riy8ow use)
-- Migration: 7264 (7261-7263 jgx595 insurer)
+- Migration: 7266 (7264-7265 jgx595 REQ-1171 insurance replacement request; 7261-7263 jgx595 insurer)
 
 ## Next free (Dec 18 2026 10:50Z)
 - REQ: 1206 (1204 riy8ow townhall locks; 1202/1203 insurer car driven, 1202 also used by 4y4o2r for the address; 1205 left for threads started Dec 18; 1201 data health leads, qz031n)
