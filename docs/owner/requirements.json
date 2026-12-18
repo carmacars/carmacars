@@ -17929,5 +17929,20 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7262')"
     ]
+  },
+  {
+    "id": "REQ-1216",
+    "title": "Open staff bug reports BR-493, BR-494 (Dec 18 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+    "owner_quote": "\"Fix bug reports and any errors and SEO issues\"",
+    "rule": "BR-493: a section a person already passed is never required of them again (a stuck-page assignment is skipped, closed and not made when they passed it in the last 14 days). BR-494: the Money tab always lists every spend still without a receipt, before the newest 15, so a receipt can be added to an older spend.",
+    "done_when": "a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.",
+    "proof": "supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx",
+    "test": "scripts/preflight.sh",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')"
+    ]
   }
 ]
