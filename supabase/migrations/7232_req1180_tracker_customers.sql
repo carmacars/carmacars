@@ -90,7 +90,7 @@ end $$;
 -- the hourly tracker job also awards the month's service points (idempotent per device and month)
 alter function app.job_tracker(timestamptz) rename to job_tracker_pre7232;
 create function app.job_tracker(p_now timestamptz default now()) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v jsonb := app.job_tracker_pre7232(p_now);
 begin
   return coalesce(v, '{}'::jsonb) || jsonb_build_object('service_points', app.tracker_service_points(p_now));
