@@ -4,6 +4,10 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+## Next free (Dec 18 2026 17:30Z, the release thread)
+- REQ: 1221 (1220 release thread: owner_names leaves out the agent accounts, so the word agent is no longer masked in texts)
+- Migration: 7299 (7227 release thread, REQ-1220; 7280-7282 x408j7; 7296-7298 zvypsa; 7290 REQ-1216 on train4z15)
+
 ## Next free (Dec 18 2026 16:05Z, zvypsa renumber)
 - REQ: 1220 (1219 zvypsa tolls, tickets, km and gas charged by themselves, dispute only with grounds; renumbered from 1216, which the BR-493/494 head took on train4z15 without a claim here)
 - Migration: 7299 (7296-7298 zvypsa REQ-1219: 7296 flow, 7297 guides, 7298 academy; 7290 on train4z15 is REQ-1216 academy passed required)
