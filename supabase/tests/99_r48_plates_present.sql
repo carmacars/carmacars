@@ -167,7 +167,7 @@ select test.eq('the mark counts the files it takes', app.photo_meta_mark(array['
 select test.ok('the mark takes them off the list', not (app.photo_meta_due(500) ? 'vehicles/pm51/side.jpg'));
 select test.eq('a rerun of the mark gives nothing', app.photo_meta_mark(array['vehicles/pm51/side.jpg']), 0);
 
--- migration 7219 (REQ-1201): a test or stand-in booking's check-in photos are never a Gemini source (fixtures start with gs19_)
+-- migration 7219 (REQ-1202): a test or stand-in booking's check-in photos are never a Gemini source (fixtures start with gs19_)
 select test.mk_owner('gs19_olive');
 select test.mk_vehicle('gs19_car', 'gs19_olive');
 select test.mk_renter('gs19_real', false);

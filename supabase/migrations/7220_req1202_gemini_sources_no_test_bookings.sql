@@ -1,4 +1,4 @@
--- REQ-1201: Gemini views use only the actual car's real photos: no check-in or check-out photo of a test or stand-in booking.
+-- REQ-1202: Gemini views use only the actual car's real photos: no check-in or check-out photo of a test or stand-in booking.
 
 -- 7171's body, and the check-in and check-out photos of a test or stand-in booking are never a source (Abbas, Dec 14: an Escalade
 -- listing was mixed with another car's interior from a dummy booking)

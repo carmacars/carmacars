@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 18 2026 09:50Z)
-- REQ: 1202 (1201 jf29vp Gemini sources: only the car's own photos; 1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)
-- Migration: 7220 (7219 jf29vp REQ-1201 photo_r48_refs skips test bookings; 7218 s04vnw REQ-1059 translated #418, lens aborted; 7217 a5xi1a REQ-1200; 7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)
+- REQ: 1203 (1202 jf29vp Gemini sources: only the car's own photos; 1201 data health leads, qz031n; 1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)
+- Migration: 7221 (7220 jf29vp REQ-1202 photo_r48_refs skips test bookings; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059 translated #418, lens aborted; 7217 a5xi1a REQ-1200; 7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)
 
 ## Next free (Dec 14 2026 17:45Z)
 - REQ: 1164 (1161-1163 shareholder agreement: lease guarantor, shareholder cars, send-ready version). 7211 is the To do auto-close guard (release thread).
