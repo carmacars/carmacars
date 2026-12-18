@@ -12722,7 +12722,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ### REQ-1204 Townhall locks undone, under-minimum townhalls never count, unlock resets the count
-- Status: done
+- Status: in progress
 - Asked: Dec 18 2026 10:20 UTC (Abbas): "a bunch of staff were, like, they have gotten their access suspended because they didn't attend the town hall. But again, we were supposed to implement the rule that if a town hall has less than a certain amount of people, then it doesn't count as a missed town hall. So you need to undo all the staff suspensions due to the missing town hall thing, and you have to adjust the calendar invites or the calendar setup, whatever, for the town hall, because it's currently set to like 1 p.m. or something when I told you to make it later in the day. And you also have to make sure the rules are working properly for the missed town hall stuff and suspensions."
 - Rule: REQ-559 (fewer than 4 attendees: the townhall does not count) applies when 0 staff attended too (5670 skipped 0 when a join row existed, so everyone was marked absent). A lock needs three held, counted townhalls missed in a row, all after the person's last unlock (REQ-867). Every past held townhall under the minimum is marked not held and every townhall lock is lifted once (the staff_access_restored email goes to each). The townhall stays Wednesday 6:30 pm Toronto (REQ-323); the calendar invite is sent again to every staff member and Admin with that time. Live Dec 18 (townhall_status and the 4y4o2r check): four staff were locked for the Dec 16 townhall; the minimum stays 4 as the owner set it (REQ-559), not raised.
 - Proof: supabase/migrations/7260_req1204_townhall_minimum_unlock.sql, docs/changes/2026-12-18-req1204-townhall-locks.md
@@ -12957,3 +12957,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50_heal.sql (REQ-1201 section)
 - Done when: the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.
 - Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0
+
+### REQ-1210 New company address: 1571 The Queensway, Unit D, Toronto
+- Status: in progress
+- Asked: Dec 18 2026 10:20 UTC (Abbas)
+- Owner: "We finally got a unit. 1571 the Queensway. In Toronto, unit D. Update address everywhere and we can finally do the Google business profile. Whatever else needs updates do it."
+- Rule: the site settings, delivery origin, structured data, map pin, guides, academy, demo and sample text name 1571 The Queensway, Unit D, Toronto. Postal code M8Z 1T8 is from listings for the building: confirm unit D's code with Canada Post.
+- Proof: supabase/migrations/7240_req1210_address_queensway.sql
+- Test: supabase/tests/00_owner_settings.sql
+- Done when: the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.
