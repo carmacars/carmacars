@@ -12738,10 +12738,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.
 
 ### REQ-1172 Sales staff calling bugs on the website
-- Status: in progress (a5xi1a fixed the +1 mask cause, migration 7216; Call check button and live proof still open)
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on."
-- Rule: Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Rule: (a5xi1a fixed the +1 mask cause, migration 7216; the Call check button and live proof are open.) Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
