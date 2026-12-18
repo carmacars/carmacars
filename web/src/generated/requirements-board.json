@@ -10603,10 +10603,10 @@
   "id": "REQ-1176",
   "title": "Fix indexed and discovered page counts",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.",
-  "reason": "",
+  "reason": "web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md",
   "test": ""
  },
  {
@@ -10663,11 +10663,11 @@
   "id": "REQ-1182",
   "title": "Submit and index on Brave, Bing and other engines and AI sources",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "IndexNow logs accepted, every AI bot in the log with 200.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/seo/crawlers.ts (Bravebot named), migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named)",
+  "test": "web/src/lib/platform/crawl-watch.test.ts, web/src/features/accident-help/content.test.ts"
  },
  {
   "id": "REQ-1183",
@@ -10723,11 +10723,11 @@
   "id": "REQ-1188",
   "title": "Be the first AI answer when someone has an accident",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Baseline recorded and citations rise over four weeks.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers",
+  "test": "web/src/features/accident-help/content.test.ts"
  },
  {
   "id": "REQ-1189",

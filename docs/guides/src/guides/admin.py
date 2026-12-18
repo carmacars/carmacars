@@ -1549,6 +1549,7 @@ def build():
         'Today: the Workers AI used for search copy and in all, and IndexNow (addresses waiting and sent).',
         'Car copy: every real car, who wrote its text, and whether its facts changed since.',
         'Landing pages: each place and way of renting, whether it is in search, its cars and who wrote it. A page for a way of renting (monthly, SUV) goes into search once enough real cars match it (Program settings).',
+        f'{B("AI answers")} (a tab beside Status, Copy and Places): ask ChatGPT, Gemini, Perplexity, Claude and Brave AI each of the 30 accident questions listed there, tick the answers that name CarmaCars and press {B("Save this run")}. The table above the form shows, by week and engine, how many of the 30 named us.',
         f'Open {B("Edit")} on a page or a guide to change its text. Edited fields are locked. {B("Write again")} asks for a new version; on a guide, the brief says what it must cover.',
     ])
     g.task('Vehicle pages', f'{P("Settings", "Vehicle pages")}. A page for every make, model, model year and Canadian trim of every year, at carmacars.ca/cars/make/model/year/trim, with our cars below it; each trim also in every place and in 12 colours (a black 2020 Volkswagen Jetta Sportline in Mississauga, for example); every page again for sale (carmacars.ca/buy/...) and for each search term: renting (car hire), sale (financing), detailing (ceramic coating) and body shop (bumper repair), at carmacars.ca/t/term/...')
