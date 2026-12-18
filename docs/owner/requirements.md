@@ -12883,6 +12883,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I feel like the entire homepage and a lot of other pages just look like AI, and a lot of people have said that to me, and even like looking through it, I see it too. Like, it just doesn’t look easy to read through and appealing, like even the car pages. Like, it just a lot of words and a lot to read through, and it just looks like AI. Like, it could look better in some sections. I’m not asking for a complete redo. I’m just asking for you to creatively think before you act. Just think about it first and tell me what you think about how to make things look like less AI."
 - Rule: Opinion given (notes section REQ-1197); three homepage and two car page mockups as artifacts; he picks; the winner goes into shared components; words-per-screen and Lighthouse checks pass. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Status: closed, no change (Dec 18 2026 10:10 UTC). Five mockups were made (3 home, 2 car page). Owner: "The previous home page and car page looked better". Decision: keep the current home page and car page; build nothing from the mockups. Mockup file: /mnt/project-files/mockups/req1197-mockups.html.
 - Done when: He picks a mockup and the checks pass at 375 and 1440.
 
 ### REQ-1198 BuyBack iPhone price database and offer and listing prices
