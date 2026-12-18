@@ -401,7 +401,7 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'whatsapp_call_replies', 'return_closures', 'wallet_passes', 'wallet_devices',
                             -- the quiet blog (6180, REQ-824): public notes with a draft or published state, no money, pricing or status of a booking
                             'blog_posts',
-                            -- partner WhatsApp posts (7225, REQ-1203): a retry queue, one row per request, written by the server only; no money or pricing, the booking is audited
+                            -- partner WhatsApp posts (7225, REQ-1215): a retry queue, one row per request, written by the server only; no money or pricing, the booking is audited
                             'partner_wa_posts',
                             -- live visitors and chat (0060): high-volume visit and chat records, no money, pricing or status of a booking
                             'visitor_sessions', 'visitor_events', 'visitor_signals', 'vehicle_interest_daily', 'chat_conversations', 'chat_messages', 'chat_staff_prefs',

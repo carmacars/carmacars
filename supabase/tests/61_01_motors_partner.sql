@@ -87,7 +87,7 @@ select test.eq('the partner page lists each car with its listed and selling rate
     where c ->> 'sheet_name' = 'Mercedes A220'), '14000 12600 2000');
 
 -- ================================================================ 4. a request on a car with insurance included: option 4, confirmed
--- REQ-1203 (7225): the partner's WhatsApp group is set before the request, so the request queues its post
+-- REQ-1215 (7225): the partner's WhatsApp group is set before the request, so the request queues its post
 select app.partner_save(test.id('pm_admin'), jsonb_build_object('id', (select id from partners where business_name = '01 Motors'), 'whatsapp_group_name', ' Rental Test Group ', 'status', 'active'));
 create temp table s61 (k text primary key, v jsonb);
 insert into s61 select 'req', app.submit_booking_request(jsonb_build_object(
@@ -98,7 +98,7 @@ insert into s61 select 'req', app.submit_booking_request(jsonb_build_object(
   'renter', jsonb_build_object('full_name', 'Pat Morgan', 'date_of_birth', '1985-03-03', 'email', 'pm.pat@example.test', 'mobile', '416-555-0161',
                                'licence_class', 'G', 'licence_issuer', 'ON')));
 select test.eq('request: accepted with no coverage option sent', (select v ->> 'ok' from s61 where k = 'req'), 'true');
--- REQ-1203: one post for the request, to the trimmed group, with the car and the dates and nothing about the renter
+-- REQ-1215: one post for the request, to the trimmed group, with the car and the dates and nothing about the renter
 select test.eq('partner WhatsApp: one post, to the group, with the car and the dates only',
   (select format('%s|%s|%s|%s', count(*), min(group_name), bool_and(body like E'New request for a car of yours\nCar: %S580\nPickup: %\nReturn: %' and body !~* 'pat|morgan|555|@|\$'), bool_and(sent_at is null))
      from partner_wa_posts where booking_id = (select (v ->> 'booking_id')::uuid from s61 where k = 'req')), '1|Rental Test Group|t|t');

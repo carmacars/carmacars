@@ -18,7 +18,7 @@
 // photos are downloaded and sent to the site, which attaches them as that person and answers in one short line, sent back
 // to them. Photos sent together are one burst and get one answer. Nothing is stored here.
 //
-// REQ-1203: it also posts requests for a partner's car (01 Motors, Sauga City) to that partner's own WhatsApp group. It asks the
+// REQ-1215: it also posts requests for a partner's car (01 Motors, Sauga City) to that partner's own WhatsApp group. It asks the
 // site for the posts due (GET /api/whatsapp-relay/partner-requests), sends each to the one group with that exact name (none or
 // two groups with the name: not sent, the site retries) and tells the site the result. The text holds only the car and the dates.
 //

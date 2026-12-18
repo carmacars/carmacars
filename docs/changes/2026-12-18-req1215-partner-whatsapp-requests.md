@@ -1,4 +1,4 @@
-# REQ-1203: requests for partner cars are posted to the partner's WhatsApp group (Dec 18)
+# REQ-1215: requests for partner cars are posted to the partner's WhatsApp group (Dec 18)
 
 Staff pasted each request for a 01 Motors or Sauga City car into that partner's WhatsApp group by hand. Now the site does it.
 

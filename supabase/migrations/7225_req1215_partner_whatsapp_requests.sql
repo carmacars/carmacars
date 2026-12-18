@@ -1,4 +1,4 @@
--- 7225 (REQ-1203): a request for a partner's car (01 Motors, Sauga City Rentals) is posted by itself to that partner's WhatsApp
+-- 7225 (REQ-1215): a request for a partner's car (01 Motors, Sauga City Rentals) is posted by itself to that partner's WhatsApp
 -- group, the way staff did it by hand. The post names ONLY the car and the dates: never the renter, an address, a price or any
 -- contact detail (REQ-613).
 --   partners.whatsapp_group_name   the exact name of the partner's WhatsApp group; empty: nothing is posted for that partner
@@ -11,7 +11,7 @@
 set local check_function_bodies = off;
 
 alter table partners add column whatsapp_group_name text check (whatsapp_group_name is null or length(btrim(whatsapp_group_name)) between 1 and 100);
-comment on column partners.whatsapp_group_name is '7225 (REQ-1203): the exact name of the partner''s WhatsApp group (the CarmaCars number must be in it). Empty: no automatic posts.';
+comment on column partners.whatsapp_group_name is '7225 (REQ-1215): the exact name of the partner''s WhatsApp group (the CarmaCars number must be in it). Empty: no automatic posts.';
 
 -- Admin > Partners > Edit saves the group name (app.partner_save, 0046; create or replace keeps its grants)
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -45,7 +45,7 @@ alter table partner_wa_posts enable row level security;
 revoke all on table partner_wa_posts from public, anon, authenticated;
 grant select, insert, update, delete on table partner_wa_posts to service_role;
 create policy admin_all on partner_wa_posts for all to authenticated using (app.is_admin()) with check (app.is_admin());
-comment on table partner_wa_posts is '7225 (REQ-1203): posts to partner WhatsApp groups. Server only (the definer functions below).';
+comment on table partner_wa_posts is '7225 (REQ-1215): posts to partner WhatsApp groups. Server only (the definer functions below).';
 
 -- the text: the car and the dates, nothing else
 create function app.partner_wa_text(p_booking uuid) returns text
@@ -107,4 +107,4 @@ revoke all on function app.partner_wa_text(uuid), app.partner_wa_queue() from pu
 grant execute on function app.partner_wa_text(uuid), app.partner_wa_queue() to service_role;
 revoke all on function public.server_partner_wa_pending(), public.server_partner_wa_done(uuid, boolean, text) from public, anon, authenticated;
 grant execute on function public.server_partner_wa_pending(), public.server_partner_wa_done(uuid, boolean, text) to service_role;
-comment on function public.server_partner_wa_pending() is 'Posts for partner WhatsApp groups that are due (7225, REQ-1203). Server only.';
+comment on function public.server_partner_wa_pending() is 'Posts for partner WhatsApp groups that are due (7225, REQ-1215). Server only.';

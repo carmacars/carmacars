@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 18 2026 09:50Z)
-- REQ: 1202 (1201 data health leads, qz031n; 1203 jg7qn9 partner WhatsApp requests)
-- Migration: 7220 (7225 jg7qn9 REQ-1203; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
+- REQ: 1202 (1201 data health leads, qz031n; 1215 jg7qn9 partner WhatsApp requests)
+- Migration: 7220 (7225 jg7qn9 REQ-1215; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
 
 ## Next free (Dec 16 2026 15:40Z)
 - REQ: 1201 (1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { waRelayAuthorized } from '@/server/job-auth';
 import { rpc } from '@/lib/db/repo';
 
-// REQ-1203 (7225): requests for a partner's car, to be posted in that partner's WhatsApp group by the poster on the server
+// REQ-1215 (7225): requests for a partner's car, to be posted in that partner's WhatsApp group by the poster on the server
 // (infra/vps/wa-relay). GET: the posts due now, { posts: [{ id, group, text }] }. The text holds only the car and the dates.
 // POST { id, ok, error }: the poster's answer for one post. Same token as the staff intake, no other job reachable.
 export const dynamic = 'force-dynamic';
