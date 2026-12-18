@@ -4,6 +4,10 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+## Next free (Dec 18 2026 15:05Z, uhma6p claim)
+- REQ: 1219 (1217-1218 uhma6p role agents handle everything: 1217 proactive sweep and replies, 1218 WhatsApp with Abbas and Mahad)
+- Migration: 7296 (7293-7295 uhma6p: 7293 agent sweep and reply tools, 7294 agent WhatsApp, 7295 guides/academy)
+
 ## Next free (Dec 18 2026 14:55Z, zvypsa claim)
 - REQ: 1217 (1216 zvypsa tolls, tickets, km and gas charged by themselves; dispute only with grounds)
 - Migration: 7293 (7290-7292 zvypsa REQ-1216: 7290 flow, 7291 guides, 7292 academy)
