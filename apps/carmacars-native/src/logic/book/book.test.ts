@@ -42,7 +42,10 @@ test('the request form takes the car page link and prices it as the website does
   assert.equal(o.pickup_method, 'delivered'); assert.equal(o.return_method, 'returned'); assert.equal(o.coverage_option, 3);
   assert.deepEqual(o.addons, [{ code: 'baby_seat', quantity: 2 }, { code: 'chauffeur', quantity: 1, hours: 4 }]);
   assert.equal(o.promo_code, 'WIN-10');
-  assert.equal(stepOfKey('drivers.0.email'), 2); assert.equal(stepOfKey('agree'), 5);
+  assert.equal(stepOfKey('drivers.0.email'), 2); assert.equal(stepOfKey('agree'), 5);  // REQ-1171: the chat's accident link starts an insurance replacement; it has no coverage price and its fields sit on step 3
+  assert.deepEqual(fromLink({ cover: '5' }, '2026-12-08'), { coverage: '5' });
+  assert.equal(quoteOptions({ ...d, coverage: '5' }, { todayIso: '2026-12-08', bookingType: 'standard' }).coverage_option, undefined);
+  assert.equal(stepOfKey('insInsurer'), 3); assert.equal(emptyRequest().insInsurer, '');
 });
 
 // moved from the first request screen's tests (src/logic/booking.ts, removed): the rules the request form still uses

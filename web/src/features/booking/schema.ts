@@ -28,6 +28,10 @@ export const requestShape = z.object({
   // 2541: card coverage only with a card from our list that covers the car and the promise to pay with it; OPCF 27 only
   // with the promise to upload the policy; otherwise the Protection Plan
   coverageCard: z.string().max(40).default(''), coverageCardAck: z.boolean().default(false), opcfAck: z.boolean().default(false),
+  // REQ-1171: coverage '5' is an insurance replacement (the renter had an accident): what they know of the claim; no price
+  insInsurer: z.string().trim().max(120).default(''), insClaim: z.string().trim().max(60).default(''), insAdjuster: z.string().trim().max(120).default(''),
+  insAdjPhone: z.string().trim().max(40).default(''), insAdjEmail: z.string().trim().max(200).default(''),
+  insAtFault: z.enum(['', 'yes', 'no', 'unknown']).catch('').default(''), insDrivable: z.enum(['', 'yes', 'no']).catch('').default(''),
   bookingType: z.enum(['standard', 'non_refundable']).default('standard'),
   // 0066: add-ons replace the winter tire and baby seat fields (kept so an older saved draft still loads; it is converted)
   winter: z.boolean().default(false), babySeats: z.number().int().min(0).default(0), notes: z.string().default(''),
@@ -88,7 +92,10 @@ export function checkRequest(v: RequestData, r: RequestRules, ctx: { todayIso: s
   if (!classes.includes(v.licClass)) set('licClass', 'Choose your licence class.');
   if (v.licClass === 'other' && v.licIssuer.length < 2) set('licIssuer', 'Tell us which province, state or country issued it.');
   // 0093: a car with insurance included needs no choice (the database sets option 4)
-  if (!ctx.insuranceIncluded && !['1', '2', '3'].includes(v.coverage)) set('coverage', 'Choose how the car will be covered. You can change it before pickup.');
+  if (!ctx.insuranceIncluded && !['1', '2', '3', '5'].includes(v.coverage)) set('coverage', 'Choose how the car will be covered. You can change it before pickup.');
+  // REQ-1171: an insurance replacement needs the insurer's name; the rest is optional (we call the insurer)
+  if (v.coverage === '5' && v.insInsurer.length < 2) set('insInsurer', 'Tell us which insurance company handles your claim.');
+  if (v.coverage === '5' && v.insAdjEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.insAdjEmail)) set('insAdjEmail', 'Check the adjuster\'s email, or leave it empty.');
   // 2541: the coverage order (the database checks the card against the list again when the request is sent)
   if (!ctx.insuranceIncluded && v.coverage === '2' && !v.coverageCard) set('coverageCard', 'Pick your credit card from the list to check its rental car coverage.');
   if (!ctx.insuranceIncluded && v.coverage === '2' && !v.coverageCardAck) set('coverageCardAck', 'Tick that you will pay for the rental with this card.');

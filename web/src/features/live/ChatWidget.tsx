@@ -1,6 +1,7 @@
 'use client';
 import './chat.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from '@/components/Link';
 import { usePathname } from 'next/navigation';
 import { clockTo } from '@/lib/clock';
 import { browserRpc } from '@/lib/browser-rpc';
@@ -9,6 +10,10 @@ import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { greetingAllowed, greetingWait } from './greeting';
 import { aiWriting } from './ai-writing';
 import { CHAT, chatStatus, contactAsk, PERSON_TAIL } from './chat-words';
+import { ACCIDENT_HUB } from '@/features/accident-help/content';
+
+// REQ-1171: a car accident in the visitor's words (not a scratch, a theft or a breakdown)
+const ACCIDENT_WORDS = /\b(accident|crash(ed)?|collision|rear[- ]ended|hit (a|another|my)|totall?ed|write[- ]?off)\b/i;
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Live chat (migration 0060), the visitor's side: a button in the corner, loaded after the page. The CarmaCars
@@ -285,6 +290,13 @@ export function ChatWidget() {
             {typing && <p className="ccw-sys" data-testid="chat-typing">{CHAT.typing(conv?.agent)}</p>}
             {writing && <p className="ccw-sys" data-testid="chat-ai-writing">{CHAT.writing}</p>}
           </div>
+          {/* REQ-1171, REQ-1188: a visitor who writes about an accident gets the accident help page and the replacement car request */}
+          {(() => { const mine = [...msgs].reverse().find((m) => m.sender === 'visitor'); return !!mine && ACCIDENT_WORDS.test(mine.body); })() && (
+            <div className="ccw-offer" data-testid="chat-accident">
+              <Link prefetch={false} className="btn btn--quiet btn--sm" href={ACCIDENT_HUB} data-testid="chat-accident-help">What to do after an accident</Link>
+              <Link prefetch={false} className="btn btn--quiet btn--sm" href="/book?cover=5" data-testid="chat-accident-request">Ask for a replacement car</Link>
+            </div>
+          )}
           {offerContact && (
             <div className="ccw-offer" data-testid="chat-contact-offer">
               <p className="ccw-offer__t">{CHAT.offer}</p>

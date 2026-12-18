@@ -10563,11 +10563,11 @@
   "id": "REQ-1171",
   "title": "Insurance replacement choice when booking, no price shown",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking....",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1171 block); apps/carmacars-native/src/logic/book/book.test.ts (cover=5 link, no coverage price)"
  },
  {
   "id": "REQ-1172",
@@ -10713,10 +10713,10 @@
   "id": "REQ-1186",
   "title": "New car requires registration upload; emailed to insurer; plate and VIN pulled",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.",
-  "reason": "migrations/7280_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or V...",
+  "reason": "",
   "test": "supabase/tests/99_r51_plate_later.sql section 5"
  },
  {
@@ -10876,7 +10876,7 @@
   "status": "in progress",
   "asked": "Dec 16 2026 00:26 UTC (Abbas); held until the usage reset at 00:27 UTC; restarted Dec 18 2026",
   "done_when": "on CC-10858 the car driven is the Outlander (on its calendar, counted for its owner) while the invoice and authorization say the Audi Q7, and staff can change the authorization, rate and days without touching the car.",
-  "reason": "migrations/7261_req1202_insurer_authorized_vehicle.sql (bookings.insurer_authorized_vehicle and insurer_authorized_class, app.insurer_vehicle_name, app.insurer_car_driven_set, app.insurer_authorized_vehicle_set, rate sheet by authorized class, insurer_rental_update ve...",
+  "reason": "migrations/7261_req1206_insurer_authorized_vehicle.sql (bookings.insurer_authorized_vehicle and insurer_authorized_class, app.insurer_vehicle_name, app.insurer_car_driven_set, app.insurer_authorized_vehicle_set, rate sheet by authorized class, insurer_rental_update ve...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1206 block)"
  },
  {
@@ -10886,7 +10886,7 @@
   "status": "in progress",
   "asked": "Dec 14 2026 17:38 Toronto (Abbas, screenshot of the CC-10691 invoice); held until the usage reset; restarted Dec 18 2026",
   "done_when": "a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.",
-  "reason": "migrations/7262_req1203_insurer_invoice_dashboard_edits.sql (app.insurer_line_plain, insurer_refresh_days plain rental line, app.insurer_claim_extra_set, adjuster_id pick, app.insurer_fee_options, insurer_rental_json adjusters, fee_options, adjuster_emails, rates.budg...",
+  "reason": "migrations/7262_req1207_insurer_invoice_dashboard_edits.sql (app.insurer_line_plain, insurer_refresh_days plain rental line, app.insurer_claim_extra_set, adjuster_id pick, app.insurer_fee_options, insurer_rental_json adjusters, fee_options, adjuster_emails, rates.budg...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)"
  },
  {

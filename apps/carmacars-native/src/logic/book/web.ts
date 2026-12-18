@@ -26,3 +26,5 @@ export { GAME_OFFER, GAME_WORDS, SHORT_TERMS } from '../../../../../web/src/feat
 export { CAL, DATE_RANGE, SEARCH } from '../../../../../web/src/features/calendar/date-copy.ts';
 export { formatAsTyped, GATE_WHY, gateNumber, PASS_DAYS, photoLocked, type GateKind } from '../../../../../web/src/features/phone-gate/rules.ts';
 export { cleanCode } from '../../../../../web/src/features/auth/phone.ts';
+// REQ-1171: the insurance companies the request form suggests for an insurance replacement (the website's datalist)
+export { INSURANCE_COMPANIES } from '../../../../../web/src/features/insurers/companies.ts';

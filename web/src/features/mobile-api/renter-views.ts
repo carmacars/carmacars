@@ -78,7 +78,7 @@ export interface BookingView {
   changes: Array<{ id: string; text: string; status: string }>; extensions: Array<{ id: string; text: string; approved: boolean }>;
   more: { secondary: string | null; rideshare: boolean } | null;
   messages: number; thread: Array<{ id: string; direction: 'inbound' | 'outbound'; body: string; at: string; from: string }>; documents: DocRow[];
-  money: { paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; receipts: DocRow[] };
+  money: { paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; price_note: string | null; receipts: DocRow[] };
   /** the booking's id (the accident report's upload names it) */
   id: string;
   /** the panels and moments the site shows once: paid (?paid=1), confirmed, trip done, deposit back, the push invite */
