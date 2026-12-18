@@ -287,7 +287,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     if (!priced || !fresh) return;
     const pb = priced.booking;
     const lines = pb.lines.filter((l) => l.stage === 'booking');
-    const plan = discountOrder(totalCents, 'after', { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines }, editFees);
+    const plan = discountOrder(totalCents, 'after', { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines }, editFees, f.coverage_option === '3');
     if (!plan.cuts.length) { setAutoCut({ total: settled, words: '', before: null }); return; }
     const box = (c: DiscountCut) => { const hst = c.cut > 0 && lines.some((l) => l.charge_type === c.charge_type && l.hst_cents !== 0); return ((taxMode === 'after' || !hst || bps === null ? c.left : beforeTax(c.left, bps)) / 100).toFixed(2); };
     const before = { fees: f.fees, plan_price: f.plan_price };

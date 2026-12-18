@@ -247,7 +247,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (solvedW !== null) { setSolvedW(null); return; }   // the cuts are worked out from the rate-sheet price
     if (!priced || !fresh) return;
     const pb = priced.booking;
-    const plan = discountOrder(totalCents, taxMode, { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines: pb.lines.filter((l) => l.stage === 'booking') }, editFees);
+    const plan = discountOrder(totalCents, taxMode, { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines: pb.lines.filter((l) => l.stage === 'booking') }, editFees, f.coverage_option === '3');
     if (!plan.cuts.length) { setAutoCut({ total: settled, words: '', before: null }); return; }
     const before = { fees: f.fees, plan_price: f.plan_price };
     const box = (c: number) => (c / 100).toFixed(2);

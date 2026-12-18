@@ -933,6 +933,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code not in ('renter_winter_tire_changed', 'owner_car_cost_added', 'owner_permit_filed', 'insurer_estimate', 'staff_insurer_rental_added', 'renter_rideshare_docs_ready', 'renter_charge_added') -- R50 hotfix 2 (5142 to 5145; 5121 insurance replacements; 6546 rideshare documents ready and 7000 a charge added (REQ-100), built in 99_r35a_request_offers), built in 99_r50h2_winter_tire, 99_r50h2_expense_receipts, 99_r50h2_ownership_documents, 99_r50i_insurance_replacements
       and c.code <> 'admin_call_cancelled' -- the weekly Admin call (5150): a person no longer an Admin, built in 99_r50h2ux_admin_call
       and c.code <> 'applicant_ai_interview_reminder' -- interview reminders (5161), built in 99_r50h2_seo_hiring_traction
+      and c.code <> 'insurer_car_registration' -- a new car's registration to the fleet insurer (7240, REQ-1186), built in 99_r51_plate_later
       and c.code not in ('owner_buyout_requested', 'owner_buyout_decided', 'staff_buyout_requested') -- owner buyouts (5322, REQ-172), emitted in 99_h51o_owner_exit_terms
       and c.code not in ('staff_calendar_invite', 'staff_calendar_cancelled') -- shift and interview invites (5472, REQ-322), built in 99_req322_calendar_invites
       and c.code <> 'renter_auto_reply_email' -- the emailed auto-reply answer (5587, REQ-732), built in 99_req732_auto_reply_email

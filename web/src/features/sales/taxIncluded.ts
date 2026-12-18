@@ -192,7 +192,7 @@ export const totalSendable = (s: TotalState | null) => !!s && (s.kind === 'match
 export const PLAN_LINES = ['coverage_sold', 'coverage', 'coverage_option', 'carmacars_coverage', 'coverage_daily'];
 export type DiscountCut = { kind: 'short_notice' | 'young_driver' | 'protection'; charge_type: string; cut: number; left: number };
 export type DiscountPlan = { cuts: DiscountCut[]; rentalCut: number };
-export function discountOrder(target: number, mode: TaxMode, priced: { total: number; hst: number; lines: PricedLine[] }, feesEditable = true): DiscountPlan {
+export function discountOrder(target: number, mode: TaxMode, priced: { total: number; hst: number; lines: PricedLine[] }, feesEditable = true, planEditable = true): DiscountPlan {
   const m = (l: PricedLine) => (mode === 'after' ? l.amount_cents + l.hst_cents : l.amount_cents);
   const measured = mode === 'after' ? priced.total : priced.total - priced.hst;
   let rest = measured - target;
@@ -209,7 +209,10 @@ export function discountOrder(target: number, mode: TaxMode, priced: { total: nu
   if (sn) take('short_notice', sn, true);
   if (feesEditable) {
     for (const l of priced.lines.filter((x) => x.charge_type === 'young_driver_18_20' || x.charge_type === 'young_driver_21_25')) take('young_driver', l);
-    for (const l of priced.lines.filter((x) => PLAN_LINES.includes(x.charge_type))) take('protection', l);
+    // the form can only set a Protection Plan price on its own plan option (offers/model.ts: plan_price with option 3), and
+    // only one plan line is ever sold: the first priced one is cut (fresh-eyes review, Dec 18)
+    const planLine = planEditable ? priced.lines.find((x) => PLAN_LINES.includes(x.charge_type) && x.amount_cents > 0) : undefined;
+    if (planLine) take('protection', planLine);
   }
   plan.rentalCut = Math.max(0, rest);
   return plan;

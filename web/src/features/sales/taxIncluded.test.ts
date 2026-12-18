@@ -226,6 +226,10 @@ test('REQ-1189: a lower total is cut from short notice, then young driver, then 
   p = discountOrder(36000, 'before', priced, false);
   assert.deepEqual(p.cuts.map((c) => c.kind), ['short_notice']);
   assert.equal(p.rentalCut, 4500);
+  // the form cannot price the plan (not the Protection Plan option): the plan is skipped, the rental takes it
+  p = discountOrder(32000, 'before', priced, true, false);
+  assert.deepEqual(p.cuts.map((c) => c.kind), ['short_notice', 'young_driver']);
+  assert.equal(p.rentalCut, 4000);
   // a total at or above the price: nothing is cut
   assert.deepEqual(discountOrder(43500, 'before', priced).cuts, []);
 });
