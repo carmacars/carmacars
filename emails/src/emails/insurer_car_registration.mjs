@@ -14,7 +14,7 @@ export default {
   preheader: 'Plate {{plate_text}}, VIN {{vin}}. Please add it to the policy.',
   ref: 'Policy {{policy_number}}',
   body: [
-    hero('Vehicle registration', 'Please add this vehicle to the policy', 'Hello. Here is the registration of a vehicle for policy {{policy_number}}, named insured {{named_insured}}.'),
+    hero('Vehicle registration', 'Please add this vehicle to the policy', 'Hello. Here is the registration of a vehicle for policy {{policy_number}}.'),
     facts(
       ['Vehicle', '{{vehicle_name}}'],
       ['Plate', '{{plate_text}}'],
@@ -24,5 +24,5 @@ export default {
     button('Open the registration', '{{supporting_document_url}}'),
     small('The link works for {{link_expiry}}. Reply to this email to confirm, or if you need anything else for this vehicle.'),
   ],
-  sample: { policy_number: 'FL-55120', named_insured: '18122211 Canada Inc.', vehicle_name: '2022 Toyota Corolla LE', plate_text: 'CCAB 123', vin: '2T1BURHE0JC000000', supporting_document_url: 'https://carmacars.ca/d/sample-registration-link', link_expiry: '7 days' },
+  sample: { policy_number: 'FL-55120', vehicle_name: '2022 Toyota Corolla LE', plate_text: 'CCAB 123', vin: '2T1BURHE0JC000000', supporting_document_url: 'https://carmacars.ca/d/sample-registration-link', link_expiry: '7 days' },
 };

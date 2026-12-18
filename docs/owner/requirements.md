@@ -13019,3 +13019,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: scripts/preflight.sh
 - Done when: a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')
+
+### REQ-1220 Agent accounts are not owner names (Dec 18 2026)
+- Status: in progress
+- Asked: Dec 18 2026 17:00 UTC (Abbas, "every deployment is tested", found by the 99_req181 reverse-order run)
+- Owner: "Make sure that every deployment is being tested."
+- Rule: the office agent accounts (Admin users on an @agents.invalid address) never count as owner names, so the word "agent" in a text or email is not turned into "our team"
+- Proof: supabase/migrations/7227_req1220_owner_names_not_agents.sql
+- Test: supabase/tests/99_req181_no_owner_names.sql
+- Done when: with the agent accounts set up, a text that says "agent" keeps the word.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7227')
