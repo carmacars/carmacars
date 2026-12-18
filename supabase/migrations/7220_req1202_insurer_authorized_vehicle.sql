@@ -209,11 +209,11 @@ begin
   perform set_config('app.car_change', b.id::text, true);
   update bookings set vehicle_id = v_new.id, owner_id = v_new.owner_id, management_mode = v_new.management_mode,
          is_shareholder_vehicle = v_new.is_shareholder_owned,
-         company_share_bps = (app.vehicle_split_terms(v_new.id, app.local_date(coalesce(booked_at, now())), booking_type::text)).company_share_bps
+         company_share_bps = (select t.company_share_bps from app.vehicle_split_terms(v_new.id, app.local_date(coalesce(b.booked_at, now())), b.booking_type::text) t)
    where id = b.id;
   perform set_config('app.car_change', '', true);
-  insert into booking_vehicle_swaps (booking_id, from_vehicle_id, to_vehicle_id, reason, approved_by)
-  values (b.id, v_old.id, v_new.id, coalesce(nullif(btrim(p ->> 'reason'), ''), 'Insurance replacement: the car the renter drives'), p_by);
+  -- no booking_vehicle_swaps row: a swap after pickup splits the days between the two cars (0025 segments), and this is a
+  -- correction from pickup on; the change is in the rental's log (insurer_log)
   update field_jobs set vehicle_id = v_new.id where booking_id = b.id and status in ('scheduled', 'acknowledged') and vehicle_id = v_old.id;
   update vehicle_calendar_blocks set vehicle_id = v_new.id where booking_id = b.id and removed_at is null and vehicle_id = v_old.id;
   v_changed := v_changed || format('car driven: %s', app.vehicle_name(v_new.id));
