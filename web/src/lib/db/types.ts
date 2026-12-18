@@ -30168,6 +30168,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      reply_probes: {
+        Row: {
+          id: string;
+          channel: string;
+          ok: boolean;
+          answered_by: string | null;
+          ms: number | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          channel: string;
+          ok: boolean;
+          answered_by?: string | null;
+          ms?: number | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          channel?: string;
+          ok?: boolean;
+          answered_by?: string | null;
+          ms?: number | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       request_claims: {
         Row: {
           booking_id: string;
@@ -42694,6 +42724,7 @@ export type Database = {
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
+      server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };
       server_agent_undo: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_agreement_auto_done: { Args: { p_booking: string; p_ok: boolean; p_error?: string; p_source?: string }; Returns: Json };
       server_agreement_companion: { Args: { p_booking: string }; Returns: Json };
@@ -43301,6 +43332,8 @@ export type Database = {
       server_renter_pay_choice: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_renter_pay_choose: { Args: { p_user: string; p: Json }; Returns: Json };
       server_renter_readings: { Args: { p_booking: string; p_by: string }; Returns: Json };
+      server_reply_channel_matrix: { Args: never; Returns: Json };
+      server_reply_probe_record: { Args: { p: Json }; Returns: number };
       server_request_account_deletion: { Args: { p_user: string; p_reason?: string }; Returns: Json };
       server_request_failures: { Args: { p_by: string }; Returns: Json };
       server_request_notify_channel: { Args: { p_booking_number: string; p_channel: string; p_user?: string }; Returns: Json };

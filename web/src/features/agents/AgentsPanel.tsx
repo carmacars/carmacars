@@ -3,7 +3,7 @@ import './agents.css';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, t } from '@/features/admin/ui';
-import Link from 'next/link';
+import Link from '@/components/Link';
 import { DESK_ORDER, SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, bookingRefs, canUndo, deskCounts, type AgentItem, type AgentOverview, type AgentRole } from './model';
 
 // REQ-781 (6150): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
