@@ -7,6 +7,10 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 18 2026 22:45Z, the release thread)
+- REQ: 1223 (1222 unused: the Worker gate stays 58)
+- Migration: 7304 (7303 jgx595 REQ-1206 follow-up: per-day fee lines follow the covered days on the invoice redraft)
+
 ## Next free (Dec 18 2026 21:25Z, the release thread)
 - REQ: 1223 (1222 release thread: Worker size gate 59 MiB for the app head, Abbas Dec 18 card, then trim back to 58)
 - Migration: 7303 (unchanged)
