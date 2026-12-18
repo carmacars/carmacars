@@ -32,6 +32,7 @@ create index on reply_probes (channel, created_at desc);
 alter table reply_probes enable row level security;
 create policy admin_all on reply_probes for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on reply_probes from public, anon;
+create trigger audit_reply_probes after insert or update or delete on reply_probes for each row execute function app.audit_row();
 
 insert into staff_alert_rules (rule, label, grp, who, tier, topic, wired, fixed, hint, sort)
 values ('reply_channel_dead', 'An automatic reply channel stopped answering', 'Leads', '{admin}', 'urgent', 'leads', true, false,
