@@ -12720,6 +12720,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (guide-labels.mjs and check-guides-published.mjs are the checks)
 - Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
 
+### REQ-1202 Gemini views use only the actual car's own photos, at the sample angle
+- Status: in progress
+- Asked: Dec 14 2026 (Abbas, via the coordinator)
+- Owner: "i want the exact same angles" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)
+- Rule: a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again (the three-quarter views still have no reference drawing: open).
+- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7220_req1202_gemini_sources_no_test_bookings.sql
+- Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)
+- Done when: the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.
+
 
 ### REQ-1204 Townhall locks undone, under-minimum townhalls never count, unlock resets the count
 - Status: in progress
