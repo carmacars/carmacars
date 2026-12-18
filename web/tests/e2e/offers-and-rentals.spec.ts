@@ -90,8 +90,12 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   // REQ-421 (5720): a pickup under 48 hours away carries the short-notice upcharge, even on a typed charge; this test prices $250 plus HST
   // alone, so the trip starts six days out (the 0% band)
   const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T'); // date-safe: an e2e offer needs a pickup in the future
-  await page.getByTestId('oc-pickup_at').fill(at(6));
-  await page.getByTestId('oc-return_at').fill(at(9));
+  // a trip over Christmas or New Year carries the holiday uplift (Dec 18: $310.75, not $282.50): slide the trip past it
+  const holidayDay = (days: number) => { const [, m, d] = at(days).slice(0, 10).split('-').map(Number); return (m === 12 && d! >= 20) || (m === 1 && d! <= 3); };
+  let lead = 6;
+  while ([0, 1, 2, 3].some((i) => holidayDay(lead + i))) lead += 1;
+  await page.getByTestId('oc-pickup_at').fill(at(lead));
+  await page.getByTestId('oc-return_at').fill(at(lead + 3));
   await page.getByTestId('oc-vehicle_id').selectOption(car);
   await expect(page.getByTestId('oc-car-free')).toContainText('Free for these dates');
   // another price, how it is paid and who found the client are under each step's More options (Release 24)
