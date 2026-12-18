@@ -70,7 +70,7 @@ end $$;
 -- the ingest: what changed on each customer device in the batch
 alter function app.tracker_ingest(jsonb) rename to tracker_ingest_pre7233;
 create function app.tracker_ingest(p jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   s tracker_settings := app.tracker_settings();
   v_names text[];
@@ -130,7 +130,7 @@ select pg_temp.copy_grants('app.tracker_ingest(jsonb)'::regprocedure, 'app.track
 -- the hourly job: devices that stopped reporting, and the retention
 alter function app.job_tracker(timestamptz) rename to job_tracker_pre7233;
 create function app.job_tracker(p_now timestamptz default now()) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v jsonb := app.job_tracker_pre7233(p_now); s tracker_settings := app.tracker_settings(); r record; v_off integer := 0;
 begin
   for r in select d.id, coalesce(d.customer_label, 'My tracker') as name, st.reported_at, st.latitude, st.longitude from tracker_devices d join tracker_status st on st.tracker_device_id = d.id
