@@ -62,6 +62,7 @@ export interface WizardProps {
 
 const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
+import { INSURANCE_COMPANIES } from '@/features/insurers/companies';
 const LAST = STEPS.length;
 type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number };
 const readStore = (): Store | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null; } catch { return null; } };
@@ -155,6 +156,8 @@ export function RequestWizard(p: WizardProps) {
     if (sp.get('deliver')) fromLink.pickupAt = sp.get('deliver') === 'airport' ? 'airport' : 'delivery';
     if (sp.get('collect')) fromLink.returnAt = sp.get('collect') === 'airport' ? 'airport' : 'delivery';
     if (sp.get('addons')) fromLink.addons = addonsFromQuery(sp.get('addons'));
+    // REQ-1171: ?cover=5 (the chat's "Ask for a replacement car") starts as an insurance replacement
+    if (sp.get('cover') === '5') fromLink.coverage = '5';
     // a promo code from the link (?promo=), or the code a discount game gave on this device (0066)
     const linkPromo = sp.get('promo');
     if (linkPromo && /^[A-Za-z0-9-]{3,40}$/.test(linkPromo)) fromLink.promo = linkPromo.toUpperCase();
@@ -280,7 +283,8 @@ export function RequestWizard(p: WizardProps) {
   }
   // r40 (2430), r50 (3900): Request to book leaves a request for everyone; Book instantly (offered to a renter who may book
   // at once) pays the website price
-  const instant = how === 'instant' && !!account?.canBookNow;
+  // REQ-1171: an insurance replacement is never booked at the website price
+  const instant = how === 'instant' && !!account?.canBookNow && d.coverage !== '5';
   async function send(e: React.FormEvent) {
     e.preventDefault(); setFailure('');
     const now = instant;
@@ -315,7 +319,7 @@ export function RequestWizard(p: WizardProps) {
       setFailure(r.message); return;
     }
     try {
-      sessionStorage.setItem('cc.lastRequest', JSON.stringify({ number: r.data.bookingNumber, car: car ? [car.year, car.name].filter(Boolean).join(' ') : '', from: d.from, to: d.to, tf: d.tf, tt: d.tt, deliver: far(d.pickupAt), total: q?.total_cents ?? r.data.totalCents, deposit: q?.deposit_cents ?? r.data.depositCents, days: q?.billable_days ?? null, email: d.email, first: d.first, coverage: d.coverage }));
+      sessionStorage.setItem('cc.lastRequest', JSON.stringify({ number: r.data.bookingNumber, car: car ? [car.year, car.name].filter(Boolean).join(' ') : '', from: d.from, to: d.to, tf: d.tf, tt: d.tt, deliver: far(d.pickupAt), total: d.coverage === '5' ? null : q?.total_cents ?? r.data.totalCents, deposit: d.coverage === '5' ? null : q?.deposit_cents ?? r.data.depositCents, days: q?.billable_days ?? null, email: d.email, first: d.first, coverage: d.coverage }));
       localStorage.removeItem(KEY);
     } catch { /* ignore */ }
     // r35a (1304): booked at once (a verified repeat renter): straight to Sign and pay
@@ -385,12 +389,24 @@ export function RequestWizard(p: WizardProps) {
     [WIZ.rows.ret, d.to ? `${longDate(d.to)}, ${clock(d.tt)}, ${placeText(d.returnAt, d.returnAddress.label || d.pickupAddress.label, d.returnAirport, WIZ.place.pickFrom)}` : '', 1],
     [WIZ.rows.driver, `${d.first} ${d.last}${age !== null ? WIZ.atPickup(age) : ''}`, 2], [WIZ.rows.contact, `${d.email}, ${d.phone}`, 2], [WIZ.rows.messages, CHANNEL_LABEL[channel], 2],
     [WIZ.rows.drivers, d.drivers.length ? d.drivers.map((x) => `${x.first} ${x.last}`).join(', ') : WIZ.none, 2],
-    [WIZ.rows.licence, d.licClass === 'other' ? WIZ.licOther(d.licIssuer) : d.licClass ? WIZ.licOntario(d.licClass) : '', 3], [WIZ.rows.coverage, car?.insuranceIncluded ? WIZ.covIncluded : covText[d.coverage] ?? '', 3],
+    [WIZ.rows.licence, d.licClass === 'other' ? WIZ.licOther(d.licIssuer) : d.licClass ? WIZ.licOntario(d.licClass) : '', 3], [WIZ.rows.coverage, d.coverage === '5' ? `${WIZ.insTitle}${d.insInsurer ? ` (${d.insInsurer})` : ''}` : car?.insuranceIncluded ? WIZ.covIncluded : covText[d.coverage] ?? '', 3],
     ...(car?.noCreditCard ? [[WIZ.rows.card, WIZ.cardRow, 3] as [string, string, number]] : []),
     [WIZ.rows.type, bookingType === 'non_refundable' ? WIZ.typeNonRef(p.tokens.nonRef) : WIZ.typeStd, 3],
     [WIZ.rows.addons, d.addons.filter((c) => c.quantity > 0).map((c) => { const o = addonOptions.find((x) => x.code === c.code); const n = o?.name ?? c.code.replace(/_/g, ' ');
       return `${c.quantity > 1 ? `${c.quantity} x ` : ''}${n}${c.hours ? `, ${c.hours} hours` : ''}`; }).join(', ') || WIZ.none, 4]
   ];
+  // REQ-1171: what the renter knows of the claim, when the coverage is an insurance replacement (both coverage layouts)
+  const insurerFields = d.coverage === '5' ? (<div className="stack" data-testid="coverage-insurer">
+                  <div className={fieldCls('insInsurer')}><label className="label" htmlFor="rq-ins">{WIZ.insInsurer}</label><input className="input" id="rq-ins" value={d.insInsurer} onChange={(e) => set('insInsurer', e.target.value)} maxLength={120} list="rq-ins-list" autoComplete="off" data-testid="coverage-ins-insurer" {...aria('insInsurer', 'rq-ins')} /><datalist id="rq-ins-list">{INSURANCE_COMPANIES.map((c) => <option key={c} value={c} />)}</datalist>{errEl('insInsurer', 'rq-ins')}</div>
+                  <div className="field"><label className="label" htmlFor="rq-ins-claim">{WIZ.insClaim}</label><input className="input" id="rq-ins-claim" value={d.insClaim} onChange={(e) => set('insClaim', e.target.value)} maxLength={60} data-testid="coverage-ins-claim" /></div>
+                  <div className="field"><label className="label" htmlFor="rq-ins-adj">{WIZ.insAdjuster}</label><input className="input" id="rq-ins-adj" value={d.insAdjuster} onChange={(e) => set('insAdjuster', e.target.value)} maxLength={120} /></div>
+                  <div className="field"><label className="label" htmlFor="rq-ins-adjp">{WIZ.insAdjPhone}</label><input className="input" id="rq-ins-adjp" type="tel" value={d.insAdjPhone} onChange={(e) => set('insAdjPhone', e.target.value)} maxLength={40} /></div>
+                  <div className={fieldCls('insAdjEmail')}><label className="label" htmlFor="rq-ins-adje">{WIZ.insAdjEmail}</label><input className="input" id="rq-ins-adje" type="email" value={d.insAdjEmail} onChange={(e) => set('insAdjEmail', e.target.value)} maxLength={200} {...aria('insAdjEmail', 'rq-ins-adje')} />{errEl('insAdjEmail', 'rq-ins-adje')}</div>
+                  <fieldset className="field"><legend className="label">{WIZ.insAtFault}</legend><div className="seg">
+                    {(['no', 'yes', 'unknown'] as const).map((v) => <label key={v}><input type="radio" name="insAtFault" value={v} checked={d.insAtFault === v} onChange={() => set('insAtFault', v)} />{v === 'yes' ? WIZ.yes : v === 'no' ? WIZ.no : WIZ.notSure}</label>)}</div></fieldset>
+                  <fieldset className="field"><legend className="label">{WIZ.insDrivable}</legend><div className="seg">
+                    {(['yes', 'no'] as const).map((v) => <label key={v}><input type="radio" name="insDrivable" value={v} checked={d.insDrivable === v} onChange={() => set('insDrivable', v)} />{v === 'yes' ? WIZ.yes : WIZ.no}</label>)}</div></fieldset>
+                </div>) : null;
   const [sumOpen, setSumOpen] = useState(false);
   useEffect(() => { const mq = window.matchMedia('(min-width: 64rem)'); const f = () => { if (mq.matches) setSumOpen(true); }; f(); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, []);
 
@@ -512,15 +528,17 @@ export function RequestWizard(p: WizardProps) {
             )}
             {car?.insuranceIncluded ? (
               <div className="alert alert--ok" data-testid="coverage-included-step"><span className="alert__title">{WIZ.included}</span>
-                <span>{WIZ.includedBody(!!car.noCreditCard)}</span></div>
+                <span>{WIZ.includedBody(!!car.noCreditCard)}</span>
+                <label className="check"><input type="checkbox" checked={d.coverage === '5'} onChange={(e) => set('coverage', e.target.checked ? '5' : '')} data-testid="coverage-ins-included" /> <span>{WIZ.insIncluded}</span></label>
+                {insurerFields}</div>
             ) : (
             <fieldset className={fieldCls('coverage')}><legend className="label">{WIZ.covered}</legend><InfoTip k="coverage" topic="the coverage options" testId="info-coverage" />
               <p className="hint">{WIZ.coveredHint}</p>
               <div className="stack">
-                {(car?.planOffered === false ? (['1', '2'] as const) : (['1', '2', '3'] as const)).map((v) => (
+                {(car?.planOffered === false ? (['1', '2', '5'] as const) : (['1', '2', '3', '5'] as const)).map((v) => (
                   <label className="option" key={v}><input type="radio" name="coverage" value={v} checked={d.coverage === v} onChange={() => set('coverage', v)} />
-                    <span className="option__title">{covText[v]!.replace(', priced in your offer', '')}</span>
-                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : WIZ.covBody[v]}</span></label>
+                    <span className="option__title">{v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')}</span>
+                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
                 ))}
               </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">{WIZ.planNot}</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
               {d.coverage === '2' && (
@@ -532,6 +550,7 @@ export function RequestWizard(p: WizardProps) {
                   {cardCheck && <p className={`alert ${cardCheck.result === 'covered' ? 'alert--ok' : 'alert--error'}`} role="status" data-testid="coverage-card-result"><span>{cardCheck.result === 'covered' ? cardCheck.message : WIZ.cardNo(cardCheck.message)}</span></p>}
                   <label className={`check ${fieldCls('coverageCardAck')}`}><input type="checkbox" checked={d.coverageCardAck} onChange={(e) => set('coverageCardAck', e.target.checked)} data-testid="coverage-card-ack" /> <span>{CARD_ACK}</span></label>{errEl('coverageCardAck', 'rq-card-ack')}
                 </div>)}
+              {insurerFields}
               {d.coverage === '1' && <><label className={`check ${fieldCls('opcfAck')}`}><input type="checkbox" checked={d.opcfAck} onChange={(e) => set('opcfAck', e.target.checked)} data-testid="coverage-opcf-ack" /> <span>{OPCF_ACK}</span></label>{errEl('opcfAck', 'rq-opcf-ack')}</>}
               {p.affiliate && <AffiliateNote name={p.affiliate} placement="booking_step" />}
             </fieldset>
@@ -590,7 +609,7 @@ export function RequestWizard(p: WizardProps) {
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
-            <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
+            <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
           <WorkSteps on={sending} steps={['Checking the dates', 'Pricing your trip', 'Sending it to our team']} />
             {/* REQ-1000: a request is explained once, by the notice at the top */}
@@ -601,7 +620,7 @@ export function RequestWizard(p: WizardProps) {
 
         <aside className="req__side" aria-label="Your request">
           <details className="req__sum" open={sumOpen} onToggle={(e) => setSumOpen((e.target as HTMLDetailsElement).open)}>
-            <summary><span className="d4">{WIZ.summary} <small className="muted">{WIZ.estimate}</small></span><b className="num">{q && haveDates ? money(q.total_cents, { cents: true }) : car ? WIZ.fromADay(money(car.from)) : option ? WIZ.fromADay(money(option.from)) : ''}</b></summary>
+            <summary><span className="d4">{WIZ.summary} <small className="muted">{WIZ.estimate}</small></span><b className="num">{d.coverage === '5' ? '' : q && haveDates ? money(q.total_cents, { cents: true }) : car ? WIZ.fromADay(money(car.from)) : option ? WIZ.fromADay(money(option.from)) : ''}</b></summary>
             <div className="req__car">
               {car ? (
                 <>
@@ -611,7 +630,8 @@ export function RequestWizard(p: WizardProps) {
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}
             </div>
-            {car && <Estimate q={q} error={qErr} loading={loading} from={haveDates ? d.from : ''} to={haveDates ? d.to : ''} tf={d.tf} tt={d.tt} hst={p.tokens.hst} maxDays={p.rules.maxDays}
+            {car && d.coverage === '5' && <p className="alert alert--info" data-testid="estimate-insurer"><span>{WIZ.insPrice}</span></p>}
+            {car && d.coverage !== '5' && <Estimate q={q} error={qErr} loading={loading} from={haveDates ? d.from : ''} to={haveDates ? d.to : ''} tf={d.tf} tt={d.tt} hst={p.tokens.hst} maxDays={p.rules.maxDays}
               rates={{ daily: car.daily, weekend: car.weekend, weekly: car.weekly, monthly: car.monthly, multi: car.multi ?? null }} labels={p.tokens} problem={problem} coverageChosen={d.coverage === '3' && !car.insuranceIncluded} onAddDays={(n) => set('to', addDays(d.to, n))} />}
           </details>
         </aside>

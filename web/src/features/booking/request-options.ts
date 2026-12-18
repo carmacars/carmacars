@@ -5,7 +5,7 @@
 export const STEP_OF: Record<string, number> = {
   car: 1, dates: 1, from: 1, to: 1, tf: 1, tt: 1, pickupAt: 1, pickupAddress: 1, pickupAirport: 1, returnAt: 1, returnAddress: 1, returnAirport: 1,
   first: 2, last: 2, email: 2, phone: 2, dob: 2, drivers: 2, referrer: 2, referrerKey: 2, heardAbout: 2, notifyChannel: 2,
-  licClass: 3, licIssuer: 3, coverage: 3, coverageCard: 3, coverageCardAck: 3, opcfAck: 3, bookingType: 3, notes: 3, addons: 4, winter: 4, babySeats: 4, agree: 5, marketing: 5, promo: 5
+  licClass: 3, licIssuer: 3, coverage: 3, coverageCard: 3, coverageCardAck: 3, opcfAck: 3, insInsurer: 3, insClaim: 3, insAdjuster: 3, insAdjPhone: 3, insAdjEmail: 3, insAtFault: 3, insDrivable: 3, bookingType: 3, notes: 3, addons: 4, winter: 4, babySeats: 4, agree: 5, marketing: 5, promo: 5
 };
 export const stepOfKey = (k: string) => STEP_OF[k.split('.')[0]!] ?? 5;
 

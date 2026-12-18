@@ -20,14 +20,22 @@ export default {
     facts(
       ['Pickup place', '{{pickup_place}}'],
       ['Return place', '{{return_place}}'],
-      ['Estimate', '{{estimate_amount}} with HST. This is an estimate.'],
+      { label: 'Estimate', value: '{{estimate_amount}} with HST. This is an estimate.', when: 'estimate_amount' },
     ),
     h('What happens next'),
-    steps(
-      ['We review your request', 'We check the car, the dates and the price. We may suggest a small change, such as a different pickup time.'],
-      ['A salesperson sends you an offer', 'It shows your final price, which may be higher or lower than the estimate, and anything we changed.'],
-      ['You accept the offer, sign and pay', 'Only then is the car booked. Until then it is not held, and another renter can book it first. A security deposit hold is taken later, on the day of pickup.'],
-    ),
+    // REQ-1171: an insurance replacement has no price for the renter: the insurer sets the rate with us
+    when('insurance_replacement', [
+      steps(
+        ['We call your insurer', 'We confirm your claim and the rental your insurer approves. Your insurer sets the rate, so we show you no price.'],
+        ['We confirm the car with you', 'Once your insurer approves it, we send you the rental agreement to sign.'],
+      ),
+    ], [
+      steps(
+        ['We review your request', 'We check the car, the dates and the price. We may suggest a small change, such as a different pickup time.'],
+        ['A salesperson sends you an offer', 'It shows your final price, which may be higher or lower than the estimate, and anything we changed.'],
+        ['You accept the offer, sign and pay', 'Only then is the car booked. Until then it is not held, and another renter can book it first. A security deposit hold is taken later, on the day of pickup.'],
+      ),
+    ]),
     button('View my request', '@booking_request'),
     notice('info', 'Turn your request into a real offer', 'Complete your profile and verify your ID: [complete your profile](@booking_verify). With a verified profile you can book a car instantly, and any offer we send you is ready to accept.'),
     when('licence_missing', [
@@ -35,5 +43,5 @@ export default {
     ]),
     when('licence_missing', [], [small('Your licence is on file. Nothing more is needed from you until our offer arrives.')]),
   ],
-  sample: { estimate_amount: '$468.95' },
+  sample: { estimate_amount: '$468.95', insurance_replacement: false },
 };

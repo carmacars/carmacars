@@ -12740,11 +12740,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: All listings verified; one laptop-click list names any click left.
 
 ### REQ-1171 Insurance replacement choice when booking, no price shown
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Customers should have the ability to select that it’s an insurance replacement rental when they’re booking a car because they got into an accident. So when they’re selecting their coverage options, that should be one of the options on there as well. When a customer is getting into an insurance placement rental, we don’t know the rates up until we speak to insurance. So the rates and us setting a price and customer seeing the pricing is kind of just irrelevant."
 - Rule: The coverage step has an Insurance replacement option; choosing it shows no price, takes no payment, creates a waiting-for-insurer request with a Sales To do; no price shows in any email or card for it. Includes the Dec 14 invoice edits in memory pending-after-reset.md. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.
+- Proof: supabase/migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking.insurance_replacement; insurer_switch_source starts from what the renter typed); web/src/features/booking/RequestWizard.tsx (coverage option Insurance replacement: I had an accident, no price in the summary, no Book instantly, ?cover=5); web/src/server/actions/booking.ts; emails/src/emails/renter_request_received.mjs; web/src/app/account/bookings/[number]/page.tsx (no price); web/src/features/insurance/pages.tsx (switch prefill); web/src/features/live/ChatWidget.tsx (accident words show the accident help page and Ask for a replacement car, REQ-1188 item 7); guides 7265
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1171 block)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7264')
 
 ### REQ-1172 Sales staff calling bugs on the website
 - Status: in progress
