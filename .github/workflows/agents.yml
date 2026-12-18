@@ -32,6 +32,9 @@ jobs:
     env:
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
       CARMA_ANTHROPIC_KEY: ${{ secrets.CARMA_ANTHROPIC_KEY }}
+      # REQ-1217: the 407 ETR sign-in for the finance agent's browser (pasted by the owner; used by name, never shown to the model)
+      CARMA_407_USER: ${{ secrets.CARMA_407_USER }}
+      CARMA_407_PASSWORD: ${{ secrets.CARMA_407_PASSWORD }}
       ACTION: ${{ inputs.action }}
     steps:
       - uses: actions/checkout@v4

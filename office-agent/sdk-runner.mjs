@@ -47,7 +47,7 @@ export class Ledger {
  * One Agent SDK call on the API key. Returns { code, out, err, cost }: code 0 with the answer text in `out`, as the runner expects.
  * `cost` is the SDK's own estimate (total_cost_usd); a call that was cut off without a result is charged its full budget cap.
  */
-export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], guard, cwd, timeoutMs, budgetUsd, maxTurns = 40 }) {
+export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], guard, cwd, timeoutMs, budgetUsd, maxTurns = 40, onInit }) {
   if (!apiKey) return { code: -1, out: '', err: 'No API key: set CARMA_ANTHROPIC_KEY.', cost: 0 };
   const { query } = await import('@anthropic-ai/claude-agent-sdk');
   // The API key only: never a subscription login. Every CLAUDE_* and ANTHROPIC_* setting is dropped, so a run started from inside another
@@ -69,7 +69,10 @@ export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpSe
         settingSources: [], persistSession: false
       }
     });
-    for await (const m of q) if (m.type === 'result') result = m;
+    for await (const m of q) {
+      if (m.type === 'result') result = m;
+      else if (m.type === 'system' && m.subtype === 'init' && onInit) onInit(m.mcp_servers); // which tool servers connected (REQ-1217)
+    }
   } catch (e) { err = String(e?.message ?? e); } finally { clearTimeout(timer); }
   if (!result) return { code: -1, out: '', err: err || 'The run was cut off before it finished.', cost: budgetUsd ?? 0 };
   const cost = Number(result.total_cost_usd) || 0;
