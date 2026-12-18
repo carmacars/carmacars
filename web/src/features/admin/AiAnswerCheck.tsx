@@ -1,6 +1,7 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { DateInput } from '@/components/DateInput';
 import { AI_ENGINES, AI_PROMPTS } from '@/features/accident-help/prompts';
 import { recordAiAnswerCheck } from '@/server/actions/ai-answer-check';
 
@@ -20,7 +21,7 @@ export function AiAnswerCheck({ today }: { today: string }) {
       <div className="ad-fields">
         <div className="field ad-field"><label className="label" htmlFor="aic-e">Engine</label>
           <select className="input" id="aic-e" value={engine} onChange={(e) => setEngine(e.target.value)}>{AI_ENGINES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div className="field ad-field"><label className="label" htmlFor="aic-d">Day asked</label><input className="input" id="aic-d" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>
+        <div className="field ad-field"><label className="label" htmlFor="aic-d">Day asked</label><DateInput className="input" id="aic-d" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>
       </div>
       <p className="small muted">Ask each question as written, then tick the ones where the answer named CarmaCars.</p>
       <ol className="stack">{AI_PROMPTS.map((q, i) => (
