@@ -39,7 +39,7 @@ import { AccountMenu } from '@/components/AccountMenu';
 import { MenuGroup } from '@/components/MenuGroup';
 import { PreviewAs } from '@/features/view-as/PreviewAs';
 import { adminCounts } from '@/server/admin-counts';
-import { VoiceEnhancer } from '@/features/dictation/VoiceEnhancer';
+import { VoiceEnhancerLazy as VoiceEnhancer } from '@/features/dictation/VoiceEnhancerLazy';
 import { PhoneMore, TopLinks } from '@/features/top-bar/TopLinks';
 import { ADMIN_CREATE, ADMIN_TOP } from '@/features/top-bar/links';
 

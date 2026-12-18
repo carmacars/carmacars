@@ -17,7 +17,7 @@ import { StuckHelp } from '@/features/help/StuckHelp';
 import { FilterFormUse } from '@/features/list-filters/FilterFormUse';
 import { PushInvite } from '@/features/push/PushAlerts';
 import { LocationSharer } from '@/features/location/LocationSharer';
-import { VoiceEnhancer } from '@/features/dictation/VoiceEnhancer';
+import { VoiceEnhancerLazy as VoiceEnhancer } from '@/features/dictation/VoiceEnhancerLazy';
 import { BrandMark } from '@/components/BrandMark';
 import { AlertsBell } from '@/features/alerts/AlertsBell';
 import { SoundAlerts } from '@/features/sounds/SoundAlerts';
