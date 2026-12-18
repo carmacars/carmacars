@@ -488,6 +488,30 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
+          echo "== live map layer timings (read only)"
+          Q <<'SQL'
+          \timing on
+          select r.user_id as aid from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1 \gset
+          begin read only;
+          set local statement_timeout = '60s';
+          select length(app.live_map_pre0283(:'aid'::uuid, '{"part":"kpi"}')::text) kpi_bytes;
+          select length(app.live_map_pre0283(:'aid'::uuid, '{"part":"pins"}')::text) pins_bytes;
+          select length(app.live_map_pre0283(:'aid'::uuid, '{"part":"fleet"}')::text) fleet_bytes;
+          select length(app.live_map_pre0283(:'aid'::uuid, '{"part":"pins"}')::text) pins_bytes_again;
+          select jsonb_array_length(app.live_map_pre0283(:'aid'::uuid, '{"part":"pins"}') -> 'pins') pins;
+          load 'auto_explain';
+          set local auto_explain.log_min_duration = 150;
+          set local auto_explain.log_nested_statements = on;
+          set local auto_explain.log_analyze = on;
+          set local auto_explain.log_buffers = on;
+          set local client_min_messages = log;
+          select length(app.live_map_pre0283(:'aid'::uuid, '{"part":"pins"}')::text) pins_explained;
+          rollback;
+          SQL
+          echo "== statement timeouts of roles"
+          Q <<'SQL'
+          select rolname, rolconfig from pg_roles where rolname in ('authenticated','anon','authenticator','service_role');
+          SQL
           echo "== #418 and unknown crashes, 30 h (page, browser, hints, stack start; no person)"
           Q <<'SQL'
           select regexp_replace(split_part(path, '?', 1), '[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{3,}', ':id', 'g') page, created_at, left(ua, 120) ua,
