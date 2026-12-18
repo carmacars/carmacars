@@ -7,7 +7,9 @@
       "update_request",
       "update_renter",
       "resend_agreement",
-      "complete_todo"
+      "complete_todo",
+      "reply_message",
+      "send_text"
     ]
   },
   "sales": {
@@ -22,7 +24,9 @@
       "revise_offer",
       "withdraw_offer",
       "resend_agreement",
-      "complete_todo"
+      "complete_todo",
+      "reply_message",
+      "send_text"
     ]
   },
   "fleet": {
