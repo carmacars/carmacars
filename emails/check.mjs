@@ -261,7 +261,7 @@ for (const f of [...walk('src'), 'build.mjs', 'shots.mjs', 'check.mjs']) written
   const p = [];
   const { render, renderText } = await import('./src/engine.mjs');
   const { GLOBALS } = await import('./src/brand.mjs');
-  const live = { ...GLOBALS, company_address: '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2', support_phone: '289-312-5991' };
+  const live = { ...GLOBALS, company_address: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8', support_phone: '289-312-5991' };
   for (const e of cat.emails.filter((x) => x.audience === 'insurer')) {
     const mod = (await import(`./src/emails/${e.code}.mjs`)).default;
     const values = { ...live, ...(mod.sample || {}) };

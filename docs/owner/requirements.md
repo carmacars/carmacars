@@ -12957,3 +12957,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50_heal.sql (REQ-1201 section)
 - Done when: the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.
 - Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0
+
+### REQ-1210 New company address: 1571 The Queensway, Unit D, Toronto
+- Status: in progress
+- Asked: Dec 18 2026 10:20 UTC (Abbas)
+- Owner: "We finally got a unit. 1571 the Queensway. In Toronto, unit D. Update address everywhere and we can finally do the Google business profile. Whatever else needs updates do it."
+- Rule: the site settings, delivery origin, structured data, map pin, guides, academy, demo and sample text name 1571 The Queensway, Unit D, Toronto. Postal code M8Z 1T8 is from listings for the building: confirm unit D's code with Canada Post.
+- Proof: supabase/migrations/7240_req1210_address_queensway.sql
+- Test: supabase/tests/00_owner_settings.sql
+- Done when: the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.
