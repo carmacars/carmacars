@@ -10898,5 +10898,25 @@
   "done_when": "a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.",
   "reason": "migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx",
   "test": "scripts/preflight.sh"
+ },
+ {
+  "id": "REQ-1220",
+  "title": "Agent accounts are not owner names (Dec 18 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 17:00 UTC (Abbas, \"every deployment is tested\", found by the 99_req181 reverse-order run)",
+  "done_when": "with the agent accounts set up, a text that says \"agent\" keeps the word.",
+  "reason": "migrations/7227_req1220_owner_names_not_agents.sql",
+  "test": "supabase/tests/99_req181_no_owner_names.sql"
+ },
+ {
+  "id": "REQ-1219",
+  "title": "Finance checks 407 and every ticket place, pays, disputes only with grounds, and bills tolls, tickets, km and gas by itself (Dec 18 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+  "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
+  "reason": "migrations/7296_req1219_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); w...",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
  }
 ]

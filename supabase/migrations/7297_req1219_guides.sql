@@ -392,7 +392,7 @@ An e-Transfer arrived and the site could not find its booking (no booking number
 
 ## Log an expense from the receipt
 
-**Finance** > **Expenses** > **Expenses**, on a phone or a computer.
+**Finance** > **Maintenance and expenses** > **Expenses**, on a phone or a computer.
 
 1. Press **Take a photo** (or **Upload photos**). Add more photos of the same receipt if it is long.
 2. The amount before tax, the HST, the date, the shop, the category and the car are read from the photo. Check each one; anything not read clearly is said above the fields.
@@ -413,7 +413,7 @@ Open the booking''s **Money** tab. In the fees area (shown once, never above the
 1. **Add an insurance replacement**: the renter''s name, the insurer and claim, and the dates are enough. **Paste text** reads an adjuster''s email for you to check (**Use these**). A car not in the fleet is typed in (year, make and model; the plate when known) and stays off the calendar and owner notices. Type the rate a day or the total: the other fills in. Dates in the past are fine: the rental stays open (on rent) until closed by hand.
 2. On the rental, change any field of the invoice, then **Send as an estimate** or **Send the invoice**, as often as needed: each send is a version with its PDF and what changed. **Extend** moves the return when the insurer authorizes more days, also to a date already passed. **View PDF (latest)** shows the latest changes; **Agreement and invoice (one PDF)** downloads the Blind Spot agreement and the invoice as one file. **This invoice differs from the booking** means the booking changed: press **Use the booking''s figures**.
 3. **Set the status** on the claim (Call back needed, Email sent, Still negotiating with insurer, Cheque mailed or Paid, with a note): the list shows it. **Add a note** (kept with its date and your name), mark the cheque mailed with its date and, when it arrives, **Mark the cheque arrived and paid** (Finance or an Admin: it records the payment). **Record a payment** (cheque, e-Transfer, direct deposit; part payments too), **Approved amount**, **Negotiating** and **Write off the rest** with the reason. Customer service adds and edits rentals; Finance sends invoices and records the money.
-4. **Authorized and billed** on the rental shows what the insurer authorized (rate, days, total, day, reference), what we entered on the invoice and the difference, with a warning when we are above it. **Record an authorization** adds the insurer''s new figures (the vehicle and class authorized too: the insurer''s paperwork names that vehicle, never the car driven); **Extend** adds one for each extension. **Authorized vs billed** on the list downloads every rental as CSV or PDF.
+4. **Authorized and billed** on the rental shows what the insurer authorized (rate, days, total, day, reference), what we entered on the invoice and the difference, with a warning when we are above it. **Record an authorization** adds the insurer''s new figures; **Extend** adds one for each extension. **Authorized vs billed** on the list downloads every rental as CSV or PDF.
 
 
 

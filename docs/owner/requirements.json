@@ -17946,6 +17946,21 @@
     ]
   },
   {
+    "id": "REQ-1220",
+    "title": "Agent accounts are not owner names (Dec 18 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 18 2026 17:00 UTC (Abbas, \"every deployment is tested\", found by the 99_req181 reverse-order run)",
+    "owner_quote": "\"Make sure that every deployment is being tested.\"",
+    "rule": "the office agent accounts (Admin users on an @agents.invalid address) never count as owner names, so the word \"agent\" in a text or email is not turned into \"our team\"",
+    "done_when": "with the agent accounts set up, a text that says \"agent\" keeps the word.",
+    "proof": "supabase/migrations/7227_req1220_owner_names_not_agents.sql",
+    "test": "supabase/tests/99_req181_no_owner_names.sql",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7227')"
+    ]
+  },
+  {
     "id": "REQ-1219",
     "title": "Finance checks 407 and every ticket place, pays, disputes only with grounds, and bills tolls, tickets, km and gas by itself (Dec 18 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
