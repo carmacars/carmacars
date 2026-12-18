@@ -46,3 +46,6 @@ Migrations claimed: 7230 (wallet kinds), 7231 (voice cap), 7232 (tracker custome
 ## For Admin
 - Admin Wallet pass: cars out, due back, visitors now, cars listed.
 - Fleet tracking > Customers: people who use trackers without renting, with a way to free a tracker claimed by mistake.
+
+## Guides
+No guide change in this note: the new Wallet, voice and tracker customer screens get their guide chapters in a follow-up change (REQ-1179 and REQ-1180 stay open until then).
