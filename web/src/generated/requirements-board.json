@@ -10558,5 +10558,15 @@
   "done_when": "Baseline recorded and citations rise over four weeks.",
   "reason": "web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers",
   "test": "web/src/features/accident-help/content.test.ts"
+ },
+ {
+  "id": "REQ-1201",
+  "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
+  "done_when": "the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.",
+  "reason": "migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md",
+  "test": "supabase/tests/99_r50_heal.sql (REQ-1201 section)"
  }
 ]
