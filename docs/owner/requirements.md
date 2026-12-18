@@ -12879,10 +12879,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An active trip shows in the Dynamic Island and updates.
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "my computer browser for the website, like I hear alerts and I don’t really exactly see an alert pop up, but my phone goes off for an alert. So I’m kind of confused why like I’m getting a noise for an alert, but like I don’t see an alert pop up, but there actually really is an alert on my phone, but it’s not showing up on the website. That’s kind of weird."
 - Rule: One notify function gives sound, toast, list row and OS notification together; the cause is found and tested. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/sounds/SoundAlerts.tsx, sounds.ts (cue)
+- Test: web/src/features/sounds/sounds.test.ts
 - Done when: One test alert shows all four on Chrome and Safari.
 
 ### REQ-1193 boook.ca and ajar.rent list all CarmaCars cars via an API, attributed

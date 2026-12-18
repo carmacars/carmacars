@@ -17743,13 +17743,13 @@
     "id": "REQ-1192",
     "title": "Desktop alert sounds but no popup, while the phone shows it",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"my computer browser for the website, like I hear alerts and I don’t really exactly see an alert pop up, but my phone goes off for an alert. So I’m kind of confused why like I’m getting a noise for an alert, but like I don’t see an alert pop up, but there actually really is an alert on my phone, but it’s not showing up on the website. That’s kind of weird.\"",
     "rule": "One notify function gives sound, toast, list row and OS notification together; the cause is found and tested. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "One test alert shows all four on Chrome and Safari.",
-    "proof": null,
-    "test": null,
+    "proof": "web/src/features/sounds/SoundAlerts.tsx, sounds.ts (cue)",
+    "test": "web/src/features/sounds/sounds.test.ts",
     "live_checks": []
   },
   {
