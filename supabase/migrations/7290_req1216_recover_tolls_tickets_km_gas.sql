@@ -47,11 +47,11 @@ revoke all on function app.system_job_on() from public, anon, authenticated;
 grant execute on function app.system_job_on() to service_role;
 
 create or replace function app.user_runs_finance(p_user uuid) returns boolean
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select app.user_is_admin(p_user) or app.user_va_has(p_user, 'finance') or (p_user is null and app.system_job_on())
 $$;
 create or replace function app.user_runs_fleet(p_user uuid) returns boolean
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select app.user_is_admin(p_user) or app.user_va_has(p_user, 'fleet') or (p_user is null and app.system_job_on())
 $$;
 

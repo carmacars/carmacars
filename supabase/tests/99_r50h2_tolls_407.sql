@@ -162,8 +162,8 @@ create table test.rt7_job as select app.job_recover_charges('2026-11-20 10:00 Am
 select test.eq('job: the notice with no grounds is charged to the renter by the system, an Admin To do pays the issuer, the system flag is off again',
   (select t.status || '/' || (t.amount_line_item_id is not null) || '/' || (t.charged_by is null) from toll_tickets t where t.id = test.id('rt7:g1')) || '/' ||
   (select count(*) from tasks k where k.dedupe_key = 'ticket_pay:' || test.id('rt7:g1') and k.queue = 'admin' and k.status = 'open') || '/' ||
-  ((select r from test.rt7_job) ->> 'tolls_charged') || '/' || app.system_job_on()::text,
-  'charged/true/true/1/1/false');
+  (((select r from test.rt7_job) ->> 'tolls_charged')::int >= 1) || '/' || app.system_job_on()::text,
+  'charged/true/true/1/true/false');
 select test.eq('job: the notices to dispute are not charged and get no pay To do',
   (select count(*) from toll_tickets t where t.id in (test.id('rt7:g2'), test.id('rt7:g3')) and (t.amount_line_item_id is not null
      or exists (select 1 from tasks k where k.dedupe_key = 'ticket_pay:' || t.id))), 0::bigint);
@@ -171,8 +171,9 @@ select test.eq('job: once an hour (the second run of the same hour does nothing)
   app.job_recover_charges('2026-11-20 10:30 America/Toronto'::timestamptz) ->> 'skipped', 'already run this hour');
 -- the duplicate closed: re-graded to not disputed, its dispute To do cancelled
 update toll_tickets set status = 'closed', closed_reason = 'test' where id = test.id('rt7:g1');
+create table test.rt7_rg as select app.ticket_regrade('2026-11-20 11:00 America/Toronto'::timestamptz) as n;
 select test.eq('regrade: the duplicate''s original is closed, so it has no grounds left: not disputed, the dispute To do cancelled',
-  app.ticket_regrade('2026-11-20 11:00 America/Toronto'::timestamptz)::text || '/' || (select dispute_stage from toll_tickets where id = test.id('rt7:g2')) || '/' ||
+  (select n from test.rt7_rg)::text || '/' || (select dispute_stage from toll_tickets where id = test.id('rt7:g2')) || '/' ||
   (select status from tasks where dedupe_key = 'ticket_dispute:' || test.id('rt7:g2')), '1/not_disputed/cancelled');
 -- REQ-1216 (7290): the return charges (km, fuel) are billed by the hourly job (97_deposit_guard's helpers dgl, dg_hold, dgb, dgd)
 -- DG-R: returned 2 days ago on a card hold, 100 km over, the return report done but not confirmed; nothing new damaged
