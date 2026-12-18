@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Params) {
   const to = await termRedirect(seg);
   if (to) permanentRedirect(to);
   const [term, ...rest] = seg;
-  const tree = await termTree(term ?? '');
+  const tree = await termTree(term ?? '', rest);
   if (rest.length >= 4) return matrixMeta(...await matrix(tree, rest));
   if (!rest.length) {
     const t = await getTokens();
@@ -32,7 +32,7 @@ export default async function Page({ params }: Params) {
   const to = await termRedirect(seg);
   if (to) permanentRedirect(to);
   const [term, ...rest] = seg;
-  const tree = await termTree(term ?? '');
+  const tree = await termTree(term ?? '', rest);
   if (rest.length >= 4) { const [p, t] = await matrix(tree, rest); return <MatrixView p={p} tree={t} />; }
   if (!rest.length) return <TermIndex tree={tree} />;
   return <TwinView {...await twinPage(tree, rest)} />;

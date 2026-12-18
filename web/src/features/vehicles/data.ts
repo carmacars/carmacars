@@ -47,6 +47,12 @@ export async function generationOf(make: string, model: string, year: number): P
 export async function toGeneration(base: string, make: string, model: string, year: string, tail: string[]): Promise<void> {
   if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return;
   const g = await generationOf(make, model, Number(year));
+  // incident 696: another spelling of a catalog model ("f-150" for the catalog's "f150") has no years of its own: the same page under the catalog's slug
+  if (!g && !(await generations(make, model)).length) {
+    const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as { redirect?: string } | null;
+    const slug = m?.redirect?.split('/').pop();
+    if (slug && slug !== model && ok(slug)) permanentRedirect([base, make, slug, year, ...tail].join('/'));
+  }
   if (g && g.last !== Number(year)) permanentRedirect([base, make, model, String(g.last), ...tail].join('/'));
 }
 
@@ -80,6 +86,16 @@ export const yearPage = cache(async (make: string, model: string, year: string):
   if (!p) notFound();
   return steered(p);
 });
+/** REQ-858 and incident 696: the closest live page of an old address below a year (a trim, place or colour of a car): its year page,
+ *  else its model page (or where that redirects to), else its make page; null when none exists (a real 404). */
+export async function closestPath(make: string, model: string, year: string): Promise<string | null> {
+  if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return null;
+  const y = (await rpc('vehicle_year_page', { p_make: make, p_model: model, p_year: Number(year) })) as unknown as { path: string } | null;
+  if (y) return y.path;
+  const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as (ModelPage & { redirect?: string }) | null;
+  if (m) return m.redirect ?? m.path;
+  return (await makePage(make)) ? `/cars/${make}` : null;
+}
 export const trimPage = cache(async (make: string, model: string, year: string, trim: string): Promise<TrimPage> => {
   if (!ok(make, model, trim) || !/^(19|20)\d\d$/.test(year)) notFound();
   const p = (await rpc('vehicle_trim_page', { p_make: make, p_model: model, p_year: Number(year), p_trim: trim })) as unknown as TrimPage | null;
