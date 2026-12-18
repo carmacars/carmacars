@@ -6,7 +6,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 18 2026 10:50Z)
 - REQ: 1206 (1204 riy8ow townhall locks; 1202/1203 insurer car driven, 1202 also used by 4y4o2r for the address; 1205 left for threads started Dec 18; 1201 data health leads, qz031n)
-- Migration: 7261 (7260 riy8ow REQ-1204; 7250-7259 left free; 7240-7249 x408j7; 7220-7239 threads Dec 16-18; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
+- Migration: 7261 (7260 riy8ow REQ-1204; 7250-7259 x408j7 (7250 REQ-1186, 7251 guides; it first took 7240/7241, which REQ-1210 also used); 7240 and 7242 REQ-1210; 7220-7239 threads Dec 16-18; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
 
 ## Next free (Dec 16 2026 15:40Z)
 - REQ: 1201 (1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)

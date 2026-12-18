@@ -10706,7 +10706,7 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.",
-  "reason": "migrations/7240_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or V...",
+  "reason": "migrations/7250_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or V...",
   "test": "supabase/tests/99_r51_plate_later.sql section 5"
  },
  {

@@ -1,4 +1,4 @@
--- 7240 (REQ-1186): every car of the fleet has its registration on file, the fleet insurer gets it, the plate and VIN come from it.
+-- 7250 (REQ-1186): every car of the fleet has its registration on file, the fleet insurer gets it, the plate and VIN come from it.
 -- Abbas, Dec 15 2026: "When a new car gets added to the fleet, then it should be required that an admin uploads the
 -- registration for the car, which gets added to our database somewhere and also automatically emailed to the insurance
 -- company. And also from this information, you can pull the license plate and you can pull the VIN."
@@ -14,7 +14,7 @@
 --      cards). Each registration filed on a car goes there by email as Blind Spot Car Rental (insurer_car_registration,
 --      never naming CarmaCars), with a 7-day link to the file. No email on the policy: one Admin To do says to add it;
 --      saving it sends every registration not sent yet and closes the To do. A new file on the same car sends again.
--- No applied migration is edited: functions are wrapped (_pre7240). SCHEMA_MARKER 7240.
+-- No applied migration is edited: functions are wrapped (_pre7250). SCHEMA_MARKER 7250.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -70,7 +70,7 @@ end $$;
 -- ================================================================ 3. the fleet insurer
 alter table fleet_insurance_policies add column if not exists new_car_email text
   check (new_car_email is null or new_car_email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$');
-comment on column fleet_insurance_policies.new_car_email is 'REQ-1186 (7240): where each car''s registration goes when it is filed (the insurer or broker that adds cars to the policy). Sent as Blind Spot Car Rental.';
+comment on column fleet_insurance_policies.new_car_email is 'REQ-1186 (7250): where each car''s registration goes when it is filed (the insurer or broker that adds cars to the policy). Sent as Blind Spot Car Rental.';
 
 -- send one registration document to the insurer (null: nothing to send; the reason otherwise)
 create function app.registration_to_insurer(p_doc uuid, p_by uuid default null) returns text
@@ -120,11 +120,11 @@ begin
 end $$;
 
 -- the policy keeps the email (the incident card's save, 0813, plus new_car_email)
-alter function app.fleet_policy_save(uuid, jsonb) rename to fleet_policy_save_pre7240;
+alter function app.fleet_policy_save(uuid, jsonb) rename to fleet_policy_save_pre7250;
 create function app.fleet_policy_save(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  r jsonb := app.fleet_policy_save_pre7240(p_by, p);
+  r jsonb := app.fleet_policy_save_pre7250(p_by, p);
   v_email text := nullif(lower(btrim(coalesce(p ->> 'new_car_email', ''))), '');
   n integer;
 begin
@@ -135,33 +135,33 @@ begin
   n := app.registration_send_pending(p_by);
   return r || jsonb_build_object('registrations_sent', n);
 end $$;
-select pg_temp.copy_grants('app.fleet_policy_save(uuid, jsonb)'::regprocedure, 'app.fleet_policy_save_pre7240(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.fleet_policy_save(uuid, jsonb)'::regprocedure, 'app.fleet_policy_save_pre7250(uuid, jsonb)'::regprocedure);
 
-alter function app.incident_cards(uuid, jsonb) rename to incident_cards_pre7240;
+alter function app.incident_cards(uuid, jsonb) rename to incident_cards_pre7250;
 create function app.incident_cards(p_by uuid, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare r jsonb := app.incident_cards_pre7240(p_by, p);
+declare r jsonb := app.incident_cards_pre7250(p_by, p);
 begin
   if r -> 'policy' is not null and jsonb_typeof(r -> 'policy') = 'object' then
     r := jsonb_set(r, '{policy,new_car_email}', coalesce(to_jsonb((select new_car_email from fleet_insurance_policies where is_current)), 'null'::jsonb));
   end if;
   return r;
 end $$;
-select pg_temp.copy_grants('app.incident_cards(uuid, jsonb)'::regprocedure, 'app.incident_cards_pre7240(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.incident_cards(uuid, jsonb)'::regprocedure, 'app.incident_cards_pre7250(uuid, jsonb)'::regprocedure);
 
 -- who receives it: the policy's email for new cars, as the insurer
 -- Abbas Dec 18 ("maybe just implement like a mass registration upload tool"): the bulk permit upload (5144) lists the cars
 -- still without a registration, so the To do opens one page where they are all uploaded at once
-alter function app.permit_uploads_json(uuid) rename to permit_uploads_json_pre7240;
+alter function app.permit_uploads_json(uuid) rename to permit_uploads_json_pre7250;
 create function app.permit_uploads_json(p_by uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select app.permit_uploads_json_pre7240(p_by) || jsonb_build_object('missing',
+  select app.permit_uploads_json_pre7250(p_by) || jsonb_build_object('missing',
     (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'name', app.vehicle_name(v.id), 'plate', v.plate, 'vin', v.vin) order by v.created_at), '[]'::jsonb)
        from vehicles v where app.registration_needed(v)))
 $$;
-select pg_temp.copy_grants('app.permit_uploads_json(uuid)'::regprocedure, 'app.permit_uploads_json_pre7240(uuid)'::regprocedure);
+select pg_temp.copy_grants('app.permit_uploads_json(uuid)'::regprocedure, 'app.permit_uploads_json_pre7250(uuid)'::regprocedure);
 
-alter function app.notification_recipients(app_events, notification_catalogue) rename to notification_recipients_pre7240;
+alter function app.notification_recipients(app_events, notification_catalogue) rename to notification_recipients_pre7250;
 create function app.notification_recipients(p_event app_events, p_c notification_catalogue)
 returns table (audience text, user_id uuid, email text, name text, renter_id uuid, owner_id uuid, immediate boolean)
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -171,12 +171,12 @@ begin
     return query select 'insurer'::text, null::uuid, btrim(p_event.payload ->> 'to_email'), 'there'::text, null::uuid, null::uuid, true;
     return;
   end if;
-  return query select * from app.notification_recipients_pre7240(p_event, p_c);
+  return query select * from app.notification_recipients_pre7250(p_event, p_c);
 end $$;
-select pg_temp.copy_grants('app.notification_recipients(app_events, notification_catalogue)'::regprocedure, 'app.notification_recipients_pre7240(app_events, notification_catalogue)'::regprocedure);
+select pg_temp.copy_grants('app.notification_recipients(app_events, notification_catalogue)'::regprocedure, 'app.notification_recipients_pre7250(app_events, notification_catalogue)'::regprocedure);
 
 -- the link in the email opens that registration file (7 days)
-alter function app.outbox_file_refs(uuid) rename to outbox_file_refs_pre7240;
+alter function app.outbox_file_refs(uuid) rename to outbox_file_refs_pre7250;
 create function app.outbox_file_refs(p_outbox uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare o notification_outbox;
@@ -185,9 +185,9 @@ begin
   if o.code = 'insurer_car_registration' and o.entity_id is not null then
     return jsonb_build_object('supporting_document_url', jsonb_build_object('k', 'document', 'key', o.entity_id::text));
   end if;
-  return app.outbox_file_refs_pre7240(p_outbox);
+  return app.outbox_file_refs_pre7250(p_outbox);
 end $$;
-select pg_temp.copy_grants('app.outbox_file_refs(uuid)'::regprocedure, 'app.outbox_file_refs_pre7240(uuid)'::regprocedure);
+select pg_temp.copy_grants('app.outbox_file_refs(uuid)'::regprocedure, 'app.outbox_file_refs_pre7250(uuid)'::regprocedure);
 
 -- ================================================================ triggers: a registration filed, a car changed
 create function app.registration_doc_trg() returns trigger
@@ -245,10 +245,10 @@ create trigger permit_uploads_fill_car after update of status on permit_uploads
   for each row execute function app.permit_fills_car();
 
 -- ================================================================ the email
--- CATALOGUE 7240 START (generated by supabase/seed/gen-catalogue.mjs; do not edit by hand)
+-- CATALOGUE 7250 START (generated by supabase/seed/gen-catalogue.mjs; do not edit by hand)
 insert into notification_catalogue (code, audience, also_sent_to, category, is_digest, digest_slot, from_address, reply_to,
     subject, preheader, timing, trigger_text, replaces_template, link_path, variables, template_html, template_text) values
-  ('insurer_car_registration', 'insurer', '{}'::text[], 'transactional', false, null, 'Blind Spot Car Rental <blindspotcarrental@carmacars.ca>', 'blindspotcarrental@carmacars.ca', 'Vehicle registration for policy {{policy_number}}: {{vehicle_name}}', 'Plate {{plate_text}}, VIN {{vin}}. Please add it to the policy.', 'Immediate, when the registration is filed on the car', 'REQ-1186 (7240): a car''s registration (ownership permit) is filed on a car of the fleet: it goes to the fleet insurer''s email for new cars (the fleet policy), with a 7-day link to the file.', null, null, '[{"name":"company_address","type":"string","global":true},{"name":"link_expiry","type":"string"},{"name":"named_insured","type":"string"},{"name":"plate_text","type":"string"},{"name":"policy_number","type":"string"},{"name":"reply_time","type":"string","global":true},{"name":"support_phone","type":"string","global":true},{"name":"supporting_document_url","type":"url"},{"name":"vehicle_name","type":"string"},{"name":"vin","type":"string"}]'::jsonb, 'templates/insurer_car_registration.html', 'templates/insurer_car_registration.txt')
+  ('insurer_car_registration', 'insurer', '{}'::text[], 'transactional', false, null, 'Blind Spot Car Rental <blindspotcarrental@carmacars.ca>', 'blindspotcarrental@carmacars.ca', 'Vehicle registration for policy {{policy_number}}: {{vehicle_name}}', 'Plate {{plate_text}}, VIN {{vin}}. Please add it to the policy.', 'Immediate, when the registration is filed on the car', 'REQ-1186 (7250): a car''s registration (ownership permit) is filed on a car of the fleet: it goes to the fleet insurer''s email for new cars (the fleet policy), with a 7-day link to the file.', null, null, '[{"name":"company_address","type":"string","global":true},{"name":"link_expiry","type":"string"},{"name":"named_insured","type":"string"},{"name":"plate_text","type":"string"},{"name":"policy_number","type":"string"},{"name":"reply_time","type":"string","global":true},{"name":"support_phone","type":"string","global":true},{"name":"supporting_document_url","type":"url"},{"name":"vehicle_name","type":"string"},{"name":"vin","type":"string"}]'::jsonb, 'templates/insurer_car_registration.html', 'templates/insurer_car_registration.txt')
 on conflict (code) do update set
   audience = excluded.audience, also_sent_to = excluded.also_sent_to, category = excluded.category,
   is_digest = excluded.is_digest, digest_slot = excluded.digest_slot, from_address = excluded.from_address,
@@ -257,8 +257,8 @@ on conflict (code) do update set
   variables = excluded.variables, template_html = excluded.template_html, template_text = excluded.template_text,
   in_catalogue = true, updated_at = now();
 select app.notification_catalogue_refresh();
--- CATALOGUE 7240 END
-update notification_catalogue set emitted_by = 'app.registration_to_insurer (7240): a car''s registration is filed on a car of the fleet', no_text = true, hold_to_merge = false, priority = 2
+-- CATALOGUE 7250 END
+update notification_catalogue set emitted_by = 'app.registration_to_insurer (7250): a car''s registration is filed on a car of the fleet', no_text = true, hold_to_merge = false, priority = 2
  where code = 'insurer_car_registration';
 
 -- the server's only (a new function is executable by PUBLIC until revoked)

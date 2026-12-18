@@ -82,7 +82,7 @@ select test.eq('Fleet corrects it on the car page', test.pl_do('plt_fleet', json
 select test.eq('the applied car: the owner adds it once registered', (select test.pl_do('plt_olive', jsonb_build_object('vehicle_id', id, 'plate', 'PLCD555')) ->> 'plate' from pl_car), 'PLCD555');
 select test.eq('and its To do closed by itself', (select test.pl_open(id) from pl_car), 0::bigint);
 
--- ================================================================ 5. REQ-1186 (7240): the registration on file, the plate from it, sent to the insurer
+-- ================================================================ 5. REQ-1186 (7250): the registration on file, the plate from it, sent to the insurer
 create function test.pl_reg_events(p_doc uuid) returns bigint language sql stable as $$
   select count(*) from app_events where code = 'insurer_car_registration' and entity_id = p_doc $$;
 select test.ok('a car without its registration is on the Fleet To do', app.registration_needed((select v from vehicles v where v.id = test.id('vehicle:PL1')))

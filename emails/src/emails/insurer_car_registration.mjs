@@ -8,7 +8,7 @@ export default {
   // REQ-1186: sent as Blind Spot Car Rental (insurer mail never names the rental company), replies to its mailbox
   from: FROM.blindspot,
   digest: false,
-  trigger: 'REQ-1186 (7240): a car\'s registration (ownership permit) is filed on a car of the fleet: it goes to the fleet insurer\'s email for new cars (the fleet policy), with a 7-day link to the file.',
+  trigger: 'REQ-1186 (7250): a car\'s registration (ownership permit) is filed on a car of the fleet: it goes to the fleet insurer\'s email for new cars (the fleet policy), with a 7-day link to the file.',
   timing: 'Immediate, when the registration is filed on the car',
   subject: 'Vehicle registration for policy {{policy_number}}: {{vehicle_name}}',
   preheader: 'Plate {{plate_text}}, VIN {{vin}}. Please add it to the policy.',
