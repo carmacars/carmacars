@@ -1,4 +1,4 @@
-# REQ-1206: staff locked out for townhalls that did not count (Dec 18)
+# REQ-1204: staff locked out for townhalls that did not count (Dec 18)
 
 Staff were locked out of the portal for missed townhalls. The rule from REQ-559 says a townhall with fewer than 4
 attendees does not count, but it skipped a townhall where nobody reached the attendance share and someone had opened

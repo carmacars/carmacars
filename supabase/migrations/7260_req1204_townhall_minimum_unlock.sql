@@ -1,4 +1,4 @@
--- 7260 (REQ-1206): staff were locked out for missing townhalls that did not count.
+-- 7260 (REQ-1204): staff were locked out for missing townhalls that did not count.
 -- The owner, Dec 18: "we were supposed to implement the rule that if a town hall has less than a certain amount of people,
 -- then it doesn't count as a missed town hall. So you need to undo all the staff suspensions due to the missing town hall
 -- thing ... make sure the rules are working properly for the missed town hall stuff and suspensions."
@@ -13,7 +13,7 @@
 -- and every account locked for townhalls is unlocked (the staff_access_restored email goes by the existing trigger).
 -- (4) Once: the weekly townhall invite is sent again to everyone (Wednesday 6:30 pm Toronto, REQ-323) so every calendar
 -- holds the current time. No applied migration is edited: job_townhall_pre6040 (the 5670 body) is patched in place.
--- Tests: 99_r50_in_site_calls (REQ-1206 block).
+-- Tests: 99_r50_in_site_calls (REQ-1204 block).
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -63,18 +63,22 @@ declare
   m record;
   v_n integer;
 begin
-  if s.townhall_min_attendees > 1 then
-    for m in select meeting_at from townhall_meetings where not not_held order by meeting_at loop
+  -- as the job does (5670, 5676): only when the team has at least the minimum, and only meetings with attendance rows
+  -- (a meeting with none was already recorded not held by 2863)
+  if s.townhall_min_attendees > 1
+     and (select count(*) from staff_profiles x where x.is_active and not app.staff_is_test(x.user_id)) >= s.townhall_min_attendees then
+    for m in select t.meeting_at from townhall_meetings t where not t.not_held
+                and exists (select 1 from townhall_attendance a where a.meeting_at = t.meeting_at) order by t.meeting_at loop
       select count(*) into v_n from staff_profiles sp where not app.staff_is_test(sp.user_id) and app.townhall_attended(m.meeting_at, sp.user_id);
       if v_n < s.townhall_min_attendees then
-        perform app.townhall_not_held_apply(m.meeting_at, null, format('Fewer than %s attended (%s): does not count (REQ-1206)', s.townhall_min_attendees, v_n));
+        perform app.townhall_not_held_apply(m.meeting_at, null, format('Fewer than %s attended (%s): does not count (REQ-1204)', s.townhall_min_attendees, v_n));
       end if;
     end loop;
   end if;
 end $$;
 
 insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-select null, 'staff_unlocked', 'staff_profiles', sp.user_id::text, jsonb_build_object('reason', 'REQ-1206: townhall locks undone (owner, Dec 18)', 'locked_at', sp.inactive_locked_at)
+select null, 'staff_unlocked', 'staff_profiles', sp.user_id::text, jsonb_build_object('reason', 'REQ-1204: townhall locks undone (owner, Dec 18)', 'locked_at', sp.inactive_locked_at)
   from staff_profiles sp where sp.inactive_locked_at is not null and sp.lock_reason = 'townhall';
 update staff_profiles set inactive_locked_at = null, inactive_unlocked_at = now(), inactive_warned_at = null, last_seen_at = now()
  where inactive_locked_at is not null and lock_reason = 'townhall';

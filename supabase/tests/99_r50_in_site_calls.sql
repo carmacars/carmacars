@@ -93,7 +93,7 @@ insert into townhall_meetings (meeting_at, absent) values (now() + interval '102
 select app.townhall_lockouts(now());
 select test.ok('3 townhalls: three missed in a row lock', (select inactive_locked_at is not null and lock_reason = 'townhall' from staff_profiles where user_id = test.id('cl50_field')));
 
--- 7260 (REQ-1206): an unlock resets the count: one more miss after it does not lock again; three after it do
+-- 7260 (REQ-1204): an unlock resets the count: one more miss after it does not lock again; three after it do
 update staff_profiles set inactive_locked_at = null, inactive_unlocked_at = now() + interval '1022 days' where user_id = test.id('cl50_field');
 insert into townhall_meetings (meeting_at, absent) values (now() + interval '1028 days', array[test.id('cl50_field')]);
 select app.townhall_lockouts(now());
@@ -102,7 +102,8 @@ insert into townhall_meetings (meeting_at, absent) values (now() + interval '103
 select app.townhall_lockouts(now());
 select test.ok('three misses after the unlock lock again', (select inactive_locked_at is not null from staff_profiles where user_id = test.id('cl50_field')));
 
--- 7260 (REQ-1206): a townhall with attendance rows but nobody counted as attended (0 of the minimum 4) does not count
+-- 7260 (REQ-1204): a townhall with attendance rows but nobody counted as attended (0 of the minimum 4) does not count
+select test.mk_user('cl50_s1', 'va', 'cs'), test.mk_user('cl50_s2', 'va', 'cs'), test.mk_user('cl50_s3', 'va', 'cs');   -- the team has at least the minimum (5676)
 update program_settings set townhall_weekday = extract(isodow from app.today() - 1)::int, townhall_time = '10:00', townhall_minutes = 45, townhall_min_attendees = 4
  where id = (app.settings()).id;
 insert into townhall_attendance (meeting_at, user_id, method) values ((((app.today() - 1) + time '10:00') at time zone 'America/Toronto'), test.id('cl50_cs'), 'join');
