@@ -7457,7 +7457,7 @@
   "asked": "Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)",
   "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
   "reason": "Rewards stamp card (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). 7182_req780_owner_pass_updates.sql: the owner pass registers with the Apple web service and ea...",
-  "test": "web/src/features/wallet/pkpass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql"
+  "test": "web/src/features/wallet/owner-pass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql"
  },
  {
   "id": "REQ-779",
@@ -10603,11 +10603,11 @@
   "id": "REQ-1175",
   "title": "Owner statements, pages and invoices made simple",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Every owner's totals match old totals on the new page; owner tabs cut as agreed.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[i...",
+  "test": "web/src/features/owner/insights.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)"
  },
  {
   "id": "REQ-1176",
@@ -10713,21 +10713,21 @@
   "id": "REQ-1186",
   "title": "New car requires registration upload; emailed to insurer; plate and VIN pulled",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
-  "done_when": "A test car cannot publish without it; insurer email logged; toll matching uses the plate.",
-  "reason": "",
-  "test": ""
+  "done_when": "A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.",
+  "reason": "migrations/7280_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or V...",
+  "test": "supabase/tests/99_r51_plate_later.sql section 5"
  },
  {
   "id": "REQ-1187",
   "title": "Merge redundant tabs and menus across staff portals",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "No role over 7 top-level items; no dead guide step.",
-  "reason": "",
-  "test": ""
+  "reason": "Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their a...",
+  "test": "web/src/features/admin/nav-targets.test.ts (each role at most 7); web/src/features/staff/nav.test.ts"
  },
  {
   "id": "REQ-1188",
@@ -10743,11 +10743,11 @@
   "id": "REQ-1189",
   "title": "Smarter discounting of offers: fee order and rate floor",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Unit test shows the order; below-floor offer needs approval.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/f...",
+  "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)"
  },
  {
   "id": "REQ-1190",
@@ -10888,5 +10888,15 @@
   "done_when": "a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.",
   "reason": "migrations/7262_req1203_insurer_invoice_dashboard_edits.sql (app.insurer_line_plain, insurer_refresh_days plain rental line, app.insurer_claim_extra_set, adjuster_id pick, app.insurer_fee_options, insurer_rental_json adjusters, fee_options, adjuster_emails, rates.budg...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)"
+ },
+ {
+  "id": "REQ-1216",
+  "title": "Open staff bug reports BR-493, BR-494 (Dec 18 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+  "done_when": "a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.",
+  "reason": "migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx",
+  "test": "scripts/preflight.sh"
  }
 ]

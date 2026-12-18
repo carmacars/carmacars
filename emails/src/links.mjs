@@ -25,7 +25,6 @@ export const PATHS = {
   // Renter portal
   account: '/account',
   account_rewards: '/account/rewards',
-  account_trackers: '/account/trackers',
   account_gift_cards: '/account/gift-cards',
   booking: '/account/bookings/{{booking_number}}',
   booking_messages: '/account/bookings/{{booking_number}}#messages',

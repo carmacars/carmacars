@@ -113,5 +113,13 @@ select test.eq('a name-only line is reported as unreadable', (pg_temp.roster(E'4
 select test.eq('staff outside the group are listed, those inside are not',
   (select bool_or(x ->> 'name' = 'Rp786 Fin') and not bool_or(x ->> 'name' = 'Rp786 Cs') from jsonb_array_elements(pg_temp.roster('4165550101') -> 'portal_not_in_group') x), true);
 select test.throws('only an Admin reads the roster', $$ select pg_temp.dr('rp786_cs', 'admin_read', 'staff_team_roster', '{"numbers":"4165550101"}') $$, 'Only an Admin');
+-- REQ-1216 (7290): a section the person passed before the stuck-page assignment no longer holds them; one they have not passed still does
+insert into academy_assignments (user_id, section_id, path_code, area, reason)
+select test.id('rp786_cs'), ps.section_id, ps.path_code, '/staff/va', 'stuck_idle' from academy_path_sections ps
+ where ps.path_code = 'cs' order by ps.section_id limit 1;
+select test.eq('REQ-1216: a section passed before its assignment is not required', jsonb_array_length(app.academy_required(test.id('rp786_cs'))), 0);
+delete from academy_attempts where user_id = test.id('rp786_cs') and section_id = (select section_id from academy_assignments where user_id = test.id('rp786_cs') limit 1);
+select test.eq('REQ-1216: the same section not passed is still required', jsonb_array_length(app.academy_required(test.id('rp786_cs'))), 1);
+delete from academy_assignments where user_id = test.id('rp786_cs');
 -- REQ-1075: leave no staff member mid-academy behind (another file's nudge run counts everyone who is in the academy step)
 update staff_profiles set onboarding_exempt = true where user_id in (select test.id(n) from unnest(array['rp786_cs','rp786_fin','rp786_field','rp786_done','rp786_new']) n);

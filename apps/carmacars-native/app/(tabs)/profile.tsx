@@ -10,7 +10,6 @@ import { StyleSheet } from 'react-native';
 import { color, font, space, type } from '@/theme';
 import { Button, Glow, Line, Notice, Screen, Small } from '@/ui/kit';
 import { ListGroup, ListRow } from '@/ui/list';
-import { WalletPasses } from '@/ui/wallet-passes';
 
 // Profile: the account, alerts on this phone, the app lock, passkeys, deleting the account, and the rest of the site.
 export default function Profile() {
@@ -79,14 +78,6 @@ export default function Profile() {
         <ListRow label="My details" hint="Name, phone, address and licence" onPress={() => open('/account/profile')} testID="edit-details" />
         {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <ListRow label="Add my Rewards card to Apple Wallet" onPress={() => void rewardsCard()} busy={busy === 'wallet'} testID="rewards-wallet" /> : null}
       </ListGroup>
-
-      {me && (me.roles.renter || me.roles.tracker_client) ? (
-        <ListGroup title="Trackers">
-          <ListRow label={me.roles.tracker_client ? 'My trackers' : 'I have a CarmaCars tracker'} hint={me.roles.tracker_client ? 'Where each one is, its battery, and your points' : 'Add it with the serial number on the box'} onPress={() => router.push('/trackers' as never)} testID="open-trackers" />
-        </ListGroup>
-      ) : null}
-
-      <WalletPasses />
 
       <ListGroup title="Notifications">
         <ListRow label="Notification preferences" hint="Push, email and text, quiet hours, summaries" onPress={() => router.push('/settings/notifications' as never)} testID="notify-prefs-open" />

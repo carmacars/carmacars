@@ -105,6 +105,8 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
     // REQ-551 (Dec 2): the odometer and the next oil change are required (a draft with only the year, make and model may wait)
     if (car.mode !== 'none' && !(km(v.odometer_km) >= 1)) { setProblem('Enter the kilometres on the odometer.'); return; }
     if (car.mode !== 'none' && !(km(v.next_oil_change_km) >= 1 && km(v.next_oil_change_km) <= 2_000_000)) { setProblem('Enter the km at which the next oil change is due.'); return; }
+    // REQ-1186: a car with a VIN or plate is added with its registration (it goes to the fleet insurer)
+    if (car.mode !== 'none' && !files.ownership_permit) { setProblem('Upload the ownership permit (the registration): read it with the camera, or choose the file under Documents.'); return; }
     if (car.mode === 'vin' && car.facts?.taken) { setProblem(`This VIN is already in the fleet: ${car.facts.taken.name}.`); return; }
     const n = { ins: toCents(terms.ins!), trk: toCents(terms.trk!), inst: toCents(terms.inst!), fl: toCents(terms.fl!), share: Math.round(Number(terms.share) * 100) };
     if (!sales && [n.ins, n.trk, n.inst, n.fl, n.share].some((x) => !Number.isFinite(x) || x < 0)) { setProblem('Enter every amount of the terms in dollars and cents.'); return; }
@@ -208,9 +210,9 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
           <textarea className="input ad-textarea" rows={3} id={`${uid}-notes`} maxLength={4000} value={v.notes ?? ''} onChange={(e) => setV({ ...v, notes: e.target.value })} data-testid="addcar-notes" />
           <p className="hint">For staff: what the owner said, what is still to come. Shown on the car page.</p></div>
         <p className="small muted">Photos are optional: the listing shows sample photos until real ones are added on the car&apos;s listing.</p>
-        <fieldset className="stack"><legend className="label">Documents (optional)</legend>
+        <fieldset className="stack"><legend className="label">Documents</legend>
           {DOCS.filter(([k]) => (k !== 'finance_party_permission' || v.title_status !== 'owned_outright') && (!isFleet || k === 'ownership_permit')).map(([k, l, h]) => (
-            <div key={k} className={`field${a.err(`doc_${k}`) ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-d-${k}`}>{l}</label>
+            <div key={k} className={`field${a.err(`doc_${k}`) ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-d-${k}`}>{l}{k === 'ownership_permit' ? '' : ' (optional)'}</label>
               <input className="input" type="file" id={`${uid}-d-${k}`} accept="application/pdf,image/jpeg,image/png" onChange={(e) => { setFiles({ ...files, [k]: e.target.files?.[0] ?? null }); if (k === 'ownership_permit') setPermitPhoto(false); }} data-testid={`addcar-doc-${k}`} aria-describedby={`${uid}-d-${k}-h`} />
               <p className="hint" id={`${uid}-d-${k}-h`}>{k === 'ownership_permit' && permitPhoto ? <b data-testid="addcar-permit-attached">The permit photo you read is attached. Choose a file to replace it.</b> : h}</p><p className="error" role="alert">{a.err(`doc_${k}`) ?? ''}</p></div>))}
         </fieldset>

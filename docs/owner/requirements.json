@@ -7216,7 +7216,7 @@
     "owner_quote": "\"Look for other tabs and shit that can merged and revamped\" | \"Requests still needs a revamp. And so does all booking and calendar and a lot of other admin portal stuff. And this should edit the staff's corresponding versions of these portals too\" | \"Lots of the tabs under admin and under each staff account are redundant and can be merged to avoid confusion and to have a smoother workflow. Do a full audit and work on this. It'll help staff efficiency and processes\" | \"i think u can reduce staff menu links even further, along with admin.\"",
     "rule": "A per-role audit (pages and clicks for the top 5 jobs). Admin menu about 20 links or fewer and each office role 8 to 10. Requests, Bookings and Calendar are revamped for Admin and staff from shared components. Old URLs redirect. Permissions unchanged. Related: REQ-152, REQ-098, REQ-151, REQ-143.",
     "done_when": "the audit exists; the link counts are met; old URLs redirect; a test covers the nav targets for every role.",
-    "proof": "Audit: docs/changes/2026-11-05-fewer-pages.md (each role's top jobs, links before and after). Shared pages: features/shared-pages/BookingsPage.tsx, RequestsPage.tsx, admin/MasterCalendar.tsx. Dec 13 (w08): My team is a My numbers tab (features/admin/hubs.ts, features/staff/nav.ts): Admin 17 links, CS 10, fleet 9, finance 9, sales 8, field 7. Desktop one-row bar of 6: REQ-143 (branch lszb3a-w07)",
+    "proof": "Audit: docs/changes/2026-11-05-fewer-pages.md (each role's top jobs, links before and after). Shared pages: features/shared-pages/BookingsPage.tsx, RequestsPage.tsx, admin/MasterCalendar.tsx. Dec 13 (w08): My team is a My numbers tab (features/admin/hubs.ts, features/staff/nav.ts): Admin 17 links, CS 10, fleet 9, finance 9, sales 8, field 7. Desktop one-row bar of 6: REQ-143 (branch lszb3a-w07). Dec 18: REQ-1187 cards set each role at most 7 (cs 6, fleet 5, finance 7, sales 7), superseding the 8 to 10 range.",
     "test": "web/src/features/admin/nav-targets.test.ts; web/src/features/staff/nav.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='bookings_now_read')",
@@ -12592,7 +12592,7 @@
     "rule": "A renter adds the Rewards stamp card to Apple Wallet from the app. An owner adds an earnings pass (this month's earnings and each car). Home-screen widgets on iPhone and Android show the next trip for a renter, earnings for an owner and open leads for Sales. Widgets need native extension code (WidgetKit, Android app widget) and a phone to test, so they ship in v1.1.",
     "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
     "proof": "Rewards stamp card (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). 7182_req780_owner_pass_updates.sql: the owner pass registers with the Apple web service and each statement change marks it changed, so the phone fetches it again. Widgets: REQ-1123.",
-    "test": "web/src/features/wallet/pkpass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql",
+    "test": "web/src/features/wallet/owner-pass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_wallet_card_state')",
       "owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then paste the five WALLET_* values in GitHub secrets and add a pass on an iPhone"
@@ -17551,13 +17551,13 @@
     "id": "REQ-1175",
     "title": "Owner statements, pages and invoices made simple",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"Looking through owner statements and owner pages and owner invoices and anything related to the owners, it’s just so confusing on the admin portal. It’s ridiculous. I can only imagine how owners feel when they’re looking at their own statement and their invoices. It really shouldn’t be that complicated. It’s just stuff that we have to bill to them, and it’s rentals earning them income. It’s not complicated whatsoever. I don’t get why all of the views that you’ve made make it look so damn complicated. This needs to be fixed.\"",
     "rule": "One owner money page (three numbers: earned, billed, you receive; one list of lines) used by owners and Admin; old tabs fold into it with redirects; totals identical to before for every owner. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Every owner's totals match old totals on the new page; owner tabs cut as agreed.",
-    "proof": null,
-    "test": null,
+    "proof": "web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[id]/page.tsx, invoice editor under it) and the app (apps/carmacars-native/app/owner/money.tsx). Old ?tab= and /owner/statements|payouts|invoices addresses open it filtered (showOf, OWNER_MOVED). Owner menu cut by REQ-1187 card Dec 18.",
+    "test": "web/src/features/owner/insights.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)",
     "live_checks": []
   },
   {
@@ -17694,26 +17694,26 @@
     "id": "REQ-1186",
     "title": "New car requires registration upload; emailed to insurer; plate and VIN pulled",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"When a new car gets added to the fleet, then it should be required that an admin uploads the registration for the car, which gets added to our database somewhere and also automatically emailed to the insurance company. And also from this information, you can pull the license plate and you can pull the VIN. And the RIN. This information can be stored for automatic ticket and toll checking, and for use for updating all of the car pages.\"",
     "rule": "A car cannot publish without a registration; plate, VIN and details are extracted and confirmed; the file is stored privately and emailed to the insurer from the Blind Spot address; plate feeds toll and ticket matching; existing cars get a backfill To do. Build notes: /mnt/project-files/after-reset-dec15.md.",
-    "done_when": "A test car cannot publish without it; insurer email logged; toll matching uses the plate.",
-    "proof": null,
-    "test": null,
+    "done_when": "A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.",
+    "proof": "supabase/migrations/7280_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or VIN that toll matching reads); add-car forms require the permit (web/src/features/supply/AddCarForm.tsx, web/src/features/owner-billing/AddOwnerCar.tsx, web/src/server/actions/owner-billing.ts). Abbas Dec 18 10:21Z: \"No, don't block anything, but maybe just implement like a mass registration upload tool or something.\" So publishing is never blocked; the To do opens the bulk permit upload (Ownership documents, 5144: each file read for VIN and plate, filed on its car), which now lists the cars still missing one (app.permit_uploads_json missing, web/src/features/vehicles/PermitBulk.tsx); each filed permit goes to the insurer.",
+    "test": "supabase/tests/99_r51_plate_later.sql section 5",
     "live_checks": []
   },
   {
     "id": "REQ-1187",
     "title": "Merge redundant tabs and menus across staff portals",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"across a lot of the staff portals, there are a lot of redundant tabs and menus that can be simplified and merged and made into just things that are easier to use and more organized. A great example of this is owners, but I’m sure there are other examples of this too.\"",
     "rule": "Each role has at most 7 top-level items agreed by decision card per role; old URLs redirect; guides updated. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "No role over 7 top-level items; no dead guide step.",
-    "proof": null,
-    "test": null,
+    "proof": "Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their addresses; guides 7281.",
+    "test": "web/src/features/admin/nav-targets.test.ts (each role at most 7); web/src/features/staff/nav.test.ts",
     "live_checks": []
   },
   {
@@ -17733,13 +17733,13 @@
     "id": "REQ-1189",
     "title": "Smarter discounting of offers: fee order and rate floor",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"When staff are discounting an offer so that the customers are paying less than the requested rate, they should be able to input what they want the quote to be, but it should be like slightly more intelligent when it’s done, because the daily rates are just dropping too low where the owners are unhappy. So it needs some work. Like, I don’t know if maybe like the protection plan, well, the first priority should be that the short notice fee goes down, and then after the short notice fee goes down, then young driver fee can be reduced. Then after that, the next priority is protection plan, and then it’s daily rate. The real solution would be just to make the UI easier for editing the feeds, because currently it’s just such a mess. It’s so much shit to look through. There’s so much stuff to edit.\"",
     "rule": "One shared function cuts short notice fee, then young driver fee, then protection plan, then daily rate (never below a floor without manager approval); every offer path uses it; the fee editor is one simple table. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Unit test shows the order; below-floor offer needs approval.",
-    "proof": null,
-    "test": null,
+    "proof": "web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/fleet/OfferComposer.tsx) and the assistant (web/src/features/assistant/agent.ts). The short notice fee goes with any typed price (0360, line 211). The floor already exists: the owner's or car's minimum daily rate adds a price_limit line unless an Admin overrides it (1205); a price under the Program floor is flagged below_floor for an Admin (0058). Open: the simpler fee editor table (his \"the real solution\").",
+    "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)",
     "live_checks": []
   },
   {
@@ -17928,6 +17928,21 @@
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7262')"
+    ]
+  },
+  {
+    "id": "REQ-1216",
+    "title": "Open staff bug reports BR-493, BR-494 (Dec 18 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+    "owner_quote": "\"Fix bug reports and any errors and SEO issues\"",
+    "rule": "BR-493: a section a person already passed is never required of them again (a stuck-page assignment is skipped, closed and not made when they passed it in the last 14 days). BR-494: the Money tab always lists every spend still without a receipt, before the newest 15, so a receipt can be added to an older spend.",
+    "done_when": "a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.",
+    "proof": "supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx",
+    "test": "scripts/preflight.sh",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')"
     ]
   },
   {
