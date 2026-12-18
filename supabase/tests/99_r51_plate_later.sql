@@ -82,6 +82,38 @@ select test.eq('Fleet corrects it on the car page', test.pl_do('plt_fleet', json
 select test.eq('the applied car: the owner adds it once registered', (select test.pl_do('plt_olive', jsonb_build_object('vehicle_id', id, 'plate', 'PLCD555')) ->> 'plate' from pl_car), 'PLCD555');
 select test.eq('and its To do closed by itself', (select test.pl_open(id) from pl_car), 0::bigint);
 
+-- ================================================================ 5. REQ-1186 (7240): the registration on file, the plate from it, sent to the insurer
+create function test.pl_reg_events(p_doc uuid) returns bigint language sql stable as $$
+  select count(*) from app_events where code = 'insurer_car_registration' and entity_id = p_doc $$;
+select test.ok('a car without its registration is on the Fleet To do', exists (select 1 from tasks where dedupe_key = 'registration_needed' and queue = 'fleet'
+  and status in ('open', 'in_progress', 'waiting') and detail like '%Honda Accord%'));
+select test.ok('the bulk permit upload lists the car still without a registration (Abbas Dec 18: a mass upload tool)',
+  (app.permit_uploads_json(test.id('plt_admin')) -> 'missing') @> jsonb_build_array(jsonb_build_object('id', test.id('vehicle:PL1'))));
+update fleet_insurance_policies set new_car_email = null;
+insert into documents (kind, title, vehicle_id, storage_bucket, storage_path, mime_type)
+values ('ownership_permit', 'Ownership permit', test.id('vehicle:PL1'), 'documents', 'permits/2031/pl1.pdf', 'application/pdf');
+create temp table pl_doc as select id from documents where storage_path = 'permits/2031/pl1.pdf';
+select test.ok('the car with its registration is no longer named', not exists (select 1 from tasks where dedupe_key = 'registration_needed'
+  and status in ('open', 'in_progress', 'waiting') and detail like '%PLAB124%'));
+select test.eq('no insurer email yet: nothing sent', (select test.pl_reg_events(id) from pl_doc), 0::bigint);
+select test.ok('an Admin To do asks for the insurer''s email', exists (select 1 from tasks where dedupe_key = 'registration_insurer_email' and queue = 'admin' and status = 'open'));
+select test.throws('a bad email is refused', $$select app.fleet_policy_save(test.id('plt_admin'), '{"insurer_name": "Plt Mutual", "policy_number": "PLT-1186", "effective_on": "2031-01-01", "expires_on": "2032-01-01", "new_car_email": "not an email"}'::jsonb)$$, 'Enter the insurer''s email%');
+select test.ok('saving the email sends the registrations not sent yet', (app.fleet_policy_save(test.id('plt_admin'), '{"insurer_name": "Plt Mutual", "policy_number": "PLT-1186", "effective_on": "2031-01-01", "expires_on": "2032-01-01", "new_car_email": "Cars@PltMutual.example"}'::jsonb) ->> 'registrations_sent')::int >= 1);
+select test.ok('to the policy''s email, with the plate and the policy', exists (select 1 from app_events e join pl_doc d on d.id = e.entity_id
+  where e.code = 'insurer_car_registration' and e.payload ->> 'to_email' = 'cars@pltmutual.example' and e.payload ->> 'plate_text' = 'PLAB124' and e.payload ->> 'policy_number' = 'PLT-1186'));
+select test.ok('the Admin To do closed', not exists (select 1 from tasks where dedupe_key = 'registration_insurer_email' and status = 'open'));
+select test.ok('sent as Blind Spot Car Rental, to the insurer', exists (select 1 from notification_catalogue where code = 'insurer_car_registration' and audience = 'insurer' and from_address like 'Blind Spot Car Rental <%'));
+select test.ok('logged on the car', exists (select 1 from audit_log where action = 'registration_to_insurer' and entity_id = test.id('vehicle:PL1')::text));
+insert into documents (kind, title, vehicle_id, storage_bucket, storage_path, mime_type)
+values ('ownership_permit', 'Ownership permit, new', test.id('vehicle:PL1'), 'documents', 'permits/2031/pl1b.pdf', 'application/pdf');
+select test.eq('a new file on the car goes at once', (select test.pl_reg_events(id) from documents where storage_path = 'permits/2031/pl1b.pdf'), 1::bigint);
+-- the permit's plate goes on a car that has none (the test owner's car)
+update vehicles set plate = null where id = (select id from pl_test_car);
+insert into permit_uploads (storage_path, plate, vin, status) values ('permits/2031/' || gen_random_uuid() || '.jpg', 'PLRG 186', null, 'unmatched');
+update permit_uploads set status = 'filed', vehicle_id = (select id from pl_test_car), matched_by = 'hand', filed_at = now() where plate = 'PLRG186';
+select test.eq('the permit''s plate is the car''s plate now', (select plate from vehicles where id = (select id from pl_test_car)), 'PLRG186');
+select test.ok('and logged', exists (select 1 from audit_log where action = 'permit_fills_car' and after ->> 'plate' = 'PLRG186'));
+
 -- ================================================================ 6. privileges
 select test.ok('the plate functions are the server''s only', not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'app' and p.proname in ('plate_block', 'plate_step_sync', 'vehicle_plate_set') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))));
+  where n.nspname = 'app' and p.proname in ('plate_block', 'plate_step_sync', 'vehicle_plate_set', 'registration_to_insurer', 'registration_send_pending', 'registration_task_sync') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))));

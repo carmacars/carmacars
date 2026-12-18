@@ -2,7 +2,7 @@
 // unit tests and the pages use the same words. No amount of money ever appears on a card (no premium, no deductible), and
 // no car, plate, VIN, renter or booking: the same card goes in every car.
 export interface CardCar { vehicle_id: string; year: number | null; make: string | null; model: string | null; plate: string | null; vin: string | null }
-export interface CardPolicy { insurer_name: string; policy_number: string; effective_on: string; expires_on: string; named_insured: string; claims_phone: string | null; expired: boolean; slip_document_id: string | null; slip_mime: string | null }
+export interface CardPolicy { insurer_name: string; policy_number: string; effective_on: string; expires_on: string; named_insured: string; claims_phone: string | null; new_car_email?: string | null; expired: boolean; slip_document_id: string | null; slip_mime: string | null }
 export interface CardData {
   company: { trade_name: string; support_phone: string | null; roadside_phone: string | null; incident_line: string | null };
   policy: CardPolicy | null;

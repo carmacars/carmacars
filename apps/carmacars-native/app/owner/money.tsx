@@ -1,79 +1,69 @@
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { cash, day, dollars as dollarsOf, monthOf, monthShort, type MonthToDate, type OwnerMoney } from '@/logic/owner-money';
+import { cash, day, dollars as dollarsOf, monthOf, type MonthToDate, type OwnerMoney } from '@/logic/owner-money';
 import { color, font, space, type } from '@/theme';
-import { Appear, Badge, Busy, Card, Failed, H1, H2, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { Bars, CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMoney, MoneyRow, More, Purpose, Stat, StatusBadge, Tabs, TimelineRow } from '@/ui/owner-money';
-import { EXTRAS, FLEET_LEASE, INVOICES, MONEY, MTD, MTD_LINE, PAYOUT_STATUS, PAYOUTS, STATEMENTS } from '../../../../web/src/features/app-words/owner-money.ts';
+import { Appear, Badge, Busy, Card, Failed, H1, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMoney, MoneyRow, More, Stat, Tabs } from '@/ui/owner-money';
+import { EXTRAS, FLEET_LEASE, INVOICES, LEDGER, MONEY, MTD, MTD_LINE } from '../../../../web/src/features/app-words/owner-money.ts';
+import { moneyLines, moneyNumbers, OWNER_LINKS, showOf, type MoneyKind } from '../../../../web/src/features/owner-money/ledger.ts';
 
-// Money (web app/owner/money/page.tsx): Statements (the month so far, then one statement a month), Payouts, Invoices. A
-// partner rental company and a fleet supplier pay no fees, so they have no Invoices; a fleet supplier's lease shows above his statements.
-type Tab = 'statements' | 'payouts' | 'invoices';
-
+// Money (web app/owner/money/page.tsx, REQ-1175): three numbers (earned this month, billed and still open, what you receive
+// next) and one list of every statement, invoice and payout, from the same pure module as the web page and Admin. A partner
+// rental company and a fleet supplier pay no fees, so they have no billed number or lines; a fleet supplier's lease shows on top.
 export default function MoneyScreen() {
-  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const { show: asked, tab } = useLocalSearchParams<{ show?: string; tab?: string }>();
   const router = useRouter();
   const m = useOwnerMoney();
   if (m.loading) return <Busy label="Loading your money" />;
   if (!m.data) return <Failed message={m.error ?? 'This page could not be loaded.'} onRetry={m.reload} />;
   const d = m.data;
-  const nofees = d.home.kind === 'partner' || !!d.home.fleet_supplier;
-  const tabs = ([['statements', MONEY.tabs.statements], ['payouts', MONEY.tabs.payouts], ['invoices', MONEY.tabs.invoices]] as Array<[Tab, string]>)
-    .filter(([k]) => !(k === 'invoices' && nofees)).map(([key, label]) => ({ key, label }));
-  const tab: Tab = tabs.find((t) => t.key === asked)?.key ?? 'statements';
-  const due = d.home.invoices.filter((i) => i.payable).length;
+  const home = d.home;
+  const nofees = home.kind === 'partner' || !!home.fleet_supplier;
+  const show = showOf({ show: asked, tab });
+  const n = moneyNumbers(home, d.month_to_date as never);
+  const lines = moneyLines(home, OWNER_LINKS, show).filter((l) => !(nofees && l.kind === 'billed'));
+  const kinds = (['all', 'earned', 'billed', 'paid'] as Array<MoneyKind | 'all'>).filter((k) => !(nofees && k === 'billed')).map((key) => ({ key, label: LEDGER.show[key] }));
+  const can = home.combinable ?? 0;
+  const openInvoice = (num: string) => router.push(`/owner/invoices/${encodeURIComponent(num)}` as never);
   return (
     <Screen onRefresh={m.reload} refreshing={m.refreshing} testID="owner-money">
       <Stack.Screen options={{ title: MONEY.title }} />
       <H1>{MONEY.title}</H1>
-      <PayoutWaitingBlock steps={d.home.payout_waiting_on} />
-      <Tabs tabs={tabs} current={tab} counts={{ invoices: due }} onChange={(k) => router.setParams({ tab: k })} />
-      {d.home.fleet_lease && tab === 'statements' ? <FleetLeaseCard d={d} /> : null}
-      {tab === 'payouts' ? <PayoutsTab d={d} /> : tab === 'invoices' ? <InvoicesTab d={d} reload={m.reload} /> : <StatementsTab d={d} />}
-    </Screen>
-  );
-}
-
-function StatementsTab({ d }: { d: OwnerMoney }) {
-  const router = useRouter();
-  const { home } = d;
-  const chart = home.statements.slice(0, 12).reverse();
-  const year = new Date().toISOString().slice(0, 4);
-  const payoutDay = home.auto_debit.terms.payout_day_text;
-  return (
-    <Appear>
-      <Purpose>{STATEMENTS.purpose(payoutDay)}</Purpose>
-      <MonthToDateCard m={d.month_to_date} />
-      {d.extras ? (
-        <Card testID="owner-profit-extras">
-          <Text style={[type.h3, { marginBottom: space.sm }]}>{EXTRAS.title(day(d.extras.from), day(d.extras.to))}</Text>
-          {d.extras.lines.length ? d.extras.lines.map((l) => <Pair key={l.line} k={l.line} v={cash(l.cents)} />) : <Small>{EXTRAS.nothing}</Small>}
-          {d.extras.repairs.map((r) => <Small key={r.id}>{`${day(r.on_date)} · ${r.car} · ${r.description} · ${cash(r.cents)} · ${EXTRAS.paidBy} ${r.paid_by_label.toLowerCase()}`}</Small>)}
-        </Card>
-      ) : null}
-      {home.statements.length ? (
-        <>
-          <Card>
-            <Text style={[type.h3, { marginBottom: space.md }]}>{STATEMENTS.chart}</Text>
-            <Bars testID="statements-chart" title={STATEMENTS.chart} selected={chart[chart.length - 1]?.id}
-              bars={chart.map((s) => ({ key: s.id, label: monthOf(s.statement_month), short: monthShort(s.statement_month), value: s.payout_cents, display: dollarsOf(s.payout_cents) }))} />
+      <PayoutWaitingBlock steps={home.payout_waiting_on} />
+      {home.fleet_lease ? <FleetLeaseCard d={d} /> : null}
+      <Wrap style={{ gap: space.md, marginBottom: space.md }}>
+        <Stat testID="money-earned" label={n.earned.final ? LEDGER.earnedFinal : LEDGER.earned} value={n.earned.cents ?? LEDGER.onStatement} sub={n.earned.cents !== null && !n.earned.final ? LEDGER.provisional : undefined} />
+        {!nofees ? <Stat testID="money-billed" label={LEDGER.billed} value={n.billed.cents} sub={LEDGER.open(n.billed.count)} /> : null}
+        <Stat testID="money-receive" label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} sub={n.receive.overdue ? LEDGER.overdue : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
+      </Wrap>
+      {!nofees && home.payout_choice ? <PayoutChoiceBlock c={home.payout_choice} onDone={m.reload} /> : null}
+      {!nofees && can >= 2 ? <CombineStep action="combine" label={INVOICES.combine(can)} how={INVOICES.combineHow} yes={INVOICES.combineYes} testID="owner-combine" onDone={openInvoice} /> : null}
+      <More summary={LEDGER.monthSoFar}>
+        <MonthToDateCard m={d.month_to_date} />
+        {d.extras ? (
+          <Card testID="owner-profit-extras">
+            <Text style={[type.h3, { marginBottom: space.sm }]}>{EXTRAS.title(day(d.extras.from), day(d.extras.to))}</Text>
+            {d.extras.lines.length ? d.extras.lines.map((l) => <Pair key={l.line} k={l.line} v={cash(l.cents)} />) : <Small>{EXTRAS.nothing}</Small>}
+            {d.extras.repairs.map((r) => <Small key={r.id}>{`${day(r.on_date)} · ${r.car} · ${r.description} · ${cash(r.cents)} · ${EXTRAS.paidBy} ${r.paid_by_label.toLowerCase()}`}</Small>)}
           </Card>
-          <Wrap style={{ gap: space.md, marginBottom: space.md }}>
-            <Stat label={STATEMENTS.paidOutIn(year)} value={home.statements.filter((s) => s.status === 'paid' && s.payout_date.startsWith(year)).reduce((t, s) => t + s.payout_cents, 0)} />
-            <Stat label={STATEMENTS.latest} value={home.statements[0]!.payout_cents} sub={monthOf(home.statements[0]!.statement_month)} />
-          </Wrap>
-          <View testID="owner-statements" accessibilityLabel={STATEMENTS.listLabel}>
-            {home.statements.map((s, i) => (
-              <Appear key={s.id} delay={Math.min(i, 6) * 40}>
-                <DocRow badge="ST" title={d.view.periods[s.id] ?? monthOf(s.statement_month)} meta={[s.statement_number, STATEMENTS.payoutOn(day(s.payout_date))]} amount={cash(s.payout_cents)}
-                  status={<Badge label={s.status === 'paid' ? STATEMENTS.paid : STATEMENTS.approved} tone={s.status === 'paid' ? 'dark' : 'muted'} />}
-                  onPress={() => router.push(`/owner/statements/${s.id}` as never)} />
-              </Appear>
-            ))}
-          </View>
-        </>
-      ) : <Small style={{ marginVertical: space.lg }}>{STATEMENTS.empty(payoutDay)}</Small>}
-    </Appear>
+        ) : null}
+      </More>
+      <Tabs tabs={kinds} current={show} onChange={(k) => router.setParams({ show: k, tab: undefined } as never)} />
+      {lines.length ? (
+        <View testID="owner-money-lines" accessibilityLabel={LEDGER.listLabel}>
+          {lines.map((l, i) => (
+            <Appear key={l.key} delay={Math.min(i, 6) * 40}>
+              <DocRow testID="money-line" badge={LEDGER.badge[l.kind]} accent={l.due}
+                title={l.kind === 'earned' ? `${l.number} · ${monthOf(l.title)}` : l.kind === 'billed' ? `${l.number} · ${l.title}` : LEDGER.payoutKind[l.title] ?? l.title.replace(/_/g, ' ')}
+                meta={[day(l.date)]} amount={`${l.kind === 'billed' ? '-' : ''}${cash(l.cents)}`}
+                status={<Badge label={LEDGER.status[l.status] ?? l.status.replace(/_/g, ' ')} tone={l.status === 'paid' ? 'dark' : 'muted'} />}
+                action={l.due ? <Text style={{ color: color.red, fontFamily: font.semi, marginTop: space.xs }} onPress={() => router.push(l.href as never)}>{LEDGER.payNow}</Text> : null}
+                onPress={() => router.push((l.kind === 'paid' ? '/owner/money?show=paid' : l.href) as never)} />
+            </Appear>
+          ))}
+        </View>
+      ) : <Small style={{ marginVertical: space.lg }}>{LEDGER.empty}</Small>}
+    </Screen>
   );
 }
 
@@ -149,70 +139,5 @@ function FleetLeaseCard({ d }: { d: OwnerMoney }) {
       )) : <Small style={{ marginTop: space.sm }}>{FLEET_LEASE.noCar} <Text style={{ color: color.red }} onPress={() => router.push('/list-your-car/apply' as never)}>{FLEET_LEASE.addCar}</Text>.</Small>}
       <Small style={{ marginTop: space.md }}>{FLEET_LEASE.foot} <Text style={{ color: color.red }} onPress={() => router.push('/owner/documents' as never)}>{FLEET_LEASE.documents}</Text>.</Small>
     </Card>
-  );
-}
-
-function PayoutsTab({ d }: { d: OwnerMoney }) {
-  const { home } = d;
-  const np = d.view.next;
-  return (
-    <Appear>
-      <Purpose>{PAYOUTS.purpose(day(home.next_payout_date))}</Purpose>
-      <More summary={PAYOUTS.howSummary}><Small>{PAYOUTS.how(home.auto_debit.terms.payout_day_text)}</Small></More>
-      <Wrap style={{ gap: space.md, marginBottom: space.md }}>
-        <Stat testID="owner-paid-to-date" label={PAYOUTS.paidToDate} value={home.payouts.filter((p) => p.status === 'paid').reduce((t, p) => t + p.amount_cents, 0)} />
-        <Stat label={PAYOUTS.next} value={np.cents ?? day(np.date)} sub={np.cents !== null ? PAYOUTS.nextOn(day(np.date)) : PAYOUTS.onStatement} />
-      </Wrap>
-      {home.payouts.length ? (
-        <Card testID="owner-payouts">
-          <H2 style={{ marginTop: 0 }}>{PAYOUTS.every}</H2>
-          {home.payouts.map((p, i) => (
-            <Appear key={p.id} delay={Math.min(i, 6) * 40}>
-              <TimelineRow date={day(p.scheduled_for)} state={p.status === 'paid' ? 'done' : p.status === 'failed' ? 'now' : 'future'} last={i === home.payouts.length - 1}
-                title={p.kind === 'owner_statement' ? PAYOUTS.monthly : p.kind.replace(/_/g, ' ')} amount={cash(p.amount_cents)}
-                meta={[p.method.replace('_', ' '), p.merged_into ? PAYOUTS.mergedInto(p.merged_into) : PAYOUT_STATUS[p.status] ?? p.status]} />
-            </Appear>
-          ))}
-        </Card>
-      ) : <Small style={{ marginVertical: space.lg }}>{PAYOUTS.empty}</Small>}
-    </Appear>
-  );
-}
-
-function InvoicesTab({ d, reload }: { d: OwnerMoney; reload: () => void }) {
-  const { home } = d;
-  return (
-    <Appear>
-      <Purpose>{INVOICES.purpose}</Purpose>
-      <More summary={INVOICES.howSummary}><Small>{INVOICES.how(home.auto_debit.terms.debit_day_text, home.auto_debit.terms.late_fee_rule)}</Small></More>
-      <InvoiceRows d={d} reload={reload} />
-    </Appear>
-  );
-}
-
-/** InvoiceRows (features/owner/Blocks.tsx): each invoice, its status and debit; Pay now on one that is due. */
-function InvoiceRows({ d, reload }: { d: OwnerMoney; reload: () => void }) {
-  const router = useRouter();
-  const items = d.home.invoices;
-  if (!items.length) return <Small style={{ marginVertical: space.lg }}>{INVOICES.empty}</Small>;
-  const open = (n: string) => router.push(`/owner/invoices/${encodeURIComponent(n)}` as never);
-  const can = d.home.combinable ?? 0;
-  return (
-    <View testID="invoice-rows" accessibilityLabel={INVOICES.listLabel}>
-      {d.home.payout_choice ? <PayoutChoiceBlock c={d.home.payout_choice} onDone={reload} /> : null}
-      {can >= 2 ? <CombineStep action="combine" label={INVOICES.combine(can)} how={INVOICES.combineHow} yes={INVOICES.combineYes} testID="owner-combine" onDone={open} /> : null}
-      {items.map((i, k) => {
-        const w = d.view.invoices[i.id];
-        return (
-          <Appear key={i.id} delay={Math.min(k, 6) * 40}>
-            <DocRow testID="invoice-row" badge="INV" accent={i.payable} title={`${i.invoice_number} · ${w?.title ?? ''}`} amount={cash(i.total_cents)}
-              meta={[i.vehicle_name, INVOICES.issued(day(i.billing_date)), w?.debit ?? '']}
-              status={w ? <StatusBadge label={w.status} badge={w.badge} testID="invoice-status" /> : null}
-              action={i.payable ? <Text style={{ color: color.red, fontFamily: font.semi, marginTop: space.xs }} onPress={() => open(i.invoice_number)}>{INVOICES.payNow}</Text> : null}
-              onPress={() => open(i.invoice_number)} />
-          </Appear>
-        );
-      })}
-    </View>
   );
 }

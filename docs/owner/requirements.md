@@ -5281,7 +5281,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-431 Audit every portal for redundant tabs; cut menu links further; revamp Requests, Bookings and Calendar
 - Status: in progress
-- Proof: Audit: docs/changes/2026-11-05-fewer-pages.md (each role's top jobs, links before and after). Shared pages: features/shared-pages/BookingsPage.tsx, RequestsPage.tsx, admin/MasterCalendar.tsx. Dec 13 (w08): My team is a My numbers tab (features/admin/hubs.ts, features/staff/nav.ts): Admin 17 links, CS 10, fleet 9, finance 9, sales 8, field 7. Desktop one-row bar of 6: REQ-143 (branch lszb3a-w07)
+- Proof: Audit: docs/changes/2026-11-05-fewer-pages.md (each role's top jobs, links before and after). Shared pages: features/shared-pages/BookingsPage.tsx, RequestsPage.tsx, admin/MasterCalendar.tsx. Dec 13 (w08): My team is a My numbers tab (features/admin/hubs.ts, features/staff/nav.ts): Admin 17 links, CS 10, fleet 9, finance 9, sales 8, field 7. Desktop one-row bar of 6: REQ-143 (branch lszb3a-w07). Dec 18: REQ-1187 cards set each role at most 7 (cs 6, fleet 5, finance 7, sales 7), superseding the 8 to 10 range.
 - Test: web/src/features/admin/nav-targets.test.ts; web/src/features/staff/nav.test.ts
 - Asked: Nov 1 (chat turns 2785, 2798, 2804, 2826; date inferred)
 - Owner: "Look for other tabs and shit that can merged and revamped" | "Requests still needs a revamp. And so does all booking and calendar and a lot of other admin portal stuff. And this should edit the staff's corresponding versions of these portals too" | "Lots of the tabs under admin and under each staff account are redundant and can be merged to avoid confusion and to have a smoother workflow. Do a full audit and work on this. It'll help staff efficiency and processes" | "i think u can reduce staff menu links even further, along with admin."
@@ -12759,7 +12759,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: He types one line, the agent enters the booking, the Agent desk shows it.
 
 ### REQ-1175 Owner statements, pages and invoices made simple
-- Status: not started
+- Status: in progress
+- Proof: web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[id]/page.tsx, invoice editor under it) and the app (apps/carmacars-native/app/owner/money.tsx). Old ?tab= and /owner/statements|payouts|invoices addresses open it filtered (showOf, OWNER_MOVED). Owner menu cut by REQ-1187 card Dec 18.
+- Test: web/src/features/owner-money/ledger.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Looking through owner statements and owner pages and owner invoices and anything related to the owners, it’s just so confusing on the admin portal. It’s ridiculous. I can only imagine how owners feel when they’re looking at their own statement and their invoices. It really shouldn’t be that complicated. It’s just stuff that we have to bill to them, and it’s rentals earning them income. It’s not complicated whatsoever. I don’t get why all of the views that you’ve made make it look so damn complicated. This needs to be fixed."
 - Rule: One owner money page (three numbers: earned, billed, you receive; one list of lines) used by owners and Admin; old tabs fold into it with redirects; totals identical to before for every owner. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12836,14 +12838,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Test passes at 375, 768 and 1440 with screenshots.
 
 ### REQ-1186 New car requires registration upload; emailed to insurer; plate and VIN pulled
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/7240_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or VIN that toll matching reads); add-car forms require the permit (web/src/features/supply/AddCarForm.tsx, web/src/features/owner-billing/AddOwnerCar.tsx, web/src/server/actions/owner-billing.ts). Abbas Dec 18 10:21Z: "No, don't block anything, but maybe just implement like a mass registration upload tool or something." So publishing is never blocked; the To do opens the bulk permit upload (Ownership documents, 5144: each file read for VIN and plate, filed on its car), which now lists the cars still missing one (app.permit_uploads_json missing, web/src/features/vehicles/PermitBulk.tsx); each filed permit goes to the insurer.
+- Test: supabase/tests/99_r51_plate_later.sql section 5
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When a new car gets added to the fleet, then it should be required that an admin uploads the registration for the car, which gets added to our database somewhere and also automatically emailed to the insurance company. And also from this information, you can pull the license plate and you can pull the VIN. And the RIN. This information can be stored for automatic ticket and toll checking, and for use for updating all of the car pages."
 - Rule: A car cannot publish without a registration; plate, VIN and details are extracted and confirmed; the file is stored privately and emailed to the insurer from the Blind Spot address; plate feeds toll and ticket matching; existing cars get a backfill To do. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Done when: A test car cannot publish without it; insurer email logged; toll matching uses the plate.
+- Done when: A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.
 
 ### REQ-1187 Merge redundant tabs and menus across staff portals
-- Status: not started
+- Status: in progress
+- Proof: Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their addresses; guides 7241.
+- Test: web/src/features/admin/nav-targets.test.ts (each role at most 7); web/src/features/staff/nav.test.ts
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "across a lot of the staff portals, there are a lot of redundant tabs and menus that can be simplified and merged and made into just things that are easier to use and more organized. A great example of this is owners, but I’m sure there are other examples of this too."
 - Rule: Each role has at most 7 top-level items agreed by decision card per role; old URLs redirect; guides updated. Build notes: /mnt/project-files/after-reset-dec15.md.
