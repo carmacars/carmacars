@@ -12883,7 +12883,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I feel like the entire homepage and a lot of other pages just look like AI, and a lot of people have said that to me, and even like looking through it, I see it too. Like, it just doesn’t look easy to read through and appealing, like even the car pages. Like, it just a lot of words and a lot to read through, and it just looks like AI. Like, it could look better in some sections. I’m not asking for a complete redo. I’m just asking for you to creatively think before you act. Just think about it first and tell me what you think about how to make things look like less AI."
 - Rule: Opinion given (notes section REQ-1197); three homepage and two car page mockups as artifacts; he picks; the winner goes into shared components; words-per-screen and Lighthouse checks pass. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Status: closed, no change (Dec 18 2026 10:10 UTC). Five mockups were made (3 home, 2 car page). Owner: "The previous home page and car page looked better". Decision: keep the current home page and car page; build nothing from the mockups. Mockup file: /mnt/project-files/mockups/req1197-mockups.html.
+- Status: done
+- Proof: Dec 18 2026 10:10 UTC the owner rejected all five mockups ("The previous home page and car page looked better"); decision: keep the current home page and car page, build nothing from them. Mockups: /mnt/project-files/mockups/req1197-mockups.html
+- Test: none (decision, no code)
+- Live check: view / has "CarmaCars"
 - Done when: He picks a mockup and the checks pass at 375 and 1440.
 
 ### REQ-1198 BuyBack iPhone price database and offer and listing prices
@@ -12899,3 +12902,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The Google Maps profile is, or Google Business profile rather, is not filled out whatsoever. It has to be set up completely."
 - Rule: Every profile section filled (categories, areas, hours, services, products, description, photos, attributes, review link) and verified; his only click is the verification. Extends REQ-228. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Profile verified with all sections filled, screenshot per section.
+
+### REQ-1202 New unit: 1571 The Queensway, Unit D, Toronto, everywhere
+- Status: in progress
+- Asked: Dec 18 2026 10:20 UTC (Abbas)
+- Owner: "We finally got a unit. 1571 the Queensway. In Toronto, unit D. Update address everywhere and we can finally do the Google business profile. Whatever else needs updates do it."
+- Rule: The site address, mailing address, delivery origin and pin, guides, academy, emails and samples name 1571 The Queensway, Unit D, Toronto. Postal code M8Z 1T8 and the pin (43.617585, -79.539993) came from one public lookup: an Admin confirms them in Settings > Site. scripts/check-text.sh fails when 1940 Eglinton returns. The Google Business Profile (REQ-1199) uses this address.
+- Done when: /contact, the footer and the structured data show the new address on live; an email footer shows it; delivery distance is measured from it.
+
+### REQ-1203 Instagram reel DhEDCSFoWnw: implement it
+- Status: not started
+- Asked: Dec 18 2026 10:20 UTC (Abbas)
+- Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
+- Rule: Blocked Dec 18: Instagram refuses fetch and the Chrome extension is offline. Watch it in Chrome Browser 2 (memory carmacars-reels-ledger.md), record what it says here, decide, build.
+- Done when: The reel's idea is recorded here and built or declined with a reason.
+
+### REQ-1204 Town hall: undo the suspensions and make the minimum rule work
+- Status: in progress
+- Asked: Dec 18 2026 10:20 UTC (Abbas)
+- Owner: "a bunch of staff were, like, they have gotten their access suspended because they didn't attend the town hall. But again, we were supposed to implement the rule that if a town hall has less than a certain amount of people, then it doesn't count as a missed town hall. So you need to undo all the staff suspensions due to the missing town hall thing, and you have to adjust the calendar invites or the calendar setup, whatever, for the town hall, because it's currently set to like 1 p.m. or something when I told you to make it later in the day. And you also have to make sure the rules are working properly for the missed town hall stuff and suspensions."
+- Rule: The rule exists (REQ-559, minimum 4, only for meetings not yet recorded). Now the minimum is 10, every recent meeting is judged again each job run (also one already recorded as held), a meeting under the minimum lifts the lockouts it caused, and everyone locked for the townhall rule is unlocked once. Live check Dec 18: the townhall is Wednesday 6:30 pm Toronto (townhall_status), and four staff were locked for the townhall on Dec 16 (Jamal Safy, Shubham Puri, Syed Abubakr Siddique Ahmed, Taqrim); other locks are for inactivity or ended access, not the townhall.
+- Done when: No staff member is locked for the townhall rule; the calendar invites show 6:30 pm; a test shows a meeting under the minimum lifts its lockouts.
