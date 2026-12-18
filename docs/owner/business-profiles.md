@@ -10,7 +10,7 @@ One card per business. The same facts go into the ChatGPT Business Hub form, the
 | Phone | 289-312-5991 (+12893125991) |
 | Website | https://carmacars.ca |
 | Public email | contact@carmacars.ca |
-| Street address | NEW (Abbas Dec 18 2026 10:20Z): 1571 The Queensway, Unit D, Toronto, ON. Postal code and lat/lng UNKNOWN: take them from the address lookup, never guess. Admin settings still show the old 1940 Eglinton Ave E until the thread "Update CarmaCars address everywhere" finishes; the profile and the Hub must use the new one |
+| Street address | NEW (Abbas Dec 18 2026 10:20Z): 1571 The Queensway, Unit D, Toronto, ON. Postal code UNCONFIRMED: site has M8Z 1T8, one listing shows M8Z 1T5; confirm on the Canada Post lookup before submitting, then tell the address thread if it differs. Lat/lng UNKNOWN: take them from the address lookup, never guess. Admin settings still show the old 1940 Eglinton Ave E until the thread "Update CarmaCars address everywhere" finishes; the profile and the Hub must use the new one |
 | Mailing address | 2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2 (verification mail goes here; REQ-228: register with no street address if Google insists) |
 | Service area | Toronto, Ontario; delivery area text "All of Ontario"; airport delivery Pearson and Billy Bishop |
 | Hours | Open 24 hours |
