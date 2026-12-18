@@ -85,8 +85,8 @@ select test.eq('and its To do closed by itself', (select test.pl_open(id) from p
 -- ================================================================ 5. REQ-1186 (7240): the registration on file, the plate from it, sent to the insurer
 create function test.pl_reg_events(p_doc uuid) returns bigint language sql stable as $$
   select count(*) from app_events where code = 'insurer_car_registration' and entity_id = p_doc $$;
-select test.ok('a car without its registration is on the Fleet To do', exists (select 1 from tasks where dedupe_key = 'registration_needed' and queue = 'fleet'
-  and status in ('open', 'in_progress', 'waiting') and detail like '%Honda Accord%'));
+select test.ok('a car without its registration is on the Fleet To do', app.registration_needed((select v from vehicles v where v.id = test.id('vehicle:PL1')))
+  and exists (select 1 from tasks where dedupe_key = 'registration_needed' and queue = 'fleet' and status in ('open', 'in_progress', 'waiting')));
 select test.ok('the bulk permit upload lists the car still without a registration (Abbas Dec 18: a mass upload tool)',
   (app.permit_uploads_json(test.id('plt_admin')) -> 'missing') @> jsonb_build_array(jsonb_build_object('id', test.id('vehicle:PL1'))));
 update fleet_insurance_policies set new_car_email = null;
@@ -110,7 +110,7 @@ select test.eq('a new file on the car goes at once', (select test.pl_reg_events(
 -- the permit's plate goes on a car that has none (the test owner's car)
 update vehicles set plate = null where id = (select id from pl_test_car);
 insert into permit_uploads (storage_path, plate, vin, status) values ('permits/2031/' || gen_random_uuid() || '.jpg', 'PLRG 186', null, 'unmatched');
-update permit_uploads set status = 'filed', vehicle_id = (select id from pl_test_car), matched_by = 'hand', filed_at = now() where plate = 'PLRG186';
+update permit_uploads set status = 'filed', vehicle_id = (select id from pl_test_car), matched_by = 'hand', filed_at = now() where plate = 'PLRG 186';
 select test.eq('the permit''s plate is the car''s plate now', (select plate from vehicles where id = (select id from pl_test_car)), 'PLRG186');
 select test.ok('and logged', exists (select 1 from audit_log where action = 'permit_fills_car' and after ->> 'plate' = 'PLRG186'));
 

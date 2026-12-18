@@ -261,5 +261,16 @@ select app.notification_catalogue_refresh();
 update notification_catalogue set emitted_by = 'app.registration_to_insurer (7240): a car''s registration is filed on a car of the fleet', no_text = true, hold_to_merge = false, priority = 2
  where code = 'insurer_car_registration';
 
+-- the server's only (a new function is executable by PUBLIC until revoked)
+do $$
+declare f text;
+begin
+  foreach f in array array['app.permit_fills_car()', 'app.registration_doc(uuid)', 'app.registration_doc_trg()', 'app.registration_needed(vehicles)',
+    'app.registration_send_pending(uuid)', 'app.registration_task_sync()', 'app.registration_to_insurer(uuid, uuid)', 'app.registration_vehicle_trg()'] loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;
+
 -- the cars on file now
 select app.registration_task_sync();
