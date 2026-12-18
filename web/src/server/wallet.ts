@@ -3,7 +3,7 @@ import { env } from '@/lib/env';
 import { zip } from '@/lib/zip';
 import { rpc } from '@/lib/db/repo';
 import { getSettings } from '@/lib/site';
-import { bytes, cmsSignedData, loyaltyPassJson, ownerPassJson, passJson, pemToDer, signedAttrs, type LoyaltyFacts, type OwnerPassFacts, type PassFacts } from '@/features/wallet/pkpass';
+import { bytes, cmsSignedData, loyaltyPassJson, ownerPassJson, passJson, pemToDer, signedAttrs, type LoyaltyFacts, type OwnerPassFacts, type PassFacts, type PassIds } from '@/features/wallet/pkpass';
 import { WALLET_IMAGES } from '@/features/wallet/brand-images';
 import { b64url, googleObject, googleObjectId, jwtSigningInput, saveClaims } from '@/features/wallet/google-booking';
 import { googleAccessToken, googleWalletReady } from '@/server/google-wallet';
@@ -42,6 +42,13 @@ export async function buildOwnerPass(f: OwnerPassFacts, ws?: { url: string; toke
   return signPass(ownerPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID!, ...(ws ? { webServiceURL: ws.url, authenticationToken: ws.token } : {}) }));
 }
 
+/** REQ-1179/1180: any pass kind: the caller's builder gets this server's Pass Type ID and Team ID. */
+export async function buildKindPass(make: (ids: PassIds) => Record<string, unknown>, ws?: { url: string; token: string }): Promise<Uint8Array> {
+  const e = env();
+  if (!walletReady()) throw new Error('Apple Wallet is not set up');
+  return signPass(make({ passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID!, ...(ws ? { webServiceURL: ws.url, authenticationToken: ws.token } : {}) }));
+}
+
 async function signPass(json: Record<string, unknown>): Promise<Uint8Array> {
   const e = env();
   const files: Array<{ name: string; data: Uint8Array }> = [
@@ -78,15 +85,18 @@ export async function googleSaveUrl(f: PassFacts): Promise<string> {
   return `https://pay.google.com/gp/v/save/${jwt}`;
 }
 
-interface FactsRow { number: string; status: string; car: string; pickup: string; ret: string; place: string; return_place: string | null; changed_at: string | null }
+interface FactsRow { renter_user?: string | null; number: string; status: string; car: string; pickup: string; ret: string; place: string; return_place: string | null; changed_at: string | null }
 
 /** What a pass shows, from the database (server_booking_wallet_facts), for the web service and the job. */
 export async function passFactsOf(bookingId: string): Promise<{ facts: PassFacts; status: string; changedAt: string | null } | null> {
   const r = (await rpc('server_booking_wallet_facts', { p_booking: bookingId }, SR)) as unknown as FactsRow | null;
   if (!r) return null;
   const s = await getSettings().catch(() => null);
+  // REQ-1179: the renter's Rewards tier and points colour the pass
+  const rw = r.renter_user ? await rpc('my_rewards', {}, { role: 'authenticated', userId: r.renter_user }).then((x) => x as unknown as { enabled: boolean; renter: boolean; balance: number; tier: { name: string } }).catch(() => null) : null;
+  const tier = rw?.enabled && rw.renter ? { tier: rw.tier.name, points: rw.balance } : {};
   return { status: r.status, changedAt: r.changed_at,
-    facts: { number: r.number, car: r.car, pickup: r.pickup, ret: r.ret, place: r.place, returnPlace: r.return_place, phone: s?.phone_display ?? s?.phone ?? null, site: env().NEXT_PUBLIC_APP_URL } };
+    facts: { ...tier, number: r.number, car: r.car, pickup: r.pickup, ret: r.ret, place: r.place, returnPlace: r.return_place, phone: s?.phone_display ?? s?.phone ?? null, site: env().NEXT_PUBLIC_APP_URL } };
 }
 
 /** Apple: an empty push to each device of the pass (topic: the Pass Type ID), over HTTP/2 with the pass certificate.
