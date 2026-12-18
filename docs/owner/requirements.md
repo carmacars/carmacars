@@ -12780,10 +12780,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Matrix shows every kit-able REQ live on all brands.
 
 ### REQ-1178 Admin pop-ups: guide in the way, notes are not a real pop-up
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "when you have the admin portal open and you’re on a call or something, or doing anything, the guide pop-up tends to either be in the way or stuck behind other pop-ups. To summarize, the pop-ups aren’t very well designed. And then also, even like the pop-up for looking at the notes during calls, it’s not a true pop-up. It’s like a section of the screen you scroll through. It’s kind of weird. That’s not what a pop-up is."
 - Rule: One shared Layer component with a single stack order; guide, caller, chat and toasts use it; call notes are a floating draggable panel; a test shows none covers the call controls. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). Still open: the draggable floating notes panel and the shared Layer component.
+- Test: web/src/features/caller/stack-order.test.ts
 - Done when: During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.
 
 ### REQ-1179 Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats

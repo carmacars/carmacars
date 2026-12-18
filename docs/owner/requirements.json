@@ -17561,13 +17561,13 @@
     "id": "REQ-1178",
     "title": "Admin pop-ups: guide in the way, notes are not a real pop-up",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"when you have the admin portal open and you’re on a call or something, or doing anything, the guide pop-up tends to either be in the way or stuck behind other pop-ups. To summarize, the pop-ups aren’t very well designed. And then also, even like the pop-up for looking at the notes during calls, it’s not a true pop-up. It’s like a section of the screen you scroll through. It’s kind of weird. That’s not what a pop-up is.\"",
     "rule": "One shared Layer component with a single stack order; guide, caller, chat and toasts use it; call notes are a floating draggable panel; a test shows none covers the call controls. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.",
-    "proof": null,
-    "test": null,
+    "proof": "web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). Still open: the draggable floating notes panel and the shared Layer component.",
+    "test": "web/src/features/caller/stack-order.test.ts",
     "live_checks": []
   },
   {

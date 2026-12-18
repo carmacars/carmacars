@@ -51,7 +51,7 @@
    buttons never disappear into a dark page: green to call or answer, the site's red to end. */
 .vc, .vc-launch { --vc-bg: var(--white); --vc-fg: var(--black); --vc-muted: var(--grey-600); --vc-btn: var(--grey-100); --vc-btn-fg: var(--black);
   --vc-on: var(--black); --vc-on-fg: var(--white); --vc-go: #15803d; --vc-go-hover: #166534; --vc-end: var(--red-600); --vc-end-hover: var(--red-700); }
-.vc { position: fixed; left: 16px; bottom: 16px; z-index: 61; width: min(21rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+.vc { position: fixed; left: 16px; bottom: 16px; z-index: 76; width: min(21rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
   display: grid; gap: 14px; padding: 18px 16px 16px; border-radius: var(--ui-r-card); background: var(--vc-bg); color: var(--vc-fg);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 24px 56px -18px rgb(0 0 0 / 0.5); }
 .vc-head { display: flex; justify-content: flex-end; margin: -8px -6px -10px 0; }
@@ -116,7 +116,7 @@
 .vc-sel .input { font-size: 16px; width: 100%; min-width: 0; }
 .vc-acts { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .vc :focus-visible, .vc-launch:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; }
-.vc-launch { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: grid; place-items: center; width: 48px; height: 48px;
+.vc-launch { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 76; display: grid; place-items: center; width: 48px; height: 48px;
   border-radius: 50%; border: 0; background: var(--vc-go); color: var(--white); cursor: pointer; box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.55); }
 .vc-launch:hover { background: var(--vc-go-hover); }
 .vc-launch .vc-ic { width: 22px; height: 22px; }
@@ -139,7 +139,7 @@
 }
 
 /* REQ-638: the minimized call: a bar at the top of the screen (a phone) or the bottom left (a computer), the page stays usable */
-.vc-bar { --vc-end: var(--red-600); position: fixed; z-index: 61; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); display: flex; align-items: center; gap: 8px;
+.vc-bar { --vc-end: var(--red-600); position: fixed; z-index: 76; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); display: flex; align-items: center; gap: 8px;
   padding: 6px 6px 6px 12px; border-radius: var(--r-pill); background: var(--black); color: var(--white); box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.5); }
 .vc-bar__open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .vc-bar__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ui-ok); }
