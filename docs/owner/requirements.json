@@ -17452,5 +17452,18 @@
     "proof": "supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
     "test": "GAP (guide-labels.mjs and check-guides-published.mjs are the checks)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1201",
+    "title": "Gemini views use only the actual car's own photos, at the sample angle",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 14 2026 (Abbas, via the coordinator)",
+    "owner_quote": "\"i want the exact same angles\" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)",
+    "rule": "a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again (the three-quarter views still have no reference drawing: open).",
+    "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
+    "proof": "web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7219_req1201_gemini_sources_no_test_bookings.sql",
+    "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_gemini_sources_test_bookings.sql (REQ-937)",
+    "live_checks": []
   }
 ]
