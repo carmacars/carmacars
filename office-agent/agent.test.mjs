@@ -106,3 +106,17 @@ test('REQ-1217: customer service and Sales answer people; no other role sends to
   for (const r of ['cs', 'sales']) assert.ok(roles[r].write.includes('reply_message'), `${r} answers with reply_message`);
   for (const [r, v] of Object.entries(roles)) if (!['cs', 'sales'].includes(r)) assert.ok(!v.write.includes('reply_message') && !v.write.includes('send_text'), `${r} sends nothing`);
 });
+
+test('REQ-1217: the connector relay answers the handshake itself and forwards tools/list and tools/call with the agent key', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const init = await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } });
+  assert.equal(init.result.protocolVersion, '2025-03-26');
+  assert.equal(await handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
+  const seen = [];
+  const f = async (url, init) => { seen.push([url, init.headers.authorization, JSON.parse(init.body).method]); return { text: async () => 'event: message\ndata: {"jsonrpc":"2.0","id":7,"result":{"tools":[{"name":"whoami"}]}}\n' }; };
+  const r = await handle({ jsonrpc: '2.0', id: 7, method: 'tools/list' }, { site: 'https://x.test', key: 'k1', f, waits: [] });
+  assert.deepEqual(r.result.tools, [{ name: 'whoami' }]);
+  assert.deepEqual(seen, [['https://x.test/api/mcp', 'Bearer k1', 'tools/list']]);
+  const down = await handle({ jsonrpc: '2.0', id: 8, method: 'tools/call' }, { site: 'https://x.test', key: 'k1', f: async () => { throw new Error('fetch failed'); }, waits: [] });
+  assert.match(down.error.message, /did not answer/);
+});

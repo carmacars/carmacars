@@ -1,7 +1,7 @@
 {
   "cs": {
     "title": "Customer service",
-    "browser": true,
+    "browser": false,
     "write": [
       "update_booking",
       "update_request",
@@ -14,7 +14,7 @@
   },
   "sales": {
     "title": "Sales (remote)",
-    "browser": true,
+    "browser": false,
     "write": [
       "update_booking",
       "update_request",

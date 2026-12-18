@@ -24,7 +24,14 @@ const RUN_BUDGET = Number(process.env.CARMA_RUN_BUDGET_USD ?? 1); // one run nev
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1) });
 const POLL_MS = Number(process.env.CARMA_POLL_SECONDS ?? 60) * 1000;
 const RUN_LIMIT_MS = Number(process.env.CARMA_RUN_MINUTES ?? 20) * 60_000;
-const BROWSER_MCP = process.env.CARMA_BROWSER_MCP ?? ''; // e.g. "npx @playwright/mcp@latest --user-data-dir C:\\agent-profile"
+// The browser tools for roles with "browser": true. Default (REQ-1217): the Playwright MCP installed with the runner, headless, its
+// profile kept in the state folder; sign-in values in browser-secrets.env are used by name and never shown to the model.
+const STATE = process.env.CARMA_STATE_DIR || HERE;
+const PW_MCP = join(HERE, 'node_modules', '@playwright', 'mcp', 'cli.js');
+const BROWSER_MCP = process.env.CARMA_BROWSER_MCP ?? (existsSync(PW_MCP)
+  ? [process.execPath, PW_MCP, '--headless', '--no-sandbox', '--user-data-dir', join(STATE, 'browser'), '--output-dir', join(STATE, 'downloads'),
+     ...(existsSync(join(STATE, 'browser-secrets.env')) ? ['--secrets', join(STATE, 'browser-secrets.env')] : [])].join(' ')
+  : '');
 const ROLES = JSON.parse(readFileSync(join(HERE, 'roles.json'), 'utf8'));
 const KEYS = Object.fromEntries(Object.keys(ROLES).map((r) => [r, process.env[`CARMA_KEY_${r.toUpperCase()}`]]).filter(([, k]) => k));
 const ONCE = process.argv.includes('--once');
@@ -90,7 +97,9 @@ async function alertSpend(role, level) {
 }
 
 async function runClaude(role, sys, text, dir) {
-  const mcpServers = { carmacars: { type: 'http', url: `${SITE}/api/mcp`, headers: { Authorization: `Bearer ${KEYS[role]}` } } };
+  // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
+  const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
+    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log') } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
   const allowed = [...reads, ...(ROLES[role].write ?? [])].map((t) => `mcp__carmacars__${t}`);
@@ -99,7 +108,8 @@ async function runClaude(role, sys, text, dir) {
     mcpServers.browser = { type: 'stdio', command, args };
     allowed.push('mcp__browser');
   }
-  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: (tool, input) => guardCall(role, tool, input), cwd: dir, timeoutMs: RUN_LIMIT_MS });
+  const onInit = (servers) => { const bad = (servers ?? []).filter((s) => s.status !== 'connected'); if (bad.length) log(`${role} tool servers not connected: ${bad.map((s) => `${s.name} ${s.status}`).join(', ')}`); };
+  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: (tool, input) => guardCall(role, tool, input), cwd: dir, timeoutMs: RUN_LIMIT_MS, onInit });
 }
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
@@ -208,7 +218,7 @@ async function main() {
         catch (e) { if (!/switched off/.test(e.message)) { log(r, 'sweep failed:', e.message); break; } }
       }
     }
-    for (const r of roles) { try { busy = (await work(r)) || busy; } catch (e) { log(r, 'error:', e.message); } }
+    for (const r of roles) { try { busy = (await work(r)) || busy; } catch (e) { log(r, 'error:', e.message, e.cause ? `(${e.cause.code ?? e.cause.message ?? e.cause})` : ''); } }
     if (ONCE) return;
     if (!busy) await new Promise((ok) => setTimeout(ok, POLL_MS));
   }
