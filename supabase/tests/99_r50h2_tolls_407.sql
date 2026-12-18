@@ -175,6 +175,16 @@ create table test.rt7_rg as select app.ticket_regrade('2026-11-20 11:00 America/
 select test.eq('regrade: the duplicate''s original is closed, so it has no grounds left: not disputed, the dispute To do cancelled',
   (select n from test.rt7_rg)::text || '/' || (select dispute_stage from toll_tickets where id = test.id('rt7:g2')) || '/' ||
   (select status from tasks where dedupe_key = 'ticket_dispute:' || test.id('rt7:g2')), '1/not_disputed/cancelled');
+-- REQ-1219 (7301): a renter notice read from a 407 file without the statement is not skipped in silence: Finance gets the reason
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents)
+values (test.id('rt7:g4'), 'parking', 'City of Toronto', 'PN-G-4', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-05 17:30 America/Toronto', 1500);
+select app.run_toll_match(test.id('rt7:g4'));
+create table test.rt7_job2 as select app.job_recover_charges('2026-11-20 12:00 America/Toronto'::timestamptz) as r;
+select test.eq('job: a notice with no document is not charged; Finance gets a To do that names it',
+  (select (t.amount_line_item_id is null)::text || '/' || t.matched_to from toll_tickets t where t.id = test.id('rt7:g4')) || '/' ||
+  (select count(*) from tasks k where k.task_type = 'recover_charge_failed' and k.status = 'open' and k.detail like '%no copy of the notice%PN-G-4%'),
+  'true/renter/1');
 -- REQ-1219 (7296): the return charges (km, fuel) are billed by the hourly job (97_deposit_guard's helpers dgl, dg_hold, dgb, dgd)
 -- DG-R: returned 2 days ago on a card hold, 100 km over, the return report done but not confirmed; nothing new damaged
 select test.mk_vehicle('DGR', 'dgx_o');
