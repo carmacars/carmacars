@@ -5,10 +5,12 @@ import { money } from '../../lib/format.ts';
 import { cell, dollars } from '../insurers/rates.ts';
 
 export interface AuthLine { id: string; kind: 'initial' | 'extension' | 'change'; daily_rate_cents: number | null; days: number | null; total_cents: number | null;
-  return_at: string | null; authorized_on: string | null; reference: string | null; note: string | null; at: string; by: string | null }
+  return_at: string | null; authorized_on: string | null; reference: string | null; note: string | null; at: string; by: string | null;
+  /** 7220 (REQ-1202): the vehicle and class authorized with this line */
+  vehicle?: string | null; class_code?: string | null }
 export interface RateCompare {
   authorized: { daily_rate_cents: number | null; days: number | null; total_cents: number | null; authorized_on: string | null; reference: string | null;
-    kind: AuthLine['kind'] | null; recorded_at: string | null; unrecorded: boolean };
+    kind: AuthLine['kind'] | null; recorded_at: string | null; unrecorded: boolean; vehicle?: string | null; class_code?: string | null };
   entered: { daily_rate_cents: number | null; days: number | null; total_cents: number | null; source: 'booking' | 'draft' | 'next_version' | 'sent';
     invoice_number: string | null; invoice_status: string | null };
   last_sent: { version: number; kind: 'estimate' | 'invoice'; sent_at: string; rental_cents: number | null; total_cents: number } | null;

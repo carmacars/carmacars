@@ -156,3 +156,44 @@ select test.ok('REQ-975: the new functions are for the server only', not has_fun
   and not has_function_privilege('authenticated', 'app.insurer_auth_record(uuid, uuid, text, jsonb)', 'execute') and not has_function_privilege('anon', 'app.insurer_rate_compare(uuid)', 'execute'));
 
 select test.ok('REQ-605: the functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_rental_update_pre5560(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_rental_update_pre6360(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.pdf_facts_pre5560(text, text, uuid)', 'execute'));
+
+-- ================================================================ REQ-1202 (7220): what the insurer authorized apart from the car driven
+insert into test.rq6 select 'q7', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-Q7',
+  'car', jsonb_build_object('year', 2023, 'make', 'Audi', 'model', 'Q7'), 'daily_rate_cents', 8799,
+  'pickup_at', date_trunc('hour', now()) + interval '70 days', 'return_at', date_trunc('hour', now()) + interval '80 days')));
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'from_booking', true));
+select app.door(test.id('rq6_cs'), 'aal2', 'ops_do', 'insurer_rental_update', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'vehicle_id', test.rq6v('car') ->> 'vehicle_id'));
+select test.eq('REQ-1202: the rental moves to the fleet car driven; the typed-in car becomes the vehicle authorized; on the calendar and the owner''s revenue',
+  (select (b.vehicle_id::text = test.rq6v('car') ->> 'vehicle_id', b.insurer_authorized_vehicle, b.blocks_calendar, app.booking_counts_for_owner(b), b.owner_id is not distinct from v.owner_id)::text
+     from bookings b join vehicles v on v.id = b.vehicle_id where b.id = (test.rq6b('q7')).id), '(t,"2023 Audi Q7",t,t,t)');
+select test.eq('REQ-1202: the invoice PDF names the vehicle authorized, not the car driven',
+  app.pdf_facts('insurer_invoice', (test.rq6i('q7')).id::text) ->> 'vehicle', '2023 Audi Q7');
+select test.eq('REQ-1202: the rental page has both', (select (j #>> '{booking,insurer_vehicle}', j #>> '{car,name}' <> '2023 Audi Q7')::text
+  from app.door(test.id('rq6_cs'), 'aal2', 'ops_read', 'insurer_rental', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) j), '("2023 Audi Q7",t)');
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'authorized_vehicle', '2023 Audi Q7 or similar', 'authorized_class', 'luxury'));
+select test.eq('REQ-1202: a new vehicle authorized adds an authorization line that keeps it',
+  (select (a.kind, a.vehicle, a.class_code)::text from insurer_authorizations a where a.booking_id = (test.rq6b('q7')).id order by a.seq desc limit 1), '(change,"2023 Audi Q7 or similar",luxury)');
+select test.throws('REQ-1202: a class that does not exist is refused', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'authorized_class', 'spaceship'))$$, '%authorized_class: one of%');
+insert into test.rq6 select 'clash', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-CLASH',
+  'car', jsonb_build_object('year', 2024, 'make', 'Kia', 'model', 'Soul'), 'pickup_at', date_trunc('hour', now()) + interval '49 days', 'return_at', date_trunc('hour', now()) + interval '54 days')));
+select test.throws('REQ-1202: a car another rental holds on the calendar is refused (named)', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('clash') ->> 'booking_number', 'vehicle_id', test.rq6v('car') ->> 'vehicle_id'))$$, '%taken on these dates%');
+select test.ok('REQ-1202: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_car_driven_set(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'app.insurer_authorized_vehicle_set(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.insurer_vehicle_name(bookings)', 'execute'));
+
+-- ================================================================ REQ-1203 (7221): invoice lines, claim fields, budget, past authorizations
+select test.eq('REQ-1203: a line from the booking says what it is; the days and the rate are its fields',
+  (select (l ->> 'description', l ->> 'quantity', l ->> 'rate_cents')::text from app.insurer_line_plain('{"description": "VLF (vehicle licence fee): 30 days at $4.00 a day", "amount_cents": 7500}') l), '("VLF (vehicle licence fee)",30,250)');
+select test.eq('REQ-1203: the rental line has no days in its words', app.insurer_from_booking((test.rq6b('q7')).id) #>> '{lines,0,description}', 'Replacement rental');
+select app.door(test.id('rq6_cs'), 'aal2', 'ops_do', 'insurer_rental_update', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number',
+  'at_fault', 'no', 'claim_outcome', 'write_off', 'rental_budget_cents', 300000, 'insurer_phone', '905-555-0100 ext. 12'));
+select test.eq('REQ-1203: at fault, write-off, budget and the insurer''s phone are saved (the phone on the insurer)',
+  ((test.rq6b('q7')).insurer_at_fault, (test.rq6b('q7')).insurer_claim_outcome, (test.rq6b('q7')).insurer_rental_budget_cents, (select claims_phone from insurers where id = (test.rq6b('q7')).insurer_id))::text,
+  '(no,write_off,300000,"905-555-0100 ext. 12")');
+select test.eq('REQ-1203: the rental page shows them, the budget left, the fees to add and the adjusters',
+  (select (j #>> '{claim,at_fault}', j #>> '{rates,budget,budget_cents}', jsonb_array_length(j -> 'fee_options') > 10, jsonb_typeof(j -> 'adjusters'), jsonb_typeof(j -> 'adjuster_emails'))::text
+     from app.door(test.id('rq6_fin'), 'aal2', 'ops_read', 'insurer_rental', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) j), '(no,300000,t,array,array)');
+select test.throws('REQ-1203: at fault is yes, no or unknown', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'at_fault', 'maybe'))$$, '%yes, no or unknown%');
+select test.ok('REQ-1203: the insurer page lists past authorizations by class and vehicle',
+  (select bool_or(e ->> 'vehicle' = '2023 Audi Q7 or similar' and e ->> 'class_code' = 'luxury') from jsonb_array_elements(app.insurer_billing(test.id('rq6_admin'), jsonb_build_object('insurer', test.rq6v('ins') #>> '{}')) -> 'authorizations') e));
+select test.ok('REQ-1203: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_claim_extra_set(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'app.insurer_fee_options()', 'execute') and not has_function_privilege('authenticated', 'app.insurer_adjusters_of(uuid)', 'execute'));

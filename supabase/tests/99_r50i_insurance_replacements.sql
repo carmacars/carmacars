@@ -195,7 +195,7 @@ select app.insurer_invoice_save(test.id('r50i_cs'), jsonb_build_object('booking'
 select app.insurer_rental_extend(test.id('r50i_cs'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'return_at', (test.r50ib('ext')).return_at + interval '3 days'));
 select test.eq('a draft edited by hand, extended 3 days: 8 days at $70 and the winter tire fee kept',
   (select string_agg((e ->> 'description') || '=' || (e ->> 'amount_cents'), ',') from jsonb_array_elements((test.r50ii('ext')).lines) e) || '/' || (test.r50ii('ext')).hst_cents,
-  'Replacement rental, 8 day(s)=56000,Winter tire fee=5000/7930');
+  'Replacement rental=56000,Winter tire fee=5000/7930');
 select app.insurer_invoice_send(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'email', false));
 -- 6. the adjuster approves, the rental is extended, the next invoice asks again
 select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'action', 'approved', 'amount_cents', 61000));
@@ -203,7 +203,7 @@ select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test
 select app.insurer_rental_extend(test.id('r50i_cs'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'return_at', (test.r50ib('ext')).return_at + interval '2 days'));
 select test.eq('a sent invoice, extended 2 days: the next version has 10 days at $70 and still the winter tire fee',
   (select string_agg((e ->> 'description') || '=' || (e ->> 'amount_cents'), ',') from jsonb_array_elements((test.r50ii('ext')).pending -> 'lines') e),
-  'Replacement rental, 10 day(s)=70000,Winter tire fee=5000');
+  'Replacement rental=70000,Winter tire fee=5000');
 -- 5. a send repeated with nothing changed is not a new version
 insert into test.r50i select 'ext_s1', app.insurer_invoice_send(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'email', false));
 insert into test.r50i select 'ext_s2', app.insurer_invoice_send(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'email', false));

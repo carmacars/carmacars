@@ -4,18 +4,22 @@ import './insurance.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, d, Kv, PageHead, t } from '@/features/admin/ui';
-import { InvoiceEditor, type Working } from './InvoiceEditor';
+import { InvoiceEditor, type FeeOption, type Working } from './InvoiceEditor';
 import { CLAIM_STATUS, claimStatusLine, diffVersions, stageLabel, type ClaimStatus, type Snapshot } from './model';
 import type { InsBase } from './InsuranceList';
 import { AUTH_KIND, ENTERED_SOURCE, aboveWarning, compareRows, type RateCompare } from './rates';
 
 export type Delivery = { to: string; at: string; status: 'queued' | 'sent' | 'delivered' | 'bounced' | 'failed'; reason: string | null; fallback: boolean };
 export interface InsRental {
-  booking: { id: string; booking_number: string; status: string; pickup_at: string; return_at: string; bill_to: string; hst_bps: number; bypass: boolean; authorized_days: number | null; authorized_daily_rate_cents?: number | null; notes: string | null };
+  booking: { id: string; booking_number: string; status: string; pickup_at: string; return_at: string; bill_to: string; hst_bps: number; bypass: boolean; authorized_days: number | null; authorized_daily_rate_cents?: number | null; notes: string | null;
+    /** 7220 (REQ-1202): what the insurer authorized (printed on the insurer's paperwork), apart from the car driven */
+    authorized_vehicle?: string | null; authorized_class?: string | null; authorized_class_label?: string | null; insurer_vehicle?: string; counts_for_owner?: boolean };
   stage: string;
   claim: { insurer_id: string; insurer: string; claim_number: string | null; adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null; insurer_billing_email: string | null;
     /** 5560 (REQ-605): where the claim stands, as staff set it */
-    status?: ClaimStatus | null; status_at?: string | null; status_note?: string | null };
+    status?: ClaimStatus | null; status_at?: string | null; status_note?: string | null;
+    /** 7221 (REQ-1203): at fault, the renter's own car repaired or written off, the insurer's claims phone */
+    at_fault?: 'yes' | 'no' | 'unknown' | null; outcome?: 'repair' | 'write_off' | null; insurer_claims_phone?: string | null };
   renter: { name: string; email: string | null; phone: string | null };
   car: { name: string; year: number; make: string; model: string; plate: string | null; outside_fleet: boolean };
   invoice: null | { id: string; invoice_number: string; status: string; version: number; total_cents: number; paid_cents: number; balance_cents: number; sent_at: string | null;
@@ -37,15 +41,23 @@ export interface InsRental {
   /** REQ-552 (5851): the referral partner the rental is tied to; the partners an Admin may change it to (Admin only) */
   referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
   /** 6568 (REQ-975): authorized by the insurer, entered and billed by us, the difference, every authorization */
-  rates?: RateCompare;
+  rates?: RateCompare & { budget?: { budget_cents: number | null; billed_cents: number; left_cents: number | null; over: boolean } };
+  /** 7220/7221 (REQ-1202, REQ-1203): the car classes, the insurer's saved adjusters, the fees a line can be, the adjuster's emails */
+  classes?: Array<{ code: string; label: string }>;
+  adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null }>;
+  fee_options?: FeeOption[];
+  adjuster_emails?: Array<{ id: string; at: string; from: string; from_address: string; subject: string | null; excerpt: string }>;
 }
+export type FleetCar = { id: string; name: string; plate: string | null; retired: boolean };
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transfer', bank_transfer: 'Direct deposit' };
+const AT_FAULT: Record<string, string> = { yes: 'At fault', no: 'Not at fault', unknown: 'Not known yet' };
+const OUTCOME: Record<string, string> = { repair: 'Repaired', write_off: 'Written off' };
 
 // One insurance replacement (5120): the claim, the car and dates (extend it here), the invoice and every version sent with
 // what changed, getting paid, and the history. Every action goes through the database (ops_do), which checks who may.
-export function InsuranceRental({ x, base, added, packReady = false }: { x: InsRental; base: InsBase; added?: boolean; packReady?: boolean }) {
+export function InsuranceRental({ x, base, added, packReady = false, cars = [] }: { x: InsRental; base: InsBase; added?: boolean; packReady?: boolean; cars?: FleetCar[] }) {
   const b = x.booking; const i = x.invoice; const n = b.booking_number;
   const R: string[] = [];
   const sentInvoice = i && ['sent', 'part_paid'].includes(i.status);
@@ -61,15 +73,23 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
     <Card title="Claim" testId="ins-claim" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Edit" title="The claim and the renter" testId="ins-edit-claim" refresh={R} done="Saved."
       fields={[{ name: 'claim_number', label: 'Claim number', required: true, value: x.claim.claim_number }, { name: 'insurer_id', label: 'Insurer', type: 'select', value: x.claim.insurer_id, options: x.insurers.map((o) => [o.id, o.name] as [string, string]) },
         { name: 'adjuster_name', label: 'Adjuster', value: x.claim.adjuster_name }, { name: 'adjuster_email', label: 'Adjuster\'s email', type: 'email', value: x.claim.adjuster_email },
-        { name: 'adjuster_phone', label: 'Adjuster\'s phone', type: 'tel', value: x.claim.adjuster_phone }, { name: 'authorized_days', label: 'Days authorized', type: 'number', value: b.authorized_days, min: 0, max: 400 },
+        { name: 'adjuster_phone', label: 'Adjuster\'s phone (with the extension)', type: 'tel', value: x.claim.adjuster_phone }, { name: 'authorized_days', label: 'Days authorized', type: 'number', value: b.authorized_days, min: 0, max: 400 },
+        { name: 'insurer_phone', label: 'The insurer\'s claims phone (saved for its next claims)', type: 'tel', value: x.claim.insurer_claims_phone },
+        { name: 'at_fault', label: 'The renter at fault', type: 'select', value: x.claim.at_fault ?? '', options: [['', 'Not recorded'], ...(Object.entries(AT_FAULT) as Array<[string, string]>)] },
+        { name: 'claim_outcome', label: 'The renter\'s own car', type: 'select', value: x.claim.outcome ?? '', options: [['', 'Not known yet'], ...(Object.entries(OUTCOME) as Array<[string, string]>)] },
         { name: 'renter_phone', label: 'Renter\'s phone', type: 'tel', value: x.renter.phone }, { name: 'renter_email', label: 'Renter\'s email', type: 'email', value: x.renter.email },
         { name: 'notes', label: 'Notes', type: 'textarea', value: b.notes }]} />}>
       <div className="ins-actions" data-testid="ins-claim-status"><span><b>Claim status:</b> {claimStatusLine(x.claim.status, x.claim.status_at, x.claim.status_note)}</span>
         <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Set the status" variant="quiet" title="Where the claim stands" testId="ins-set-claim-status" refresh={R} done="Saved."
           fields={[{ name: 'claim_status', label: 'Status', type: 'select', value: x.claim.status ?? '', options: [['', 'Not set'], ...(Object.entries(CLAIM_STATUS) as Array<[string, string]>)] },
-            { name: 'claim_status_note', label: 'Note (optional)', value: x.claim.status_note }]} /></div>
+            { name: 'claim_status_note', label: 'Note (optional)', value: x.claim.status_note }]} />
+        {/* REQ-1203: a saved adjuster of this insurer fills the name, email and phone */}
+        {x.adjusters?.length ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Use a saved adjuster" variant="quiet" title="The insurer's adjusters" testId="ins-pick-adjuster" refresh={R} done="Saved."
+          fields={[{ name: 'adjuster_id', label: 'Adjuster', type: 'select', required: true, options: x.adjusters.map((a) => [a.id, [a.name, a.email, a.phone].filter(Boolean).join(', ')] as [string, string]) }]} /> : null}</div>
       <Kv rows={[['Insurer', x.claim.insurer], ['Claim number', x.claim.claim_number ?? 'not given'],
         ['Adjuster', [x.claim.adjuster_name, x.claim.adjuster_email, x.claim.adjuster_phone].filter(Boolean).join(', ') || 'not given'],
+        ...(x.claim.insurer_claims_phone ? [['Insurer\'s claims phone', x.claim.insurer_claims_phone] as [string, string]] : []),
+        ['At fault', <span key="f" data-testid="ins-at-fault">{x.claim.at_fault ? AT_FAULT[x.claim.at_fault] : 'not recorded'}{x.claim.outcome ? `; own car ${OUTCOME[x.claim.outcome]!.toLowerCase()}` : ''}</span>],
         ['Renter', [x.renter.name, x.renter.phone, x.renter.email].filter(Boolean).join(', ')],
         ['The insurer pays', b.bill_to === 'split' ? 'The rental only' : 'The rental and the fees'],
         ['Referral partner', x.referral_partner?.name ?? 'None'],
@@ -86,18 +106,25 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
           { name: 'authorized_days', label: 'Days authorized in all', type: 'number', min: 1, max: 400, hint: 'Empty: the days of the new dates' },
           { name: 'daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: x.rates?.authorized.daily_rate_cents ?? b.authorized_daily_rate_cents, hint: 'Empty: unchanged' },
           { name: 'authorized_on', label: 'Authorized on', type: 'date', value: today() }, { name: 'authorization_reference', label: 'Authorization reference (optional)' }]} />
+      {/* REQ-1202: the car the renter drives, from the fleet: its owner is paid; the insurer's paperwork keeps the vehicle authorized */}
+      {cars.length && money && (b.status === 'confirmed' || b.status === 'on_rent') ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Change the car driven" title="The car of the fleet the renter drives" testId="ins-car-driven" refresh={R}
+        done="Saved. The rental is on the car driven; the insurer's paperwork keeps the vehicle authorized."
+        fields={[{ name: 'vehicle_id', label: 'Car driven', type: 'car', required: true, options: cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string]) },
+          { name: 'bypass', label: 'Calendar and owner', type: 'select', value: x.car.outside_fleet ? 'false' : String(b.bypass), options: [['false', 'On the calendar, the owner is paid'], ['true', 'Off the calendar, not the owner\'s revenue']] }]} /> : null}
       {!x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n, bypass: !b.bypass }} testId="ins-bypass-switch" refresh={R}
         label={b.bypass ? 'Put on the calendar' : 'Take off the calendar'} done="Saved."
         confirm={b.bypass ? 'Put the rental back on the calendar and show it to the owner (they are told as for any booking).' : 'Take the rental off the calendar and hide it from the owner: no owner notice.'} />}
       {x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n }} nest="car" label="Edit the car" title="The car not in the fleet" testId="ins-edit-car" refresh={R} done="Saved."
         fields={[{ name: 'year', label: 'Year', type: 'number', value: x.car.year, required: true }, { name: 'make', label: 'Make', value: x.car.make, required: true },
           { name: 'model', label: 'Model', value: x.car.model, required: true }, { name: 'plate', label: 'Plate', value: x.car.plate }]} />}</span>}>
-      <Kv rows={[['Car', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`],
+      <Kv rows={[['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`],
+        ['The insurer authorized', <span key="a" data-testid="ins-authorized-vehicle">{b.authorized_vehicle || b.authorized_class_label ? [b.authorized_vehicle, b.authorized_class_label ? `${b.authorized_class_label} class` : null].filter(Boolean).join(', ') : 'the car driven'}</span>],
         ['Pickup', t(b.pickup_at)], ['Return', <span key="r" data-testid="ins-return">{t(b.return_at)}</span>], ['Booking', <Badge key="s" s={b.status} />],
-        ['Calendar and owner', <span key="c" data-testid="ins-bypass-state">{b.bypass ? 'Off the calendar, no owner notices' : 'On the calendar, shown to the owner'}</span>]]} />
+        ['Calendar and owner', <span key="c" data-testid="ins-bypass-state">{b.bypass ? 'Off the calendar, no owner notices' : 'On the calendar, shown to the owner'}{b.counts_for_owner === false ? ', not the owner\'s revenue' : b.counts_for_owner ? ', the owner is paid' : ''}</span>]]} />
+      {x.car.outside_fleet ? <p className="small muted" data-testid="ins-outside-note">A car typed in has no owner to pay. If the renter drives a car of the fleet, use Change the car driven and keep the insurer&apos;s vehicle as the vehicle authorized.</p> : null}
     </Card>
 
-    {money ? <>{x.rates ? <RatesCard r={x.rates} n={n} refresh={R} /> : null}
+    {money ? <>{x.rates ? <RatesCard r={x.rates} n={n} refresh={R} classes={x.classes ?? []} /> : null}
 
     <Card title={i ? `Invoice ${i.invoice_number}` : 'Invoice'} testId="ins-invoice"
       aside={i ? <span className="ins-actions"><Badge s={i.status} />{i.version ? <span className="small muted">{i.version} version{i.version === 1 ? '' : 's'} sent</span> : null}
@@ -106,7 +133,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
       {x.rates?.difference.above_authorized ? <p className="alert alert--warn small" role="status" data-testid="ins-invoice-above"><span>The rental line is above what the insurer authorized: see Authorized and billed before you send.</span></p> : null}
       <p className="small">Every field is yours to change. Send it as an estimate (it bills nothing) or as the invoice, as often as needed: each send is a version, kept as sent, with what changed.</p>
       <InvoiceEditor booking={n} working={i?.working ?? x.from_booking} current={i && i.version ? i.current : null} hstBps={b.hst_bps} status={i?.status ?? null}
-        sentVersions={i?.version ?? 0} mayMoney={x.may_money} fromBooking={x.from_booking} adjusterEmail={x.claim.adjuster_email ?? x.claim.insurer_billing_email} />
+        sentVersions={i?.version ?? 0} mayMoney={x.may_money} fromBooking={x.from_booking} adjusterEmail={x.claim.adjuster_email ?? x.claim.insurer_billing_email} feeOptions={x.fee_options ?? []} />
     </Card>
 
     <Card title="Versions sent" testId="ins-versions">
@@ -162,6 +189,13 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
       </div> : x.may_money ? <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
     </Card></> : <p className="small muted" data-testid="ins-money-hidden">Finance, customer service or an Admin handles the invoice and payments.</p>}
 
+    {/* REQ-1203: what the adjuster and the insurer wrote (rent@ inbox) */}
+    <Card title="Emails with the adjuster" testId="ins-adjuster-emails">
+      {x.adjuster_emails?.length ? <ul className="ins-history">{x.adjuster_emails.map((e) => <li key={e.id}><time>{t(e.at)}</time><b>{e.subject || '(no subject)'}</b>
+        <span className="muted">, {e.from}</span><details><summary className="small">Read</summary><p className="small">{e.excerpt}</p></details></li>)}</ul>
+        : <p className="small muted">No email from {x.claim.adjuster_email ?? 'the adjuster'} yet.</p>}
+    </Card>
+
     <Card title="Notes" testId="ins-notes" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Add a note" title="A note on this rental" testId="ins-add-note" refresh={R} done="Note added."
       fields={[{ name: 'add_note', label: 'Note', type: 'textarea', required: true }]} />}>
       {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{x.notes.map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
@@ -188,21 +222,27 @@ const td = (iso: string | null | undefined) => (iso ? d(iso) : 'not recorded');
 
 // REQ-975 (6568): what the insurer authorized, what we entered and bill, and the gap, side by side, then every authorization.
 // The agreement prints the authorized figures (the booking's); the invoice prints the entered ones (its rental line).
-function RatesCard({ r, n, refresh }: { r: RateCompare; n: string; refresh: string[] }) {
+function RatesCard({ r, n, refresh, classes }: { r: NonNullable<InsRental['rates']>; n: string; refresh: string[]; classes: Array<{ code: string; label: string }> }) {
   const a = r.authorized, e = r.entered, rows = compareRows(r), [rate, days, total] = rows, warn = aboveWarning(r);
   return (
     <Card title="Authorized and billed" testId="ins-rates" tone={warn ? 'warn' : undefined} aside={<Act ops action="insurer_rental_update" payload={{ booking: n, record_authorization: true }}
       label="Record an authorization" title="What the insurer authorized" testId="ins-record-auth" refresh={refresh} done="Recorded. The invoice's next version follows a new rate or new days."
-      fields={[{ name: 'authorized_daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: a.daily_rate_cents },
+      fields={[{ name: 'authorized_vehicle', label: 'Vehicle authorized (empty: the car driven)', value: a.vehicle ?? '', placeholder: '2023 Audi Q7 or similar' },
+        { name: 'authorized_class', label: 'Class authorized (its rate sheet)', type: 'select', value: a.class_code ?? '', options: [['', 'The class of the car driven'], ...classes.map((c) => [c.code, c.label] as [string, string])] },
+        { name: 'authorized_daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: a.daily_rate_cents },
         { name: 'authorized_days', label: 'Days authorized in all', type: 'number', min: 1, max: 400, value: a.days },
         { name: 'authorized_on', label: 'Authorized on', type: 'date', required: true, value: today() },
         { name: 'authorization_reference', label: 'Authorization reference (optional)' }, { name: 'authorization_note', label: 'Note (optional)' }]} />}>
+      {r.budget?.over ? <p className="alert alert--warn small" role="alert" data-testid="ins-budget-over"><span>The invoice ({$(r.budget.billed_cents)}) is over the policy&apos;s rental budget ({$(r.budget.budget_cents ?? 0)}).</span></p> : null}
       {warn ? <p className="alert alert--warn small" role="alert" data-testid="ins-rates-above"><span>{warn}</span></p> : null}
       {a.unrecorded ? <p className="small muted" data-testid="ins-rates-unrecorded">The booking&apos;s authorized figures were changed without an authorization record. Record an authorization to date it.</p> : null}
       <div className="ins-grid">
         <section data-testid="ins-rates-authorized"><h3 className="small"><b>Authorized by the insurer</b></h3>
-          <Kv rows={[['Daily rate', rate.authorized], ['Days', days.authorized], ['Total', total.authorized],
-            ['Authorized on', td(a.authorized_on)], ['Reference', a.reference ?? 'not recorded']]} /></section>
+          <Kv rows={[['Vehicle', a.vehicle ?? 'the car driven'], ['Daily rate', rate.authorized], ['Days', days.authorized], ['Total', total.authorized],
+            ['Authorized on', td(a.authorized_on)], ['Reference', a.reference ?? 'not recorded'],
+            ['Policy rental budget', <span key="bg" data-testid="ins-budget">{r.budget?.budget_cents == null ? 'not given' : `${$(r.budget.budget_cents)}, ${$(r.budget.left_cents ?? 0)} left`}</span>]]} />
+            <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Set the budget" variant="quiet" title="The policy's rental budget" testId="ins-set-budget" refresh={refresh} done="Saved."
+              fields={[{ name: 'rental_budget_cents', label: 'Rental budget (HST included; empty clears it)', type: 'money', value: r.budget?.budget_cents }]} /></section>
         <section data-testid="ins-rates-entered"><h3 className="small"><b>Entered and billed by us</b></h3>
           <Kv rows={[['Daily rate', rate.entered], ['Days', days.entered], ['Total billed', total.entered],
             ['From', `${ENTERED_SOURCE[e.source] ?? e.source}${e.invoice_number ? `, ${e.invoice_number}` : ''}`],
@@ -212,10 +252,10 @@ function RatesCard({ r, n, refresh }: { r: RateCompare; n: string; refresh: stri
       </div>
       <h3 className="small"><b>Authorizations</b></h3>
       {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{r.history.map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
-        {AUTH_KIND[h.kind]}: {h.daily_rate_cents == null ? 'no rate' : `${$(h.daily_rate_cents)} a day`}, {h.days == null ? 'days not given' : `${h.days} day${h.days === 1 ? '' : 's'}`}
+        {AUTH_KIND[h.kind]}: {h.vehicle ? `${h.vehicle}, ` : ''}{h.daily_rate_cents == null ? 'no rate' : `${$(h.daily_rate_cents)} a day`}, {h.days == null ? 'days not given' : `${h.days} day${h.days === 1 ? '' : 's'}`}
         {h.total_cents == null ? '' : ` (${$(h.total_cents)})`}{h.return_at ? `, return ${t(h.return_at)}` : ''}{h.reference ? `, reference ${h.reference}` : ''}{h.note ? `: ${h.note}` : ''}
         {h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">No authorization recorded yet.</p>}
-      <p className="small muted">The rental agreement prints the authorized figures; the invoice prints the entered ones.</p>
+      <p className="small muted">The rental agreement prints the authorized figures; the invoice prints the entered ones and the vehicle authorized.</p>
     </Card>
   );
 }
