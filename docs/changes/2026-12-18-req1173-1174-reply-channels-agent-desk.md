@@ -21,7 +21,8 @@ Migration 7219. Tests: supabase/tests/99_req556_manager_invite_door.sql (Tell an
 web/src/features/agents/model.test.ts.
 
 ## Guides
-- admin/role-agents
+- `admin/role-agents` (Tell an agent and the Agent desk)
+- `va/ask-an-agent` (one box, Pick for me)
 
 ## For admins
 - Site health has two new tabs of use: Agent desk (Tell an agent) and Reply channels (are all replies working).

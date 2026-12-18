@@ -113,7 +113,7 @@ grant execute on function app.reply_probe_record(jsonb), public.server_reply_pro
 
 alter function app.server_jobs_due() rename to server_jobs_due_pre7219;
 create function app.server_jobs_due() returns jsonb
-language plpgsql volatile security definer set search_path = public, app as $$
+language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
 declare v jsonb := app.server_jobs_due_pre7219();
 begin
   return v || jsonb_build_object('reply_probe', app.reply_probe_due());
@@ -155,4 +155,23 @@ select app.guide_release_section('admin', 'role-agents', 'chapter', 'partner-sig
 > Watch out: Money, settings, staff and accepting an offer are in no agent''s role. Each agent runs on its own Admin account and key, so keep the key private.
 ',
   '<p class="gd-p">Agents answer chat escalations and auto-reply hand-offs for the role their words name, and take jobs you send them. They are off until you switch them on.</p><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">Open <b class="gd-ui">Site health</b> &gt; <b class="gd-ui">Agent desk</b>. The cards are <b class="gd-ui">Tell an agent</b>, <b class="gd-ui">The agents</b> and <b class="gd-ui">Agent desk</b>.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">In <b class="gd-ui">Tell an agent</b> type what to do in your own words, for example the booking to enter. <b class="gd-ui">Pick for me</b> sends it to the agent whose role the words name. Press <b class="gd-ui">Send</b>.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">Each agent shows On or Off. Choose its <b class="gd-ui">Agent account (an Admin account with its own API key)</b>, add <b class="gd-ui">Extra instructions for this agent</b> and set <b class="gd-ui">Runs an hour at most</b>.</div></li><li><span class="gd-n" aria-hidden="true">4</span><div class="gd-t">Tick <b class="gd-ui">Switched on</b> and press <b class="gd-ui">Save</b>. The box stays disabled until the agent has passed its academy: the quiz of its role&#39;s path, up to 3 tries a section.</div></li><li><span class="gd-n" aria-hidden="true">5</span><div class="gd-t">On the <b class="gd-ui">Agent desk</b> card press <b class="gd-ui">Needs a person</b>, <b class="gd-ui">Failed</b>, <b class="gd-ui">Working</b>, <b class="gd-ui">Waiting</b> or <b class="gd-ui">Done</b> to filter. Each request links the bookings it names. Open <b class="gd-ui">What the agent did</b>, then press <b class="gd-ui">Cancel</b>, <b class="gd-ui">Try again</b> or <b class="gd-ui">Undo its changes</b> as needed.</div></li></ol></div><aside class="gd-box gd-box--warn"><span class="gd-lbl">Watch out</span><div>Money, settings, staff and accepting an offer are in no agent&#39;s role. Each agent runs on its own Admin account and key, so keep the key private.</div></aside>');
+select app.guide_release_section('va', 'ask-an-agent', 'chapter', 'partner-sign-ups-from-the-website', 'An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.
+
+4. Open **To do** > **Ask an agent**.
+5. Choose **Which agent**. Type **What should it do** and the details (booking number, name, what you already tried).
+6. Press **Send to the agent**. It shows under **Your requests** as Waiting, Working, Done, Needs a person, Failed or Cancelled.
+7. When it answers you get the notice "An agent answered: ...".
+
+> Watch out: An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.
+', 'Ask an agent', 'Send a job to an agent and read its answer.',
+  'An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.
+
+4. Open **To do** > **Ask an agent**.
+5. Type **What should the agent do** with the details (booking number, name, what you already tried). Leave **Agent** on **Pick for me**, or choose one.
+6. Press **Send**. It shows under **Your requests** as Waiting, Working, Done, Needs a person, Failed or Cancelled.
+7. When it answers you get the notice "An agent answered: ...".
+
+> Watch out: An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.
+',
+  '<p class="gd-p">An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.</p><div class="gd-stepblock"><ol class="gd-ol" start="4"><li><span class="gd-n" aria-hidden="true">4</span><div class="gd-t">Open <b class="gd-ui">To do</b> &gt; <b class="gd-ui">Ask an agent</b>.</div></li><li><span class="gd-n" aria-hidden="true">5</span><div class="gd-t">Type <b class="gd-ui">What should the agent do</b> with the details (booking number, name, what you already tried). Leave <b class="gd-ui">Agent</b> on <b class="gd-ui">Pick for me</b>, or choose one.</div></li><li><span class="gd-n" aria-hidden="true">6</span><div class="gd-t">Press <b class="gd-ui">Send</b>. It shows under <b class="gd-ui">Your requests</b> as Waiting, Working, Done, Needs a person, Failed or Cancelled.</div></li><li><span class="gd-n" aria-hidden="true">7</span><div class="gd-t">When it answers you get the notice &quot;An agent answered: ...&quot;.</div></li></ol></div><aside class="gd-box gd-box--warn"><span class="gd-lbl">Watch out</span><div>An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.</div></aside>');
 -- GUIDES 7219 END
