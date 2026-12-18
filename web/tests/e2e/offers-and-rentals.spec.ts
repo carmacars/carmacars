@@ -90,6 +90,9 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   // REQ-421 (5720): a pickup under 48 hours away carries the short-notice upcharge, even on a typed charge; this test prices $250 plus HST
   // alone, so the trip starts six days out (the 0% band)
   const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T'); // date-safe: an e2e offer needs a pickup in the future
+  // holiday pricing (5721) adds 10% to a pickup on Christmas Eve, New Year's Eve and the like (Dec 18: $310.75, not $282.50): this
+  // test prices $250 plus HST alone, so the holiday uplifts are off in the throwaway e2e database (the 99_ database tests cover them)
+  await sql`update reward_holidays set uplift_bps = 0 where uplift_bps > 0`;
   await page.getByTestId('oc-pickup_at').fill(at(6));
   await page.getByTestId('oc-return_at').fill(at(9));
   await page.getByTestId('oc-vehicle_id').selectOption(car);

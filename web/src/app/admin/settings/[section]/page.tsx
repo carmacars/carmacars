@@ -32,6 +32,8 @@ import { OfficialForms, type FormsData } from '@/features/official-forms/Officia
 import { RentalForms, type RentalForm } from '@/features/blindspot/RentalForms';
 import { AgreementGate, type AgreementGateRow } from '@/features/manual/AgreementGate';
 import { StaffAgreements, type StaffAgreementRow } from '@/features/manual/StaffAgreements';
+import { AiAnswerCheck } from '@/features/admin/AiAnswerCheck';
+import { AI_ENGINES } from '@/features/accident-help/prompts';
 import { AdminAccessForm, SampleRowActions, SampleThumb, SampleUpload } from '@/features/admin/SamplePhotosClient';
 import { StaffDefaults, type StaffDefaultsValue } from '@/features/admin/StaffDefaults';
 import { GameSettings, type CostBasis, type Prize } from '@/features/games/GameSettings';
@@ -305,7 +307,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       // REQ-851 (6580): the same sample by week and kind of page; the place sitemap ring grows when the place family passes half
       rpc('server_gsc_family_weeks', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Fam).catch(() => [] as Fam)]);
     const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '');
-    const { cur, bar } = tabsOf([['status', 'Status'], ['copy', 'Copy'], ['places', 'Places']] as const);
+    const { cur, bar } = tabsOf([['status', 'Status'], ['copy', 'Copy'], ['places', 'Places'], ['ai', 'AI answers']] as const);
     return (<>{head}{bar}
       {cur === 'status' && <>
       <p className="small muted">Car pages, landing pages and guides are written by the site&apos;s own model and published by themselves. A field you change is locked.</p>
@@ -356,6 +358,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         {o.articles.map((a) => <details key={a.slug}><summary className="link">Edit {a.title}</summary><ArticleEditor a={a} /></details>)}
       </Card>
       </>}
+      {cur === 'ai' && <AiAnswers admin={user.id} />}
       {cur === 'places' && po && <>
         <Card title="Place pages" testId="seo-places"><PlaceSettings o={po} /></Card>
         <Card title="Regions and places" testId="seo-regions"><PlaceRegions o={po} /></Card>
@@ -748,3 +751,26 @@ function ixLine(a: IxAnswer | undefined, t: (x: string) => string): string {
 
 /** REQ-741: the card processor's name as staff read it. */
 function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p; }
+
+// REQ-1188: how often AI engines named us in the 30 accident prompts, by week; the form records a run
+async function AiAnswers({ admin }: { admin: string }) {
+  type W = Array<{ week: string; engine: string; asked: number; cited: number }>;
+  const rows = await rpc('server_ai_check_weeks', { p_admin: admin }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as W).catch(() => [] as W);
+  type Bot = Array<{ bot: string; hits: number; ok: number; e5xx: number; last: string }>;
+  const bots = await rpc('server_ai_bot_week', { p_admin: admin }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Bot).catch(() => [] as Bot);
+  const name = (k: string) => AI_ENGINES.find(([e]) => e === k)?.[1] ?? k;
+  return (<>
+    <Card title="Named in AI answers about an accident (last 12 weeks)" testId="ai-check-weeks">
+      {rows.length ? <Table rows={rows as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.engine)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'engine', label: 'Engine', render: (r) => name(String(r.engine)) },
+        { key: 'asked', label: 'Questions', num: true }, { key: 'cited', label: 'Named us', render: (r) => `${String(r.cited)} (${Math.round((Number(r.cited) / Math.max(Number(r.asked), 1)) * 100)}%)` }]} />
+        : <p className="small muted">No run yet. The first run is the baseline.</p>}
+    </Card>
+    <Card title="AI and search bots on the site (last 7 days)" testId="ai-bot-week">
+      <p className="small muted">Counted by the name the bot gives itself, so a look-alike can be in the count.</p>
+      {bots.length ? <Table rows={bots as unknown as R[]} rowKey={(r) => String(r.bot)} cols={[{ key: 'bot', label: 'Bot', render: (r) => String(r.bot) }, { key: 'hits', label: 'Pages read', num: true },
+        { key: 'ok', label: 'Answered 200', num: true }, { key: 'e5xx', label: 'Server errors', num: true }, { key: 'last', label: 'Last seen', render: (r) => t(r.last) }]} />
+        : <p className="small muted">No bot seen yet. Counting starts when the website with this change is live.</p>}
+    </Card>
+    <Card title="Record a run" testId="ai-check-record"><AiAnswerCheck today={new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })} /></Card>
+  </>);
+}

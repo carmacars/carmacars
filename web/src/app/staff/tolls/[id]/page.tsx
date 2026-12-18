@@ -7,7 +7,7 @@ import { TicketSteps, type TicketFlow } from '@/features/tolls/TicketSteps';
 import { $, Badge, Card, Kv, PageHead, t, d, label } from '@/features/admin/ui';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Notice', path: '/staff/tolls', noindex: true, description: 'Dispute first, then pay, for one notice.' });
+export const metadata = pageMeta({ title: 'Notice', path: '/staff/tolls', noindex: true, description: 'Dispute or pay, then charge, for one notice.' });
 type R = Record<string, unknown>;
 
 // One notice for Finance (REQ-1040): the dispute-first steps with every link, then the match and the charge. Paying the issuer stays with an Admin.

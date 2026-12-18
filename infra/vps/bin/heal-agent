@@ -143,6 +143,15 @@ fi
 # minutes (app.heal_agent_crawl), added to this report so the engine opens incidents and runs the fixes.
 crawl=$(docker logs --since 3m carmacars-web 2>/dev/null | grep -E '^\[web\] crawl \{"m":"[0-9TZ:.-]+","e":"(google|bing)",[^$;\\]*\}$' | sed 's/^\[web\] crawl //' | tail -n 20 | paste -sd, -)
 # the minutes go in as a psql variable (:'crawl'), never spliced into the SQL text
+# REQ-1182: the AI and search bots by user agent, one "[web] aibot {json}" line a minute; stored for Admin > Settings > Search > AI answers.
+# Never part of the report: a refusal here is only logged.
+aibots=$(docker logs --since 3m carmacars-web 2>/dev/null | grep -E '^\[web\] aibot \{"m":"[0-9TZ:.-]+","b":"[A-Za-z0-9-]+",[^$;\\]*\}$' | sed 's/^\[web\] aibot //' | tail -n 60 | paste -sd, -)
+if [ -n "$aibots" ]; then
+  dbq -v aibots="[${aibots}]" <<'SQL' >/dev/null || log "the AI bot minutes were refused"
+set role heal_agent;
+select app.heal_agent_ai_bots(:'aibots'::jsonb);
+SQL
+fi
 cproblems=$(dbq -v crawl="[${crawl}]" <<'SQL'
 set role heal_agent;
 select coalesce((select string_agg(x::text, ',') from jsonb_array_elements(app.heal_agent_crawl(:'crawl'::jsonb) -> 'problems') x), '');

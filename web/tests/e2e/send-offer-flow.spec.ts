@@ -68,7 +68,6 @@ test('send an offer: one flow, the rate card folded, a delivery fee goes with th
   await page.getByTestId('oc-pickup_km').fill('15');
   await expect(page.getByTestId('oc-charge-delivery')).toContainText('Automatic', { timeout: 15_000 });
   await page.getByTestId('oc-price-more').locator(':scope > summary').click();
-  await page.getByTestId('oc-change-delivery').click();
   await page.getByTestId('oc-fee-delivery').fill('90');
   await expect(page.getByTestId('oc-charge-delivery')).toContainText('Set by hand', { timeout: 15_000 });
   await expect(page.getByTestId('oc-feenote-delivery')).toContainText('$90.00');

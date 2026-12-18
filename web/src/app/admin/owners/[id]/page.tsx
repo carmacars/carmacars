@@ -13,7 +13,7 @@ import { InviteRecordButton, PasswordLinkButton } from '@/features/admin/Account
 import { ViewAsButton } from '@/features/admin/ViewAs';
 import { adminOwner, requireAdmin } from '@/server/admin/data';
 import { adminRead } from '@/server/admin/api';
-import { $, Card, Table, t as at } from '@/features/admin/ui';
+import { Card, Table, t as at } from '@/features/admin/ui';
 import { PhoneTimeline } from '@/features/phone/PhoneTimeline';
 import type { PhoneTimelineData } from '@/features/phone/client';
 import Link from '@/components/Link';
@@ -38,6 +38,9 @@ import { OnboardingPhotos } from '@/features/onboarding/OnboardingPhotos';
 import { GovernmentForms } from '@/features/onboarding/GovernmentForms';
 import { VinList } from '@/features/onboarding/VinList';
 import { onboardingData } from '@/server/onboarding';
+import { OwnerMoneyView } from '@/features/owner-money/OwnerMoneyView';
+import { adminLinks, showOf } from '@/features/owner-money/ledger';
+import { ownerMoneyFor } from '@/server/owner/data';
 import { SignGate } from '@/features/owner-path/SignGate';
 import { StageTracker } from '@/features/owner-stages/StageTracker';
 import type { Stages } from '@/features/owner-stages/model';
@@ -72,8 +75,10 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   if (!d) notFound();
   const nameChanges = await nameChangesFor(user.id, { owner_id: id });
   // the tabs of 0067: Overview (as before), Terms (negotiated per owner and car), Invoices (every invoice, drafts included)
-  const tab = sp.tab === 'terms' || sp.tab === 'invoices' || sp.tab === 'profit' || sp.tab === 'records' ? sp.tab : 'overview';
-  const tabs: Array<[string, string, number?]> = [[`/admin/owners/${id}`, 'Overview'], [`/admin/owners/${id}?tab=terms`, 'Terms'], [`/admin/owners/${id}?tab=invoices`, 'Invoices', d.invoices.length], [`/admin/owners/${id}?tab=profit`, 'Kickbacks and repairs'], [`/admin/owners/${id}?tab=records`, 'Records']];
+  // REQ-1175: Invoices became Money, the owner's own money view (the same numbers and lines the owner sees) with the
+  // invoice editor under it; ?tab=invoices opens it
+  const tab = sp.tab === 'invoices' || sp.tab === 'money' ? 'money' : sp.tab === 'terms' || sp.tab === 'profit' || sp.tab === 'records' ? sp.tab : 'overview';
+  const tabs: Array<[string, string, number?]> = [[`/admin/owners/${id}`, 'Overview'], [`/admin/owners/${id}?tab=terms`, 'Terms'], [`/admin/owners/${id}?tab=money`, 'Money', d.invoices.length], [`/admin/owners/${id}?tab=profit`, 'Kickbacks and repairs'], [`/admin/owners/${id}?tab=records`, 'Records']];
   const head = (
     <>
       <NameChangeCard items={nameChanges} refresh={[`/admin/owners/${id}`]} />
@@ -107,7 +112,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   );
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   // every car's own terms, editable in place (0135): on Overview and on the Terms tab
-  const carTerms = tab === 'invoices' || tab === 'records' ? null : await door<CarTermsData>(user.id, 'ops_read', 'car_terms', { owner_id: id });
+  const carTerms = tab === 'money' || tab === 'records' ? null : await door<CarTermsData>(user.id, 'ops_read', 'car_terms', { owner_id: id });
   if (tab === 'terms') {
     const [terms, refLinks, fleet, agreements, sign] = await Promise.all([door<TermsData>(user.id, 'ops_read', 'owner_terms', { owner_id: id }), door<ReferralLinksData>(user.id, 'ops_read', 'owner_referral_links', { owner: id }),
       door<FleetLeaseData>(user.id, 'ops_read', 'fleet_lease', { owner: id }), door<AgreementOwner[]>(user.id, 'ops_read', 'owner_agreements_checklist', { owner: id }).catch(() => [] as AgreementOwner[]),
@@ -125,9 +130,15 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   }
   // r29 (0581): the owner's cars' kickbacks and repair costs, and whether the owner sees them
   if (tab === 'profit') return <>{head}<ProfitExtras userId={user.id} level="owner" id={id} sp={sp} base={`/admin/owners/${id}?tab=profit`} carLink={(v) => `/admin/vehicles/${v}?tab=profit`} /></>;
-  if (tab === 'invoices') {
-    const list = await door<InvoiceListData>(user.id, 'ops_read', 'owner_invoices_admin', { owner_id: id });
-    return <>{head}<InvoiceList data={list} owner={false} newHref={`/admin/invoices/new?owner=${id}`} testId="owner-invoice-list" ownerId={id} /></>;
+  if (tab === 'money') {
+    const ownerUser = d.owner.user_id ? String(d.owner.user_id) : null;
+    const [list, view] = await Promise.all([door<InvoiceListData>(user.id, 'ops_read', 'owner_invoices_admin', { owner_id: id }),
+      ownerUser ? ownerMoneyFor(ownerUser) : Promise.resolve({ home: null, mtd: null })]);
+    const editor = <InvoiceList data={list} owner={false} newHref={`/admin/invoices/new?owner=${id}`} testId="owner-invoice-list" ownerId={id} />;
+    return <>{head}{view.home
+      ? <OwnerMoneyView home={view.home} mtd={view.mtd} links={adminLinks(id)} base={`/admin/owners/${id}?tab=money`} show={showOf({ show: sp.show })}
+          nofees={view.home.kind === 'partner' || !!view.home.fleet_supplier}><More summary="Edit invoices and drafts" testId="owner-invoice-editor">{editor}</More></OwnerMoneyView>
+      : editor}</>;
   }
   // REQ-1035: the owner's record (details, co-owners, forecast, statements, calls, documents) is its own tab
   if (tab === 'records') {
@@ -146,8 +157,6 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
     </div><div className="stack-lg">
       {/* r48 O (3081): the same Forecast the owner sees, the next 12 months of each car */}
       <ForecastPanel f={forecast} admin testId="admin-owner-forecast" />
-      <Card title="Statements and payouts"><Table rows={rec.statements} empty="No statements." cols={[{ key: 'statement_month', label: 'Month', render: (r) => <Link prefetch={false} className="link" href={`/admin/statements/${String(r.id)}`}>{monthOf(String(r.statement_month))}</Link> }, { key: 'status', label: 'Status' }, { key: 'payout_cents', label: 'Payout', num: true, render: (r) => $(r.payout_cents) }]} />
-        <Table rows={rec.payouts} empty="No payouts." cols={[{ key: 'kind', label: 'Payout' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status' }]} /></Card>
       <Card title="Calls and texts" testId="owner-calls"><PhoneTimeline t={calls} inbox="/admin/visitors?view=chat" /></Card>
     </div></div></>);
   }

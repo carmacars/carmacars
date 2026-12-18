@@ -1145,7 +1145,8 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   };
   // REQ-144 (5270): the sample drawing goes only where it shows the asked view (no drawing for a three-quarter: r48.ts R48_ANGLES)
   const guide = byEye || extra || !r48Angle(shot)?.guide ? null : await pub(inp.guide);
-  const stock = !byEye && ext && !extra ? await pub(inp.stock) : null;
+  // Abbas Dec 14: only the car's own photos; the model's stock photo is used only for a car with none
+  const stock = !byEye && ext && !extra && !refs.length ? await pub(inp.stock) : null;
   // a car with no photo at all: its outside views from the stock photo of its model, in the car's own colour
   const stockOnly = !refs.length && !!stock;
   // nothing to make it from: refused here, before any call is paid

@@ -221,6 +221,8 @@ export async function staffAddOwnerCar(form: FormData): Promise<R<{ application_
     const f = await fileOf(form, `doc_${k}`);
     if (typeof f === 'string') fe[`doc_${k}`] = f; else if (f) files.push([k, f]);
   }
+  // REQ-1186: a car with a VIN or a plate comes with its registration (the ownership permit)
+  if ((v.vin || String(v.plate ?? '').trim()) && !files.some(([k]) => k === 'ownership_permit') && !fe.doc_ownership_permit) fe.doc_ownership_permit = 'Upload the ownership permit (the registration).';
   if (Object.keys(fe).length) return invalid(fe);
   try {
     const { user, aal } = await me();

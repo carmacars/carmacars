@@ -23,7 +23,7 @@ $$ select to_char(date_trunc('hour', now() at time zone 'America/Toronto') + p_o
 select test.mk_booking('RB1', 'W1', 'rita', pg_temp.ts('-1 day'), pg_temp.ts('2 days'), 'on_rent');            -- managed, on rent now
 select test.mk_booking('RB2', 'W2', 'rob', pg_temp.ts('3 days'), pg_temp.ts('5 days'), 'confirmed');           -- self-managed, upcoming
 select test.mk_booking('RB3', 'X1', 'rob', pg_temp.ts('-14 days'), pg_temp.ts('-10 days'), 'closed');          -- another owner's car
-select test.mk_booking('RB4', 'X1', 'old_oscar', pg_temp.ts('-204 days'), pg_temp.ts('-200 days'), 'closed');  -- an old customer
+select test.mk_booking('RB4', 'X1', 'old_oscar', '2026-02-10 10:00', '2026-02-14 10:00', 'closed');  -- an old customer (fixed dates: a relative one drifted into the June company statement of 10_tolls_statements on Dec 18)
 select test.mk_booking('RB5', 'W1', 'tess', pg_temp.ts('10 days'), pg_temp.ts('12 days'), 'tentative');        -- a quote
 select test.mk_booking('RB6', 'X1', 'rob', pg_temp.ts('20 days'), pg_temp.ts('22 days'), 'cancelled', 20000, 'standard', null, pg_temp.ts('-3 days'));
 update renters set created_at = now() - interval '300 days' where id = test.id('renter:old_oscar');

@@ -68,8 +68,22 @@ async function demoFleet(adminId: string, aal?: 'aal1' | 'aal2' | null): Promise
 }
 
 /** The staff Visitors page's map (r27 consolidation, migration 0500): customer service and Sales, through va_read live_map
- *  (the database checks the function again and leaves out the fleet layer and the money). Read afresh each time: the
- *  answer depends on the person. */
+ *  (the database checks the function again and leaves out the fleet layer and the money). The answer depends on the
+ *  person, so it is kept per person: REQ-1059 (Dec 16) the page's first load and the map's own refresh asked at the same
+ *  moment (the pins layer is 1.1 s and 2.9 MB idle) and three reads at once ran past the 8 s limit. One read per person
+ *  is in flight at a time and its answer serves for CACHE_MS. */
+const staffKept = new Map<string, { at: number; data: RawMap }>();
+const staffPending = new Map<string, Promise<RawMap>>();
 export async function staffLiveMap(userId: string, contact: boolean, aal?: 'aal1' | 'aal2' | null): Promise<MapView> {
-  return toView(await readOrStale(userId, 'va_read', aal), contact);
+  const keep = env().APP_ENV === 'production' ? CACHE_MS : 0;
+  const k = staffKept.get(userId);
+  if (k && Date.now() - k.at < keep) return toView(k.data, contact);
+  let p = staffPending.get(userId);
+  if (!p) {
+    p = readOrStale(userId, 'va_read', aal)
+      .then((data) => { if (!data.failed?.length) staffKept.set(userId, { at: Date.now(), data }); if (staffKept.size > 200) staffKept.delete(staffKept.keys().next().value!); return data; })
+      .finally(() => staffPending.delete(userId));
+    staffPending.set(userId, p);
+  }
+  return toView(await p, contact);
 }

@@ -106,6 +106,8 @@ select test.eq('vendor: a government fee is charged at cost with no HST; a share
      'plate', (select plate from vehicles where id = test.id('vehicle:EX5A')), 'amount_cents', 5900)) x) || ' ' ||
   (select (x ->> 'markup_bps') || '/' || (x ->> 'charge_cents') from app.vendor_invoice_take(test.id('ex5_fin'), jsonb_build_object('category', 'maint_tires',
      'vin', (select vin from vehicles where id = test.id('vehicle:EX5S')), 'amount_cents', 40000, 'hst_cents', 5200)) x), '0/5900/0 0/40000');
+-- a 99_ file never depends on another's data: an invoice another file left waiting for review (99_airwallex_payouts) is set aside here
+update vendor_invoices set status = 'discarded' where status = 'review';
 insert into test.ex5 select 'v2', app.vendor_invoice_take(test.id('ex5_fleet'), jsonb_build_object('car', 'the grey van', 'amount_cents', 1000, 'category', 'field_towing'));
 select test.eq('vendor: no single car: it waits for review with one To do', (test.ex5v('v2') ->> 'status') || '/' ||
   (select count(*) from tasks t where t.dedupe_key = 'vendor_invoice_review' and t.status in ('open', 'in_progress', 'waiting')), 'review/1');

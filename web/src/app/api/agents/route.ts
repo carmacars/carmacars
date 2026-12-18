@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { realUser } from '@/server/portal/data';
 import { foreignOrigin } from '@/lib/security/same-origin';
-import { agentAsk, agentCancel, agentSetRole, agentSetup, agentUndo } from '@/server/agents';
+import { agentAsk, agentTell, agentCancel, agentSetRole, agentSetup, agentUndo } from '@/server/agents';
 import { AGENT_ROLES } from '@/features/agents/model';
 
 // REQ-781 (6150): the Agents pages' actions (Admin and staff). The database decides who may do what: staff ask and cancel
@@ -19,6 +19,7 @@ export async function POST(req: Request) {
   try {
     switch (b.action) {
       case 'ask': { const r = await agentAsk(user.id, str(b.role, 20), str(b.title, 200), str(b.detail, 3000) || null); return NextResponse.json({ ok: true, number: r.number }, { headers: H }); }
+      case 'tell': { const r = await agentTell(user.id, str(b.text, 4000), str(b.role, 20) || null); return NextResponse.json({ ok: true, number: r.number, role: r.role }, { headers: H }); }
       case 'cancel': await agentCancel(user.id, str(b.id, 40), false); return NextResponse.json({ ok: true }, { headers: H });
       case 'retry': await agentCancel(user.id, str(b.id, 40), true); return NextResponse.json({ ok: true }, { headers: H });
       case 'undo': { const r = await agentUndo(user.id, str(b.id, 40)); return NextResponse.json({ ok: true, number: r.number }, { headers: H }); }

@@ -4,6 +4,31 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+
+## Next free (Dec 18 2026 13:45Z, the release thread: THIS file on release/registry is the one place to claim from)
+- REQ: 1216 (highest taken 1215 jg7qn9; 1210 address; 1206/1207 jgx595; 1204 town hall; 1201 data health; 1202 Gemini photos; 1193 fleet API)
+- Migration: 7290 (7280-7289 x408j7 owner money/tabs; 7282 fee table guide). Claimed, by number: 7219 REQ-1201; 7220-7222 ehxlan (1188 guides, 1188 checks, 1182 bot hits); 7223 REQ-1202 jf29vp; 7224 and 7226 xoirlj (1173/1174; its new head asks 7236 for WhatsApp: keep 7226); 7225 jg7qn9 (1215); 7230-7234 app head 1dwcnq; 7237 release thread (app tables/grants); 7240 and 7242 address change (1210); 7250 ehxlan (admin guide line); 7260 town hall (1204); 7261-7263 jgx595 insurer. Free holes: 7227-7229, 7235-7236, 7238-7239, 7241, 7243-7249, 7251-7259, 7264-7279.
+- Rule: claim a number HERE, on origin/release/registry, before writing the migration (a thread that cannot push there asks the release thread). Three heads took 7220 on Dec 18; one took 7221 twice.
+
+## Next free (Dec 18 2026 11:10Z)
+- REQ: 1208 (1206 jgx595 insurer authorized vehicle vs car driven; 1207 jgx595 insurer invoice and dashboard edits; renumbered from 1202/1203, which 4y4o2r and riy8ow use)
+- Migration: 7264 (7261-7263 jgx595 insurer)
+
+## Next free (Dec 18 2026 10:50Z)
+- REQ: 1206 (1204 riy8ow townhall locks; 1202/1203 insurer car driven, 1202 also used by 4y4o2r for the address; 1205 left for threads started Dec 18; 1201 data health leads, qz031n)
+- Migration: 7261 (7260 riy8ow REQ-1204; 7250-7259 left free; 7240-7249 x408j7; 7220-7221 REQ-1173/1174 (this thread), 7222-7239 threads Dec 16-18; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
+
+## Next free (Dec 18 2026 09:50Z)
+- REQ: 1203 (1202 jf29vp Gemini sources: only the car's own photos; 1201 data health leads, qz031n)
+- Migration: 7221 (7220 jf29vp REQ-1202 photo_r48_refs skips test bookings; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
+
+- REQ: 1206 (1215 jg7qn9 partner WhatsApp requests (7225); 1204 riy8ow townhall locks; 1202/1203 insurer car driven, 1202 also used by 4y4o2r for the address; 1205 left for threads started Dec 18; 1201 data health leads, qz031n)
+- Migration: 7261 (7260 riy8ow REQ-1204; 7250-7259 left free; 7240-7249 x408j7; 7220-7239 threads Dec 16-18; 7219 qz031n REQ-1201; 7218 s04vnw REQ-1059)
+
+## Next free (Dec 16 2026 15:40Z)
+- REQ: 1201 (1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)
+- Migration: 7219 (7218 s04vnw REQ-1059 translated #418, lens aborted; 7217 a5xi1a REQ-1200; 7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)
+
 ## Next free (Dec 14 2026 17:45Z)
 - REQ: 1164 (1161-1163 shareholder agreement: lease guarantor, shareholder cars, send-ready version). 7211 is the To do auto-close guard (release thread).
 - Migration: 7212

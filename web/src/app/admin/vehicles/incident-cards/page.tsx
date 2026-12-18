@@ -36,6 +36,7 @@ export default async function IncidentCardsPage() {
             { name: 'named_insured', label: 'Named insured', value: p?.named_insured ?? '18122211 Canada Inc.' },
             { name: 'roadside_phone', label: 'Roadside number on the slip (optional)', type: 'tel', value: data.company.roadside_phone ?? '' },
             { name: 'claims_phone', label: 'Claims number (optional)', type: 'tel', value: p?.claims_phone ?? '' },
+            { name: 'new_car_email', label: 'Email for new cars (each car\'s registration goes here)', type: 'email', value: p?.new_car_email ?? '' },
             { name: 'slip_document_id', label: 'Uploaded slip to print (optional)', type: 'select', value: p?.slip_document_id ?? '',
               options: [['', 'None: print the fields'], ...choices.map((c) => [c.id, `${c.title}${c.plate ? ` (${c.plate})` : ''}`] as [string, string])] }]} />
       </Card>

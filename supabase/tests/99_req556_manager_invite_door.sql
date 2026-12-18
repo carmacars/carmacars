@@ -435,3 +435,20 @@ select test.eq('7040: an Admin who is also salaried staff gets the staff alert o
   (select string_agg(code, ',') from notifications where user_id = test.id('rq7040_both') and entity_id = test.id('booking:RQ-7040') and code in ('staff_alert_urgent', 'staff_booking_request_new'))
   || '|' || (select count(*) from notification_outbox where dedupe_key = 'admin_now|booking_requested:' || test.id('booking:RQ-7040') || '|' || test.id('rq7040_both') and status <> 'skipped'),
   'staff_booking_request_new|0');
+
+-- REQ-1174 (7220): Tell an agent: one box; the role comes from the words unless chosen
+select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), true);
+select test.eq('Tell an agent: the words name the role', public.server_agent_tell(test.id('rq6150_admin'), 'Refund the deposit for CC-10597 please') ->> 'role', 'finance');
+select test.eq('Tell an agent: a chosen role wins', public.server_agent_tell(test.id('rq6150_admin'), 'Refund the deposit for CC-10598', 'cs') ->> 'role', 'cs');
+select test.throws('Tell an agent: empty words', $$ select public.server_agent_tell(test.id('rq6150_admin'), '  ') $$, 'Say what');
+-- REQ-1173 (7220): the reply channel matrix and the daily live check
+select test.eq('matrix: six channels, WhatsApp not connected without its number id', (select count(*)::text || '/' || bool_or((x ->> 'connected')::boolean and x ->> 'channel' = 'whatsapp')::text from jsonb_array_elements(public.server_reply_channel_matrix()) x), '6/false');
+select public.server_reply_probe_record('{"results": [{"channel": "sms", "ok": false, "note": "no answer"}, {"channel": "chat", "ok": true, "by": "code", "ms": 4}]}');
+select test.eq('a failed test of a channel that is on raises the alert; a pass does not',
+  (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
+select test.eq('the matrix shows the last test', (select x #>> '{probe,ok}' from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false');
+select test.eq('the live check is not due again within the day', app.reply_probe_due(), false);
+-- REQ-1174 (7221): an Admin's own WhatsApp number tells an agent; any other number is not handled
+update users set phone = '+16475550188' where id = test.id('rq6150_admin');
+select test.eq('WhatsApp from an Admin number becomes a request', app.agent_tell_whatsapp('16475550188', 'Refund the deposit for CC-10599') ->> 'handled', 'true');
+select test.eq('WhatsApp from a stranger is not handled', app.agent_tell_whatsapp('16475550177', 'Refund the deposit for CC-10599') ->> 'handled', 'false');

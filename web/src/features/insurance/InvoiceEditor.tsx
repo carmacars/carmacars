@@ -7,6 +7,8 @@ import { insuranceDo } from '@/server/actions/insurance';
 import { diffVersions, lineAmount, totals, type BillTo, type Line, type Snapshot } from './model';
 
 type Row = { description: string; quantity: string; rate: string; amount: string; taxable: boolean };
+/** 7262 (REQ-1207): a fee an invoice line can be (Add a line) */
+export type FeeOption = { label: string; per_day: boolean; code: string };
 export interface Working { lines: Line[]; hst_cents: number; notes?: string | null; period_start?: string | null; period_end?: string | null; invoice_date?: string | null; due_date?: string | null; bill_to?: BillTo | null; claim_number?: string | null }
 
 const dollars = (c: number | null | undefined) => (c === null || c === undefined ? '' : (c / 100).toFixed(2));
@@ -17,8 +19,8 @@ const toRow = (l: Line): Row => ({ description: l.description, quantity: l.quant
 // The invoice of an insurance replacement (5120): every field of its next version, editable (the lines with their days and
 // rate, the fees such as the winter tire fee, the HST, the notes, the dates, who it is billed to). Save keeps it; Send makes
 // it a version (an estimate bills nothing, an invoice is what the insurer owes from then on), as many times as needed.
-export function InvoiceEditor({ booking, working, current, hstBps, status, sentVersions, mayMoney, fromBooking, adjusterEmail }: {
-  booking: string; working: Working; current: Snapshot | null; hstBps: number; status: string | null; sentVersions: number; mayMoney: boolean; fromBooking: Working; adjusterEmail: string | null;
+export function InvoiceEditor({ booking, working, current, hstBps, status, sentVersions, mayMoney, fromBooking, adjusterEmail, feeOptions = [] }: {
+  booking: string; working: Working; current: Snapshot | null; hstBps: number; status: string | null; sentVersions: number; mayMoney: boolean; fromBooking: Working; adjusterEmail: string | null; feeOptions?: FeeOption[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -29,6 +31,9 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
     bt_email: working.bill_to?.email ?? '', bt_address: working.bill_to?.address ?? '' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
+  // REQ-1207: one Days for every line a day (the rental line's days); a line with other days or a quantity keeps its own
+  const [days, setDaysState] = useState<string>(() => { const r = (working.lines?.length ? working.lines : fromBooking.lines).find((l) => /^Replacement rental/i.test(l.description)); return r?.quantity == null ? '' : String(r.quantity); });
+  const [pick, setPick] = useState('');
 
   const lines: Line[] = useMemo(() => rows.map((r) => {
     const q = r.quantity.trim() ? Number(r.quantity) : null; const rate = cents(r.rate); const a = cents(r.amount);
@@ -50,6 +55,24 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
       if ((k === 'quantity' || k === 'rate') && n.quantity.trim() && n.rate.trim()) { const v = lineAmount({ quantity: Number(n.quantity), rate_cents: cents(n.rate) }); if (Number.isFinite(v)) n.amount = dollars(v); }
       return n;
     }));
+  };
+  const setDays = (v: string) => {
+    setDirty(true);
+    const n = v.trim() ? Number(v) : NaN;
+    setRows((x) => x.map((r) => {
+      if (!(days.trim() && r.quantity.trim() === days.trim()) || !Number.isFinite(n)) return r;
+      const out = { ...r, quantity: v };
+      if (out.rate.trim()) { const a = lineAmount({ quantity: n, rate_cents: cents(out.rate) }); if (Number.isFinite(a)) out.amount = dollars(a); }
+      return out;
+    }));
+    setDaysState(v);
+  };
+  const addFee = (label: string) => {
+    if (!label) return;
+    const f = feeOptions.find((o) => o.label === label);
+    setDirty(true);
+    setRows((x) => [...x, { description: label, quantity: f?.per_day && days.trim() ? days : '', rate: '', amount: '', taxable: true }]);
+    setPick('');
   };
   const setM = (k: keyof typeof meta) => (e: { target: { value: string } }) => { setDirty(true); setMeta((x) => ({ ...x, [k]: e.target.value })); };
   const bad = rows.findIndex((r) => !r.description.trim() || Number.isNaN(cents(r.amount) ?? 0) || Number.isNaN(cents(r.rate) ?? 0));
@@ -97,6 +120,8 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
       {differs && <p className="alert alert--warn" role="status" data-testid="inv-differs"><span className="alert__title">This invoice differs from the booking</span>
         <span>The invoice says {money(wkTotal)}; the booking&apos;s days, rate and fees now come to {money(fbTotal)}.{' '}
           <button className="btn btn--ghost btn--sm" type="button" onClick={fromTheBooking} disabled={pending} data-testid="inv-differs-use">Use the booking&apos;s figures</button></span></p>}
+      <label className="ins-field" style={{ maxWidth: '10rem' }}><span>Days (every line a day)</span>
+        <input className="input" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} data-testid="inv-days" /></label>
       <div className="ins-lines" role="group" aria-label="Lines">
         {rows.map((r, i) => (
           <div className="ins-line" key={i} data-testid="inv-line">
@@ -109,7 +134,8 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
           </div>))}
         <div className="ins-actions">
           <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setDirty(true); setRows((x) => [...x, { description: '', quantity: '', rate: '', amount: '', taxable: true }]); }} data-testid="inv-add-line">Add a line</button>
-          <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setDirty(true); setRows((x) => [...x, { description: 'Winter tire fee', quantity: '', rate: '', amount: '', taxable: true }]); }} data-testid="inv-add-winter">Add the winter tire fee</button>
+          {feeOptions.length ? <select className="input" aria-label="Add a fee" value={pick} onChange={(e) => addFee(e.target.value)} data-testid="inv-add-fee" style={{ maxWidth: '18rem' }}>
+            <option value="">Add a fee</option>{feeOptions.map((o) => <option key={o.code} value={o.label}>{o.label}</option>)}</select> : null}
           <button className="btn btn--quiet btn--sm" type="button" onClick={fromTheBooking} disabled={pending} data-testid="inv-from-booking">Start from the booking&apos;s figures</button>
         </div>
       </div>
