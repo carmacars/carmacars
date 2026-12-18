@@ -12728,3 +12728,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7220_req1202_gemini_sources_no_test_bookings.sql
 - Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)
 - Done when: the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.
+
+
+### REQ-1201 Data health alert: stop counting the site's own notices as leads nobody followed up
+- Status: in progress
+- Asked: Dec 16 2026 15:24 UTC (Abbas): "Data health alert is concerning"
+- Rule: on Dec 16 the run showed 433 issues; 287 were "Leads not followed up", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.
+- Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md
+- Test: supabase/tests/99_r50_heal.sql (REQ-1201 section)
+- Done when: the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.
+- Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0

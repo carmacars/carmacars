@@ -10530,13 +10530,23 @@
   "test": ""
  },
  {
-  "id": "REQ-1201",
+  "id": "REQ-1202",
   "title": "AI model views use only the actual car's own photos, at the sample angle",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 14 2026 (Abbas, via the coordinator)",
   "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
-  "reason": "web/src/features/ai-model-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); migrations/7219_req1201_gemini_sources_no_test_bookings.sql",
-  "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_gemini_sources_test_bookings.sql (REQ-937)"
+  "reason": "web/src/features/ai-model-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); migrations/7220_req1202_gemini_sources_no_test_bookings.sql",
+  "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)"
+ },
+ {
+  "id": "REQ-1201",
+  "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
+  "done_when": "the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.",
+  "reason": "migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md",
+  "test": "supabase/tests/99_r50_heal.sql (REQ-1201 section)"
  }
 ]

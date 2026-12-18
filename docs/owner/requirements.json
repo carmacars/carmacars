@@ -17454,7 +17454,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1201",
+    "id": "REQ-1202",
     "title": "Gemini views use only the actual car's own photos, at the sample angle",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
     "status": "in progress",
@@ -17462,8 +17462,23 @@
     "owner_quote": "\"i want the exact same angles\" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)",
     "rule": "a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again (the three-quarter views still have no reference drawing: open).",
     "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
-    "proof": "web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7219_req1201_gemini_sources_no_test_bookings.sql",
-    "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1201 block)",
+    "proof": "web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7220_req1202_gemini_sources_no_test_bookings.sql",
+    "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1201",
+    "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
+    "owner_quote": null,
+    "rule": "on Dec 16 the run showed 433 issues; 287 were \"Leads not followed up\", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.",
+    "done_when": "the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.",
+    "proof": "supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md",
+    "test": "supabase/tests/99_r50_heal.sql (REQ-1201 section)",
+    "live_checks": [
+      "sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0"
+    ]
   }
 ]
