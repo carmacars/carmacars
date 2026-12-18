@@ -17738,8 +17738,8 @@
     "owner_quote": "\"When staff are discounting an offer so that the customers are paying less than the requested rate, they should be able to input what they want the quote to be, but it should be like slightly more intelligent when it’s done, because the daily rates are just dropping too low where the owners are unhappy. So it needs some work. Like, I don’t know if maybe like the protection plan, well, the first priority should be that the short notice fee goes down, and then after the short notice fee goes down, then young driver fee can be reduced. Then after that, the next priority is protection plan, and then it’s daily rate. The real solution would be just to make the UI easier for editing the feeds, because currently it’s just such a mess. It’s so much shit to look through. There’s so much stuff to edit.\"",
     "rule": "One shared function cuts short notice fee, then young driver fee, then protection plan, then daily rate (never below a floor without manager approval); every offer path uses it; the fee editor is one simple table. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Unit test shows the order; below-floor offer needs approval.",
-    "proof": "web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/fleet/OfferComposer.tsx) and the assistant (web/src/features/assistant/agent.ts). The short notice fee goes with any typed price (0360, line 211). The floor already exists: the owner's or car's minimum daily rate adds a price_limit line unless an Admin overrides it (1205); a price under the Program floor is flagged below_floor for an Admin (0058). Open: the simpler fee editor table (his \"the real solution\").",
-    "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)",
+    "proof": "web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/fleet/OfferComposer.tsx) and the assistant (web/src/features/assistant/agent.ts). The short notice fee goes with any typed price (0360, line 211). The floor already exists: the owner's or car's minimum daily rate adds a price_limit line unless an Admin overrides it (1205); a price under the Program floor is flagged below_floor for an Admin (0058). The fee editor is one table (feeTableRows in web/src/features/offers/model.ts, both offer forms): every fee in the cut order, its box open, the Protection Plan price in it (7282 guide).",
+    "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)",
     "live_checks": []
   },
   {
@@ -17973,6 +17973,36 @@
     "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part) (REQ-1218 block)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7294')"
+    ]
+  },
+  {
+    "id": "REQ-1220",
+    "title": "Agent accounts are not owner names (Dec 18 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 18 2026 17:00 UTC (Abbas, \"every deployment is tested\", found by the 99_req181 reverse-order run)",
+    "owner_quote": "\"Make sure that every deployment is being tested.\"",
+    "rule": "the office agent accounts (Admin users on an @agents.invalid address) never count as owner names, so the word \"agent\" in a text or email is not turned into \"our team\"",
+    "done_when": "with the agent accounts set up, a text that says \"agent\" keeps the word.",
+    "proof": "supabase/migrations/7227_req1220_owner_names_not_agents.sql",
+    "test": "supabase/tests/99_req181_no_owner_names.sql",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7227')"
+    ]
+  },
+  {
+    "id": "REQ-1219",
+    "title": "Finance checks 407 and every ticket place, pays, disputes only with grounds, and bills tolls, tickets, km and gas by itself (Dec 18 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+    "owner_quote": "\"And that finance is actually actively checking 407, all jurisdictions for tickets and downloading statements, paying the fines, disputing them sometimes, and then billing them against customer's deposits and if there's no deposit then charging them. And make sure that km overage automatically does the same as well and same with gas as well.\"",
+    "rule": "changes REQ-1040 (\"dispute every single one\" becomes \"disputing them sometimes\"). A notice is disputed only with grounds (the plate is not one of our cars, or the same charge is on another notice); Finance may still dispute any notice. Every other notice gets an Admin To do to pay the issuer (money out is only prepared; one To do per 407 statement) and the renter is charged at once. Every hour from 8 am to 9 pm Toronto the system charges each confirmed renter match and, a day after a return, the km overage, fuel and other return charges: the deposit first, the rest stays owed and the deposit guard emails the pay link. It never releases a deposit. A return is confirmed by itself when nothing new is damaged and both readings are there; otherwise Fleet gets a To do. A return older than the automatic limit (14 days) gets a Finance To do to bill or waive. Missing odometer or fuel readings make a Fleet To do. The Finance role agent gets the deposit check sweep (407 account statement download and upload, every ticket place), each notice with grounds and each charge that did not go through as its own work.",
+    "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
+    "proof": "supabase/migrations/7296_req1219_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); web/src/features/tolls/TicketSteps.tsx (grounds, Dispute or pay, then charge); web/src/features/api-access/tools.ts (dispute_ticket, tie_toll); office-agent/briefs/finance.md; guides 7297; academy 7298",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')"
     ]
   }
 ]

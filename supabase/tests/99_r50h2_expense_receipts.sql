@@ -106,17 +106,17 @@ select test.eq('vendor: a government fee is charged at cost with no HST; a share
      'plate', (select plate from vehicles where id = test.id('vehicle:EX5A')), 'amount_cents', 5900)) x) || ' ' ||
   (select (x ->> 'markup_bps') || '/' || (x ->> 'charge_cents') from app.vendor_invoice_take(test.id('ex5_fin'), jsonb_build_object('category', 'maint_tires',
      'vin', (select vin from vehicles where id = test.id('vehicle:EX5S')), 'amount_cents', 40000, 'hst_cents', 5200)) x), '0/5900/0 0/40000');
+-- a 99_ file never depends on another's data: an invoice another file left waiting for review (99_airwallex_payouts) is set aside here
+update vendor_invoices set status = 'discarded' where status = 'review';
 insert into test.ex5 select 'v2', app.vendor_invoice_take(test.id('ex5_fleet'), jsonb_build_object('car', 'the grey van', 'amount_cents', 1000, 'category', 'field_towing'));
 select test.eq('vendor: no single car: it waits for review with one To do', (test.ex5v('v2') ->> 'status') || '/' ||
   (select count(*) from tasks t where t.dedupe_key = 'vendor_invoice_review' and t.status in ('open', 'in_progress', 'waiting')), 'review/1');
 -- each write is its own statement: a check in the same statement reads the rows as they were before it
 insert into test.ex5 select 's2', app.door(test.id('ex5_fin'), 'aal2', 'ops_do', 'vendor_invoice_sort',
   jsonb_build_object('id', test.ex5v('v2') ->> 'id', 'vehicle_id', test.id('vehicle:EX5B'), 'markup_bps', 2000));
--- the To do stays open only while some invoice still waits for review (another 99_ file may leave one: 99_airwallex_payouts)
-select test.eq('vendor: sorted through the door to a car with a 20% markup; the To do closes once none waits',
+select test.eq('vendor: sorted through the door to a car with a 20% markup; the To do closes',
   (test.ex5v('s2') ->> 'status') || '/' || (test.ex5v('s2') ->> 'charge_cents') || '/' ||
-  ((select count(*) from tasks t where t.dedupe_key = 'vendor_invoice_review' and t.status in ('open', 'in_progress', 'waiting'))
-     = (select count(*) from (select 1 from vendor_invoices v where v.status = 'review' limit 1) x))::text, 'filed/1200/true');
+  (select count(*) from tasks t where t.dedupe_key = 'vendor_invoice_review' and t.status in ('open', 'in_progress', 'waiting')), 'filed/1200/0');
 insert into test.ex5 select 'm2', app.vendor_invoice_sort(test.id('ex5_fin'), jsonb_build_object('id', test.ex5v('v2') ->> 'id', 'vehicle_id', test.id('vehicle:EX5A')));
 select test.eq('vendor: moved to another car while the draft is open: its line leaves the old draft',
   (test.ex5v('m2') ->> 'vehicle_id' = test.id('vehicle:EX5A')::text) || '/' || (test.ex5v('m2') ->> 'owner_invoice_number' = test.ex5v('v1') ->> 'owner_invoice_number') || '/' ||

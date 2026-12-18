@@ -3,7 +3,7 @@
 // checkins, onboarding, old-photos, uploads, field-portal, vin, turo (and web/src/lib/clock.ts).
 export { PICKUP_PASSED, pickupPassed } from '../../../../../../web/src/features/offers/pickup-passed.ts';
 export { lineHelp } from '../../../../../../web/src/features/offers/help.ts';
-export { COVERAGE, DEPOSIT_PAY, PLACES, RENTAL_LINE, RENTAL_PAY, daysBetween, droppedByPrice, firstName, hasMobile, lineKey, liveFees, missing, missingFields, offerChannels, offerChoices, offerPayload, periodShares, typedRental,
+export { COVERAGE, DEPOSIT_PAY, PLACES, RENTAL_LINE, RENTAL_PAY, daysBetween, droppedByPrice, firstName, feeTableRows, hasMobile, lineKey, liveFees, PLAN_LINE_TYPES, missing, missingFields, offerChannels, offerChoices, offerPayload, periodShares, typedRental,
   type MissingField, type OfferForm, type PlaceKind, type Role } from '../../../../../../web/src/features/offers/model.ts';
 export { beforeTax, convertTyped, discountOrder, discountWords, hstOf, linesBeforeTax, shownAmount, solveRental, totalDifference, TAX_MODE_OPTIONS, type DiscountCut, type TaxMode } from '../../../../../../web/src/features/sales/taxIncluded.ts';
 export { SUPPLY_FILTERS, filterBySupply, partnerSteps, supplyFilter, type PartnerCheck } from '../../../../../../web/src/features/partner/supply.ts';

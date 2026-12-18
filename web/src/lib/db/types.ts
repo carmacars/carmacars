@@ -26057,6 +26057,7 @@ export type Database = {
           contact_confirm_enabled: boolean;
           field_cards_on: boolean;
           field_cards_limit_cents: number;
+          recover_charges_auto: boolean;
         };
         Insert: {
           id?: string;
@@ -27133,6 +27134,7 @@ export type Database = {
           contact_confirm_enabled?: boolean;
           field_cards_on?: boolean;
           field_cards_limit_cents?: number;
+          recover_charges_auto?: boolean;
         };
         Update: {
           id?: string;
@@ -28209,6 +28211,7 @@ export type Database = {
           contact_confirm_enabled?: boolean;
           field_cards_on?: boolean;
           field_cards_limit_cents?: number;
+          recover_charges_auto?: boolean;
         };
         Relationships: [];
       };
