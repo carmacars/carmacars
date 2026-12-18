@@ -92,8 +92,12 @@ language plpgsql stable security definer set search_path = public, app, pg_temp 
 declare
   x jsonb := app.notification_payload_pre7264(p_code, p_event, p_to);
 begin
-  if p_code = 'renter_request_received' and p_event.entity = 'booking' and app.booking_is_insurer_request(p_event.entity_id) then
-    return x || jsonb_build_object('insurance_replacement', true, 'estimate_amount', null);
+  if p_code = 'renter_request_received' then
+    -- the email asks for the flag every time (a request that is not an insurer one gets false, never a missing value)
+    if p_event.entity = 'booking' and app.booking_is_insurer_request(p_event.entity_id) then
+      return x || jsonb_build_object('insurance_replacement', true, 'estimate_amount', null);
+    end if;
+    return x || jsonb_build_object('insurance_replacement', false);
   end if;
   return x;
 end $$;
