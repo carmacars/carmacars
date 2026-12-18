@@ -910,6 +910,7 @@
      "Shorter menus: customer service has Customers and Cars, Fleet has Field jobs and Cars, Finance has Deposits and Turo trips under Money, and Visitors is a tab of Requests and offers.",
      "Adding a car now requires the ownership permit. Cars without one are listed on Ownership documents, where you upload all the permits at once.",
      "Typing a lower total on an offer cuts the fees before the daily rate, so owners' rates hold. The line under the total says what was cut.",
+     "Fees on an offer are one table with each box open; the Protection Plan price is in it too.",
      "Townhall lockouts are undone. A townhall with fewer than 4 people does not count as missed",
      "Your calendar invite for the townhall is sent again: Wednesdays at 6:30 pm Toronto time"
     ],
@@ -919,6 +920,7 @@
      "An owner's page has a Money tab with the same three numbers and list the owner sees; invoice editing is under it.",
      "Adding a car now requires the ownership permit (the registration). It is emailed to the insurer automatically; set the insurer's new-car email on Incident cards.",
      "Typing a lower total on an offer now cuts the short notice fee, then the young driver fee, then the Protection Plan, and only then the daily rate. The line under the total says what was cut.",
+     "Fees on an offer are one table: type a new amount in a fee's box, Reset to automatic to undo it. The Protection Plan price is in the same table.",
      "Every townhall lockout is lifted; one miss after an unlock no longer locks a person again"
     ],
     "owners": [

@@ -211,6 +211,17 @@ export function lineKey(l: { charge_type: string; booking_addon_id?: string | nu
 }
 /** Lines that are the rental itself (their own fields), never edited as a fee. */
 export const RENTAL_LINE = new Set(['rental_charge', 'lead_time', 'price_limit', 'non_refundable_discount', 'staff_discount', 'promo_discount', 'discount']);
+/** The Protection Plan lines; set by hand under one key, coverage_sold (the plan_price field). */
+export const PLAN_LINE_TYPES = ['coverage_sold', 'coverage', 'coverage_option', 'carmacars_coverage', 'coverage_daily'];
+/** REQ-1189 ("make the UI easier for editing the fees"): every fee of the offer in one table, in the order a lower
+ *  price cuts them (young driver fees, then the Protection Plan, then the rest as priced). The Protection Plan row is
+ *  keyed coverage_sold; the rental lines keep their own fields. */
+export function feeTableRows<L extends { charge_type: string }>(lines: L[], keyOf: (l: L) => string): Array<{ key: string; line: L; plan: boolean }> {
+  const rows = lines.filter((l) => !RENTAL_LINE.has(l.charge_type))
+    .map((line, i) => { const plan = PLAN_LINE_TYPES.includes(line.charge_type); return { key: plan ? 'coverage_sold' : keyOf(line), line, plan, i }; });
+  const rank = (r: { line: L; plan: boolean }) => (r.line.charge_type.startsWith('young_driver') ? 0 : r.plan ? 1 : 2);
+  return rows.sort((a, b) => rank(a) - rank(b) || a.i - b.i).map(({ key, line, plan }) => ({ key, line, plan }));
+}
 /** The fees typed (dollars) as the database takes them: {key: cents}; an empty box is left out (the computed amount). */
 export function feeOverrides(typed: Record<string, string>): Record<string, number> {
   const out: Record<string, number> = {};
