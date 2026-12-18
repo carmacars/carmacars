@@ -10528,5 +10528,15 @@
   "done_when": "7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.",
   "reason": "migrations/7212_req1164_guides_sweep.sql, migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
   "test": ""
+ },
+ {
+  "id": "REQ-1201",
+  "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
+  "done_when": "the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.",
+  "reason": "migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md",
+  "test": "supabase/tests/99_r50_heal.sql (REQ-1201 section)"
  }
 ]
