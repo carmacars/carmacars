@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { jobAuthorized } from '@/server/job-auth';
 import { runReplyProbe } from '@/server/reply-channels';
 
-// REQ-1173 (7219): the daily live check of the reply channels, from the five-minute tick when the database says it is due.
+// REQ-1173 (7220): the daily live check of the reply channels, from the five-minute tick when the database says it is due.
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {

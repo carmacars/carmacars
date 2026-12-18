@@ -17,7 +17,7 @@ box, Tell an agent: type it in your own words, Pick for me sends it to the agent
 first), links each booking number it names, and keeps Undo for what is reversible. Agents still never move money or accept
 offers. Not built, by design: WhatsApp as a second front door (needs the Meta credentials of REQ-660) and voice (REQ-1190).
 
-Migration 7219. Tests: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, matrix, probe alert),
+Migration 7220. Tests: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, matrix, probe alert),
 web/src/features/agents/model.test.ts.
 
 ## Guides

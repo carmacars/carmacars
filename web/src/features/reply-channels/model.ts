@@ -1,4 +1,4 @@
-// REQ-1173 (7219): the reply channel matrix: one row a channel, and the one word that says how it is doing. Pure, so the page and the unit test share it.
+// REQ-1173 (7220): the reply channel matrix: one row a channel, and the one word that says how it is doing. Pure, so the page and the unit test share it.
 export interface ChannelRow {
   channel: string; label: string; on: boolean; connected: boolean; missing: string | null; last_in: string | null; last_reply: string | null;
   code_7d: number; assistant_7d: number; person_7d: number; unanswered: number;

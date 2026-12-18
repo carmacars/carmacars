@@ -31,7 +31,7 @@ test('an agent is ready to switch on only with every academy section passed', ()
   assert.equal(academyDone(role({ user_id: null })), false);
 });
 
-// REQ-1174 (7219): the Agent desk groups requests by state and links each to the bookings it is about.
+// REQ-1174 (7220): the Agent desk groups requests by state and links each to the bookings it is about.
 import { DESK_ORDER, bookingRefs, deskCounts } from './model.ts';
 test('REQ-1174: the desk counts every state and finds each booking number once', () => {
   const a = { ...item([['update_booking', true]]), title: 'Enter CC-10597 for Ali', outcome: 'Done: cc-10597 and CC-10600 updated', status: 'handed_back' as const };
@@ -42,7 +42,7 @@ test('REQ-1174: the desk counts every state and finds each booking number once',
   assert.deepEqual(bookingRefs(a), ['CC-10597', 'CC-10600']);
   assert.deepEqual(bookingRefs(b), []);
 });
-// REQ-1173 (7219): the reply channel matrix says what needs a person first.
+// REQ-1173 (7220): the reply channel matrix says what needs a person first.
 import { channelState, needsPerson, type ChannelRow } from '../reply-channels/model.ts';
 const ch = (o: Partial<ChannelRow> = {}): ChannelRow => ({ channel: 'sms', label: 'Text', on: true, connected: true, missing: null, last_in: null, last_reply: null, code_7d: 0, assistant_7d: 0, person_7d: 0, unanswered: 0, probe: null, ...o });
 test('REQ-1173: a channel is off, not connected, has customers waiting, failed its test, or answers', () => {

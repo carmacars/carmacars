@@ -5,7 +5,7 @@ import { closest, pickAnswer, type Channel } from '@/features/auto-reply/faq';
 import { faqEntries } from '@/server/auto-reply';
 import type { ChannelRow } from '@/features/reply-channels/model';
 
-// REQ-1173 (7219): the reply channel matrix and its daily live check. The check runs the answer path every channel shares
+// REQ-1173 (7220): the reply channel matrix and its daily live check. The check runs the answer path every channel shares
 // (the FAQ in code, then the chat assistant) on a test question and records, for each channel, whether it answered and who.
 const SR = { role: 'service_role' as const };
 const TEST_QUESTION = 'How do I book a car and what do I need?';
