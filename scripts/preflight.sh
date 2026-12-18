@@ -84,6 +84,10 @@ step scheduled-runner node scripts/check-scheduled-runner.mjs
 step test-budget node scripts/check-test-budget.mjs
 step app bash -c 'cd apps/carmacars && node scripts/check-app.mjs'
 step guides-accuracy node scripts/check-guides-accuracy.mjs
+# REQ-1210 (Dec 18): CI's guides-published check was missing here, so an address change passed preflight and failed the train.
+# Same base as ci.yml: the file .github/train-base on a train branch, else origin/main.
+GBASE=origin/main; [ -f .github/train-base ] && GBASE="$(head -n1 .github/train-base | tr -d ' \r')"
+step guides-published node scripts/check-guides-published.mjs --base "$GBASE"
 if [ "$DBONLY" = 0 ]; then
   ( cd web && npm ci --no-audit --no-fund > "$LOGS/npm-ci.log" 2>&1 ) || { echo "  FAIL  npm ci"; FAIL=1; }
   step lint bash -c 'cd web && npm run lint'
