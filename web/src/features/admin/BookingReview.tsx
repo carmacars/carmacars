@@ -15,7 +15,7 @@ import { AddonPicker } from '@/features/addons/AddonPicker';
 import { addonsPayload, type AddonChoice, type AddonOption, type BookingAddon } from '@/features/addons/model';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { hasMobile, lineLive, offerChannels, type LineChoices } from '@/features/offers/model';
-import { beforeTax, convertBoxes, toBeforeTax, newMemo, totalSendable, totalState, totalWords, withTax, type TaxMode, type TotalState } from '@/features/sales/taxIncluded';
+import { beforeTax, convertBoxes, discountOrder, discountWords, toBeforeTax, newMemo, totalSendable, totalState, totalWords, withTax, type DiscountCut, type TaxMode, type TotalState } from '@/features/sales/taxIncluded';
 import { offersDo } from '@/server/actions/offers';
 import { DEPOSIT_PAY, RENTAL_PAY, describeRevision } from '@/features/offers/model';
 import { prefillRate, rateCheck, rateLine, type SheetRate } from '@/features/insurers/rates';
@@ -332,18 +332,45 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   // 2026-10-27: the total the renter pays, typed: the rental charge (tax included) is worked out so the total priced is it
   // 2026-12-12 (REQ-1121, "It's just stuck on working"): plain arithmetic on the price on screen (totalState), in the
   // way of typing chosen; a total below the other lines, or held by a price limit, says so at once and cannot be sent
+  // REQ-1189: a total typed under the price is cut from the fees first (the short notice fee goes with the typed price,
+  // 0360; then the young driver fees, then the Protection Plan) and only then from the rental charge (the solver below).
+  // Worked out once per total, from the price before the total; a new total puts the boxes back first.
+  const [settled, setSettled] = useState(totalTyped);
+  useEffect(() => { const t = setTimeout(() => setSettled(totalTyped), 600); return () => clearTimeout(t); }, [totalTyped]);
+  const [autoCut, setAutoCut] = useState<{ total: string; words: string; before: Record<string, string | boolean> | null } | null>(null);
+  const cutKey = (c: DiscountCut) => (c.kind === 'protection' ? 'coverage' : `fee:${c.charge_type}`);
+  useEffect(() => {
+    if (autoCut && autoCut.total !== settled) {
+      const was = autoCut.before;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the boxes go back as they were before the cut
+      if (was) setV((s) => ({ ...s, ...was }));
+      setAutoCut(null); setSolvedW(null);
+      return;
+    }
+    if (autoCut || totalCents === null || settled !== totalTyped) return;
+    if (solvedW !== null) { setSolvedW(null); return; }   // the cuts are worked out from the price before the total
+    if (!fresh) return;
+    const plan = discountOrder(totalCents, conv, { total: shown.total_due_at_booking_cents, hst: shown.hst_at_booking_cents,
+      lines: shown.lines.filter((l) => l.stage === 'booking' && l.charged_to_renter !== false) });
+    const cuts = plan.cuts.filter((c) => c.kind !== 'short_notice' && cutKey(c) in v);
+    const words = discountWords(plan, (c) => money(c, { cents: true }));
+    if (!cuts.length) { setAutoCut({ total: settled, words, before: null }); return; }
+    const before = Object.fromEntries(cuts.map((c) => [cutKey(c), v[cutKey(c)]!]));
+    setV((s) => ({ ...s, ...Object.fromEntries(cuts.map((c) => [cutKey(c), (c.left / 100).toFixed(2)])) }));
+    setAutoCut({ total: settled, words, before });
+  }, [settled, shown, fresh, totalCents, conv, solvedW]); // eslint-disable-line react-hooks/exhaustive-deps
   const solveTried = useRef(newMemo());
   const [totalSt, setTotalSt] = useState<TotalState | null>(null);
   const othersKey = JSON.stringify({ ...payload, changes: { ...(payload.changes as object), rental_charge_cents: null, price_tax: null, price_reason: null } });
   useEffect(() => { solveTried.current = newMemo(); }, [totalTyped, othersKey, conv]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the state follows the price the database just returned
-    if (totalCents === null || !fresh) { setTotalSt(null); return; }
+    if (totalCents === null || !fresh || autoCut?.total !== totalTyped) { setTotalSt(null); return; }   // REQ-1189: after the fee cuts
     const st = totalState(totalCents, conv, bps ?? 0, { total: shown.total_due_at_booking_cents, hst: shown.hst_at_booking_cents,
       lines: shown.lines.filter((l) => l.stage === 'booking' && l.charged_to_renter !== false) }, solveTried.current);
     setTotalSt(st);
     if ((st.kind === 'step' || st.kind === 'closest') && st.w !== solvedW) setSolvedW(st.w);
-  }, [shown, fresh, totalTyped, conv]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown, fresh, totalTyped, conv, autoCut]); // eslint-disable-line react-hooks/exhaustive-deps
   // the toggle: every box keeps meaning the same money (a line without HST is left as it is)
   useEffect(() => {
     if (bps === null || taxMode === boxMode) return;
@@ -503,10 +530,11 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
                   <div className="field"><label className="label" htmlFor="rv-total-typed">{conv === 'after' ? 'Total the renter pays (after tax, $)' : 'Total before tax ($): HST is added'}</label>
                     <input className="input input--sm" id="rv-total-typed" inputMode="decimal" placeholder={dollars(conv === 'after' ? shown.total_due_at_booking_cents : shown.total_due_at_booking_cents - shown.hst_at_booking_cents)} value={totalTyped} disabled={!editable} onChange={(e) => { setDone(null); setTotalTyped(e.target.value); if (!e.target.value.trim()) setSolvedW(null); }} data-testid="review-total-typed" aria-describedby="rv-total-typed-h" /></div>
                 </div>
-                <p className="hint" id="rv-total-typed-h" data-testid="review-total-breakdown" aria-live="polite">{totalCents === null ? 'Optional: type the total and the rental charge is worked out so the total comes to it exactly. Empty it to go back.'
+                <p className="hint" id="rv-total-typed-h" data-testid="review-total-breakdown" aria-live="polite">{totalCents === null ? 'Optional: type the total. Under the price, the short notice fee, the young driver fee and the Protection Plan are cut first, the rental charge last. Empty it to go back.'
                   : problem && !fresh ? `The price could not be worked out: ${problem}`
                   : !fresh || !totalSt || totalSt.kind !== 'match' ? totalWords(totalSt ?? { kind: 'step', w: 0 }, conv, totalCents, (c) => money(c, { cents: true }), (l) => lineLabel(l as Line))
                   : `Before tax: ${shown.lines.filter((l) => l.stage === 'booking' && l.amount_cents !== 0).map((l) => `${lineLabel(l)} ${money(l.amount_cents, { cents: true })}`).join(' + ')}; HST ${money(shown.hst_at_booking_cents, { cents: true })}; total ${money(shown.total_due_at_booking_cents, { cents: true })}.`}</p>
+                {totalCents !== null && autoCut?.words ? <p className="hint" data-testid="review-discount-order">{autoCut.words}</p> : null}
               </TaxModeToggle>
             </div>
             {va && <p className="hint ad-field--wide">Rates, fees, discounts and the deposit are set by an Admin. You may type the rental charge with its reason: a price far under the rate sheet is flagged for an Admin.</p>}

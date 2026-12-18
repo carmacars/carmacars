@@ -5281,7 +5281,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-431 Audit every portal for redundant tabs; cut menu links further; revamp Requests, Bookings and Calendar
 - Status: in progress
-- Proof: Audit: docs/changes/2026-11-05-fewer-pages.md (each role's top jobs, links before and after). Shared pages: features/shared-pages/BookingsPage.tsx, RequestsPage.tsx, admin/MasterCalendar.tsx. Dec 13 (w08): My team is a My numbers tab (features/admin/hubs.ts, features/staff/nav.ts): Admin 17 links, CS 10, fleet 9, finance 9, sales 8, field 7. Desktop one-row bar of 6: REQ-143 (branch lszb3a-w07)
+- Proof: Audit: docs/changes/2026-11-05-fewer-pages.md (each role's top jobs, links before and after). Shared pages: features/shared-pages/BookingsPage.tsx, RequestsPage.tsx, admin/MasterCalendar.tsx. Dec 13 (w08): My team is a My numbers tab (features/admin/hubs.ts, features/staff/nav.ts): Admin 17 links, CS 10, fleet 9, finance 9, sales 8, field 7. Desktop one-row bar of 6: REQ-143 (branch lszb3a-w07). Dec 18: REQ-1187 cards set each role at most 7 (cs 6, fleet 5, finance 7, sales 7), superseding the 8 to 10 range.
 - Test: web/src/features/admin/nav-targets.test.ts; web/src/features/staff/nav.test.ts
 - Asked: Nov 1 (chat turns 2785, 2798, 2804, 2826; date inferred)
 - Owner: "Look for other tabs and shit that can merged and revamped" | "Requests still needs a revamp. And so does all booking and calendar and a lot of other admin portal stuff. And this should edit the staff's corresponding versions of these portals too" | "Lots of the tabs under admin and under each staff account are redundant and can be merged to avoid confusion and to have a smoother workflow. Do a full audit and work on this. It'll help staff efficiency and processes" | "i think u can reduce staff menu links even further, along with admin."
@@ -9311,7 +9311,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-780 Apple Wallet for Rewards and for owners' earnings, and home-screen widgets
 - Status: in progress
 - Proof: Rewards stamp card (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). 7182_req780_owner_pass_updates.sql: the owner pass registers with the Apple web service and each statement change marks it changed, so the phone fetches it again. Widgets: REQ-1123.
-- Test: web/src/features/wallet/pkpass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql
+- Test: web/src/features/wallet/owner-pass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql
 - Asked: Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)
 - Owner: "apple wallet should also be for the rewards tho and owners should have it for their cars showing their earnings or something and widgets should be in place too"
 - Rule: A renter adds the Rewards stamp card to Apple Wallet from the app. An owner adds an earnings pass (this month's earnings and each car). Home-screen widgets on iPhone and Android show the next trip for a renter, earnings for an owner and open leads for Sales. Widgets need native extension code (WidgetKit, Android app widget) and a phone to test, so they ship in v1.1.
@@ -12020,7 +12020,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every toll, parking and traffic ticket starts at "dispute it first" (toll_tickets.dispute_stage to_file) with a Finance To do. Order: 1 dispute with the issuer, 2 tie it to its booking, 3 the issuer decides (won: closed, nobody pays; lost: an Admin To do to pay it, money out is only prepared), 4 charge the renter (the deposit first, the rest on the invoice). Paying the issuer, CarmaCars paying, billing an Owner and charging a renter all refuse until the dispute is lost. Each notice page (Admin and Staff Finance) and the connector's list_tolls rows give the steps and every direct link (issuer page, notice, booking, Money tab with deposit and invoice, deposit review). The Finance role agent works this flow through dispute_ticket and a browser, and never types card numbers.
 - Proof: supabase/migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md.
 - Test: supabase/tests/99_r50h2_tolls_407.sql (dispute first section)
-- Changed by REQ-1216 (Dec 18 2026, Abbas: "disputing them sometimes"): only a notice with grounds is disputed first; the rest are paid and charged at once.
+- Changed by REQ-1219 (Dec 18 2026, Abbas: "disputing them sometimes"): only a notice with grounds is disputed first; the rest are paid and charged at once.
 - Done when: a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.
 - Live check: code supabase/migrations/6560_req1040_ticket_dispute_first.sql has "REQ-1040"
 
@@ -12780,7 +12780,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: He types one line, the agent enters the booking, the Agent desk shows it.
 
 ### REQ-1175 Owner statements, pages and invoices made simple
-- Status: not started
+- Status: in progress
+- Proof: web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[id]/page.tsx, invoice editor under it) and the app (apps/carmacars-native/app/owner/money.tsx). Old ?tab= and /owner/statements|payouts|invoices addresses open it filtered (showOf, OWNER_MOVED). Owner menu cut by REQ-1187 card Dec 18.
+- Test: web/src/features/owner/insights.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Looking through owner statements and owner pages and owner invoices and anything related to the owners, it’s just so confusing on the admin portal. It’s ridiculous. I can only imagine how owners feel when they’re looking at their own statement and their invoices. It really shouldn’t be that complicated. It’s just stuff that we have to bill to them, and it’s rentals earning them income. It’s not complicated whatsoever. I don’t get why all of the views that you’ve made make it look so damn complicated. This needs to be fixed."
 - Rule: One owner money page (three numbers: earned, billed, you receive; one list of lines) used by owners and Admin; old tabs fold into it with redirects; totals identical to before for every owner. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12864,14 +12866,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Test passes at 375, 768 and 1440 with screenshots.
 
 ### REQ-1186 New car requires registration upload; emailed to insurer; plate and VIN pulled
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/7280_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or VIN that toll matching reads); add-car forms require the permit (web/src/features/supply/AddCarForm.tsx, web/src/features/owner-billing/AddOwnerCar.tsx, web/src/server/actions/owner-billing.ts). Abbas Dec 18 10:21Z: "No, don't block anything, but maybe just implement like a mass registration upload tool or something." So publishing is never blocked; the To do opens the bulk permit upload (Ownership documents, 5144: each file read for VIN and plate, filed on its car), which now lists the cars still missing one (app.permit_uploads_json missing, web/src/features/vehicles/PermitBulk.tsx); each filed permit goes to the insurer.
+- Test: supabase/tests/99_r51_plate_later.sql section 5
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When a new car gets added to the fleet, then it should be required that an admin uploads the registration for the car, which gets added to our database somewhere and also automatically emailed to the insurance company. And also from this information, you can pull the license plate and you can pull the VIN. And the RIN. This information can be stored for automatic ticket and toll checking, and for use for updating all of the car pages."
 - Rule: A car cannot publish without a registration; plate, VIN and details are extracted and confirmed; the file is stored privately and emailed to the insurer from the Blind Spot address; plate feeds toll and ticket matching; existing cars get a backfill To do. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Done when: A test car cannot publish without it; insurer email logged; toll matching uses the plate.
+- Done when: A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.
 
 ### REQ-1187 Merge redundant tabs and menus across staff portals
-- Status: not started
+- Status: in progress
+- Proof: Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their addresses; guides 7281.
+- Test: web/src/features/admin/nav-targets.test.ts (each role at most 7); web/src/features/staff/nav.test.ts
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "across a lot of the staff portals, there are a lot of redundant tabs and menus that can be simplified and merged and made into just things that are easier to use and more organized. A great example of this is owners, but I’m sure there are other examples of this too."
 - Rule: Each role has at most 7 top-level items agreed by decision card per role; old URLs redirect; guides updated. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12887,11 +12893,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Baseline recorded and citations rise over four weeks.
 
 ### REQ-1189 Smarter discounting of offers: fee order and rate floor
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When staff are discounting an offer so that the customers are paying less than the requested rate, they should be able to input what they want the quote to be, but it should be like slightly more intelligent when it’s done, because the daily rates are just dropping too low where the owners are unhappy. So it needs some work. Like, I don’t know if maybe like the protection plan, well, the first priority should be that the short notice fee goes down, and then after the short notice fee goes down, then young driver fee can be reduced. Then after that, the next priority is protection plan, and then it’s daily rate. The real solution would be just to make the UI easier for editing the feeds, because currently it’s just such a mess. It’s so much shit to look through. There’s so much stuff to edit."
 - Rule: One shared function cuts short notice fee, then young driver fee, then protection plan, then daily rate (never below a floor without manager approval); every offer path uses it; the fee editor is one simple table. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Unit test shows the order; below-floor offer needs approval.
+- Proof: web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/fleet/OfferComposer.tsx) and the assistant (web/src/features/assistant/agent.ts). The short notice fee goes with any typed price (0360, line 211). The floor already exists: the owner's or car's minimum daily rate adds a price_limit line unless an Admin overrides it (1205); a price under the Program floor is flagged below_floor for an Admin (0058). Open: the simpler fee editor table (his "the real solution").
+- Test: web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
 
 ### REQ-1190 Voice input on every long text field
 - Status: not started
@@ -13003,12 +13011,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7262')
 
-### REQ-1216 Finance checks 407 and every ticket place, pays, disputes only with grounds, and bills tolls, tickets, km and gas by itself (Dec 18 2026)
+### REQ-1216 Open staff bug reports BR-493, BR-494 (Dec 18 2026)
+- Status: in progress
+- Asked: Dec 18 2026 14:40 UTC (Abbas)
+- Owner: "Fix bug reports and any errors and SEO issues"
+- Rule: BR-493: a section a person already passed is never required of them again (a stuck-page assignment is skipped, closed and not made when they passed it in the last 14 days). BR-494: the Money tab always lists every spend still without a receipt, before the newest 15, so a receipt can be added to an older spend.
+- Proof: supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx
+- Test: scripts/preflight.sh
+- Done when: a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')
+
+### REQ-1219 Finance checks 407 and every ticket place, pays, disputes only with grounds, and bills tolls, tickets, km and gas by itself (Dec 18 2026)
 - Status: in progress
 - Asked: Dec 18 2026 14:40 UTC (Abbas)
 - Owner: "And that finance is actually actively checking 407, all jurisdictions for tickets and downloading statements, paying the fines, disputing them sometimes, and then billing them against customer's deposits and if there's no deposit then charging them. And make sure that km overage automatically does the same as well and same with gas as well."
 - Rule: changes REQ-1040 ("dispute every single one" becomes "disputing them sometimes"). A notice is disputed only with grounds (the plate is not one of our cars, or the same charge is on another notice); Finance may still dispute any notice. Every other notice gets an Admin To do to pay the issuer (money out is only prepared; one To do per 407 statement) and the renter is charged at once. Every hour from 8 am to 9 pm Toronto the system charges each confirmed renter match and, a day after a return, the km overage, fuel and other return charges: the deposit first, the rest stays owed and the deposit guard emails the pay link. It never releases a deposit. A return is confirmed by itself when nothing new is damaged and both readings are there; otherwise Fleet gets a To do. A return older than the automatic limit (14 days) gets a Finance To do to bill or waive. Missing odometer or fuel readings make a Fleet To do. The Finance role agent gets the deposit check sweep (407 account statement download and upload, every ticket place), each notice with grounds and each charge that did not go through as its own work.
-- Proof: supabase/migrations/7290_req1216_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); web/src/features/tolls/TicketSteps.tsx (grounds, Dispute or pay, then charge); web/src/features/api-access/tools.ts (dispute_ticket, tie_toll); office-agent/briefs/finance.md; guides 7291; academy 7292
-- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1216 blocks: grounds, the job, the return charges)
+- Proof: supabase/migrations/7296_req1219_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); web/src/features/tolls/TicketSteps.tsx (grounds, Dispute or pay, then charge); web/src/features/api-access/tools.ts (dispute_ticket, tie_toll); office-agent/briefs/finance.md; guides 7297; academy 7298
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)
 - Done when: on the live site the 38 renter 407 tolls stuck at "dispute it first" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')

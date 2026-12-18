@@ -34,6 +34,8 @@ test('the Admin: each task opens where its work is done', () => {
   assert.equal(adminTaskHref({ ...t, task_type: 'booking_request', booking_number: 'CC-1042' }), '/admin/bookings/CC-1042?tab=review');
   assert.equal(adminTaskHref({ ...t, task_type: 'collect_upfront', invoice_number: 'INV-1052' }), '/admin/invoices/INV-1052');
   assert.equal(adminTaskHref({ ...t, task_type: 'collect_upfront', owner_id: 'o1' }), '/admin/owners/o1?tab=invoices');
+  // REQ-1186: cars without a registration open the bulk permit upload
+  assert.equal(adminTaskHref({ ...t, task_type: 'registration_needed' }), '/admin/ownership-documents');
   assert.equal(adminTaskHref({ ...t, task_type: 'owner_intake', owner_id: 'o1' }), '/admin/owners/o1');
   assert.equal(adminTaskHref({ ...t, task_type: 'first_last_decide', owner_id: 'o1' }), '/admin/owners/o1?tab=terms');
   assert.equal(adminTaskHref({ ...t, task_type: 'owner_invoice_skipped', owner_id: 'o1' }), '/admin/owners/o1?tab=terms');  // REQ-1200

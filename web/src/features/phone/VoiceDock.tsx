@@ -39,6 +39,18 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
   const [tab, setTab] = useState<'keypad' | 'contacts'>('keypad');
   // the renter holds the device on a sign-now page: no Phone button over the initials and signature pads (CI 46134462776)
   const signing = (usePathname() ?? '').endsWith('/sign-now');
+  // on a phone the round Phone button covered page controls (Dec 18, REQ-1173 check at 375): it tucks to an edge tab while the page
+  // scrolls down and comes back on a scroll up or at the bottom of the page
+  const [tuck, setTuck] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY, narrow = window.innerWidth <= 640, atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 80;
+      if (Math.abs(y - last) > 12) { setTuck(narrow && y > last && !atEnd); last = y; }
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
   useEffect(() => { if (!quiet) startVoice(); }, [quiet]);
   useEffect(() => {
     if (st.phase !== 'in_call') return;
@@ -48,7 +60,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
   if (quiet) return null;
   if (st.phase === 'idle') {
     if (!dialer || signing) return null;
-    return <button type="button" className="vc-launch" onClick={() => { setTyped(''); setTab('keypad'); openDialer(); }} aria-label="Phone: call a number" title="Call a number" data-testid="voice-launch"><Ic d={PHONE} /></button>;
+    return <button type="button" className={`vc-launch${tuck ? ' vc-launch--tuck' : ''}`} onClick={() => { setTyped(''); setTab('keypad'); openDialer(); }} aria-label="Phone: call a number" title="Call a number" data-testid="voice-launch"><Ic d={PHONE} /></button>;
   }
   const who = st.who ?? 'A caller';
   const pad = st.phase === 'in_call' && padFor === st.since;

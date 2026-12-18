@@ -63,7 +63,7 @@ const settled = async (page: Page) => {
   await expect(page.getByTestId('review-send')).toBeEnabled({ timeout: 20_000 });
 };
 
-test('a total typed on the offer form: an impossible one says why at once, a reachable one is sent (before and after tax)', async ({ page }) => {
+test('a total typed on the offer form: fees are cut before the rental (REQ-1189), a reachable total is sent (before and after tax)', async ({ page }) => {
   test.setTimeout(240_000);
   const sql = db();
   await sql`delete from app.rate_limit_hits`;
@@ -84,24 +84,32 @@ test('a total typed on the offer form: an impossible one says why at once, a rea
   const openChange = async () => { const d = page.getByTestId('review-change'); if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator('> summary').click(); };
   await openChange();
 
-  // the other lines: the Protection Plan (coverage option 3) and any fees; the total typed in step 1 is a dollar below them
+  // 1. REQ-1189: a total a little under the price is cut from the Protection Plan (coverage option 3) before the rental
+  // charge: the plan box goes down, the screen says so, the rental part is not cut
   await page.getByTestId('rv-tax-mode-before').click();
   await expect(page.getByTestId('rv-tax-mode')).toHaveAttribute('data-mode', 'before');
-  const others = await sql`select coalesce(sum(amount_cents), 0)::int a from booking_line_items where booking_id = ${r.booking_id}::uuid and stage = 'booking' and voided_at is null
-    and charge_type not in ('rental_charge', 'lead_time', 'occasion_discount', 'non_refundable_discount', 'promo_discount', 'price_limit')`;
-  const low = Math.max(1, Math.floor(Number(others[0]!.a) / 100) - 1);
-  // 1. before tax: the box says so, and a total below the other lines is refused at once (never "Working out" for ever)
   await expect(page.locator('label[for="rv-total-typed"]')).toHaveText('Total before tax ($): HST is added');
-  expect(Number(others[0]!.a), 'the request has a Protection Plan line').toBeGreaterThan(100);
-  {
-    await page.getByTestId('review-total-typed').fill(String(low));
-    await expect(page.getByTestId('review-total-breakdown')).toContainText('already come to', { timeout: 10_000 });
-    await settled(page);
-    await page.getByTestId('review-send').click();
-    await expect(page.getByTestId('review-problem')).toContainText('does not add up');
-    const [s0] = await sql`select status::text s from bookings where id = ${r.booking_id}::uuid`;
-    expect(s0!.s).toBe('requested');
-  }
+  const lineSum = async (types: string[]) => Number((await sql`select coalesce(sum(amount_cents), 0)::int a from booking_line_items where booking_id = ${r.booking_id}::uuid
+    and stage = 'booking' and voided_at is null and charge_type = any(${types})`)[0]!.a);
+  const PLAN = ['coverage_sold', 'coverage', 'coverage_option', 'carmacars_coverage', 'coverage_daily'];
+  const plan0 = await lineSum(PLAN);
+  const rent0 = await lineSum(['rental_charge', 'lead_time']);
+  expect(plan0, 'the request has a Protection Plan line').toBeGreaterThan(200);
+  const [s0] = await sql`select total_due_at_booking_cents::int t, hst_at_booking_cents::int h from bookings where id = ${r.booking_id}::uuid`;
+  const lead = Math.max(0, await lineSum(['lead_time']));
+  const under = Number(s0!.t) - Number(s0!.h) - lead - Math.floor(plan0 / 2);   // the short notice fee and half the plan
+  await page.getByTestId('review-total-typed').fill((under / 100).toFixed(2));
+  await expect(page.getByTestId('review-discount-order')).toContainText('Protection Plan', { timeout: 15_000 });
+  await expect(page.getByTestId('review-total-breakdown')).toContainText('Before tax:', { timeout: 15_000 });
+  await settled(page);
+  await page.getByTestId('review-send').click();
+  await expect(page.getByTestId('review-done')).toContainText('Offer sent', { timeout: 30_000 });
+  expect(await lineSum(PLAN), 'the Protection Plan is cut').toBeLessThan(plan0);
+  expect(await lineSum(['rental_charge', 'lead_time', 'price_limit']), 'the rental part is not cut').toBeGreaterThanOrEqual(rent0 - lead - 2);
+  // the rest of the test works on the offer that is out
+  await page.goto(`/admin/bookings/${r.booking_number}?tab=review`, { waitUntil: 'networkidle' });
+  await openChange();
+  await page.getByTestId('rv-tax-mode-before').click();
   // 2. a reachable total before tax: priced within seconds, then sent
   const [b0] = await sql`select total_due_at_booking_cents::int t, hst_at_booking_cents::int h from bookings where id = ${r.booking_id}::uuid`;
   const before = Math.round((Number(b0!.t) - Number(b0!.h)) * 0.9 / 100) * 100;   // 10% under the rate sheet, whole dollars
@@ -113,7 +121,7 @@ test('a total typed on the offer form: an impossible one says why at once, a rea
   await settled(page);
   await check(page, 'total typed before tax');
   await page.getByTestId('review-send').click();
-  await expect(page.getByTestId('review-done')).toContainText('Offer sent', { timeout: 30_000 });
+  await expect(page.getByTestId('review-done')).toContainText('the renter has the update', { timeout: 30_000 });
   const [b1] = await sql`select status::text s, (total_due_at_booking_cents - hst_at_booking_cents)::int sub, price_tax::text pt from bookings where id = ${r.booking_id}::uuid`;
   expect(b1!.s).toBe('offered');
   expect(Math.abs(Number(b1!.sub) - before), 'subtotal within rounding of the total typed').toBeLessThanOrEqual(2);

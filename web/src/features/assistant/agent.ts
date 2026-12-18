@@ -6,7 +6,7 @@
 import { checkArgs, cents, PAY_WORDS, shortDate, summary, TOOLS, toolsFor, type Portal, type ToolName, type Who } from './tools.ts';
 import { pauseMessage } from '../usage/model.ts';
 import { torontoInstant } from '../../lib/dates.ts';
-import { beforeTax, solveRental, totalDifference, withTax } from '../sales/taxIncluded.ts';
+import { beforeTax, discountOrder, solveRental, totalDifference, withTax } from '../sales/taxIncluded.ts';
 
 export interface Turn { role: 'user' | 'assistant'; text: string }
 export interface Step { action: 'reply' | 'tool' | 'ask'; reply?: string; tool?: string; args?: Record<string, unknown>; question?: string; options?: string[] }
@@ -235,6 +235,19 @@ async function priceFromWords(d: Deps, a: Record<string, unknown>, base: Record<
   }
   if (a.total_after_tax === undefined) return { price, priced };
   const target = cents(Number(a.total_after_tax))!;
+  // REQ-1189: under the price, the young driver fees and the Protection Plan are cut before the rental charge (the
+  // rental price typed below drops the short notice fee, 0360). A cut the database refuses (fees not open to this
+  // person) is left out and the rental charge takes it, as before.
+  if (priced.ok && plan === undefined && typeof bps === 'number') {
+    const pl = (priced.booking.lines ?? []).filter((l) => (l.stage ?? 'booking') === 'booking').map((l) => ({ charge_type: l.charge_type, amount_cents: l.amount_cents, hst_cents: l.hst_cents ?? 0 }));
+    const cuts = discountOrder(target, 'after', { total: priced.booking.total_due_at_booking_cents, hst: priced.booking.hst_at_booking_cents ?? 0, lines: pl }).cuts.filter((c) => c.kind !== 'short_notice');
+    if (cuts.length) {
+      const over = Object.fromEntries(cuts.map((c) => [c.kind === 'protection' ? 'coverage_sold' : c.charge_type, pl.some((l) => l.charge_type === c.charge_type && l.hst_cents !== 0) ? beforeTax(c.left, bps) : c.left]));
+      const cut = { ...price, line_overrides: { ...(price.line_overrides as object ?? {}), ...over }, fee_reason: price.fee_reason ?? 'Discount: fees cut before the daily rate' };
+      const tried = await preview(d, { ...base, ...cut });
+      if (tried.ok) { Object.assign(price, cut); priced = tried; }
+    }
+  }
   for (let i = 0; i < 4 && priced.ok && priced.booking.total_due_at_booking_cents !== target; i++) {
     const rl = (priced.booking.lines ?? []).find((l) => (l.stage ?? 'booking') === 'booking' && l.charge_type === 'rental_charge');
     const w = solveRental(target, priced.booking.total_due_at_booking_cents, rl ? rl.amount_cents + (rl.hst_cents ?? 0) : 0);

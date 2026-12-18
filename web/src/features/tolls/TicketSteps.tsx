@@ -1,7 +1,7 @@
 import { Act } from '@/features/admin/Act';
 import { $, Card } from '@/features/admin/ui';
 
-// REQ-1040, REQ-1216: the dispute-or-pay steps of one toll, parking or traffic ticket, with every direct link and the button for the step
+// REQ-1040, REQ-1219: the dispute-or-pay steps of one toll, parking or traffic ticket, with every direct link and the button for the step
 // that is next. One component for the Admin and the Staff (Finance) notice pages; the database says what is allowed (app.ticket_flow).
 export interface TicketFlow {
   stage: string | null; next_step: string; can_file: boolean; can_decide: boolean; can_pay: boolean; can_charge: boolean; deposit_left_cents: number | null; reference: string | null; grounds?: string | null;

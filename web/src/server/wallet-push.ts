@@ -38,7 +38,6 @@ async function apnsPush(tokens: string[]): Promise<Map<string, number>> {
 export async function runWalletJob(): Promise<Record<string, unknown>> {
   const apple = walletReady(), google = googleWalletReady();
   if (!apple && !google) return { ok: true, skipped: 'no wallet is set up' };
-  await rpc('server_wallet_touch_admin', {}, { role: 'service_role' }).catch(() => undefined); // the Admin pass: every 15 minutes
   const rows = ((await rpc('server_wallet_pending', {}, { role: 'service_role' })) as unknown as Pending[]) ?? [];
   const bad = new Set<string>();
   let apns = 0, gup = 0;
@@ -52,7 +51,7 @@ export async function runWalletJob(): Promise<Record<string, unknown>> {
       else bad.add(r.serial);
     }
   } else for (const r of appleRows) bad.add(r.serial);
-  const googleRows = rows.filter((r) => r.type === 'google' && r.serial.startsWith('loyalty-'));
+  const googleRows = rows.filter((r) => r.type === 'google');
   if (googleRows.length && google) {
     const token = await googleAccessToken().catch(() => null);
     for (const r of googleRows) {

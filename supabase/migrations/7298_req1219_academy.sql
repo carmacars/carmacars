@@ -1,4 +1,4 @@
--- 7292 (REQ-1216; Dec 18): the academy section of REQ-1040 now teaches "dispute only with grounds; pay and charge the rest". Same
+-- 7298 (REQ-1219; Dec 18): the academy section of REQ-1040 now teaches "dispute only with grounds; pay and charge the rest". Same
 -- section (staff who passed keep their pass), its lesson and questions rewritten. Re-run safe.
 
 update academy_sections set title = 'Dispute with grounds, pay and charge the rest',

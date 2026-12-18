@@ -727,7 +727,7 @@ export const VENDOR_TOOLS: Tool[] = [
 ];
 TOOLS.push(...VENDOR_TOOLS);
 
-// REQ-1040 (6560), REQ-1216 (7290): a notice with grounds is disputed first; one without is paid (Admin To do) and charged at once.
+// REQ-1040 (6560), REQ-1219 (7296): a notice with grounds is disputed first; one without is paid (Admin To do) and charged at once.
 // list_tolls rows carry dispute_stage and flow (the steps, the next step and every direct link); this writes the stages, as the notice page does.
 export const TICKET_TOOLS: Tool[] = [
   write('dispute_ticket', 'Record a ticket dispute', 'Record a step of the dispute of a toll, parking or traffic ticket (id from list_tolls; its flow lists the links and flow.grounds the grounds, if any). A notice is disputed when it has grounds (dispute_stage to_file); one at not_disputed is paid and charged by itself, and can still be disputed. stage filed (default): you filed the dispute with the issuer; give the grounds in reason and the issuer\'s reference. stage won: the issuer cancelled it, give the decision in note (the notice closes, nobody pays). stage lost: the issuer kept it, give the decision in note (an Admin To do opens to pay it; the renter is then charged from the deposit first). Nothing is paid or charged here.',

@@ -17,7 +17,9 @@ export type PermitCar = { id: string; name: string; plate: string | null; vin: s
 type Row = { key: string; name: string; state: 'reading' | 'filing' | 'filed' | 'waiting' | 'failed'; text: string };
 const HOW: Record<string, string> = { vin: 'by its VIN', plate: 'by its plate', hand: 'picked by hand' };
 
-export function PermitBulk({ waiting, filed, cars, base }: { waiting: Waiting[]; filed: Filed[]; cars: PermitCar[]; base: '/admin' | '/staff' }) {
+/** REQ-1186 (7280): the cars with no registration (ownership permit) on file yet: the bulk upload is where they are all done. */
+export type MissingCar = { id: string; name: string; plate: string | null; vin: string | null };
+export function PermitBulk({ waiting, filed, cars, base, missing = [] }: { waiting: Waiting[]; filed: Filed[]; cars: PermitCar[]; base: '/admin' | '/staff'; missing?: MissingCar[] }) {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
@@ -71,6 +73,8 @@ export function PermitBulk({ waiting, filed, cars, base }: { waiting: Waiting[];
       <section className="pt-card ad-card stack" aria-labelledby="pb-h">
         <div className="pt-card__head"><h2 className="d4" id="pb-h">Upload ownership documents</h2></div>
         <p className="small muted">Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal.</p>
+        {missing.length > 0 && <details className="pt-more" data-testid="permit-missing"><summary>{missing.length === 1 ? '1 car has no registration on file' : `${missing.length} cars have no registration on file`}</summary>
+          <ul className="pt-more__body small">{missing.map((m) => <li key={m.id}>{m.name}{m.plate ? ` · ${m.plate}` : ''}</li>)}</ul></details>}
         <label className="btn btn--primary" data-testid="permit-pick-label">{busy ? 'Working' : 'Choose the files'}
           <input className="vh" type="file" accept={PHOTO_ACCEPT} multiple disabled={busy} data-testid="permit-files" onChange={(e) => { void run(e.target.files); e.target.value = ''; }} /></label>
         {rows.length > 0 && <ol className="pb-rows" aria-live="polite" data-testid="permit-rows">{rows.map((r) => (

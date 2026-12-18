@@ -100,7 +100,7 @@ update program_settings p set toll_boundary_margin_minutes = r.m from test.rt7_m
 
 -- REQ-1040 (6560): dispute first. A new ticket starts at "dispute it first"; nothing is paid or charged until the dispute is lost.
 update program_settings set toll_dispute_first = true;
--- REQ-1216: these two are disputed (Finance chose to: the stage is given); a notice with no grounds is tested below
+-- REQ-1219: these two are disputed (Finance chose to: the stage is given); a notice with no grounds is tested below
 insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, dispute_stage)
 values (test.id('rt7:df1'), 'parking', 'City of Toronto', 'PN-DF-1', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
         '2026-11-05 11:00 America/Toronto', 6000, test.rt7('doc2'), 'to_file'),
@@ -139,7 +139,7 @@ select app.dispute_toll_ticket(test.id('rt7:df2'), test.id('rt7_fin'), null, 'wo
 select test.eq('dispute won: closed, nobody pays, the renter is not charged',
   (select t.status || '/' || t.dispute_stage || '/' || (select count(*) from tasks k where k.related_id = t.id and k.status in ('open', 'in_progress')) from toll_tickets t where t.id = test.id('rt7:df2')), 'closed/won/0');
 select test.throws('dispute won: it cannot be paid', format('select app.record_toll_authority_payment(%L, %L, %L)', test.id('rt7:df2'), test.id('rt7_fin'), 'X-2'), 'Dispute this notice first');
--- REQ-1216 (7290): only a notice with grounds is disputed; the rest are paid (Admin To do) and charged by the hourly job
+-- REQ-1219 (7296): only a notice with grounds is disputed; the rest are paid (Admin To do) and charged by the hourly job
 insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id)
 values (test.id('rt7:g1'), 'parking', 'City of Toronto', 'PN-G-1', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
         '2026-11-05 15:00 America/Toronto', 3000, test.rt7('doc2'));
@@ -175,7 +175,7 @@ create table test.rt7_rg as select app.ticket_regrade('2026-11-20 11:00 America/
 select test.eq('regrade: the duplicate''s original is closed, so it has no grounds left: not disputed, the dispute To do cancelled',
   (select n from test.rt7_rg)::text || '/' || (select dispute_stage from toll_tickets where id = test.id('rt7:g2')) || '/' ||
   (select status from tasks where dedupe_key = 'ticket_dispute:' || test.id('rt7:g2')), '1/not_disputed/cancelled');
--- REQ-1216 (7290): the return charges (km, fuel) are billed by the hourly job (97_deposit_guard's helpers dgl, dg_hold, dgb, dgd)
+-- REQ-1219 (7296): the return charges (km, fuel) are billed by the hourly job (97_deposit_guard's helpers dgl, dg_hold, dgb, dgd)
 -- DG-R: returned 2 days ago on a card hold, 100 km over, the return report done but not confirmed; nothing new damaged
 select test.mk_vehicle('DGR', 'dgx_o');
 select test.mk_booking('DG-R', 'DGR', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));

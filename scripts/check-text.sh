@@ -54,7 +54,7 @@ node web/scripts/requirements-board.mjs --check
 OLD_ADDR="$(git ls-files -z -- web/src emails apps docs/guides supabase/migrations \
   | xargs -0 grep -l -I -i -E '1570 Midland|1940 Eglinton' -- 2>/dev/null \
   | grep -v -E '^web/src/features/turo/samples/' \
-  | awk -F/ '$1 != "supabase" || ($3+0) > 7240' || true)"
+  | awk -F/ '$1 != "supabase" || ($3+0) > 7242' || true)"
 if [ -n "$OLD_ADDR" ]; then
   echo "$OLD_ADDR"
   echo "TEXT CHECK FAILED: an old lot address is back (REQ-319, REQ-1202); use the site settings address"

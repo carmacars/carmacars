@@ -574,7 +574,7 @@ function build() {
   add('r795-short-booking-screens',
     S('See it: the shorter booking screens', 'Read the summary first, open only the fold you need, compare protection side by side, and answer a request in three steps.',
       flow('A shorter booking', [['gauge', 'To do by area'], ['doc', 'The Overview summary'], ['swap', 'Switch protection'], ['check', 'Answer in three steps']])));
-  // REQ-1040 (6562), REQ-1216 (7292): a ticket is disputed only with grounds; the rest are paid and charged
+  // REQ-1040 (6562), REQ-1219 (7298): a ticket is disputed only with grounds; the rest are paid and charged
   add('r1040-dispute-first',
     S('See it: dispute or pay', 'Open the notice. With grounds, file the dispute on the issuer page and press I filed the dispute. Without, an Admin pays it and the renter is charged by itself.',
       flow('Dispute or pay', [['doc', 'Open the notice and its links'], ['phone', 'Grounds: file the dispute'], ['check', 'No grounds: an Admin pays'], ['star', 'The renter is charged: deposit first']])));

@@ -178,7 +178,7 @@ def build():
 
     g.task('Statements and payouts')
     g.steps([
-        'This month so far, at the top of Statements: the rentals finished this month, your Owner Revenue, the Revenue Share, fees and deductions and the expected payout, worked out live and marked Provisional. Rentals still under way are listed below it.',
+        'This month so far, under the three numbers on Money: the rentals finished this month, your Owner Revenue, the Revenue Share, fees and deductions and the expected payout, worked out live and marked Provisional. Rentals still under way are listed below it.',
         'Statements: one a month, once approved by CarmaCars; the approved statement is the final one. Open one to see every booking, the revenue share, deductions and the payout.',
         f'Press {B("Download PDF")} to keep a copy. We also email it to you with the PDF attached.',
         f'Shareholder owners: under the cars, {B("Every fee, booking by booking")} lists what each renter was charged for every fee (rental, Protection Plan, delivery, extra km, winter tires and the rest), what was paid and how, and how it splits. Open a booking for its fees and payments. {B("Download CSV")} and {B("Download PDF")} keep a copy.',

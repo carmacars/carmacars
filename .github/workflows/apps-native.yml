@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -30,14 +30,6 @@ on:
         description: Also send the store listing texts (after the app exists in each store)
         type: boolean
         default: false
-      app_group:
-        description: iOS, sign the app and widget with the app group group.ca.carmacars.app (needs the group registered in Apple Developer and App Groups on both App IDs; off = the widget cannot read the app's data)
-        type: boolean
-        default: true
-      cert:
-        description: voip-push only, the VoIP Services certificate Apple made (the .cer file in base64; public, not a secret)
-        type: string
-        default: ''
 
 # The workflow's token only reads the repository.
 permissions:
@@ -87,10 +79,6 @@ jobs:
       - uses: actions/setup-java@v4
         if: steps.has.outputs.keystore == '1'
         with: { distribution: temurin, java-version: '21' }
-      # fastlane: the ubuntu image has Ruby but no bundler on the path (Dec 13: "bundle: command not found")
-      - uses: ruby/setup-ruby@v1
-        if: steps.has.outputs.keystore == '1'
-        with: { ruby-version: '3.3' }
       - name: Install and check
         if: steps.has.outputs.keystore == '1'
         run: |
@@ -108,11 +96,6 @@ jobs:
           printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
           if [ -n "$FB" ]; then printf '%s' "$FB" | base64 -d > google-services.json; fi
           npx expo prebuild --platform android --clean --no-install
-          # Dec 14-15: R8 on the release bundle ran the 16 GB runner out of memory twice ("runner has received a shutdown
-          # signal"); cap the Gradle heap and workers and add swap
-          sed -i '/^org.gradle.jvmargs=/d;/^org.gradle.workers.max=/d' android/gradle.properties
-          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\norg.gradle.workers.max=2\n' >> android/gradle.properties
-          sudo fallocate -l 8G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
       - name: Signed App Bundle
@@ -260,13 +243,6 @@ jobs:
           umask 077
           if [ -n "$FB" ]; then printf '%s' "$FB" | base64 -d > GoogleService-Info.plist; fi
           npx expo prebuild --platform ios --clean
-          if [ "${{ inputs.app_group }}" != "true" ]; then
-            # REQ-1123: without the group in Apple Developer the export finds no profile; keep push, drop only the group
-            for f in $(find ios -name '*.entitlements'); do
-              /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.application-groups' "$f" 2>/dev/null || true
-            done
-            echo "::warning title=ios::built without the app group: widgets cannot read the app's data"
-          fi
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
       - name: Archive
@@ -281,9 +257,6 @@ jobs:
           printf '%s' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
           bundle exec fastlane ios build
           rm -f "$ASC_KEY_PATH" GoogleService-Info.plist
-      - name: Entitlements of the signed app (app group, push) before any upload
-        if: steps.has.outputs.ok == '1'
-        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa group.ca.carmacars.app ${{ inputs.app_group && 'group' || 'nogroup' }}
       - name: Upload to TestFlight
         if: steps.has.outputs.ok == '1' && inputs.upload
         env:
@@ -313,8 +286,6 @@ jobs:
     if: inputs.platform == 'screenshots'
     runs-on: xcode-27
     timeout-minutes: 120
-    permissions:
-      contents: write   # the pictures go to the app-shots branch (raw.githubusercontent.com/carmacars/carmacars/app-shots/<run id>/)
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -333,18 +304,6 @@ jobs:
           npx expo prebuild --platform ios --clean
       - name: Screenshots
         run: scripts/sim-shots.sh
-      - name: Pictures to the app-shots branch (to look at the real iOS layout)
-        if: always()
-        env:
-          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-        run: |
-          d=$(mktemp -d)
-          if git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null; then :; else git init -q "$d"; git -C "$d" checkout -q -b app-shots; fi
-          cp -R build/shots "$d/$GITHUB_RUN_ID"
-          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
-          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
-          git -C "$d" push -q "$REPO" app-shots:app-shots
-          echo "::notice title=shots::https://raw.githubusercontent.com/${{ github.repository }}/app-shots/$GITHUB_RUN_ID/"
       - name: Screenshots to App Store Connect (the version being prepared; they replace the old ones)
         if: inputs.upload
         env:
@@ -364,9 +323,9 @@ jobs:
 
   listing:
     # Only the App Store listing texts (apps/carmacars/store/ios) to the version being prepared, without a new build
-    if: inputs.platform == 'listing' || inputs.platform == 'submit'
+    if: inputs.platform == 'listing'
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -380,106 +339,8 @@ jobs:
         run: |
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
-          bundle exec fastlane ios ${{ inputs.platform == 'submit' && 'submit' || 'listing' }}
+          bundle exec fastlane ios listing
 
-
-  voip:
-    # REQ-844 staff calls in the app: Twilio rings the phone through Apple's VoIP push (iOS) and Firebase (Android).
-    # voip-csr: a new private key, kept only in the server's vault (twilio_voip_key), and its certificate request, pushed to
-    #   the app-shots branch (voip/carmacars-voip.certSigningRequest; a request is public) for Apple's VoIP Services
-    #   certificate page. voip-push (input cert = the .cer Apple made, base64): the Twilio push credentials, iOS from that
-    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT; their SIDs are printed (SIDs are not secrets) for
-    #   TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID. Nobody sees or types the key.
-    if: inputs.platform == 'voip-csr' || inputs.platform == 'voip-push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write   # voip-csr: the request goes to the app-shots branch
-    env:
-      DB_BACKEND: ${{ vars.DB_BACKEND }}
-      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-      TW_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
-      TW_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
-      FCM: ${{ secrets.FCM_SERVICE_ACCOUNT }}
-      CERT: ${{ inputs.cert }}
-      REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Key and certificate request
-        if: inputs.platform == 'voip-csr'
-        run: |
-          set -euo pipefail
-          umask 077
-          . scripts/deploy/lib.sh
-          k="$RUNNER_TEMP/voip.key"
-          openssl genrsa -out "$k" 2048 2>/dev/null
-          openssl req -new -key "$k" -out "$RUNNER_TEMP/carmacars-voip.certSigningRequest" -subj "/emailAddress=rent@carmacars.ca/CN=CarmaCars VoIP/C=CA"
-          vault_set twilio_voip_key "$(cat "$k")" "Private key of the Apple VoIP Services certificate for Twilio call push (apps-native voip-csr)"
-          rm -f "$k"
-          d=$(mktemp -d)
-          git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null || { git init -q "$d"; git -C "$d" checkout -q -b app-shots; }
-          mkdir -p "$d/voip"; cp "$RUNNER_TEMP/carmacars-voip.certSigningRequest" "$d/voip/"
-          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
-          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "VoIP certificate request $GITHUB_RUN_ID [skip ci]"
-          git -C "$d" push -q "$REPO" app-shots:app-shots
-          echo "::notice title=voip::request at https://raw.githubusercontent.com/${{ github.repository }}/app-shots/voip/carmacars-voip.certSigningRequest"
-      - name: Twilio push credentials
-        if: inputs.platform == 'voip-push'
-        run: |
-          set -euo pipefail
-          umask 077
-          [ -n "$CERT" ] || { echo "::error::set the cert input (the .cer in base64)"; exit 1; }
-          . scripts/deploy/lib.sh
-          key=$(vault_get twilio_voip_key)
-          [ -n "$key" ] || { echo "::error::no twilio_voip_key in the vault: run voip-csr first"; exit 1; }
-          while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$key"
-          printf '%s' "$CERT" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/voip.cer"
-          pem=$(openssl x509 -inform der -in "$RUNNER_TEMP/voip.cer" 2>/dev/null || openssl x509 -in "$RUNNER_TEMP/voip.cer")
-          openssl x509 -noout -subject <<<"$pem"
-          # the key must belong to the certificate
-          [ "$(openssl x509 -noout -modulus <<<"$pem")" = "$(openssl rsa -noout -modulus <<<"$key" 2>/dev/null)" ] || { echo "::error::the certificate was not made from the voip-csr request"; exit 1; }
-          ios=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
-            --data-urlencode "Type=apn" --data-urlencode "FriendlyName=CarmaCars app VoIP (iOS)" --data-urlencode "Sandbox=false" \
-            --data-urlencode "Certificate=$pem" --data-urlencode "PrivateKey=$key" | jq -r .sid)
-          echo "TWILIO_PUSH_CREDENTIAL_IOS=$ios"
-          if [ -n "$FCM" ]; then
-            v=$FCM; jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
-            while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
-            and=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
-              --data-urlencode "Type=fcm" --data-urlencode "FriendlyName=CarmaCars app calls (Android)" --data-urlencode "Secret=$v" | jq -r .sid)
-            echo "TWILIO_PUSH_CREDENTIAL_ANDROID=$and"
-          fi
-          echo "::notice title=voip::Twilio push credentials made: set the two SIDs above as repository secrets TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID"
-
-  push-key:
-    # App alerts (REQ-1133): the Firebase service account from the repository secret FCM_SERVICE_ACCOUNT (its JSON, or the
-    # JSON in base64) into the server's vault as deploy_fcm_service_account, where every website deploy reads it
-    # (scripts/deploy/supabase.sh secrets). Studio is on the server only, so this is how the key gets there without a paste.
-    if: inputs.platform == 'push-key'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      DB_BACKEND: ${{ vars.DB_BACKEND }}
-      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-      FCM: ${{ secrets.FCM_SERVICE_ACCOUNT }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Firebase key into the vault
-        run: |
-          set -euo pipefail
-          [ -n "$FCM" ] || { echo "::error::the repository secret FCM_SERVICE_ACCOUNT is not set"; exit 1; }
-          v=$FCM
-          jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
-          while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
-          jq -e '.project_id and .client_email and .private_key' >/dev/null <<<"$v" || { echo "::error::FCM_SERVICE_ACCOUNT is not a Firebase service account JSON"; exit 1; }
-          . scripts/deploy/lib.sh
-          [ "$(vault_get deploy_fcm_service_account)" = "$v" ] && { echo "the vault already holds this key"; exit 0; }
-          vault_set deploy_fcm_service_account "$v" "Firebase service account for app alerts (apps-native push-key, from the repository secret)"
-          echo "::notice title=push-key::deploy_fcm_service_account is in the vault: the next website deploy turns app alerts on"
 
   review-account:
     # The App Review demo renter (verify-appreview@carmacars.ca, a verification account: hidden from staff lists, no email

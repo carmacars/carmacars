@@ -38,7 +38,7 @@ export const pct = (bps: number) => `${bps % 100 === 0 ? bps / 100 : (bps / 100)
 
 // ---------------------------------------------------------------- what the owner money routes answer (web/src/features/owner/types.ts)
 export interface DebitTerms { debit_day_text: string; payout_day_text: string; late_fee_rule: string }
-export interface InvoiceRow { id: string; invoice_number: string; vehicle_name: string; billing_date: string; total_cents: number; payable: boolean; status: string; partly_paid?: boolean }
+export interface InvoiceRow { id: string; invoice_number: string; vehicle_name: string; billing_date: string; total_cents: number; payable: boolean; status: string; balance_cents?: number; kind?: string; title?: string | null; partly_paid?: boolean }
 export interface InvoiceWords { status: string; badge: string; title: string; debit: string | null }
 export interface MonthToDate {
   month: string; final: boolean; unavailable?: boolean; statement_id?: string; statement_number?: string; payout_cents?: number; payout_date?: string;
@@ -63,7 +63,7 @@ export interface OwnerMoney {
     /** 6740: each step the owner still has to do before a payout can be sent */
     payout_waiting_on?: Array<{ code: string; label: string; href: string }>;
     statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
-    payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string; merged_into?: string | null }>;
+    payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
     payment_methods: Array<{ id: string; kind: string; status: string; brand_or_bank: string | null; last4: string | null; is_default: boolean }>;
     payout_accounts: Array<{ id: string; method: string; account_last4: string | null; e_transfer_email: string | null; is_current: boolean; verified_at: string | null; submitted_at: string }>;
     auto_debit: { mandate: boolean; bank: string | null; bank_last4: string | null; paused: boolean; next_debit_on: string | null; next_debit_cents: number; processing_cents: number; next_notice_on: string; next_cycle_on: string; terms: DebitTerms };

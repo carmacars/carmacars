@@ -58,6 +58,8 @@ export function AddCarForm({ owners, partners, defaultCommission }: { owners: Op
     setErr(null);
     const problem = vinProblem(car);
     if (problem) { setErr(problem); return; }
+    // REQ-1186: a car of ours is added with its registration (it fills the plate and VIN and goes to the fleet insurer)
+    if (supply !== 'partner' && !docs.permit) { setErr('Upload the ownership permit (the registration). Read it with the camera above, or choose the file under Documents.'); return; }
     if (car.facts?.taken && car.mode === 'vin') { setErr(`This VIN is already in the fleet: ${car.facts.taken.name}.`); return; }
     if (!ratesEmpty(rates) && chk && !chk.ok) { setErr(`Check the rates: ${chk.messages.join(' ')}`); return; }
     const p: Record<string, unknown> = {
@@ -128,10 +130,10 @@ export function AddCarForm({ owners, partners, defaultCommission }: { owners: Op
             {!partners.length && <p className="hint">No partner yet: add one in <Link prefetch={false} className="link" href="/admin/partners">Partners</Link> first.</p>}</div>
           {input('commission', 'Commission for this car (%)', { inputMode: 'decimal', hint: `Empty: the partner's commission (the default is ${defaultCommission / 100}%).` })}
         </div>)}
-      <fieldset className="stack" data-testid="add-car-docs"><legend className="d4">Documents (optional)</legend>
+      <fieldset className="stack" data-testid="add-car-docs"><legend className="d4">Documents</legend>
         <p className="small muted">A photo or PDF of each. They are saved on the car (Records tab, Registration), and the ownership permit clears its item on the owner&apos;s checklist.</p>
         <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="ac-doc-permit">Ownership permit</label>
+          <div className="field ad-field"><label className="label" htmlFor="ac-doc-permit">Ownership permit{supply === 'partner' ? ' (optional)' : ''}</label>
             <input className="input" id="ac-doc-permit" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => { setDocs((x) => ({ ...x, permit: e.target.files?.[0] ?? null })); setPermit((x) => ({ ...x, photo: false })); }} data-testid="add-car-doc-permit" />
             {permit.photo && docs.permit && <p className="hint" data-testid="add-car-permit-attached"><b>The permit photo you read is attached. Choose a file to replace it.</b></p>}</div>
           <div className="field ad-field"><label className="label" htmlFor="ac-doc-ssc">Safety Standards Certificate</label>

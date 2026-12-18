@@ -1,4 +1,4 @@
--- 7290 (REQ-1216, Abbas Dec 18 2026): finance actively checks 407 and every ticket place, pays the fines, disputes them
+-- 7296 (REQ-1219, Abbas Dec 18 2026): finance actively checks 407 and every ticket place, pays the fines, disputes them
 -- SOMETIMES, and bills them against the renter's deposit, charging the renter when there is no deposit; km overage and gas
 -- do the same by themselves.
 -- What stood in the way (live, Dec 18): REQ-1040 (6560) put every notice at "dispute it first". 38 notices (all 407 ETR
@@ -25,7 +25,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7290: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7296: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 create function pg_temp.patch_all(p_old text, p_new text) returns integer
@@ -36,7 +36,7 @@ begin
             where s.nspname = 'app' and position(p_old in p.prosrc) > 0 loop
     execute replace(r.def, p_old, p_new); n := n + 1;
   end loop;
-  if n = 0 then raise exception '7290: the text to change was not found: %', left(p_old, 160); end if;
+  if n = 0 then raise exception '7296: the text to change was not found: %', left(p_old, 160); end if;
   return n;
 end $$;
 
@@ -58,10 +58,10 @@ $$;
 -- ================================================================ 2. dispute only with grounds
 alter table toll_tickets drop constraint if exists toll_tickets_dispute_stage_check;
 alter table toll_tickets add constraint toll_tickets_dispute_stage_check check (dispute_stage in ('to_file', 'filed', 'won', 'lost', 'not_disputed'));
-comment on column toll_tickets.dispute_stage is 'REQ-1040/1216: to_file (grounds to dispute), filed (with the issuer), won (closed), lost (paid and charged), not_disputed (no grounds: paid and charged at once). Null: an old notice.';
-comment on column program_settings.toll_dispute_first is 'REQ-1040/1216: a new notice with grounds to dispute (app.ticket_dispute_grounds) starts at "dispute it first"; one without is paid and charged at once. Off: no notice is disputed by itself.';
+comment on column toll_tickets.dispute_stage is 'REQ-1040/1219: to_file (grounds to dispute), filed (with the issuer), won (closed), lost (paid and charged), not_disputed (no grounds: paid and charged at once). Null: an old notice.';
+comment on column program_settings.toll_dispute_first is 'REQ-1040/1219: a new notice with grounds to dispute (app.ticket_dispute_grounds) starts at "dispute it first"; one without is paid and charged at once. Off: no notice is disputed by itself.';
 alter table program_settings add column if not exists recover_charges_auto boolean not null default true;
-comment on column program_settings.recover_charges_auto is 'REQ-1216: app.job_recover_charges charges confirmed tolls and tickets and the return charges by itself (the deposit first, then the pay link), opens the pay To dos and feeds the Finance agent.';
+comment on column program_settings.recover_charges_auto is 'REQ-1219: app.job_recover_charges charges confirmed tolls and tickets and the return charges by itself (the deposit first, then the pay link), opens the pay To dos and feeds the Finance agent.';
 
 -- the grounds to dispute a notice, in words; null: none (it is paid and charged)
 create or replace function app.ticket_dispute_grounds(t toll_tickets) returns text
@@ -138,13 +138,13 @@ select pg_temp.patch_all($o$'charged_to', case p ->> 'charged_from' when 'deposi
 -- ================================================================ 3. the To dos
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, procedure_no, completion_rule, description) values
   ('recover_charge_failed', 'finance', 'A charge to a renter did not go through by itself', 'high', 'business_days', 1, 11, null,
-   'REQ-1216: the hourly charge job could not bill a toll, ticket or return charge. The To do gives the reason. Fix what it names (evidence, a reading, an Admin for damage), then the job bills it within the hour.'),
+   'REQ-1219: the hourly charge job could not bill a toll, ticket or return charge. The To do gives the reason. Fix what it names (evidence, a reading, an Admin for damage), then the job bills it within the hour.'),
   ('recover_charge_review', 'finance', 'Return charges never billed: bill or waive', 'normal', 'business_days', 2, 11, null,
-   'REQ-1216: the return charges of an older return were never billed. Bill them (Money, Charge after the rental) or waive each with the reason.'),
+   'REQ-1219: the return charges of an older return were never billed. Bill them (Money, Charge after the rental) or waive each with the reason.'),
   ('return_review_charges', 'fleet', 'Confirm the return so its charges can be billed', 'high', 'business_days', 1, 5, null,
-   'REQ-1216: the return has new damage or a missing reading, so it is not confirmed by itself. Review the return report; the km, fuel and other return charges are then billed within the hour.'),
+   'REQ-1219: the return has new damage or a missing reading, so it is not confirmed by itself. Review the return report; the km, fuel and other return charges are then billed within the hour.'),
   ('return_reading_missing', 'fleet', 'Odometer or fuel reading missing on a return', 'high', 'business_days', 1, 5, null,
-   'REQ-1216: without both odometer readings the km overage cannot be worked out, and without both fuel readings the fuel cannot. Read them from the dashboard photos and correct the return.')
+   'REQ-1219: without both odometer readings the km overage cannot be worked out, and without both fuel readings the fuel cannot. Read them from the dashboard photos and correct the return.')
 on conflict (task_type) do nothing;
 
 -- ================================================================ 4. the job
@@ -155,9 +155,9 @@ declare t toll_tickets; n integer := 0;
 begin
   for t in select * from toll_tickets where dispute_stage = 'to_file' and dispute_reference is null and status in ('logged', 'matched') and paid_by_company_at is null loop
     if app.ticket_dispute_grounds(t) is null then
-      update toll_tickets set dispute_stage = 'not_disputed', dispute_decision_note = 'No grounds to dispute (REQ-1216): paid and charged' where id = t.id;
+      update toll_tickets set dispute_stage = 'not_disputed', dispute_decision_note = 'No grounds to dispute (REQ-1219): paid and charged' where id = t.id;
       update tasks set status = 'cancelled', completed_at = p_now,
-                       completion_note = 'REQ-1216: no grounds to dispute. An Admin To do pays it and whoever had the car is charged.'
+                       completion_note = 'REQ-1219: no grounds to dispute. An Admin To do pays it and whoever had the car is charged.'
        where related_table = 'toll_tickets' and related_id = t.id and task_type = 'ticket_dispute' and status in ('open', 'in_progress', 'waiting');
       n := n + 1;
     end if;
@@ -208,7 +208,7 @@ begin
             p_title => left(case when r.kind = 'toll_invoice'
                                  then format('Pay %s: %s toll%s, $%s', coalesce(r.authority, '407 ETR'), r.n, case when r.n > 1 then 's' else '' end, to_char(r.amount / 100.0, 'FM999990.00'))
                                  else format('Pay ticket %s, $%s', coalesce(r.notice, 'notice'), to_char(r.amount / 100.0, 'FM999990.00')) end, 200),
-            p_detail => left(format('No grounds to dispute (REQ-1216). Pay it on the issuer''s page (a card is never typed by an agent), then press Paid the authority on %s with the payment reference. The renter is charged by itself: the deposit first, then a pay link.',
+            p_detail => left(format('No grounds to dispute (REQ-1219). Pay it on the issuer''s page (a card is never typed by an agent), then press Paid the authority on %s with the payment reference. The renter is charged by itself: the deposit first, then a pay link.',
                                     case when r.n > 1 then 'each of these notices (Money > Tolls and tickets)' else 'the notice' end), 2000),
             p_booking => case when r.n = 1 then r.booking_id end, p_vehicle => case when r.n = 1 then r.vehicle_id end,
             p_related_table => 'toll_tickets', p_related_id => r.first_id,
@@ -371,7 +371,7 @@ create trigger tasks_agent_finance after insert on tasks for each row
 -- ================================================================ 6. now: re-grade, close stale sweeps, give the agent the open checks
 select app.ticket_regrade(now());
 -- a newer open sweep covers every plate of an older one
-update tasks k set status = 'cancelled', completed_at = now(), completion_note = 'REQ-1216: a newer deposit check sweep covers these plates'
+update tasks k set status = 'cancelled', completed_at = now(), completion_note = 'REQ-1219: a newer deposit check sweep covers these plates'
  where k.task_type = 'deposit_review_sweep' and k.status in ('open', 'in_progress', 'waiting')
    and exists (select 1 from tasks n where n.task_type = 'deposit_review_sweep' and n.status in ('open', 'in_progress', 'waiting') and n.created_at > k.created_at);
 select app.agent_enqueue('finance', 'todo', k.id::text, k.title,
@@ -389,7 +389,7 @@ begin
     raise warning 'pg_cron could not be created in this database (%): the charge job is not scheduled', sqlerrm;
     return;
   end;
-  perform cron.schedule('carmacars-req1216-recover-charges', '40 * * * *', $q$select app.job_recover_charges()$q$);
+  perform cron.schedule('carmacars-req1219-recover-charges', '40 * * * *', $q$select app.job_recover_charges()$q$);
 end $$;
 
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
