@@ -18,6 +18,10 @@
 // photos are downloaded and sent to the site, which attaches them as that person and answers in one short line, sent back
 // to them. Photos sent together are one burst and get one answer. Nothing is stored here.
 //
+// REQ-1203: it also posts requests for a partner's car (01 Motors, Sauga City) to that partner's own WhatsApp group. It asks the
+// site for the posts due (GET /api/whatsapp-relay/partner-requests), sends each to the one group with that exact name (none or
+// two groups with the name: not sent, the site retries) and tells the site the result. The text holds only the car and the dates.
+//
 // Pace: one message every 8 to 20 seconds, at most MAX_PER_HOUR an hour, nothing sent before the group is found by its
 // exact name. A logged-out session stops everything and says so (no reconnect loop against WhatsApp).
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
@@ -185,11 +189,34 @@ async function sendOne(name) {
   }
 }
 
+async function partnerPosts() {
+  if (!TOKEN) return;
+  const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
+  const r = await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { headers, signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error(`site answered ${r.status}`);
+  const { posts } = await r.json();
+  if (!Array.isArray(posts) || !posts.length) return;
+  const groups = Object.values(await sock.groupFetchAllParticipating());
+  for (const p of posts) {
+    while (sentAt.length && Date.now() - sentAt[0] > 3_600_000) sentAt.shift();
+    if (sentAt.length >= MAX_PER_HOUR) { log('hourly limit reached, the partner posts wait'); break; }
+    const hits = groups.filter((g) => (g.subject ?? '').trim().toLowerCase() === String(p.group).trim().toLowerCase());
+    let ok = false, error = '';
+    if (hits.length !== 1) error = hits.length ? 'more than one group has that name' : 'the linked number is in no group with that name';
+    else { try { await sock.sendMessage(hits[0].id, { text: p.text }); ok = true; sentAt.push(Date.now()); } catch (e) { error = String(e.message ?? e); } }
+    await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { method: 'POST', headers, body: JSON.stringify({ id: p.id, ok, error }), signal: AbortSignal.timeout(30_000) })
+      .catch((e) => log('the site was not told', e.message));
+    log(ok ? 'partner post sent' : `partner post not sent: ${error}`);
+    if (ok) await sleep(8000 + Math.random() * 12000);
+  }
+}
+
 async function loop() {
   for (;;) {
     await sleep(15_000);
     try {
       if (!connected) continue;
+      await partnerPosts().catch((e) => log('partner posts', e.message));
       if (!groupJid && !(await findGroup().catch(() => null))) continue;
       const names = await pending();
       for (const name of names) {
