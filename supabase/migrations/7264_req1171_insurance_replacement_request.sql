@@ -67,8 +67,8 @@ begin
   v_out := app.submit_booking_request_pre7264(v_req, p_ip, p_user_agent, p_user);
   if v_ins is not null and coalesce((v_out ->> 'ok')::boolean, false) and coalesce((v_out ->> 'created')::boolean, true)
      and nullif(v_out ->> 'booking_id', '') is not null then
-    update bookings set request_details = request_details || jsonb_build_object('source', p_request #>> '{details,source}')
-     where id = (v_out ->> 'booking_id')::uuid and p_request #>> '{details,source}' is not null;
+    update bookings set request_details = request_details || jsonb_build_object('source', coalesce(p_request #>> '{details,source}', 'web'))
+     where id = (v_out ->> 'booking_id')::uuid;
     select * into b from bookings where id = (v_out ->> 'booking_id')::uuid;
     perform app.raise_task(p_type => 'insurer_replacement_request',
       p_title => format('Insurance replacement request %s: call %s', b.booking_number, coalesce(v_ins ->> 'insurer', 'the insurer')),

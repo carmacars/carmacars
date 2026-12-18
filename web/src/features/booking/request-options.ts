@@ -43,7 +43,7 @@ export function quoteOptions(d: OptionsInput, ctx: { todayIso: string; bookingTy
   const far = (k: Place) => k === 'delivery' || k === 'airport';
   const on = d.from || ctx.todayIso;
   return {
-    booking_type: ctx.bookingType, coverage_option: d.coverage ? Number(d.coverage) : undefined,
+    booking_type: ctx.bookingType, coverage_option: d.coverage && d.coverage !== '5' ? Number(d.coverage) : undefined, // REQ-1171: '5' (insurance replacement) has no coverage price
     pickup_method: far(d.pickupAt) ? 'delivered' : 'collected', return_method: far(d.returnAt) ? 'picked_up' : 'returned',
     pickup_location: d.pickupAt === 'airport' ? { kind: 'airport', airport_code: d.pickupAirport } : d.pickupAt === 'delivery' ? { kind: 'delivery' } : undefined,
     return_location: d.returnAt === 'airport' ? { kind: 'airport', airport_code: d.returnAirport } : d.returnAt === 'delivery' ? { kind: 'delivery' } : undefined,
