@@ -12816,8 +12816,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I don’t know if you did this already or not. I’ve already mentioned it before, and if you hadn’t done it, then I’d be rather concerned. But I asked you to make sure we’re indexing on Brave, and we submitted everything to Brave, as well as Bing and any other browsers like that, because I want to show up for every AI, not just ChatGPT."
 - Rule: Bing Webmaster sitemap read, IndexNow live, AI crawlers allowed and served 200, Brave allowed and linked; an Admin Search engines page shows it. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/features/seo/crawlers.ts (Bravebot named), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named)
-- Test: web/src/features/accident-help/content.test.ts
+- Proof: web/src/features/seo/crawlers.ts (Bravebot named), supabase/migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named)
+- Test: web/src/lib/platform/crawl-watch.test.ts, web/src/features/accident-help/content.test.ts
 - Done when: IndexNow logs accepted, every AI bot in the log with 200.
 
 ### REQ-1183 Misc admin tasks done for every Almash brand, not only CarmaCars
