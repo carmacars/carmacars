@@ -911,8 +911,12 @@
      "The Visitors map loads more reliably when the site is busy.",
      "A call that fails shows a Check my phone button; it tests the microphone, the call token and a test call, and tells an Admin what failed.",
      "The call panel can be moved by its header.",
+     "Shorter menus: customer service has Customers and Cars, Fleet has Field jobs and Cars, Finance has Deposits and Turo trips under Money, and Visitors is a tab of Requests and offers.",
      "Speak instead of typing under every long text box, and on the offer form: say a quote and review what it fills before saving.",
      "Sales: a Wallet pass with commissions, days booked and tier. Staff Dynamic Island shows the next check-in or check-out.",
+     "Adding a car now requires the ownership permit. Cars without one are listed on Ownership documents, where you upload all the permits at once.",
+     "Typing a lower total on an offer cuts the fees before the daily rate, so owners' rates hold. The line under the total says what was cut.",
+     "Fees on an offer are one table with each box open; the Protection Plan price is in it too.",
      "Townhall lockouts are undone. A townhall with fewer than 4 people does not count as missed",
      "Your calendar invite for the townhall is sent again: Wednesdays at 6:30 pm Toronto time",
      "Insurance replacements show the adjuster's email, the emails with them, and a link to the booking."
@@ -921,10 +925,14 @@
      "Failed Check my phone steps appear in the error log (path /staff/call-check).",
      "A sound for a new lead, visitor, chat or notification now also shows a line on screen.",
      "Site health has two new tabs of use: Agent desk (Tell an agent) and Reply channels (are all replies working).",
+     "An owner's page has a Money tab with the same three numbers and list the owner sees; invoice editing is under it.",
      "Settings > Search > AI answers: record which AI engines named CarmaCars for 30 accident questions and see the share by week, and which AI and search bots read the site this week.",
      "/accident-help has pages for each accident situation and city.",
      "Admin Wallet pass: cars out, due back, visitors now, cars listed.",
      "Fleet tracking > Customers: people who use trackers without renting, with a way to free a tracker claimed by mistake.",
+     "Adding a car now requires the ownership permit (the registration). It is emailed to the insurer automatically; set the insurer's new-car email on Incident cards.",
+     "Typing a lower total on an offer now cuts the short notice fee, then the young driver fee, then the Protection Plan, and only then the daily rate. The line under the total says what was cut.",
+     "Fees on an offer are one table: type a new amount in a fee's box, Reset to automatic to undo it. The Protection Plan price is in the same table.",
      "Every townhall lockout is lifted; one miss after an unlock no longer locks a person again",
      "Insurance replacements: change the car driven without changing what the insurer authorized; the owner of the car driven is paid.",
      "Insurer invoices: plain lines, one Days field for every line, and Add a fee for any fee.",
@@ -932,13 +940,15 @@
      "Admin > Insurers: past authorizations by class and vehicle.",
      "Requests for 01 Motors and Sauga City cars are posted to that partner's WhatsApp group by themselves, with the car and dates only. Set the group name on the partner page (Edit)."
     ],
+    "owners": [
+     "Money is one page: what you earned this month, what we billed you, and what you receive next, with every statement, invoice and payout in one list.",
+     "The menu is shorter: Cars (bookings are a tab), Money and Messages.",
+     "Add your vehicle to Apple Wallet and see it update with earnings; the Dynamic Island shows a car that is out now."
+    ],
     "renters": [
      "A new Apple Wallet pass for your booking in your Rewards tier colour, and an incident card.",
      "My trackers in the account menu: add a tracker with its serial number and the last 6 digits of the IMEI, see where it is, its trips and alerts, and earn points.",
      "Trip countdown on the lock screen and Dynamic Island for the whole rental."
-    ],
-    "owners": [
-     "Add your vehicle to Apple Wallet and see it update with earnings; the Dynamic Island shows a car that is out now."
     ]
    }
   }
