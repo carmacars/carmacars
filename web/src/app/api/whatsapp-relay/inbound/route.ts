@@ -4,7 +4,8 @@ import { handleWaIntake } from '@/server/whatsapp-intake';
 
 // REQ-890 (6579): a staff member's WhatsApp message to the CarmaCars number, from the poster on the server (infra/vps/wa-relay).
 // multipart: from (the sender's number), message_id, text, check=1 (only ask whether the sender is staff), file (photos).
-// Answer: { staff, reply }. The poster sends `reply` back to the sender; a non-staff sender gets staff:false and nothing is kept.
+// Answer: { staff, owner, reply }. The poster sends `reply` back to the sender; a sender who is neither staff nor an owner on the
+// Agent desk's WhatsApp list (REQ-1218) gets staff:false and nothing is kept.
 export const dynamic = 'force-dynamic';
 const MAX_FILES = 20, MAX_FILE_BYTES = 8 * 1024 * 1024;
 

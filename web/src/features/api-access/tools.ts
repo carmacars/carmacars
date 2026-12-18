@@ -734,3 +734,14 @@ export const TICKET_TOOLS: Tool[] = [
     ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') })
 ];
 TOOLS.push(...TICKET_TOOLS);
+
+// REQ-1217 (7293): answer a customer, owner or lead in Messages from the connector, the way they last wrote (the role agents'
+// reply path; the server runner has no browser). message_thread reads one conversation; reply_message answers it, previewed then confirmed.
+export const MESSAGE_TOOLS: Tool[] = [
+  read('message_thread', 'Read a conversation', 'One conversation of Messages, oldest first: a renter (r:<id>), an owner (o:<id>), a lead (l:<id>), an unknown number (p:<id>) or a live chat (c:<id>, or its number LC-...); a booking number (CC-...) opens its renter. Every email, portal message, WhatsApp, text, call and chat message with who sent it, plus the context (bookings, status) and reply_by, the way an answer goes.',
+    { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
+  write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email). by chat, sms or portal chooses. No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
+    ['convo', 'body'], { convo: str('The conversation key, a chat number (LC-...) or a booking (CC-...)'), body: str('The answer, at most 1,600 characters'),
+      by: { type: 'string', enum: ['auto', 'chat', 'sms', 'portal'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)') })
+];
+TOOLS.push(...MESSAGE_TOOLS);

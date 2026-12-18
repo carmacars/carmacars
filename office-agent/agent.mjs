@@ -4,6 +4,8 @@
 //   1. asks the site for the next escalation of that role (POST /api/agent, op next),
 //   2. starts the agent with the role's brief, the Admin connector (that agent's own key) and only the tools the role may use,
 //   3. reports the result (done, hand_back or failed) to the site, which logs the run and opens a To do when a person is needed.
+//   REQ-1217: every 5 minutes it also asks the site to sweep (op sweep): conversations waiting on us, open To dos nobody took and
+//   each role's daily round are queued for the agents, so they find work themselves instead of waiting to be asked.
 //   Training: `--academy` makes each agent take the quiz of the academy path of its role (the same sections and questions a person in
 //   that role takes) through its own account. An agent can be switched on only after it passed. Every run also gets the lessons of its
 //   path as its handbook. Setup: office-agent/README.md. Settings come from the environment (office-agent/agent.env.example).
@@ -27,10 +29,19 @@ const ROLES = JSON.parse(readFileSync(join(HERE, 'roles.json'), 'utf8'));
 const KEYS = Object.fromEntries(Object.keys(ROLES).map((r) => [r, process.env[`CARMA_KEY_${r.toUpperCase()}`]]).filter(([, k]) => k));
 const ONCE = process.argv.includes('--once');
 const ACADEMY = process.argv.includes('--academy');
+const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 5) * 60_000;
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
+/** REQ-1217: a call to the site that dropped on the way ("fetch failed", 20 a day on Dec 18) is tried again twice, after 3 and 10 seconds. */
+export async function fetchRetry(url, init, waits = [3000, 10_000], f = fetch) {
+  for (let i = 0; ; i++) {
+    try { return await f(url, { ...init, signal: AbortSignal.timeout(60_000) }); }
+    catch (e) { if (i >= waits.length) throw e; await new Promise((ok) => setTimeout(ok, waits[i])); }
+  }
+}
+
 async function site(role, op, args = {}) {
-  const r = await fetch(`${SITE}/api/agent`, {
+  const r = await fetchRetry(`${SITE}/api/agent`, {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${KEYS[role]}`, 'user-agent': `office-agent/${role}` }, body: JSON.stringify({ op, args })
   });
   const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
@@ -40,7 +51,7 @@ async function site(role, op, args = {}) {
 
 /** The connector's read-only tools (its own annotations say which), asked with this agent's key, so a new read tool needs no change here. */
 async function readTools(role) {
-  const r = await fetch(`${SITE}/api/mcp`, {
+  const r = await fetchRetry(`${SITE}/api/mcp`, {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${KEYS[role]}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
   });
   const j = await r.json();
@@ -187,8 +198,16 @@ async function main() {
   for (const r of roles) { try { const a = await site(r, 'alive'); log(r, 'signed in as the', a.label, 'agent;', a.enabled ? 'switched on' : 'switched off', `; academy ${a.academy.passed} of ${a.academy.sections}`); } catch (e) { log(r, 'cannot sign in:', e.message); } }
   { const st = LEDGER.status(); log(`model ${MODEL}; credit used this period $${st.spent.toFixed(2)} of $${st.credit}, pause at $${st.limit.toFixed(2)}`); }
   if (ACADEMY) { for (const r of roles) { try { await academy(r); } catch (e) { log(r, 'academy error:', e.message); } } return; }
+  let swept = 0;
   for (;;) {
     let busy = false;
+    if (Date.now() - swept >= SWEEP_MS) {
+      // REQ-1217: one sweep for all roles, with the first agent key that is switched on
+      for (const r of roles) {
+        try { const s = await site(r, 'sweep'); swept = Date.now(); if (s.inbox + s.todo + s.routine) log('sweep queued', `${s.inbox} waiting messages, ${s.todo} To dos, ${s.routine} daily rounds`); break; }
+        catch (e) { if (!/switched off/.test(e.message)) { log(r, 'sweep failed:', e.message); break; } }
+      }
+    }
     for (const r of roles) { try { busy = (await work(r)) || busy; } catch (e) { log(r, 'error:', e.message); } }
     if (ONCE) return;
     if (!busy) await new Promise((ok) => setTimeout(ok, POLL_MS));

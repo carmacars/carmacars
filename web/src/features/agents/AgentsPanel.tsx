@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Badge, Card, t } from '@/features/admin/ui';
 import { SpeakButton } from '@/features/dictation/SpeakButton';
 import Link from '@/components/Link';
-import { DESK_ORDER, SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, bookingRefs, canUndo, deskCounts, type AgentItem, type AgentOverview, type AgentRole } from './model';
+import { DESK_ORDER, SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, bookingRefs, canUndo, deskCounts, type AgentContact, type AgentItem, type AgentOverview, type AgentRole } from './model';
 
 // REQ-781 (6150): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
 // Admin: every request with what the agent did (each connector call with the values before and after), retry, undo, and the setup of each agent.
@@ -165,6 +165,34 @@ function SetupAll({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** REQ-1218 (7294): the owners the agents report to on WhatsApp (what needs a person, answers, the day's summary) and take requests from. */
+function Contacts({ contacts, onDone }: { contacts: AgentContact[]; onDone: () => void }) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const act = async (body: Record<string, unknown>, done: string) => {
+    setSay({ kind: 'busy', text: 'Saving...' });
+    const r = await post({ action: 'wa_contact', ...body });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not save.' });
+    setName(''); setPhone(''); setSay({ kind: 'ok', text: done }); onDone();
+  };
+  return (
+    <div className="ag-form" data-testid="ag-wa">
+      {contacts.length ? <ul className="ag-items">{contacts.map((c) => (
+        <li key={c.id} className="ag-item"><div className="ag-item__head"><strong>{c.name}</strong><span>{c.phone}</span><Badge s={c.active ? 'approved' : 'cancelled'}>{c.active ? 'On' : 'Off'}</Badge>
+          <button type="button" className="btn btn--ghost btn--sm" disabled={say.kind === 'busy'} title={c.active ? 'Stop WhatsApp messages to this number' : 'Send WhatsApp messages to this number again'}
+            onClick={() => void act({ id: c.id, active: !c.active }, 'Saved.')}>{c.active ? 'Switch off' : 'Switch on'}</button></div>
+          <div className="ag-note">{c.last_sent ? `Last message ${t(c.last_sent)}` : 'No message yet'}</div></li>))}</ul> : <p className="ad-empty">Nobody yet.</p>}
+      <form className="row" onSubmit={(e) => { e.preventDefault(); void act({ name, phone }, 'Added.'); }}>
+        <label className="field"><span className="label">Name</span><input className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="label">WhatsApp number</span><input className="input" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} /></label>
+        <button type="submit" className="btn btn--ghost" disabled={say.kind === 'busy' || !name.trim() || phone.replace(/\D/g, '').length < 10} title="Add this owner">Add</button>
+        {say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}
+      </form>
+    </div>
+  );
+}
+
 /** REQ-1174: the desk: every request in its state, what needs a person first. */
 function Desk({ data, onDone }: { data: AgentOverview; onDone: () => void }) {
   const counts = deskCounts(data.items);
@@ -201,6 +229,7 @@ export function AgentsPanel({ data }: { data: AgentOverview }) {
             </li>))}</ul>
         </Card>
       ) : null}
+      {data.admin ? <Card title="WhatsApp with the owners" testId="ag-wa-card"><Contacts contacts={data.contacts ?? []} onDone={refresh} /></Card> : null}
       <Desk data={data} onDone={refresh} />
     </div>
   );

@@ -17,10 +17,11 @@ import { after } from 'next/server';
 //   "bug <what happened>" (+ photos)            -> a bug report, as from the bug button
 //   photos + "CC 4219" (a fleet number)        -> that car's gallery (Add photos)
 //   photos + "receipt"                          -> Expenses > Receipts sent in (REQ-977)
+// An owner on the Agent desk's WhatsApp list (REQ-1218) is read first: any other words of theirs are a request to the agents.
 // Check-in: the car is handed to the customer. Check-out: it comes back to us. Every answer is one short line the poster sends back.
 const SR = { role: 'service_role' as const };
 export interface WaIn { from: string; messageId: string; text: string; files: Blob[]; check?: boolean }
-export interface WaOut { staff: boolean; reply: string | null }
+export interface WaOut { staff: boolean; owner?: boolean; reply: string | null }
 
 const HELP = "Send the photos with the booking number and in or out, like: CC-12345 in. For a car's gallery use its fleet number, like: CC 4219. For a bug start with: bug. For a receipt start with: receipt.";
 
@@ -36,6 +37,12 @@ const words = (e: unknown) => (e instanceof Error ? e.message.replace(/^.*?ERROR
 
 export async function handleWaIntake(o: WaIn): Promise<WaOut> {
   const uid = (await rpc('server_wa_sender', { p_from: o.from }, SR)) as unknown as string | null;
+  // REQ-1218 (7294): an owner on the Agent desk's WhatsApp list. Their words (anything that is not photos, a bug or a receipt) go to the agents.
+  const agents = (text: string, check: boolean) => rpc('server_agent_wa_inbound' as never, { p_phone: o.from, p_text: text, p_check: check, p_message: o.messageId || null } as never, SR) as unknown as Promise<{ contact?: boolean; reply?: string | null }>;
+  if ((await agents('', true)).contact) {
+    if (o.check) return { staff: !!uid, owner: true, reply: null };
+    if (!uid || (!o.files.length && !parseIntake(o.text))) return { staff: !!uid, owner: true, reply: (await agents(o.text, false)).reply ?? null };
+  }
   if (!uid) return { staff: false, reply: null };
   if (o.check) return { staff: true, reply: null };
   const intake = parseIntake(o.text);

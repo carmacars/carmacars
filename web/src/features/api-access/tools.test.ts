@@ -485,3 +485,15 @@ test('REQ-523 (7042): send_text answers a text through the connector, previewed 
   assert.match(sql, /if not app\.user_is_admin\(p_by\) then raise exception 'Only an Admin sends a text here'/);
   assert.match(sql, /'staff', coalesce\(v_booking, t\.booking_id\), t\.renter_id, null, null, null, now\(\), 'queued', p_by\)/);
 });
+
+test('REQ-1217 (7293): message_thread reads and reply_message writes with a preview, REQ-613 still guards the text', () => {
+  const read = TOOLS.find((x) => x.name === 'message_thread');
+  const write = TOOLS.find((x) => x.name === 'reply_message');
+  assert.ok(read && read.readOnly && read.scope === 'admin:read');
+  assert.ok(write && !write.readOnly && write.scope === 'admin:write');
+  assert.deepEqual((write!.inputSchema as { required: string[] }).required, ['convo', 'body']);
+  const sql = readFileSync(new URL('../../../../supabase/migrations/7293_req1217_agents_proactive_replies.sql', import.meta.url), 'utf8');
+  assert.match(sql, /if p_tool not in \('message_thread', 'reply_message'\) then return app\.api_call_pre7293/);
+  assert.match(sql, /v_problem := app\.staff_message_problem\(/);
+  assert.match(sql, /Preview first: call without confirm/);
+});

@@ -13001,3 +13001,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)
 - Done when: a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7262')
+
+### REQ-1217 The role agents find and do the work themselves and answer every customer and owner (Dec 18 2026)
+- Status: in progress
+- Asked: Dec 18 2026 14:40 UTC (Abbas)
+- Owner: "make sure agents r being proactive and reactive and they communicate with Mahad and I through WhatsApp and they respond to all owner chats and all customers and they do EVERYTHING, as the human escalation past the code and AI."
+- Rule: Every 5 minutes the server runner sweeps (app.agent_sweep, 7293): every Messages conversation (renter, owner, lead, unknown number, live chat) whose last message from the person waited 10 minutes is queued for Sales (leads, price or booking words) or customer service; open To do's nobody took for 20 minutes go to the agent of their queue (3 waiting per role at most); each role gets a daily round from 9 am Toronto. The agents answer with the connector's reply_message (live chat, text, or portal and email, the way the person last wrote; a visitor who left a chat gets it by text or email) after reading message_thread. Calls to the site that drop are tried again. Money out, settings and staff stay with people.
+- Proof: supabase/migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_msg_thread, agent_op sweep step); office-agent/agent.mjs (sweep, fetchRetry); office-agent/briefs (sources, DAILY ROUND); web/src/features/api-access/tools.ts (MESSAGE_TOOLS)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)
+- Done when: on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7293')
+
+### REQ-1218 The role agents talk to Abbas and Mahad on WhatsApp (Dec 18 2026)
+- Status: in progress
+- Asked: Dec 18 2026 14:40 UTC (Abbas)
+- Owner: "they communicate with Mahad and I through WhatsApp"
+- Rule: The Agent desk keeps a list of owners (name and WhatsApp number, Admin only; on the website and the app). The server's WhatsApp poster sends them every item an agent hands back or cannot finish, the answer to each request they sent, and one summary of the day at 8 pm Toronto, one message per number (up to 6 items in it, 30 an hour at most). A text from one of those numbers to the CarmaCars number is a request to the agent its words name; "AG-1234 ..." answers that item and the same agent takes it again. Nothing goes to a customer this way. Numbers live only in the database.
+- Proof: supabase/migrations/7294_req1218_agents_whatsapp_owners.sql (agent_wa_contacts, agent_wa_outbox, app.agent_wa_after, app.agent_wa_digest, app.agent_wa_inbound); infra/vps/wa-relay/relay.mjs (agentMessages, owner texts); web/src/app/api/whatsapp-relay/agent-messages/route.ts; web/src/server/whatsapp-intake.ts; web/src/features/agents/AgentsPanel.tsx (WhatsApp with the owners)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part) (REQ-1218 block)
+- Done when: the CarmaCars number is linked to the server poster, Abbas and Mahad are on the list, a hand-back reaches both phones, a WhatsApp from either reaches an agent and its answer comes back.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7294')

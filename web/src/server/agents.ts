@@ -41,6 +41,10 @@ export async function agentSetup(adminId: string, roles: string[]): Promise<{ li
   await rpc('server_agent_setup_make', { p_admin: adminId, p_hashes: hashes as never }, SR);
   return { lines };
 }
+/** REQ-1218 (7294): add or switch off an owner the agents report to on WhatsApp. Admin only (the database checks). */
+export async function agentWaContactSave(adminId: string, p: { name?: string; phone?: string; id?: string; active?: boolean }): Promise<void> {
+  await rpc('server_agent_wa_contact_save' as never, { p_admin: adminId, p } as never, SR);
+}
 /** The office PC's steps (next, finish, alive) behind the agent's own API key. */
 export async function agentOp(hash: string, op: string, args: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; error?: string } & Record<string, unknown>> {
   return (await rpc('server_agent_op', { p_hash: hash, p_op: op, p_args: args as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; error?: string } & Record<string, unknown>;
