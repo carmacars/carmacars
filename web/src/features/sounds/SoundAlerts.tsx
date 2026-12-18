@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLive } from '@/features/live/realtime/useLive';
-import { merge, MIN_GAP_MS, pick, PLAYED_KEY, playedId, READ_MS, type Marks, type Prefs, type Seen } from './sounds';
+import { showPill } from '@/lib/pill';
+import { cue, merge, MIN_GAP_MS, pick, PLAYED_KEY, playedId, READ_MS, type Marks, type Prefs, type Seen } from './sounds';
 import { canPlay, loadPrefs, playSound, PREFS_EVENT, savePrefs, unlock } from './play';
 
 // REQ-724: the Admin and staff header's sound switch, and the reads behind it. It reads the marks (migration 5540) when
@@ -40,8 +41,10 @@ export function SoundAlerts({ userId, topics }: { userId: string; topics: readon
       if (!live || !m) return;
       const kind = pick(seen.current, m, prefsRef.current ?? { on: true, off: [] });
       seen.current = merge(seen.current, m);
-      // a tab not clicked yet cannot play: it leaves the new thing to a tab that can
-      if (!kind || !canPlay()) return;
+      // the line on screen shows in every tab; a tab not clicked yet cannot play, it leaves the sound to a tab that can
+      const c = cue(kind, canPlay());
+      if (c.pill) showPill({ message: c.pill, tone: 'info', ms: 6000 });
+      if (!kind || !c.sound) return;
       const id = playedId(kind, m);
       try {
         if (window.localStorage.getItem(PLAYED_KEY) === id) return; // another tab played it

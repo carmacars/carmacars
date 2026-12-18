@@ -3,7 +3,7 @@
    tokens (styles/tokens.css): the panel sets the semantic ones (--bg, --text, --line...) for itself, so the shared
    buttons, links and quiet text inside follow, and it turns dark with the device (prefers-color-scheme). */
 .cpop { --cp-warn: var(--red-700); --cp-live: var(--red-600); --cp-shadow: 0 1px 0 rgb(0 0 0 / 0.04), 0 22px 48px -20px rgb(0 0 0 / 0.5);
-  position: fixed; right: 16px; bottom: 16px; z-index: 60; width: min(26rem, calc(100vw - 32px)); pointer-events: none; display: grid; gap: 8px; justify-items: end; }
+  position: fixed; right: 16px; bottom: 16px; z-index: 75; width: min(26rem, calc(100vw - 32px)); pointer-events: none; display: grid; gap: 8px; justify-items: end; }
 @media (prefers-color-scheme: dark) {
   .cpop { --bg: var(--grey-950); --surface: var(--grey-800); --text: var(--white); --text-2: var(--grey-400); --line: var(--grey-700); --line-strong: var(--white);
     --accent-text: var(--red-400); --cp-warn: var(--red-400); --cp-live: var(--red-400); --cp-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 22px 48px -18px rgb(0 0 0 / 0.9); }
