@@ -10898,5 +10898,25 @@
   "done_when": "a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.",
   "reason": "migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx",
   "test": "scripts/preflight.sh"
+ },
+ {
+  "id": "REQ-1217",
+  "title": "The role agents find and do the work themselves and answer every customer and owner (Dec 18 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+  "done_when": "on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.",
+  "reason": "migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_msg_thread, agent_op sweep step); office-agent/agent.mjs (sweep, fetchRetry); office-agent/briefs (sources, DAILY ROUND); web/src/features/api-access/tools.ts (MESSAGE_TO...",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)"
+ },
+ {
+  "id": "REQ-1218",
+  "title": "The role agents talk to Abbas and Mahad on WhatsApp (Dec 18 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+  "done_when": "the CarmaCars number is linked to the server poster, Abbas and Mahad are on the list, a hand-back reaches both phones, a WhatsApp from either reaches an agent and its answer comes back.",
+  "reason": "migrations/7294_req1218_agents_whatsapp_owners.sql (agent_wa_contacts, agent_wa_outbox, app.agent_wa_after, app.agent_wa_digest, app.agent_wa_inbound); infra/vps/wa-relay/relay.mjs (agentMessages, owner texts); web/src/app/api/whatsapp-relay/agent-messages/route.ts; w...",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part) (REQ-1218 block)"
  }
 ]
