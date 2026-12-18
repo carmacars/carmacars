@@ -186,7 +186,7 @@ values (test.id('gs19_cr1'), 1, 'front_left', 'bookings/gs19/real-front-left.jpg
        (test.id('gs19_cr2'), 1, 'front_left', 'bookings/gs19/dummy-front-left.jpg');
 set session_replication_role = origin;
 
-select test.ok('the real booking\'s check-in photo is offered',
+select test.ok('the real booking''s check-in photo is offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text like '%real-front-left.jpg%'));
-select test.ok('the test booking\'s check-in photo is never offered',
+select test.ok('the test booking''s check-in photo is never offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text not like '%dummy-front-left.jpg%'));
