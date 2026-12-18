@@ -50,7 +50,7 @@ import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/
 import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
 import { KeptRedirects, RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
-import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
+import { AiBotWatch, CrawlWatch, Rewarm, aiBot, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
 import { keepAssets } from '../src/lib/platform/kept-assets.ts';
 
 if (process.env.ENV_FILE) {
@@ -191,9 +191,11 @@ const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), look
 // agent (src/lib/platform/crawl-watch.ts). A public page that failed a crawler is rendered again 2 minutes later, as a
 // visitor, so the crawler's retry gets its kept copy instead of the same error.
 const crawlWatch = new CrawlWatch();
+const aiBotWatch = new AiBotWatch(); // REQ-1182: the AI and search bots by user agent, logged as "[web] aibot {json}"
 const rewarm = new Rewarm();
 setInterval(() => {
   try { for (const row of crawlWatch.flush()) log(`crawl ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
+  try { for (const row of aiBotWatch.flush()) log(`aibot ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
   for (const k of rewarm.take(3)) {
     try {
       const [h, p] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/'))];
@@ -553,6 +555,8 @@ const publicPage = (p) => !PRIVATE_PREFIX.test(p) && /^\/[A-Za-z0-9/._~%-]*$/.te
 function watchCrawler(req, res) {
   const ua = String(req.headers['user-agent'] || '');
   const engine = crawlEngine(ua);
+  const ai = aiBot(ua);
+  if (ai) res.on('close', () => { try { aiBotWatch.record(ai, res.statusCode || 0); } catch { /* ignore */ } });
   if (!engine) return;
   const t0 = Date.now();
   res.on('close', () => {

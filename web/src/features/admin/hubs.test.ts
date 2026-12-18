@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN_HUBS, ADMIN_SECTIONS, STAFF_HUBS, hubLink, hubOf, movedTo, placeOf, sectionLink, tabOf } from './hubs.ts';
+import { ADMIN_HUBS, ADMIN_SECTIONS, STAFF_HUBS, hubLink, hubsFor, hubOf, movedTo, placeOf, sectionLink, tabOf } from './hubs.ts';
 
 const at = (path: string, q = '') => { const x = hubOf(ADMIN_HUBS, path, q); return x ? `${x.hub.key}:${x.tab.label}` : null; };
 
@@ -25,11 +25,13 @@ test('detail pages and pages outside a group show no tab row', () => {
 });
 
 test('every tab is in one group only, and every group has at least two tabs', () => {
-  for (const hubs of [ADMIN_HUBS, STAFF_HUBS]) {
+  // REQ-1187: a staff page may sit in two groups of different roles (Check-in visits: Cars for customer service, Field jobs
+  // for Fleet), never twice for one role
+  for (const hubs of [ADMIN_HUBS, ...['cs', 'fleet', 'finance', 'sales', 'growth', 'field'].map((f) => hubsFor(STAFF_HUBS, [f]))]) {
     const all = hubs.flatMap((h) => h.tabs.map((t) => t.href));
     assert.equal(all.length, new Set(all).size);
-    for (const h of hubs) assert.ok(h.tabs.length >= 2, h.key);
   }
+  for (const h of [...ADMIN_HUBS, ...STAFF_HUBS]) assert.ok(h.tabs.length >= 2, h.key);
   assert.equal(hubOf(STAFF_HUBS, '/staff/money', 'tab=day&from=2026-10-01')?.tab.label, 'By day');
   assert.equal(hubOf(STAFF_HUBS, '/staff/money', '')?.tab.label, 'To handle');
 });

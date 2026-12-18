@@ -518,3 +518,24 @@ export const FEES = {
   onStatement: 'On this statement',
   noSplit: 'Company car: no owner split'
 };
+
+/** REQ-1175: the one money page (owners, Admin, app): three numbers and one list. */
+export const LEDGER = {
+  earned: 'Earned this month',
+  earnedFinal: 'Earned last month',
+  billed: 'Billed, still open',
+  receive: 'You receive next',
+  receiveOn: (day: string) => `On ${day}`,
+  overdue: 'Late: we are on it',
+  onStatement: 'On your statement',
+  provisional: 'Provisional',
+  open: (n: number) => (n === 1 ? '1 open invoice' : `${n} open invoices`),
+  show: { all: 'All', earned: 'Earned', billed: 'Billed', paid: 'Paid out' },
+  badge: { earned: 'ST', billed: 'INV', paid: 'PAY' },
+  listLabel: 'Every statement, invoice and payout',
+  empty: 'Nothing here yet.',
+  monthSoFar: 'This month so far',
+  payNow: 'Pay',
+  status: { paid: 'Paid', approved: 'Approved', merged: 'Merged', issued: 'Due', processing: 'Processing', failed: 'Failed', pending: 'Pending', pending_approval: 'Pending', scheduled: 'Scheduled', sent: 'Sent' } as Record<string, string>,
+  payoutKind: { owner_statement: 'Monthly payout' } as Record<string, string>
+};

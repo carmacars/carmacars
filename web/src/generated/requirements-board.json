@@ -10530,6 +10530,16 @@
   "test": ""
  },
  {
+  "id": "REQ-1202",
+  "title": "AI model views use only the actual car's own photos, at the sample angle",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 (Abbas, via the coordinator)",
+  "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
+  "reason": "web/src/features/ai-model-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); migrations/7223_req1202_gemini_sources_no_test_bookings.sql",
+  "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)"
+ },
+ {
   "id": "REQ-1204",
   "title": "Townhall locks undone, under-minimum townhalls never count, unlock resets the count",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -10593,20 +10603,20 @@
   "id": "REQ-1175",
   "title": "Owner statements, pages and invoices made simple",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Every owner's totals match old totals on the new page; owner tabs cut as agreed.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[i...",
+  "test": "web/src/features/owner/insights.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)"
  },
  {
   "id": "REQ-1176",
   "title": "Fix indexed and discovered page counts",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.",
-  "reason": "",
+  "reason": "web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md",
   "test": ""
  },
  {
@@ -10663,11 +10673,11 @@
   "id": "REQ-1182",
   "title": "Submit and index on Brave, Bing and other engines and AI sources",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "IndexNow logs accepted, every AI bot in the log with 200.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/seo/crawlers.ts (Bravebot named), migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named)",
+  "test": "web/src/lib/platform/crawl-watch.test.ts, web/src/features/accident-help/content.test.ts"
  },
  {
   "id": "REQ-1183",
@@ -10703,41 +10713,41 @@
   "id": "REQ-1186",
   "title": "New car requires registration upload; emailed to insurer; plate and VIN pulled",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
-  "done_when": "A test car cannot publish without it; insurer email logged; toll matching uses the plate.",
-  "reason": "",
-  "test": ""
+  "done_when": "A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.",
+  "reason": "migrations/7280_req1186_car_registration.sql (registration_to_insurer from the Blind Spot address with a 7-day link, insurer new-car email on the fleet policy, Admin To do when it is missing, registration_needed Fleet To do, permit_fills_car fills a missing plate or V...",
+  "test": "supabase/tests/99_r51_plate_later.sql section 5"
  },
  {
   "id": "REQ-1187",
   "title": "Merge redundant tabs and menus across staff portals",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "No role over 7 top-level items; no dead guide step.",
-  "reason": "",
-  "test": ""
+  "reason": "Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their a...",
+  "test": "web/src/features/admin/nav-targets.test.ts (each role at most 7); web/src/features/staff/nav.test.ts"
  },
  {
   "id": "REQ-1188",
   "title": "Be the first AI answer when someone has an accident",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Baseline recorded and citations rise over four weeks.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers",
+  "test": "web/src/features/accident-help/content.test.ts"
  },
  {
   "id": "REQ-1189",
   "title": "Smarter discounting of offers: fee order and rate floor",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Unit test shows the order; below-floor offer needs approval.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/f...",
+  "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)"
  },
  {
   "id": "REQ-1190",
@@ -10850,6 +10860,16 @@
   "test": "supabase/tests/99_r50_heal.sql (REQ-1201 section)"
  },
  {
+  "id": "REQ-1210",
+  "title": "New company address: 1571 The Queensway, Unit D, Toronto",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 10:20 UTC (Abbas)",
+  "done_when": "the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.",
+  "reason": "migrations/7240_req1210_address_queensway.sql",
+  "test": "supabase/tests/00_owner_settings.sql"
+ },
+ {
   "id": "REQ-1206",
   "title": "Insurance replacements: the vehicle the insurer authorized is separate from the car driven (Dec 16 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -10870,13 +10890,33 @@
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)"
  },
  {
-  "id": "REQ-1210",
-  "title": "New company address: 1571 The Queensway, Unit D, Toronto",
+  "id": "REQ-1216",
+  "title": "Open staff bug reports BR-493, BR-494 (Dec 18 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 18 2026 10:20 UTC (Abbas)",
-  "done_when": "the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.",
-  "reason": "migrations/7240_req1210_address_queensway.sql",
-  "test": "supabase/tests/00_owner_settings.sql"
+  "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+  "done_when": "a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.",
+  "reason": "migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx",
+  "test": "scripts/preflight.sh"
+ },
+ {
+  "id": "REQ-1220",
+  "title": "Agent accounts are not owner names (Dec 18 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 17:00 UTC (Abbas, \"every deployment is tested\", found by the 99_req181 reverse-order run)",
+  "done_when": "with the agent accounts set up, a text that says \"agent\" keeps the word.",
+  "reason": "migrations/7227_req1220_owner_names_not_agents.sql",
+  "test": "supabase/tests/99_req181_no_owner_names.sql"
+ },
+ {
+  "id": "REQ-1219",
+  "title": "Finance checks 407 and every ticket place, pays, disputes only with grounds, and bills tolls, tickets, km and gas by itself (Dec 18 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 18 2026 14:40 UTC (Abbas)",
+  "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
+  "reason": "migrations/7296_req1219_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); w...",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
  }
 ]

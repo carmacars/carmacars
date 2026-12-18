@@ -181,3 +181,46 @@ export function totalWords(s: TotalState, mode: TaxMode, target: number, money: 
 }
 /** A typed total may be sent: it matches, or rounding leaves it at most 2 cents off (null: not priced yet, never sent). */
 export const totalSendable = (s: TotalState | null) => !!s && (s.kind === 'match' || (s.kind === 'closest' && !s.limited && Math.abs(s.off) <= 2));
+
+/** REQ-1189 (Abbas Dec 15: "the daily rates are just dropping too low where the owners are unhappy"): a total typed under
+ *  the price on screen is cut in his order: 1) the short notice fee (a price typed by hand drops the lead-time line
+ *  whole, 0360: the rental charge takes back any part not needed), 2) the young driver fees, 3) the Protection Plan, 4) the rental charge last (the solver above does
+ *  that part). The owner's minimum daily rate still holds: the database adds its price_limit line (1205) unless an
+ *  Admin overrides it. Amounts are measured as totalState measures them (with HST in 'after', before tax in 'before'),
+ *  so the fee boxes are typed in the same units. feesEditable false (staff the settings do not let change fees): only
+ *  the short notice fee is cut. Pure: the offer screens and the unit tests share it. */
+export const PLAN_LINES = ['coverage_sold', 'coverage', 'coverage_option', 'carmacars_coverage', 'coverage_daily'];
+export type DiscountCut = { kind: 'short_notice' | 'young_driver' | 'protection'; charge_type: string; cut: number; left: number };
+export type DiscountPlan = { cuts: DiscountCut[]; rentalCut: number };
+export function discountOrder(target: number, mode: TaxMode, priced: { total: number; hst: number; lines: PricedLine[] }, feesEditable = true, planEditable = true): DiscountPlan {
+  const m = (l: PricedLine) => (mode === 'after' ? l.amount_cents + l.hst_cents : l.amount_cents);
+  const measured = mode === 'after' ? priced.total : priced.total - priced.hst;
+  let rest = measured - target;
+  const plan: DiscountPlan = { cuts: [], rentalCut: 0 };
+  if (rest <= 0) return plan;
+  const take = (kind: DiscountCut['kind'], l: PricedLine, whole = false) => {
+    const have = m(l);
+    if (have <= 0 || rest <= 0) return;
+    const cut = whole ? have : Math.min(have, rest);
+    plan.cuts.push({ kind, charge_type: l.charge_type, cut, left: have - cut });
+    rest -= cut;
+  };
+  const sn = priced.lines.find((l) => l.charge_type === 'lead_time' && l.amount_cents > 0);
+  if (sn) take('short_notice', sn, true);
+  if (feesEditable) {
+    for (const l of priced.lines.filter((x) => x.charge_type === 'young_driver_18_20' || x.charge_type === 'young_driver_21_25')) take('young_driver', l);
+    // the form can only set a Protection Plan price on its own plan option (offers/model.ts: plan_price with option 3), and
+    // only one plan line is ever sold: the first priced one is cut (fresh-eyes review, Dec 18)
+    const planLine = planEditable ? priced.lines.find((x) => PLAN_LINES.includes(x.charge_type) && x.amount_cents > 0) : undefined;
+    if (planLine) take('protection', planLine);
+  }
+  plan.rentalCut = Math.max(0, rest);
+  return plan;
+}
+/** The cuts in words, for under the total box ('' when nothing is cut from a fee). */
+export function discountWords(p: DiscountPlan, money: (c: number) => string): string {
+  if (!p.cuts.length) return '';
+  const name = { short_notice: 'short notice fee', young_driver: 'young driver fee', protection: 'Protection Plan' } as const;
+  const parts = p.cuts.map((c) => `${name[c.kind]} ${money(c.cut)}`);
+  return `Cut first from the fees: ${parts.join(', ')}${p.rentalCut > 0 ? `; the rest (${money(p.rentalCut)}) from the rental charge` : '; the daily rate stays'}.`;
+}

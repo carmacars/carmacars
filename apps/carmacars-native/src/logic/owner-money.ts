@@ -38,7 +38,7 @@ export const pct = (bps: number) => `${bps % 100 === 0 ? bps / 100 : (bps / 100)
 
 // ---------------------------------------------------------------- what the owner money routes answer (web/src/features/owner/types.ts)
 export interface DebitTerms { debit_day_text: string; payout_day_text: string; late_fee_rule: string }
-export interface InvoiceRow { id: string; invoice_number: string; vehicle_name: string; billing_date: string; total_cents: number; payable: boolean; status: string; partly_paid?: boolean }
+export interface InvoiceRow { id: string; invoice_number: string; vehicle_name: string; billing_date: string; total_cents: number; payable: boolean; status: string; balance_cents?: number; kind?: string; title?: string | null; partly_paid?: boolean }
 export interface InvoiceWords { status: string; badge: string; title: string; debit: string | null }
 export interface MonthToDate {
   month: string; final: boolean; unavailable?: boolean; statement_id?: string; statement_number?: string; payout_cents?: number; payout_date?: string;

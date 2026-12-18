@@ -332,6 +332,8 @@ const worker = {
     if (due.gsc) run('/api/jobs/gsc');
     // the ads job (migration 0167): posted ads checked against the rates, the week's social drafts, Meta publishing when on
     if (due.ads) run('/api/jobs/ads');
+    // REQ-1173 (7220): the daily live check of the reply channels
+    if (due.reply_probe) run('/api/jobs/reply-probe');
     // 1202: the AI value estimate of cars with no Black Book value (the RentalCover cap), within the free Workers AI allowance
     if (due.car_values) run('/api/jobs/car-values');
     // a car put on or taken off the site in the database alone (0070's automatic publishing, a slug changed, a car
