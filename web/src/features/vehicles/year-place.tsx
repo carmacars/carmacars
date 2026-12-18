@@ -9,7 +9,7 @@ import { KitToc } from '@/features/seo/kit/Kit';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { fill, getClasses, getTokens } from '@/lib/site';
 import { dimsFor, fit, fuelWord, ratingRange, shortPlace, specs } from './content';
-import { closestPath, tiers as getTiers, vehicleMeta, yearPlacePage, type YearPlacePage } from './data';
+import { closestPath, tiers as getTiers, toGeneration, vehicleMeta, yearPlacePage, type YearPlacePage } from './data';
 import { vehicleProps } from './deep';
 import { CARS_TREE, fullDepth, type PageTree } from './full-depth';
 import { InventoryBlock, productLd, Questions, SpecsTable, standIn, VehicleHead } from './parts';
@@ -30,6 +30,8 @@ import '@/styles/vehicles.css';
 export async function matrixPage(tree: PageTree, make: string, model: string, year: string, rest: string[]): Promise<YearPlacePage> {
   const [x, place, colour] = rest;
   const to = (path: string) => `${tree.base}${path.slice(5)}`;
+  // incident 696: a model's other spelling, and an older year of a run, answer 301 here too (/t and /buy did not reach toGeneration)
+  await toGeneration(tree.base, make, model, year, rest);
   if (rest.length === 1) {
     const p = await yearPlacePage(make, model, year, x!);
     if (!p) notFound();

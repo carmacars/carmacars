@@ -47,6 +47,12 @@ export async function generationOf(make: string, model: string, year: number): P
 export async function toGeneration(base: string, make: string, model: string, year: string, tail: string[]): Promise<void> {
   if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return;
   const g = await generationOf(make, model, Number(year));
+  // incident 696: another spelling of a catalog model ("f-150" for the catalog's "f150") has no years of its own: the same page under the catalog's slug
+  if (!g && !(await generations(make, model)).length) {
+    const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as { redirect?: string } | null;
+    const slug = m?.redirect?.split('/').pop();
+    if (slug && slug !== model && ok(slug)) permanentRedirect([base, make, slug, year, ...tail].join('/'));
+  }
   if (g && g.last !== Number(year)) permanentRedirect([base, make, model, String(g.last), ...tail].join('/'));
 }
 
