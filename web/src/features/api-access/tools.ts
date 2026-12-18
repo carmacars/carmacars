@@ -134,7 +134,7 @@ export const ADMIN_TOOLS: Tool[] = [
     { ...booking, to: str('The booking that gets the credit'), amount_cents: { type: 'integer', minimum: 1 }, payment_id: id('The payment the credit comes from (optional)'), reason: str('Why (5 characters or more)') }),
   // REQ-1117 (6706): a return recorded by mistake
   write('undo_return', 'Undo a return recorded by mistake', 'An Admin puts a returned booking back on rent when the renter still has the car: the check-out time, km and fuel are cleared, the car is on rent again, the charges assessed at the check-out are voided, and the To dos the return raised (release the deposit, the deposit review, schedule the detail, price the findings, a deposit release prepared here) are cancelled. Refused for a closed booking or once any of the deposit was given back or used. Nothing is sent to the renter. Logged in the booking history and the audit log. Admins only.', ['booking', 'reason'],
-    { ...booking, reason: str('Why the return is undone (5 characters or more)') }),
+    { ...booking, reason: str('Why the return is undone (5 characters or more)'), skip_signature: { type: 'boolean', description: 'true: put the booking back on rent although the renter has not signed (the renter has the car and paid). Logged as an Admin override.' } }),
   // REQ-1027 (6548)
   write('update_lead', 'Work a lead', 'An Admin works one lead (from list_leads, lead_id): note logs a note on it; status sets contacted, qualified, closed or spam (closed and spam need reason, end any claim and mark it handled; the Sales won/lost numbers are not touched); handled true marks it handled and false opens it again; assign_to (a Sales or customer service user id) gives it to that person. Give at least one. Nothing is sent to the lead.', ['lead_id'],
     { lead_id: id('The lead (list_leads gives lead_id)'), note: str('A note to log on the lead (up to 1000 characters)'), status: { type: 'string', enum: ['contacted', 'qualified', 'closed', 'spam'] },
@@ -734,3 +734,14 @@ export const TICKET_TOOLS: Tool[] = [
     ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') })
 ];
 TOOLS.push(...TICKET_TOOLS);
+
+// REQ-1217 (7293): answer a customer, owner or lead in Messages from the connector, the way they last wrote (the role agents'
+// reply path; the server runner has no browser). message_thread reads one conversation; reply_message answers it, previewed then confirmed.
+export const MESSAGE_TOOLS: Tool[] = [
+  read('message_thread', 'Read a conversation', 'One conversation of Messages, oldest first: a renter (r:<id>), an owner (o:<id>), a lead (l:<id>), an unknown number (p:<id>) or a live chat (c:<id>, or its number LC-...); a booking number (CC-...) opens its renter. Every email, portal message, WhatsApp, text, call and chat message with who sent it, plus the context (bookings, status) and reply_by, the way an answer goes.',
+    { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
+  write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email). by chat, sms or portal chooses. No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
+    ['convo', 'body'], { convo: str('The conversation key, a chat number (LC-...) or a booking (CC-...)'), body: str('The answer, at most 1,600 characters'),
+      by: { type: 'string', enum: ['auto', 'chat', 'sms', 'portal'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)') })
+];
+TOOLS.push(...MESSAGE_TOOLS);

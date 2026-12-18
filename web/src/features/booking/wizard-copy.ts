@@ -38,6 +38,12 @@ export const WIZ = {
   covered: 'How will the car be covered?', coveredHint: 'Liability coverage is included. This is about damage to the car. You can change your choice any time before pickup.',
   cov: (brand: string): Record<string, string> => ({ '1': 'Option 1: OPCF 27 on my own auto policy', '2': 'Option 2: my credit card rental coverage', '3': `Option 3: buy the ${brand} Protection Plan, priced in your offer` }),
   covBody: { '1': 'You will send the policy page or an insurer letter showing OPCF 27.', '2': 'You will pay with that card and send its benefits certificate. Most cards stop at a car priced $65,000 or $85,000.', '3': 'Priced in your offer, for your car and the driver’s age. We send the Protection Plan’s terms before you buy.' } as Record<string, string>,
+  // REQ-1171: an insurance replacement (the renter had an accident): the insurer sets the rate, so no price is shown
+  insTitle: 'Insurance replacement: I had an accident', insBody: 'Your insurer pays for the rental. We confirm it with them, so you see no price here.',
+  insIncluded: 'This is an insurance replacement: I had an accident', insInsurer: 'Your insurance company', insClaim: 'Claim number (if you have it)',
+  insAdjuster: 'Adjuster name (optional)', insAdjPhone: 'Adjuster phone (optional)', insAdjEmail: 'Adjuster email (optional)',
+  insAtFault: 'Were you at fault?', insDrivable: 'Can your car be driven?', yes: 'Yes', no: 'No', notSure: 'Not sure',
+  insPrice: 'Your insurer sets the rate. We confirm it with them; you see no price and pay nothing for the rental here.',
   whichCards: 'Which cards include it', planNot: 'The Protection Plan covers up to $50,000, so it is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.',
   whichCard: 'Which credit card will you pay with?', loadingCards: 'Loading the cards', chooseCard: 'Choose your card', notOnList: 'Not on the list? Then credit card coverage cannot be used: choose OPCF 27 or the Protection Plan.',
   cardNo: (m: string) => `${m} Credit card coverage needs a card on our list that covers this car: choose OPCF 27 on your own auto policy, or the Protection Plan.`,

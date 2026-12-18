@@ -9,7 +9,7 @@ import { KitToc } from '@/features/seo/kit/Kit';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { fill, getClasses, getTokens } from '@/lib/site';
 import { dimsFor, fit, fuelWord, ratingRange, shortPlace, specs } from './content';
-import { tiers as getTiers, vehicleMeta, yearPage, yearPlacePage, type YearPlacePage } from './data';
+import { closestPath, tiers as getTiers, toGeneration, vehicleMeta, yearPlacePage, type YearPlacePage } from './data';
 import { vehicleProps } from './deep';
 import { CARS_TREE, fullDepth, type PageTree } from './full-depth';
 import { InventoryBlock, productLd, Questions, SpecsTable, standIn, VehicleHead } from './parts';
@@ -30,6 +30,8 @@ import '@/styles/vehicles.css';
 export async function matrixPage(tree: PageTree, make: string, model: string, year: string, rest: string[]): Promise<YearPlacePage> {
   const [x, place, colour] = rest;
   const to = (path: string) => `${tree.base}${path.slice(5)}`;
+  // incident 696: a model's other spelling, and an older year of a run, answer 301 here too (/t and /buy did not reach toGeneration)
+  await toGeneration(tree.base, make, model, year, rest);
   if (rest.length === 1) {
     const p = await yearPlacePage(make, model, year, x!);
     if (!p) notFound();
@@ -38,9 +40,12 @@ export async function matrixPage(tree: PageTree, make: string, model: string, ye
   }
   // an old trim address below the year (<trim>/<place>[/<colour>], <trim>/colour/<colour>): the year in that place, else the year
   if (rest.length > 3 || (place === 'colour' && !colour)) notFound();
-  const y = await yearPage(make, model, year);
   const p = place && place !== 'colour' ? await yearPlacePage(make, model, year, place) : null;
-  permanentRedirect(to(p && !('redirect' in p) ? p.path : y.path));
+  if (p && !('redirect' in p)) permanentRedirect(to(p.path));
+  // incident 696: no year page for that car (an old Ford F-150 trim address) goes to its model or make page, never a 404
+  const y = await closestPath(make, model, year);
+  if (!y) notFound();
+  permanentRedirect(to(y));
 }
 
 const treeOn = (p: YearPlacePage, tree: PageTree) => {

@@ -197,3 +197,28 @@ select test.ok('REQ-1207: the insurer page lists past authorizations by class an
   (select bool_or(e ->> 'vehicle' = '2023 Audi Q7 or similar' and e ->> 'class_code' = 'luxury') from jsonb_array_elements(app.insurer_billing(test.id('rq6_admin'), jsonb_build_object('insurer', test.rq6v('ins') #>> '{}')) -> 'authorizations') e));
 select test.ok('REQ-1207: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_claim_extra_set(uuid, uuid, jsonb)', 'execute')
   and not has_function_privilege('anon', 'app.insurer_fee_options()', 'execute') and not has_function_privilege('authenticated', 'app.insurer_adjusters_of(uuid)', 'execute'));
+
+-- ================================================================ REQ-1171 (7264): the renter asks for an insurance replacement
+create function test.rq6req(p_ins jsonb) returns jsonb language sql security definer as $$
+  select app.submit_booking_request(jsonb_build_object('vehicle_id', (select v.id from vehicles v where v.status = 'available' and not v.outside_fleet and not coalesce(v.is_sample, false)
+      and app.vehicle_is_available(v.id, date_trunc('hour', now()) + interval '140 days', date_trunc('hour', now()) + interval '143 days', null) order by v.created_at limit 1),
+    'pickup_at', date_trunc('hour', now()) + interval '140 days', 'return_at', date_trunc('hour', now()) + interval '143 days',
+    'booking_type', 'standard', 'request_key', gen_random_uuid(),
+    'details', jsonb_build_object('source', 'web', 'insurance_replacement', p_ins),
+    'renter', jsonb_build_object('full_name', 'Ira Insured', 'email', 'ira.insured@example.test', 'mobile', '(289) 555-0871', 'date_of_birth', '1988-04-05', 'licence_class', 'G', 'licence_issuer', 'ON'),
+    'consents', jsonb_build_object('terms', jsonb_build_object('accepted', true, 'version', 'v', 'text', 't'), 'privacy', jsonb_build_object('accepted', true, 'version', 'v', 'text', 't'))))
+$$;
+insert into test.rq6 select 'req', test.rq6req(jsonb_build_object('insurer', ' RQ6 Mutual ', 'claim_number', 'RQ6-REQ', 'adjuster_email', 'Adj@Example.TEST', 'at_fault', 'no', 'drivable', 'no', 'extra', 'dropped'));
+select test.eq('REQ-1171: the request is in without a coverage choice from the renter, the claim fields cleaned, still a website request',
+  (select (b.request_details -> 'insurance_replacement', b.coverage_option, b.request_details ->> 'source')::text from bookings b where b.id = (test.rq6v('req') ->> 'booking_id')::uuid),
+  ('{"insurer": "RQ6 Mutual", "at_fault": "no", "drivable": "no", "claim_number": "RQ6-REQ", "adjuster_email": "adj@example.test"}', 1, 'web')::text);
+select test.ok('REQ-1171: customer service gets one To do to call the insurer',
+  (select count(*) = 1 from tasks t where t.booking_id = (test.rq6v('req') ->> 'booking_id')::uuid and t.task_type = 'insurer_replacement_request'));
+select test.eq('REQ-1171: the request email shows no estimate',
+  (select (x ->> 'insurance_replacement', x ->> 'estimate_amount')::text from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.rq6v('req') ->> 'booking_id', 'payload', '{}'::jsonb)), '{}'::jsonb) x),
+  ('true', null)::text);
+select test.eq('REQ-1171: Switch to insurance replacement starts from what the renter typed',
+  (select (x ->> 'claim_number', x ->> 'adjuster_email', x ->> 'at_fault', x ->> 'insurer_typed')::text from app.insurer_switch_source(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('req') ->> 'booking_number')) x),
+  ('RQ6-REQ', 'adj@example.test', 'no', 'RQ6 Mutual')::text);
+select test.ok('REQ-1171: the helpers are not open to visitors', not has_function_privilege('anon', 'app.booking_is_insurer_request(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'app.insurer_request_clean(jsonb)', 'execute'));

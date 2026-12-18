@@ -10,6 +10,8 @@ export interface RequestForm {
   first: string; last: string; email: string; phone: string; dobY: string; dobM: string; dobD: string;
   drivers: Driver[]; referrer: string; referrerKey: string; heardAbout: string;
   licClass: string; licIssuer: string; coverage: string; coverageCard: string; coverageCardAck: boolean; opcfAck: boolean;
+  // REQ-1171: coverage '5', an insurance replacement: what the renter knows of the claim
+  insInsurer: string; insClaim: string; insAdjuster: string; insAdjPhone: string; insAdjEmail: string; insAtFault: '' | 'yes' | 'no' | 'unknown'; insDrivable: '' | 'yes' | 'no';
   bookingType: 'standard' | 'non_refundable'; winter: boolean; babySeats: number; notes: string; addons: AddonChoice[];
   agree: boolean; marketing: boolean; notifyChannel: '' | Channel; promo: string;
 }
@@ -17,7 +19,8 @@ export interface RequestForm {
 export const emptyRequest = (car = ''): RequestForm => ({
   car, from: '', to: '', tf: '10:00', tt: '10:00', pickupAt: 'ours', pickupAddress: { label: '', placeId: '' }, pickupAirport: '', returnAt: 'ours', returnAddress: { label: '', placeId: '' }, returnAirport: '',
   first: '', last: '', email: '', phone: '', dobY: '', dobM: '', dobD: '', drivers: [], referrer: '', referrerKey: '', heardAbout: '',
-  licClass: '', licIssuer: '', coverage: '', coverageCard: '', coverageCardAck: false, opcfAck: false, bookingType: 'standard', winter: false, babySeats: 0, notes: '', addons: [],
+  licClass: '', licIssuer: '', coverage: '', coverageCard: '', coverageCardAck: false, opcfAck: false,
+  insInsurer: '', insClaim: '', insAdjuster: '', insAdjPhone: '', insAdjEmail: '', insAtFault: '', insDrivable: '', bookingType: 'standard', winter: false, babySeats: 0, notes: '', addons: [],
   agree: false, marketing: false, notifyChannel: '', promo: ''
 });
 /** The request's idempotency key (one per form, kept with the draft). */
@@ -32,5 +35,7 @@ export function fromLink(p: Record<string, string | undefined>, today: string): 
   if (p.deliver) o.pickupAt = p.deliver === 'airport' ? 'airport' : 'delivery';
   if (p.collect) o.returnAt = p.collect === 'airport' ? 'airport' : 'delivery';
   if (p.promo && /^[A-Za-z0-9-]{3,40}$/.test(p.promo)) o.promo = p.promo.toUpperCase();
+  // REQ-1171: ?cover=5 (the chat's accident link) starts as an insurance replacement
+  if (p.cover === '5') o.coverage = '5';
   return o;
 }

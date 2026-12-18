@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { Appear, Badge, Button, Card, Check, Field, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentOverview, type AgentRole } from './_web';
+import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentContact, type AgentItem, type AgentOverview, type AgentRole } from './_web';
 import { Bold, Disc, Pick, useOps, when } from './_kit';
 
 // REQ-781 (6150): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
@@ -140,6 +140,34 @@ function Chat({ role, items, onDone }: { role: AgentRole; items: AgentItem[]; on
   );
 }
 
+// REQ-1218 (7294): the owners the agents report to on WhatsApp and take requests from.
+function Contacts({ contacts, onDone }: { contacts: AgentContact[]; onDone: () => void }) {
+  const { agent } = useOps();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const act = async (body: Record<string, unknown>, done: string) => {
+    setSay({ kind: 'busy', text: 'Saving...' });
+    const r = await agent({ action: 'wa_contact', ...body });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not save.' });
+    setName(''); setPhone(''); setSay({ kind: 'ok', text: done }); onDone();
+  };
+  return (
+    <View testID="ag-wa" style={{ gap: space.xs }}>
+      {contacts.length ? contacts.map((c) => (
+        <View key={c.id} style={{ paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: color.line }}>
+          <Row><Text style={type.body}><Bold>{c.name}</Bold> {c.phone}</Text><Badge label={c.active ? 'On' : 'Off'} tone={c.active ? 'ok' : 'muted'} /></Row>
+          <Small>{c.last_sent ? `Last message ${when(c.last_sent)}` : 'No message yet'}</Small>
+          <Button label={c.active ? 'Switch off' : 'Switch on'} busy={say.kind === 'busy'} hint={c.active ? 'Stop WhatsApp messages to this number' : 'Send WhatsApp messages to this number again'} onPress={() => void act({ id: c.id, active: !c.active }, 'Saved.')} />
+        </View>)) : <Small>Nobody yet.</Small>}
+      <Field label="Name" value={name} maxLength={80} onChangeText={setName} />
+      <Field label="WhatsApp number" value={phone} maxLength={30} onChangeText={setPhone} />
+      <Button label="Add" busy={say.kind === 'busy'} disabled={!name.trim() || phone.replace(/\D/g, '').length < 10} hint="Add this owner" onPress={() => void act({ name, phone }, 'Added.')} />
+      <Status s={say} />
+    </View>
+  );
+}
+
 export const AgentsPanel: ClientComp<{ data: AgentOverview }> = ({ p, ctx }) => {
   const data = p.data;
   const refresh = () => ctx.reload();
@@ -159,6 +187,7 @@ export const AgentsPanel: ClientComp<{ data: AgentOverview }> = ({ p, ctx }) => 
             </View>))}
         </Card>
       ) : null}
+      {data.admin ? <Card testID="ag-wa-card"><H3>WhatsApp with the owners</H3><Contacts contacts={data.contacts ?? []} onDone={refresh} /></Card> : null}
       <Card testID="ag-items"><H3>{data.admin ? 'Every request' : 'Your requests'}</H3>
         {data.items.length ? data.items.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={refresh} />) : <Small>Nothing yet.</Small>}
       </Card>

@@ -3,6 +3,8 @@ import { door } from '@/server/door';
 import { InsuranceList, type InsBase, type InsList } from './InsuranceList';
 import { InsuranceRental, type InsRental } from './InsuranceRental';
 import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRental';
+// Not listed (the form's choice for a typed insurer; a client module's constant is not readable here)
+const INS_NEW = '__new__';
 import { torontoInputOf } from '@/lib/dates';
 import { DraftGone } from './DraftGone';
 import { CLAIM_STATUS } from './model';
@@ -39,11 +41,12 @@ type DraftGet = { id: string; data: InsDraft['data']; status: string; booking_nu
 /** REQ-994 (6464): what Add fills in from a request or an offer being switched to an insurance replacement */
 type SwitchSource = { booking_number: string; status: string; renter_name: string | null; renter_email: string | null; renter_phone: string | null;
   vehicle_id: string | null; pickup_at: string; return_at: string; insurer_id: string | null; claim_number: string | null;
-  adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null };
+  adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null;
+  /** REQ-1171 (7264): what the renter typed when they asked for an insurance replacement */ insurer_typed?: string | null; at_fault?: string | null };
 const seedOf = (s: SwitchSource): InsF => Object.fromEntries(Object.entries({
   from_booking: s.booking_number, renter_name: s.renter_name, renter_email: s.renter_email, renter_phone: s.renter_phone,
   car_mode: 'fleet', vehicle_id: s.vehicle_id, pickup_at: torontoInputOf(s.pickup_at), return_at: torontoInputOf(s.return_at),
-  insurer_id: s.insurer_id, claim_number: s.claim_number, adjuster_name: s.adjuster_name, adjuster_email: s.adjuster_email, adjuster_phone: s.adjuster_phone,
+  insurer_id: s.insurer_id ?? (s.insurer_typed ? INS_NEW : null), insurer_name: s.insurer_id ? null : s.insurer_typed, at_fault: s.at_fault, claim_number: s.claim_number, adjuster_name: s.adjuster_name, adjuster_email: s.adjuster_email, adjuster_phone: s.adjuster_phone,
 }).filter(([, v]) => v)) as InsF;
 
 export async function NewPage({ who, base, draftId, from }: { who: Who; base: InsBase; draftId: string | undefined; from?: string }) {

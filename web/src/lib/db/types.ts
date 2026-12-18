@@ -1004,6 +1004,7 @@ export type Database = {
           actions: Json;
           task_id: string | null;
           created_at: string;
+          reply_phone: string | null;
         };
         Insert: {
           id?: string;
@@ -1024,6 +1025,7 @@ export type Database = {
           actions?: Json;
           task_id?: string | null;
           created_at?: string;
+          reply_phone?: string | null;
         };
         Update: {
           id?: string;
@@ -1044,6 +1046,7 @@ export type Database = {
           actions?: Json;
           task_id?: string | null;
           created_at?: string;
+          reply_phone?: string | null;
         };
         Relationships: [];
       };
@@ -1080,6 +1083,75 @@ export type Database = {
           max_per_hour?: number;
           updated_at?: string;
           updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      agent_wa_contacts: {
+        Row: {
+          id: string;
+          name: string;
+          phone: string;
+          active: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          phone: string;
+          active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          phone?: string;
+          active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      agent_wa_outbox: {
+        Row: {
+          id: string;
+          to_phone: string;
+          body: string;
+          ref: string;
+          escalation_id: string | null;
+          created_at: string;
+          next_try_at: string;
+          tries: number;
+          last_error: string | null;
+          sent_at: string | null;
+          failed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          to_phone: string;
+          body: string;
+          ref: string;
+          escalation_id?: string | null;
+          created_at?: string;
+          next_try_at?: string;
+          tries?: number;
+          last_error?: string | null;
+          sent_at?: string | null;
+          failed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          to_phone?: string;
+          body?: string;
+          ref?: string;
+          escalation_id?: string | null;
+          created_at?: string;
+          next_try_at?: string;
+          tries?: number;
+          last_error?: string | null;
+          sent_at?: string | null;
+          failed_at?: string | null;
         };
         Relationships: [];
       };
@@ -42946,6 +43018,10 @@ export type Database = {
       server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };
       server_agent_tell_whatsapp: { Args: { p_phone: string; p_text: string }; Returns: Json };
       server_agent_undo: { Args: { p_admin: string; p_id: string }; Returns: Json };
+      server_agent_wa_contact_save: { Args: { p_admin: string; p: Json }; Returns: Json };
+      server_agent_wa_done: { Args: { p_ids: string[]; p_ok: boolean; p_error?: string }; Returns: number };
+      server_agent_wa_inbound: { Args: { p_phone: string; p_text: string; p_check?: boolean; p_message?: string }; Returns: Json };
+      server_agent_wa_pending: { Args: never; Returns: Json };
       server_agreement_auto_done: { Args: { p_booking: string; p_ok: boolean; p_error?: string; p_source?: string }; Returns: Json };
       server_agreement_companion: { Args: { p_booking: string }; Returns: Json };
       server_agreement_extra: { Args: { p_booking: string; p_by: string }; Returns: Json };
