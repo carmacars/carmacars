@@ -7,6 +7,10 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 18 2026 20:15Z, zvypsa renumber)
+- REQ: 1222 (1221 release thread: skip signature on undo return, train4z16)
+- Migration: 7302 (7299 REQ-1221 on train4z16; 7300 reserved for the REQ-1221 follow-up; 7301 zvypsa REQ-1219 hotfix, toll charge reasons, renumbered from 7299)
+
 ## Next free (Dec 18 2026 19:55Z, zvypsa hotfix claim)
 - REQ: 1221 (no new REQ: hotfix of REQ-1219)
 - Migration: 7300 (7299 zvypsa REQ-1219 hotfix: tolls with no document or unconfirmed match get a Finance To do instead of being skipped)
