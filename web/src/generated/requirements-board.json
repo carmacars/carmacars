@@ -7457,7 +7457,7 @@
   "asked": "Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)",
   "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
   "reason": "Rewards stamp card (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). 7182_req780_owner_pass_updates.sql: the owner pass registers with the Apple web service and ea...",
-  "test": "web/src/features/wallet/owner-pass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql"
+  "test": "web/src/features/wallet/pkpass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql"
  },
  {
   "id": "REQ-779",
@@ -10530,6 +10530,16 @@
   "test": ""
  },
  {
+  "id": "REQ-1202",
+  "title": "AI model views use only the actual car's own photos, at the sample angle",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 (Abbas, via the coordinator)",
+  "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
+  "reason": "web/src/features/ai-model-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); migrations/7223_req1202_gemini_sources_no_test_bookings.sql",
+  "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)"
+ },
+ {
   "id": "REQ-1204",
   "title": "Townhall locks undone, under-minimum townhalls never count, unlock resets the count",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -10858,5 +10868,25 @@
   "done_when": "the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.",
   "reason": "migrations/7240_req1210_address_queensway.sql",
   "test": "supabase/tests/00_owner_settings.sql"
+ },
+ {
+  "id": "REQ-1206",
+  "title": "Insurance replacements: the vehicle the insurer authorized is separate from the car driven (Dec 16 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 00:26 UTC (Abbas); held until the usage reset at 00:27 UTC; restarted Dec 18 2026",
+  "done_when": "on CC-10858 the car driven is the Outlander (on its calendar, counted for its owner) while the invoice and authorization say the Audi Q7, and staff can change the authorization, rate and days without touching the car.",
+  "reason": "migrations/7261_req1202_insurer_authorized_vehicle.sql (bookings.insurer_authorized_vehicle and insurer_authorized_class, app.insurer_vehicle_name, app.insurer_car_driven_set, app.insurer_authorized_vehicle_set, rate sheet by authorized class, insurer_rental_update ve...",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1206 block)"
+ },
+ {
+  "id": "REQ-1207",
+  "title": "Insurance replacement invoice and dashboard edits (Dec 14 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 14 2026 17:38 Toronto (Abbas, screenshot of the CC-10691 invoice); held until the usage reset; restarted Dec 18 2026",
+  "done_when": "a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.",
+  "reason": "migrations/7262_req1203_insurer_invoice_dashboard_edits.sql (app.insurer_line_plain, insurer_refresh_days plain rental line, app.insurer_claim_extra_set, adjuster_id pick, app.insurer_fee_options, insurer_rental_json adjusters, fee_options, adjuster_emails, rates.budg...",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)"
  }
 ]

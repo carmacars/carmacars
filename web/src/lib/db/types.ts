@@ -4722,6 +4722,11 @@ export type Database = {
           partner_cost_expense_id: string | null;
           renter_pay_choice: string | null;
           pay_choice_moved_deposit: boolean;
+          insurer_authorized_vehicle: string | null;
+          insurer_authorized_class: string | null;
+          insurer_at_fault: string | null;
+          insurer_claim_outcome: string | null;
+          insurer_rental_budget_cents: number | null;
         };
         Insert: {
           id?: string;
@@ -4965,6 +4970,11 @@ export type Database = {
           partner_cost_expense_id?: string | null;
           renter_pay_choice?: string | null;
           pay_choice_moved_deposit?: boolean;
+          insurer_authorized_vehicle?: string | null;
+          insurer_authorized_class?: string | null;
+          insurer_at_fault?: string | null;
+          insurer_claim_outcome?: string | null;
+          insurer_rental_budget_cents?: number | null;
         };
         Update: {
           id?: string;
@@ -5208,6 +5218,11 @@ export type Database = {
           partner_cost_expense_id?: string | null;
           renter_pay_choice?: string | null;
           pay_choice_moved_deposit?: boolean;
+          insurer_authorized_vehicle?: string | null;
+          insurer_authorized_class?: string | null;
+          insurer_at_fault?: string | null;
+          insurer_claim_outcome?: string | null;
+          insurer_rental_budget_cents?: number | null;
         };
         Relationships: [];
       };
@@ -14511,6 +14526,8 @@ export type Database = {
           note: string | null;
           created_by: string | null;
           created_at: string;
+          vehicle: string | null;
+          class_code: string | null;
         };
         Insert: {
           id?: string;
@@ -14526,6 +14543,8 @@ export type Database = {
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
+          vehicle?: string | null;
+          class_code?: string | null;
         };
         Update: {
           id?: string;
@@ -14541,6 +14560,8 @@ export type Database = {
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
+          vehicle?: string | null;
+          class_code?: string | null;
         };
         Relationships: [];
       };
@@ -22671,6 +22692,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      partner_wa_posts: {
+        Row: {
+          id: string;
+          booking_id: string;
+          partner_id: string;
+          group_name: string;
+          body: string;
+          created_at: string;
+          next_try_at: string;
+          tries: number;
+          last_error: string | null;
+          sent_at: string | null;
+          failed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          partner_id: string;
+          group_name: string;
+          body: string;
+          created_at?: string;
+          next_try_at?: string;
+          tries?: number;
+          last_error?: string | null;
+          sent_at?: string | null;
+          failed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          partner_id?: string;
+          group_name?: string;
+          body?: string;
+          created_at?: string;
+          next_try_at?: string;
+          tries?: number;
+          last_error?: string | null;
+          sent_at?: string | null;
+          failed_at?: string | null;
+        };
+        Relationships: [];
+      };
       partners: {
         Row: {
           id: string;
@@ -22710,6 +22773,7 @@ export type Database = {
           site_kind: string | null;
           site_synced_at: string | null;
           rentalcover_enabled: boolean;
+          whatsapp_group_name: string | null;
         };
         Insert: {
           id?: string;
@@ -22749,6 +22813,7 @@ export type Database = {
           site_kind?: string | null;
           site_synced_at?: string | null;
           rentalcover_enabled?: boolean;
+          whatsapp_group_name?: string | null;
         };
         Update: {
           id?: string;
@@ -22788,6 +22853,7 @@ export type Database = {
           site_kind?: string | null;
           site_synced_at?: string | null;
           rentalcover_enabled?: boolean;
+          whatsapp_group_name?: string | null;
         };
         Relationships: [];
       };
@@ -42864,9 +42930,6 @@ export type Database = {
       server_admin_calendar_due: { Args: never; Returns: Json };
       server_ads_job: { Args: never; Returns: Json };
       server_ads_job_pre3263: { Args: never; Returns: Json };
-      server_ai_bot_week: { Args: { p_admin: string }; Returns: Json };
-      server_ai_check_record: { Args: { p_admin: string; p: Json }; Returns: Json };
-      server_ai_check_weeks: { Args: { p_admin: string }; Returns: Json };
       server_agent_ask: { Args: { p_user: string; p_role: string; p_title: string; p_detail?: string }; Returns: Json };
       server_agent_cancel: { Args: { p_user: string; p_id: string; p_retry?: boolean }; Returns: Json };
       server_agent_guard: { Args: { p_hash: string; p_tool: string; p_confirm: boolean }; Returns: string };
@@ -42900,7 +42963,10 @@ export type Database = {
       server_ai_allow: { Args: { p_purpose: string; p_est?: number }; Returns: Json };
       server_ai_audio_purged: { Args: { p_ids: string[] }; Returns: number };
       server_ai_audio_purged_pre2680: { Args: { p_ids: string[] }; Returns: number };
+      server_ai_bot_week: { Args: { p_admin: string }; Returns: Json };
       server_ai_budget: { Args: never; Returns: Json };
+      server_ai_check_record: { Args: { p_admin: string; p: Json }; Returns: Json };
+      server_ai_check_weeks: { Args: { p_admin: string }; Returns: Json };
       server_ai_interview: { Args: { p_token: string }; Returns: Json };
       server_ai_interview_answer: { Args: { p_token: string; p: Json }; Returns: Json };
       server_ai_interview_answer_pre0585: { Args: { p_token: string; p: Json }; Returns: Json };
