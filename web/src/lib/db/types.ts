@@ -42725,6 +42725,7 @@ export type Database = {
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };
+      server_agent_tell_whatsapp: { Args: { p_phone: string; p_text: string }; Returns: Json };
       server_agent_undo: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_agreement_auto_done: { Args: { p_booking: string; p_ok: boolean; p_error?: string; p_source?: string }; Returns: Json };
       server_agreement_companion: { Args: { p_booking: string }; Returns: Json };
