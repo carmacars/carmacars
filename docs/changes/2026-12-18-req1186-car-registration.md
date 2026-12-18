@@ -10,6 +10,10 @@ insurer's new-car email (Incident cards, the policy form; new column fleet_insur
 download link. No insurer email set: an Admin To do, and the pending registrations go out when the email is saved.
 Cars without a registration: one Fleet To do lists them (registration_needed) and opens Ownership documents, the bulk upload (5144), which now lists those cars on top: drop all the permits at once, each is read for its VIN and plate, filed on its car and sent to the insurer. Publishing is never blocked (Abbas Dec 18: "No, don't block anything, but maybe just implement like a mass registration upload tool"). Migration 7240.
 
+
+## Guides
+- `admin/fleet-and-listings`
+
 ## For admins
 - Adding a car now requires the ownership permit (the registration). It is emailed to the insurer automatically; set the insurer's new-car email on Incident cards.
 

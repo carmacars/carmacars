@@ -10,6 +10,11 @@ Admin review of a request or an offer out, the app's offer form and the assistan
 says what was cut. Staff whom Program settings do not let change fees: only the short notice fee, then the rental. The
 owner's minimum daily rate still holds (price limit line, Admin override, 1205).
 
+
+## Guides
+- `admin/partners-company-cars-and-rentals-added-by-hand`
+- `va/customer-service`
+
 ## For admins
 - Typing a lower total on an offer now cuts the short notice fee, then the young driver fee, then the Protection Plan, and only then the daily rate. The line under the total says what was cut.
 

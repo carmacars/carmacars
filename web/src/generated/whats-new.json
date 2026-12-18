@@ -889,6 +889,12 @@
    "sections": {
     "renters": [
      "\"I've returned the car\" now sends when you enter the odometer."
+    ],
+    "admins": [
+     "Data health no longer counts unfinished forms, discount game wins and offer notices as leads nobody followed up"
+    ],
+    "staff": [
+     "The Leads not followed up count now lists only people who wrote or called"
     ]
    }
   },

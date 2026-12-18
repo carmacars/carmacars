@@ -17528,7 +17528,7 @@
     "rule": "One owner money page (three numbers: earned, billed, you receive; one list of lines) used by owners and Admin; old tabs fold into it with redirects; totals identical to before for every owner. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Every owner's totals match old totals on the new page; owner tabs cut as agreed.",
     "proof": "web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[id]/page.tsx, invoice editor under it) and the app (apps/carmacars-native/app/owner/money.tsx). Old ?tab= and /owner/statements|payouts|invoices addresses open it filtered (showOf, OWNER_MOVED). Owner menu cut by REQ-1187 card Dec 18.",
-    "test": "web/src/features/owner-money/ledger.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)",
+    "test": "web/src/features/owner/insights.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)",
     "live_checks": []
   },
   {
