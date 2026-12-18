@@ -12592,7 +12592,7 @@
     "rule": "A renter adds the Rewards stamp card to Apple Wallet from the app. An owner adds an earnings pass (this month's earnings and each car). Home-screen widgets on iPhone and Android show the next trip for a renter, earnings for an owner and open leads for Sales. Widgets need native extension code (WidgetKit, Android app widget) and a phone to test, so they ship in v1.1.",
     "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
     "proof": "Rewards stamp card (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). 7182_req780_owner_pass_updates.sql: the owner pass registers with the Apple web service and each statement change marks it changed, so the phone fetches it again. Widgets: REQ-1123.",
-    "test": "web/src/features/wallet/owner-pass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql",
+    "test": "web/src/features/wallet/pkpass.test.ts; supabase/tests/99_req780_owner_pass_updates.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_wallet_card_state')",
       "owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then paste the five WALLET_* values in GitHub secrets and add a pass on an iPhone"
