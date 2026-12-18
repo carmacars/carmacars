@@ -100,14 +100,15 @@ update program_settings p set toll_boundary_margin_minutes = r.m from test.rt7_m
 
 -- REQ-1040 (6560): dispute first. A new ticket starts at "dispute it first"; nothing is paid or charged until the dispute is lost.
 update program_settings set toll_dispute_first = true;
-insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id)
+-- REQ-1216: these two are disputed (Finance chose to: the stage is given); a notice with no grounds is tested below
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, dispute_stage)
 values (test.id('rt7:df1'), 'parking', 'City of Toronto', 'PN-DF-1', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
-        '2026-11-05 11:00 America/Toronto', 6000, test.rt7('doc2')),
+        '2026-11-05 11:00 America/Toronto', 6000, test.rt7('doc2'), 'to_file'),
        (test.id('rt7:df2'), 'parking', 'City of Toronto', 'PN-DF-2', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
-        '2026-11-05 12:00 America/Toronto', 4000, test.rt7('doc2'));
+        '2026-11-05 12:00 America/Toronto', 4000, test.rt7('doc2'), 'to_file');
 select app.run_toll_match(test.id('rt7:df1'));
 select app.run_toll_match(test.id('rt7:df2'));
-select test.eq('dispute first: a new ticket is matched, waits at to_file, and Finance has one To do to dispute it',
+select test.eq('dispute first: a ticket to dispute is matched, waits at to_file, and Finance has one To do to dispute it',
   (select t.matched_to || '/' || t.status || '/' || t.dispute_stage || '/' || (select count(*) from tasks k where k.dedupe_key = 'ticket_dispute:' || t.id and k.queue = 'finance' and k.status = 'open')
      from toll_tickets t where t.id = test.id('rt7:df1')), 'renter/matched/to_file/1');
 select test.throws('dispute first: the issuer is not paid before the dispute', format('select app.record_toll_authority_payment(%L, %L, %L)', test.id('rt7:df1'), test.id('rt7_fin'), 'X-1'), 'Dispute this notice first');
@@ -138,4 +139,62 @@ select app.dispute_toll_ticket(test.id('rt7:df2'), test.id('rt7_fin'), null, 'wo
 select test.eq('dispute won: closed, nobody pays, the renter is not charged',
   (select t.status || '/' || t.dispute_stage || '/' || (select count(*) from tasks k where k.related_id = t.id and k.status in ('open', 'in_progress')) from toll_tickets t where t.id = test.id('rt7:df2')), 'closed/won/0');
 select test.throws('dispute won: it cannot be paid', format('select app.record_toll_authority_payment(%L, %L, %L)', test.id('rt7:df2'), test.id('rt7_fin'), 'X-2'), 'Dispute this notice first');
+-- REQ-1216 (7290): only a notice with grounds is disputed; the rest are paid (Admin To do) and charged by the hourly job
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id)
+values (test.id('rt7:g1'), 'parking', 'City of Toronto', 'PN-G-1', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-05 15:00 America/Toronto', 3000, test.rt7('doc2'));
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, created_at)
+values (test.id('rt7:g2'), 'parking', 'City of Toronto', 'PN-G-2', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-05 15:02 America/Toronto', 3000, test.rt7('doc2'), now() + interval '1 second'),
+       (test.id('rt7:g3'), 'parking', 'City of Toronto', 'PN-G-3', 'ZZZ 999', null, '2026-11-05 16:00 America/Toronto', 2000, test.rt7('doc2'), now() + interval '1 second');
+select app.run_toll_match(test.id('rt7:g1'));
+select test.eq('grounds: no grounds is not disputed (no dispute To do); a duplicate and a plate not ours wait at to_file with the grounds in the To do',
+  (select string_agg(t.notice_number || ':' || t.dispute_stage || ':' || (select count(*) from tasks k where k.dedupe_key = 'ticket_dispute:' || t.id and k.status = 'open'), ' ' order by t.notice_number)
+     from toll_tickets t where t.id in (test.id('rt7:g1'), test.id('rt7:g2'), test.id('rt7:g3'))) || ' ' ||
+  (select (detail like '%Grounds: The same charge is already on notice PN-G-1%')::text from tasks where dedupe_key = 'ticket_dispute:' || test.id('rt7:g2')),
+  'PN-G-1:not_disputed:0 PN-G-2:to_file:1 PN-G-3:to_file:1 true');
+select test.eq('grounds: the steps offer the charge and Finance may still dispute it',
+  (app.ticket_flow(test.id('rt7:g1'), '/admin') ->> 'can_charge') || '/' || (app.ticket_flow(test.id('rt7:g1'), '/admin') ->> 'can_file') || '/' || (app.ticket_flow(test.id('rt7:g1'), '/admin') ->> 'next_step' like 'No grounds to dispute%'),
+  'true/true/true');
+select test.eq('system: no user is never Finance outside a server job', app.user_runs_finance(null)::text || '/' || app.user_runs_fleet(null)::text, 'false/false');
+-- the job at 10:00 Toronto (inside its hours): the duplicate closed makes nothing change for it; g1 is paid (To do) and charged
+create table test.rt7_job as select app.job_recover_charges('2026-11-20 10:00 America/Toronto'::timestamptz) as r;
+select test.eq('job: the notice with no grounds is charged to the renter by the system, an Admin To do pays the issuer, the system flag is off again',
+  (select t.status || '/' || (t.amount_line_item_id is not null) || '/' || (t.charged_by is null) from toll_tickets t where t.id = test.id('rt7:g1')) || '/' ||
+  (select count(*) from tasks k where k.dedupe_key = 'ticket_pay:' || test.id('rt7:g1') and k.queue = 'admin' and k.status = 'open') || '/' ||
+  ((select r from test.rt7_job) ->> 'tolls_charged') || '/' || app.system_job_on()::text,
+  'charged/true/true/1/1/false');
+select test.eq('job: the notices to dispute are not charged and get no pay To do',
+  (select count(*) from toll_tickets t where t.id in (test.id('rt7:g2'), test.id('rt7:g3')) and (t.amount_line_item_id is not null
+     or exists (select 1 from tasks k where k.dedupe_key = 'ticket_pay:' || t.id))), 0::bigint);
+select test.eq('job: once an hour (the second run of the same hour does nothing)',
+  app.job_recover_charges('2026-11-20 10:30 America/Toronto'::timestamptz) ->> 'skipped', 'already run this hour');
+-- the duplicate closed: re-graded to not disputed, its dispute To do cancelled
+update toll_tickets set status = 'closed', closed_reason = 'test' where id = test.id('rt7:g1');
+select test.eq('regrade: the duplicate''s original is closed, so it has no grounds left: not disputed, the dispute To do cancelled',
+  app.ticket_regrade('2026-11-20 11:00 America/Toronto'::timestamptz)::text || '/' || (select dispute_stage from toll_tickets where id = test.id('rt7:g2')) || '/' ||
+  (select status from tasks where dedupe_key = 'ticket_dispute:' || test.id('rt7:g2')), '1/not_disputed/cancelled');
+-- REQ-1216 (7290): the return charges (km, fuel) are billed by the hourly job (97_deposit_guard's helpers dgl, dg_hold, dgb, dgd)
+-- DG-R: returned 2 days ago on a card hold, 100 km over, the return report done but not confirmed; nothing new damaged
+select test.mk_vehicle('DGR', 'dgx_o');
+select test.mk_booking('DG-R', 'DGR', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+select test.dg_hold('DG-R', now() + interval '2 days');
+update bookings set odometer_out_km = 1000, odometer_in_km = 1000 + km_allowance_total + 100, fuel_out_pct = 100, fuel_in_pct = 100 where id = test.dgb('DG-R');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at, odometer_km, fuel_pct)
+values (test.id('vehicle:DGR'), test.dgb('DG-R'), 'return', test.dgl(-2)::timestamp at time zone 'America/Toronto', test.dgl(-2)::timestamp at time zone 'America/Toronto',
+        (select odometer_in_km from bookings where id = test.dgb('DG-R')), 100);
+insert into booking_line_items (id, booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, assessment_key, supporting_refs)
+select test.id('line:DG-R-km'), test.dgb('DG-R'), f.code, 'Mileage overage: 100 km over', 100, 35, 3500, f.hst_applies, case when f.hst_applies then public.calc_hst(3500) else 0 end, f.revenue_class, 'check_in', 'mileage_overage', '{"km_out": 1000}'
+  from fee_types f where f.code = 'mileage_overage';
+update booking_line_items set evidence_status = 'overridden' where id = test.id('line:DG-R-km');
+create table test.dg_job as select app.job_recover_charges((test.dgl(0, '12:00')::timestamp at time zone 'America/Toronto')) as r;
+select test.eq('return charges: the job confirmed the return, issued the statement with the km line and took it from the deposit; nothing released, the rest held',
+  (select (reviewed_at is not null)::text from condition_reports where booking_id = test.dgb('DG-R') and kind = 'return') || '/' ||
+  (select (statement_id is not null)::text from booking_line_items where id = test.id('line:DG-R-km')) || '/' ||
+  (select (applied_cents = (select amount_cents + hst_cents from booking_line_items where id = test.id('line:DG-R-km')))::text || '/' || released_cents || '/' || (held_back_cents = 100000 - applied_cents)::text from test.dgd('DG-R')),
+  'true/true/true/0/true');
+select test.eq('return charges: the renter is told (one extra charge email, the mileage kind)',
+  (select count(*)::text || '/' || min(payload ->> 'charge_kind') from app_events where code = 'renter_extra_charge' and payload ->> 'booking_id' = test.dgb('DG-R')::text), '1/mileage');
+select test.eq('return charges: no release or refund by the job', (select count(*) from payments where booking_id = test.dgb('DG-R') and kind in ('release', 'refund')), 0::bigint);
+
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;
