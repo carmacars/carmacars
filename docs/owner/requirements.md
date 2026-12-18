@@ -13001,3 +13001,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)
 - Done when: a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7262')
+
+### REQ-1216 Open staff bug reports BR-493, BR-494 (Dec 18 2026)
+- Status: in progress
+- Asked: Dec 18 2026 14:40 UTC (Abbas)
+- Owner: "Fix bug reports and any errors and SEO issues"
+- Rule: BR-493: a section a person already passed is never required of them again (a stuck-page assignment is skipped, closed and not made when they passed it in the last 14 days). BR-494: the Money tab always lists every spend still without a receipt, before the newest 15, so a receipt can be added to an older spend.
+- Proof: supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx
+- Test: scripts/preflight.sh
+- Done when: a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')
