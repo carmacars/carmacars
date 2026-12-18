@@ -12,6 +12,10 @@ export async function agentOverview(userId: string): Promise<AgentOverview> {
 export async function agentAsk(userId: string, role: string, title: string, detail: string | null): Promise<{ id: string; number: string }> {
   return (await rpc('server_agent_ask', { p_user: userId, p_role: role, p_title: title, p_detail: detail ?? undefined }, SR)) as unknown as { id: string; number: string };
 }
+/** REQ-1174 (7219): one box. The agent of the role the words name (or the chosen role) gets the request. */
+export async function agentTell(userId: string, text: string, role: string | null): Promise<{ id: string; number: string; role: string }> {
+  return (await rpc('server_agent_tell', { p_user: userId, p_text: text, p_role: role ?? undefined }, SR)) as unknown as { id: string; number: string; role: string };
+}
 export async function agentCancel(userId: string, id: string, retry: boolean): Promise<void> {
   await rpc('server_agent_cancel', { p_user: userId, p_id: id, p_retry: retry }, SR);
 }

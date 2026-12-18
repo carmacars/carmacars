@@ -31,3 +31,16 @@ export const READ_ONLY_TOOL = /^(list_|get_|whoami$|car_|rep_|staff_onboarding_s
 export function canUndo(it: AgentItem): boolean {
   return it.actions.some((a) => a.ok && !a.tool.endsWith(':preview') && !READ_ONLY_TOOL.test(a.tool));
 }
+
+/** REQ-1174: the desk's columns, in the order a person reads them: what needs them first. */
+export const DESK_ORDER: AgentStatus[] = ['handed_back', 'failed', 'running', 'queued', 'done', 'cancelled'];
+export function deskCounts(items: AgentItem[]): Record<AgentStatus, number> {
+  const c: Record<AgentStatus, number> = { queued: 0, running: 0, done: 0, handed_back: 0, failed: 0, cancelled: 0 };
+  for (const it of items) c[it.status] += 1;
+  return c;
+}
+/** REQ-1174: the bookings a request is about (CC-10597 style numbers in its words, its answer or the agent's calls), each once. */
+export function bookingRefs(it: AgentItem): string[] {
+  const text = [it.title, it.detail, it.outcome, ...it.actions.map((a) => a.target)].filter(Boolean).join(' ');
+  return [...new Set(text.match(/\bCC-\d{3,7}\b/gi)?.map((x) => x.toUpperCase()) ?? [])].slice(0, 5);
+}

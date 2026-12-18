@@ -21,6 +21,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.meet, '/api/jobs/meet');
   add(due.gsc, '/api/jobs/gsc');
   add(due.ads, '/api/jobs/ads');
+  // REQ-1173 (7219): the daily live check of the reply channels
+  add(due.reply_probe, '/api/jobs/reply-probe');
   add(due.car_values, '/api/jobs/car-values');
   // a car put on or taken off the site in the database alone: the route rebuilds only when the fleet's signature changed
   add(true, '/api/jobs/public-rebuild', '{"check":true}');
