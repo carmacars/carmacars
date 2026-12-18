@@ -180,6 +180,19 @@ select test.throws('REQ-1206: a car another rental holds on the calendar is refu
 select test.ok('REQ-1206: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_car_driven_set(uuid, uuid, jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'app.insurer_authorized_vehicle_set(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.insurer_vehicle_name(bookings)', 'execute'));
 
+-- REQ-1206 (7303): fewer days covered moves the per-day fee lines with the rental line; a one-off line stays
+insert into test.rq6 select 'pd', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-PD',
+  'car', jsonb_build_object('year', 2023, 'make', 'Audi', 'model', 'Q7'), 'daily_rate_cents', 8799,
+  'pickup_at', date_trunc('hour', now()) + interval '90 days', 'return_at', date_trunc('hour', now()) + interval '100 days')));
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('pd') ->> 'booking_number', 'authorized_days', 4));
+select test.eq('REQ-1206: covered days 4: the rental and VLF lines take 4 days, the delivery line stays one',
+  (select string_agg((e ->> 'quantity') || 'x' || (e ->> 'rate_cents') || '=' || (e ->> 'amount_cents'), ' ' order by n)
+     from jsonb_array_elements(app.insurer_refresh_days((test.rq6b('pd')).id, jsonb_build_object('lines', jsonb_build_array(
+       jsonb_build_object('description', 'Replacement rental', 'quantity', 10, 'rate_cents', 8799, 'amount_cents', 87990),
+       jsonb_build_object('description', 'VLF (vehicle licence fee)', 'quantity', 10, 'rate_cents', 250, 'amount_cents', 2500),
+       jsonb_build_object('description', 'Delivery', 'quantity', 1, 'rate_cents', 5000, 'amount_cents', 5000)))) -> 'lines') with ordinality x(e, n)),
+  '4x8799=35196 4x250=1000 1x5000=5000');
+
 -- ================================================================ REQ-1207 (7262): invoice lines, claim fields, budget, past authorizations
 select test.eq('REQ-1207: a line from the booking says what it is; the days and the rate are its fields',
   (select (l ->> 'description', l ->> 'quantity', l ->> 'rate_cents')::text from app.insurer_line_plain('{"description": "VLF (vehicle licence fee): 30 days at $4.00 a day", "amount_cents": 7500}') l), '("VLF (vehicle licence fee)",30,250)');
