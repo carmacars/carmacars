@@ -7,7 +7,7 @@ export interface DemoStage { key: string; label: string; status: string; badge: 
   /** what the renter or owner gets at this stage (emails, texts, alerts) */ notices: string[] }
 
 export const DEMO_BOOKING = { number: 'DEMO-1042', car: '2024 Mercedes-Benz C 300', colour: 'Polar White', renter: 'Jordan Sample', days: 4,
-  rentalCents: 52000, feesCents: 7500, hstCents: 7735, depositCents: 50000, place: '1940 Eglinton Ave E, Toronto' };
+  rentalCents: 52000, feesCents: 7500, hstCents: 7735, depositCents: 50000, place: '1571 The Queensway, Unit D, Toronto' };
 
 export const RENTER_STAGES: DemoStage[] = [
   { key: 'requested', label: 'Request sent', status: 'requested', badge: 'Requested', next: { title: 'We are checking the car and the dates', note: 'You hear from us within the hour, by email and text.', cta: 'Message us' },
