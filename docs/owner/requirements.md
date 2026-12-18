@@ -12721,6 +12721,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
 
 
+### REQ-1204 Townhall locks undone, under-minimum townhalls never count, unlock resets the count
+- Status: done
+- Asked: Dec 18 2026 10:20 UTC (Abbas): "a bunch of staff were, like, they have gotten their access suspended because they didn't attend the town hall. But again, we were supposed to implement the rule that if a town hall has less than a certain amount of people, then it doesn't count as a missed town hall. So you need to undo all the staff suspensions due to the missing town hall thing, and you have to adjust the calendar invites or the calendar setup, whatever, for the town hall, because it's currently set to like 1 p.m. or something when I told you to make it later in the day. And you also have to make sure the rules are working properly for the missed town hall stuff and suspensions."
+- Rule: REQ-559 (fewer than 4 attendees: the townhall does not count) applies when 0 staff attended too (5670 skipped 0 when a join row existed, so everyone was marked absent). A lock needs three held, counted townhalls missed in a row, all after the person's last unlock (REQ-867). Every past held townhall under the minimum is marked not held and every townhall lock is lifted once (the staff_access_restored email goes to each). The townhall stays Wednesday 6:30 pm Toronto (REQ-323); the calendar invite is sent again to every staff member and Admin with that time. Live Dec 18 (townhall_status and the 4y4o2r check): four staff were locked for the Dec 16 townhall; the minimum stays 4 as the owner set it (REQ-559), not raised.
+- Proof: supabase/migrations/7260_req1204_townhall_minimum_unlock.sql, docs/changes/2026-12-18-req1204-townhall-locks.md
+- Test: supabase/tests/99_r50_in_site_calls.sql (REQ-1204 block)
+- Done when: no staff profile has lock_reason townhall with a lock in place after the deploy; a townhall with 0 to 3 counted attendees is recorded not held; one miss after an unlock does not lock; everyone has the 6:30 pm Wednesday invite.
+- Live check: sql select not exists (select 1 from staff_profiles where inactive_locked_at is not null and lock_reason = 'townhall' and inactive_locked_at < (select max(meeting_at) from townhall_meetings where not not_held))
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
 ### REQ-1170 ChatGPT Business Hub set up for every business
@@ -12738,10 +12747,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.
 
 ### REQ-1172 Sales staff calling bugs on the website
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on."
-- Rule: Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Rule: (a5xi1a fixed the +1 mask cause, migration 7216; the Call check button and live proof are open.) Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call problem box)
+- Test: web/src/features/phone/self-check-view.test.ts
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
@@ -12782,10 +12793,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Matrix shows every kit-able REQ live on all brands.
 
 ### REQ-1178 Admin pop-ups: guide in the way, notes are not a real pop-up
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "when you have the admin portal open and you’re on a call or something, or doing anything, the guide pop-up tends to either be in the way or stuck behind other pop-ups. To summarize, the pop-ups aren’t very well designed. And then also, even like the pop-up for looking at the notes during calls, it’s not a true pop-up. It’s like a section of the screen you scroll through. It’s kind of weird. That’s not what a pop-up is."
 - Rule: One shared Layer component with a single stack order; guide, caller, chat and toasts use it; call notes are a floating draggable panel; a test shows none covers the call controls. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). The call panel (with the notes and Call helper) is draggable inside the screen, remembers its place and goes home on a double click: web/src/components/useLayerDrag.ts, web/src/lib/layer-drag.ts.
+- Test: web/src/features/caller/stack-order.test.ts; web/src/lib/layer-drag.test.ts
 - Done when: During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.
 
 ### REQ-1179 Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats
@@ -12831,10 +12844,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: ASC shows Waiting for review or In review.
 
 ### REQ-1185 Homepage cars driving by have shrunk (again)
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The homepage for all of the cars are driving by one by one seems to have shrunk the cars. I don’t really know what happened there, but we fixed this a few times, so it’s kind of irritating."
-- Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Test: web/src/lib/slot-parade-css.test.ts
 - Done when: Test passes at 375, 768 and 1440 with screenshots.
 
 ### REQ-1186 New car requires registration upload; emailed to insurer; plate and VIN pulled
@@ -12886,10 +12900,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An active trip shows in the Dynamic Island and updates.
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "my computer browser for the website, like I hear alerts and I don’t really exactly see an alert pop up, but my phone goes off for an alert. So I’m kind of confused why like I’m getting a noise for an alert, but like I don’t see an alert pop up, but there actually really is an alert on my phone, but it’s not showing up on the website. That’s kind of weird."
 - Rule: One notify function gives sound, toast, list row and OS notification together; the cause is found and tested. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/features/sounds/SoundAlerts.tsx, sounds.ts (cue)
+- Test: web/src/features/sounds/sounds.test.ts
 - Done when: One test alert shows all four on Chrome and Safari.
 
 ### REQ-1193 boook.ca and ajar.rent list all CarmaCars cars via an API, attributed

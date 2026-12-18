@@ -26,6 +26,8 @@
   border-left: 5px solid var(--red-600); border-radius: var(--r-2); box-shadow: var(--shadow-float); transition: transform 200ms var(--ease, ease-out); }
 @media (max-width: 359px) { .gm-card { width: calc(100vw - 16px); padding: var(--s-3); } }
 .gm-card--offer { left: auto; top: auto; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); transform: none; }
+/* REQ-1178: while a call panel or the phone is open, the guide offer moves to the top right so it never covers the call controls (they sit above the guide: z 75/76 against 70) */
+body:has(.cpop, .vc) .gm-card--offer { bottom: auto; top: calc(4.5rem + env(safe-area-inset-top, 0px)); }
 body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
 .gm-card__arrow { position: absolute; width: 12px; height: 12px; margin-left: -6px; background: var(--black); transform: rotate(45deg); }
 .gm-card--below .gm-card__arrow { top: -6px; }
