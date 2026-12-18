@@ -36006,6 +36006,21 @@ export type Database = {
         };
         Relationships: [];
       };
+      tracker_customers: {
+        Row: {
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       tracker_devices: {
         Row: {
           id: string;
@@ -36022,6 +36037,8 @@ export type Database = {
           removed_by: string | null;
           last_seen_at: string | null;
           created_at: string;
+          customer_user_id: string | null;
+          customer_label: string | null;
         };
         Insert: {
           id?: string;
@@ -36038,6 +36055,8 @@ export type Database = {
           removed_by?: string | null;
           last_seen_at?: string | null;
           created_at?: string;
+          customer_user_id?: string | null;
+          customer_label?: string | null;
         };
         Update: {
           id?: string;
@@ -36054,6 +36073,8 @@ export type Database = {
           removed_by?: string | null;
           last_seen_at?: string | null;
           created_at?: string;
+          customer_user_id?: string | null;
+          customer_label?: string | null;
         };
         Relationships: [];
       };
@@ -41229,6 +41250,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      voice_uses: {
+        Row: {
+          user_id: string;
+          day: string;
+          n: number;
+        };
+        Insert: {
+          user_id: string;
+          day: string;
+          n?: number;
+        };
+        Update: {
+          user_id?: string;
+          day?: string;
+          n?: number;
+        };
+        Relationships: [];
+      };
       wallet_devices: {
         Row: {
           device_id: string;
@@ -43410,6 +43449,8 @@ export type Database = {
       server_tip_options: { Args: { p_booking: string }; Returns: Json };
       server_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       server_today_board: { Args: { p_user: string }; Returns: Json };
+      server_tracker_customer_join: { Args: { p_user: string; p_serial: string; p_imei6: string; p_label?: string }; Returns: Json };
+      server_tracker_customer_view: { Args: { p_user: string }; Returns: Json };
       server_tracker_ingest: { Args: { p: Json }; Returns: Json };
       server_tracker_ingest_key: { Args: never; Returns: string };
       server_tracker_ingest_signed: { Args: { p: Json; p_sig: string; p_ts: number }; Returns: Json };
@@ -43448,13 +43489,16 @@ export type Database = {
       server_voice_presence: { Args: { p_user: string; p: Json }; Returns: Json };
       server_voice_ring: { Args: { p: Json }; Returns: Json };
       server_voice_settings: { Args: never; Returns: Json };
+      server_voice_use: { Args: { p_user: string; p_cap: number }; Returns: boolean };
       server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
       server_wa_sender: { Args: { p_from: string }; Returns: string };
+      server_wallet_admin_stats: { Args: { p_user: string }; Returns: Json };
       server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
       server_wallet_pending: { Args: never; Returns: Json };
       server_wallet_pushed: { Args: { p_serials: string[] }; Returns: undefined };
       server_wallet_register: { Args: { p_device: string; p_type: string; p_serial: string; p_push: string }; Returns: undefined };
       server_wallet_serials: { Args: { p_device: string; p_type: string; p_since: number }; Returns: Json };
+      server_wallet_touch_admin: { Args: never; Returns: number };
       server_wallet_trips: { Args: { p_user: string }; Returns: number };
       server_wallet_unregister: { Args: { p_device: string; p_type: string; p_serial: string }; Returns: undefined };
       server_webhook_event_claim: { Args: { p_provider: string; p_event_id: string; p_event_type?: string; p_booking?: string; p_summary?: Json }; Returns: Json };

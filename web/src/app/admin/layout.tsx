@@ -39,6 +39,7 @@ import { AccountMenu } from '@/components/AccountMenu';
 import { MenuGroup } from '@/components/MenuGroup';
 import { PreviewAs } from '@/features/view-as/PreviewAs';
 import { adminCounts } from '@/server/admin-counts';
+import { VoiceEnhancer } from '@/features/dictation/VoiceEnhancer';
 import { PhoneMore, TopLinks } from '@/features/top-bar/TopLinks';
 import { ADMIN_CREATE, ADMIN_TOP } from '@/features/top-bar/links';
 
@@ -74,7 +75,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </aside>
         ) : <div />}
         <div className="ad__main">{gate?.admin && user ? <GuideBanner portal="admin" userId={user.id} /> : null}{gate?.admin && user ? <StuckHelp portal="admin" /> : null}{gate?.admin && user ? <FilterFormUse /> : null}{gate?.admin && user ? <PushInvite portal="admin" home="/admin" userId={user.id} /> : null}{gate?.admin && user ? <CallerPopup portal="admin" quiet={Boolean(viewing)} topic={live.calls} /> : null}{gate?.admin && user ? <VoiceDock quiet={Boolean(viewing)} dialer /> : null}{gate?.admin ? <HubBar hubs={ADMIN_HUBS} sections={ADMIN_SECTIONS} counts={{ '/admin/listings': counts.rowListings ?? 0, '/admin/applications': counts.rowApplications ?? 0, '/admin/tolls': counts.rowTolls ?? 0,
-          '/admin/owner-money?tab=invoices': counts.rowStatements ?? 0, '/admin/owner-money?tab=statements': counts.rowStatements ?? 0, '/admin/money?tab=day': counts.rowRefunds ?? 0 }} /> : null}<RevampScope list={REVAMP_ADMIN}>{children}</RevampScope></div>
+          '/admin/owner-money?tab=invoices': counts.rowStatements ?? 0, '/admin/owner-money?tab=statements': counts.rowStatements ?? 0, '/admin/money?tab=day': counts.rowRefunds ?? 0 }} /> : null}{gate?.admin && user ? <VoiceEnhancer /> : null}<RevampScope list={REVAMP_ADMIN}>{children}</RevampScope></div>
       </div>
     </div>
   );

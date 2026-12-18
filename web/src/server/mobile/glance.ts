@@ -8,7 +8,7 @@ import { glanceView, type GlanceInput, type GlanceView } from '@/features/glance
 export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'aal2' }): Promise<GlanceView> {
   const roles = await rolesOf(u.id);
   const staffish = roles.admin || roles.staff || roles.field || !!roles.va;
-  const [need, handovers, trip, earned] = await Promise.all([
+  const [need, handovers, trip, earned, carsOut] = await Promise.all([
     roles.admin
       ? door<import('@/features/admin/todo/types').Todo>(u.id, 'ops_read', 'admin_todo', {}, u.aal)
           .then(async (d) => (await import('@/features/admin/todo/need')).needCount(d)).catch(() => null)
@@ -21,6 +21,8 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
     roles.owner
       ? import('@/server/owner/data').then((d) => d.ownerMonthToDate({ id: u.id, email: u.email }))
           .then(async (m) => (m ? (await import('@/features/owner/now')).earnedThisMonth(m) : null)).catch(() => null)
-      : Promise.resolve(null)]);
-  return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned });
+      : Promise.resolve(null),
+    // REQ-1191: the owner's cars out now (by their status), for the Live Activity
+    roles.owner ? import('@/server/owner/data').then((d) => d.ownerHome({ id: u.id, email: u.email } as never)).then((h) => (h ? h.vehicles.filter((v) => v.status === 'on_rent').map((v) => v.name) : null)).catch(() => null) : Promise.resolve(null)]);
+  return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned, carsOut });
 }
