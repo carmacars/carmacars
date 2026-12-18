@@ -528,7 +528,9 @@ select test.eq('wa: the owner''s words become a request with a reply number',
 select test.eq('wa: the same WhatsApp message delivered twice is one request',
   (select (public.server_agent_wa_inbound('14165551218', 'Is the Corolla back?', false, 'ag1217-msg-1') ->> 'reply' is not null)::text || '/'
        || coalesce(public.server_agent_wa_inbound('14165551218', 'Is the Corolla back?', false, 'ag1217-msg-1') ->> 'reply', 'none')), 'true/none');
--- the request finishes: the answer goes back to the sender; a hand-back goes to every contact
+-- the request finishes: the answer goes back to the sender; an urgent hand-back goes to every contact now, the rest at 8 pm (7304)
+create table test.ag1217_urgent as select id from agent_escalations where role = 'sales' and status = 'queued' and source <> 'whatsapp' order by created_at limit 1;
+update agent_escalations set priority = 1 where id = (select id from test.ag1217_urgent);
 do $$
 declare r jsonb; h text := test.ag1217_h('ag1217-sales');
 begin
@@ -541,7 +543,9 @@ begin
 end $$;
 select test.ok('wa: the answer to the owner''s request is queued to them', exists (select 1 from agent_wa_outbox o join agent_escalations e on e.id = o.escalation_id
   where e.source = 'whatsapp' and o.to_phone = '+14165551218' and o.ref like 're:%' and o.body like '%done%'));
-select test.ok('wa: a hand-back goes to the owner with the number to answer', exists (select 1 from agent_wa_outbox where ref like 'hb:%' and to_phone = '+14165551218' and body like '%needs a person%'));
+select test.eq('wa: only the urgent hand-back goes to the owner right away, with the number to answer',
+  (select count(*)::integer from agent_wa_outbox where ref like 'hb:%' and to_phone = '+14165551218' and body like '%needs a person%'), 1);
+select test.ok('wa: the urgent one is that item', exists (select 1 from agent_wa_outbox where ref = 'hb:' || (select id from test.ag1217_urgent) || ':' || (select id from agent_wa_contacts where phone = '+14165551218')));
 create table test.ag1217_pend as select public.server_agent_wa_pending() as v;
 select test.eq('wa: one message per number, up to 6 items',
   (select jsonb_array_length(v) || '/' || (v -> 0 ->> 'to') from test.ag1217_pend), '1/+14165551218');
@@ -560,6 +564,9 @@ select app.agent_wa_digest((date '2026-03-10' + time '19:00') at time zone 'Amer
 select app.agent_wa_digest((date '2026-03-10' + time '20:30') at time zone 'America/Toronto');
 select app.agent_wa_digest((date '2026-03-10' + time '21:30') at time zone 'America/Toronto');
 select test.eq('wa: one summary a day per owner, after 8 pm', (select count(*)::integer from agent_wa_outbox where ref like 'day:2026-03-10:%'), 1);
+select test.ok('wa: the summary lists what needs a person by its number',
+  (select o.body like '%Needs a person:%' and exists (select 1 from agent_escalations e where e.status = 'handed_back' and o.body like '%' || e.number || ' %')
+     from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'));
 select public.server_agent_wa_contact_save(test.id('ag1217_admin'), jsonb_build_object('id', (select id from agent_wa_contacts where phone = '+14165551218'), 'active', false));
 select test.eq('wa: a switched-off owner is no contact', public.server_agent_wa_inbound('14165551218', 'hello', false) ->> 'contact', 'false');
 select test.ok('wa: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_wa_pending()', 'execute')

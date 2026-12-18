@@ -10916,7 +10916,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "the CarmaCars number is linked to the server poster, Abbas and Mahad are on the list, a hand-back reaches both phones, a WhatsApp from either reaches an agent and its answer comes back.",
-  "reason": "migrations/7294_req1218_agents_whatsapp_owners.sql (agent_wa_contacts, agent_wa_outbox, app.agent_wa_after, app.agent_wa_digest, app.agent_wa_inbound); infra/vps/wa-relay/relay.mjs (agentMessages, owner texts); web/src/app/api/whatsapp-relay/agent-messages/route.ts; w...",
+  "reason": "migrations/7304_req1218_handbacks_in_summary.sql (only urgent hand-backs right away, the rest listed in the 8 pm summary); migrations/7294_req1218_agents_whatsapp_owners.sql (agent_wa_contacts, agent_wa_outbox, app.agent_wa_after, app.agent_wa_digest, app.age...",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part) (REQ-1218 block)"
  },
  {

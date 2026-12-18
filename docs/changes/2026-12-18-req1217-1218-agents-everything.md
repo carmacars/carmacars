@@ -14,7 +14,7 @@ on every call. Now:
 
 REQ-1218 (Abbas Dec 18: agents communicate with Mahad and me through WhatsApp). Admin, Agent desk, card WhatsApp with the
 owners: name and WhatsApp number of each owner (kept only in the database). The server WhatsApp poster sends them each
-hand-back with the AG number, the answer to a job they sent, and an 8 pm summary; at most 30 agent messages an hour. A
+urgent hand-back with the AG number, the answer to a job they sent, and an 8 pm summary that lists what else needs a person; at most 30 agent messages an hour. A
 message from an owner's number becomes an agent job; an answer starting with AG-n goes back to that agent. Sending
 waits on linking the CarmaCars WhatsApp number to the poster (wa-relay pair).
 
@@ -26,4 +26,4 @@ office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts.
 
 ## For admins
 - Agents now answer waiting customer and owner messages and open To dos by themselves, and do a daily round.
-- Add each owner's WhatsApp number in Agent desk, WhatsApp with the owners, to get hand-backs and an 8 pm summary there.
+- Add each owner's WhatsApp number in Agent desk, WhatsApp with the owners, to get urgent hand-backs and an 8 pm summary of what needs a person there.
