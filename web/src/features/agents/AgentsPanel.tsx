@@ -3,6 +3,7 @@ import './agents.css';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, t } from '@/features/admin/ui';
+import { SpeakButton } from '@/features/dictation/SpeakButton';
 import Link from '@/components/Link';
 import { DESK_ORDER, SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, bookingRefs, canUndo, deskCounts, type AgentItem, type AgentOverview, type AgentRole } from './model';
 
@@ -38,6 +39,7 @@ function Ask({ roles, onDone }: { roles: AgentRole[]; onDone: () => void }) {
       <div className="row">
         <label className="field"><span className="label">Agent</span>
           <select className="select" value={role} onChange={(e) => setRole(e.target.value)}><option value="">Pick for me</option>{on.map((r) => <option key={r.role} value={r.role}>{r.label}</option>)}</select></label>
+        <SpeakButton value={text} onText={setText} max={4000} testId="ag-speak" />
         <button type="submit" className="btn" disabled={say.kind === 'busy' || text.trim().length < 3} title={text.trim().length < 3 ? 'Say what the agent should do first' : 'Send to the agent'} data-testid="ag-send">Send</button>
         {say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}</div>
     </form>

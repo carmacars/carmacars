@@ -448,3 +448,7 @@ select test.eq('a failed test of a channel that is on raises the alert; a pass d
   (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
 select test.eq('the matrix shows the last test', (select x #>> '{probe,ok}' from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false');
 select test.eq('the live check is not due again within the day', app.reply_probe_due(), false);
+-- REQ-1174 (7221): an Admin's own WhatsApp number tells an agent; any other number is not handled
+update users set phone = '+16475550188' where id = test.id('rq6150_admin');
+select test.eq('WhatsApp from an Admin number becomes a request', app.agent_tell_whatsapp('16475550188', 'Refund the deposit for CC-10599') ->> 'handled', 'true');
+select test.eq('WhatsApp from a stranger is not handled', app.agent_tell_whatsapp('16475550177', 'Refund the deposit for CC-10599') ->> 'handled', 'false');
