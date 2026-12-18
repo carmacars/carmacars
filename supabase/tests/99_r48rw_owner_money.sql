@@ -651,3 +651,5 @@ select test.eq('N an extension or rate adjustment line is owner revenue, any oth
     where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee'),
   'Rate adjustment: $925 per 14 days=owner_revenue, Winter tire fee=company_only');
 delete from booking_line_items where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee';
+-- the cutoff above moves with the day of the month: put it back so no later file reads it (Dec 18: it left 4 and broke 99_r35g)
+update program_settings set statement_cutoff_day = 7 where id = (app.settings()).id;

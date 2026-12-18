@@ -71,3 +71,10 @@ Full rules and the measurements are in docs/release-process.md. Short form:
 14. **Tests never depend on today.** Fixed dates at 10:00 America/Toronto; no current_date, now() or new Date() for a due date or a day count (scripts/check-date-safe.mjs).
 15. **The full suite stays green before a production deploy.** Nightly.yml runs it every night on the newest release branch, so a break shows up the morning after it was merged.
 14. **Build a feature once, use it everywhere (REQ-791).** A feature, screen part, action or rule is built in one module and reused by every portal and role that needs it, never rebuilt per portal or role. Before adding code, search for the owner of that concern and extend it. CI (`scripts/check-duplicates.mjs`) fails on a new near-duplicate block.
+
+## Process rules (Abbas Dec 15 2026: dropped tasks, red GitHub runs, reminders, usage burn)
+1. One ledger: every ask is a REQ and a queue doc section the same turn. A thread's last reply lists every REQ it was given with its state; no REQ is left without an owner.
+2. At every usage reset, start every held task (memory pending-after-reset.md, /mnt/project-files/after-reset-dec15.md) within 5 minutes, without being asked, and post the owner click list.
+3. The thread that pushed owns a red run until it is green: run scripts/preflight.sh first, subscribe to the PR, fix within the hour. Repeated failure classes go to ci-failure-roots.md with a CI check. Failed-run email is one daily summary, not one mail per run.
+4. Usage: Sonnet by default, Opus only for money, security, migrations and hard debugging; read once, edit once, test once; targeted tests; no polling; stop starting feature threads at 70% of the window.
+5. A mistake becomes a rule or a test the same day, and is logged in memory mistakes-log.md (date, mistake, rule added, held or not). A standing instruction ("every time") goes into this file or a CI check, not only memory.

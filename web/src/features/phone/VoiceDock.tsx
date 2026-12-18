@@ -2,6 +2,7 @@
 import './phone.css';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
+import Link from '@/components/Link';
 import { answer, audioDevices, chooseMicrophone, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, redial, sendDigit, startVoice, subscribeVoice,
   setMinimized, toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
 import { e164, prettyNumber } from './quo-links';
@@ -133,7 +134,8 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
         <p className="alert alert--warn small" role="alert" data-testid="voice-problem"><span>{st.message ?? 'The call did not go through.'}</span></p>
         <p className="vc-acts"><button type="button" className="btn btn--ghost btn--sm" onClick={dismiss}>Close</button>
           {st.redial && <button type="button" className="btn btn--primary btn--sm" onClick={() => { dismiss(); redial(); }} data-testid="voice-redial">Call again</button>}
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => { dismiss(); openDialer(); }}>Keypad</button></p>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => { dismiss(); openDialer(); }}>Keypad</button>
+          <Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/call-check" data-testid="voice-check-link">Check my phone</Link></p>
       </>}
     </section>
   );
