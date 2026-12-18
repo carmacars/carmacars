@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cents, daysBetween, describeRevision, feeOverrides, lineKey, missing, OFFER_SEND_DEFAULT, offerChannels, offerPayload, paidSoFar, paymentOf, periodShares, typedRental, needsReference, type OfferForm } from './model.ts';
+import { cents, daysBetween, describeRevision, feeOverrides, feeTableRows, lineKey, missing, OFFER_SEND_DEFAULT, offerChannels, offerPayload, paidSoFar, paymentOf, periodShares, typedRental, needsReference, type OfferForm } from './model.ts';
 
 const base = (o: Partial<OfferForm> = {}): OfferForm => ({
   renter_id: null, full_name: 'Nora Offer', email: 'nora@example.test', mobile: '416 555 0177', date_of_birth: '1991-02-03',
@@ -225,4 +225,12 @@ test('the toggle: a total typed after tax goes tax included, before tax goes plu
 test('REQ-390: an offer goes by email by default, never by text unless staff tick it', () => {
   assert.deepEqual(OFFER_SEND_DEFAULT, { by_email: true, by_text: false });
   assert.deepEqual(offerChannels({ ...OFFER_SEND_DEFAULT, mobile: '(647) 555-0100' }), { email: true, text: false });
+});
+
+test('REQ-1189: one fee table, in the order a lower price cuts them; the rental lines stay out', () => {
+  const lines = [{ charge_type: 'rental_charge' }, { charge_type: 'lead_time' }, { charge_type: 'delivery' }, { charge_type: 'coverage_sold' },
+    { charge_type: 'addon', detail: { code: 'gps', addon_id: 'a1' } }, { charge_type: 'young_driver_21_25' }];
+  const rows = feeTableRows(lines, lineKey);
+  assert.deepEqual(rows.map((r) => r.key), ['young_driver_21_25', 'coverage_sold', 'delivery', 'addon:gps']);
+  assert.deepEqual(rows.map((r) => r.plan), [false, true, false, false]);
 });

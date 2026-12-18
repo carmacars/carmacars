@@ -16,6 +16,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Insurer', path: '/admin/insurers', noindex: true, description: 'An insurer\'s rates by car class, their history, and its billing history.' });
 
 type R = Record<string, unknown>;
+type Auth = R & { class_code: string | null; class_label: string | null; vehicle: string; lines: number; bookings: number; min_rate_cents: number | null; max_rate_cents: number | null; last_rate_cents: number | null; last_on: string | null };
 type Rate = SheetRate & R & { id: string; effective_from: string; effective_to: string | null; replaced: boolean; current: boolean; by: string | null; note: string | null; created_at: string };
 type ByClass = R & { class_code: string; class_label: string | null; bookings: number; days_authorized: number; days_used: number; days_covered: number; billed_cents: number; paid_cents: number;
   outstanding_cents: number; written_off_cents: number; average_rate_cents: number | null; days_to_pay: number | null };
@@ -27,6 +28,8 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
   by_adjuster?: Array<Sum & { adjuster_id: string | null; adjuster: string }>; class_charges?: Record<string, Sum>;
   booking_charges?: Record<string, { adjuster: string | null; vehicle: string; fees: Record<string, number>; rental_cents: number; hst_cents: number; share_cents: number }>;
   adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; notes: string | null; is_active: boolean; bookings: number }>;
+  // 7262 (REQ-1207): every authorization of the period, by class and vehicle authorized
+  authorizations?: Auth[];
   totals: { bookings: number; days_authorized: number; days_used: number; days_covered: number; billed_cents: number; paid_cents: number; outstanding_cents: number; written_off_cents: number; average_rate_cents: number | null; days_to_pay: number | null } };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -109,6 +112,13 @@ export default async function Insurer({ params, searchParams }: { params: Promis
       <Table<Sum & { vehicle_id: string; vehicle: string; class_code: string }> rows={x.by_car ?? []} rowKey={(c) => c.vehicle_id} empty="No booking billed to this insurer in the period."
         cols={[{ key: 'vehicle', label: 'Car', render: (c) => <Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.vehicle}</Link> },
           { key: 'class_code', label: 'Class', render: (c) => x.classes.find((k) => k.code === c.class_code)?.label ?? c.class_code }, ...sumCols(x.fee_codes ?? [])]} />
+    </Card>
+    <Card title="Authorized by class and vehicle" testId="ir-authorized">
+      <Table<Auth> rows={x.authorizations ?? []} rowKey={(c) => `${c.class_code ?? ''}|${c.vehicle}`} empty="No authorization recorded for this insurer in the period."
+        cols={[{ key: 'class_label', label: 'Class', render: (c) => c.class_label ?? c.class_code ?? '' }, { key: 'vehicle', label: 'Vehicle authorized' },
+          { key: 'bookings', label: 'Rentals', num: true }, { key: 'min_rate_cents', label: 'Lowest a day', num: true, render: (c) => c.min_rate_cents == null ? '' : $(c.min_rate_cents) },
+          { key: 'max_rate_cents', label: 'Highest a day', num: true, render: (c) => c.max_rate_cents == null ? '' : $(c.max_rate_cents) },
+          { key: 'last_rate_cents', label: 'Last', num: true, render: (c) => c.last_rate_cents == null ? '' : `${$(c.last_rate_cents)}${c.last_on ? `, ${d(c.last_on)}` : ''}` }]} />
     </Card>
     <Card title="Billing by adjuster" testId="ir-by-adjuster">
       <Table<Sum & { adjuster_id: string | null; adjuster: string }> rows={x.by_adjuster ?? []} rowKey={(c) => c.adjuster_id ?? 'none'} empty="No booking billed to this insurer in the period."

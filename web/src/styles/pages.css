@@ -706,7 +706,8 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
    spot's length, driving slowly nose first; the line is there twice so the loop has no seam */
 .slot-cars__parade { position: absolute; left: 0; display: flex; align-items: flex-end; bottom: calc(var(--tb) * 1%); width: calc(var(--tcw) * var(--n) * 2%);
   animation: slot-parade var(--parade) linear infinite; } /* design-allow: the owner asked for a slow, never-ending line of every car */
-.slot-cars__slot { flex: 0 0 calc(50% / var(--n)); padding-inline: 1.5%; }
+/* the % padding is of the parade width (2 x n car widths), so it is divided by n: a plain 1.5% shrank every car to nothing past 16 cars (REQ-1185) */
+.slot-cars__slot { flex: 0 0 calc(50% / var(--n)); padding-inline: calc(0.75% / var(--n)); }
 @keyframes slot-parade { from { transform: translate3d(calc(var(--dir, -1) * 0%), 0, 0); } to { transform: translate3d(calc(var(--dir, -1) * 50%), 0, 0); } }
 @media (min-width: 48rem) { .slot-cars__parade { bottom: calc(var(--wb) * 1%); width: calc(var(--wcw) * var(--n) * 2%); } }
 @media (prefers-reduced-motion: reduce) { .slot-cars__parade { animation: none; } }

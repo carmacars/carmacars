@@ -16,7 +16,7 @@ export function claimPhotoKey(bookingId: string, id: string, png: boolean): stri
   return `bookings/${bookingId}/return-claim/${id}.${png ? 'png' : 'jpg'}`;
 }
 
-export interface ClaimInput { returned_at?: string; odometer_km?: string; fuel_pct?: string; note?: string; photos?: Array<{ bucket: string; path: string; angle?: string | null }>;
+export interface ClaimInput { returned_at?: string; odometer_km?: string | number | null; fuel_pct?: string | number | null; note?: string; photos?: Array<{ bucket: string; path: string; angle?: string | null }>;
   /** 0910: how the odometer and fuel were read (from the dashboard photo, confirmed, or typed) and the selfie's capture details */
   reading?: Record<string, unknown> | null }
 
@@ -29,12 +29,15 @@ export function claimPayload(v: ClaimInput, now: Date = new Date()): { ok: true;
     if (t.getTime() > now.getTime() + 5 * 60_000) return { ok: false, message: 'The return time cannot be in the future.' };
     out.returned_at = t.toISOString();
   }
-  if (v.odometer_km && v.odometer_km.trim()) {
-    const km = Number(v.odometer_km.replace(/[\s,]/g, ''));
+  // REQ-1059 (Dec 15): the page sends this function's own payload, where the odometer is already a number; String() takes
+  // both (".trim is not a function" failed 8 reports of returned cars)
+  const odo = v.odometer_km === undefined || v.odometer_km === null ? '' : String(v.odometer_km).trim();
+  if (odo) {
+    const km = Number(odo.replace(/[\s,]/g, ''));
     if (!Number.isInteger(km) || km < 0 || km > 2_000_000) return { ok: false, message: 'Enter the odometer in whole kilometres.' };
     out.odometer_km = km;
   }
-  if (v.fuel_pct !== undefined && v.fuel_pct !== '') {
+  if (v.fuel_pct !== undefined && v.fuel_pct !== null && v.fuel_pct !== '') {
     const f = Number(v.fuel_pct);
     if (!FUEL_LEVELS.some(([, p]) => p === f)) return { ok: false, message: 'Pick the fuel level.' };
     out.fuel_pct = f;

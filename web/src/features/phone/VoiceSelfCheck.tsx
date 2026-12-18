@@ -8,7 +8,7 @@ import { testCall, type TestStep } from './voice';
 // first step that fails with what to press; then a real test call from this browser plays a short message.
 type Answer = { ok: boolean; steps: CheckStep[]; test?: { token: string; t: string }; error?: string };
 
-export function VoiceSelfCheck() {
+export function VoiceSelfCheck({ staff = false }: { staff?: boolean } = {}) {
   const [busy, setBusy] = useState(false);
   const [check, setCheck] = useState<Answer | null>(null);
   const [live, setLive] = useState<TestStep[]>([]);
@@ -20,7 +20,11 @@ export function VoiceSelfCheck() {
       const j = (await r.json().catch(() => null)) as Answer | null;
       const a: Answer = j && Array.isArray(j.steps) ? j : { ok: false, steps: [], error: j?.error ?? `The server answered ${r.status}` };
       setCheck(a);
-      if (a.test) await testCall(a.test.token, a.test.t, (s) => setLive((x) => [...x, s]));
+      if (a.test) await testCall(a.test.token, a.test.t, (s) => {
+        setLive((x) => [...x, s]);
+        // REQ-1172: what failed in this browser goes to the error log, so nobody has to describe it
+        if (!s.ok) void fetch('/api/client-error', { method: 'POST', credentials: 'same-origin', body: JSON.stringify({ message: `Call check failed (browser): ${s.step}: ${s.detail}`.slice(0, 500), path: '/staff/call-check', ua: navigator.userAgent }) }).catch(() => null);
+      });
     } catch {
       setCheck({ ok: false, steps: [], error: 'The server did not answer in a minute.' });
     } finally { setBusy(false); }
@@ -30,7 +34,7 @@ export function VoiceSelfCheck() {
   const firstBad = rows.find((s) => !s.ok);
   return (
     <section className="card" data-testid="voice-selfcheck">
-      <h2>Test call</h2>
+      <h2>{staff ? 'Check my phone' : 'Test call'}</h2>
       <p className="muted">Checks every step of a call from the browser, then places a test call from this page that plays a short message (allow the microphone). Nobody is dialled.</p>
       <button type="button" className="btn" disabled={busy} onClick={() => void run()} data-testid="voice-selfcheck-run">{busy ? 'Testing...' : 'Run test call'}</button>
       {check?.error && <p className="alert alert--error" role="alert">{check.error}</p>}

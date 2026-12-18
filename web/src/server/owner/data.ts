@@ -109,6 +109,14 @@ export async function ownerView(u: SessionUser, home: OwnerHome, opts: { months?
 
 /** The month to date (0151): what this month's statement would say today, built and rolled back in the database
  *  (provisional), or the approved statement when there is one (final). Null when it cannot be worked out now. */
+/** REQ-1175: Admin's owner page shows the owner's own money view: the same reads as the owner's portal, for the owner's
+ *  sign-in. Only for a page that already checked requireAdmin. */
+export async function ownerMoneyFor(ownerUserId: string): Promise<{ home: OwnerHome | null; mtd: OwnerMonthToDate | null }> {
+  const u = { id: ownerUserId } as SessionUser;
+  const [home, mtd] = await Promise.all([homeOf(ownerUserId).catch(() => null), ownerMonthToDate(u)]);
+  return { home, mtd };
+}
+
 export async function ownerMonthToDate(u: SessionUser, month?: string): Promise<OwnerMonthToDate | null> {
   try {
     return (await rpc('owner_portal_month_to_date', { p_by: u.id, ...(month && /^\d{4}-\d{2}-01$/.test(month) ? { p_month: month } : {}) }, SR)) as unknown as OwnerMonthToDate;

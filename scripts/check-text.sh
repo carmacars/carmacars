@@ -52,12 +52,12 @@ node web/scripts/requirements-board.mjs --check
 # the old lot address never comes back (REQ-319, 5041 moved it to 1940 Eglinton Ave E): screens, emails, guides, apps and
 # every migration after 5041. The Turo sample email keeps the address Turo printed then.
 OLD_ADDR="$(git ls-files -z -- web/src emails apps docs/guides supabase/migrations \
-  | xargs -0 grep -l -I -i -E '1570 Midland' -- 2>/dev/null \
+  | xargs -0 grep -l -I -i -E '1570 Midland|1940 Eglinton' -- 2>/dev/null \
   | grep -v -E '^web/src/features/turo/samples/' \
-  | awk -F/ '$1 != "supabase" || ($3+0) > 5041' || true)"
+  | awk -F/ '$1 != "supabase" || ($3+0) > 7242' || true)"
 if [ -n "$OLD_ADDR" ]; then
   echo "$OLD_ADDR"
-  echo "TEXT CHECK FAILED: the old Midland Ave address is back (REQ-319); use the site settings address"
+  echo "TEXT CHECK FAILED: an old lot address is back (REQ-319, REQ-1202); use the site settings address"
   exit 1
 fi
 # every date field is the shared picker (web/src/components/DateInput.tsx), never a native date, time or month box (REQ-438)

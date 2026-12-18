@@ -46,6 +46,9 @@
    {
     "area": "Staff tools",
     "items": [
+     "Admins can tell an agent what to do in one box, and see every agent request by state on the Agent desk; a new Reply channels page shows whether text, email, chat, WhatsApp, Messenger and Instagram are answering, with a daily test",
+     "A car with missing fee terms no longer stops the monthly owner invoices: the other cars are invoiced and that car gets a To do",
+     "Salespeople can call and text customers again from bookings, requests, leads and alerts: the hidden number no longer shows a stray \"+\" that stopped the call",
      "The investor Documents list shows the 2026 pitch deck, a phone page can no longer be zoomed out, Admin lists record which filters are used (Logs > Filter use), and the Portals pages are tabs of Site health",
      "Emails sent to the company's inboxes become leads in Sales and the owner pipeline, and a salesperson can answer one with Quick reply",
      "Approving an owner's application also settles what the salesperson who brought the owner in earns",
@@ -107,7 +110,7 @@
      "Car pages group the model years that are the same car into one generation page, such as \"2020-2021\", and older years lead to it",
      "Every search page offers the GPS tracker, listing your car, a chauffeur and a car rental, each one tap from its form",
      "New pages for renting with your own auto policy (OPCF 27) and for rental companies looking for software",
-     "Our location is now 1940 Eglinton Ave E, Toronto, ON M1L 4R1, on the site, in search results and for delivery distances",
+     "Our location moved within Toronto: the new address is on the site, in search results and for delivery distances",
      "Every button, form and list answers a press on every page and portal: a tick and \"Saved\" or \"Sent\" on the button, a short shake on a field to fix, \"Copied\" on copy buttons, totals that roll when they change, rows that fold away, sheets you drag down to close on a phone, and the phone's haptics in the app",
      "Every car card scrolls through its photos under the mouse, swipes on a phone and drives off when you open the car",
      "The earnings calculator now counts the car's year: cars of about the same year when we have them, otherwise the model's average moved for an older or newer car",

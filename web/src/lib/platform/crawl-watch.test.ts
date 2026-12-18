@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CrawlWatch, Rewarm, SLOW_MS, crawlEngine, safePath } from './crawl-watch.ts';
+import { AiBotWatch, CrawlWatch, Rewarm, SLOW_MS, aiBot, crawlEngine, safePath } from './crawl-watch.ts';
 
 const T = Date.parse('2026-12-06T01:00:10Z');
 const ok = { engine: 'google' as const, status: 200, ms: 300, path: '/cars', aborted: false, cause: null, copy: false };
@@ -65,4 +65,15 @@ test('Rewarm does not queue a path again within its cool-down', () => {
   assert.equal(r.size, 0, 'still cooling down');
   r.add('carmacars.ca/a', T + 61_001);
   assert.equal(r.size, 1, 'queued again after the cool-down');
+});
+
+test('REQ-1182: the AI bot is named by its token, the longer token first, and counted per minute with its failures', () => {
+  assert.equal(aiBot('Mozilla/5.0; compatible; Claude-SearchBot/1.0; +claudebot@anthropic.com'), 'Claude-SearchBot');
+  assert.equal(aiBot('Mozilla/5.0 AppleWebKit/537.36; compatible; ClaudeBot/1.0'), 'ClaudeBot');
+  assert.equal(aiBot('Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)'), 'OAI-SearchBot');
+  assert.equal(aiBot('Mozilla/5.0 Chrome/120'), null);
+  const w = new AiBotWatch();
+  w.record('GPTBot', 200, T); w.record('GPTBot', 503, T); w.record('GPTBot', 404, T);
+  assert.deepEqual(w.flush(T), []);
+  assert.deepEqual(w.flush(T + 60_000), [{ m: '2026-12-06T01:00:00.000Z', b: 'GPTBot', hits: 3, e5xx: 1, e4xx: 1 }]);
 });

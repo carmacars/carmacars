@@ -10,10 +10,13 @@ import { PARSED_LABEL, type Parsed } from './model';
 import { CarPicker } from '@/features/car-picker/CarPicker';
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
-type Insurer = { id: string; name: string };
+/** 7262 (REQ-1207): the insurer's claims phone and its saved adjusters fill the form when it is picked */
+type Insurer = { id: string; name: string; claims_phone?: string | null; adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null }> };
 /** The short form's fields, all text as typed: saved as the draft (rental_drafts, data.form = 'insurer'). */
 export type InsF = Partial<Record<'renter_name' | 'renter_phone' | 'renter_email' | 'insurer_id' | 'insurer_name' | 'claim_number' | 'adjuster_name' | 'adjuster_email' | 'adjuster_phone'
   | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes'
+  /** REQ-1206/1207 (7261, 7262) */
+  | 'authorized_vehicle' | 'insurer_phone' | 'at_fault' | 'rental_budget'
   /** REQ-994: the request or offer this rental replaces (it closes on Add, the renter told nothing about it) */
   | 'from_booking', string>>;
 export interface InsDraft { id: string; data: { form?: string; f?: InsF } }
@@ -52,6 +55,12 @@ export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }:
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const set = (k: keyof InsF) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const outside = f.car_mode === 'outside';
+  const ins = insurers.find((i) => i.id === f.insurer_id);
+  // REQ-1207: picking the insurer fills its claims phone; picking a saved adjuster fills the email and phone
+  const pickInsurer = (e: { target: { value: string } }) => { const i = insurers.find((x) => x.id === e.target.value);
+    setF((x) => ({ ...x, insurer_id: e.target.value, ...(i?.claims_phone && !x.insurer_phone ? { insurer_phone: i.claims_phone } : {}) })); };
+  const pickAdjuster = (e: { target: { value: string } }) => { const v = e.target.value; const a = ins?.adjusters?.find((x) => x.name === v || x.email === v);
+    setF((x) => ({ ...x, adjuster_name: a?.name ?? v, ...(a ? { adjuster_email: a.email ?? x.adjuster_email, adjuster_phone: a.phone ?? x.adjuster_phone } : {}) })); };
   // off the calendar and owner notices: always for a car not in the fleet; a choice for a fleet car (off by default)
   const bypass = outside || f.bypass === 'yes';
   // REQ-604: the rate a day or the total for the rental; the one typed fills the other over the days of the dates
@@ -114,7 +123,8 @@ export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }:
       renter_name: f.renter_name, renter_phone: f.renter_phone || undefined, renter_email: f.renter_email || undefined,
       ...(f.insurer_id === NEW ? { insurer_name: f.insurer_name } : { insurer_id: f.insurer_id }), claim_number: f.claim_number,
       adjuster_name: f.adjuster_name || undefined, adjuster_email: f.adjuster_email || undefined, adjuster_phone: f.adjuster_phone || undefined,
-      pickup_at: from, return_at: to,
+      pickup_at: from, return_at: to, authorized_vehicle: f.authorized_vehicle || undefined, insurer_phone: f.insurer_phone || undefined, at_fault: f.at_fault || undefined,
+      rental_budget_cents: money(f.rental_budget),
       ...(outside ? { car: { year: Number(f.car_year), make: f.car_make, model: f.car_model, plate: f.car_plate || undefined } } : { vehicle_id: f.vehicle_id }),
       ...(f.rate_typed === 'total' ? { total_cents: money(f.total) } : { daily_rate_cents: money(f.daily_rate) }), authorized_days: f.authorized_days ? Number(f.authorized_days) : undefined, pays: f.pays, bypass, notes: f.notes || undefined,
       ...(f.from_booking ? { from_booking: f.from_booking } : {}), ...(idRef.current ? { draft_id: idRef.current } : {}) });
@@ -165,13 +175,19 @@ export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }:
           {field('renter_phone', 'Renter\'s phone', { type: 'tel', inputMode: 'tel' })}
           {field('renter_email', 'Renter\'s email', { type: 'email', inputMode: 'email', hint: 'Optional: without one, the renter gets no email.' })}
           <label className="ins-field"><span>Insurer<span className="ins-req" aria-hidden="true"> *</span></span>
-            <select className="input" value={f.insurer_id ?? ''} onChange={set('insurer_id')} data-testid="ins-insurer_id" required>
+            <select className="input" value={f.insurer_id ?? ''} onChange={pickInsurer} data-testid="ins-insurer_id" required>
               <option value="">Choose</option>{insurers.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}<option value={NEW}>Not listed (type it)</option></select></label>
           {f.insurer_id === NEW && field('insurer_name', 'The insurer\'s name', { req: true })}
           {field('claim_number', 'Claim number', { req: true })}
-          {field('adjuster_name', 'Adjuster')}
+          {field('insurer_phone', 'The insurer\'s claims phone', { type: 'tel', inputMode: 'tel', hint: 'Saved for this insurer\'s next claims.' })}
+          <label className="ins-field"><span>Adjuster</span>
+            <input className="input" list="ins-adjusters" value={f.adjuster_name ?? ''} onChange={pickAdjuster} data-testid="ins-adjuster_name" />
+            <datalist id="ins-adjusters">{(ins?.adjusters ?? []).map((a) => <option key={a.id} value={a.name ?? a.email ?? ''}>{[a.email, a.phone].filter(Boolean).join(', ')}</option>)}</datalist></label>
           {field('adjuster_email', 'Adjuster\'s email', { type: 'email', inputMode: 'email' })}
-          {field('adjuster_phone', 'Adjuster\'s phone', { type: 'tel', inputMode: 'tel' })}
+          {field('adjuster_phone', 'Adjuster\'s phone (with the extension)', { type: 'tel', inputMode: 'tel' })}
+          <label className="ins-field"><span>The renter at fault</span>
+            <select className="input" value={f.at_fault ?? ''} onChange={set('at_fault')} data-testid="ins-at_fault">
+              <option value="">Not recorded</option><option value="yes">At fault</option><option value="no">Not at fault</option><option value="unknown">Not known yet</option></select></label>
         </div>
       </section>
 
@@ -195,6 +211,8 @@ export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }:
             <TypedInput className="input" inputMode="decimal" value={f.total ?? ''} onChange={setTotal} data-testid="ins-total" />
             <span className="small muted">{days ? `${days} day${days === 1 ? '' : 's'} from the dates.` : 'Give the dates first.'}</span></label>
           {field('authorized_days', 'Days authorized', { inputMode: 'numeric' })}
+          {field('authorized_vehicle', 'Vehicle the insurer authorized', { hint: 'Empty: the car driven. The insurer\'s paperwork names this one; the owner of the car driven is paid.' })}
+          {field('rental_budget', 'The policy\'s rental budget ($)', { inputMode: 'decimal' })}
           <label className="ins-field"><span>The insurer pays</span>
             <select className="input" value={f.pays ?? 'insurer'} onChange={set('pays')} data-testid="ins-pays">
               <option value="insurer">The rental and the fees</option><option value="split">The rental only</option></select></label>

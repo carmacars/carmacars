@@ -111,3 +111,35 @@ export class Rewarm {
   }
   get size(): number { return this.q.size; }
 }
+
+/** REQ-1182: the AI and search bots the owner wants to see in the log, by the name of the user agent token. Counted by user
+ *  agent only (no reverse-DNS check: these companies publish address lists, not host names), so a count can include a
+ *  look-alike; it shows that a bot comes and what it is answered, never a verified figure. */
+export const AI_BOTS = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'Bravebot',
+  'Applebot', 'DuckDuckBot', 'DuckAssistBot', 'YandexBot', 'Amazonbot', 'Meta-ExternalAgent', 'Meta-ExternalFetcher', 'MistralAI-User', 'Google-Extended', 'CCBot', 'Bytespider'] as const;
+/** The token of the AI bot a user agent names, in the list's own spelling; the longer token first (Claude-SearchBot before ClaudeBot). */
+export function aiBot(ua: string | null | undefined): string | null {
+  if (!ua) return null;
+  const low = ua.toLowerCase();
+  return [...AI_BOTS].sort((a, b) => b.length - a.length).find((b) => low.includes(b.toLowerCase())) ?? null;
+}
+
+export interface AiBotMinute { m: string; b: string; hits: number; e5xx: number; e4xx: number }
+export class AiBotWatch {
+  private rows = new Map<string, AiBotMinute>();
+  record(bot: string, status: number, now = Date.now()): void {
+    const m = new Date(Math.floor(now / 60_000) * 60_000).toISOString();
+    const k = `${m}|${bot}`;
+    const r = this.rows.get(k) ?? { m, b: bot, hits: 0, e5xx: 0, e4xx: 0 };
+    r.hits += 1;
+    if (status >= 500) r.e5xx += 1; else if (status >= 400) r.e4xx += 1;
+    this.rows.set(k, r);
+  }
+  /** The minutes that have ended (all with `all`), taken out of the counter. */
+  flush(now = Date.now(), all = false): AiBotMinute[] {
+    const cur = new Date(Math.floor(now / 60_000) * 60_000).toISOString();
+    const out: AiBotMinute[] = [];
+    for (const [k, r] of this.rows) { if (all || r.m < cur) { out.push(r); this.rows.delete(k); } }
+    return out;
+  }
+}

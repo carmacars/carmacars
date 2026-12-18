@@ -129,10 +129,6 @@ const schema = z.object({
   /** Apple Wallet passes for a confirmed booking (Release 22): the Pass Type ID certificate (PEM), its private key (PKCS#8 PEM,
    *  RSA), Apple's WWDR intermediate certificate (PEM), the Pass Type ID (pass.ca.carmacars.booking) and the Team ID. All five
    *  set: "Add to Apple Wallet" shows on the booking page; any missing: hidden, and Admin > Settings lists it under setup. */
-  // REQ-1191: the Apple push key (a .p8, its key ID and the Team ID) that lets the server update Live Activities (the Dynamic Island)
-  APNS_KEY_P8: z.string().optional(),
-  APNS_KEY_ID: z.string().optional(),
-  APNS_TEAM_ID: z.string().optional(),
   WALLET_PASS_CERT: z.string().optional(),
   WALLET_PASS_KEY: z.string().optional(),
   WALLET_WWDR_CERT: z.string().optional(),

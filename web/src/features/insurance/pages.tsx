@@ -26,9 +26,12 @@ export async function RentalPage({ who, base, number, added }: { who: Who; base:
   });
   if (!x) notFound();
   // the one-PDF link only when its file exists: the invoice and a Blind Spot agreement on the latest version (the route answers 404 otherwise)
-  const st = x.invoice ? await door<{ versions?: Array<{ version_no: number; blindspot: string | null }> }>(who.userId, 'ops_read', 'agreement_state', { booking: x.booking.id }, who.aal).catch(() => null) : null;
+  // REQ-1206: the cars of the fleet, for Change the car driven (empty when the person may not list them)
+  const [st, cars] = await Promise.all([
+    x.invoice ? door<{ versions?: Array<{ version_no: number; blindspot: string | null }> }>(who.userId, 'ops_read', 'agreement_state', { booking: x.booking.id }, who.aal).catch(() => null) : Promise.resolve(null),
+    door<Car[]>(who.userId, 'ops_read', 'manual_rental_vehicles', {}, who.aal).catch(() => [] as Car[])]);
   const latest = [...(st?.versions ?? [])].sort((a, b) => b.version_no - a.version_no)[0];
-  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} />;
+  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} cars={cars} />;
 }
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };

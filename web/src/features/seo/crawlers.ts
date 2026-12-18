@@ -4,6 +4,8 @@
 const ANSWER_ALL = [
   // search engines (ChatGPT search and Copilot also read Bing's index; Brave and You.com have no token of their own)
   'Googlebot', 'Googlebot-Image', 'Bingbot', 'DuckDuckBot', 'Applebot', 'YandexBot', 'Yeti', 'SeznamBot', 'Baiduspider',
+  // Brave Search (REQ-1182): Brave builds its own index and takes no submission, so it must be named, allowed and linked to
+  'Bravebot',
   // OpenAI: search, a person's request, training
   'OAI-SearchBot', 'ChatGPT-User', 'GPTBot',
   // Anthropic
@@ -48,7 +50,7 @@ export const BLOCKED_CRAWLERS = ['AhrefsBot', 'SemrushBot', 'MJ12bot', 'DotBot',
 // crawler_guard_usd, US$40), every crawler not named here keeps to the crawl scope (src/lib/edge/crawl-scope.ts) until the
 // month ends; these never do. Keep in step with src/lib/edge/bot-shield.ts SEARCH_CRAWLER.
 export const FULL_SCOPE_CRAWLERS = ['Googlebot', 'Googlebot-Image', 'Bingbot', 'DuckDuckBot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User',
-  'PerplexityBot', 'Perplexity-User', 'Google-CloudVertexBot', 'Gemini-Deep-Research', 'Meta-ExternalFetcher', 'Amzn-SearchBot', 'Amzn-User', 'DuckAssistBot', 'MistralAI-User', 'YandexBot'] as const;
+  'PerplexityBot', 'Perplexity-User', 'Google-CloudVertexBot', 'Gemini-Deep-Research', 'Meta-ExternalFetcher', 'Amzn-SearchBot', 'Amzn-User', 'DuckAssistBot', 'MistralAI-User', 'YandexBot', 'Bravebot'] as const;
 
 // Every search and AI crawler of the list, with full access (r27b: none is refused).
 export const ANSWER_CRAWLERS = ANSWER_ALL.filter((b) => !(BLOCKED_CRAWLERS as readonly string[]).includes(b));

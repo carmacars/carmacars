@@ -7,10 +7,10 @@ export interface MenuEntry { href: string; label: string; icon: string; exact?: 
 // Earnings is the home (what you earned this month and the next payout); Statements is the money page (statements,
 // payouts, invoices); Documents, Rewards and Account moved into the account menu at the top (OWNER_MORE_LINKS).
 export const OWNER_MENU_LINKS: MenuEntry[] = [
-  { href: '/owner/vehicles', label: 'Cars', icon: 'car' },
-  { href: '/owner/vehicles?tab=bookings', label: 'Bookings', icon: 'doc', also: ['/owner/bookings'] },
-  { href: '/owner', label: 'Earnings', icon: 'chart', exact: true },
-  { href: '/owner/money', label: 'Statements', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices'] },
+  // REQ-1187 (Abbas card Dec 18 2026: "Cars, Money, Messages + 3"): Bookings is a tab of Cars; Earnings and Statements are
+  // the one Money page (REQ-1175); the home stays the landing page behind the logo
+  { href: '/owner/vehicles', label: 'Cars', icon: 'car', also: ['/owner/bookings'] },
+  { href: '/owner/money', label: 'Money', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices'] },
   { href: '/owner/messages', label: 'Messages', icon: 'chat', count: 'messages' }
 ];
 export const OWNER_MORE_LINKS: MenuEntry[] = [
@@ -22,13 +22,12 @@ export const OWNER_MORE_LINKS: MenuEntry[] = [
   { href: '/owner/account', label: 'Account', icon: 'user', count: 'unread', also: ['/owner/profile', '/owner/banking', '/owner/notifications'] }
 ];
 export const CARS_TAB_LABELS = { cars: 'Your cars', bookings: 'Bookings', referred: 'Cars you referred' } as const;
-export const MONEY_TAB_LABELS = { statements: 'Statements', payouts: 'Payouts', invoices: 'Invoices' } as const;
 export const ACCOUNT_TAB_LABELS = { profile: 'Profile', banking: 'Banking', notifications: 'Notifications' } as const;
 /** The app's menu on the owner tab: each menu link of the site and the pages under it (the site's tabs and sub-pages). */
 export const OWNER_APP_MENU: Array<{ label: string; href: string; items: Array<{ label: string; href: string }> }> = [
   { label: 'Messages', href: '/owner/messages', items: [] },
   { label: 'Cars', href: '/owner/vehicles', items: [{ label: CARS_TAB_LABELS.cars, href: '/owner/vehicles' }, { label: CARS_TAB_LABELS.bookings, href: '/owner/bookings' }, { label: 'Add cars', href: '/owner/vehicles/add' }] },
-  { label: 'Money', href: '/owner/money', items: [{ label: MONEY_TAB_LABELS.statements, href: '/owner/statements' }, { label: MONEY_TAB_LABELS.payouts, href: '/owner/payouts' }, { label: MONEY_TAB_LABELS.invoices, href: '/owner/invoices' }] },
+  { label: 'Money', href: '/owner/money', items: [] },
   { label: 'Documents', href: '/owner/documents', items: [{ label: 'Sign', href: '/owner/sign' }, { label: 'Review your details', href: '/owner/review' }, { label: 'Partner agreement', href: '/owner/partner-agreement' }] },
   { label: 'Partner desk', href: '/owner/partner', items: [{ label: 'Cars and prices', href: '/owner/partner' }, { label: 'Add cars', href: '/owner/partner/add' }] },
   { label: 'Rewards', href: '/owner/rewards', items: [] },

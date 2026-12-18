@@ -4722,6 +4722,11 @@ export type Database = {
           partner_cost_expense_id: string | null;
           renter_pay_choice: string | null;
           pay_choice_moved_deposit: boolean;
+          insurer_authorized_vehicle: string | null;
+          insurer_authorized_class: string | null;
+          insurer_at_fault: string | null;
+          insurer_claim_outcome: string | null;
+          insurer_rental_budget_cents: number | null;
         };
         Insert: {
           id?: string;
@@ -4965,6 +4970,11 @@ export type Database = {
           partner_cost_expense_id?: string | null;
           renter_pay_choice?: string | null;
           pay_choice_moved_deposit?: boolean;
+          insurer_authorized_vehicle?: string | null;
+          insurer_authorized_class?: string | null;
+          insurer_at_fault?: string | null;
+          insurer_claim_outcome?: string | null;
+          insurer_rental_budget_cents?: number | null;
         };
         Update: {
           id?: string;
@@ -5208,6 +5218,11 @@ export type Database = {
           partner_cost_expense_id?: string | null;
           renter_pay_choice?: string | null;
           pay_choice_moved_deposit?: boolean;
+          insurer_authorized_vehicle?: string | null;
+          insurer_authorized_class?: string | null;
+          insurer_at_fault?: string | null;
+          insurer_claim_outcome?: string | null;
+          insurer_rental_budget_cents?: number | null;
         };
         Relationships: [];
       };
@@ -11817,6 +11832,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          new_car_email: string | null;
         };
         Insert: {
           id?: string;
@@ -11832,6 +11848,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          new_car_email?: string | null;
         };
         Update: {
           id?: string;
@@ -11847,6 +11864,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          new_car_email?: string | null;
         };
         Relationships: [];
       };
@@ -14511,6 +14529,8 @@ export type Database = {
           note: string | null;
           created_by: string | null;
           created_at: string;
+          vehicle: string | null;
+          class_code: string | null;
         };
         Insert: {
           id?: string;
@@ -14526,6 +14546,8 @@ export type Database = {
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
+          vehicle?: string | null;
+          class_code?: string | null;
         };
         Update: {
           id?: string;
@@ -14541,6 +14563,8 @@ export type Database = {
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
+          vehicle?: string | null;
+          class_code?: string | null;
         };
         Relationships: [];
       };
@@ -22671,6 +22695,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      partner_wa_posts: {
+        Row: {
+          id: string;
+          booking_id: string;
+          partner_id: string;
+          group_name: string;
+          body: string;
+          created_at: string;
+          next_try_at: string;
+          tries: number;
+          last_error: string | null;
+          sent_at: string | null;
+          failed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          partner_id: string;
+          group_name: string;
+          body: string;
+          created_at?: string;
+          next_try_at?: string;
+          tries?: number;
+          last_error?: string | null;
+          sent_at?: string | null;
+          failed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          partner_id?: string;
+          group_name?: string;
+          body?: string;
+          created_at?: string;
+          next_try_at?: string;
+          tries?: number;
+          last_error?: string | null;
+          sent_at?: string | null;
+          failed_at?: string | null;
+        };
+        Relationships: [];
+      };
       partners: {
         Row: {
           id: string;
@@ -22710,6 +22776,7 @@ export type Database = {
           site_kind: string | null;
           site_synced_at: string | null;
           rentalcover_enabled: boolean;
+          whatsapp_group_name: string | null;
         };
         Insert: {
           id?: string;
@@ -22749,6 +22816,7 @@ export type Database = {
           site_kind?: string | null;
           site_synced_at?: string | null;
           rentalcover_enabled?: boolean;
+          whatsapp_group_name?: string | null;
         };
         Update: {
           id?: string;
@@ -22788,6 +22856,7 @@ export type Database = {
           site_kind?: string | null;
           site_synced_at?: string | null;
           rentalcover_enabled?: boolean;
+          whatsapp_group_name?: string | null;
         };
         Relationships: [];
       };
@@ -26021,6 +26090,7 @@ export type Database = {
           contact_confirm_enabled: boolean;
           field_cards_on: boolean;
           field_cards_limit_cents: number;
+          recover_charges_auto: boolean;
         };
         Insert: {
           id?: string;
@@ -27097,6 +27167,7 @@ export type Database = {
           contact_confirm_enabled?: boolean;
           field_cards_on?: boolean;
           field_cards_limit_cents?: number;
+          recover_charges_auto?: boolean;
         };
         Update: {
           id?: string;
@@ -28173,6 +28244,7 @@ export type Database = {
           contact_confirm_enabled?: boolean;
           field_cards_on?: boolean;
           field_cards_limit_cents?: number;
+          recover_charges_auto?: boolean;
         };
         Relationships: [];
       };
@@ -30198,6 +30270,36 @@ export type Database = {
           birthday_month?: number | null;
           birthday_day?: number | null;
           birthday_year?: number | null;
+        };
+        Relationships: [];
+      };
+      reply_probes: {
+        Row: {
+          id: string;
+          channel: string;
+          ok: boolean;
+          answered_by: string | null;
+          ms: number | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          channel: string;
+          ok: boolean;
+          answered_by?: string | null;
+          ms?: number | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          channel?: string;
+          ok?: boolean;
+          answered_by?: string | null;
+          ms?: number | null;
+          note?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -42841,6 +42943,8 @@ export type Database = {
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
+      server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };
+      server_agent_tell_whatsapp: { Args: { p_phone: string; p_text: string }; Returns: Json };
       server_agent_undo: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_agreement_auto_done: { Args: { p_booking: string; p_ok: boolean; p_error?: string; p_source?: string }; Returns: Json };
       server_agreement_companion: { Args: { p_booking: string }; Returns: Json };
@@ -42865,7 +42969,10 @@ export type Database = {
       server_ai_allow: { Args: { p_purpose: string; p_est?: number }; Returns: Json };
       server_ai_audio_purged: { Args: { p_ids: string[] }; Returns: number };
       server_ai_audio_purged_pre2680: { Args: { p_ids: string[] }; Returns: number };
+      server_ai_bot_week: { Args: { p_admin: string }; Returns: Json };
       server_ai_budget: { Args: never; Returns: Json };
+      server_ai_check_record: { Args: { p_admin: string; p: Json }; Returns: Json };
+      server_ai_check_weeks: { Args: { p_admin: string }; Returns: Json };
       server_ai_interview: { Args: { p_token: string }; Returns: Json };
       server_ai_interview_answer: { Args: { p_token: string; p: Json }; Returns: Json };
       server_ai_interview_answer_pre0585: { Args: { p_token: string; p: Json }; Returns: Json };
@@ -43333,6 +43440,8 @@ export type Database = {
       server_partner_site_done: { Args: { p_partner: string }; Returns: undefined };
       server_partner_site_vehicles: { Args: { p_partner: string }; Returns: Json };
       server_partner_sites_due: { Args: never; Returns: Json };
+      server_partner_wa_done: { Args: { p_id: string; p_ok: boolean; p_error?: string }; Returns: undefined };
+      server_partner_wa_pending: { Args: never; Returns: Json };
       server_passkey_challenge: { Args: { p_user: string; p_kind: string; p_ip?: string }; Returns: Json };
       server_passkey_challenge_read: { Args: { p_id: string; p_kind: string }; Returns: Json };
       server_passkey_lookup: { Args: { p_credential: string }; Returns: Json };
@@ -43451,6 +43560,8 @@ export type Database = {
       server_renter_pay_choice: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_renter_pay_choose: { Args: { p_user: string; p: Json }; Returns: Json };
       server_renter_readings: { Args: { p_booking: string; p_by: string }; Returns: Json };
+      server_reply_channel_matrix: { Args: never; Returns: Json };
+      server_reply_probe_record: { Args: { p: Json }; Returns: number };
       server_request_account_deletion: { Args: { p_user: string; p_reason?: string }; Returns: Json };
       server_request_failures: { Args: { p_by: string }; Returns: Json };
       server_request_notify_channel: { Args: { p_booking_number: string; p_channel: string; p_user?: string }; Returns: Json };

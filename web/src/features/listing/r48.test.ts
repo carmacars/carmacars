@@ -199,8 +199,9 @@ test('r48.4 pass: the photos, the guide and the stock photo go to Gemini as numb
   assert.equal(o.width, 1800);
   assert.ok(pub.has(o.processed_path) && o.processed_path.includes('-r48'));
   assert.equal(asked.length, 1);
-  assert.equal(asked[0]!.images, 4, 'two real photos, the guide, the stock photo');
-  assert.match(asked[0]!.prompt, /Images 1 to 2 are real photos of THIS car.*Image 3 is a composition guide.*Image 4 is a stock photo/);
+  assert.equal(asked[0]!.images, 3, 'two real photos and the guide: no stock photo when the car has photos (Abbas, Dec 14)');
+  assert.match(asked[0]!.prompt, /Images 1 to 2 are real photos of THIS car.*Image 3 is a composition guide/);
+  assert.doesNotMatch(asked[0]!.prompt, /stock photo/);
   assert.equal(checks.length, 1);
   assert.equal(checks[0]!.images, 3, 'the render and the two real photos');
   // the car stands at the front three-quarter's place, the same for every car
@@ -231,7 +232,7 @@ test('r48.4 one identical room for every view, stored once; the cover\'s cutout 
   assert.equal(r2.r45.pass, true, JSON.stringify(r2.r45));
   assert.equal(r2.showroom.background, R48_ROOM_PATH, 'the same room');
   assert.equal(r2.showroom.cutout, undefined, 'another view: no cutout');
-  assert.equal(side.asked[0]!.images, 3, 'REQ-144: the side drawing is not sent for a three-quarter');
+  assert.equal(side.asked[0]!.images, 2, 'REQ-144: the side drawing is not sent for a three-quarter; no stock photo when the car has photos');
   assert.doesNotMatch(side.asked[0]!.prompt, /composition guide/);
   assert.match(side.asked[0]!.prompt, /front left corner/);
   assert.deepEqual(side.pub.get(R48_ROOM_PATH), cover.pub.get(R48_ROOM_PATH), 'identical across cars');
@@ -303,7 +304,7 @@ test('r48.4 check-in photos: sent to Gemini when the car has no listing photo (5
   const r = out(await runJob(d, job({}, { refs: hand }), budget));
   assert.equal(r.r45.pass, true, JSON.stringify(r.r45));
   assert.equal(r.r45.handover_refs, 2);
-  assert.equal(asked[0]!.images, 4, 'both check-in photos, the guide, the stock photo: as the words number them');
+  assert.equal(asked[0]!.images, 3, 'both check-in photos and the guide: as the words number them');
   assert.match(asked[0]!.prompt, /Images 1 to 2 are real photos of THIS car/);
   assert.ok([...pub.keys()].filter((k) => !keys.has(k)).every((k) => k.includes('-r48') || k === R48_ROOM_PATH || k.startsWith('site/cutouts/v1/')), 'only the made view, its sizes, the room and the cutout are stored');
   const odd = deps();
