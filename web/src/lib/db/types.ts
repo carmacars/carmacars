@@ -42687,6 +42687,8 @@ export type Database = {
       server_admin_calendar_due: { Args: never; Returns: Json };
       server_ads_job: { Args: never; Returns: Json };
       server_ads_job_pre3263: { Args: never; Returns: Json };
+      server_ai_check_record: { Args: { p_admin: string; p: Json }; Returns: Json };
+      server_ai_check_weeks: { Args: { p_admin: string }; Returns: Json };
       server_agent_ask: { Args: { p_user: string; p_role: string; p_title: string; p_detail?: string }; Returns: Json };
       server_agent_cancel: { Args: { p_user: string; p_id: string; p_retry?: boolean }; Returns: Json };
       server_agent_guard: { Args: { p_hash: string; p_tool: string; p_confirm: boolean }; Returns: string };
