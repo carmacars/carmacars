@@ -6,7 +6,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 16 2026 15:40Z)
 - REQ: 1201 (1200 a5xi1a owner-invoices job per car; 1170-1199 Dec 15 asks, ejv8qd; 1172 sales calling = a5xi1a)
-- Migration: 7219 (7218 s04vnw REQ-1059 translated #418, lens aborted; 7217 a5xi1a REQ-1200; 7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)
+- Migration: 7220 (7219 REQ-1173/1174 reply matrix and Tell an agent; 7218 s04vnw REQ-1059 translated #418, lens aborted; 7217 a5xi1a REQ-1200; 7216 a5xi1a REQ-1172 Sales call +1 mask; 7213-7215 train4z12)
 
 ## Next free (Dec 14 2026 17:45Z)
 - REQ: 1164 (1161-1163 shareholder agreement: lease guarantor, shareholder cars, send-ready version). 7211 is the To do auto-close guard (release thread).
