@@ -5,6 +5,10 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 
+## Next free (Dec 18 2026 19:50Z, thread skip-signature)
+- REQ: 1222 (1221 undo return with skip_signature, Admin only; CC-10293)
+- Migration: 7300 (7299 REQ-1221 undo_return skip_signature)
+
 ## Next free (Dec 18 2026 13:45Z, the release thread: THIS file on release/registry is the one place to claim from)
 - REQ: 1216 (highest taken 1215 jg7qn9; 1210 address; 1206/1207 jgx595; 1204 town hall; 1201 data health; 1202 Gemini photos; 1193 fleet API)
 - Migration: 7290 (7280-7289 x408j7 owner money/tabs; 7282 fee table guide). Claimed, by number: 7219 REQ-1201; 7220-7222 ehxlan (1188 guides, 1188 checks, 1182 bot hits); 7223 REQ-1202 jf29vp; 7224 and 7226 xoirlj (1173/1174; its new head asks 7236 for WhatsApp: keep 7226); 7225 jg7qn9 (1215); 7230-7234 app head 1dwcnq; 7237 release thread (app tables/grants); 7240 and 7242 address change (1210); 7250 ehxlan (admin guide line); 7260 town hall (1204); 7261-7263 jgx595 insurer. Free holes: 7227-7229, 7235-7236, 7238-7239, 7241, 7243-7249, 7251-7259, 7264-7279.
