@@ -38,6 +38,12 @@ export function pick(seen: Seen | null, now: Marks, prefs: Prefs): SoundKind | n
   return KINDS.find((k) => fresh.has(k) && !prefs.off.includes(k)) ?? null;
 }
 
+/** REQ-1192 (owner Dec 15: "I hear alerts and I don't see an alert pop up"): a new thing always shows a line on screen,
+ *  the sound is the extra and only plays in a tab that was clicked. Nothing new: neither. */
+export function cue(kind: SoundKind | null, canSound: boolean): { pill: string | null; sound: boolean } {
+  return kind ? { pill: KIND_LABEL[kind], sound: canSound } : { pill: null, sound: false };
+}
+
 /** The person's choices as kept in the browser; anything unreadable is the default (all sounds on). */
 export function readPrefs(raw: string | null | undefined): Prefs {
   try {
