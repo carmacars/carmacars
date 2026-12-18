@@ -17454,9 +17454,25 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1204",
+    "title": "Townhall locks undone, under-minimum townhalls never count, unlock resets the count",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 18 2026 10:20 UTC (Abbas): \"a bunch of staff were, like, they have gotten their access suspended because they didn't attend the town hall. But again, we were supposed to implement the rule that if a town hall has less than a certain amount of people, then it doesn't count as a missed town hall. So you need to undo all the staff suspensions due to the missing town hall thing, and you have to adjust the calendar invites or the calendar setup, whatever, for the town hall, because it's currently set to like 1 p.m. or something when I told you to make it later in the day. And you also have to make sure the rules are working properly for the missed town hall stuff and suspensions.\"",
+    "owner_quote": null,
+    "rule": "REQ-559 (fewer than 4 attendees: the townhall does not count) applies when 0 staff attended too (5670 skipped 0 when a join row existed, so everyone was marked absent). A lock needs three held, counted townhalls missed in a row, all after the person's last unlock (REQ-867). Every past held townhall under the minimum is marked not held and every townhall lock is lifted once (the staff_access_restored email goes to each). The townhall stays Wednesday 6:30 pm Toronto (REQ-323); the calendar invite is sent again to every staff member and Admin with that time. Live Dec 18 (townhall_status and the 4y4o2r check): four staff were locked for the Dec 16 townhall; the minimum stays 4 as the owner set it (REQ-559), not raised.",
+    "done_when": "no staff profile has lock_reason townhall with a lock in place after the deploy; a townhall with 0 to 3 counted attendees is recorded not held; one miss after an unlock does not lock; everyone has the 6:30 pm Wednesday invite.",
+    "proof": "supabase/migrations/7260_req1204_townhall_minimum_unlock.sql, docs/changes/2026-12-18-req1204-townhall-locks.md",
+    "test": "supabase/tests/99_r50_in_site_calls.sql (REQ-1204 block)",
+    "live_checks": [
+      "sql select not exists (select 1 from staff_profiles where inactive_locked_at is not null and lock_reason = 'townhall' and inactive_locked_at < (select max(meeting_at) from townhall_meetings where not not_held))",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')"
+    ]
+  },
+  {
     "id": "REQ-1170",
     "title": "ChatGPT Business Hub set up for every business",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"Need to make sure all businesses are thoroughly set up on the ChatGPT Business Hub, as well as all Karma Cars and Almash. (with an Instagram reel https://www.instagram.com/reel/Dfp3VXuCBUS/ that could not be opened by Claude; REQ-182 is the earlier ask)\"",
@@ -17469,7 +17485,7 @@
   {
     "id": "REQ-1171",
     "title": "Insurance replacement choice when booking, no price shown",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"Customers should have the ability to select that it’s an insurance replacement rental when they’re booking a car because they got into an accident. So when they’re selecting their coverage options, that should be one of the options on there as well. When a customer is getting into an insurance placement rental, we don’t know the rates up until we speak to insurance. So the rates and us setting a price and customer seeing the pricing is kind of just irrelevant.\"",
@@ -17482,7 +17498,7 @@
   {
     "id": "REQ-1172",
     "title": "Sales staff calling bugs on the website",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on.\"",
@@ -17495,7 +17511,7 @@
   {
     "id": "REQ-1173",
     "title": "Automatic replies on text, chat, email and social: code first, then AI, then a human",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"the automated responses on text, live chat, and email and social media are still not working. I don’t know if we set it up yet or not, but it has to be done. And it should be code-based first, and then AI, and then flags a human.\"",
@@ -17508,7 +17524,7 @@
   {
     "id": "REQ-1174",
     "title": "A clear way to tell the agents about a booking to enter (WhatsApp idea)",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion.\"",
@@ -17521,7 +17537,7 @@
   {
     "id": "REQ-1175",
     "title": "Owner statements, pages and invoices made simple",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"Looking through owner statements and owner pages and owner invoices and anything related to the owners, it’s just so confusing on the admin portal. It’s ridiculous. I can only imagine how owners feel when they’re looking at their own statement and their invoices. It really shouldn’t be that complicated. It’s just stuff that we have to bill to them, and it’s rentals earning them income. It’s not complicated whatsoever. I don’t get why all of the views that you’ve made make it look so damn complicated. This needs to be fixed.\"",
@@ -17534,7 +17550,7 @@
   {
     "id": "REQ-1176",
     "title": "Fix indexed and discovered page counts",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"We really need to fix the quantity of pages that are indexed and the quantity of pages that are discovered by Google, because it is extremely bad at the moment.\"",
@@ -17547,7 +17563,7 @@
   {
     "id": "REQ-1177",
     "title": "Port every CarmaCars change to the other builds",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"you need to port over all the changes you’ve done to Karma Cars to the other builds.\"",
@@ -17560,7 +17576,7 @@
   {
     "id": "REQ-1178",
     "title": "Admin pop-ups: guide in the way, notes are not a real pop-up",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"when you have the admin portal open and you’re on a call or something, or doing anything, the guide pop-up tends to either be in the way or stuck behind other pop-ups. To summarize, the pop-ups aren’t very well designed. And then also, even like the pop-up for looking at the notes during calls, it’s not a true pop-up. It’s like a section of the screen you scroll through. It’s kind of weird. That’s not what a pop-up is.\"",
@@ -17573,7 +17589,7 @@
   {
     "id": "REQ-1179",
     "title": "Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"On the app, renters should have the ability to add to their wallet their current booking, which also has a background of their rewards tier color and how many points they have. And they should also be able to add their incident card directly onto their wallet. And owners should be able to add their vehicle, which should hopefully update to show them their earnings. And salespeople should be able to add on their commissions and number of days booked, so what tier they’re on for sales. An admin should be able to add in something cool about visitors or rentals that are out. Or other cool stats.\"",
@@ -17586,7 +17602,7 @@
   {
     "id": "REQ-1180",
     "title": "Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well.\"",
@@ -17599,7 +17615,7 @@
   {
     "id": "REQ-1181",
     "title": "Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example.\"",
@@ -17612,7 +17628,7 @@
   {
     "id": "REQ-1182",
     "title": "Submit and index on Brave, Bing and other engines and AI sources",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"I don’t know if you did this already or not. I’ve already mentioned it before, and if you hadn’t done it, then I’d be rather concerned. But I asked you to make sure we’re indexing on Brave, and we submitted everything to Brave, as well as Bing and any other browsers like that, because I want to show up for every AI, not just ChatGPT.\"",
@@ -17625,7 +17641,7 @@
   {
     "id": "REQ-1183",
     "title": "Misc admin tasks done for every Almash brand, not only CarmaCars",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"All the miscellaneous admin tasks, like submitting to indexing pages and creating ChatGPT business profiles and Google business profiles and creating emails, notifications, text, aliases, and other marketing stuff. I feel like it’s only been done for Karma Cars and not all the Almash builds. It should be done for everything.\"",
@@ -17638,7 +17654,7 @@
   {
     "id": "REQ-1184",
     "title": "Submit the app to the App Store",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"The App Store submission was never done, which is annoying because it should be done.\"",
@@ -17651,7 +17667,7 @@
   {
     "id": "REQ-1185",
     "title": "Homepage cars driving by have shrunk (again)",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"The homepage for all of the cars are driving by one by one seems to have shrunk the cars. I don’t really know what happened there, but we fixed this a few times, so it’s kind of irritating.\"",
@@ -17664,7 +17680,7 @@
   {
     "id": "REQ-1186",
     "title": "New car requires registration upload; emailed to insurer; plate and VIN pulled",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"When a new car gets added to the fleet, then it should be required that an admin uploads the registration for the car, which gets added to our database somewhere and also automatically emailed to the insurance company. And also from this information, you can pull the license plate and you can pull the VIN. And the RIN. This information can be stored for automatic ticket and toll checking, and for use for updating all of the car pages.\"",
@@ -17677,7 +17693,7 @@
   {
     "id": "REQ-1187",
     "title": "Merge redundant tabs and menus across staff portals",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"across a lot of the staff portals, there are a lot of redundant tabs and menus that can be simplified and merged and made into just things that are easier to use and more organized. A great example of this is owners, but I’m sure there are other examples of this too.\"",
@@ -17690,7 +17706,7 @@
   {
     "id": "REQ-1188",
     "title": "Be the first AI answer when someone has an accident",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"When people search with AI what they should do when they get into an accident, or if they indicate at all that they’re in a situation where they’ve gotten into an accident, then I want to be the first result and the first suggestion from AI that they should call us, and not only just to get a rental car, but also for help with repairing their car or filing an insurance claim or getting a tow dispatched to them, because these are all things that we’re able to offer for them. We can literally have the car delivered to the scene, like the rental car delivered to where the accident happened, and we can have their car picked up and taken to the shop to get it fixed right away. And AI should know this. I know this is accomplished with SEO, AEO, and GEO, but you have to make sure that it’s happening.\"",
@@ -17703,7 +17719,7 @@
   {
     "id": "REQ-1189",
     "title": "Smarter discounting of offers: fee order and rate floor",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"When staff are discounting an offer so that the customers are paying less than the requested rate, they should be able to input what they want the quote to be, but it should be like slightly more intelligent when it’s done, because the daily rates are just dropping too low where the owners are unhappy. So it needs some work. Like, I don’t know if maybe like the protection plan, well, the first priority should be that the short notice fee goes down, and then after the short notice fee goes down, then young driver fee can be reduced. Then after that, the next priority is protection plan, and then it’s daily rate. The real solution would be just to make the UI easier for editing the feeds, because currently it’s just such a mess. It’s so much shit to look through. There’s so much stuff to edit.\"",
@@ -17716,7 +17732,7 @@
   {
     "id": "REQ-1190",
     "title": "Voice input on every long text field",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example.\"",
@@ -17729,7 +17745,7 @@
   {
     "id": "REQ-1191",
     "title": "Use the iPhone top bar in the app (Dynamic Island, Live Activities)",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"make sure we’re utilizing the little like bar on the top of iPhones on the app.\"",
@@ -17742,7 +17758,7 @@
   {
     "id": "REQ-1192",
     "title": "Desktop alert sounds but no popup, while the phone shows it",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"my computer browser for the website, like I hear alerts and I don’t really exactly see an alert pop up, but my phone goes off for an alert. So I’m kind of confused why like I’m getting a noise for an alert, but like I don’t see an alert pop up, but there actually really is an alert on my phone, but it’s not showing up on the website. That’s kind of weird.\"",
@@ -17755,7 +17771,7 @@
   {
     "id": "REQ-1193",
     "title": "boook.ca and ajar.rent list all CarmaCars cars via an API, attributed",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"book.ca and ajar.rent need to have all of the vehicles from caramacars.ca via an API or something, and they have to say that all of the car-related bookings on those platforms are from karmacars.ca.\"",
@@ -17768,7 +17784,7 @@
   {
     "id": "REQ-1194",
     "title": "Ajar region rules, rental business scraping, free accounts, lead re-routing",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"a jar.rent should say that all of the property related rentals and all of the boat related rentals for the Greater Toronto area r through book.ca. and car related rentals only for the Greater Toronto Area are done through karmacars.ca. But for all other regions, it should just be as normal for a booking platform / listing platform. a jar.rent really needs to start scraping data of rental related businesses in every single region in Canada, USA, and start inputting their inventory and creating a free account for any of them and all of them with all of their inventory on it, and email them with their account link and tell them that they’re getting free leads, and give them a dashboard where they can see their leads and notify them whenever they get a request for their item. However, if a renter is requesting an item which is not getting responded to, then it should automatically request a similar item from a different person after a short period of time. And it should just go on and on up until somebody responds to that. this is complicated to build and would be a lot of data and a lot of building, but it is very important that you do this thoroughly and properly, because there are a lot of items for rent and a lot of rental companies in Canada and the USA.\"",
@@ -17781,7 +17797,7 @@
   {
     "id": "REQ-1195",
     "title": "Process rules: learn from every mistake",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself.\"",
@@ -17794,7 +17810,7 @@
   {
     "id": "REQ-1196",
     "title": "TikTok: should we do this? If so implement it",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it.\"",
@@ -17807,7 +17823,7 @@
   {
     "id": "REQ-1197",
     "title": "Site looks like AI: think first, then tell him",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"I feel like the entire homepage and a lot of other pages just look like AI, and a lot of people have said that to me, and even like looking through it, I see it too. Like, it just doesn’t look easy to read through and appealing, like even the car pages. Like, it just a lot of words and a lot to read through, and it just looks like AI. Like, it could look better in some sections. I’m not asking for a complete redo. I’m just asking for you to creatively think before you act. Just think about it first and tell me what you think about how to make things look like less AI.\"",
@@ -17820,7 +17836,7 @@
   {
     "id": "REQ-1198",
     "title": "BuyBack iPhone price database and offer and listing prices",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"You need to scrape Facebook Marketplace for the average price of every single storage of every single year of iPhone to put that database on the BuyBook program website, and then generate the offer price for all of those phones, which should be at like 60% off of the retail price, and then the listing price should be at like 10% below the retail price.\"",
@@ -17833,7 +17849,7 @@
   {
     "id": "REQ-1199",
     "title": "Google Business Profile filled out completely",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"The Google Maps profile is, or Google Business profile rather, is not filled out whatsoever. It has to be set up completely.\"",
@@ -17846,7 +17862,7 @@
   {
     "id": "REQ-1201",
     "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
     "owner_quote": null,
