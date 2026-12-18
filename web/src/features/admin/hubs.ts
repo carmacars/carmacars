@@ -85,7 +85,7 @@ export const ADMIN_HUBS: Hub[] = [
   // Release 50 (4800): Site health: the staff's bug reports and the self-healing engine's escalations
   { key: 'health', label: 'Site health', tabs: [{ href: '/admin/bug-reports', label: 'Bug reports' }, { href: '/admin/self-healing', label: 'Self-healing' }, { href: '/admin/progress', label: 'Progress board' },
     // REQ-453 (Dec 12): Portals was a group of its own with rarely used pages; they are tabs of Site health now (Settings keeps four items)
-    { href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }, { href: '/admin/agents', label: 'Agents' }] },
+    { href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }, { href: '/admin/agents', label: 'Agent desk' }, { href: '/admin/reply-channels', label: 'Reply channels' }] },
   { key: 'ads', label: 'Ads', tabs: [
     { href: '/admin/marketing/listings', label: 'Ad listings' }, { href: '/admin/marketing/ads', label: 'Posted ads' }, { href: '/admin/marketing/social', label: 'Social drafts' },
     // r48 (3263): the month of social posts, approved before anything is published
