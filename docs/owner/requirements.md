@@ -12742,6 +12742,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on."
 - Rule: (a5xi1a fixed the +1 mask cause, migration 7216; the Call check button and live proof are open.) Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Proof: web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call problem box)
+- Test: web/src/features/phone/self-check-view.test.ts
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
@@ -12784,8 +12786,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "when you have the admin portal open and you’re on a call or something, or doing anything, the guide pop-up tends to either be in the way or stuck behind other pop-ups. To summarize, the pop-ups aren’t very well designed. And then also, even like the pop-up for looking at the notes during calls, it’s not a true pop-up. It’s like a section of the screen you scroll through. It’s kind of weird. That’s not what a pop-up is."
 - Rule: One shared Layer component with a single stack order; guide, caller, chat and toasts use it; call notes are a floating draggable panel; a test shows none covers the call controls. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). Still open: the draggable floating notes panel and the shared Layer component.
-- Test: web/src/features/caller/stack-order.test.ts
+- Proof: web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). The call panel (with the notes and Call helper) is draggable inside the screen, remembers its place and goes home on a double click: web/src/components/useLayerDrag.ts, web/src/lib/layer-drag.ts.
+- Test: web/src/features/caller/stack-order.test.ts; web/src/lib/layer-drag.test.ts
 - Done when: During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.
 
 ### REQ-1179 Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats

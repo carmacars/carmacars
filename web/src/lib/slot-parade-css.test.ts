@@ -10,7 +10,7 @@ const rule = /\.slot-cars__slot\s*\{[^}]*padding-inline:\s*([^;]+);/.exec(css);
 
 test('the parade slot padding shrinks with the car count', () => {
   assert.ok(rule, 'rule .slot-cars__slot with padding-inline exists');
-  const m = /^calc\(\s*([\d.]+)%\s*\/\s*var\(--n\)\s*\)$/.exec(rule![1].trim());
+  const m = /^calc\(\s*([\d.]+)%\s*\/\s*var\(--n\)\s*\)$/.exec(rule![1]!.trim());
   assert.ok(m, `padding-inline must be calc(X% / var(--n)), got ${rule![1]}`);
   for (const n of [1, 5, 20, 60, 200]) {
     const W = 2 * n; // parade width in car widths
