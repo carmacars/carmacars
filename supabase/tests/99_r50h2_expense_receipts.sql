@@ -87,6 +87,9 @@ select app.process_events(100000);
 update program_settings p set ai_vision_enabled = x.v from ex5_vis x where x.id = p.id;
 
 -- REQ-1018 (6520): vendor invoices we paid, sorted to the car and owner, charged with the markup on our own draft; never shown to the owner
+-- REQ-117: vendor invoices another file left waiting for review keep the one review To do open; set them aside here, back at the end
+create temp table ex5_vrev as select id from vendor_invoices where status = 'review';
+update vendor_invoices set status = 'discarded' where id in (select id from ex5_vrev);
 select test.mk_vehicle('EX5B', 'ex5_otto');
 select test.mk_vehicle('EX5S', 'ex5_otto', 'managed', 45000, 2500, 3500, date '2026-09-01', true);
 create function test.ex5f(tag text) returns jsonb language sql immutable as $$
@@ -146,3 +149,5 @@ select test.ok('connector: list_vendor_invoices reads the filed ones', jsonb_arr
 select test.ok('vendor: the functions are for the server only', not has_function_privilege('authenticated', 'app.vendor_invoice_take(uuid, jsonb, boolean)', 'execute')
   and not has_function_privilege('anon', 'public.server_whatsapp_vendor_invoice(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.server_api_vendor_invoice_record(text, uuid, text, text, text, text)', 'execute'));
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from ex5_ps s where p.id = s.id;
+update vendor_invoices set status = 'review' where id in (select id from ex5_vrev);
+select app.vendor_invoice_task_sync();
