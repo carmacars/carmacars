@@ -79,7 +79,13 @@ rembg_up() {
 # supabase-rest into rest-staff.env (mode 600); its pool size is in the compose file. The site uses it only once it is
 # ready (DB_STAFF_REST_URL in web.env), else everything stays on the public API: nothing here fails the deploy.
 rest_staff_up() {
-  sed -i '/^DB_STAFF_REST_URL=/d' "$W/web.env"
+  sed -i '/^DB_STAFF_REST_URL=/d; /^DB_REST_URL=/d' "$W/web.env"
+  # REQ-1059 (Dec 19): the site's other database calls go to the stack's PostgREST on the Docker network, past Caddy, whose
+  # reload during this deploy reset the site's open connections ("fetch failed", 4z17). When it does not answer, the
+  # site keeps using the public API (web/src/lib/db/postgrest.ts directRest).
+  if [ "$(docker inspect -f '{{.State.Running}}' supabase-rest 2>/dev/null)" = true ]; then
+    printf "DB_REST_URL='http://supabase-rest:3000'\n" >> "$W/web.env"; say "own API: on (supabase-rest)"
+  else say "own API: off (supabase-rest is not running); the site uses the public API"; fi
   # the compose file names rest-staff.env: it must exist (empty when off) or no service of the file starts
   [ -f "$W/rest-staff.env" ] || (umask 077; : > "$W/rest-staff.env")
   local envs
