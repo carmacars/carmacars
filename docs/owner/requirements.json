@@ -2784,7 +2784,8 @@
     "test": "supabase/tests/99_r35a_request_offers.sql",
     "live_checks": [
       "sql select exists (select 1 from public.notification_catalogue where code='renter_charge_added')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change_pre7000')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change_pre7000')",
+      "sql select exists (select 1 from notification_outbox where code = 'renter_charge_added' and status = 'sent')"
     ]
   },
   {
@@ -3956,7 +3957,8 @@
     "test": "supabase/tests/99_safeupdate_usage_server.sql (REQ-235 section)",
     "live_checks": [
       "doc docs/source/field_staff_agreement.md has \"6.1\"",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maps_usage')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maps_usage')",
+      "sql select exists (select 1 from handover_resolutions where kind = 'deposit_offline' and details ->> 'method' = 'cash')"
     ]
   },
   {
@@ -4869,7 +4871,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_start_pay_later')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='past_trips_open')",
-      "sql select pg_get_functiondef('app.booking_before_write()'::regprocedure) ilike '%pay_later_at is not null and coalesce(current_setting(''app.confirm_offline''%'"
+      "sql select pg_get_functiondef('app.booking_before_write()'::regprocedure) ilike '%pay_later_at is not null and coalesce(current_setting(''app.confirm_offline''%'",
+      "sql select exists (select 1 from bookings where pay_later_at is not null)"
     ]
   },
   {
@@ -7773,7 +7776,8 @@
     "test": "supabase/tests/99_owner_visibility_insurance_only.sql; supabase/tests/98_owner_hide.sql; supabase/tests/99_r40_statements.sql",
     "live_checks": [
       "sql select coalesce((select owner_hide_insurance_only from program_settings limit 1), false)",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'bookings_owner_visibility_default')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'bookings_owner_visibility_default')",
+      "sql select not exists (select 1 from bookings where coalesce(owner_visibility, 'shown') <> 'shown' and coalesce(bill_to, 'renter') = 'renter')"
     ]
   },
   {
@@ -13667,7 +13671,9 @@
     "proof": "supabase/migrations/6483_req1025_unpaid_brought_forward.sql (owner_statement_lines.brought_forward_statement_id, app.owner_unpaid_statements, build_owner_statement adds \"Unpaid payout from ST-x, brought forward\" lines to the payout, approve_owner_statement cancels the earlier payouts it brought forward); 6484_req1025_insurance_from_first_rental.sql (trigger bookings_enroll_first_rental: a car with no enrollment date is enrolled on its first rental's pickup day; backfill and quiet October to December Insurance Fee invoices for those cars; app.owner_uncollected_to_payout before each statement build: an issued invoice with nothing collected is deducted as an expense; Mahad's October payout recorded as paid by hand, $1,036.56 on Nov 23, the rest brought forward)",
     "test": "supabase/tests/99_r35g_owner_statement_periods.sql (6483 section), supabase/tests/99_r48rw_owner_money.sql (section I, 6484)",
     "live_checks": [
-      "code supabase/migrations/6483_req1025_unpaid_brought_forward.sql has \"REQ-1025\""
+      "code supabase/migrations/6483_req1025_unpaid_brought_forward.sql has \"REQ-1025\"",
+      "sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'balance_brought_forward' and owner_revenue_cents = 9744 and brought_forward_statement_id = '2af91eba-0d00-4753-a67d-4fa0f05663bb')",
+      "sql select exists (select 1 from payouts where id = 'e853c34d-0d97-49f0-b913-739bf25b4ff6' and status = 'paid' and amount_cents = 103656)"
     ]
   },
   {
@@ -13682,7 +13688,8 @@
     "proof": "supabase/migrations/6434_req997_partner_purchase.sql (payout basis purchase, bookings.partner_cost_*, app.partner_cost_set writes one company expense per booking in category partner_rental_cost and account 5020, app.booking_partner_money, app.partner_profit_report, compute_booking_split and build_owner_statement wrappers, To do partner_cost_missing, 01 Motors and Sauga City moved with their draft statements voided and nothing sent), web/src/features/partner-portal/BookingPartnerCard.tsx (Write the partner cost on the booking), web/src/features/partners-section/Partners.tsx (Profit on partner cars we re-rent, by month)",
     "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-997 section)",
     "live_checks": [
-      "code supabase/migrations/6434_req997_partner_purchase.sql has \"REQ-997\""
+      "code supabase/migrations/6434_req997_partner_purchase.sql has \"REQ-997\"",
+      "sql select exists (select 1 from bookings where partner_cost_cents is not null)"
     ]
   },
   {
@@ -13815,7 +13822,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.account_email_change')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6372')",
-      "sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where u.id::text like 'bd5a6bb7%' and u.email = o.email and u.last_sign_in_at > timestamptz '2026-12-11 16:08+00')"
+      "sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where u.id::text like 'bd5a6bb7%' and u.email = o.email and u.last_sign_in_at > timestamptz '2026-12-11 16:08+00')",
+      "sql select exists (select 1 from notification_outbox where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and status = 'sent' and created_at > timestamptz '2026-12-11 16:00+00' and (code ilike '%password%' or code ilike '%sign%'))"
     ]
   },
   {
@@ -13977,7 +13985,8 @@
     "proof": "supabase/migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own statement, capped at what the renter paid, less earlier rows).",
     "test": "supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days).",
     "live_checks": [
-      "code supabase/migrations/6747_req1136_referral_share_each_period.sql has \"REQ-1136\""
+      "code supabase/migrations/6747_req1136_referral_share_each_period.sql has \"REQ-1136\"",
+      "sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id where b.booking_number = 'CC-10048')"
     ]
   },
   {
@@ -14007,7 +14016,8 @@
     "proof": "supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).",
     "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines).",
     "live_checks": [
-      "code supabase/migrations/6750_req1127_no_manual_owner_taps.sql has \"REQ-1127\""
+      "code supabase/migrations/6750_req1127_no_manual_owner_taps.sql has \"REQ-1127\"",
+      "sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer') >= 3"
     ]
   },
   {
@@ -14022,7 +14032,8 @@
     "proof": "supabase/migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payout_blockers: profile, agreement, bank; app.job_statements_finalize every 10 minutes approves a clean draft on its payout date or holds it with a Finance To do, and approves and call-approves the owner payout once the owner has no blockers, so the Airwallex payouts job sends it; a missing bank account gets the existing To do and email once; pay_first owners wait until their invoices are paid; overpay guard kept: never above the statement payout, never a both-principals payout; app.job_statements_selfcheck on the 8th raises one Admin To do listing every problem of the month)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section M)",
     "live_checks": [
-      "code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has \"REQ-1061\""
+      "code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has \"REQ-1061\"",
+      "sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer' and verified_at is not null) >= 3"
     ]
   },
   {
@@ -14037,7 +14048,8 @@
     "proof": "supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql (one correction credit per car, 10% of the October plus November rental revenue, so the fee is 20% instead of 30%; on the next statement; idempotent; audit owner_goodwill_credit); owner portal chat message to every active owner after the release is live (no amounts)",
     "test": "none (data repair and messages; the credit path is covered by section L)",
     "live_checks": [
-      "code supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql has \"REQ-1060\""
+      "code supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql has \"REQ-1060\"",
+      "sql select (select count(*) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where s.statement_number in ('ST-1021', 'ST-1022') and l.description like 'Goodwill: management fee 20%%') = 4"
     ]
   },
   {
@@ -14052,7 +14064,8 @@
     "proof": "supabase/migrations/6606_req1055_owner_ledger_repair.sql (the prepaid first month stays used after the six one-day November invoices were voided; Salah's Yukon December billed in full, INV-1191 voided quietly; deduction kind owner_kept_cash and $1,400 for CC-10004 on Mahad's Malibu; the $350 e-Transfer of Oct 15 recorded on INV-1190, silent, no receipt; first and last month invoices match the e-Transfer received: Rajinder INV-1128 $600, max INV-1129 to 1131 $700 each; MD INV-1218 first and last month at his signed $300; Celeste INV-1052 paid by $600 of AVNTS's Oct 16 e-Transfer); Admin connector voids Dec 12 (INV-1163, 1175, 1177, 1171, 1174, 1158, no emails)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section L)",
     "live_checks": [
-      "code supabase/migrations/6606_req1055_owner_ledger_repair.sql has \"REQ-1055\""
+      "code supabase/migrations/6606_req1055_owner_ledger_repair.sql has \"REQ-1055\"",
+      "sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'owner_cost' and owner_revenue_cents = -140000)"
     ]
   },
   {
@@ -14067,7 +14080,9 @@
     "proof": "supabase/migrations/6605_req1054_statements_always_complete.sql (app.vehicle_open_fee_terms and trigger vehicles_fee_terms_on_enroll: a car enrolled from its first rental gets its fee terms from its schedule, backfill plus quiet October to December invoices; app.owner_statement_take_owed after every build: unpaid invoices are taken from the payout, the rest is a Still owed line (invoice_owing) and owner_statements.invoices_owing_cents; app.job_statements_refresh every 10 minutes rebuilds every draft and rolls back a build that changes nothing, and builds a statement for an owner with money to settle); web/src/app/admin/statements/[id]/page.tsx, web/src/app/owner/statements/[id]/page.tsx, web/src/features/documents/pdf.ts, web/src/features/app-words/owner-money.ts (Still owed on invoices)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section L)",
     "live_checks": [
-      "code supabase/migrations/6605_req1054_statements_always_complete.sql has \"REQ-1054\""
+      "code supabase/migrations/6605_req1054_statements_always_complete.sql has \"REQ-1054\"",
+      "sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)",
+      "sql select exists (select 1 from owner_statements where status = 'draft' and invoices_owing_cents > 0)"
     ]
   },
   {
@@ -14158,7 +14173,8 @@
     "proof": "supabase/migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops every non-staff text for a silent call or a do_not_email booking; app.door and app.api_call take `silent` on every ops, va and admin write and every connector write); web/src/features/manual/ManualRecords.tsx and web/src/server/actions/manual-records.ts (Record payment \"Don't notify the renter or owner\"); web/src/features/handover/HandoverOverride.tsx (override and past trip \"Don't notify\"); web/src/features/api-access/tools.ts (silent on every write tool); web/src/app/api/mcp/route.ts and web/src/server/actions/ops.ts (a silent call sends no agreement or Sign and pay link); guides admin (Record payment)",
     "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section: silent and do_not_email events reach staff only, no renter or owner outbox row or notice, no automatic text, staff text still sent, silent door write still runs)",
     "live_checks": [
-      "code supabase/migrations/6397_req1011_silent_back_entries.sql has \"REQ-1011\""
+      "code supabase/migrations/6397_req1011_silent_back_entries.sql has \"REQ-1011\"",
+      "sql select exists (select 1 from app_events_silent)"
     ]
   },
   {
@@ -15516,7 +15532,8 @@
     "proof": "supabase/migrations/6461_req978_invoices_claims_pay_links.sql (company_claims, company_claim_items, partner_invoices kind general with to_* fields and INV- numbers, invoice_save, invoice_send, customer_invoice email, server_invoice_by_token, server_invoice_card_paid, booking_money pay request opened, completed and expired), emails/src/emails/customer_invoice.mjs, web/src/features/finance/GeneralInvoices.tsx, InvoiceBuilder.tsx, InvoicePayForm.tsx, web/src/app/pay/invoice/[token]/page.tsx, web/src/server/general-invoice.ts, web/src/server/intent-events.ts, web/src/features/money/CardPayForm.tsx, web/src/features/company-claims/*, web/src/app/admin/company-claims/page.tsx, web/src/app/staff/company-claims/page.tsx, web/src/features/money/PayLinks.tsx, web/src/features/documents/pdf.ts",
     "test": "supabase/tests/99_r49fin_finance.sql (x49m invoices and claims)",
     "live_checks": [
-      "code supabase/migrations/6461_req978_invoices_claims_pay_links.sql has \"REQ-978\""
+      "code supabase/migrations/6461_req978_invoices_claims_pay_links.sql has \"REQ-978\"",
+      "sql select exists (select 1 from partner_invoices where kind = 'general')"
     ]
   },
   {
@@ -15784,7 +15801,8 @@
     "proof": "supabase/migrations/6680_req1008_monthly_payroll.sql (fp_period month, payroll_month_tick and cron carmacars-payroll-monthly, fp_run_refresh, field_pay_run_approve wrapper, field_pay_line_paid wrapper, payroll_line_guard triggers); 6681 guides and academy; 6682_req1008_insurer_paid_commissions.sql; 6683_req1080_staff_paid_now.sql (REQ-1080); web/src/features/payroll/Payroll.tsx, web/src/features/documents/pdf.ts.",
     "test": "supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)",
     "live_checks": [
-      "code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has \"REQ-1008\""
+      "code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has \"REQ-1008\"",
+      "sql select exists (select 1 from field_pay_runs where period_start = date '2026-11-01' and status = 'approved')"
     ]
   },
   {
@@ -15799,7 +15817,8 @@
     "proof": "supabase/migrations/6683_req1080_staff_paid_now.sql (payout_bank staff branch, payroll_month_tick auto approve, one-time approvals)",
     "test": "supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)",
     "live_checks": [
-      "code supabase/migrations/6680_req1008_monthly_payroll.sql has \"REQ-1080\""
+      "code supabase/migrations/6680_req1008_monthly_payroll.sql has \"REQ-1080\"",
+      "sql select not exists (select 1 from payouts where kind = 'staff_pay' and status = 'pending_approval' and scheduled_for < current_date)"
     ]
   },
   {
@@ -15829,7 +15848,8 @@
     "proof": "supabase/migrations/6685_req1114_req1130_staff_pay.sql (app.staff_agreement_signed_on, app.pay_salary_period patched, the November lines removed once)",
     "test": "supabase/tests/99_r35c_payroll.sql section 7 (no salary without a signed agreement, none without clocked time)",
     "live_checks": [
-      "code supabase/migrations/6685_req1114_req1130_staff_pay.sql has \"REQ-1130\""
+      "code supabase/migrations/6685_req1114_req1130_staff_pay.sql has \"REQ-1130\"",
+      "sql select not exists (select 1 from tasks where status = 'open' and title ilike '%overseas staff%')"
     ]
   },
   {
@@ -16164,7 +16184,8 @@
     "proof": "supabase/migrations/6541_req1023_combined_invoice_connector.sql (connector tools, app.owner_invoice_combine_mine, public.server_owner_invoice_combine, combinable, can_split); web/src/features/owner/CombineInvoices.tsx; owner.invoiceCombine in the app API; apps/carmacars-native/src/ui/owner-money.tsx CombineStep.",
     "test": "supabase/tests/99_r48rw_owner_money.sql section J",
     "live_checks": [
-      "code supabase/migrations/6540_req1023_combined_owner_invoice.sql has \"REQ-1023\""
+      "code supabase/migrations/6540_req1023_combined_owner_invoice.sql has \"REQ-1023\"",
+      "sql select exists (select 1 from owner_invoice_masters where status <> 'void')"
     ]
   },
   {
@@ -16273,7 +16294,8 @@
     "proof": "supabase/migrations/6613_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.",
     "test": "supabase/tests/99_r48rw_owner_money.sql section K",
     "live_checks": [
-      "code supabase/migrations/6552_req1077_notices_payout_choice.sql has \"REQ-1056\""
+      "code supabase/migrations/6552_req1077_notices_payout_choice.sql has \"REQ-1056\"",
+      "sql select exists (select 1 from owners where payout_invoice_choice_at is not null and payout_invoice_choice_by is not null)"
     ]
   },
   {
