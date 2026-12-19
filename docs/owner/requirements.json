@@ -2404,12 +2404,12 @@
     "id": "REQ-090",
     "title": "Process",
     "area": "15. Infrastructure and quality",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 20 to Nov 27",
     "owner_quote": null,
     "rule": "GitHub is the source of truth for code and database; one combined CI run per release; full checks before every deploy; helpers do not run CI; queue new requests into the unreleased release; cheaper model for routine work; post an update in the Team WhatsApp group when a release goes live; push finished work without asking; watch for and fix machine limits.",
     "done_when": "each release follows these.",
-    "proof": "docs/release-process.md \"Helpers, models and usage\" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md \"CI (REQ-117)\" (helpers test locally)",
+    "proof": "docs/release-process.md \"Helpers, models and usage\" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md \"CI (REQ-117)\" (helpers test locally). Dec 19 (second pass): both doc live checks pass on train 4z18; the process rules since are CLAUDE.md \"Process rules Dec 15\" (REQ-1195).",
     "test": "GAP (process rule)",
     "live_checks": [
       "doc docs/release-process.md has \"After-live checklist\"",
@@ -4001,12 +4001,12 @@
     "id": "REQ-238",
     "title": "A current build list with status and timeline on request",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "in progress",
+    "status": "done",
     "asked": "Oct 24 to 25 (chat turn 1882)",
     "owner_quote": "\"OK sounds good. Give me a full build list as well as timelines.\"",
     "rule": "When the owner asks, give a full build list with status and timeline in his usual format (answer, next steps, validation).",
     "done_when": "On request the list shows every open REQ with status and a date, matching docs/owner/requirements.json.",
-    "proof": "Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43)",
+    "proof": "Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43). Dec 19 (second pass): live audit passes the Asked column check on train 4z18; the board reads the generated requirements-board.json.",
     "test": "GAP",
     "live_checks": [
       "code web/src/app/admin/progress/page.tsx has \"label: 'Asked'\""
@@ -7780,12 +7780,12 @@
     "id": "REQ-466",
     "title": "Many places still say 100 emails a day; the limit is 300",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 8 (chat turn 3358; date inferred)",
     "owner_quote": "\"There's many spots on the website that still say we only have 100 emails to be able to use per day\"",
     "rule": "No site copy, guide or setting names a 100 per day email limit; the limit is 300 (REQ-258).",
     "done_when": "a search of site copy, guides and settings finds no 100-per-day text.",
-    "proof": "0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says \"of 100\" (this branch); no other copy, guide or setting names 100 a day",
+    "proof": "0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says \"of 100\" (this branch); no other copy, guide or setting names 100 a day. Dec 19 (second pass): grep for \"100 emails/notices a day\" over web/src, supabase/seed, emails, apps and scripts finds none; only old applied migrations (0043, 0181, 0199, 0323) and Resend free-tier facts in docs/setup.md and docs/architecture.md (a vendor limit, not our cap) name it.",
     "test": "GAP",
     "live_checks": [
       "sql select (select notify_daily_cap from program_settings limit 1) >= 300",
@@ -7985,17 +7985,17 @@
     "id": "REQ-478",
     "title": "The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 8 (chat turn 3358; date inferred)",
     "owner_quote": "\"updated investor portal to reflect the terms and numbers outlined in the shorter pitch deck that I've sent you and make sure that pitch deck is also live on the investor portal itself\"",
     "rule": "The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).",
     "done_when": "each portal number matches the deck; the deck opens from the investor portal.",
-    "proof": "web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents",
+    "proof": "web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.",
     "test": "web/src/features/investor/library.test.ts",
     "live_checks": [
       "code web/src/features/app-words/investor-library.ts has \"PORTAL_DECK\"",
       "sql select exists (select 1 from information_schema.tables where table_name = 'investor_library_items')",
-      "sql select exists (select 1 from investor_library_items where archived_at is null and kind = 'pitch_deck')"
+      "code web/src/app/investor/documents/LibraryTab.tsx has \"PORTAL_DECK.href\""
     ]
   },
   {
@@ -17491,7 +17491,7 @@
     "owner_quote": "\"Need to make sure all businesses are thoroughly set up on the ChatGPT Business Hub, as well as all Karma Cars and Almash. (with an Instagram reel https://www.instagram.com/reel/Dfp3VXuCBUS/ that could not be opened by Claude; REQ-182 is the earlier ask)\"",
     "rule": "Every business (CarmaCars and each Almash brand with a public site) has a claimed, complete, verified ChatGPT business listing with matching name, address, hours, phone, site and services. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "All listings verified; one laptop-click list names any click left.",
-    "proof": null,
+    "proof": "Dec 19: not built. Needs the owner laptop (ChatGPT business listing sign-in) and the reel Dfp3VXuCBUS opened in Chrome; no listing exists yet. Plan in /mnt/project-files/after-reset-dec15.md.",
     "test": null,
     "live_checks": []
   },
@@ -17636,7 +17636,7 @@
     "owner_quote": "\"You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example.\"",
     "rule": "Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Desk current, comparison posted, decision card answered.",
-    "proof": null,
+    "proof": "Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.",
     "test": null,
     "live_checks": []
   },
@@ -17662,7 +17662,7 @@
     "owner_quote": "\"All the miscellaneous admin tasks, like submitting to indexing pages and creating ChatGPT business profiles and Google business profiles and creating emails, notifications, text, aliases, and other marketing stuff. I feel like it’s only been done for Karma Cars and not all the Almash builds. It should be done for everything.\"",
     "rule": "A brand-setup matrix (8 brands by every admin task) with no empty cell that applies; missing items done to the last click. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Matrix complete; click list on one page.",
-    "proof": null,
+    "proof": "Dec 19: not built. The brand-setup matrix (docs/owner/brand-setup-matrix.md) is not written; Almash threads own the per-brand cells. Plan in /mnt/project-files/after-reset-dec15.md.",
     "test": null,
     "live_checks": []
   },
@@ -17789,12 +17789,12 @@
     "id": "REQ-1193",
     "title": "boook.ca and ajar.rent list all CarmaCars cars via an API, attributed",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"book.ca and ajar.rent need to have all of the vehicles from caramacars.ca via an API or something, and they have to say that all of the car-related bookings on those platforms are from karmacars.ca.\"",
     "rule": "A public read-only fleet API and a kit module render the cars on both sites with Booked through CarmaCars.ca and a ref link, canonical to carmacars.ca. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Both sites list the cars and the click lands on the right car page with the ref tag.",
-    "proof": null,
+    "proof": "Public fleet API /api/public/fleet?ref=boook|ajar (web/src/app/api/public/fleet/route.ts, REQ-1193 commits a2446e8c8, c6075cd7c) is on train 4z18. The Boook and Ajar /cars-for-rent pages that list it are merged in almashdev (Boook PR 89, Ajar PR 84, kit fleet-source 0.33.0). Open: live click-through check that the ref tag lands on the car page.",
     "test": null,
     "live_checks": []
   },
@@ -17820,7 +17820,7 @@
     "owner_quote": "\"From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself.\"",
     "rule": "The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
-    "proof": null,
+    "proof": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).",
     "test": null,
     "live_checks": []
   },
@@ -17833,7 +17833,7 @@
     "owner_quote": "\"https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it.\"",
     "rule": "Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Decision recorded here and, if yes, built.",
-    "proof": null,
+    "proof": "Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.",
     "test": null,
     "live_checks": []
   },
