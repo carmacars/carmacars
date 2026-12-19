@@ -9943,10 +9943,10 @@
   "id": "REQ-1063",
   "title": "Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)",
   "done_when": "the 6640 train is live, the job has run, and every e-Transfer older than 3 days is matched to a booking, ignored with a reason, or has an open Overdue e-Transfer To do.",
-  "reason": "migrations/7311_req1063_overdue_etransfer_raised_again.sql (app.job_etransfer_overdue wraps 6640)",
+  "reason": "",
   "test": "supabase/tests/99_h57e_money.sql (7311 lines)"
  },
  {
@@ -10503,10 +10503,10 @@
   "id": "REQ-1108",
   "title": "Rentals nobody checked out complete by themselves so owners can be paid",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 17:23 UTC",
   "done_when": "after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.",
-  "reason": "migrations/7310_req1108_auto_checkout_restored.sql (app.job_auto_checkout, called by app.job_todo_sweep)",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (7310 block: Check out To do, owner booking skipped, silent return when the next rental started)"
  },
  {
