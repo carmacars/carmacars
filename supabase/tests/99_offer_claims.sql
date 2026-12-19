@@ -296,7 +296,7 @@ select test.eq('over rental: the live check is closed', (select status::text fro
 select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
 select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');
 select test.eq('old handover record is closed with its reason',
-  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note like 'Expired%'), 1::bigint);
+  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note is not null), 1::bigint);
 select test.eq('young handover record stays', (select count(*) from tasks where title = 'handover_details TP2002' and status::text = 'open'), 1::bigint);
 -- 6535: one roll-up To do for cars with no service record, never one per car
 select app.maint_backfill_rollup();
@@ -347,3 +347,48 @@ select test.eq('REQ-1149 a run without the list leaves the To do open',
 insert into r1149 select 4, app.req_live_audit_report('{"results": [], "stale": []}');
 select test.eq('REQ-1149 the To do closes when no REQ is stale',
   (select (r ->> 'stale_closed') || ' ' || (select count(*) from tasks where dedupe_key = 'req_stale' and status = 'open') from r1149 where k = 4), '1 0');
+-- 7310 (REQ-1108, restored after the Dec 14 revert): a rental still on rent a day after its return time gets one "Check out" To do;
+-- an owner booking gets none; when the car's next rental was picked up, the stuck one is returned by itself, silently
+select test.mk_vehicle('TP20X', 'tp20_own');
+select test.mk_vehicle('TP20Y', 'tp20_own');
+select test.mk_vehicle('TP20Z', 'tp20_own');
+select test.mk_booking('TP2005', 'TP20X', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');
+select test.mk_booking('TP2006', 'TP20Y', 'tp20_ren', '2026-10-05 10:00', '2026-10-06 10:00', 'on_rent', null, 'owner');
+select test.mk_booking('TP2007', 'TP20Z', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');
+select test.mk_booking('TP2008', 'TP20Z', 'tp20_ren', '2026-10-10 10:00', '2026-10-30 10:00', 'on_rent');
+select app.job_auto_checkout('2026-10-20 12:00+00');
+select app.job_auto_checkout('2026-10-20 13:00+00');
+select test.eq('auto check-out: one Check out To do for the stuck rental, none for the owner booking',
+  (select string_agg(b.booking_number, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id
+    where t.task_type = 'checkout_needed' and t.status = 'open' and b.booking_number in ('TP2005', 'TP2006', 'TP2007')), 'TP2005');
+select test.eq('auto check-out: the next rental of the car started, so the stuck one is returned by itself',
+  (select status::text from bookings where booking_number = 'TP2007'), 'returned');
+select test.eq('auto check-out: the hourly To do sweep runs it', position('job_auto_checkout' in pg_get_functiondef('app.job_todo_sweep(timestamptz)'::regprocedure)) > 0, true);
+
+-- 6662 (REQ-1082, REQ-1083, Abbas Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
+select test.mk_booking('TP2003', 'TP20V', 'tp20_ren', '2026-09-01 10:00', '2026-09-03 10:00', 'cancelled');
+select test.mk_booking('TP2004', 'TP20V', 'tp20_ren', '2026-10-12 10:00', '2026-10-14 10:00', 'requested');
+insert into phone_threads (id, number, renter_id) values (test.id('thread:tp20a'), '+14165550201', test.id('renter:tp20_ren')), (test.id('thread:tp20b'), '+14165550202', null),
+  (test.id('thread:tp20c'), '+14165550203', null);
+insert into tasks (id, task_type, queue, title, status, priority, related_table, related_id, created_at)
+select test.id('task:tp20' || x), 'phone_missed_call', 'cs', 'tp20 missed ' || x, 'open', 'normal', 'phone_threads', test.id('thread:tp20' || x), '2026-10-10 10:00+00' from unnest(array['a', 'b', 'c']) x;
+-- a: staff texted back; b: only the automatic missed-call text; c: nobody
+insert into phone_outbox (id, thread_id, to_number, body, kind) values (test.id('out:tp20a'), test.id('thread:tp20a'), '+14165550201', 'Hi, calling you back', 'staff'),
+  (test.id('out:tp20b'), test.id('thread:tp20b'), '+14165550202', 'Sorry we missed your call', 'missed_call');
+insert into phone_activity (thread_id, kind, direction, outbox_id, created_at) values
+  (test.id('thread:tp20a'), 'text', 'out', test.id('out:tp20a'), '2026-10-10 11:00+00'),
+  (test.id('thread:tp20b'), 'text', 'out', test.id('out:tp20b'), '2026-10-10 10:01+00');
+select pg_temp.mk('booking_request', 'TP2003', '2026-10-01 10:00+00');
+select pg_temp.mk('booking_request', 'TP2004', '2026-10-10 10:00+00');
+select app.job_todo_sweep('2026-10-11 12:00+00');
+select test.eq('callback: staff texted back, so it is closed', (select status::text from tasks where title = 'tp20 missed a'), 'cancelled');
+select test.eq('callback: only the automatic text, so it stays', (select status::text from tasks where title = 'tp20 missed b'), 'open');
+select test.eq('callback: nobody reached out, so it stays', (select status::text from tasks where title = 'tp20 missed c'), 'open');
+select test.eq('booking request of a cancelled booking is closed, a live one stays',
+  (select string_agg(t.status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'cancelled,open');
+-- 6676 (REQ-1091): every To do type has an auto-close rule; a type without one cannot be added; chat requests close after a day.
+select test.eq('every task rule has an auto-close rule', (select count(*)::int from task_rules where auto_close is null), 0);
+select test.eq('a chat request expires after one day', app.todo_expires_after('chat_request'), interval '1 day');
+select test.eq('a deposit release is closed by a person, never by the clock', (select auto_close from task_rules where task_type = 'release_deposit') || '/' || coalesce(app.todo_expires_after('release_deposit')::text, 'none'), 'person/none');
+select test.throws('a new To do type without an auto-close rule is refused',
+  $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');

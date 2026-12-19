@@ -1,7 +1,7 @@
 // The staff Alerts feed and settings (migration 0466).
 export type AlertTier = 'urgent' | 'normal' | 'digest';
 export type AlertFilter = 'all' | 'unread' | 'urgent';
-export const FILTERS: ReadonlyArray<[AlertFilter, string]> = [['all', 'All'], ['unread', 'Unread'], ['urgent', 'Urgent']];
+export const FILTERS: ReadonlyArray<[AlertFilter, string]> = [['unread', 'Unread'], ['all', 'All alerts'], ['urgent', 'Urgent']];
 
 export interface AlertItem {
   id: string;
@@ -31,9 +31,9 @@ export interface AlertRule { rule: string; label: string; grp: string; who: stri
 
 export const TIER_LABEL: Record<AlertTier, string> = { urgent: 'Urgent', normal: 'Alert', digest: 'For the digest' };
 
-/** A filter from the address (?f=), all when missing or unknown. */
+/** A filter from the address (?f=): unread (the main list) when missing or unknown; every alert seen or not is under All alerts (REQ-1068). */
 export function filterOf(v: unknown): AlertFilter {
-  return v === 'unread' || v === 'urgent' ? v : 'all';
+  return v === 'all' || v === 'urgent' ? v : 'unread';
 }
 
 /** Minutes of the day as 21:00. */
