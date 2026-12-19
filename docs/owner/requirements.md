@@ -2625,7 +2625,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-210 SEO pages: every language, always a positive message, first-page relevance
 - Status: in progress
-- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages
+- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Proposed Dec 19, owner to confirm: leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap; the REQ stays in progress until he confirms
 - Test: GAP
 - Asked: early Nov (chat turn 3710 and 3711)
 - Owner: "Add to multiply for all the SUO pages for every single language" "Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives."
@@ -3075,9 +3075,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/diag/staff-load.mjs
 - Live check: sql select exists (select 1 from cron.job j join cron.job_run_details d on d.jobid = j.jobid where j.jobname = 'carmacars-heal' and d.status = 'succeeded' and d.start_time > now() - interval '1 hour')
 ### REQ-248 The error page says whose fault it is, retries, keeps input and shows how to call
-- Status: in progress
+- Status: done
 - Proof: web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/friendly.ts:65 duplicate text says nothing was saved and what to do
-- Test: web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql
+- Test: web/src/lib/client-error/recover.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql
 - Asked: Nov 6 (chat turn 3073)
 - Owner: "This error page is dumb. Try again and reload the page will do the same thing lol | And how can they call us if they don't know our phone number"
 - Rule: The error page says whether the fault is ours or the device, retries by itself, keeps typed input, covers every portal and shows the company phone number and email.
@@ -3504,8 +3504,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner supplier and desk follow-up, artifacts not code
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
-- Status: in progress
-- Proof: Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem
+- Status: done
+- Proof: Dec 19: search_console_issues (connector) returns the sitemap files Google holds with errors 0 and last_downloaded Dec 19 00:20Z, from the 3-hourly gsc job. Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem
 - Test: supabase/tests/99_req785_crawler_errors.sql
 - Asked: Nov 28 about 21:10 (chat turn 6893)
 - Owner: "Have you submitted new sitemap links to the Search Console?"
@@ -5535,8 +5535,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select licence_primary_ontario is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-453 Fewer tabs, pages and filters in every portal
-- Status: in progress
-- Proof: No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)
+- Status: done
+- Proof: Dec 19 code check: the only "More filters" in web/src is a comment (features/visitors/HistoryList.tsx:52), FilterFormUse.tsx counts every filter form, the merged-tab lists are docs/changes/2026-11-05-fewer-pages.md and 2026-11-29-portal-simplify.md. No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)
 - Test: web/src/lib/nav/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Live check: code web/src/features/admin/hubs.ts has "/admin/filter-use"
 - Asked: Nov 6 (chat turns 3150, 3153, 3156; date inferred)
@@ -8494,8 +8494,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not (select hiring_auto_hire_sales from program_settings limit 1)
 
 ### REQ-675 Site text passes AI detection tools
-- Status: in progress
-- Proof: web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, "AI TEXT CHECK" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite
+- Status: done
+- Proof: Dec 19: scripts/check-seo-copy.mjs ran in preflight and printed "AI TEXT CHECK: 15988 texts read, 15988 pass, 0 to rewrite". web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, "AI TEXT CHECK" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite
 - Test: web/src/features/seo/no-fleet-size.test.ts
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "we should be using some sort of tool or GitHub repo or something to make sure that all of the text across the entire website passes AI detection tools."
@@ -10261,14 +10261,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.escalation_group_label('none', null, 'no such alert title', '2026-12-14 10:00-05'::timestamptz) = 'All staff'
 
 ### REQ-1079 The landing pages' snapshot job stops failing (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 12:47 UTC (coordinator: "fix the failing server_seo_snapshots job (12 failures an hour) at its cause")
 - Owner: "this can never happen again ... fix it permanently" (REQ-561)
 - Rule: the website's SEO job asked server_seo_snapshots every 5 minutes; the refresh takes about 12 s (db-load Dec 12: 12.2 s) and the API's 8 s limit cancelled every call (12 errors an hour). pg_cron already refreshes the same snapshots every 10 minutes (carmacars-seo-snapshots, 0068) and succeeds. Fix: the website no longer asks for it.
-- Proof: web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts
+- Proof: Dec 19 08:20Z site_errors (24 h) holds no server_seo_snapshots error; web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts
 - Test: web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)
 - Done when: after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.
 - Live check: code web/src/lib/db/postgrest.test.ts has "REQ-1079"
+- Live check: sql select not exists (select 1 from client_errors where kind = 'server' and message like '%server_seo_snapshots%' and created_at > now() - interval '24 hours')
 
 
 ### REQ-1053 Staff reads never fail as "busy" because of the Messages list (Dec 12 2026)
@@ -11998,21 +11999,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "REQ-1034"
 
 ### REQ-1035 Declutter every portal page (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:11 UTC
 - Owner: "do a cleanup of all the portal pages that are overly informative and make it more organized and easy to scroll through and easy to look through and easy to use."
 - Rule: every Admin, staff, owner, renter and investor page passes the density rule (REQ-1036): short or no purpose lines, no explanation paragraphs, short empty states, at most 4 top figures with figures that need someone kept in view, extras folded behind More. Rules removed from screens live in the guides.
-- Proof: web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).
+- Proof: Dec 19 code check: web/tests/lint/density-rules.baseline.json is {} and the check is in npm run lint. web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).
 - Test: web/tests/lint/density-rules.mjs (npm run lint).
 - Done when: the density check passes with an empty baseline and the guides hold the rules taken off the screens.
 - Live check: code web/src/app/admin/hiring/[id]/page.tsx has "REQ-1035"
+- Live check: code web/tests/lint/density-rules.baseline.json has "{}"
+
 
 ### REQ-1036 Never build overly informative pages again (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:11 UTC
 - Owner: "And I shouldn't be telling you that you have to be cleaning up stuff that's too chaotic. Make sure that you never build stuff that's overly informative anymore"
 - Rule: docs/style-guide.md "Density" and CLAUDE.md "Page density": one job per view, status first and details on a tap, at most 4 numbers on top, one primary action, no explanations on work pages, fold settings and history. CI fails a new breach.
-- Proof: docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.
+- Proof: Dec 19 code check: density-rules.mjs is in web package.json lint (line 17) and fails a breach outside the empty baseline. docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.
 - Test: web/tests/lint/density-rules.mjs
 - Done when: npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.
 - Live check: code web/src/features/staff/HomeAddress.tsx has "REQ-1036"
@@ -12366,6 +12369,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (6722 lines)
 - Done when: live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.
 - Live check: code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has "REQ-1118"
+- Live check: page /car-rental/sauga-city-rentals-alternative/toronto status 200
+- Live check: page /car-rental/carmacars-vs-sauga-city-rentals/toronto status 200
+
+
 ### REQ-1121 A total typed on the offer form is worked out at once, or says why it cannot be
 - Status: done
 - Proof: web/src/features/sales/taxIncluded.ts:137 (totalState, totalWords, totalSendable); admin/BookingReview.tsx, offers/OfferComposer.tsx, supply/ManualRentalForm.tsx
@@ -12621,7 +12628,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "Also why is the car code so big for the c class but not visible for the amg GTC"
 - Rule: the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.
 - Proof: web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx
-- Test: web/tests/e2e/audit-fixes.spec.ts (car-code)
+- Test: GAP (web/tests/e2e/audit-fixes.spec.ts no longer exists; the h1 is CC.heading in web/src/features/car/car-copy.ts)
 - Done when: the C-Class and the AMG GT pages show the same title shape with the code in the small line.
 
 ### REQ-1157 Sample covers drive off too (Dec 14 2026)
@@ -12637,7 +12644,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:44 UTC. Abbas: "every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?"
 - Rule: every published car with a side cutout is a pull-to-refresh mover (it was capped at 24 of up to 400), and the home front-angle cutouts read every car too (was 24).
 - Proof: web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)
-- Test: web/src/lib/movers.test.ts
+- Test: web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)
 - Done when: the pull-mover route returns as many movers as the home page has side cutouts.
 
 ### REQ-1161 A family guarantor on the lease is protected by the shareholder agreement (Dec 14 2026)

@@ -3532,7 +3532,7 @@
     "owner_quote": "\"Add to multiply for all the SUO pages for every single language\" \"Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives.\"",
     "rule": "every SEO page multiplier (REQ-103) exists in every supported language; no SEO page says a car or service is unavailable: it shows similar cars or a request form; the copy is positive.",
     "done_when": "a crawl of every SEO page in every language finds no 'not available' or 'we don't' wording, and each page shows similar cars or a request form when the car is not in the fleet.",
-    "proof": "Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages",
+    "proof": "Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Proposed Dec 19, owner to confirm: leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap; the REQ stays in progress until he confirms",
     "test": "GAP",
     "live_checks": [
       "ci scripts/check-seo-copy.mjs",
@@ -4172,13 +4172,13 @@
     "id": "REQ-248",
     "title": "The error page says whose fault it is, retries, keeps input and shows how to call",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 6 (chat turn 3073)",
     "owner_quote": "\"This error page is dumb. Try again and reload the page will do the same thing lol | And how can they call us if they don't know our phone number\"",
     "rule": "The error page says whether the fault is ours or the device, retries by itself, keeps typed input, covers every portal and shows the company phone number and email.",
     "done_when": "A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.",
     "proof": "web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/friendly.ts:65 duplicate text says nothing was saved and what to do",
-    "test": "web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql",
+    "test": "web/src/lib/client-error/recover.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql",
     "live_checks": [
       "page /this-page-does-not-exist-live-check status 404",
       "code web/src/lib/db/friendly.ts has \"Nothing was saved: it would repeat something that already exists\""
@@ -4791,12 +4791,12 @@
     "id": "REQ-285",
     "title": "Sitemaps are resubmitted to Search Console after every sitemap change",
     "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 28 about 21:10 (chat turn 6893)",
     "owner_quote": "\"Have you submitted new sitemap links to the Search Console?\"",
     "rule": "after a deploy that changes any sitemap, all sitemaps are resubmitted to Search Console with full resubmission, the result is read back, and the owner is told what Google reports. The 3-hourly job keeps resubmitting.",
     "done_when": "the run after each sitemap deploy succeeds and its result (sitemaps accepted, errors) is reported to the owner.",
-    "proof": "Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem",
+    "proof": "Dec 19: search_console_issues (connector) returns the sitemap files Google holds with errors 0 and last_downloaded Dec 19 00:20Z, from the 3-hourly gsc job. Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem",
     "test": "supabase/tests/99_req785_crawler_errors.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7080')",
@@ -7568,12 +7568,12 @@
     "id": "REQ-453",
     "title": "Fewer tabs, pages and filters in every portal",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 6 (chat turns 3150, 3153, 3156; date inferred)",
     "owner_quote": "\"Combine as many tabs and portal pages as possible. Make shit simple to do\" | \"It's about combining the filters or reducing them\" | \"Just try to reduce filters so there's no need for a more filters panel\" (from the audit file, not re-pulled)",
     "rule": "Merge tabs and pages where one does the job of two. No page has a \"More filters\" panel; each remaining filter has a count of uses. Extends REQ-151.",
     "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
-    "proof": "No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)",
+    "proof": "Dec 19 code check: the only \"More filters\" in web/src is a comment (features/visitors/HistoryList.tsx:52), FilterFormUse.tsx counts every filter form, the merged-tab lists are docs/changes/2026-11-05-fewer-pages.md and 2026-11-29-portal-simplify.md. No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)",
     "test": "web/src/lib/nav/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql",
     "live_checks": [
       "code web/src/features/admin/hubs.ts has \"/admin/filter-use\"",
@@ -11452,12 +11452,12 @@
     "id": "REQ-675",
     "title": "Site text passes AI detection tools",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"we should be using some sort of tool or GitHub repo or something to make sure that all of the text across the entire website passes AI detection tools.\"",
     "rule": "A detector tool checks all site text and SEO write-ups; text that fails is rewritten to read as human.",
     "done_when": "A detector check runs on site copy and SEO write-ups with a pass report.",
-    "proof": "web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, \"AI TEXT CHECK\" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite",
+    "proof": "Dec 19: scripts/check-seo-copy.mjs ran in preflight and printed \"AI TEXT CHECK: 15988 texts read, 15988 pass, 0 to rewrite\". web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, \"AI TEXT CHECK\" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite",
     "test": "web/src/features/seo/no-fleet-size.test.ts",
     "live_checks": [
       "ci scripts/check-seo-copy.mjs",
@@ -13924,15 +13924,16 @@
     "id": "REQ-1079",
     "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
     "owner_quote": "\"this can never happen again ... fix it permanently\" (REQ-561)",
     "rule": "the website's SEO job asked server_seo_snapshots every 5 minutes; the refresh takes about 12 s (db-load Dec 12: 12.2 s) and the API's 8 s limit cancelled every call (12 errors an hour). pg_cron already refreshes the same snapshots every 10 minutes (carmacars-seo-snapshots, 0068) and succeeds. Fix: the website no longer asks for it.",
     "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
-    "proof": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
+    "proof": "Dec 19 08:20Z site_errors (24 h) holds no server_seo_snapshots error; web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
     "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)",
     "live_checks": [
-      "code web/src/lib/db/postgrest.test.ts has \"REQ-1079\""
+      "code web/src/lib/db/postgrest.test.ts has \"REQ-1079\"",
+      "sql select not exists (select 1 from client_errors where kind = 'server' and message like '%server_seo_snapshots%' and created_at > now() - interval '24 hours')"
     ]
   },
   {
@@ -16404,27 +16405,28 @@
     "id": "REQ-1035",
     "title": "Declutter every portal page (Dec 12 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 01:11 UTC",
     "owner_quote": "\"do a cleanup of all the portal pages that are overly informative and make it more organized and easy to scroll through and easy to look through and easy to use.\"",
     "rule": "every Admin, staff, owner, renter and investor page passes the density rule (REQ-1036): short or no purpose lines, no explanation paragraphs, short empty states, at most 4 top figures with figures that need someone kept in view, extras folded behind More. Rules removed from screens live in the guides.",
     "done_when": "the density check passes with an empty baseline and the guides hold the rules taken off the screens.",
-    "proof": "web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).",
+    "proof": "Dec 19 code check: web/tests/lint/density-rules.baseline.json is {} and the check is in npm run lint. web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).",
     "test": "web/tests/lint/density-rules.mjs (npm run lint).",
     "live_checks": [
-      "code web/src/app/admin/hiring/[id]/page.tsx has \"REQ-1035\""
+      "code web/src/app/admin/hiring/[id]/page.tsx has \"REQ-1035\"",
+      "code web/tests/lint/density-rules.baseline.json has \"{}\""
     ]
   },
   {
     "id": "REQ-1036",
     "title": "Never build overly informative pages again (Dec 12 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 01:11 UTC",
     "owner_quote": "\"And I shouldn't be telling you that you have to be cleaning up stuff that's too chaotic. Make sure that you never build stuff that's overly informative anymore\"",
     "rule": "docs/style-guide.md \"Density\" and CLAUDE.md \"Page density\": one job per view, status first and details on a tap, at most 4 numbers on top, one primary action, no explanations on work pages, fold settings and history. CI fails a new breach.",
     "done_when": "npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.",
-    "proof": "docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.",
+    "proof": "Dec 19 code check: density-rules.mjs is in web package.json lint (line 17) and fails a breach outside the empty baseline. docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.",
     "test": "web/tests/lint/density-rules.mjs",
     "live_checks": [
       "code web/src/features/staff/HomeAddress.tsx has \"REQ-1036\""
@@ -16916,7 +16918,9 @@
     "proof": "supabase/migrations/6722_req1118_sauga_comparison_terms.sql",
     "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)",
     "live_checks": [
-      "code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has \"REQ-1118\""
+      "code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has \"REQ-1118\"",
+      "page /car-rental/sauga-city-rentals-alternative/toronto status 200",
+      "page /car-rental/carmacars-vs-sauga-city-rentals/toronto status 200"
     ]
   },
   {
@@ -17282,7 +17286,7 @@
     "rule": "the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.",
     "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
     "proof": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
-    "test": "web/tests/e2e/audit-fixes.spec.ts (car-code)",
+    "test": "GAP (web/tests/e2e/audit-fixes.spec.ts no longer exists; the h1 is CC.heading in web/src/features/car/car-copy.ts)",
     "live_checks": []
   },
   {
@@ -17308,7 +17312,7 @@
     "rule": "every published car with a side cutout is a pull-to-refresh mover (it was capped at 24 of up to 400), and the home front-angle cutouts read every car too (was 24).",
     "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
     "proof": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
-    "test": "web/src/lib/movers.test.ts",
+    "test": "web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)",
     "live_checks": []
   },
   {

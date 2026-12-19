@@ -2453,11 +2453,11 @@
   "id": "REQ-248",
   "title": "The error page says whose fault it is, retries, keeps input and shows how to call",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turn 3073)",
   "done_when": "A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.",
-  "reason": "web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/f...",
-  "test": "web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql"
+  "reason": "",
+  "test": "web/src/lib/client-error/recover.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql"
  },
  {
   "id": "REQ-249",
@@ -2823,10 +2823,10 @@
   "id": "REQ-285",
   "title": "Sitemaps are resubmitted to Search Console after every sitemap change",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 about 21:10 (chat turn 6893)",
   "done_when": "the run after each sitemap deploy succeeds and its result (sitemaps accepted, errors) is reported to the owner.",
-  "reason": "Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files search engine holds, addresses read...",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql"
  },
  {
@@ -4503,10 +4503,10 @@
   "id": "REQ-453",
   "title": "Fewer tabs, pages and filters in every portal",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turns 3150, 3153, 3156; date inferred)",
   "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
-  "reason": "No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): li...",
+  "reason": "",
   "test": "web/src/lib/nav/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
  {
@@ -6783,10 +6783,10 @@
   "id": "REQ-675",
   "title": "Site text passes AI detection tools",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
   "done_when": "A detector check runs on site copy and SEO write-ups with a pass report.",
-  "reason": "web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, \"AI TEXT CHECK\" pass report; Dec 13: 15,760 texts, 0 fail); re...",
+  "reason": "",
   "test": "web/src/features/seo/no-fleet-size.test.ts"
  },
  {
@@ -8263,10 +8263,10 @@
   "id": "REQ-1079",
   "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
   "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
-  "reason": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
+  "reason": "",
   "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)"
  },
  {
@@ -9823,20 +9823,20 @@
   "id": "REQ-1035",
   "title": "Declutter every portal page (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "the density check passes with an empty baseline and the guides hold the rules taken off the screens.",
-  "reason": "web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).",
+  "reason": "",
   "test": "web/tests/lint/density-rules.mjs (npm run lint)."
  },
  {
   "id": "REQ-1036",
   "title": "Never build overly informative pages again (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.",
-  "reason": "docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.",
+  "reason": "",
   "test": "web/tests/lint/density-rules.mjs"
  },
  {
@@ -10387,7 +10387,7 @@
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"Also why is the car code so big for the c class but not visible for the amg GTC\"",
   "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
   "reason": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
-  "test": "web/tests/e2e/audit-fixes.spec.ts (car-code)"
+  "test": ""
  },
  {
   "id": "REQ-1157",
@@ -10407,7 +10407,7 @@
   "asked": "Dec 14 2026 07:44 UTC. Abbas: \"every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?\"",
   "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
   "reason": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
-  "test": "web/src/lib/movers.test.ts"
+  "test": "web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)"
  },
  {
   "id": "REQ-1161",
