@@ -12121,7 +12121,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 12 2026 ~12:00 UTC after train 4x: list_unmatched_comms (90 days) shows no email from any of the 50 senders; 6 more senders marked, every one of their emails left the list (39 to 25).
 - Live check: sql select exists (select 1 from pg_indexes where indexname = 'inbound_emails_from_lower_idx')
 ### REQ-1063 Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)
 - Owner: "The e-transfers u don't know for sure what they correlate to should go to the rental desk doc" (Nov 27, REQ-121); live audit Dec 12: 11 of 12 unmatched e-Transfers had waited over 3 days.
 - Rule: every hour each unmatched e-Transfer older than 3 days is looked at again. If the sender's full name is one renter's, that renter has exactly one booking owed that amount by e-Transfer and no e-Transfer of that amount is recorded on it, it is matched to that booking and Finance confirms it (nothing is recorded, no money moves). Anything else stays unmatched and the Admins get one Overdue e-Transfer To do; a bank reference already on a recorded payment is named on that To do so no payment is placed twice.
@@ -12133,6 +12133,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7311_req1063_overdue_etransfer_raised_again.sql (app.job_etransfer_overdue wraps 6640)
 - Test: supabase/tests/99_h57e_money.sql (7311 lines)
 
+- Dec 19 2026 live (train4z19, web f7023d7b821d): 6 unmatched receipts; ER-1010, ER-1047, ER-1053, ER-1056 and ER-1059 each have an open To do or agent hand-back naming them, ER-1062 is under 3 days old.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_etransfer_overdue_pre7311')
+- Live check: sql select not exists (select 1 from etransfer_receipts r where r.status = 'unmatched' and r.overdue_at < now() - interval '4 days' and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and (t.id = any (r.todo_task_ids) or t.title like '%' || r.receipt_number || '%' or t.detail like '%' || r.receipt_number || '%')))
 ### REQ-1062 A text nobody answers becomes a Sales lead
 - Status: done
 - Asked: Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text "I want to rent a car from 23-27" got no lead and no call-back, and the first reply came three days later)
@@ -12710,7 +12713,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the Alerts log shows one licence alert per booking and one chat alert per chat burst.
 
 ### REQ-1108 Rentals nobody checked out complete by themselves so owners can be paid
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 17:23 UTC
 - Owner: "I think there are a bunch of bookings that weren’t checked out but u need to check them out so that It marks the bookings as complete, and payment can be issued to owners."
 - Rule: a rental still on rent 24 hours after its return time is returned silently when a later rental of the car was picked up (note "auto-completed: next rental on this car started"), else gets one Admin To do "Check out CC-x". Not owner bookings, insurer rentals, off-calendar bookings or bookings with an open claim.
@@ -12720,6 +12723,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7310_req1108_auto_checkout_restored.sql (app.job_auto_checkout, called by app.job_todo_sweep)
 - Test: supabase/tests/99_offer_claims.sql (7310 block: Check out To do, owner booking skipped, silent return when the next rental started)
 
+- Dec 19 2026 live (train4z19, web f7023d7b821d): the only rentals on rent past their return are insurer replacements (CC-10019, CC-10690, CC-10891), which the rule leaves to staff; no other rental is 24 hours past its return.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_todo_sweep' and p.prosrc like '%job_auto_checkout%')
+- Live check: sql select not exists (select 1 from bookings b where b.status = 'on_rent' and b.booking_type <> 'owner' and b.return_at < now() - interval '26 hours' and b.insurer_adjuster_id is null and b.insurer_rate_id is null and coalesce(b.blocks_calendar, true) and not coalesce(b.is_placeholder, false) and not exists (select 1 from incidents i join claims c on c.incident_id = i.id where i.booking_id = b.id and c.status not in ('closed', 'withdrawn', 'distributed')) and not exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'checkout_needed' and t.status in ('open', 'in_progress', 'waiting')))
 ### REQ-1129 Field staff expense cards in Apple Pay, switched on only when needed (Dec 13 2026)
 - Status: in progress
 - Asked: Dec 13 2026 01:02 UTC (Abbas); go-ahead Dec 13 01:06 UTC
