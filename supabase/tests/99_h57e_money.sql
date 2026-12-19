@@ -230,7 +230,7 @@ select test.eq('the job is closed to the browser roles', has_function_privilege(
 -- 7311 (REQ-1063): every To do naming a still unmatched e-Transfer was closed with no decision: 3 days later it is raised again, once
 update tasks set status = 'cancelled', completed_at = now(), completion_note = 'h57 closed without a decision'
  where status in ('open', 'in_progress', 'waiting')
-   and (id = any ((select todo_task_ids from etransfer_receipts where id = (test.h57v('o2') ->> 'id')::uuid))
+   and (id = any (coalesce((select todo_task_ids from etransfer_receipts where id = (test.h57v('o2') ->> 'id')::uuid), '{}'::uuid[]))
         or title like '%' || (select receipt_number from etransfer_receipts where id = (test.h57v('o2') ->> 'id')::uuid) || '%');
 select app.job_etransfer_overdue(now() + interval '1 day');
 select test.eq('7311: under 3 days after the last raise, nothing is raised again',
