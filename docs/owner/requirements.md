@@ -5216,8 +5216,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-426 Seat counts right for every car (7+ filter)
 - Status: not started
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added
+- Test: supabase/tests/99_req426_seat_counts.sql
 - Asked: Nov 1 (chat turns 2730; date inferred)
 - Owner: "the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars"
 - Rule: Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.
@@ -5227,6 +5227,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)
 - Live check: page /cars has "7+"
+- Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where l.status = 'published' and l.seats is null and not coalesce(v.is_sample, false))
 
 ### REQ-427 Default sort is "Trending", not "Our order"
 - Status: done
@@ -10969,8 +10970,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/styles/core.css has "pt-card"
 
 ## REQ-908 Visitor counts: last 7 days and last 30 days (Dec 7 2026)
-- Status: in progress
-- Proof: 6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days ("Last 7 days" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days
+- Status: done
+- Proof: 6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days ("Last 7 days" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.
 - Test: supabase/tests/99_r35sec_security.sql
 - Asked: Dec 7 2026 23:25 UTC
 - Owner: "the visitor count for the week shouldn't be for Monday to Monday or whatever. It should be for the last 7 days. And for the month, it should be the last 30 days. Because otherwise, it's going to look like we only have that many visitors for 1 day. Sorry, for 7 days, instead of it being for 1 day. You get what I mean?"
@@ -10992,8 +10993,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking-page/BookingPage.tsx has "Car not free"
 
 ## REQ-910 Error log is rising: fix permanently (Dec 8 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice).
+- Status: done
+- Proof: branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice). Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.
 - Test: 99_req785_crawler_errors.sql section 9 and the 7202 #441 echo checks; partner-site/run-log.test.ts
 - Asked: Dec 8 2026 03:08 UTC
 - Owner: "Error log is showing increase in errors, wtf. Fix this shit permanently"
@@ -11272,11 +11273,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /live-map status 307 /admin/visitors
 
 ## REQ-936 Work all bug reports and Mahad’s next change doc (Dec 7 2026)
-- Status: in progress
-- Proof: Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread
+- Status: done
+- Proof: Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.
 - Asked: Dec 7 2026 21:43 UTC
 - Owner: "theres a bunch of bug reports btw and also mahad is putting together another change doc"
 - Rule: owned by Fix every open staff bug report; Implement Mahad’s insurance replacement site edits.
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: every report fixed or answered.
 - Live check: sql select (select count(*) from bug_reports where status = 'open') = 0
 
@@ -11292,10 +11294,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: ci scripts/check-change-has-test.mjs
 
 ## REQ-938 Server busy for staff from inactive tabs (Dec 7 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 22:51 UTC
 - Owner: "Server busy keeps popping up for staff, if it’s because of inactive tabs then that should be fixed asap"
 - Rule: owned by Stop the database busy errors.
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors from idle tabs.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
 
@@ -11311,18 +11315,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: ci web/tests/lint/lighthouse.mjs
 
 ## REQ-940 Server busy still nonstop (Dec 9 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 9 2026 01:40 UTC
 - Owner: "This is still happening nonstop"
 - Rule: owned by Stop the database busy errors.
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
 
 ## REQ-941 Customers see server busy (Dec 9 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 9 2026 03:47 UTC
 - Owner: "Even customers are getting server is busy. Fix that so it never happens again"
 - Rule: owned by Stop the database busy errors.
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors for customers.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
 
@@ -12588,8 +12596,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "And there r filters for mecedes Benz and Mercedes Benz"
 - Rule: a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.
 - Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql
-- Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_make_typos_card_fit.sql
+- Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)
 - Done when: the Make filter on /cars lists Mercedes-Benz once and no make two spellings.
+- Live check: sql select not exists (select 1 from (select distinct make from vehicles) a join (select distinct make from vehicles) b on a.make < b.make and length(app.car_key(a.make)) >= 6 and app.car_key_near(app.car_key(a.make), app.car_key(b.make)))
 
 ### REQ-1156 The car page title is the model only; the car code is the small line (Dec 14 2026)
 - Status: in progress
@@ -12600,12 +12609,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the C-Class and the AMG GT pages show the same title shape with the code in the small line.
 
 ### REQ-1157 Sample covers drive off too (Dec 14 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 14 2026 07:18 UTC. Abbas: "The sample photos or whatever should also drive off with their cutout"
 - Rule: a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).
-- Proof: web/src/components/CarCard.tsx (driving, drivePhoto)
-- Test: web/tests/e2e/audit-fixes.spec.ts
+- Proof: web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the rule is now a unit test
+- Test: web/src/lib/card-drive.test.ts
 - Done when: a click on a sample-cover card plays the drive-off before the car page opens.
+- Live check: code web/src/lib/card-drive.ts has "REQ-1157"
 
 ### REQ-1160 Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)
 - Status: in progress

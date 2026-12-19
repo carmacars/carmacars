@@ -7128,14 +7128,15 @@
     "owner_quote": "\"the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars\"",
     "rule": "Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.",
     "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
-    "proof": "none yet",
-    "test": "GAP",
+    "proof": "supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added",
+    "test": "supabase/tests/99_req426_seat_counts.sql",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='seat_counts')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seat_count_for')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')",
       "sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)",
-      "page /cars has \"7+\""
+      "page /cars has \"7+\"",
+      "sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where l.status = 'published' and l.seats is null and not coalesce(v.is_sample, false))"
     ]
   },
   {
@@ -14925,12 +14926,12 @@
     "id": "REQ-908",
     "title": "Visitor counts: last 7 days and last 30 days (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 23:25 UTC",
     "owner_quote": "\"the visitor count for the week shouldn't be for Monday to Monday or whatever. It should be for the last 7 days. And for the month, it should be the last 30 days. Because otherwise, it's going to look like we only have that many visitors for 1 day. Sorry, for 7 days, instead of it being for 1 day. You get what I mean?\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "the week and month are rolling windows.",
-    "proof": "6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days (\"Last 7 days\" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days",
+    "proof": "6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days (\"Last 7 days\" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.",
     "test": "supabase/tests/99_r35sec_security.sql",
     "live_checks": [
       "sql select pg_get_functiondef('app.visitor_weeks(uuid,jsonb)'::regprocedure) ilike '%last_7_days%'",
@@ -14958,12 +14959,12 @@
     "id": "REQ-910",
     "title": "Error log is rising: fix permanently (Dec 8 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 8 2026 03:08 UTC",
     "owner_quote": "\"Error log is showing increase in errors, wtf. Fix this shit permanently\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "error log trends to zero with causes recorded.",
-    "proof": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice).",
+    "proof": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice). Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.",
     "test": "99_req785_crawler_errors.sql section 9 and the 7202 #441 echo checks; partner-site/run-log.test.ts",
     "live_checks": [
       "sql select (select count(*) from client_errors where created_at > now() - interval '1 day') < 50"
@@ -15371,13 +15372,13 @@
     "id": "REQ-936",
     "title": "Work all bug reports and Mahad’s next change doc (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 21:43 UTC",
     "owner_quote": "\"theres a bunch of bug reports btw and also mahad is putting together another change doc\"",
     "rule": "owned by Fix every open staff bug report; Implement Mahad’s insurance replacement site edits.",
     "done_when": "every report fixed or answered.",
-    "proof": "Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread",
-    "test": null,
+    "proof": "Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.",
+    "test": "GAP (an outcome count: its live check is the guard, run daily by req-live-audit)",
     "live_checks": [
       "sql select (select count(*) from bug_reports where status = 'open') = 0"
     ]
@@ -15402,13 +15403,13 @@
     "id": "REQ-938",
     "title": "Server busy for staff from inactive tabs (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 22:51 UTC",
     "owner_quote": "\"Server busy keeps popping up for staff, if it’s because of inactive tabs then that should be fixed asap\"",
     "rule": "owned by Stop the database busy errors.",
     "done_when": "no busy errors from idle tabs.",
-    "proof": null,
-    "test": null,
+    "proof": "Dec 19: its outcome live check passes on the live audit (run 50450343059).",
+    "test": "GAP (an outcome count: its live check is the guard, run daily by req-live-audit)",
     "live_checks": [
       "sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5"
     ]
@@ -15433,13 +15434,13 @@
     "id": "REQ-940",
     "title": "Server busy still nonstop (Dec 9 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 9 2026 01:40 UTC",
     "owner_quote": "\"This is still happening nonstop\"",
     "rule": "owned by Stop the database busy errors.",
     "done_when": "no busy errors.",
-    "proof": null,
-    "test": null,
+    "proof": "Dec 19: its outcome live check passes on the live audit (run 50450343059).",
+    "test": "GAP (an outcome count: its live check is the guard, run daily by req-live-audit)",
     "live_checks": [
       "sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5"
     ]
@@ -15448,13 +15449,13 @@
     "id": "REQ-941",
     "title": "Customers see server busy (Dec 9 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 9 2026 03:47 UTC",
     "owner_quote": "\"Even customers are getting server is busy. Fix that so it never happens again\"",
     "rule": "owned by Stop the database busy errors.",
     "done_when": "no busy errors for customers.",
-    "proof": null,
-    "test": null,
+    "proof": "Dec 19: its outcome live check passes on the live audit (run 50450343059).",
+    "test": "GAP (an outcome count: its live check is the guard, run daily by req-live-audit)",
     "live_checks": [
       "sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5"
     ]
@@ -17253,8 +17254,10 @@
     "rule": "a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.",
     "done_when": "the Make filter on /cars lists Mercedes-Benz once and no make two spellings.",
     "proof": "web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql",
-    "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_make_typos_card_fit.sql",
-    "live_checks": []
+    "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)",
+    "live_checks": [
+      "sql select not exists (select 1 from (select distinct make from vehicles) a join (select distinct make from vehicles) b on a.make < b.make and length(app.car_key(a.make)) >= 6 and app.car_key_near(app.car_key(a.make), app.car_key(b.make)))"
+    ]
   },
   {
     "id": "REQ-1156",
@@ -17273,14 +17276,16 @@
     "id": "REQ-1157",
     "title": "Sample covers drive off too (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
     "owner_quote": null,
     "rule": "a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).",
     "done_when": "a click on a sample-cover card plays the drive-off before the car page opens.",
-    "proof": "web/src/components/CarCard.tsx (driving, drivePhoto)",
-    "test": "web/tests/e2e/audit-fixes.spec.ts",
-    "live_checks": []
+    "proof": "web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the rule is now a unit test",
+    "test": "web/src/lib/card-drive.test.ts",
+    "live_checks": [
+      "code web/src/lib/card-drive.ts has \"REQ-1157\""
+    ]
   },
   {
     "id": "REQ-1160",
