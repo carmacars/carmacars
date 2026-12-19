@@ -10223,10 +10223,10 @@
   "id": "REQ-1132",
   "title": "Rewards and each role's most important places are bottom tabs in the app",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 02:27 UTC (Abbas, via the coordinator)",
   "done_when": "a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.",
-  "reason": "apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)",
+  "reason": "",
   "test": "apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)"
  },
  {
@@ -10243,10 +10243,10 @@
   "id": "REQ-1133",
   "title": "Every customer and staff notice has an app alert, and app alerts can replace texts and emails",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 (Abbas, via the alerts thread)",
   "done_when": "on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.",
-  "reason": "migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/set...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)"
  },
  {

@@ -17023,7 +17023,7 @@
     "id": "REQ-1132",
     "title": "Rewards and each role's most important places are bottom tabs in the app",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 13 2026 02:27 UTC (Abbas, via the coordinator)",
     "owner_quote": "\"The rewards shit should be tab on the bottom on the app and whatever else is important to have\"",
     "rule": "at most five bottom tabs, most used first, Account last. Renter: Home, Cars, Trips, Rewards, Account. Owner, as the site's owner menu: Earnings, Cars, Messages, Rewards, Account (an owner who also rents: Earnings, Cars, Trips, Rewards, Account); Statements and payouts open from Earnings. Investor: Investments, Cars, More, Account. Admin: To do, Bookings, Cars, Messages, More. Staff: their top bar's buttons, then More. Messages is the first row of Account when it is not a tab.",
@@ -17031,7 +17031,10 @@
     "proof": "apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)",
     "test": "apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)",
     "live_checks": [
-      "code apps/carmacars-native/app/(tabs)/money.tsx has \"REQ-1132\""
+      "code apps/carmacars-native/app/(tabs)/money.tsx has \"REQ-1132\"",
+      "code apps/carmacars-native/src/logic/roles.ts has \"if (renter) { if (!r.owner) add('explore'); add('trips'); add('rewards'); }\"",
+      "code apps/carmacars-native/src/logic/roles.ts has \"if (r.owner) { add('inbox'); add('rewards'); }\"",
+      "code apps/carmacars-native/src/logic/staff.test.ts has \"['owner', 'ocars', 'inbox', 'rewards', 'profile']\""
     ]
   },
   {
@@ -17054,7 +17057,7 @@
     "id": "REQ-1133",
     "title": "Every customer and staff notice has an app alert, and app alerts can replace texts and emails",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 13 2026 (Abbas, via the alerts thread)",
     "owner_quote": "\"all mapped push notifications are setup? And push notifs replace text / email if they select that in the app\"",
     "rule": "every catalogue notice for a customer or staff member has an app alert topic, except sign-in codes and links, password resets, digests and summaries, and marketing. The Notifications page (website and app) has one switch, \"App alerts instead of texts and emails\". With it on and the app signed in on a phone, every optional kind whose app alert is on skips its text and email. Kinds marked Always on (codes, agreements, receipts, charges) still come by email. Turning any email or text on ends the switch. App alerts reach phones only once the Firebase keys are set (owner step).",
@@ -17062,7 +17065,10 @@
     "proof": "supabase/migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx",
     "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)",
     "live_checks": [
-      "code supabase/migrations/6745_req1133_app_alerts_instead.sql has \"REQ-1133\""
+      "code supabase/migrations/6745_req1133_app_alerts_instead.sql has \"REQ-1133\"",
+      "code supabase/migrations/6745_req1133_app_alerts_instead.sql has \"app.notify_app_covers(v_user, new.code)\"",
+      "code web/src/features/notifications/prefs.ts has \"APP_INSTEAD\"",
+      "sql select exists (select 1 from information_schema.columns where table_name = 'notify_profiles' and column_name = 'app_instead') and to_regprocedure('app.notify_app_covers(uuid,text)') is not null"
     ]
   },
   {
