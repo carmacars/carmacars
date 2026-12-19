@@ -39,7 +39,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
   return (
     <View testID="alerts-feed">
       <Wrap style={{ marginBottom: space.sm }}>
-        {FILTERS.map(([f, label]) => <Chip key={f} label={label} on={f === p.filter} onPress={() => ctx.open(f === 'all' ? p.base : `${p.base}?f=${f}`)} testID={`alerts-filter-${f}`} />)}
+        {FILTERS.map(([f, label]) => <Chip key={f} label={label} on={f === p.filter} onPress={() => ctx.open(f === 'unread' ? p.base : `${p.base}?f=${f}`)} testID={`alerts-filter-${f}`} />)}
       </Wrap>
       <Row style={{ justifyContent: 'space-between' }}>
         {unread > 0 ? <Small>{`${unread} unread`}</Small> : <View />}

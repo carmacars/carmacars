@@ -347,3 +347,31 @@ select test.eq('REQ-1149 a run without the list leaves the To do open',
 insert into r1149 select 4, app.req_live_audit_report('{"results": [], "stale": []}');
 select test.eq('REQ-1149 the To do closes when no REQ is stale',
   (select (r ->> 'stale_closed') || ' ' || (select count(*) from tasks where dedupe_key = 'req_stale' and status = 'open') from r1149 where k = 4), '1 0');
+
+-- 6662 (REQ-1082, REQ-1083, Abbas Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
+select test.mk_booking('TP2003', 'TP20V', 'tp20_ren', '2026-09-01 10:00', '2026-09-03 10:00', 'cancelled');
+select test.mk_booking('TP2004', 'TP20V', 'tp20_ren', '2026-10-12 10:00', '2026-10-14 10:00', 'on_rent');
+insert into phone_threads (id, number, renter_id) values (test.id('thread:tp20a'), '+14165550201', test.id('renter:tp20_ren')), (test.id('thread:tp20b'), '+14165550202', null),
+  (test.id('thread:tp20c'), '+14165550203', null);
+insert into tasks (id, task_type, queue, title, status, priority, related_table, related_id, created_at)
+select test.id('task:tp20' || x), 'phone_missed_call', 'cs', 'tp20 missed ' || x, 'open', 'normal', 'phone_threads', test.id('thread:tp20' || x), '2026-10-10 10:00+00' from unnest(array['a', 'b', 'c']) x;
+-- a: staff texted back; b: only the automatic missed-call text; c: nobody
+insert into phone_outbox (id, thread_id, to_number, body, kind) values (test.id('out:tp20a'), test.id('thread:tp20a'), '+14165550201', 'Hi, calling you back', 'staff'),
+  (test.id('out:tp20b'), test.id('thread:tp20b'), '+14165550202', 'Sorry we missed your call', 'missed_call');
+insert into phone_activity (thread_id, kind, direction, outbox_id, created_at) values
+  (test.id('thread:tp20a'), 'text', 'out', test.id('out:tp20a'), '2026-10-10 11:00+00'),
+  (test.id('thread:tp20b'), 'text', 'out', test.id('out:tp20b'), '2026-10-10 10:01+00');
+select pg_temp.mk('booking_request', 'TP2003', '2026-10-01 10:00+00');
+select pg_temp.mk('booking_request', 'TP2004', '2026-10-10 10:00+00');
+select app.job_todo_sweep('2026-10-11 12:00+00');
+select test.eq('callback: staff texted back, so it is closed', (select status::text from tasks where title = 'tp20 missed a'), 'cancelled');
+select test.eq('callback: only the automatic text, so it stays', (select status::text from tasks where title = 'tp20 missed b'), 'open');
+select test.eq('callback: nobody reached out, so it stays', (select status::text from tasks where title = 'tp20 missed c'), 'open');
+select test.eq('booking request of a cancelled booking is closed, a live one stays',
+  (select string_agg(status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'open,cancelled');
+-- 6676 (REQ-1091): every To do type has an auto-close rule; a type without one cannot be added; chat requests close after a day.
+select test.eq('every task rule has an auto-close rule', (select count(*)::int from task_rules where auto_close is null), 0);
+select test.eq('a chat request expires after one day', app.todo_expires_after('chat_request'), interval '1 day');
+select test.eq('a deposit release is closed by a person, never by the clock', (select auto_close from task_rules where task_type = 'release_deposit') || '/' || coalesce(app.todo_expires_after('release_deposit')::text, 'none'), 'person/none');
+select test.throws('a new To do type without an auto-close rule is refused',
+  $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');
