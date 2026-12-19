@@ -12746,25 +12746,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out"
 - Rule: find why (any lock reason, not only townhall), give access back, and fix the cause so it cannot recur.
 - Done when: the staff member signs in to the staff portal; the cause has a fix and a test.
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at is not null)
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and lock_reason = 'inactivity')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and lock_reason = 'townhall')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at is not null and lock_reason is null)
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at > '2026-12-18 23:00Z')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-18 23:00Z')
-- Live check: sql select coalesce(app.agreement_locked('f25adc33-8311-4686-a92a-4c3d4b055492'), false)
-- Live check: sql select coalesce(app.academy_locked('f25adc33-8311-4686-a92a-4c3d4b055492'), false)
-- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'onboarding_locked')::boolean, false)
-- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'field')::boolean, false)
-- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'va') is not null and (public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'va') <> 'false', false)
-- Live check: sql select exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-18 23:30Z')
-- Live check: sql select exists (select 1 from audit_log where action = 'staff_inactive_locked' and entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-10')
-- Live check: sql select exists (select 1 from staff_restore_requests where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and decided_at is null)
-- Live check: sql select exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and sp.lock_reason = 'inactivity' and not app.staff_is_test(sp.user_id) and sp.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492')
-- Live check: sql select (select count(*) from staff_profiles sp where sp.inactive_locked_at is not null and not app.staff_is_test(sp.user_id)) >= 3
-- Live check: sql select exists (select 1 from staff_profiles sp join user_roles r on r.user_id = sp.user_id and r.role = 'field' where sp.inactive_locked_at is not null and not app.staff_is_test(sp.user_id))
-- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'two_step_required')::boolean, false)
-- Live check: sql select exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and status = 'active')
+- Live check: sql select exists (select 1 from users u join staff_profiles sp on sp.user_id = u.id where u.id <> 'f25adc33-8311-4686-a92a-4c3d4b055492' and split_part(btrim(u.full_name), ' ', 1) = split_part(btrim((select full_name from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492')), ' ', 1))
+- Live check: sql select exists (select 1 from users u join staff_profiles sp on sp.user_id = u.id where u.id <> 'f25adc33-8311-4686-a92a-4c3d4b055492' and split_part(btrim(u.full_name), ' ', 1) = split_part(btrim((select full_name from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492')), ' ', 1) and sp.inactive_locked_at is not null)
+- Live check: sql select exists (select 1 from users u where u.id <> 'f25adc33-8311-4686-a92a-4c3d4b055492' and split_part(btrim(u.full_name), ' ', 1) = split_part(btrim((select full_name from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492')), ' ', 1))
+- Live check: sql select coalesce(jsonb_array_length(public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') -> 'academy_required'), 0) > 0
+- Live check: sql select exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-10')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_seen_at > '2026-12-15')
+- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18')
+- Live check: sql select exists (select 1 from audit_log where action = 'staff_inactive_locked' and entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492')
+- Live check: sql select exists (select 1 from audit_log where action like '%unlock%' and entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-15')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-15')
+- Live check: sql select exists (select 1 from staff_profiles sp where sp.lock_reason = 'inactivity' and sp.inactive_locked_at > '2026-12-18 23:30Z' and not app.staff_is_test(sp.user_id))
+- Live check: sql select (select count(*) from staff_profiles sp where sp.lock_reason = 'inactivity' and not app.staff_is_test(sp.user_id)) >= 5
+- Live check: sql select (select count(*) from staff_profiles sp where sp.lock_reason = 'inactivity' and not app.staff_is_test(sp.user_id)) >= 10
+- Live check: sql select (select count(*) from staff_profiles sp where sp.lock_reason = 'inactivity' and sp.is_active and not app.staff_is_test(sp.user_id)) >= 3
+- Live check: sql select (select count(*) from staff_profiles sp join user_roles r on r.user_id = sp.user_id and r.role = 'field' where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 2
+- Live check: sql select exists (select 1 from notification_outbox where status = 'suppressed' and status_reason = 'not sent: staff access suspended' and created_at > now() - interval '7 days')
+- Live check: sql select (select count(*) from notification_outbox where status = 'suppressed' and status_reason = 'not sent: staff access suspended' and created_at > now() - interval '7 days') >= 20
+- Live check: sql select exists (select 1 from notification_outbox where status = 'suppressed' and status_reason = 'not sent: staff access suspended' and code like 'field%' and created_at > now() - interval '7 days')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_warned_at > '2026-12-12')
+
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
 ### REQ-1170 ChatGPT Business Hub set up for every business
