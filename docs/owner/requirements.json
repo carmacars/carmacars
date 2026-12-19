@@ -16543,7 +16543,7 @@
     "id": "REQ-1051",
     "title": "Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 03:28 UTC (coordinator, from the owner's chat after the reset; follows REQ-999)",
     "owner_quote": "\"Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items.\"",
     "rule": "a number first heard from before its person was on the site (a renter who signs up later, a sign-in phone that is not the renter's mobile, an unknown number whose Quo contact name is exactly one renter and whose calls fall in that renter's booking) is tied by itself; every call, text and email of a renter goes on the booking it falls in by date (3 days before the request or pickup to 7 days after the return; a live booking before an expired or cancelled one); an insurer adjuster's calls and texts go on the insurer rental; staff links are never changed. The Unmatched list leaves out job applicants, toll-free business numbers, numbers that only got a sign-in code and conversations already on a booking; list_unmatched_comms with id reads one conversation. Payments (e-Transfers, Airwallex) stay with REQ-996 and the \"Record every rental\" work.",
