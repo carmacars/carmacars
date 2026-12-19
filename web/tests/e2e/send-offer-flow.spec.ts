@@ -112,8 +112,7 @@ test('reopen offer: the calendar opens in front of the dialog and a new pickup c
   await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${`Ada Reopen ${tag()}`})`;
   await sql`insert into user_roles (user_id, role) values (${id}, 'admin')`;
   const rid = randomUUID(); const remail = `rita.reopen.${tag()}@example.test`;
-  await sql`insert into local_auth.users (id, email, password_hash) values (${rid}, ${remail}, ${hash(PW)})`;
-  await sql`select public.register_account(${rid}, ${remail}, ${'Rita Reopen'}, null)`;
+  await sql`insert into renters (id, user_id, legal_name, date_of_birth, mobile, email, identity_status) values (${rid}, null, 'Rita Reopen', date '1990-05-05', '647-555-0199', ${remail}, 'verified')`;
   const vin = `5XYKF${randomBytes(6).toString('hex').toUpperCase()}`.slice(0, 17).padEnd(17, '3').replace(/[IOQ]/g, 'A');
   const [r] = await sql`select app.vehicle_add(${id}, ${sql.json({ supply_type: 'company', vin, plate: `RO${randomBytes(2).toString('hex').toUpperCase()}`, year: 2024, make: 'Kia', model: 'K5',
     rates: { daily: 10000, weekend: 10000, weekly: 70000, monthly: 300000, deposit: 30000 } })}) as v`;

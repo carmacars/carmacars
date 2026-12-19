@@ -457,6 +457,7 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
   const sql = db();
   const phone = test.info().project.name.startsWith('phone');
   const admin = await mkPerson(sql, 'Tb Admin', ['admin']);
+  const staff = await mkPerson(sql, 'Tr Staff', ['va']);
   const page = await newPage(browser, phone);
   await signIn(page, admin.email);
   await page.goto('/admin/sales-leads', { waitUntil: 'networkidle' });
@@ -493,7 +494,6 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
   await page.context().close();
   await sql.end();
   // REQ-143 and REQ-325 (second pass, Dec 19): Admin and staff bars are one row of at most six at 320, 375 and 1440, no sideways scroll
-  const staff = await mkPerson(sql, 'Tr Staff', ['va']);
   for (const [who, path] of [[admin, '/admin/sales-leads'], [staff, '/staff']] as const) {
     for (const width of [320, 375, 1440]) {
       const c = await browser.newContext({ viewport: { width, height: width < 600 ? 740 : 900 }, baseURL: test.info().project.use.baseURL });
