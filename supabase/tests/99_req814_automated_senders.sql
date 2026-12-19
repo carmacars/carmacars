@@ -304,7 +304,7 @@ select test.ok('REQ-1102 the weekly list and the send step use the same gate',
   and pg_get_functiondef('app.marketing_new_cars_batch(timestamptz)'::regprocedure) like '%''image'', app.marketing_car_photo(c.vehicle_id)%');
 select test.ok('REQ-1102 a test account address gets no marketing email', not app.marketing_can_email('verify-nce@carmacars.ca'));
 
--- REQ-1051 (7310): mail from known systems and vendors is not a customer: flagged, off the Unmatched list; a person's mail stays
+-- REQ-1051 (7312): mail from known systems and vendors is not a customer: flagged, off the Unmatched list; a person's mail stays
 insert into inbound_emails (message_id, from_address, subject, body) values
   ('<v7307a@test>', 'support@info.airwallex.com', 'Your CAD available balance is low', 'x'),
   ('<v7307b@test>', 'asker@example.test', 'Quote request', 'Is the Civic free on Friday?');
