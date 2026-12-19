@@ -7,9 +7,17 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
-## Next free (Dec 19 2026 06:20Z, 5ur2tk claim)
+## Next free (Dec 19 2026 07:30Z, 5ur2tk claim)
 - REQ: 1226 (unchanged)
-- Migration: 7313 (7312 5ur2tk REQ-1051 vendor mail off the Unmatched list)
+- Migration: 7318 (7317 5ur2tk REQ-1051 vendor mail off the Unmatched list; was 7312, taken by kzndfv)
+
+## Next free (Dec 19 2026 06:35Z, a9vtm5 claim)
+- REQ: 1226 (unchanged)
+- Migration: 7319 (7317 a9vtm5 REQ-1092 insurer-confirmed restored after the Dec 14 revert (was 6677); 7318 a9vtm5 REQ-1100 one alert per event restored (was 6693))
+
+## Next free (Dec 19 2026 06:20Z, kzndfv claim)
+- REQ: 1226 (unchanged)
+- Migration: 7317 (7312-7316 kzndfv REQ-1223 money sweep part 1: 7312 guides for REQ-585 invoice preview, 7313-7316 reserved for REQ-811 dispute evidence to Airwallex and follow-ups)
 
 ## Next free (Dec 19 2026 06:10Z, u0l94p claim)
 - REQ: 1226 (unchanged)
