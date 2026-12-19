@@ -33,7 +33,7 @@ export default function TabsLayout() {
   // the staff tabs carry the names of the website's top bar buttons
   const work = staffTabs(me?.roles ?? null);
   // REQ-1131: a work tab wears its website top bar icon (Map a map, Money money), not a stand-in by position
-  const glyph = (t: Tab): IconName => { const i = (WORK_TABS as readonly string[]).indexOf(t); const w = i >= 0 ? work[i] : undefined; return w ? TOP_GLYPH[w.icon] : GLYPH[t]; };
+  const glyph = (t: Tab): IconName => { const i = (WORK_TABS as readonly string[]).indexOf(t); const w = i >= 0 ? work[i] : undefined; return w ? (/\/camera$/.test(w.href) ? 'camera' : TOP_GLYPH[w.icon]) : GLYPH[t]; };
   const label = (t: Tab) => { const i = (WORK_TABS as readonly string[]).indexOf(t); return i >= 0 ? work[i]?.label ?? TAB_LABEL[t] : TAB_LABEL[t]; };
   return (
     <InTabs.Provider value>

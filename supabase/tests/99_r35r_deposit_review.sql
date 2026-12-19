@@ -148,6 +148,9 @@ select test.eq('countdowns: one booking, sorted by the hold',
   (select jsonb_array_length(v -> 'rows') || ':' || (v ->> 'sort') from (select test.rr_read('rr_admin', 'finance_countdowns', '{"booking": "RR-1", "sort": "hold"}') v) x), '1:hold');
 
 -- the alerts: once at 48 hours, once at 24, never twice; an overdue payment once
+-- 7318 (REQ-1100): no hold alerts while cards are off, so this block runs with card payments on
+update program_settings set card_payments = true;
+update card_processor_state set charges_enabled = true;
 select app.drr_alerts(now());
 select app.drr_alerts(now());
 select test.eq('alerts: the hold (48 hours) and the overdue payment, each once',
