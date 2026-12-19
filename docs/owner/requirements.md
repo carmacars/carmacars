@@ -12746,25 +12746,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out"
 - Rule: find why (any lock reason, not only townhall), give access back, and fix the cause so it cannot recur.
 - Done when: the staff member signs in to the staff portal; the cause has a fix and a test.
-- Live check: sql select exists (select 1 from users u join staff_profiles sp on sp.user_id = u.id where u.id <> 'f25adc33-8311-4686-a92a-4c3d4b055492' and split_part(btrim(u.full_name), ' ', 1) = split_part(btrim((select full_name from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492')), ' ', 1))
-- Live check: sql select exists (select 1 from users u join staff_profiles sp on sp.user_id = u.id where u.id <> 'f25adc33-8311-4686-a92a-4c3d4b055492' and split_part(btrim(u.full_name), ' ', 1) = split_part(btrim((select full_name from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492')), ' ', 1) and sp.inactive_locked_at is not null)
-- Live check: sql select exists (select 1 from users u where u.id <> 'f25adc33-8311-4686-a92a-4c3d4b055492' and split_part(btrim(u.full_name), ' ', 1) = split_part(btrim((select full_name from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492')), ' ', 1))
-- Live check: sql select coalesce(jsonb_array_length(public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') -> 'academy_required'), 0) > 0
-- Live check: sql select exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-10')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_seen_at > '2026-12-15')
-- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18')
-- Live check: sql select exists (select 1 from audit_log where action = 'staff_inactive_locked' and entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492')
-- Live check: sql select exists (select 1 from audit_log where action like '%unlock%' and entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-15')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-15')
-- Live check: sql select exists (select 1 from staff_profiles sp where sp.lock_reason = 'inactivity' and sp.inactive_locked_at > '2026-12-18 23:30Z' and not app.staff_is_test(sp.user_id))
-- Live check: sql select (select count(*) from staff_profiles sp where sp.lock_reason = 'inactivity' and not app.staff_is_test(sp.user_id)) >= 5
-- Live check: sql select (select count(*) from staff_profiles sp where sp.lock_reason = 'inactivity' and not app.staff_is_test(sp.user_id)) >= 10
-- Live check: sql select (select count(*) from staff_profiles sp where sp.lock_reason = 'inactivity' and sp.is_active and not app.staff_is_test(sp.user_id)) >= 3
-- Live check: sql select (select count(*) from staff_profiles sp join user_roles r on r.user_id = sp.user_id and r.role = 'field' where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 2
-- Live check: sql select exists (select 1 from notification_outbox where status = 'suppressed' and status_reason = 'not sent: staff access suspended' and created_at > now() - interval '7 days')
-- Live check: sql select (select count(*) from notification_outbox where status = 'suppressed' and status_reason = 'not sent: staff access suspended' and created_at > now() - interval '7 days') >= 20
-- Live check: sql select exists (select 1 from notification_outbox where status = 'suppressed' and status_reason = 'not sent: staff access suspended' and code like 'field%' and created_at > now() - interval '7 days')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_warned_at > '2026-12-12')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area in ('/staff', '/staff/field'))
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff/field')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/field/%')
+- Live check: sql select (select count(*) from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null) >= 2
+- Live check: sql select (select count(*) from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null) >= 4
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.reason = 'client_errors')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.reason like 'stuck%')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.created_at > '2026-12-18')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.created_at > '2026-12-16')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and not t.passed))
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed))
+- Live check: sql select exists (select 1 from users u join staff_profiles sp on sp.user_id = u.id where u.id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and u.last_sign_in_at > sp.inactive_unlocked_at)
+- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and action = 'staff_restore_requested')
+- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and action like 'academy%')
+- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and action in ('INSERT', 'UPDATE'))
+- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and entity_table = 'staff_profiles')
+- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and entity_table = 'users')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-18')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-17')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.cleared_by is null)
+- Live check: sql select exists (select 1 from staff_profiles sp where sp.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and sp.onboarding_exempt)
+- Live check: sql select coalesce(app.academy_waived('f25adc33-8311-4686-a92a-4c3d4b055492'), false)
 
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
