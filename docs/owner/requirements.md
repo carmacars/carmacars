@@ -210,8 +210,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5123')
 
 ### REQ-016 Notify on every new request
-- Status: in progress
-- Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes)
+- Status: done
+- Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes) Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req556_manager_invite_door.sql 7040 block: one bell notice and one email per Admin on a new request, Sales after 15 minutes (REQ-349)), and its migration live check passes on the live audit (run 50450343059).
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7040 block); supabase/tests/07_notifications.sql
 - Asked: Nov 26 17:38
 - Owner: "Why am I not getting notified for requests, only when expiring"
@@ -1436,8 +1436,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/release-process.md has "team update in the CarmaCars Team WhatsApp"
 
 ### REQ-172 Owner exit terms: 2 months' notice, buyout at blue book plus 10%
-- Status: in progress
-- Proof: branch lszb3a-w12: migration 7112 (owner_leaving read by customer service and fleet through app.owner_leaving_json); web/src/app/staff/owners/[id]/page.tsx (LeavingCard, no answer buttons). Live: 5322:93,196 (notice, buyout), app/owner/vehicles/[id]/page.tsx:59-62, app/admin/owners/[id]/page.tsx:246
+- Status: done
+- Proof: branch lszb3a-w12: migration 7112 (owner_leaving read by customer service and fleet through app.owner_leaving_json); web/src/app/staff/owners/[id]/page.tsx (LeavingCard, no answer buttons). Live: 5322:93,196 (notice, buyout), app/owner/vehicles/[id]/page.tsx:59-62, app/admin/owners/[id]/page.tsx:246 Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_h51o_owner_exit_terms.sql: 2-month notice, the owner portal read, Admin sees the acceptance, no sale under notice); its live checks pass on the live audit (run 50450343059).
 - Test: supabase/tests/99_h51o_owner_exit_terms.sql; web/src/features/owner/exit-terms.test.ts
 - Asked: Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)
 - Owner: "car owners must give us a 2 month notice if they want their car back or if they want us to purchase their car. if a vehicle owner wants, we can purchase their car for the blue book value plus 10% but we need that 2 month notice" (and after 6 months the company covers the transfer-back fees)
@@ -2768,8 +2768,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'staff_profiles_approval_whatsapp' and tgenabled = 'O' and not tgisinternal)
 
 ### REQ-222 Staff working schedules
-- Status: in progress
-- Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs
+- Status: done
+- Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_r44_staff_in_canada.sql 7020 block: the stored schedule in words on the Welcome page, agreement and role pages); its live checks pass on the live audit (run 50450343059).
 - Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: early Nov (chat turn 3695)
 - Owner: "Customer service : Your schedule is 6 days a week and 10 hours per day. 8am to 6pm. Your day off is every tuesday. And your breaks are up to your discretion, just be reasonable please" "Finance: Hey so your days are Monday Wednesday and Friday as well as every 10th and 15th. If you have overflow work, then it is suggested that you come into work one more day that week. You start on Wednesday. Your hours are 10am to 7pm. Breaks are up to your discretion; just be reasonable" "Fleet: 6 days a week, Sunday off. Your hours can be 11am to 9pm Toronto time. Breaks are flexible, just be reasonable"
@@ -6921,8 +6921,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_has_line')
 
 ### REQ-545 Reuse an extension number when staff leave
-- Status: in progress
-- Proof: 5961 frees a leaver's extension for the next hire (5961_ext_leavers_voicemail_admin.sql:36); branch lszb3a-w06 migration 7050_req545_line_reuse.sql (no number bought while a leaver's is free; Use the free number moves it to the hire), features/phone/StaffLine.tsx; guide 7053
+- Status: done
+- Proof: 5961 frees a leaver's extension for the next hire (5961_ext_leavers_voicemail_admin.sql:36); branch lszb3a-w06 migration 7050_req545_line_reuse.sql (no number bought while a leaver's is free; Use the free number moves it to the hire), features/phone/StaffLine.tsx; guide 7053 Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req543_staff_extensions.sql 7050 block: the hire takes the leaver's free number, a second hire cannot), and its migration live check passes on the live audit (run 50450343059).
 - Test: supabase/tests/99_req543_staff_extensions.sql
 - Asked: Dec 2 14:22
 - Owner: "reuse that extension number for a different staff member"
@@ -7063,8 +7063,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from staff_profiles where manager_id is not null)
 
 ### REQ-556 Staff suspension shows the reason
-- Status: in progress
-- Proof: Admin: 5670:18-55 end_reason, staff_access_facts; admin/settings/[section]/page.tsx:663. Staff (branch lszb3a-w04, not live): migration 7030 (server_staff_access_reason, reason in the suspension email); web features/access/Access.tsx AccessReasonNote on No access, staff/my-pay, staff-restore; emails/src/emails/staff_access_suspended.mjs
+- Status: done
+- Proof: Admin: 5670:18-55 end_reason, staff_access_facts; admin/settings/[section]/page.tsx:663. Staff (branch lszb3a-w04, not live): migration 7030 (server_staff_access_reason, reason in the suspension email); web features/access/Access.tsx AccessReasonNote on No access, staff/my-pay, staff-restore; emails/src/emails/staff_access_suspended.mjs Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req556_manager_invite_door.sql 7030 block: a suspended or ended person reads the reason on No access, My pay, the restore page and the email); its live checks pass on the live audit (run 50450343059).
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7030 block)
 - Asked: Dec 2 19:52
 - Owner: "when staff accounts get suspended, it should say why"
@@ -7111,8 +7111,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_townhall')
 
 ### REQ-560 Dispute evidence status updates after submission
-- Status: in progress
-- Proof: Live: 5670_req556_559_staff_admin.sql:98 (closes the Stripe dispute To do). Built on branch lszb3a-w11, not live: supabase/migrations/7101_req560_airwallex_dispute_todo_closes.sql (also closes the Airwallex dispute To do, and backfills)
+- Status: done
+- Proof: Live: 5670_req556_559_staff_admin.sql:98 (closes the Stripe dispute To do). Built on branch lszb3a-w11, not live: supabase/migrations/7101_req560_airwallex_dispute_todo_closes.sql (also closes the Airwallex dispute To do, and backfills) Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req352_money_followups.sql: an Airwallex dispute To do is open before evidence and done after), and its migration live check passes on the live audit (run 50450343059).
 - Test: supabase/tests/99_req352_money_followups.sql
 - Asked: Dec 2 19:52
 - Owner: "dispute was done and it still says dispute evidence needs to be submitted"
