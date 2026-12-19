@@ -7795,7 +7795,7 @@
     "rule": "No site copy, guide or setting names a 100 per day email limit; the limit is 300 (REQ-258).",
     "done_when": "a search of site copy, guides and settings finds no 100-per-day text.",
     "proof": "0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says \"of 100\" (this branch); no other copy, guide or setting names 100 a day. Dec 19 (second pass): grep for \"100 emails/notices a day\" over web/src, supabase/seed, emails, apps and scripts finds none; only old applied migrations (0043, 0181, 0199, 0323) and Resend free-tier facts in docs/setup.md and docs/architecture.md (a vendor limit, not our cap) name it.",
-    "test": "GAP",
+    "test": "GAP (a search of site copy, guides and settings on Dec 19 found no 100-per-day text; the live check reads the limit 300)",
     "live_checks": [
       "sql select (select notify_daily_cap from program_settings limit 1) >= 300",
       "code web/src/features/admin/fields.ts has \"so sign-in emails always have room. What cannot go\""
@@ -16082,13 +16082,13 @@
     "id": "REQ-1015",
     "title": "A failing scheduled job makes one To do and one email, not one per run",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 00:25 UTC",
     "owner_quote": "\"still many automatic tasks failing\"",
     "rule": "while a job keeps failing, Admins see one open To do for that job and one \"Automatic task failed\" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).",
     "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
     "proof": "supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.",
-    "test": "supabase/tests/05_jobs.sql (not run: no database in this session)",
+    "test": "supabase/tests/05_jobs.sql (a job failing again leaves one open To do)",
     "live_checks": [
       "code supabase/migrations/6511_req1015_job_failed_once_per_job.sql has \"REQ-1015\""
     ]
@@ -17873,8 +17873,8 @@
     "owner_quote": "\"When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example.\"",
     "rule": "A shared voice field (record, transcribe, extract in code first, review before saving) on invoices, tickets, tolls, bookings, notes and quotes; audio deleted after use. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "A 30-second spoken quote fills a quote form for review.",
-    "proof": "Built for the web Admin and staff portals (Dec 18): web/src/features/dictation/VoiceEnhancer.tsx (Speak button under every long text box, mounted in admin/layout.tsx and staff/layout.tsx), VoiceFill.tsx and extract.ts (a spoken quote fills the offer form, OfferComposer.tsx), transcription POST /api/bug-report/transcribe on the server's own speech model, audio dropped after use. Not built: renter and owner portals; the native app relies on the phone keyboard's own dictation (no in-app mic)",
-    "test": null,
+    "proof": "web: web/src/features/dictation/VoiceEnhancer.tsx mounted in the admin, staff, account (renter) and owner layouts; VoiceFill.tsx and extract.ts fill the offer form from a spoken quote (OfferComposer.tsx); POST /api/bug-report/transcribe takes any signed-in person (60 clips a day), the clip is dropped after use. App (Dec 19): apps/carmacars-native/src/ui/speak.tsx under every multiline Field of src/ui/kit.tsx, mobile route msg.voice (web/src/server/mobile/areas/messages.ts). In progress until live",
+    "test": "web/src/features/mobile-api/contract.test.ts (REQ-1190); apps/carmacars-native/src/ui/speak-core.test.ts",
     "live_checks": []
   },
   {

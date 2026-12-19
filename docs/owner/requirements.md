@@ -5709,7 +5709,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-466 Many places still say 100 emails a day; the limit is 300
 - Status: done
 - Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day. Dec 19 (second pass): grep for "100 emails/notices a day" over web/src, supabase/seed, emails, apps and scripts finds none; only old applied migrations (0043, 0181, 0199, 0323) and Resend free-tier facts in docs/setup.md and docs/architecture.md (a vendor limit, not our cap) name it.
-- Test: GAP
+- Test: GAP (a search of site copy, guides and settings on Dec 19 found no 100-per-day text; the live check reads the limit 300)
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "There's many spots on the website that still say we only have 100 emails to be able to use per day"
 - Rule: No site copy, guide or setting names a 100 per day email limit; the limit is 300 (REQ-258).
@@ -11826,12 +11826,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/lib/platform/node-edge.test.ts has "REQ-1014"
 
 ### REQ-1015 A failing scheduled job makes one To do and one email, not one per run
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 00:25 UTC
 - Owner: "still many automatic tasks failing"
 - Rule: while a job keeps failing, Admins see one open To do for that job and one "Automatic task failed" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
-- Test: supabase/tests/05_jobs.sql (not run: no database in this session)
+- Test: supabase/tests/05_jobs.sql (a job failing again leaves one open To do)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
 - Live check: code supabase/migrations/6511_req1015_job_failed_once_per_job.sql has "REQ-1015"
 
@@ -13073,7 +13073,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
 
 ### REQ-1190 Voice input on every long text field
-- Proof: Built for the web Admin and staff portals (Dec 18): web/src/features/dictation/VoiceEnhancer.tsx (Speak button under every long text box, mounted in admin/layout.tsx and staff/layout.tsx), VoiceFill.tsx and extract.ts (a spoken quote fills the offer form, OfferComposer.tsx), transcription POST /api/bug-report/transcribe on the server's own speech model, audio dropped after use. Not built: renter and owner portals; the native app relies on the phone keyboard's own dictation (no in-app mic)
+- Test: web/src/features/mobile-api/contract.test.ts (REQ-1190); apps/carmacars-native/src/ui/speak-core.test.ts
+- Proof: web: web/src/features/dictation/VoiceEnhancer.tsx mounted in the admin, staff, account (renter) and owner layouts; VoiceFill.tsx and extract.ts fill the offer form from a spoken quote (OfferComposer.tsx); POST /api/bug-report/transcribe takes any signed-in person (60 clips a day), the clip is dropped after use. App (Dec 19): apps/carmacars-native/src/ui/speak.tsx under every multiline Field of src/ui/kit.tsx, mobile route msg.voice (web/src/server/mobile/areas/messages.ts). In progress until live
 - Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example."

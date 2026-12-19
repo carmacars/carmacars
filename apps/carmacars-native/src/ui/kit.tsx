@@ -14,6 +14,7 @@ import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
 
 export { useReducedMotion } from '@/ui/motion';
 import { useReducedMotion } from '@/ui/motion';
+import { SpeakButton } from '@/ui/speak';
 
 /** REQ-1039: the site's scroll reveal (Effects.tsx REVEAL): content still below the screen rises in once when it scrolls
  *  into view (12% from the bottom, like the site's rootMargin). A scroll view gives its children this to listen to. */
@@ -191,6 +192,9 @@ export function Field({ label, error, help, ...input }: { label: string; error?:
         onFocus={(e) => { setFocus(true); input.onFocus?.(e); }} onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
         style={[s.input, focus && { borderColor: color.ink }, !!error && { borderColor: color.red }, input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, input.style]} />
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : help ? <Text style={[type.small, { marginTop: space.xs }]}>{help}</Text> : null}
+      {/* REQ-1190: a long text box (3 lines or more) also takes a spoken answer */}
+      {input.multiline && input.editable !== false && !input.secureTextEntry && typeof input.value === 'string' && input.onChangeText && (input.numberOfLines ?? 4) >= 3
+        ? <View style={{ marginTop: space.sm }}><SpeakButton value={input.value} max={input.maxLength} onText={input.onChangeText} /></View> : null}
     </Animated.View>
   );
 }

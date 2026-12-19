@@ -27,6 +27,12 @@ export const MESSAGES_H: AreaHandlers<keyof typeof MESSAGES> = {
     const j = (await res.json().catch(() => ({}))) as { id?: string; kind?: string; error?: string };
     return res.ok && j.id ? ok({ id: j.id, kind: j.kind }) : fail('refused', j.error ?? 'Not sent. Try again.', res.status >= 400 ? res.status : 400);
   },
+  'msg.voice': async ({ req }) => {
+    const { POST } = await import('@/app/api/bug-report/transcribe/route');
+    const res = await POST(req);
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; text?: string; message?: string };
+    return res.ok && j.ok ? ok({ text: j.text ?? '' }) : fail('refused', j.message ?? 'The words could not be made. Type it.', res.status >= 400 ? res.status : 400);
+  },
   'msg.fileUrl': async ({ body }) => {
     const w = await who(body.side);
     if (!w) return noOne();
