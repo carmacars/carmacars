@@ -14,6 +14,7 @@ import { openAgreement } from '@/server/portal/agreement';
 import { sha256Hex } from '@/server/links';
 import { proofKind } from '@/features/money/etransfer';
 import { fail } from './common';
+import { submitDisputeToAirwallex } from '@/server/airwallex-dispute-submit';
 
 // The Agreement card of a booking (migration 0154): fill what the agreements are missing, an Admin's override of the
 // check-in check, resend the links of a version waiting, make the agreements again, the dispute evidence pack; and the
@@ -70,6 +71,16 @@ export async function disputePackPrepare(booking: string, dueAt: string, refresh
 /** 5350 (REQ-037): the owner submitted the pack in the Stripe Dashboard. */
 export async function disputePackMarkSubmitted(booking: string, refresh?: string[]): Promise<R> {
   try { const { user, aal } = await staff(); await door(user.id, 'ops_do', 'dispute_pack_mark_submitted', { booking }, aal); for (const p of refresh ?? []) revalidatePath(p); return { ok: true, data: null }; } catch (e) { return fail(e); }
+}
+/** REQ-811 (7313): an Admin sends the pack's evidence to Airwallex on the dispute itself; the pack is then marked submitted. */
+export async function disputePackSubmitAirwallex(booking: string, refresh?: string[]): Promise<R<{ files: number }>> {
+  try {
+    const { user, aal } = await staff();
+    await door(user.id, 'ops_read', 'dispute_pack_view', { booking }, aal);
+    const r = await submitDisputeToAirwallex(user.id, booking);
+    for (const p of refresh ?? []) revalidatePath(p);
+    return { ok: true, data: { files: r.files } };
+  } catch (e) { return fail(e); }
 }
 /** 5350 (REQ-037): another person's ID (a partner, a second driver) for the pack: a JPEG or PNG under 10 MB. */
 export async function disputePackAddId(form: FormData): Promise<R> {

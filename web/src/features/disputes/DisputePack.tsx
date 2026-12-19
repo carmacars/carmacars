@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { when } from '@/features/agreement/model';
 import { DateInput } from '@/components/DateInput';
 import { WhyDisabled } from '@/components/WhyDisabled';
-import { disputePackAddId, disputePackMarkSubmitted, disputePackPrepare } from '@/server/actions/agreements';
+import { disputePackAddId, disputePackMarkSubmitted, disputePackPrepare, disputePackSubmitAirwallex } from '@/server/actions/agreements';
 
 // 5350 (REQ-037): the dispute pack with its deadline, what it holds (the renter's licence and selfie, other people's IDs,
 // the signed agreement), another person's ID added in one step, and Mark submitted once the owner submitted it in the
@@ -33,12 +33,13 @@ export function DisputePack({ v, refresh, docBase }: { v: DisputePackView; refre
     done(r, 'Added. The pack is built again with it.');
     if (r.ok) { setWhose(''); setFile(null); if (fileRef.current) fileRef.current.value = ''; }
   });
+  const toAirwallex = () => run(async () => { const r = await disputePackSubmitAirwallex(v.booking_id, refresh); done(r, r.ok ? `Sent to Airwallex with ${r.data.files} photos and IDs, and marked submitted.` : ''); });
   const submitted = () => run(async () => done(await disputePackMarkSubmitted(v.booking_id, refresh), 'Marked submitted.'));
   const p = v.pack;
   return (
     <section className="stack" aria-labelledby={`${ids}-h`} data-testid="dispute-pack-panel">
       <h3 className="d4" id={`${ids}-h`}>Dispute evidence pack</h3>
-      {p ? <p className="small" data-testid="dispute-pack-due">{p.status === 'submitted' ? `Submitted ${when(p.submitted_at)}.` : p.due_at ? <>Due <b>{when(p.due_at)}</b>. {p.document_id ? 'Download it, submit it in the Airwallex dashboard, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}
+      {p ? <p className="small" data-testid="dispute-pack-due">{p.status === 'submitted' ? `Submitted ${when(p.submitted_at)}.` : p.due_at ? <>Due <b>{when(p.due_at)}</b>. {p.document_id ? 'Send it to Airwallex, or download it and send it where it goes, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}
         {docBase && p.document_id && <> <a className="link" href={`${docBase}/${p.document_id}`} target="_blank" rel="noreferrer" data-testid="dispute-pack-download">Download the pack</a></>}</p>
         : <p className="small muted">No pack yet. Set the deadline to prepare it.</p>}
       <ul className="stack" style={{ listStyle: 'none', padding: 0 }} data-testid="dispute-pack-checklist">
@@ -59,6 +60,7 @@ export function DisputePack({ v, refresh, docBase }: { v: DisputePackView; refre
             <input ref={fileRef} className="input" id={`${ids}-file`} type="file" accept="image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="dispute-id-file" /></div>
           <button className="btn btn--ghost btn--sm" type="button" disabled={pending || whose.trim().length < 2 || !file} title={whose.trim().length < 2 ? 'Say whose ID it is first' : !file ? 'Choose the photo of the ID first' : undefined} onClick={addId} data-testid="dispute-id-add">Add the ID</button>
         </div>
+        {v.is_admin && p?.document_id && <button className="btn btn--primary btn--sm" type="button" disabled={pending} title={pending ? 'Sending' : undefined} onClick={toAirwallex} data-testid="dispute-pack-airwallex">Send to Airwallex</button>}
         {v.is_admin && p?.document_id && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} title={pending ? 'Saving' : undefined} onClick={submitted} data-testid="dispute-pack-mark-submitted">Mark submitted</button>}
       </>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}

@@ -2863,10 +2863,10 @@
   "id": "REQ-289",
   "title": "Past pickup, pay later, coverage choice and the incident card on Admin bookings",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 26 to 27 (chat turns 6393, 6409, 6431, 6433, 6435, 6441)",
   "done_when": "each rule above works in Admin and the connector and a 99_ test covers each.",
-  "reason": "5114_r50h2_pay_later_start.sql:34 booking_pay_later, :61 booking_start_pay_later (pickup at the real time); web/src/features/api-access/tools.ts:108 create_offer coverage_option; accident card for pending_payment, confirmed, on_rent (account/bookings/[number]/page.tsx:104); ne...",
+  "reason": "",
   "test": "supabase/tests/99_r35a_request_offers.sql; supabase/tests/99_r50h2_hotfix.sql; web/src/features/api-access/tools.test.ts"
  },
  {
@@ -4453,10 +4453,10 @@
   "id": "REQ-448",
   "title": "Custom owner tiers: $580 a month or $200 troubled car; the tier is chosen on onboarding and never switches",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turns 3174 to 3184; later 3248, 3361; dates inferred)",
   "done_when": "onboarding one of his cars forces a tier; a $200 car cannot become $580; the $580 pays on the 10th after month one; no insurance or management fee is charged; the list of custom owner agreements is published.",
-  "reason": "branch lszb3a-w12: migration 7111 (app.owner_terms_list: every car with its pay, fleet lease tier and amount, fees and agreement), web/src/features/owner-billing/OwnerTermsList.tsx on Admin and Finance Owner money > Terms (the custom agreements listed). Live: 0710:216,266,371 ...",
+  "reason": "",
   "test": "supabase/tests/99_r33_fleet_supplier.sql; supabase/tests/99_req193_fleet_lease_terms.sql; supabase/tests/99_flat_monthly_owner_pay.sql"
  },
  {
@@ -5403,10 +5403,10 @@
   "id": "REQ-736",
   "title": "Card processor is closed: leave it out for now and bring payment account provider in",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 12:13 (thread \"Add partner inventory to Sales\")",
   "done_when": "no payment screen offers card processor; payment account provider is built in and shown when its account is approved; a test covers each.",
-  "reason": "migrations/5730_req741_airwallex.sql:4 (card_provider payment account provider); web/src/integrations/payments/payment-account-provider.ts; 6549 removed the card processor and second card processor leftovers (REQ-1028); no payment screen offers card processor",
+  "reason": "",
   "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
  },
  {
@@ -5886,7 +5886,7 @@
   "status": "in progress",
   "asked": "Dec 3 19:00",
   "done_when": "A partner invoice is built and edited in the new interface.",
-  "reason": "web/src/features/partner-invoices/Builder.tsx (0547: lines with wording, quantity, amount or percent, HST, due date, reminders, note). Not built: the free-invoice-generator style editor (live preview beside the form, from and bill-to blocks typed on the invoice, line order)",
+  "reason": "web/src/features/partner-invoices/Builder.tsx (0547: lines with wording, quantity, amount or percent, HST, due date, reminders, note). Not built: the free-invoice-generator style editor (live preview beside the form, from and bill-to blocks typed on the invoice, line order) we...",
   "test": "web/src/features/partner-invoices/model.test.ts"
  },
  {
@@ -7683,11 +7683,11 @@
   "id": "REQ-811",
   "title": "Dispute evidence goes to the payment account provider through the API",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 6",
   "done_when": "an Admin submits a dispute pack and payment account provider shows the evidence on that dispute.",
-  "reason": "Not built: web/src/integrations/payments/payment-account-provider-api.ts:201 only reads payment_disputes. payment account provider's challenge endpoint (POST /api/v1/pa/payment_disputes/{id}/challenge, evidence as File Service ids, JPG, PNG or WEBP up to 10 MB) has a request schema the public docs page did...",
-  "test": ""
+  "reason": "migrations/7313_req811_airwallex_dispute_submit.sql (target, sent, connector, agent guard), web/src/server/payment-account-provider-dispute-submit.ts, web/src/features/disputes/payment-account-provider-challenge.ts, web/src/integrations/payments/payment-account-provider-api.ts (uploadFile, challengeDispute), web...",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-811: files, challenge body, File Service and challenge calls); supabase/tests/99_req741_airwallex.sql (REQ-811: refusals, Admin only, server only)"
  },
  {
   "id": "REQ-812",
@@ -8103,10 +8103,10 @@
   "id": "REQ-1025",
   "title": "Unpaid statements roll into the next one; insurance is billed from a car's first rental and, if not collected, deducted on the statement (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 00:29 to 01:05 UTC",
   "done_when": "every November statement shows October's unpaid payout brought forward and every uncollected November and December insurance invoice deducted; every car that rented has Insurance Fee invoices from its first rental; Mahad's October shows $1,036.56 paid on Nov 23 and $97.44 brought forward.",
-  "reason": "migrations/6483_req1025_unpaid_brought_forward.sql (owner_statement_lines.brought_forward_statement_id, app.owner_unpaid_statements, build_owner_statement adds \"Unpaid payout from ST-x, brought forward\" lines to the payout, approve_owner_statement cancels the earlier ...",
+  "reason": "",
   "test": "supabase/tests/99_r35g_owner_statement_periods.sql (6483 section), supabase/tests/99_r48rw_owner_money.sql (section I, 6484)"
  },
  {
@@ -8193,11 +8193,11 @@
   "id": "REQ-863",
   "title": "Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 16:08 UTC",
   "done_when": "Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.",
-  "reason": "migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts",
-  "test": ""
+  "reason": "",
+  "test": "supabase/tests/99_owner_visibility_insurance_only.sql (REQ-863: only an Admin; the same sign-in user and owner, the new email on users and owners)"
  },
  {
   "id": "REQ-851",
@@ -8343,20 +8343,20 @@
   "id": "REQ-1055",
   "title": "Owner ledger repair from the ground-up rebuild (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 04:20 UTC (Abbas), 04:26, 04:36 and 04:38 UTC (CC-10004 cash, decision card), 04:36 UTC (September insurer rentals: \"Leave those off.\")",
   "done_when": "6606 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and Salah's Yukon December in full.",
-  "reason": "migrations/6606_req1055_owner_ledger_repair.sql (the prepaid first month stays used after the six one-day November invoices were voided; Salah's Yukon December billed in full, INV-1191 voided quietly; deduction kind owner_kept_cash and $1,400 for CC-10004 on Mahad's M...",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
  },
  {
   "id": "REQ-1054",
   "title": "Every owner statement carries the unpaid balance and the unpaid insurance by itself, and drafts refresh themselves (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 04:23 UTC (Abbas, relayed by the coordinator)",
   "done_when": "6605 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.",
-  "reason": "migrations/6605_req1054_statements_always_complete.sql (app.vehicle_open_fee_terms and trigger vehicles_fee_terms_on_enroll: a car enrolled from its first rental gets its fee terms from its schedule, backfill plus quiet October to December invoices; app.owner_statemen...",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
  },
  {
@@ -8417,7 +8417,7 @@
   "asked": "Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and Karan's emails at 21:56 and 21:57 UTC)",
   "done_when": "the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
   "reason": "migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops eve...",
-  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section: silent and do_not_email events reach staff only, no renter or owner outbox row or notice, no automatic text, staff text still sent, silent door write still runs)"
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent)"
  },
  {
   "id": "REQ-999",
@@ -9423,10 +9423,10 @@
   "id": "REQ-1008",
   "title": "Staff pay is worked out every month and paid on the 10th",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 23:10 UTC",
   "done_when": "on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends payment account provider payouts to Canadian bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.",
-  "reason": "migrations/6680_req1008_monthly_payroll.sql (fp_period month, payroll_month_tick and cron carmacars-payroll-monthly, fp_run_refresh, field_pay_run_approve wrapper, field_pay_line_paid wrapper, payroll_line_guard triggers); 6681 guides and academy; 6682_req1008_insurer...",
+  "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)"
  },
  {
@@ -9443,20 +9443,20 @@
   "id": "REQ-1114",
   "title": "Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 19:02 UTC",
   "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
-  "reason": "migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor,...",
+  "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)"
  },
  {
   "id": "REQ-1130",
   "title": "No salary without a signed staff agreement and clocked time (Dec 13 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 02:02 UTC, on the 5 overseas VAs on the November 2026 payroll",
   "done_when": "the live November 2026 run has no line for the 5 VAs who never worked, the \"Pay 5 overseas staff\" To do is closed, and a new hire who has not signed or clocked in gets no salary line in the next run.",
-  "reason": "migrations/6685_req1114_req1130_staff_pay.sql (app.staff_agreement_signed_on, app.pay_salary_period patched, the November lines removed once)",
+  "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql section 7 (no salary without a signed agreement, none without clocked time)"
  },
  {
@@ -9663,10 +9663,10 @@
   "id": "REQ-1023",
   "title": "A separate owner invoice for each charge, and one click to combine them into one master invoice",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 00:29 UTC",
   "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.",
-  "reason": "migrations/6541_req1023_combined_invoice_connector.sql (connector tools, app.owner_invoice_combine_mine, public.server_owner_invoice_combine, combinable, can_split); web/src/features/owner/CombineInvoices.tsx; owner.invoiceCombine in the app API; apps/carmacars-native...",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql section J"
  },
  {
@@ -9703,10 +9703,10 @@
   "id": "REQ-1057",
   "title": "Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 06:16 UTC (coordinator for \"Finish payment fixes with new tools\"; Abbas 06:2x: \"Merge whatever and do whatever u need to\")",
   "done_when": "live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.",
-  "reason": "migrations/6620_req1057_payment_closures.sql; web/src/features/api-access/tools.ts (void_payment, record_payment, change_booking_fees, airwallex_record_paid); web/src/app/api/mcp/route.ts (airwallexTool).",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)"
  },
  {
@@ -9733,10 +9733,10 @@
   "id": "REQ-1056",
   "title": "Owners choose: invoices off the payout, or pay them first and get the full payout",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 04:49 UTC (urgent, 04:52: \"Do this asap, urgent\")",
   "done_when": "on the live site and app at 375 px, an owner with open invoices and a payout sees both options; pay first leaves the invoices off the draft statement and holds the payout until they are paid; deduct subtracts them; Admin sees the choice.",
-  "reason": "migrations/6613_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql section K"
  },
  {

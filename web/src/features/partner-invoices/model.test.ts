@@ -3,7 +3,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lineCents, linePayload, totals } from './model.ts';
+import { lineCents, linePayload, moveLine, totals } from './model.ts';
 
 test('a percentage of the partner\'s claim total, with HST', () => {
   assert.deepEqual(lineCents({ description: 'x', quantity: '1', unit: '', percent: '10', base: '$12,500.00', hst: true }), { amount: 125000, hst: 16250 });
@@ -17,4 +17,10 @@ test('the totals add the lines and their HST', () => {
 });
 test('the payload carries basis points and cents', () => {
   assert.deepEqual(linePayload({ description: 'd', quantity: '', unit: '', percent: '12.5', base: '2000', hst: true }), { description: 'd', quantity: '1', unit_cents: 0, percent_bps: 1250, base_cents: 200000, hst: true });
+});
+test('REQ-585: a line moves up or down; the first cannot go up nor the last down', () => {
+  assert.deepEqual(moveLine(['a', 'b', 'c'], 2, -1), ['a', 'c', 'b']);
+  assert.deepEqual(moveLine(['a', 'b', 'c'], 0, 1), ['b', 'a', 'c']);
+  assert.deepEqual(moveLine(['a', 'b'], 0, -1), ['a', 'b']);
+  assert.deepEqual(moveLine(['a', 'b'], 1, 1), ['a', 'b']);
 });

@@ -12,6 +12,21 @@ export interface AirwallexPaymentView {
   purpose: string | null; booking_number: string | null; payment_link: string | null; recorded: boolean; untied: boolean;
   /** REQ-297: for an untied payment, the bookings it most likely belongs to (same saved card, or the cardholder's name and the amount owed) */
   likely_bookings?: Array<{ booking_number: string; why: string }>;
+  /** REQ-297 (Dec 19): the payment link's title or reference, read from Airwallex for an untied payment */
+  link_title?: string | null;
+  /** REQ-297 (Dec 19): why no booking could be suggested, so every untied payment is attributed or listed with a reason */
+  reason?: string;
+}
+
+/** REQ-297 (Dec 19): the full payment (the list leaves the card out) and its payment link, read for an untied payment only. */
+export type AirwallexDetail = (intentId: string, linkId: string | null) => Promise<{ intent?: AwxIntent | null; link?: { title?: string; reference?: string } | null }>;
+
+/** Why an untied payment has no likely booking: what there was to match on. */
+export function untiedReason(card: { name: string | null; fingerprint: string | null } | null, linkTitle: string | null): string {
+  const had = [card?.fingerprint ? 'its card' : null, card?.name ? `the cardholder "${card.name}"` : null, linkTitle ? `the link title "${linkTitle}"` : null].filter(Boolean);
+  return had.length
+    ? `No booking matches ${had.join(', ')} with this amount owed: find the renter by name or date in Bookings, then link it with airwallex_record_paid.`
+    : 'Airwallex holds no card, cardholder name or link title for this payment: find who paid in the Airwallex dashboard (payment link page), then link it with airwallex_record_paid.';
 }
 
 export type AirwallexSuggest = (q: { fingerprint: string | null; card_name: string | null; amount_cents: number }) => Promise<Array<{ booking_number: string; why: string }>>;
@@ -21,7 +36,7 @@ const WANTED = new Set(['succeeded', 'requires_capture']);
 /** airwallex_find_payments: the payments that succeeded or are held in the window (optionally one amount), newest first,
  *  each with whether the site recorded it. Every page of Airwallex's list is read (100 a page, 50 pages at most). */
 export async function findAirwallexPayments(list: (q: { from_created_at: string; to_created_at: string; page_num: number; page_size: number }) => Promise<AwxList<AwxIntent>>,
-  q: { from: Date; to: Date; amount_cents: number | null }, known: (ids: string[]) => Promise<AirwallexKnown>, suggest?: AirwallexSuggest): Promise<{ count: number; payments: AirwallexPaymentView[]; untied: number; truncated: boolean }> {
+  q: { from: Date; to: Date; amount_cents: number | null }, known: (ids: string[]) => Promise<AirwallexKnown>, suggest?: AirwallexSuggest, detail?: AirwallexDetail): Promise<{ count: number; payments: AirwallexPaymentView[]; untied: number; truncated: boolean }> {
   const all: AwxIntent[] = [];
   let page = 0;
   let more = true;
@@ -44,8 +59,17 @@ export async function findAirwallexPayments(list: (q: { from_created_at: string;
   if (suggest) {
     const byId = new Map(hits.map((i) => [i.id, i]));
     for (const p of payments.filter((x) => x.untied)) {
-      const c = cardOf(byId.get(p.payment_intent)!);
-      p.likely_bookings = await suggest({ fingerprint: c?.fingerprint ?? null, card_name: c?.name ?? null, amount_cents: p.amount_cents }).catch(() => []);
+      let c = cardOf(byId.get(p.payment_intent)!);
+      let title: string | null = null;
+      if (detail) {
+        const d = await detail(p.payment_intent, p.payment_link).catch(() => ({ intent: null, link: null }));
+        if (!c && d.intent) { c = cardOf(d.intent); if (c) p.card = `${c.brand} ${c.last4}`; }
+        title = (d.link?.title || d.link?.reference || '').trim() || null;
+        p.link_title = title;
+      }
+      // the link's title often carries the renter's name when no cardholder name came with the payment
+      p.likely_bookings = await suggest({ fingerprint: c?.fingerprint ?? null, card_name: c?.name ?? title, amount_cents: p.amount_cents }).catch(() => []);
+      if (!p.likely_bookings.length) p.reason = untiedReason(c ? { name: c.name ?? null, fingerprint: c.fingerprint ?? null } : null, title);
     }
   }
   return { count: payments.length, payments, untied: payments.filter((p) => p.untied).length, truncated: more };
