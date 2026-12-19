@@ -4974,13 +4974,13 @@
     "id": "REQ-296",
     "title": "Date picker opens above every dialog; staff offers can start now",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 23 (chat turn 5896)",
     "owner_quote": "\"I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please.\"",
     "rule": "The calendar opens in front of every dialog that holds a date field (reopen, extend, propose a change, offer form). Staff and Admin offers allow a pickup from now; the 120-minute lead stays for online self-serve only. Applies to every build with a DateInput inside a dialog. REQ-254 and REQ-255 cover offer expiry and reopen, not this layering.",
     "done_when": "the calendar opens in front of each of those dialogs, a staff offer can start now, and an e2e test covers reopen.",
     "proof": "Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say \"At least 2 hours from now\" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060)",
-    "test": "GAP",
+    "test": "web/tests/e2e/send-offer-flow.spec.ts (REQ-296: the calendar opens in front of the Reopen offer dialog at 375 and 1440, no 2-hour lead text)",
     "live_checks": [
       "code web/src/features/offers/pickup-passed.ts has \"PICKUP_FROM_NOW\"",
       "ci scripts/check-date-safe.mjs"
@@ -13698,7 +13698,8 @@
     "proof": "supabase/migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and company numbers), 6435_req989_guides_partner_desk.sql (guides and academy), web/src/app/owner/partner (Partner desk), web/src/app/partner-invite/[token], web/src/features/partners-section/PartnerPortalCards.tsx (Admin), web/src/features/partner-portal (rules and parties words, forms, CSV), parties on the renter booking page, agreement, receipt and renter statement; partner rules on the car page; app screens apps/carmacars-native/app/owner/partner*.tsx and app/partner-invite/[token].tsx",
     "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)",
     "live_checks": [
-      "code supabase/migrations/6433_req989_partner_portal.sql has \"REQ-989\""
+      "code supabase/migrations/6433_req989_partner_portal.sql has \"REQ-989\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6433')"
     ]
   },
   {
@@ -14174,7 +14175,8 @@
     "proof": "supabase/migrations/6394_req999_comms_to_bookings.sql (inbound_emails: every email to the inboxes kept, card and ID numbers taken out, tied by a CC number in it or the sender's email; comms_reviewed; app.comms_link ties a phone conversation or an email to a booking, renter or owner, moves one call or text, or marks it not a customer; app.comms_unmatched; comms_list shows the emails received; connector list_unmatched_comms and link_comms); web/src/app/api/inbound/store/route.ts and web/src/lib/platform/inbound-email.ts (every email not for trips@ is kept first; a bank e-Transfer notice goes to etransfer_receipts and is not a lead); web/src/features/comms-match/UnmatchedComms.tsx (Renters > Unmatched for the Admin and for customer service); scripts/turo-gmail.gs backfillEmails (the last 30 days of rent@); supabase/migrations/6396_req999_academy_unmatched.sql and the guides (va, admin Texts and calls)",
     "test": "supabase/tests/99_req814_automated_senders.sql (REQ-999 section: tied by booking number and by sender, kept once, card numbers removed, unmatched list, staff only, tie a number, move a text, tie an email, not a customer needs a reason, comms_list); web/src/lib/platform/inbound-email.test.ts (store first, e-Transfer notice stops there, store down is a 502)",
     "live_checks": [
-      "code supabase/migrations/6394_req999_comms_to_bookings.sql has \"REQ-999\""
+      "code supabase/migrations/6394_req999_comms_to_bookings.sql has \"REQ-999\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6394')"
     ]
   },
   {
@@ -16525,7 +16527,7 @@
     "id": "REQ-1068",
     "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 10:42 UTC",
     "owner_quote": "\"Sauga city and 01 motors don't need to give us plates, that's unnecessary\"",
     "rule": "a partner's car is out of every plate rule (no \"Plate needed\" To do, no pickup block, no portal prompt); the open partner To dos close; a plate already saved stays.",

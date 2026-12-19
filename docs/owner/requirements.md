@@ -3641,9 +3641,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'push_subscriptions_lost' and tgenabled = 'O')
 
 ### REQ-296 Date picker opens above every dialog; staff offers can start now
-- Status: in progress
+- Status: done
 - Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060)
-- Test: GAP
+- Test: web/tests/e2e/send-offer-flow.spec.ts (REQ-296: the calendar opens in front of the Reopen offer dialog at 375 and 1440, no 2-hour lead text)
 - Asked: Nov 23 (chat turn 5896)
 - Owner: "I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please."
 - Rule: The calendar opens in front of every dialog that holds a date field (reopen, extend, propose a change, offer form). Staff and Admin offers allow a pickup from now; the 120-minute lead stays for online self-serve only. Applies to every build with a DateInput inside a dialog. REQ-254 and REQ-255 cover offer expiry and reopen, not this layering.
@@ -10097,6 +10097,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A partner is an owner account of kind partner with a Partner desk. Invite links work once and expire (hash stored, never the link). A partner's price is a request; Admin approves (with an upcharge the partner never sees) or denies. Partner rules apply at booking and show only for its cars. Statements per car stay with edit 18.
 - Done when: an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.
 - Live check: code supabase/migrations/6433_req989_partner_portal.sql has "REQ-989"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6433')
 
 ### REQ-981 The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)
 - Status: done
@@ -10445,6 +10446,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every Quo call and text and every email to the company inboxes is on a booking or a person. What the site cannot tie by itself (a payer who is not the renter, an address on no renter) is on Renters > Unmatched until staff tie it to a booking or a renter, or mark it not a customer with the reason. Card payments and e-Transfers are tied through REQ-996 (Airwallex link payments) and etransfer_receipts (bank notices from rent@ now reach it through the inbox forwarding).
 - Done when: the 6394 train is live, an email to rent@ shows on its booking's comms, the Unmatched list opens for an Admin and for customer service, and the 30-day backfill has run in rent@'s Apps Script.
 - Live check: code supabase/migrations/6394_req999_comms_to_bookings.sql has "REQ-999"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6394')
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: in progress
@@ -12080,7 +12082,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking/book-choice-rules.ts has "Gold tier by completing your profi"
 
 ### REQ-1068 A partner's car needs no plate (Dec 12 2026, amends REQ-1041)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 10:42 UTC
 - Owner: "Sauga city and 01 motors don't need to give us plates, that's unnecessary"
 - Rule: a partner's car is out of every plate rule (no "Plate needed" To do, no pickup block, no portal prompt); the open partner To dos close; a plate already saved stays.

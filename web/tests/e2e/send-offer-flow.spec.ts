@@ -101,3 +101,45 @@ test('send an offer: one flow, the rate card folded, a delivery fee goes with th
   }
   await noOverflow(page);
 });
+
+// REQ-296: the calendar opens in front of the reopen dialog (it is made inside the open dialog's top layer), and the
+// dialog does not hold a staff offer to a two-hour lead. Both widths.
+test('REQ-296: the date calendar opens in front of the Reopen offer dialog', async ({ page }) => {
+  test.setTimeout(180_000);
+  const sql = db();
+  const id = randomUUID(); const email = `admin.reopen.${Date.now()}.${tag()}@example.test`;
+  await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
+  await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${`Ada Reopen ${tag()}`})`;
+  await sql`insert into user_roles (user_id, role) values (${id}, 'admin')`;
+  const vin = `5XYKF${randomBytes(6).toString('hex').toUpperCase()}`.slice(0, 17).padEnd(17, '3').replace(/[IOQ]/g, 'A');
+  const [r] = await sql`select app.vehicle_add(${id}, ${sql.json({ supply_type: 'company', vin, plate: `RO${randomBytes(2).toString('hex').toUpperCase()}`, year: 2024, make: 'Kia', model: 'K5',
+    rates: { daily: 10000, weekend: 10000, weekly: 70000, monthly: 300000, deposit: 30000 } })}) as v`;
+  const car = (r!.v as { vehicle_id: string }).vehicle_id;
+  const ruser = randomUUID(); const remail = `renter.reopen.${Date.now()}.${tag()}@example.test`;
+  await sql`insert into local_auth.users (id, email, password_hash) values (${ruser}, ${remail}, ${hash(PW)})`;
+  await sql`select public.register_account(${ruser}, ${remail}, 'Rae Reopen', null)`;
+  const [renter] = await sql`insert into renters (user_id, legal_name, email, mobile) values (${ruser}, 'Rae Reopen', ${remail}, '+16475550166') returning id`;
+  const number = `E2E-R${Date.now() % 1_000_000}`;
+  const pick = new Date(Date.now() - 6 * 86_400_000); const ret = new Date(Date.now() - 3 * 86_400_000); // date-safe: a pickup that has passed, relative to now
+  await sql`insert into bookings (booking_number, booking_type, status, vehicle_id, renter_id, booked_at, pickup_at, return_at, original_return_at, billable_days,
+      daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, daily_days, weekend_days, rental_charge_cents, discount_cents, km_allowance_per_day, km_allowance_total, overage_cents_per_km,
+      deposit_cents, subtotal_at_booking_cents, hst_at_booking_cents, total_due_at_booking_cents)
+    values (${number}, 'standard', 'expired', ${car}, ${renter!.id}, ${new Date(pick.getTime() - 5 * 86_400_000).toISOString()}, ${pick.toISOString()}, ${ret.toISOString()}, ${ret.toISOString()}, 3,
+      10000, 12000, 56000, 180000, 'daily', 3, 0, 30000, 0, 200, 600, 35, 30000, 30000, 3900, 33900)`;
+  await sql.end();
+
+  await signIn(page, email);
+  await page.goto(`/admin/bookings/${number}`, { waitUntil: 'networkidle' });
+  await acceptCookies(page);
+  await page.getByTestId('reopen-offer').click();
+  const form = page.getByTestId('reopen-offer-form');
+  await expect(form).toBeVisible();
+  await expect(form).not.toContainText('At least 2 hours from now');
+  await form.locator('.dp input').first().click();
+  const pop = page.locator('.dp__pop:visible');
+  await expect(pop).toBeVisible();
+  // what a finger or a mouse would hit at the middle of the calendar is the calendar, not the dialog behind it
+  const inFront = await pop.evaluate((el) => { const b = el.getBoundingClientRect(); const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!top && el.contains(top); });
+  expect(inFront).toBe(true);
+  await noOverflow(page);
+});

@@ -2933,11 +2933,11 @@
   "id": "REQ-296",
   "title": "Date picker opens above every dialog; staff offers can start now",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 23 (chat turn 5896)",
   "done_when": "the calendar opens in front of each of those dialogs, a staff offer can start now, and an e2e test covers reopen.",
-  "reason": "Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say \"At least 2 hours from now\" (features/offers/pickup-passed.ts PICKUP_FROM...",
-  "test": ""
+  "reason": "",
+  "test": "web/tests/e2e/send-offer-flow.spec.ts (REQ-296: the calendar opens in front of the Reopen offer dialog at 375 and 1440, no 2-hour lead text)"
  },
  {
   "id": "REQ-297",
@@ -9903,10 +9903,10 @@
   "id": "REQ-1068",
   "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 10:42 UTC",
   "done_when": "no open \"Plate needed\" To do belongs to a partner's car, checked live after the deploy.",
-  "reason": "migrations/6646_req1068_partner_cars_need_no_plate.sql; web/src/app/owner/page.tsx",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_avail.sql section 9"
  },
  {
