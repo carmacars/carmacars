@@ -141,6 +141,16 @@ select test.eq('direct: a field person who may work gets it, never one the acade
   (select (app.is_field_person(j.assigned_to) and j.assigned_to <> test.id('r35t_new') and j.shift_slot_id is null)::text || '/'
      || exists (select 1 from app_events e where e.code = 'staff_field_job_assigned' and e.entity_id = j.id and e.payload ->> 'recipient_user_id' = j.assigned_to::text)::text
      from field_jobs j where j.id = (select id from r35t_open)), 'true/true');
+-- 7323: an unassigned job on a shift somebody works goes to that shift's person
+select test.r35t_ops('r35t_fleet', 'field_slot_publish', jsonb_build_object('starts_at', test.r35t_at(1, 9), 'ends_at', test.r35t_at(1, 17), 'capacity', 1));
+select test.r35t_ops('r35t_fleet', 'field_shift_plan_add', jsonb_build_object('staff', test.id('r35t_ok2'), 'slot', (select id from field_shift_slots order by created_at desc limit 1)));
+create temp table r35t_worked as select app.create_field_job('detail', test.id('vehicle:R35TA'), test.r35t_at(1, 12), test.id('r35t_fleet')) as id;
+set session_replication_role = replica;
+update field_jobs set assigned_to = null, shift_slot_id = (select id from field_shift_slots order by created_at desc limit 1), shift_pinned = true where id = (select id from r35t_worked);
+set session_replication_role = default;
+select app.field_route_run();
+select test.eq('worked shift: the job goes to the person on it and stays on the shift',
+  (select (assigned_to = test.id('r35t_ok2'))::text || '/' || (shift_slot_id is not null)::text from field_jobs where id = (select id from r35t_worked)), 'true/true');
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
 update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g from r35t_ps x where s.id = x.id;
 delete from field_shift_offers; delete from field_shift_plans where staff_id in (select id from users where full_name like 'R35t %'); delete from field_shift_slots; -- REQ-1075: open slots left behind also take the next file's job (a field job at that time is given to the slot's pick) -- shifts left behind make the next file's field jobs auto-assign to these people
