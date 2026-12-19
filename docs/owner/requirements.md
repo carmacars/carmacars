@@ -2068,6 +2068,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_charge_added')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change_pre7000')
 - Live check: sql select exists (select 1 from notification_outbox where code = 'renter_charge_added' and status = 'sent')
+- Live check: sql select exists (select 1 from notification_outbox where code = 'renter_charge_added')
 
 ### REQ-101 01 Motors CRM sync excludes partner cars
 - Status: done
@@ -10194,6 +10195,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from auth.users where id::text like 'bd5a6bb7%' and last_sign_in_at is not null)
 - Live check: sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where u.id::text like 'bd5a6bb7%' and lower(u.email) = lower(o.email))
 - Live check: sql select exists (select 1 from notification_outbox where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and created_at > timestamptz '2026-12-11 16:00+00')
+- Live check: sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where o.id = '4390af3a-e080-4922-bdac-9c953879a709' and lower(u.email) = lower(o.email) and u.last_sign_in_at > timestamptz '2026-12-11 16:08+00')
 ### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
 - Status: in progress
 - Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).
@@ -10385,6 +10387,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.
 - Live check: code supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql has "REQ-1060"
 - Live check: sql select (select count(*) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where s.statement_number in ('ST-1021', 'ST-1022') and l.description like 'Goodwill: management fee 20%%') = 4
+- Live check: sql select (select count(distinct owner_id) from messages where channel = 'portal' and direction = 'outbound' and owner_id is not null and created_at > timestamptz '2026-12-12 09:00+00') >= 5
+- Live check: sql select exists (select 1 from messages where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and direction = 'outbound' and body ilike '%goodwill%')
+- Live check: sql select exists (select 1 from chat_messages m join chat_conversations c on c.id = m.conversation_id join owners o on o.user_id = c.user_id where m.body ilike '%goodwill%')
 
 ### REQ-1055 Owner ledger repair from the ground-up rebuild (Dec 12 2026)
 - Status: in progress
@@ -11630,6 +11635,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Also (6685, Dec 13): someone whose access ended is never held by the academy pay hold (they can never finish it), and a VA with the Field function is paid the field hours they clocked (Rushaan's 8 h 53 min were left out of November).
 - Done when: Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.
 - Live check: code supabase/migrations/6684_req1098_payee_portal.sql has "REQ-1114"
+- Live check: sql select exists (select 1 from auth.users where id = '0e87ac9d-c040-43d6-bcb4-d9090a0305a9' and last_sign_in_at > timestamptz '2026-12-12 19:02+00')
+- Live check: sql select app.staff_payee_only('0e87ac9d-c040-43d6-bcb4-d9090a0305a9')
 
 ### REQ-1130 No salary without a signed staff agreement and clocked time (Dec 13 2026)
 - Status: in progress
