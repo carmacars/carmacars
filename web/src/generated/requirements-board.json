@@ -2457,7 +2457,7 @@
   "asked": "Nov 6 (chat turn 3073)",
   "done_when": "A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.",
   "reason": "",
-  "test": "web/src/lib/client-error/portal-errors.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql"
+  "test": "web/src/lib/client-error/recover.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql"
  },
  {
   "id": "REQ-249",

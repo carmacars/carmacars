@@ -4178,7 +4178,7 @@
     "rule": "The error page says whether the fault is ours or the device, retries by itself, keeps typed input, covers every portal and shows the company phone number and email.",
     "done_when": "A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.",
     "proof": "web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/friendly.ts:65 duplicate text says nothing was saved and what to do",
-    "test": "web/src/lib/client-error/portal-errors.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql",
+    "test": "web/src/lib/client-error/recover.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql",
     "live_checks": [
       "page /this-page-does-not-exist-live-check status 404",
       "code web/src/lib/db/friendly.ts has \"Nothing was saved: it would repeat something that already exists\""
