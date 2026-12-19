@@ -13235,7 +13235,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas)
 - Owner: "Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks."
 - Rule: A field person hears of a job only when it is given to them. With shifts planned by hand (REQ-483) and no week planned, the hourly routing left every job with nobody. Now an open job that still has nobody and starts within 48 hours goes to the least busy field person who may work (active, signed, past onboarding, not held by the academy), without a shift, and that person gets the job notice (push, text, email) at once. Fleet can still give it to someone else. Field routing off (Who gets an automatic job: none) switches it off. No shift is made or offered (REQ-483 stands).
-- Proof: supabase/migrations/7305_req1224_field_jobs_reach_a_person.sql (app.field_route_run wraps field_route_run_pre7305, app.fx_direct_pick)
+- Proof: supabase/migrations/7323_req1224_worked_shift_jobs_to_a_person.sql (Dec 19 live: a job on a worked shift with nobody stayed unassigned; now it goes to that shift's person); supabase/migrations/7305_req1224_field_jobs_reach_a_person.sql (app.field_route_run wraps field_route_run_pre7305, app.fx_direct_pick)
 - Test: supabase/tests/99_r35t_field_assign_gate.sql (section 8, REQ-1224)
 - Done when: on the live site a field job with no shift near is given to a field person within the hour and that person gets the notice.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7305')
