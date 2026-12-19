@@ -12746,18 +12746,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out"
 - Rule: find why (any lock reason, not only townhall), give access back, and fix the cause so it cannot recur.
 - Done when: the staff member signs in to the staff portal; the cause has a fix and a test.
-- Live check: sql select 'k1' = 'k1' and coalesce(jsonb_array_length(public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') -> 'academy_required'), 0) > 0
-- Live check: sql select 'k2' = 'k2' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null)
-- Live check: sql select 'k3' = 'k3' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at > now() - interval '2 hours')
-- Live check: sql select 'k4' = 'k4' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at > now() - interval '2 hours' and a.cleared_by is not null)
-- Live check: sql select 'k5' = 'k5' and exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > now() - interval '2 hours')
-- Live check: sql select 'k6' = 'k6' and exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at is not null)
-- Live check: sql select 'k7' = 'k7' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.reason = 'client_errors')
-- Live check: sql select 'k8' = 'k8' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.reason = 'stuck_idle')
-- Live check: sql select 'k9' = 'k9' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.reason in ('stuck_loop', 'stuck_errors'))
-- Live check: sql select 'k10' = 'k10' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and exists (select 1 from staff_profiles sp where sp.user_id = a.user_id and sp.inactive_unlocked_at > a.created_at))
-- Live check: sql select 'k11' = 'k11' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided and t.created_at < a.created_at - interval '14 days'))
-- Live check: sql select 'k12' = 'k12' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.done_attempt is not null)
+- Live check: sql select 'k1' = 'k1' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_restored' and n.created_at > '2026-12-17')
+- Live check: sql select 'k2' = 'k2' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_restored' and n.created_at > '2026-12-17' and n.status = 'sent')
+- Live check: sql select 'k3' = 'k3' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_restored' and n.created_at > '2026-12-17' and n.status in ('suppressed', 'skipped', 'failed'))
+- Live check: sql select 'k4' = 'k4' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_suspended' and n.created_at > '2026-12-14')
+- Live check: sql select 'k5' = 'k5' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/bookings%')
+- Live check: sql select 'k6' = 'k6' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/leads%')
+- Live check: sql select 'k7' = 'k7' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/academy%')
+- Live check: sql select 'k8' = 'k8' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/fleet%')
+- Live check: sql select 'k9' = 'k9' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
+- Live check: sql select 'k10' = 'k10' and exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-16')
+- Live check: sql select 'k11' = 'k11' and exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-17')
+- Live check: sql select 'k12' = 'k12' and exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-18 12:00Z')
+- Live check: sql select 'k13' = 'k13' and exists (select 1 from audit_log l where l.entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and l.at > '2026-12-15' and l.action = 'staff_unlock')
+- Live check: sql select 'k14' = 'k14' and (select count(*) from staff_profiles sp join user_roles r on r.user_id = sp.user_id and r.role = 'field' where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 4
+- Live check: sql select 'k15' = 'k15' and (select count(*) from staff_profiles sp where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 6
+- Live check: sql select 'k16' = 'k16' and (select count(*) from staff_profiles sp where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 10
+- Live check: sql select 'k17' = 'k17' and exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and sp.is_active and sp.lock_reason = 'townhall')
 
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
