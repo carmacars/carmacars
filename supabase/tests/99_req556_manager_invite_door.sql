@@ -501,6 +501,29 @@ select app.agent_sweep((date '2026-03-10' + time '10:00') at time zone 'America/
 select app.agent_sweep((date '2026-03-10' + time '15:00') at time zone 'America/Toronto');
 select test.eq('round: one per switched-on role and day', (select string_agg(role, ',' order by role) from agent_escalations where source = 'routine' and source_ref like '%:2026-03-10'), 'cs,sales');
 
+-- 7309: the To do item names its id; handing it back notes the To do and opens no second one (other items still open their own)
+select test.ok('sweep: the To do item names its id', (select detail like '%' || test.id('ag1217_task') || '%' from agent_escalations where source = 'todo' and source_ref = test.id('ag1217_task')::text));
+-- the base data queues other cs items: these two go first, and the hourly cap does not stop the test
+update agent_escalations set priority = case when source_ref = test.id('ag1217_task')::text or source_ref like 'c:' || test.id('ag1217_chat') || '@%' then 1 else 5 end
+ where role = 'cs' and status = 'queued';
+update agent_roles set max_per_hour = 120 where role = 'cs';
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  for i in 1..2 loop
+    r := public.server_agent_op(h, 'next', '{}', 'test');
+    exit when r -> 'item' is null or jsonb_typeof(r -> 'item') = 'null';
+    perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'ag1217 needs the renter called.'), 'test');
+  end loop;
+end $$;
+select test.eq('hand-back of a To do: the note is on that To do, no second To do',
+  (select (t.detail like '%(Customer service agent,%ag1217 needs the renter called.')::text || '/' || (e.task_id = t.id)::text
+     || '/' || (select count(*) from tasks x where x.task_type = 'agent_handback' and x.related_id = e.id)::text
+     from agent_escalations e join tasks t on t.id = test.id('ag1217_task') where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text),
+  'true/true/0');
+select test.ok('hand-back of a chat item still opens its own To do', exists (select 1 from agent_escalations e join tasks t on t.id = e.task_id
+  where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback'));
+
 -- the connector: read the conversation, then answer it (preview sends nothing; confirm answers in the chat)
 select test.eq('message_thread reads a chat by its number',
   (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);
@@ -528,7 +551,9 @@ select test.eq('wa: the owner''s words become a request with a reply number',
 select test.eq('wa: the same WhatsApp message delivered twice is one request',
   (select (public.server_agent_wa_inbound('14165551218', 'Is the Corolla back?', false, 'ag1217-msg-1') ->> 'reply' is not null)::text || '/'
        || coalesce(public.server_agent_wa_inbound('14165551218', 'Is the Corolla back?', false, 'ag1217-msg-1') ->> 'reply', 'none')), 'true/none');
--- the request finishes: the answer goes back to the sender; a hand-back goes to every contact
+-- the request finishes: the answer goes back to the sender; an urgent hand-back goes to every contact now, the rest at 8 pm (7304)
+create table test.ag1217_urgent as select id from agent_escalations where role = 'sales' and status = 'queued' and source <> 'whatsapp' order by created_at limit 1;
+update agent_escalations set priority = 1 where id = (select id from test.ag1217_urgent);
 do $$
 declare r jsonb; h text := test.ag1217_h('ag1217-sales');
 begin
@@ -541,7 +566,9 @@ begin
 end $$;
 select test.ok('wa: the answer to the owner''s request is queued to them', exists (select 1 from agent_wa_outbox o join agent_escalations e on e.id = o.escalation_id
   where e.source = 'whatsapp' and o.to_phone = '+14165551218' and o.ref like 're:%' and o.body like '%done%'));
-select test.ok('wa: a hand-back goes to the owner with the number to answer', exists (select 1 from agent_wa_outbox where ref like 'hb:%' and to_phone = '+14165551218' and body like '%needs a person%'));
+select test.eq('wa: only the urgent hand-back goes to the owner right away, with the number to answer',
+  (select count(*)::integer from agent_wa_outbox where ref like 'hb:%' and to_phone = '+14165551218' and body like '%needs a person%'), 1);
+select test.ok('wa: the urgent one is that item', exists (select 1 from agent_wa_outbox where ref = 'hb:' || (select id from test.ag1217_urgent) || ':' || (select id from agent_wa_contacts where phone = '+14165551218')));
 create table test.ag1217_pend as select public.server_agent_wa_pending() as v;
 select test.eq('wa: one message per number, up to 6 items',
   (select jsonb_array_length(v) || '/' || (v -> 0 ->> 'to') from test.ag1217_pend), '1/+14165551218');
@@ -560,6 +587,9 @@ select app.agent_wa_digest((date '2026-03-10' + time '19:00') at time zone 'Amer
 select app.agent_wa_digest((date '2026-03-10' + time '20:30') at time zone 'America/Toronto');
 select app.agent_wa_digest((date '2026-03-10' + time '21:30') at time zone 'America/Toronto');
 select test.eq('wa: one summary a day per owner, after 8 pm', (select count(*)::integer from agent_wa_outbox where ref like 'day:2026-03-10:%'), 1);
+select test.ok('wa: the summary lists what needs a person by its number',
+  (select o.body like '%Needs a person:%' and exists (select 1 from agent_escalations e where e.status = 'handed_back' and o.body like '%' || e.number || ' %')
+     from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'));
 select public.server_agent_wa_contact_save(test.id('ag1217_admin'), jsonb_build_object('id', (select id from agent_wa_contacts where phone = '+14165551218'), 'active', false));
 select test.eq('wa: a switched-off owner is no contact', public.server_agent_wa_inbound('14165551218', 'hello', false) ->> 'contact', 'false');
 select test.ok('wa: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_wa_pending()', 'execute')
