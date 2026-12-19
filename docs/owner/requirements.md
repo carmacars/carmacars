@@ -2234,7 +2234,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/engineering-rules.md has "close every tab you opened as soon as you are done with it (REQ-113)"
 
 ### REQ-114 Insurer rental data on the rental
-- Status: in progress
+- Status: done
 - Proof: branch lszb3a-w12: migration 7110 (app.insurer_rentals_may adds sales: add, change, extend insurance replacements; money stays Finance or Admin); web/src/server/portal-access.ts STAFF_ONLY.insurance, features/admin/hubs.ts. Fields: 0016, 0019, 0025, 0031; VLF 0191; sender Blind Spot 0187:48
 - Test: supabase/tests/99_r50i_insurance_replacements.sql
 - Asked: Oct 2026 (T2200 to T2211)
@@ -2360,7 +2360,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: page /list-your-car lacks "major suspension"
 
 ### REQ-188 Host vehicle pickups have a photo section
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/0546_vehicle_owner_handoffs.sql (pickup from owner: km, fuel, photos on the car; Admin, Fleet and field record, the owner reads); web/src/features/handover/OwnerHandoffs.tsx on the car page (VehiclePage.tsx:245, owner/vehicles/[id]/page.tsx:142) and, built here, on a field job with no booking (web/src/app/staff/field/jobs/[id]/page.tsx)
 - Test: supabase/tests/99_fleet_on_behalf_handover.sql (REQ-188 section)
 - Asked: early Nov (chat turn 3002)
@@ -2433,9 +2433,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='settle_claim')
 
 ### REQ-194 VIN entry by camera or photo everywhere a VIN is typed
-- Status: in progress
+- Status: done
 - Proof: Web and app VIN fields use VinScan or Act type vin. Missing were the partner Add a car (web and app) and the app's Add a car, registration and agreement VIN: added on branch lszb3a-w07 (PartnerForms.tsx, apps .../partner.tsx, cars/supply.tsx, cars/vehicle.tsx, booking/agreements.tsx)
-- Test: web/src/features/vin/vin.test.ts
+- Test: web/src/features/vin/vin.test.ts (Dec 19: lists every VIN entry file and fails on one without VinScan, VinEntry or an Act vin field)
 - Asked: early Nov (chat turn 3002)
 - Owner: "I also want to confirm. Have you added the ability to add vins by photo detection/camera detection across the whole website every single place that vins need to be entered?"
 - Rule: every VIN field on the site (owner, Admin, staff, field) has a camera or photo option that reads the VIN and fills the field.
@@ -2527,6 +2527,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='insurer_rental_json')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_charge_box')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7113')
 
 ### REQ-202 Cleaning fee for excessively dirty cars or smoking is 300
 - Status: done
@@ -4346,6 +4347,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rewards_refund_reverse')
 
 ## Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7102')
 
 ### REQ-353 Blind Spot agreement: every box filled, N/A where it does not apply
 - Status: done
@@ -10809,6 +10811,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.vehicle_set_tires')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tires_check')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7151')
 
 ## REQ-893 Porsche Cayenne 2018 is a company car (Dec 7 2026)
 - Status: done
@@ -11506,6 +11509,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from task_rules where task_type = 'renter_upload')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6432')
 - Live check: sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7032')
 
 ## REQ-990 Team section names (Mahad edit 21, Dec 11 2026)
 - Status: in progress
@@ -12242,6 +12246,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/lib/track/shared.test.ts
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 - Live check: code supabase/migrations/6673_req1086_live_map_window.sql has "REQ-1086"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6673')
+
 ### REQ-1098 Every car photo and cutout carries its own metadata inside the file
 - Status: in progress
 - Asked: Dec 12 2026 14:46 UTC (Abbas, via the coordinator)

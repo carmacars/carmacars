@@ -3007,7 +3007,7 @@
     "id": "REQ-114",
     "title": "Insurer rental data on the rental",
     "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Oct 2026 (T2200 to T2211)",
     "owner_quote": "\"insurer rentals can be longer than 30 days\"",
     "rule": "Claim number, policy number, licence and adjuster details are saved on the renter profile or rental; insurer pays HST on top; VLF billed (target $20 a day); insurer rentals may exceed 30 days; the sales portal must let sales staff enter rentals and offers; the numbered company name (not CarmaCars) shows as the sender name on insurer emails.",
@@ -3162,7 +3162,7 @@
     "id": "REQ-188",
     "title": "Host vehicle pickups have a photo section",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"Need to include a section for host vehicle pickups so we can document photos of the vehicle when we picked it up from the host.\"",
     "rule": "when staff pick up a car from its owner (host), the field job has a photo section that records the car's condition at that pickup, kept on the car and visible to Admin and the owner.",
@@ -3264,13 +3264,13 @@
     "id": "REQ-194",
     "title": "VIN entry by camera or photo everywhere a VIN is typed",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"I also want to confirm. Have you added the ability to add vins by photo detection/camera detection across the whole website every single place that vins need to be entered?\"",
     "rule": "every VIN field on the site (owner, Admin, staff, field) has a camera or photo option that reads the VIN and fills the field.",
     "done_when": "each VIN field on a phone shows the camera option, reads a VIN photo, and a list of every VIN field is checked in a test.",
     "proof": "Web and app VIN fields use VinScan or Act type vin. Missing were the partner Add a car (web and app) and the app's Add a car, registration and agreement VIN: added on branch lszb3a-w07 (PartnerForms.tsx, apps .../partner.tsx, cars/supply.tsx, cars/vehicle.tsx, booking/agreements.tsx)",
-    "test": "web/src/features/vin/vin.test.ts",
+    "test": "web/src/features/vin/vin.test.ts (Dec 19: lists every VIN entry file and fails on one without VinScan, VinEntry or an Act vin field)",
     "live_checks": [
       "code web/src/features/partner-portal/PartnerForms.tsx has \"VinScan\""
     ]
@@ -3390,7 +3390,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='insurer_rental_json')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_charge_box')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_charge_box')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7113')"
     ]
   },
   {
@@ -14688,7 +14689,8 @@
       "sql select exists (select 1 from information_schema.columns where table_name = 'vehicles' and column_name = 'tire_season')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.vehicle_set_tires')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tires_check')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tires_check')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7151')"
     ]
   },
   {
@@ -15706,7 +15708,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_file_add')",
       "sql select exists (select 1 from task_rules where task_type = 'renter_upload')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6432')",
-      "sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'"
+      "sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7032')"
     ]
   },
   {
@@ -16754,7 +16757,8 @@
     "proof": "web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md",
     "test": "web/src/lib/track/shared.test.ts",
     "live_checks": [
-      "code supabase/migrations/6673_req1086_live_map_window.sql has \"REQ-1086\""
+      "code supabase/migrations/6673_req1086_live_map_window.sql has \"REQ-1086\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6673')"
     ]
   },
   {
