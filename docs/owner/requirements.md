@@ -3933,8 +3933,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: No page, email, PDF, schema or listing shows the old Midland address; all show the new office address from the owner's message. The address text is not written in this file.
 - Done when: a scan of the site, emails, PDFs, schema and listings finds no old address, and a check keeps it so.
 - Live check: page /contact lacks "Midland"
-- Live check: view /contact has "1940 Eglinton"
-- Live check: sql select ((select delivery_origin_address like '%1940 Eglinton%' from program_settings order by effective_from desc limit 1))
+- Live check: view /contact has "1571 The Queensway"
+- Live check: sql select ((select delivery_origin_address like '%1571 The Queensway%' from program_settings order by effective_from desc limit 1))
+- Owner (Dec 18 2026, REQ-1210): the office moved again, to 1571 The Queensway, Unit D. The checks follow the current address (REQ-1223, Dec 19).
 - Live check: ci scripts/check-text.sh
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5041')
 
@@ -4835,7 +4836,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: every Admin settings page has no empty required value or lists the missing item; the fee defaults offer all 11 classes; a test reads every required setting.
 - Live check: sql select (select count(*) from vehicle_classes where is_active) = 11
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='required_settings')
-- Live check: sql select ((select delivery_origin_address like '%Eglinton%' from program_settings order by effective_from desc limit 1))
+- Live check: sql select ((select delivery_origin_address like '%Queensway%' from program_settings order by effective_from desc limit 1))
 
 ### REQ-394 Adjusters and insurers stored in the database; insurer rate sheet
 - Status: done
@@ -13044,6 +13045,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7240_req1210_address_queensway.sql
 - Test: supabase/tests/00_owner_settings.sql
 - Done when: the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.
+- Live check: view /contact has "1571 The Queensway"
+- Live check: view /contact lacks "Eglinton"
+- Live check: sql select ((select delivery_origin_address like '%1571 The Queensway%' from program_settings order by effective_from desc limit 1))
 
 ### REQ-1206 Insurance replacements: the vehicle the insurer authorized is separate from the car driven (Dec 16 2026)
 - Status: done

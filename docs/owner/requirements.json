@@ -5369,8 +5369,8 @@
     "test": "scripts/check-text.sh",
     "live_checks": [
       "page /contact lacks \"Midland\"",
-      "view /contact has \"1940 Eglinton\"",
-      "sql select ((select delivery_origin_address like '%1940 Eglinton%' from program_settings order by effective_from desc limit 1))",
+      "view /contact has \"1571 The Queensway\"",
+      "sql select ((select delivery_origin_address like '%1571 The Queensway%' from program_settings order by effective_from desc limit 1))",
       "ci scripts/check-text.sh",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5041')"
     ]
@@ -6590,7 +6590,7 @@
     "live_checks": [
       "sql select (select count(*) from vehicle_classes where is_active) = 11",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='required_settings')",
-      "sql select ((select delivery_origin_address like '%Eglinton%' from program_settings order by effective_from desc limit 1))"
+      "sql select ((select delivery_origin_address like '%Queensway%' from program_settings order by effective_from desc limit 1))"
     ]
   },
   {
@@ -17941,7 +17941,11 @@
     "done_when": "the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.",
     "proof": "supabase/migrations/7240_req1210_address_queensway.sql",
     "test": "supabase/tests/00_owner_settings.sql",
-    "live_checks": []
+    "live_checks": [
+      "view /contact has \"1571 The Queensway\"",
+      "view /contact lacks \"Eglinton\"",
+      "sql select ((select delivery_origin_address like '%1571 The Queensway%' from program_settings order by effective_from desc limit 1))"
+    ]
   },
   {
     "id": "REQ-1206",
