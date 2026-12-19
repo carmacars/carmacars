@@ -62,12 +62,15 @@ test('the payouts client: paths, bearer, the request id lookup', async () => {
     return new Response(JSON.stringify({ id: 'tr9', status: 'PAID' }), { status: 200 });
   }) as unknown as typeof fetch;
   const a = airwallexPayoutsApi({ clientId: 'c', apiKey: 'k', env: 'demo' }, fetchFake);
-  assert.equal((await a.createBeneficiary({})).id, 'ben9');
-  assert.equal((await a.createTransfer({ request_id: 'r9' })).status, 'PROCESSING');
+  assert.equal((await a.createBeneficiary({ transfer_methods: ['LOCAL'] })).id, 'ben9');
+  assert.equal((await a.createTransfer({ request_id: 'r9', transfer_method: 'LOCAL' })).status, 'PROCESSING');
   assert.equal((await a.transferByRequest('r9'))?.status, 'PAID');
   assert.equal((await a.transfer('tr9')).status, 'PAID');
   assert.ok(calls[0]!.url.startsWith('https://api.sandbox.airwallex.com/api/v1/authentication/login'));
   assert.deepEqual(calls.slice(1).map((c) => `${c.method} ${c.url.replace('https://api.sandbox.airwallex.com', '')}`),
     ['POST /api/v1/beneficiaries/create', 'POST /api/v1/transfers/create', 'GET /api/v1/transfers?request_id=r9', 'GET /api/v1/transfers/tr9']);
   assert.ok(calls.slice(1).every((c) => c.auth === 'Bearer tok'), 'one sign-in, reused');
+  // REQ-1225: the account's API version names them payment_methods / payment_method (Airwallex refused transfer_methods live)
+  assert.deepEqual(JSON.parse(calls[1]!.body!), { payment_methods: ['LOCAL'] });
+  assert.deepEqual(JSON.parse(calls[2]!.body!), { request_id: 'r9', payment_method: 'LOCAL' });
 });

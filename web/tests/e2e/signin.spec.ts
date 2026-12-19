@@ -448,6 +448,7 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
   await sql.end();
 });
 
+
 // REQ-984 (Dec 12, "There's just too many of them ... when I click create and click one of the buttons don't work"): a phone
 // shows five buttons on the bar (a desktop six, in one row: REQ-143) and the rest (Insurance, Visitors, every Create item) in Menu; each Create item opens its
 // page, on a phone from Menu and on a desktop from Create.
@@ -491,4 +492,21 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
   }
   await page.context().close();
   await sql.end();
+  // REQ-143 and REQ-325 (second pass, Dec 19): Admin and staff bars are one row of at most six at 320, 375 and 1440, no sideways scroll
+  const staff = await mkPerson(sql, 'Tr Staff', ['va']);
+  for (const [who, path] of [[admin, '/admin/sales-leads'], [staff, '/staff']] as const) {
+    for (const width of [320, 375, 1440]) {
+      const c = await browser.newContext({ viewport: { width, height: width < 600 ? 740 : 900 }, baseURL: test.info().project.use.baseURL });
+      const pg = await c.newPage();
+      await signIn(pg, who.email);
+      await pg.goto(path, { waitUntil: 'networkidle' });
+      const row = pg.locator('.ad__who .gd-frame-links > :is(.hd-act, .hd-more):visible');
+      const n = await row.count();
+      expect(n, `${path} at ${width}: buttons on the bar`).toBeGreaterThan(0);
+      expect(n, `${path} at ${width}: buttons on the bar`).toBeLessThanOrEqual(6);
+      expect(new Set(await row.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size, `${path} at ${width}: one row`).toBe(1);
+      expect(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${path} at ${width}: no sideways scroll`).toBe(true);
+      await c.close();
+    }
+  }
 });

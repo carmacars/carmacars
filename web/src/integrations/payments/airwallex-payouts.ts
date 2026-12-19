@@ -1,6 +1,7 @@
 // REQ-793: Airwallex Payouts, called only from our server (the payouts job, server/airwallex-payouts.ts). The same sign-in
 // as the card API (airwallex-api.ts airwallexHttp). Docs read Dec 6 2026:
 //   - POST /api/v1/beneficiaries/create {beneficiary, nickname, transfer_methods}: the answer's id is the beneficiary.
+//     Sent as payment_methods / payment_method: the account's API version is older than 2024-09-27 (accountVersionBody).
 //     Canada, Local EFT: bank_details account_currency CAD, account_name, account_number (7 to 21 digits),
 //     account_routing_type1 institution_number (3 digits), account_routing_type2 transit_number (5 digits),
 //     bank_country_code CA, local_clearing_system EFT (payouts/payout-network/bank-accounts/canada).
@@ -23,11 +24,23 @@ export interface AirwallexPayoutsApi {
   balances(): Promise<AwxBalance[]>;
 }
 
+/** REQ-1225 (Dec 19 live): the CarmaCars Airwallex account answers in an API version before 2024-09-27, which refused every
+ *  new beneficiary with "field [payment_methods] is required". That version renamed payment_methods to transfer_methods
+ *  (beneficiaries) and payment_method to transfer_method (transfers); the request goes out with the account's names. */
+export function accountVersionBody(body: Record<string, unknown>): Record<string, unknown> {
+  const { transfer_methods, transfer_method, ...rest } = body;
+  return {
+    ...rest,
+    ...(transfer_methods !== undefined ? { payment_methods: transfer_methods } : {}),
+    ...(transfer_method !== undefined ? { payment_method: transfer_method } : {})
+  };
+}
+
 export function airwallexPayoutsApi(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now): AirwallexPayoutsApi {
   const { call } = airwallexHttp(c, f, now);
   return {
-    createBeneficiary: (body) => call('POST', '/api/v1/beneficiaries/create', body),
-    createTransfer: (body) => call('POST', '/api/v1/transfers/create', body),
+    createBeneficiary: (body) => call('POST', '/api/v1/beneficiaries/create', accountVersionBody(body)),
+    createTransfer: (body) => call('POST', '/api/v1/transfers/create', accountVersionBody(body)),
     balances: async () => { const b = await call<unknown>('GET', '/api/v1/balances/current'); return Array.isArray(b) ? (b as AwxBalance[]) : []; },
     transfer: (id) => call('GET', `/api/v1/transfers/${encodeURIComponent(id)}`),
     async transferByRequest(requestId) {

@@ -12128,7 +12128,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 12 2026 ~12:00 UTC after train 4x: list_unmatched_comms (90 days) shows no email from any of the 50 senders; 6 more senders marked, every one of their emails left the list (39 to 25).
 - Live check: sql select exists (select 1 from pg_indexes where indexname = 'inbound_emails_from_lower_idx')
 ### REQ-1063 Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)
 - Owner: "The e-transfers u don't know for sure what they correlate to should go to the rental desk doc" (Nov 27, REQ-121); live audit Dec 12: 11 of 12 unmatched e-Transfers had waited over 3 days.
 - Rule: every hour each unmatched e-Transfer older than 3 days is looked at again. If the sender's full name is one renter's, that renter has exactly one booking owed that amount by e-Transfer and no e-Transfer of that amount is recorded on it, it is matched to that booking and Finance confirms it (nothing is recorded, no money moves). Anything else stays unmatched and the Admins get one Overdue e-Transfer To do; a bank reference already on a recorded payment is named on that To do so no payment is placed twice.
@@ -12140,6 +12140,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7311_req1063_overdue_etransfer_raised_again.sql (app.job_etransfer_overdue wraps 6640)
 - Test: supabase/tests/99_h57e_money.sql (7311 lines)
 
+- Dec 19 2026 live (train4z19, web f7023d7b821d): 6 unmatched receipts; ER-1010, ER-1047, ER-1053, ER-1056 and ER-1059 each have an open To do or agent hand-back naming them, ER-1062 is under 3 days old.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_etransfer_overdue_pre7311')
+- Live check: sql select not exists (select 1 from etransfer_receipts r where r.status = 'unmatched' and r.overdue_at < now() - interval '4 days' and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and (t.id = any (r.todo_task_ids) or t.title like '%' || r.receipt_number || '%' or t.detail like '%' || r.receipt_number || '%')))
 ### REQ-1062 A text nobody answers becomes a Sales lead
 - Status: done
 - Asked: Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text "I want to rent a car from 23-27" got no lead and no call-back, and the first reply came three days later)
@@ -12728,7 +12731,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from app_events where payload ->> 'rule' = 'licence_review' and created_at > timestamptz '2026-12-20 00:00+00' group by entity_id, date_trunc('hour', created_at at time zone 'America/Toronto') having count(*) > 1)
 
 ### REQ-1108 Rentals nobody checked out complete by themselves so owners can be paid
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 17:23 UTC
 - Owner: "I think there are a bunch of bookings that weren’t checked out but u need to check them out so that It marks the bookings as complete, and payment can be issued to owners."
 - Rule: a rental still on rent 24 hours after its return time is returned silently when a later rental of the car was picked up (note "auto-completed: next rental on this car started"), else gets one Admin To do "Check out CC-x". Not owner bookings, insurer rentals, off-calendar bookings or bookings with an open claim.
@@ -12738,6 +12741,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7310_req1108_auto_checkout_restored.sql (app.job_auto_checkout, called by app.job_todo_sweep)
 - Test: supabase/tests/99_offer_claims.sql (7310 block: Check out To do, owner booking skipped, silent return when the next rental started)
 
+- Dec 19 2026 live (train4z19, web f7023d7b821d): the only rentals on rent past their return are insurer replacements (CC-10019, CC-10690, CC-10891), which the rule leaves to staff; no other rental is 24 hours past its return.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_todo_sweep' and p.prosrc like '%job_auto_checkout%')
+- Live check: sql select not exists (select 1 from bookings b where b.status = 'on_rent' and b.booking_type <> 'owner' and b.return_at < now() - interval '26 hours' and b.insurer_adjuster_id is null and b.insurer_rate_id is null and coalesce(b.blocks_calendar, true) and not coalesce(b.is_placeholder, false) and not exists (select 1 from incidents i join claims c on c.incident_id = i.id where i.booking_id = b.id and c.status not in ('closed', 'withdrawn', 'distributed')) and not exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'checkout_needed' and t.status in ('open', 'in_progress', 'waiting')))
 ### REQ-1129 Field staff expense cards in Apple Pay, switched on only when needed (Dec 13 2026)
 - Status: in progress
 - Asked: Dec 13 2026 01:02 UTC (Abbas); go-ahead Dec 13 01:06 UTC
@@ -13093,7 +13099,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 18 2026 14:40 UTC (Abbas)
 - Owner: "make sure agents r being proactive and reactive and they communicate with Mahad and I through WhatsApp and they respond to all owner chats and all customers and they do EVERYTHING, as the human escalation past the code and AI."
 - Rule: Every 5 minutes the server runner sweeps (app.agent_sweep, 7293): every Messages conversation (renter, owner, lead, unknown number, live chat) whose last message from the person waited 10 minutes is queued for Sales (leads, price or booking words) or customer service; open To do's nobody took for 20 minutes go to the agent of their queue (3 waiting per role at most); each role gets a daily round from 9 am Toronto. The agents answer with the connector's reply_message (live chat, text, or portal and email, the way the person last wrote; a visitor who left a chat gets it by text or email) after reading message_thread. Calls to the site that drop are tried again. Money out, settings and staff stay with people.
-- Proof: supabase/migrations/7309_req1217_agent_todo_notes.sql (a hand-back of a To do notes that To do and opens no second one; sweep items name the To do id); supabase/migrations/7302_req1217_agent_sources.sql (every agent source after 7296); office-agent/mcp-relay.mjs (the connector over stdio, Dec 18 live runs had no tools); supabase/migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_msg_thread, agent_op sweep step); office-agent/agent.mjs (sweep, fetchRetry); office-agent/briefs (sources, DAILY ROUND); web/src/features/api-access/tools.ts (MESSAGE_TOOLS)
+- Proof: supabase/migrations/7320_req1217_close_copied_handbacks.sql (copies made before 7309 cancelled, note kept on the open To do); supabase/migrations/7309_req1217_agent_todo_notes.sql (a hand-back of a To do notes that To do and opens no second one; sweep items name the To do id); supabase/migrations/7302_req1217_agent_sources.sql (every agent source after 7296); office-agent/mcp-relay.mjs (the connector over stdio, Dec 18 live runs had no tools); supabase/migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_msg_thread, agent_op sweep step); office-agent/agent.mjs (sweep, fetchRetry); office-agent/briefs (sources, DAILY ROUND); web/src/features/api-access/tools.ts (MESSAGE_TOOLS)
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)
 - Done when: on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7293')
@@ -13143,7 +13149,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas)
 - Owner: "Staff still haven't been paid."
 - Rule: changes REQ-1125. When the approved payouts together are more than the CAD wallet holds, the payouts job sends the ones that fit, staff first, then the oldest approved; the rest stay approved and go on the next run after a top-up. The Admins keep one urgent To do naming what went and what waits. Only payouts an Admin (or the payroll run, REQ-1080) approved are sent.
-- Proof: supabase/migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/airwallex-payouts.ts (runPayouts sends that list)
-- Test: supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines)
+- Proof: supabase/migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/airwallex-payouts.ts (runPayouts sends that list); web/src/integrations/payments/airwallex-payouts.ts accountVersionBody (Dec 19 live: Airwallex refused new beneficiaries, "field [payment_methods] is required", the account's API version is older than 2024-09-27)
+- Test: supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines); web/src/server/payout-steps.test.ts (the payouts client)
 - Done when: on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7306')
