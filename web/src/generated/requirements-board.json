@@ -1393,10 +1393,10 @@
   "id": "REQ-090",
   "title": "Process",
   "area": "15. Infrastructure and quality",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 20 to Nov 27",
   "done_when": "each release follows these.",
-  "reason": "docs/release-process.md \"Helpers, models and usage\" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md \"CI (REQ-117)\" (helpers test locally)",
+  "reason": "",
   "test": ""
  },
  {
@@ -2353,10 +2353,10 @@
   "id": "REQ-238",
   "title": "A current build list with status and timeline on request",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 24 to 25 (chat turn 1882)",
   "done_when": "On request the list shows every open REQ with status and a date, matching docs/owner/requirements.json.",
-  "reason": "Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43)",
+  "reason": "",
   "test": ""
  },
  {
@@ -4633,10 +4633,10 @@
   "id": "REQ-466",
   "title": "Many places still say 100 emails a day; the limit is 300",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3358; date inferred)",
   "done_when": "a search of site copy, guides and settings finds no 100-per-day text.",
-  "reason": "0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says \"of 100\" (this branch); no other copy, guide or setting names 100 a day",
+  "reason": "",
   "test": ""
  },
  {
@@ -4753,10 +4753,10 @@
   "id": "REQ-478",
   "title": "The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3358; date inferred)",
   "done_when": "each portal number matches the deck; the deck opens from the investor portal.",
-  "reason": "web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents",
+  "reason": "",
   "test": "web/src/features/investor/library.test.ts"
  },
  {
@@ -10566,7 +10566,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "All listings verified; one laptop-click list names any click left.",
-  "reason": "",
+  "reason": "Dec 19: not built. Needs the owner laptop (ChatGPT business listing sign-in) and the reel Dfp3VXuCBUS opened in Chrome; no listing exists yet. Plan in /mnt/project-files/after-reset-dec15.md.",
   "test": ""
  },
  {
@@ -10676,7 +10676,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Desk current, comparison posted, decision card answered.",
-  "reason": "",
+  "reason": "Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.",
   "test": ""
  },
  {
@@ -10696,7 +10696,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Matrix complete; click list on one page.",
-  "reason": "",
+  "reason": "Dec 19: not built. The brand-setup matrix (docs/owner/brand-setup-matrix.md) is not written; Almash threads own the per-brand cells. Plan in /mnt/project-files/after-reset-dec15.md.",
   "test": ""
  },
  {
@@ -10793,10 +10793,10 @@
   "id": "REQ-1193",
   "title": "boook.ca and ajar.rent list all CarmaCars cars via an API, attributed",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Both sites list the cars and the click lands on the right car page with the ref tag.",
-  "reason": "",
+  "reason": "Public fleet API /api/public/fleet?ref=boook|ajar (web/src/app/api/public/fleet/route.ts, REQ-1193 commits a2446e8c8, c6075cd7c) is on train 4z18. The Boook and Ajar /cars-for-rent pages that list it are merged in almashdev (Boook PR 89, Ajar PR 84, kit fleet-source 0.33.0). O...",
   "test": ""
  },
  {
@@ -10816,7 +10816,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
-  "reason": "",
+  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).",
   "test": ""
  },
  {
@@ -10826,7 +10826,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Decision recorded here and, if yes, built.",
-  "reason": "",
+  "reason": "Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.",
   "test": ""
  },
  {

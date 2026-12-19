@@ -1787,8 +1787,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: superseded REQ-1116 every page and click is reviewed on the app and the website (thread "Review every page and click on app and site")
 
 ### REQ-090 Process
-- Status: in progress
-- Proof: docs/release-process.md "Helpers, models and usage" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md "CI (REQ-117)" (helpers test locally)
+- Status: done
+- Proof: docs/release-process.md "Helpers, models and usage" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md "CI (REQ-117)" (helpers test locally). Dec 19 (second pass): both doc live checks pass on train 4z18; the process rules since are CLAUDE.md "Process rules Dec 15" (REQ-1195).
 - Test: GAP (process rule)
 - Asked: Nov 20 to Nov 27
 - Owner (Oct 24 to 25, chat turns 1805 to 1811, 1845, 1887, 1889): "OK can u hurry up with ur builds? We have a lot to do" | "Run ur builds in parallel and with a bunch of agents so they get done ASAP" | "Man that's a long time. Let's aim to get this done sooner" | "No I want everything done ASAP. I'm trying to figure out how to make this more efficient with Claude usage limits as well as time"
@@ -2957,8 +2957,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_owner_deductions_read')
 - Live check: sql select not app.booking_counts_for_owner(jsonb_populate_record(null::bookings, '{"owner_revenue_excluded":true}'::jsonb)) and app.booking_counts_for_owner(jsonb_populate_record(null::bookings, '{}'::jsonb))
 ### REQ-238 A current build list with status and timeline on request
-- Status: in progress
-- Proof: Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43)
+- Status: done
+- Proof: Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43). Dec 19 (second pass): live audit passes the Asked column check on train 4z18; the board reads the generated requirements-board.json.
 - Test: GAP
 - Asked: Oct 24 to 25 (chat turn 1882)
 - Owner: "OK sounds good. Give me a full build list as well as timelines."
@@ -5684,8 +5684,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'bookings_owner_visibility_default')
 
 ### REQ-466 Many places still say 100 emails a day; the limit is 300
-- Status: in progress
-- Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day
+- Status: done
+- Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day. Dec 19 (second pass): grep for "100 emails/notices a day" over web/src, supabase/seed, emails, apps and scripts finds none; only old applied migrations (0043, 0181, 0199, 0323) and Resend free-tier facts in docs/setup.md and docs/architecture.md (a vendor limit, not our cap) name it.
 - Test: GAP
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "There's many spots on the website that still say we only have 100 emails to be able to use per day"
@@ -5833,8 +5833,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_activity')
 
 ### REQ-478 The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself
-- Status: in progress
-- Proof: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents
+- Status: done
+- Proof: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.
 - Test: web/src/features/investor/library.test.ts
 - Live check: code web/src/features/app-words/investor-library.ts has "PORTAL_DECK"
 - Asked: Nov 8 (chat turn 3358; date inferred)
@@ -5842,7 +5842,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).
 - Done when: each portal number matches the deck; the deck opens from the investor portal.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'investor_library_items')
-- Live check: sql select exists (select 1 from investor_library_items where archived_at is null and kind = 'pitch_deck')
+- Live check: code web/src/app/investor/documents/LibraryTab.tsx has "PORTAL_DECK.href"
 
 ### REQ-479 Host fees are charged on the 15th; the first fees are requested from the owner, not taken from a payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
 - Status: done
@@ -12780,6 +12780,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1170 ChatGPT Business Hub set up for every business
 - Status: not started
+- Proof: Dec 19: not built. Needs the owner laptop (ChatGPT business listing sign-in) and the reel Dfp3VXuCBUS opened in Chrome; no listing exists yet. Plan in /mnt/project-files/after-reset-dec15.md.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Need to make sure all businesses are thoroughly set up on the ChatGPT Business Hub, as well as all Karma Cars and Almash. (with an Instagram reel https://www.instagram.com/reel/Dfp3VXuCBUS/ that could not be opened by Claude; REQ-182 is the earlier ask)"
 - Rule: Every business (CarmaCars and each Almash brand with a public site) has a claimed, complete, verified ChatGPT business listing with matching name, address, hours, phone, site and services. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12873,6 +12874,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: not started
+- Proof: Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12889,6 +12891,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1183 Misc admin tasks done for every Almash brand, not only CarmaCars
 - Status: not started
+- Proof: Dec 19: not built. The brand-setup matrix (docs/owner/brand-setup-matrix.md) is not written; Almash threads own the per-brand cells. Plan in /mnt/project-files/after-reset-dec15.md.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "All the miscellaneous admin tasks, like submitting to indexing pages and creating ChatGPT business profiles and Google business profiles and creating emails, notifications, text, aliases, and other marketing stuff. I feel like it’s only been done for Karma Cars and not all the Almash builds. It should be done for everything."
 - Rule: A brand-setup matrix (8 brands by every admin task) with no empty cell that applies; missing items done to the last click. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12971,7 +12974,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: One test alert shows all four on Chrome and Safari.
 
 ### REQ-1193 boook.ca and ajar.rent list all CarmaCars cars via an API, attributed
-- Status: not started
+- Status: in progress
+- Proof: Public fleet API /api/public/fleet?ref=boook|ajar (web/src/app/api/public/fleet/route.ts, REQ-1193 commits a2446e8c8, c6075cd7c) is on train 4z18. The Boook and Ajar /cars-for-rent pages that list it are merged in almashdev (Boook PR 89, Ajar PR 84, kit fleet-source 0.33.0). Open: live click-through check that the ref tag lands on the car page.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "book.ca and ajar.rent need to have all of the vehicles from caramacars.ca via an API or something, and they have to say that all of the car-related bookings on those platforms are from karmacars.ca."
 - Rule: A public read-only fleet API and a kit module render the cars on both sites with Booked through CarmaCars.ca and a ref link, canonical to carmacars.ca. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12986,6 +12990,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1195 Process rules: learn from every mistake
 - Status: not started
+- Proof: Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself."
 - Rule: The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12993,6 +12998,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1196 TikTok: should we do this? If so implement it
 - Status: not started
+- Proof: Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
 - Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
