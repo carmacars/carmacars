@@ -10956,7 +10956,7 @@
   "status": "in progress",
   "asked": "Dec 19 2026 05:42 UTC (Abbas)",
   "done_when": "on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.",
-  "reason": "migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/payment-account-provider-payouts.ts (runPayouts sends that list)",
-  "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines)"
+  "reason": "migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/payment-account-provider-payouts.ts (runPayouts sends that list); web/src/integrations/payments/payment-account-provider-payouts.ts accountVersionBody (Dec 19 live: payment account provider refused new...",
+  "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines); web/src/server/payout-steps.test.ts (the payouts client)"
  }
 ]

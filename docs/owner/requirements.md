@@ -13108,7 +13108,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas)
 - Owner: "Staff still haven't been paid."
 - Rule: changes REQ-1125. When the approved payouts together are more than the CAD wallet holds, the payouts job sends the ones that fit, staff first, then the oldest approved; the rest stay approved and go on the next run after a top-up. The Admins keep one urgent To do naming what went and what waits. Only payouts an Admin (or the payroll run, REQ-1080) approved are sent.
-- Proof: supabase/migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/airwallex-payouts.ts (runPayouts sends that list)
-- Test: supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines)
+- Proof: supabase/migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/airwallex-payouts.ts (runPayouts sends that list); web/src/integrations/payments/airwallex-payouts.ts accountVersionBody (Dec 19 live: Airwallex refused new beneficiaries, "field [payment_methods] is required", the account's API version is older than 2024-09-27)
+- Test: supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines); web/src/server/payout-steps.test.ts (the payouts client)
 - Done when: on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7306')
