@@ -3817,8 +3817,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-309 Academy: relevant joke answers and visuals
 - Status: done
-- Proof: 4720:19 (app.academy_question_joke_line, academy_questions.joke as an extra option); web/src/features/academy/jokes-by-question.json (122 of 407, none on safety or money); no To do for jokes; web/src/features/academy/Visuals.tsx:7 and model.ts visualAlt (every section has a picture with alt)
-- Test: supabase/tests/99_req786_academy_practice.sql (REQ-309 line)
+- Proof: 4720:19 (app.academy_question_joke_line, academy_questions.joke as an extra option); web/src/features/academy/jokes-by-question.json (122 of 407, none on safety or money); no To do for jokes; web/src/features/academy/Visuals.tsx:7 and model.ts visualAlt (every section has a picture with alt); 7319 adds the missing alt on the expense card section (Dec 19)
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-309 line); supabase/tests/09_operations.sql (REQ-309 guard: every section has a visual with alt)
 - Asked: Nov 24 (chat turns 6028, 6108, 6110)
 - Owner: "Include some jokes or something in the academy but as EXTRA multiple choice options, don't replace questions. And add visuals to the academy not just text, like real examples of what shit looks like or icons and stuff" / "Joke answers for academy should be relevant to each question" / "No to do list to add jokes. Thats dumb. Figure it out. And not every quiz question needs a joke answer."
 - Rule: Questions that suit it get one extra, obviously wrong, funny option that fits the question; the real options and answer stay. Not every question needs one. No To do is raised for jokes. Every Academy section has at least one visual with alt text. Applies to every Almash build with an Academy.

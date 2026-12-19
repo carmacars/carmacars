@@ -1258,3 +1258,8 @@ insert into rq_live select 3, app.req_live_audit_report('{"results": [{"id": "RE
 select test.eq('REQ-1021 a REQ not done never opens one; the To do closes when the check passes',
   (select r ->> 'closed' from rq_live where k = 3)
   || '/' || (select count(*) from tasks where dedupe_key in ('req_live:REQ-999901', 'req_live:REQ-999902') and status = 'open'), '1/0');
+
+-- REQ-309 (guard, REQ-1223 Dec 19): every Academy section a migration adds has at least one visual with alt text
+select test.eq('REQ-309 every Academy section has a visual with alt text',
+  (select coalesce(string_agg(s.slug, ', ' order by s.slug), '') from academy_sections s
+    where not exists (select 1 from academy_lessons l where l.section_id = s.id and l.scenes::text like '%"alt"%')), '');

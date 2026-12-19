@@ -3067,7 +3067,7 @@
   "asked": "Nov 24 (chat turns 6028, 6108, 6110)",
   "done_when": "jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.",
   "reason": "",
-  "test": "supabase/tests/99_req786_academy_practice.sql (REQ-309 line)"
+  "test": "supabase/tests/99_req786_academy_practice.sql (REQ-309 line); supabase/tests/09_operations.sql (REQ-309 guard: every section has a visual with alt)"
  },
  {
   "id": "REQ-310",
