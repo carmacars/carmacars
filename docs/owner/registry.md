@@ -7,13 +7,17 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 19 2026 06:45Z, uhma6p claim)
+- REQ: 1226 (unchanged)
+- Migration: 7310 (7309 uhma6p REQ-1217 follow-up: agent hand-backs note the To do they came from; sweep items carry the To do id)
+
 ## Next free (Dec 19 2026 06:40Z, 4n4xle claim)
 - REQ: 1226 (unchanged)
 - Migration: 7309 (7307 4n4xle REQ-1081/1083 To do callback auto-close restored after the Dec 14 revert; 7308 4n4xle REQ-1091 To do auto-close guard restored)
 
 ## Next free (Dec 19 2026 06:20Z, uhma6p claim)
 - REQ: 1226 (1224 uhma6p: field staff are told of every job; 1225 uhma6p: staff and owners paid from what the wallet holds)
-- Migration: 7308 (7305 uhma6p REQ-1224 field jobs to a person; 7306 uhma6p REQ-1225 wallet pays what fits; 7307 uhma6p REQ-1217 agent hand-backs note the To do they came from)
+- Migration: 7306 (7305 uhma6p REQ-1224 field jobs to a person; 7306 uhma6p REQ-1225 wallet pays what fits)
 
 ## Next free (Dec 19 2026 05:55Z, a9vtm5 claim)
 - REQ: 1224 (1223 a9vtm5: find and finish every missed request; scheduled audits run from main against the live train)
