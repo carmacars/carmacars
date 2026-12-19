@@ -303,3 +303,13 @@ select test.ok('REQ-1102 the weekly list and the send step use the same gate',
   and pg_get_functiondef('app.job_marketing(timestamptz)'::regprocedure) like '%not app.marketing_car_ready(x.vehicle_id)%'
   and pg_get_functiondef('app.marketing_new_cars_batch(timestamptz)'::regprocedure) like '%''image'', app.marketing_car_photo(c.vehicle_id)%');
 select test.ok('REQ-1102 a test account address gets no marketing email', not app.marketing_can_email('verify-nce@carmacars.ca'));
+
+-- REQ-1051 (7307): mail from known systems and vendors is not a customer: flagged, off the Unmatched list; a person's mail stays
+insert into inbound_emails (message_id, from_address, subject, body) values
+  ('<v7307a@test>', 'support@info.airwallex.com', 'Your CAD available balance is low', 'x'),
+  ('<v7307b@test>', 'asker@example.test', 'Quote request', 'Is the Civic free on Friday?');
+select test.ok('REQ-1051 a vendor email is flagged automated', (select automated from inbound_emails where message_id = '<v7307a@test>'));
+select test.ok('REQ-1051 a person''s email is not', not (select automated from inbound_emails where message_id = '<v7307b@test>'));
+select test.ok('REQ-1051 the Unmatched list leaves the vendor out and keeps the person',
+  not exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'support@info.airwallex.com')
+  and exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'asker@example.test'));
