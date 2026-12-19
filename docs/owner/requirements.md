@@ -12746,28 +12746,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out"
 - Rule: find why (any lock reason, not only townhall), give access back, and fix the cause so it cannot recur.
 - Done when: the staff member signs in to the staff portal; the cause has a fix and a test.
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area in ('/staff', '/staff/field'))
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff/field')
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/field/%')
-- Live check: sql select (select count(*) from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null) >= 2
-- Live check: sql select (select count(*) from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null) >= 4
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.reason = 'client_errors')
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.reason like 'stuck%')
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.created_at > '2026-12-18')
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.created_at > '2026-12-16')
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and not t.passed))
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed))
-- Live check: sql select exists (select 1 from users u join staff_profiles sp on sp.user_id = u.id where u.id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and u.last_sign_in_at > sp.inactive_unlocked_at)
-- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and action = 'staff_restore_requested')
-- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and action like 'academy%')
-- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and action in ('INSERT', 'UPDATE'))
-- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and entity_table = 'staff_profiles')
-- Live check: sql select exists (select 1 from audit_log where entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-18' and entity_table = 'users')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-18')
-- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-17')
-- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.cleared_by is null)
-- Live check: sql select exists (select 1 from staff_profiles sp where sp.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and sp.onboarding_exempt)
-- Live check: sql select coalesce(app.academy_waived('f25adc33-8311-4686-a92a-4c3d4b055492'), false)
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_idle')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_loop')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_errors')
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and t.voided))
+- Live check: sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from staff_profiles sp where sp.user_id = a.user_id and sp.inactive_locked_at is null and sp.inactive_unlocked_at > a.created_at))
+- Live check: sql select exists (select 1 from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492')
+- Live check: sql select (select count(distinct a.user_id) from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492') >= 3
+- Live check: sql select exists (select 1 from academy_assignments a where a.done_at is null and a.reason = 'stuck_idle')
+- Live check: sql select (select count(*) from academy_assignments a where a.done_at is null) >= 5
+- Live check: sql select (select count(*) from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided)) >= 1
 
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
