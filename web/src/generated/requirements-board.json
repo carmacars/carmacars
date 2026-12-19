@@ -9583,11 +9583,11 @@
   "id": "REQ-1015",
   "title": "A failing scheduled job makes one To do and one email, not one per run",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 00:25 UTC",
   "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
-  "reason": "migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); tests/05_jobs.sql.",
-  "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
+  "reason": "",
+  "test": "supabase/tests/05_jobs.sql (a job failing again leaves one open To do)"
  },
  {
   "id": "REQ-1028",

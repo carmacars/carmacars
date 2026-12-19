@@ -5706,7 +5706,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-466 Many places still say 100 emails a day; the limit is 300
 - Status: done
 - Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day. Dec 19 (second pass): grep for "100 emails/notices a day" over web/src, supabase/seed, emails, apps and scripts finds none; only old applied migrations (0043, 0181, 0199, 0323) and Resend free-tier facts in docs/setup.md and docs/architecture.md (a vendor limit, not our cap) name it.
-- Test: GAP
+- Test: GAP (a search of site copy, guides and settings on Dec 19 found no 100-per-day text; the live check reads the limit 300)
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "There's many spots on the website that still say we only have 100 emails to be able to use per day"
 - Rule: No site copy, guide or setting names a 100 per day email limit; the limit is 300 (REQ-258).
@@ -11822,12 +11822,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/lib/platform/node-edge.test.ts has "REQ-1014"
 
 ### REQ-1015 A failing scheduled job makes one To do and one email, not one per run
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 00:25 UTC
 - Owner: "still many automatic tasks failing"
 - Rule: while a job keeps failing, Admins see one open To do for that job and one "Automatic task failed" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
-- Test: supabase/tests/05_jobs.sql (not run: no database in this session)
+- Test: supabase/tests/05_jobs.sql (a job failing again leaves one open To do)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
 - Live check: code supabase/migrations/6511_req1015_job_failed_once_per_job.sql has "REQ-1015"
 
