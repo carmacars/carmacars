@@ -151,6 +151,10 @@ select test.eq('countdowns: one booking, sorted by the hold',
 -- 7318 (REQ-1100): no hold alerts while cards are off, so this block runs with card payments on
 update program_settings set card_payments = true;
 update card_processor_state set charges_enabled = true;
+-- and a booking still out: a returned booking gets no hold alert (7318)
+set session_replication_role = replica;
+update bookings set status = 'on_rent' where id = test.dgb('RR-1');
+reset session_replication_role;
 select app.drr_alerts(now());
 select app.drr_alerts(now());
 select test.eq('alerts: the hold (48 hours) and the overdue payment, each once',
@@ -162,6 +166,9 @@ select test.eq('alerts: normal tier (held through the quiet hours) for Finance o
 update deposits set hold_expires_at = now() + interval '20 hours' where booking_id = test.dgb('RR-1');
 select app.drr_alerts(now());
 select test.eq('alerts: inside 24 hours, a second alert', (select count(*) from app_events where code like 'staff_alert_%' and payload ->> 'rule' = 'finance_hold_expiring' and entity_id = test.dgb('RR-1')), 2::bigint);
+set session_replication_role = replica;
+update bookings set status = 'returned' where id = test.dgb('RR-1');
+reset session_replication_role;
 select test.ok('digest: the Finance morning lines (from 5:00 Toronto)', extract(hour from now() at time zone 'America/Toronto') < 5
   or (select count(*) >= 2 from staff_digest_items where dedupe_key like 'drr:%:va_finance:' || to_char(app.local_date(now()), 'YYYY-MM-DD')));
 
