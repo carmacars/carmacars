@@ -3007,7 +3007,7 @@
     "id": "REQ-114",
     "title": "Insurer rental data on the rental",
     "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Oct 2026 (T2200 to T2211)",
     "owner_quote": "\"insurer rentals can be longer than 30 days\"",
     "rule": "Claim number, policy number, licence and adjuster details are saved on the renter profile or rental; insurer pays HST on top; VLF billed (target $20 a day); insurer rentals may exceed 30 days; the sales portal must let sales staff enter rentals and offers; the numbered company name (not CarmaCars) shows as the sender name on insurer emails.",
@@ -3162,7 +3162,7 @@
     "id": "REQ-188",
     "title": "Host vehicle pickups have a photo section",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"Need to include a section for host vehicle pickups so we can document photos of the vehicle when we picked it up from the host.\"",
     "rule": "when staff pick up a car from its owner (host), the field job has a photo section that records the car's condition at that pickup, kept on the car and visible to Admin and the owner.",
@@ -3264,13 +3264,13 @@
     "id": "REQ-194",
     "title": "VIN entry by camera or photo everywhere a VIN is typed",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"I also want to confirm. Have you added the ability to add vins by photo detection/camera detection across the whole website every single place that vins need to be entered?\"",
     "rule": "every VIN field on the site (owner, Admin, staff, field) has a camera or photo option that reads the VIN and fills the field.",
     "done_when": "each VIN field on a phone shows the camera option, reads a VIN photo, and a list of every VIN field is checked in a test.",
     "proof": "Web and app VIN fields use VinScan or Act type vin. Missing were the partner Add a car (web and app) and the app's Add a car, registration and agreement VIN: added on branch lszb3a-w07 (PartnerForms.tsx, apps .../partner.tsx, cars/supply.tsx, cars/vehicle.tsx, booking/agreements.tsx)",
-    "test": "web/src/features/vin/vin.test.ts",
+    "test": "web/src/features/vin/vin.test.ts (Dec 19: lists every VIN entry file and fails on one without VinScan, VinEntry or an Act vin field)",
     "live_checks": [
       "code web/src/features/partner-portal/PartnerForms.tsx has \"VinScan\""
     ]
@@ -3390,7 +3390,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='insurer_rental_json')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_charge_box')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_charge_box')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7113')"
     ]
   },
   {
@@ -4973,13 +4974,13 @@
     "id": "REQ-296",
     "title": "Date picker opens above every dialog; staff offers can start now",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 23 (chat turn 5896)",
     "owner_quote": "\"I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please.\"",
     "rule": "The calendar opens in front of every dialog that holds a date field (reopen, extend, propose a change, offer form). Staff and Admin offers allow a pickup from now; the 120-minute lead stays for online self-serve only. Applies to every build with a DateInput inside a dialog. REQ-254 and REQ-255 cover offer expiry and reopen, not this layering.",
     "done_when": "the calendar opens in front of each of those dialogs, a staff offer can start now, and an e2e test covers reopen.",
     "proof": "Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say \"At least 2 hours from now\" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060)",
-    "test": "GAP",
+    "test": "web/tests/e2e/send-offer-flow.spec.ts (REQ-296: the calendar opens in front of the Reopen offer dialog at 375 and 1440, no 2-hour lead text)",
     "live_checks": [
       "code web/src/features/offers/pickup-passed.ts has \"PICKUP_FROM_NOW\"",
       "ci scripts/check-date-safe.mjs"
@@ -7327,13 +7328,13 @@
     "id": "REQ-438",
     "title": "One consistent, easy calendar everywhere",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 1 (chat turns 2887; date inferred)",
     "owner_quote": "\"Calendars in some places like visitors history and other places idk where, they look fucked and not easy to use. Make sure there's a consistent easy to use calendar, like the customer one I think is pretty nice on the front end\"",
     "rule": "Every date and date-time field uses the shared picker built on the public booking calendar (popover on desktop, bottom sheet on phones). No native date inputs remain; the two forms skipped on Nov 1 are closed. Related: REQ-296, REQ-331.",
     "done_when": "a check fails the build on a native date input; each date field uses the shared picker on phone and desktop.",
     "proof": "components/DateInput.tsx (the public booking calendar, popover and phone sheet) in every date field; Dec 13 (w08): the last native box (finance-model/AssumptionsForm.tsx month) uses it, scripts/check-text.sh fails on a native date input. Sales and Admin free cars: admin/AvailabilityView.tsx on /admin/calendar and /staff/calendar",
-    "test": "scripts/check-text.sh",
+    "test": "scripts/check-text.sh (fails the build on a native date, time or month input); Dec 19 check: every date field in web/src is DateInput (staff/cars, MasterCalendar, BookingMoney, ClaimForms and the rest), Sales and Admin free-car view admin/AvailabilityView.tsx with Offer these dates",
     "live_checks": [
       "ci scripts/check-text.sh"
     ]
@@ -13697,7 +13698,8 @@
     "proof": "supabase/migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and company numbers), 6435_req989_guides_partner_desk.sql (guides and academy), web/src/app/owner/partner (Partner desk), web/src/app/partner-invite/[token], web/src/features/partners-section/PartnerPortalCards.tsx (Admin), web/src/features/partner-portal (rules and parties words, forms, CSV), parties on the renter booking page, agreement, receipt and renter statement; partner rules on the car page; app screens apps/carmacars-native/app/owner/partner*.tsx and app/partner-invite/[token].tsx",
     "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)",
     "live_checks": [
-      "code supabase/migrations/6433_req989_partner_portal.sql has \"REQ-989\""
+      "code supabase/migrations/6433_req989_partner_portal.sql has \"REQ-989\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6433')"
     ]
   },
   {
@@ -14174,7 +14176,8 @@
     "proof": "supabase/migrations/6394_req999_comms_to_bookings.sql (inbound_emails: every email to the inboxes kept, card and ID numbers taken out, tied by a CC number in it or the sender's email; comms_reviewed; app.comms_link ties a phone conversation or an email to a booking, renter or owner, moves one call or text, or marks it not a customer; app.comms_unmatched; comms_list shows the emails received; connector list_unmatched_comms and link_comms); web/src/app/api/inbound/store/route.ts and web/src/lib/platform/inbound-email.ts (every email not for trips@ is kept first; a bank e-Transfer notice goes to etransfer_receipts and is not a lead); web/src/features/comms-match/UnmatchedComms.tsx (Renters > Unmatched for the Admin and for customer service); scripts/turo-gmail.gs backfillEmails (the last 30 days of rent@); supabase/migrations/6396_req999_academy_unmatched.sql and the guides (va, admin Texts and calls)",
     "test": "supabase/tests/99_req814_automated_senders.sql (REQ-999 section: tied by booking number and by sender, kept once, card numbers removed, unmatched list, staff only, tie a number, move a text, tie an email, not a customer needs a reason, comms_list); web/src/lib/platform/inbound-email.test.ts (store first, e-Transfer notice stops there, store down is a 502)",
     "live_checks": [
-      "code supabase/migrations/6394_req999_comms_to_bookings.sql has \"REQ-999\""
+      "code supabase/migrations/6394_req999_comms_to_bookings.sql has \"REQ-999\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6394')"
     ]
   },
   {
@@ -14689,7 +14692,8 @@
       "sql select exists (select 1 from information_schema.columns where table_name = 'vehicles' and column_name = 'tire_season')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.vehicle_set_tires')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tires_check')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tires_check')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7151')"
     ]
   },
   {
@@ -15707,7 +15711,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_file_add')",
       "sql select exists (select 1 from task_rules where task_type = 'renter_upload')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6432')",
-      "sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'"
+      "sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7032')"
     ]
   },
   {
@@ -16486,8 +16491,8 @@
     "owner_quote": "\"Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items.\"",
     "rule": "a number first heard from before its person was on the site (a renter who signs up later, a sign-in phone that is not the renter's mobile, an unknown number whose Quo contact name is exactly one renter and whose calls fall in that renter's booking) is tied by itself; every call, text and email of a renter goes on the booking it falls in by date (3 days before the request or pickup to 7 days after the return; a live booking before an expired or cancelled one); an insurer adjuster's calls and texts go on the insurer rental; staff links are never changed. The Unmatched list leaves out job applicants, toll-free business numbers, numbers that only got a sign-in code and conversations already on a booking; list_unmatched_comms with id reads one conversation. Payments (e-Transfers, Airwallex) stay with REQ-996 and the \"Record every rental\" work.",
     "done_when": "the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.",
-    "proof": "supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)",
-    "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)",
+    "proof": "Dec 19 (REQ-1223 sweep): 7322 flags mail from known vendors (Airwallex, Toronto Hydro, Supabase, Keycafe, XCover, Ontario registry) automated so the Unmatched list holds only real unknown customers (live list on Dec 19 held 12 vendor emails); guide text in admin and va; supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)",
+    "test": "supabase/tests/99_req814_automated_senders.sql (7322 block: vendor flagged, person kept, list); supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)",
     "live_checks": [
       "code supabase/migrations/6595_req1051_comms_auto_link.sql has \"REQ-1051\""
     ]
@@ -16526,7 +16531,7 @@
     "id": "REQ-1068",
     "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 10:42 UTC",
     "owner_quote": "\"Sauga city and 01 motors don't need to give us plates, that's unnecessary\"",
     "rule": "a partner's car is out of every plate rule (no \"Plate needed\" To do, no pickup block, no portal prompt); the open partner To dos close; a plate already saved stays.",
@@ -16762,7 +16767,8 @@
     "proof": "web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md",
     "test": "web/src/lib/track/shared.test.ts",
     "live_checks": [
-      "code supabase/migrations/6673_req1086_live_map_window.sql has \"REQ-1086\""
+      "code supabase/migrations/6673_req1086_live_map_window.sql has \"REQ-1086\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6673')"
     ]
   },
   {

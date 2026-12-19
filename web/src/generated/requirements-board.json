@@ -1763,10 +1763,10 @@
   "id": "REQ-114",
   "title": "Insurer rental data on the rental",
   "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 2026 (T2200 to T2211)",
   "done_when": "An insurer rental holds all those fields and sales can create it.",
-  "reason": "branch lszb3a-w12: migration 7110 (app.insurer_rentals_may adds sales: add, change, extend insurance replacements; money stays Finance or Admin); web/src/server/portal-access.ts STAFF_ONLY.insurance, features/admin/hubs.ts. Fields: 0016, 0019, 0025, 0031; VLF 0191; sender Blin...",
+  "reason": "",
   "test": "supabase/tests/99_r50i_insurance_replacements.sql"
  },
  {
@@ -1853,10 +1853,10 @@
   "id": "REQ-188",
   "title": "Host vehicle pickups have a photo section",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "a pickup from a host shows a photo step, the photos appear on the car's record, and a test covers the step.",
-  "reason": "migrations/0546_vehicle_owner_handoffs.sql (pickup from owner: km, fuel, photos on the car; Admin, Fleet and field record, the owner reads); web/src/features/handover/OwnerHandoffs.tsx on the car page (VehiclePage.tsx:245, owner/vehicles/[id]/page.tsx:142) and, built ...",
+  "reason": "",
   "test": "supabase/tests/99_fleet_on_behalf_handover.sql (REQ-188 section)"
  },
  {
@@ -1913,11 +1913,11 @@
   "id": "REQ-194",
   "title": "VIN entry by camera or photo everywhere a VIN is typed",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "each VIN field on a phone shows the camera option, reads a VIN photo, and a list of every VIN field is checked in a test.",
-  "reason": "Web and app VIN fields use VinScan or Act type vin. Missing were the partner Add a car (web and app) and the app's Add a car, registration and agreement VIN: added on branch lszb3a-w07 (PartnerForms.tsx, apps .../partner.tsx, cars/supply.tsx, cars/vehicle.tsx, booking/agreemen...",
-  "test": "web/src/features/vin/vin.test.ts"
+  "reason": "",
+  "test": "web/src/features/vin/vin.test.ts (Dec 19: lists every VIN entry file and fails on one without VinScan, VinEntry or an Act vin field)"
  },
  {
   "id": "REQ-195",
@@ -2933,11 +2933,11 @@
   "id": "REQ-296",
   "title": "Date picker opens above every dialog; staff offers can start now",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 23 (chat turn 5896)",
   "done_when": "the calendar opens in front of each of those dialogs, a staff offer can start now, and an e2e test covers reopen.",
-  "reason": "Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say \"At least 2 hours from now\" (features/offers/pickup-passed.ts PICKUP_FROM...",
-  "test": ""
+  "reason": "",
+  "test": "web/tests/e2e/send-offer-flow.spec.ts (REQ-296: the calendar opens in front of the Reopen offer dialog at 375 and 1440, no 2-hour lead text)"
  },
  {
   "id": "REQ-297",
@@ -4353,11 +4353,11 @@
   "id": "REQ-438",
   "title": "One consistent, easy calendar everywhere",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 1 (chat turns 2887; date inferred)",
   "done_when": "a check fails the build on a native date input; each date field uses the shared picker on phone and desktop.",
-  "reason": "components/DateInput.tsx (the public booking calendar, popover and phone sheet) in every date field; Dec 13 (w08): the last native box (finance-model/AssumptionsForm.tsx month) uses it, scripts/check-text.sh fails on a native date input. Sales and Admin free cars: admin/Availa...",
-  "test": "scripts/check-text.sh"
+  "reason": "",
+  "test": "scripts/check-text.sh (fails the build on a native date, time or month input); Dec 19 check: every date field in web/src is DateInput (staff/cars, MasterCalendar, BookingMoney, ClaimForms and the rest), Sales and Admin free-car view admin/AvailabilityView.tsx with Offer these dates"
  },
  {
   "id": "REQ-439",
@@ -9876,8 +9876,8 @@
   "status": "in progress",
   "asked": "Dec 12 2026 03:28 UTC (coordinator, from the owner's chat after the reset; follows REQ-999)",
   "done_when": "the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.",
-  "reason": "migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)",
-  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)"
+  "reason": "Dec 19 (REQ-1223 sweep): 7322 flags mail from known vendors (payment account provider, Toronto Hydro, database, Keycafe, XCover, Ontario registry) automated so the Unmatched list holds only real unknown customers (live list on Dec 19 held 12 vendor emails); guide text in admin and va; supaba...",
+  "test": "supabase/tests/99_req814_automated_senders.sql (7322 block: vendor flagged, person kept, list); supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)"
  },
  {
   "id": "REQ-1065",
@@ -9903,10 +9903,10 @@
   "id": "REQ-1068",
   "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 10:42 UTC",
   "done_when": "no open \"Plate needed\" To do belongs to a partner's car, checked live after the deploy.",
-  "reason": "migrations/6646_req1068_partner_cars_need_no_plate.sql; web/src/app/owner/page.tsx",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_avail.sql section 9"
  },
  {
