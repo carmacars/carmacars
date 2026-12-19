@@ -452,7 +452,8 @@ jobs:
           echo "== field people who may get work"; P "select count(*) filter (where app.is_field_person(u.id)), count(*) filter (where app.is_field_person(u.id) and not app.academy_locked(u.id)) from users u join user_roles r on r.user_id = u.id and r.role = 'field'"
           echo "== open jobs with nobody, next 72 h (id, at, status, booking ok, on slot, slot live, slot pick, direct pick)"
           P "select left(f.id::text, 8), f.scheduled_at::text, f.status, (f.booking_id is null or exists (select 1 from bookings b where b.id = f.booking_id and b.status in ('confirmed', 'on_rent'))), f.shift_slot_id is not null, case when f.shift_slot_id is not null then app.fx_slot_live(f.shift_slot_id, now()) end, case when f.shift_slot_id is not null then app.fx_slot_pick(f.shift_slot_id, f.id) is not null end, app.fx_direct_pick(f.id) is not null from field_jobs f where f.assigned_to is null and f.status in ('scheduled', 'acknowledged') and f.scheduled_at between now() - interval '2 hours' and now() + interval '72 hours' order by f.scheduled_at"
-          echo "== routing function in place"; P "select count(*) from pg_proc where proname in ('field_route_run', 'field_route_run_pre7305', 'fx_direct_pick')"
+          echo "== routing function in place (7305 helpers, 7323 body)"; P "select count(*) filter (where proname in ('field_route_run_pre7305', 'fx_direct_pick')), bool_or(proname = 'field_route_run' and prosrc like '%fx_slot_live(j.shift_slot_id%') from pg_proc"
+          echo "== migrations 7305/7323 applied"; P "select version from supabase_migrations.schema_migrations where version in ('7305', '7323') order by 1"
           REMOTE
           echo "::notice title=field-route-check::last run $(sed -n '/== last 8 runs/{n;p}' /tmp/fr.txt)"
 
