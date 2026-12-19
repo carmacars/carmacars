@@ -17482,7 +17482,7 @@
     "id": "REQ-1092",
     "title": "Every existing car is marked insurer-confirmed",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 14:30 UTC",
     "owner_quote": "\"Every car has been confirmed with insurer at this stage btw\"",
     "rule": "cars with no onboarding in progress are on the fleet policy (\"Confirmed by Abbas Dec 12\") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).",

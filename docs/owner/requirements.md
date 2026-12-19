@@ -12816,7 +12816,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from task_rules where auto_close is null)
 
 ### REQ-1092 Every existing car is marked insurer-confirmed
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 14:30 UTC
 - Owner: "Every car has been confirmed with insurer at this stage btw"
 - Rule: cars with no onboarding in progress are on the fleet policy ("Confirmed by Abbas Dec 12") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).

@@ -10483,10 +10483,10 @@
   "id": "REQ-1092",
   "title": "Every existing car is marked insurer-confirmed",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 14:30 UTC",
   "done_when": "no car without onboarding shows insurance not confirmed.",
-  "reason": "migrations/7317_req1092_cars_insurer_confirmed_restored.sql (6677 was dropped by the Dec 14 revert b29a8f7e8; restored Dec 19, REQ-1223, cars that existed on Dec 12 only)",
+  "reason": "",
   "test": "none (one-off data change; the confirm action is tested in 99_guided_actions)"
  },
  {
