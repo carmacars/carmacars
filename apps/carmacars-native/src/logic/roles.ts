@@ -86,6 +86,10 @@ export function staffTabs(r: Roles | null): TopLink[] {
   const home: TopLink = r.va ? { href: '/staff', label: 'To do', icon: 'todo' } : { href: '/staff/field', label: 'Today', icon: 'todo' };
   if (held) return [home];
   const fns = [...(r.va_functions ?? (r.va ? [r.va] : [])), ...(r.field ? ['field'] : [])];
-  const links = staffTop(r.va, fns).slice(0, WORK_TABS.length);
+  const links = [...staffTop(r.va, fns)];
+  // REQ-1132 (Dec 19): a field-only person's tabs are the field portal's own (Today, Camera, My shifts, My pay), then More;
+  // the page's second bar above the app's is gone (sfield/FieldTabs.tsx draws nothing in the app). Training and Sales open from More.
+  if (r.field && !r.va) links.splice(1, 0, { href: '/staff/field/camera', label: 'Camera', icon: 'checks' }); // icon: the tab bar draws the camera glyph for this address (app/(tabs)/_layout.tsx)
+  links.splice(WORK_TABS.length);
   return links.length ? links : [home];
 }
