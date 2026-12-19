@@ -143,6 +143,17 @@ test('car page: calendar shows the turnaround, estimate comes from the database,
   for (let i = 0; i < 4 && !(await day.count()); i++) await page.getByRole('button', { name: 'Next month' }).first().click();
   await expect(day).toHaveClass(/is-part/);
   await expect(day).toHaveAttribute('aria-label', new RegExp(`partly available, free from ${bk!.free} ${bk!.pm ? 'p' : 'a'}\\.m\\.`));
+  // REQ-422: the calendar stays inside the screen with no sideways scroll at 375, 1024, 1280 and 1440
+  const first = page.viewportSize()!;
+  for (const w of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.locator('.cal').first().scrollIntoViewIfNeeded();
+    await noOverflow(page);
+    const box = (await page.locator('.cal').first().boundingBox())!;
+    expect(box.x, `calendar left edge at ${w}`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `calendar right edge at ${w}`).toBeLessThanOrEqual(w + 1);
+  }
+  await page.setViewportSize(first);
   // dates in the address (from the fleet) fill the calendar, and the estimate is the database's quote
   const { from, to } = await freeWindow('mercedes-benz-c300');
   await page.goto(`/cars/mercedes-benz-c300?from=${from}&to=${to}&tf=10:00&tt=10:00`);

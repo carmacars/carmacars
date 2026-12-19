@@ -1897,7 +1897,7 @@
     "rule": "every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.",
     "done_when": "every template shows both blocks and the schema validates; no thin page remains in the sitemaps.",
     "proof": "web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)",
-    "test": "GAP",
+    "test": "web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)",
     "live_checks": [
       "view /car-rental/toronto has \"Send a request online with no payment\"",
       "code web/src/features/seo/Shell.tsx has \"<BusinessInfo />\""
@@ -7071,7 +7071,7 @@
     "rule": "Old hashed JS and CSS chunks stay available at least a week across deploys. A chunk or CSS load error reloads the page once. The calendar (normal and \"See full availability\") shows the right month and a clean layout. Related: REQ-296, REQ-331.",
     "done_when": "the calendar is clean at 375, 1024 to 1280 and 1440, proven by an e2e test, and survives a deploy with an old tab open.",
     "proof": "web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)",
-    "test": "web/src/lib/chunk-guard.test.ts",
+    "test": "web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)",
     "live_checks": [
       "doc scripts/deploy/keep-assets.mjs has \"8 days\"",
       "code web/src/lib/platform/kept-assets.ts has \"REQ-422\""

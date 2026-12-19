@@ -1415,7 +1415,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ### REQ-170 Full SEO pages: business info and every offering
 - Status: in progress
 - Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)
-- Test: GAP
+- Test: web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)
 - Asked: many times; Nov 28 19:57
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
 - Rule: every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.
@@ -5185,7 +5185,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-422 Booking date picker broken on laptop and mobile; old JS chunks stay
 - Status: in progress
 - Proof: web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)
-- Test: web/src/lib/chunk-guard.test.ts
+- Test: web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)
 - Asked: Nov 1 (chat turns 2716; date inferred)
 - Owner: "look at what i attached, it seems like the date pickers for bookings is broken. i think its like that on mobile too."
 - Rule: Old hashed JS and CSS chunks stay available at least a week across deploys. A chunk or CSS load error reloads the page once. The calendar (normal and "See full availability") shows the right month and a clean layout. Related: REQ-296, REQ-331.

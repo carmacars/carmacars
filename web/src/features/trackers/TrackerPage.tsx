@@ -1,3 +1,4 @@
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { Crumbs } from '@/components/Crumbs';
@@ -113,6 +114,7 @@ export async function TrackerTemplate(x: Props) {
           </ul>
         </KitSection>
       </div>
+      <div className="wrap landing__body"><BusinessInfo /></div>
       <ServicePromo exclude="trackers" />
       <KitSticky title={stage(f) === 'free' ? `Free for the first ${f.prices.freeFirst} pre-orders` : `${money(deviceNow(f))} ${f.available ? 'per tracker' : 'on pre-order'}`} sub={f.available ? 'Installs are open' : f.launchNote} cta={cta} href="#waitlist" />
     </div>

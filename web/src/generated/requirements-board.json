@@ -1087,7 +1087,7 @@
   "asked": "many times; Nov 28 19:57",
   "done_when": "every template shows both blocks and the schema validates; no thin page remains in the sitemaps.",
   "reason": "web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), th...",
-  "test": ""
+  "test": "web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)"
  },
  {
   "id": "REQ-171",
@@ -4197,7 +4197,7 @@
   "asked": "Nov 1 (chat turns 2716; date inferred)",
   "done_when": "the calendar is clean at 375, 1024 to 1280 and 1440, proven by an e2e test, and survives a deploy with an old tab open.",
   "reason": "web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)",
-  "test": "web/src/lib/chunk-guard.test.ts"
+  "test": "web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)"
  },
  {
   "id": "REQ-423",
