@@ -49,7 +49,7 @@ language sql immutable set search_path = public, app, pg_temp as $$
 $$;
 
 create or replace function app.staff_notice_block(p_user uuid, p_code text) returns text
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select case
     when p_user is null or app.user_is_admin(p_user) then null
     when coalesce((select u.staff_notices_off from users u where u.id = p_user), false) then 'not sent: staff notifications turned off'
@@ -64,7 +64,7 @@ select pg_temp.patch_fn('app.push_staff_block()'::regprocedure,
 
 -- ================================================================ 3. field work counts as activity
 create or replace function app.staff_last_active(sp staff_profiles) returns timestamptz
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select greatest(sp.last_seen_at, sp.inactive_unlocked_at, (select x.last_seen_at from staff_seen x where x.user_id = sp.user_id),
                   (select u.last_sign_in_at from users u where u.id = sp.user_id), sp.created_at,
                   (select max(greatest(j.started_at, j.completed_at)) from field_jobs j where j.assigned_to = sp.user_id),
@@ -73,7 +73,7 @@ $$;
 
 -- ================================================================ 4. the inactivity suspensions lifted once
 insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-select null, 'staff_unlock', 'staff_profiles', sp.user_id::text, jsonb_build_object('reason', 'REQ-1224: inactivity suspensions lifted once (work alerts were muted)', 'locked_at', sp.inactive_locked_at)
+select null, 'staff_unlocked', 'staff_profiles', sp.user_id::text, jsonb_build_object('reason', 'REQ-1224: inactivity suspensions lifted once (work alerts were muted)', 'locked_at', sp.inactive_locked_at)
   from staff_profiles sp
  where sp.inactive_locked_at is not null and sp.lock_reason = 'inactivity' and sp.is_active and not app.staff_is_test(sp.user_id);
 
