@@ -813,11 +813,11 @@
   "id": "REQ-143",
   "title": "More buttons on the portal top bar",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 11:03",
   "done_when": "each Admin and staff top bar is one row of at most 6 buttons with the rest in a menu, checked at 320, 375 and desktop by an e2e test.",
-  "reason": "Phone: 5 buttons (REQ-984, features/top-bar/TopLinks.tsx PHONE_KEEP). Desktop was a grid of 3 with 8 buttons (3 rows): branch lszb3a-w07 makes it one row of at most six (web/src/styles/core.css REQ-143 block, TopLinks.tsx .hd-phone); docs/changes/2026-12-13-w07-admin-screens.md",
-  "test": "web/tests/e2e/signin.spec.ts"
+  "reason": "",
+  "test": "web/tests/e2e/signin.spec.ts (top bar)"
  },
  {
   "id": "REQ-144",
@@ -2937,7 +2937,7 @@
   "asked": "Nov 23 (chat turn 5896)",
   "done_when": "the calendar opens in front of each of those dialogs, a staff offer can start now, and an e2e test covers reopen.",
   "reason": "",
-  "test": "web/tests/e2e/send-offer-flow.spec.ts (REQ-296: the calendar opens in front of the Reopen offer dialog at 375 and 1440, no 2-hour lead text)"
+  "test": "web/tests/e2e/send-offer-flow.spec.ts (reopen offer)"
  },
  {
   "id": "REQ-297",
@@ -3223,11 +3223,11 @@
   "id": "REQ-325",
   "title": "Staff top bar shows only essentials",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 25 (chat turn 6269)",
   "done_when": "the bar is one row of at most 6 buttons with a menu for the rest, at 320, 375 and desktop.",
-  "reason": "Phone: one row of at most 6 (web/src/features/top-bar/links.ts:10 TOP_MAX 4 plus Alerts and Account). Desktop was 3 rows: built with REQ-143 on branch lszb3a-w07 (TopLinks.tsx .hd-phone, core.css REQ-143 block)",
-  "test": "web/tests/e2e/signin.spec.ts"
+  "reason": "",
+  "test": "web/tests/e2e/signin.spec.ts (top bar)"
  },
  {
   "id": "REQ-326",
