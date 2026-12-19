@@ -10553,10 +10553,10 @@
   "id": "REQ-1226",
   "title": "A staff member still held after the townhall unlock; suspended field staff not told of jobs",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 19 2026 05:42 UTC (Abbas): \"Jamal is still locked out / Staff still haven't been paid. / Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks.\"",
   "done_when": "no active staff member is suspended for inactivity right after the deploy; no open academy hold for a lesson the person passed; a field job alert to a suspended person is sent, not suppressed.",
-  "reason": "migrations/7321_req1226_staff_access_alerts.sql, docs/changes/2026-12-19-req1226-staff-access-alerts.md",
+  "reason": "",
   "test": "supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines)"
  },
  {
