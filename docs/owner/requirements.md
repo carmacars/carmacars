@@ -3504,8 +3504,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner supplier and desk follow-up, artifacts not code
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
-- Status: in progress
-- Proof: Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem
+- Status: done
+- Proof: Dec 19: search_console_issues (connector) returns the sitemap files Google holds with errors 0 and last_downloaded Dec 19 00:20Z, from the 3-hourly gsc job. Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem
 - Test: supabase/tests/99_req785_crawler_errors.sql
 - Asked: Nov 28 about 21:10 (chat turn 6893)
 - Owner: "Have you submitted new sitemap links to the Search Console?"
@@ -5535,8 +5535,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select licence_primary_ontario is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-453 Fewer tabs, pages and filters in every portal
-- Status: in progress
-- Proof: No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)
+- Status: done
+- Proof: Dec 19 code check: the only "More filters" in web/src is a comment (features/visitors/HistoryList.tsx:52), FilterFormUse.tsx counts every filter form, the merged-tab lists are docs/changes/2026-11-05-fewer-pages.md and 2026-11-29-portal-simplify.md. No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)
 - Test: web/src/lib/nav/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Live check: code web/src/features/admin/hubs.ts has "/admin/filter-use"
 - Asked: Nov 6 (chat turns 3150, 3153, 3156; date inferred)
@@ -8494,8 +8494,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not (select hiring_auto_hire_sales from program_settings limit 1)
 
 ### REQ-675 Site text passes AI detection tools
-- Status: in progress
-- Proof: web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, "AI TEXT CHECK" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite
+- Status: done
+- Proof: Dec 19: scripts/check-seo-copy.mjs ran in preflight and printed "AI TEXT CHECK: 15988 texts read, 15988 pass, 0 to rewrite". web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, "AI TEXT CHECK" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite
 - Test: web/src/features/seo/no-fleet-size.test.ts
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "we should be using some sort of tool or GitHub repo or something to make sure that all of the text across the entire website passes AI detection tools."
@@ -11999,21 +11999,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "REQ-1034"
 
 ### REQ-1035 Declutter every portal page (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:11 UTC
 - Owner: "do a cleanup of all the portal pages that are overly informative and make it more organized and easy to scroll through and easy to look through and easy to use."
 - Rule: every Admin, staff, owner, renter and investor page passes the density rule (REQ-1036): short or no purpose lines, no explanation paragraphs, short empty states, at most 4 top figures with figures that need someone kept in view, extras folded behind More. Rules removed from screens live in the guides.
-- Proof: web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).
+- Proof: Dec 19 code check: web/tests/lint/density-rules.baseline.json is {} and the check is in npm run lint. web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).
 - Test: web/tests/lint/density-rules.mjs (npm run lint).
 - Done when: the density check passes with an empty baseline and the guides hold the rules taken off the screens.
 - Live check: code web/src/app/admin/hiring/[id]/page.tsx has "REQ-1035"
+- Live check: code web/tests/lint/density-rules.baseline.json has "{}"
+
 
 ### REQ-1036 Never build overly informative pages again (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:11 UTC
 - Owner: "And I shouldn't be telling you that you have to be cleaning up stuff that's too chaotic. Make sure that you never build stuff that's overly informative anymore"
 - Rule: docs/style-guide.md "Density" and CLAUDE.md "Page density": one job per view, status first and details on a tap, at most 4 numbers on top, one primary action, no explanations on work pages, fold settings and history. CI fails a new breach.
-- Proof: docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.
+- Proof: Dec 19 code check: density-rules.mjs is in web package.json lint (line 17) and fails a breach outside the empty baseline. docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.
 - Test: web/tests/lint/density-rules.mjs
 - Done when: npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.
 - Live check: code web/src/features/staff/HomeAddress.tsx has "REQ-1036"

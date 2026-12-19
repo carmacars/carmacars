@@ -2823,10 +2823,10 @@
   "id": "REQ-285",
   "title": "Sitemaps are resubmitted to Search Console after every sitemap change",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 about 21:10 (chat turn 6893)",
   "done_when": "the run after each sitemap deploy succeeds and its result (sitemaps accepted, errors) is reported to the owner.",
-  "reason": "Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files search engine holds, addresses read...",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql"
  },
  {
@@ -4503,10 +4503,10 @@
   "id": "REQ-453",
   "title": "Fewer tabs, pages and filters in every portal",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turns 3150, 3153, 3156; date inferred)",
   "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
-  "reason": "No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): li...",
+  "reason": "",
   "test": "web/src/lib/nav/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
  {
@@ -6783,10 +6783,10 @@
   "id": "REQ-675",
   "title": "Site text passes AI detection tools",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
   "done_when": "A detector check runs on site copy and SEO write-ups with a pass report.",
-  "reason": "web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, \"AI TEXT CHECK\" pass report; Dec 13: 15,760 texts, 0 fail); re...",
+  "reason": "",
   "test": "web/src/features/seo/no-fleet-size.test.ts"
  },
  {
@@ -9823,20 +9823,20 @@
   "id": "REQ-1035",
   "title": "Declutter every portal page (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "the density check passes with an empty baseline and the guides hold the rules taken off the screens.",
-  "reason": "web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).",
+  "reason": "",
   "test": "web/tests/lint/density-rules.mjs (npm run lint)."
  },
  {
   "id": "REQ-1036",
   "title": "Never build overly informative pages again (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.",
-  "reason": "docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.",
+  "reason": "",
   "test": "web/tests/lint/density-rules.mjs"
  },
  {
