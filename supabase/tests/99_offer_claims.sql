@@ -347,3 +347,20 @@ select test.eq('REQ-1149 a run without the list leaves the To do open',
 insert into r1149 select 4, app.req_live_audit_report('{"results": [], "stale": []}');
 select test.eq('REQ-1149 the To do closes when no REQ is stale',
   (select (r ->> 'stale_closed') || ' ' || (select count(*) from tasks where dedupe_key = 'req_stale' and status = 'open') from r1149 where k = 4), '1 0');
+-- 7310 (REQ-1108, restored after the Dec 14 revert): a rental still on rent a day after its return time gets one "Check out" To do;
+-- an owner booking gets none; when the car's next rental was picked up, the stuck one is returned by itself, silently
+select test.mk_vehicle('TP20X', 'tp20_own');
+select test.mk_vehicle('TP20Y', 'tp20_own');
+select test.mk_vehicle('TP20Z', 'tp20_own');
+select test.mk_booking('TP2005', 'TP20X', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');
+select test.mk_booking('TP2006', 'TP20Y', 'tp20_ren', '2026-10-05 10:00', '2026-10-06 10:00', 'on_rent', null, 'owner');
+select test.mk_booking('TP2007', 'TP20Z', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');
+select test.mk_booking('TP2008', 'TP20Z', 'tp20_ren', '2026-10-10 10:00', '2026-10-30 10:00', 'on_rent');
+select app.job_auto_checkout('2026-10-20 12:00+00');
+select app.job_auto_checkout('2026-10-20 13:00+00');
+select test.eq('auto check-out: one Check out To do for the stuck rental, none for the owner booking',
+  (select string_agg(b.booking_number, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id
+    where t.task_type = 'checkout_needed' and t.status = 'open' and b.booking_number in ('TP2005', 'TP2006', 'TP2007')), 'TP2005');
+select test.eq('auto check-out: the next rental of the car started, so the stuck one is returned by itself',
+  (select status::text from bookings where booking_number = 'TP2007'), 'returned');
+select test.eq('auto check-out: the hourly To do sweep runs it', position('job_auto_checkout' in pg_get_functiondef('app.job_todo_sweep(timestamptz)'::regprocedure)) > 0, true);

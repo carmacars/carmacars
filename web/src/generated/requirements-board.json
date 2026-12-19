@@ -9753,10 +9753,10 @@
   "id": "REQ-1018",
   "title": "Vendor invoices we paid: auto-sorted to the car and owner, charged to the owner with a markup, never shown to owners (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 00:08 UTC",
   "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
-  "reason": "migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vend...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
  },
  {
@@ -9946,8 +9946,8 @@
   "status": "in progress",
   "asked": "Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)",
   "done_when": "the 6640 train is live, the job has run, and every e-Transfer older than 3 days is matched to a booking, ignored with a reason, or has an open Overdue e-Transfer To do.",
-  "reason": "migrations/6640_req1063_etransfer_overdue.sql (app.job_etransfer_overdue, hourly), docs/changes/2026-12-12-req1063-etransfer-overdue.md",
-  "test": "supabase/tests/99_h57e_money.sql (section 6)"
+  "reason": "migrations/7311_req1063_overdue_etransfer_raised_again.sql (app.job_etransfer_overdue wraps 6640)",
+  "test": "supabase/tests/99_h57e_money.sql (7311 lines)"
  },
  {
   "id": "REQ-1062",
@@ -9963,10 +9963,10 @@
   "id": "REQ-1067",
   "title": "A toll inside a real rental goes to that renter; connector tie_toll",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 10:29 UTC",
   "done_when": "after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.",
-  "reason": "migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (6644 block)"
  },
  {
@@ -9983,10 +9983,10 @@
   "id": "REQ-1064",
   "title": "A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 10:08 UTC (coordinator, after Abbas: \"No boook money, it's all CarmaCars money\")",
   "done_when": "6615 is live and ER-1012/ER-1013 say they are CC-10012's payments.",
-  "reason": "migrations/6615_req1064_etransfer_set_aside_fix.sql (app.etransfer_receipt_decide, money_in_unmatched etransfers_set_aside, preview text), web/src/features/finance/Unmatched.tsx, web/src/features/api-access/tools.ts",
+  "reason": "",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1064 lines: correct the reason, the Set aside list, put back with a new To do, refusals)"
  },
  {
@@ -10003,10 +10003,10 @@
   "id": "REQ-1078",
   "title": "Every staff car list and car picker is searchable and filters by owner and partner",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)",
   "done_when": "the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.",
-  "reason": "Live: migrations/6658_req1078_car_index.sql, web/src/app/api/staff/car-index/route.ts, features/car-picker, app common/car-pick.tsx, Admin Vehicles whose filter. Branch lszb3a-w04 (not live): Act field type car (web features/admin/Act.tsx, app common/act.tsx) on every...",
+  "reason": "",
   "test": "web/src/features/partner/supply.test.ts; supabase/tests/99_req556_manager_invite_door.sql"
  },
  {
@@ -10183,10 +10183,10 @@
   "id": "REQ-1125",
   "title": "The site reads the payment account provider wallet balance itself and never sends a payout the wallet cannot cover (Dec 13 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 00:19 UTC (Abbas, asked to check the CAD wallet covers November staff pay, $1,296 minimum)",
   "done_when": "airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.",
-  "reason": "web/src/integrations/payments/payment-account-provider-api.ts (balances), web/src/features/api-access/payment-account-provider-inspect.ts (walletView), web/src/server/payment-account-provider-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, migrations/6731_req1125_wallet_short_guard.sql",
+  "reason": "",
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)"
  },
  {
@@ -10223,10 +10223,10 @@
   "id": "REQ-1132",
   "title": "Rewards and each role's most important places are bottom tabs in the app",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 02:27 UTC (Abbas, via the coordinator)",
   "done_when": "a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.",
-  "reason": "apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)",
+  "reason": "",
   "test": "apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)"
  },
  {
@@ -10243,10 +10243,10 @@
   "id": "REQ-1133",
   "title": "Every customer and staff notice has an app alert, and app alerts can replace texts and emails",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 (Abbas, via the alerts thread)",
   "done_when": "on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.",
-  "reason": "migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/set...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)"
  },
  {
@@ -10506,8 +10506,8 @@
   "status": "in progress",
   "asked": "Dec 12 2026 17:23 UTC",
   "done_when": "after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.",
-  "reason": "migrations/6705_req1101_auto_checkout.sql",
-  "test": "supabase/tests/99_offer_claims.sql (6705 block)"
+  "reason": "migrations/7310_req1108_auto_checkout_restored.sql (app.job_auto_checkout, called by app.job_todo_sweep)",
+  "test": "supabase/tests/99_offer_claims.sql (7310 block: Check out To do, owner booking skipped, silent return when the next rental started)"
  },
  {
   "id": "REQ-1129",
@@ -10643,11 +10643,11 @@
   "id": "REQ-1179",
   "title": "Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Each of the five adds on an iPhone and updates after a change.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts",
+  "test": "web/src/features/wallet/pkpass.test.ts"
  },
  {
   "id": "REQ-1180",
@@ -10873,20 +10873,20 @@
   "id": "REQ-1206",
   "title": "Insurance replacements: the vehicle the insurer authorized is separate from the car driven (Dec 16 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 00:26 UTC (Abbas); held until the usage reset at 00:27 UTC; restarted Dec 18 2026",
   "done_when": "on CC-10858 the car driven is the Outlander (on its calendar, counted for its owner) while the invoice and authorization say the Audi Q7, and staff can change the authorization, rate and days without touching the car.",
-  "reason": "migrations/7261_req1206_insurer_authorized_vehicle.sql (bookings.insurer_authorized_vehicle and insurer_authorized_class, app.insurer_vehicle_name, app.insurer_car_driven_set, app.insurer_authorized_vehicle_set, rate sheet by authorized class, insurer_rental_update ve...",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1206 block)"
  },
  {
   "id": "REQ-1207",
   "title": "Insurance replacement invoice and dashboard edits (Dec 14 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 17:38 Toronto (Abbas, screenshot of the CC-10691 invoice); held until the usage reset; restarted Dec 18 2026",
   "done_when": "a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.",
-  "reason": "migrations/7262_req1207_insurer_invoice_dashboard_edits.sql (app.insurer_line_plain, insurer_refresh_days plain rental line, app.insurer_claim_extra_set, adjuster_id pick, app.insurer_fee_options, insurer_rental_json adjusters, fee_options, adjuster_emails, rates.budg...",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)"
  },
  {
