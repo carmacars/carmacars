@@ -503,10 +503,14 @@ select test.eq('round: one per switched-on role and day', (select string_agg(rol
 
 -- 7309: the To do item names its id; handing it back notes the To do and opens no second one (other items still open their own)
 select test.ok('sweep: the To do item names its id', (select detail like '%' || test.id('ag1217_task') || '%' from agent_escalations where source = 'todo' and source_ref = test.id('ag1217_task')::text));
+-- the base data queues other cs items: these two go first, and the hourly cap does not stop the test
+update agent_escalations set priority = case when source_ref = test.id('ag1217_task')::text or source_ref like 'c:' || test.id('ag1217_chat') || '@%' then 1 else 5 end
+ where role = 'cs' and status = 'queued';
+update agent_roles set max_per_hour = 120 where role = 'cs';
 do $$
 declare r jsonb; h text := test.ag1217_h('ag1217-cs');
 begin
-  loop
+  for i in 1..2 loop
     r := public.server_agent_op(h, 'next', '{}', 'test');
     exit when r -> 'item' is null or jsonb_typeof(r -> 'item') = 'null';
     perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'ag1217 needs the renter called.'), 'test');
