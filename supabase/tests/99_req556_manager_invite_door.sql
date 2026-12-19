@@ -501,6 +501,25 @@ select app.agent_sweep((date '2026-03-10' + time '10:00') at time zone 'America/
 select app.agent_sweep((date '2026-03-10' + time '15:00') at time zone 'America/Toronto');
 select test.eq('round: one per switched-on role and day', (select string_agg(role, ',' order by role) from agent_escalations where source = 'routine' and source_ref like '%:2026-03-10'), 'cs,sales');
 
+-- 7309: the To do item names its id; handing it back notes the To do and opens no second one (other items still open their own)
+select test.ok('sweep: the To do item names its id', (select detail like '%' || test.id('ag1217_task') || '%' from agent_escalations where source = 'todo' and source_ref = test.id('ag1217_task')::text));
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  loop
+    r := public.server_agent_op(h, 'next', '{}', 'test');
+    exit when r -> 'item' is null or jsonb_typeof(r -> 'item') = 'null';
+    perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'ag1217 needs the renter called.'), 'test');
+  end loop;
+end $$;
+select test.eq('hand-back of a To do: the note is on that To do, no second To do',
+  (select (t.detail like '%(Customer service agent,%ag1217 needs the renter called.')::text || '/' || (e.task_id = t.id)::text
+     || '/' || (select count(*) from tasks x where x.task_type = 'agent_handback' and x.related_id = e.id)::text
+     from agent_escalations e join tasks t on t.id = test.id('ag1217_task') where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text),
+  'true/true/0');
+select test.ok('hand-back of a chat item still opens its own To do', exists (select 1 from agent_escalations e join tasks t on t.id = e.task_id
+  where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback'));
+
 -- the connector: read the conversation, then answer it (preview sends nothing; confirm answers in the chat)
 select test.eq('message_thread reads a chat by its number',
   (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);
