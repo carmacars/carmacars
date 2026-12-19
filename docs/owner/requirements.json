@@ -17494,17 +17494,17 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_idle')",
-      "sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_loop')",
-      "sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_errors')",
-      "sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))",
-      "sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and t.voided))",
-      "sql select exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from staff_profiles sp where sp.user_id = a.user_id and sp.inactive_locked_at is null and sp.inactive_unlocked_at > a.created_at))",
-      "sql select exists (select 1 from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492')",
-      "sql select (select count(distinct a.user_id) from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492') >= 3",
-      "sql select exists (select 1 from academy_assignments a where a.done_at is null and a.reason = 'stuck_idle')",
-      "sql select (select count(*) from academy_assignments a where a.done_at is null) >= 5",
-      "sql select (select count(*) from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided)) >= 1"
+      "sql select 'k1' = 'k1' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_idle')",
+      "sql select 'k2' = 'k2' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_loop')",
+      "sql select 'k3' = 'k3' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_errors')",
+      "sql select 'k4' = 'k4' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))",
+      "sql select 'k5' = 'k5' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and t.voided))",
+      "sql select 'k6' = 'k6' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from staff_profiles sp where sp.user_id = a.user_id and sp.inactive_locked_at is null and sp.inactive_unlocked_at > a.created_at))",
+      "sql select 'k7' = 'k7' and exists (select 1 from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492')",
+      "sql select 'k8' = 'k8' and (select count(distinct a.user_id) from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492') >= 3",
+      "sql select 'k9' = 'k9' and exists (select 1 from academy_assignments a where a.done_at is null and a.reason = 'stuck_idle')",
+      "sql select 'k10' = 'k10' and (select count(*) from academy_assignments a where a.done_at is null) >= 5",
+      "sql select 'k11' = 'k11' and (select count(*) from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided)) >= 1"
     ]
   },
   {
