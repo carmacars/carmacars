@@ -132,7 +132,7 @@ test('reopen offer: the calendar opens in front of the dialog and a new pickup c
   await page.getByTestId('reopen-offer').click();
   const dlg = page.locator('dialog[open]');
   await expect(dlg).toBeVisible();
-  await dlg.locator('input.dp__text').first().click();
+  await dlg.getByRole('button', { name: 'Open calendar' }).first().click();
   const pop = dlg.locator('.dp__pop:not([hidden])');
   await expect(pop).toBeVisible();
   // the topmost element at the middle of the calendar belongs to the calendar, not to the dialog under it
