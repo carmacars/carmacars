@@ -1,0 +1,45 @@
+name: on-live
+
+# REQ-1223 (Dec 19): GitHub runs a schedule only from the default branch (main), and main is far behind the live
+# release train. req-live-audit.yml (REQ-1021 daily live audit, REQ-1149 stale requests), nightly.yml (REQ-783 full
+# suite) and academy-videos.yml exist only on the release branches, so their schedules never fired and stale owner
+# requests were never flagged. This file sits on main and starts each of them, at its own time, on the branch the live
+# website was deployed from (the newest successful deploy-vps run), so they run the live code and the live
+# requirements list. Run workflow starts one by hand.
+on:
+  schedule:
+    - cron: '20 11 * * *'   # req-live-audit, 06:20 Toronto
+    - cron: '30 6 * * *'    # nightly full suite, 01:30 Toronto
+    - cron: '41 */3 * * *'  # academy-videos
+  workflow_dispatch:
+    inputs:
+      workflow:
+        description: Workflow file to start on the live branch
+        type: choice
+        options: [req-live-audit.yml, nightly.yml, academy-videos.yml]
+        default: req-live-audit.yml
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start the workflow on the live branch
+        run: |
+          case "${{ github.event.schedule }}" in
+            '20 11 * * *') wf=req-live-audit.yml ;;
+            '30 6 * * *') wf=nightly.yml ;;
+            '41 */3 * * *') wf=academy-videos.yml ;;
+            *) wf='${{ inputs.workflow }}' ;;
+          esac
+          branch="$(gh api "repos/$GH_REPO/actions/workflows/deploy-vps.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_branch')"
+          if [ -z "$branch" ] || [ "$branch" = null ]; then echo "::error::no successful deploy-vps run found"; exit 1; fi
+          echo "::notice title=on-live::starting $wf on $branch"
+          gh api -X POST "repos/$GH_REPO/actions/workflows/$wf/dispatches" -f ref="$branch"
