@@ -133,7 +133,7 @@ test('reopen offer: the calendar opens in front of the dialog and a new pickup c
   const dlg = page.locator('dialog[open]');
   await expect(dlg).toBeVisible();
   await dlg.locator('input.dp__text').first().click();
-  const pop = dlg.locator('.dp__pop').first();
+  const pop = dlg.locator('.dp__pop:not([hidden])');
   await expect(pop).toBeVisible();
   // the topmost element at the middle of the calendar belongs to the calendar, not to the dialog under it
   const front = await pop.evaluate((el) => { const b = el.getBoundingClientRect(); const t = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(b.height / 2, 80)); return !!t && el.contains(t); });
