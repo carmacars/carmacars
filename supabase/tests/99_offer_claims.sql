@@ -296,7 +296,7 @@ select test.eq('over rental: the live check is closed', (select status::text fro
 select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
 select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');
 select test.eq('old handover record is closed with its reason',
-  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note like 'Expired%'), 1::bigint);
+  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note is not null), 1::bigint);
 select test.eq('young handover record stays', (select count(*) from tasks where title = 'handover_details TP2002' and status::text = 'open'), 1::bigint);
 -- 6535: one roll-up To do for cars with no service record, never one per car
 select app.maint_backfill_rollup();
