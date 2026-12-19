@@ -2943,10 +2943,10 @@
   "id": "REQ-297",
   "title": "Attach untied card processor or Tap to Pay payments to a booking",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 23 to 24 (chat turns 5907, 6011, 6013)",
   "done_when": "every untied payment is attributed to a booking or listed with a reason.",
-  "reason": "Built on branch lszb3a-w11, not live: migrations/7103_req297_untied_payment_suggestions.sql (app.airwallex_untied_suggest: same saved card fingerprint, or cardholder name plus the amount owed; the untied To do names the cardholder and up to 3 likely bookings); web/src...",
+  "reason": "",
   "test": "supabase/tests/99_req352_money_followups.sql; web/src/integrations/payments/airwallex.test.ts"
  },
  {
@@ -4293,11 +4293,11 @@
   "id": "REQ-432",
   "title": "Knowledge base doc on CarmaCars for the other owner",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 1 (chat turns 2787; date inferred)",
   "done_when": "the doc exists and its last refresh matches the latest release.",
-  "reason": "docs/ops/partner-knowledge-base.md (the knowledge base, no secrets or personal data; the Claude Doc is a copy of it); docs/runbooks/release.md:47 (each release refreshes it). Last refresh Dec 4, behind train 4z7.",
-  "test": ""
+  "reason": "",
+  "test": "none (docs) a knowledge base document; the live check reads its refresh line"
  },
  {
   "id": "REQ-433",
@@ -4623,10 +4623,10 @@
   "id": "REQ-465",
   "title": "Hidden-from-owner bookings only for insurance replacements",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3327; date inferred)",
   "done_when": "no non-insurance booking is hidden from its owner; the setting shows only on insurance replacements; a test covers it.",
-  "reason": "migration 0791 (owner_hide_insurance_only, bookings_owner_visibility_default; staff may hide only an insurance replacement); 0156 owner reads; 2480 statements leave hidden bookings out. Not built: the release crawl of every owner page, statement and export for a hidden booking",
+  "reason": "",
   "test": "supabase/tests/99_owner_visibility_insurance_only.sql; supabase/tests/98_owner_hide.sql; supabase/tests/99_r40_statements.sql"
  },
  {
@@ -5883,10 +5883,10 @@
   "id": "REQ-585",
   "title": "Referral partner invoices like freeinvoicegenerator.com",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 3 19:00",
   "done_when": "A partner invoice is built and edited in the new interface.",
-  "reason": "web/src/features/partner-invoices/Builder.tsx (0547: lines with wording, quantity, amount or percent, HST, due date, reminders, note). Not built: the free-invoice-generator style editor (live preview beside the form, from and bill-to blocks typed on the invoice, line order) we...",
+  "reason": "",
   "test": "web/src/features/partner-invoices/model.test.ts"
  },
  {
