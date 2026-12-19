@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useApp } from '@/app-state';
-import type { GlanceView } from '@/shared';
+import { liveProps, type GlanceView } from '@/shared';
 import Glance from './glance';
 import { glanceProps } from './props';
 import Trip, { type TripProps } from './trip';
+import Work, { type WorkProps } from './work';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
 // glance (web server/mobile/glance.ts) when it opens, comes back to the front, or the account changes, and hands the first
@@ -12,17 +13,45 @@ import Trip, { type TripProps } from './trip';
 // the widget says so and no activity stays. An Admin's preview of another account never reaches the widget.
 const MIN_GAP_MS = 60_000;
 
-type Live = { getId(): string; update(p: TripProps): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
+type Tok = { getPushToken(): Promise<string | null>; addPushTokenListener(l: (e: { pushToken: string }) => void): { remove(): void } };
+type Live = Tok & { getId(): string; update(p: TripProps): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
 type Factory = { start(p: TripProps, url?: string): Live; getInstances(): Live[] };
 
 /** What the Live Activity should show for a glance (null: no activity). Pure, for the tests. */
 export function tripProps(v: GlanceView | null): TripProps | null {
-  const t = v?.trip;
-  if (!t) return null;
-  return { car: t.car, label: t.label, until: t.until, number: t.number, pickup: /^pickup/i.test(t.label) };
+  return liveProps(v, 'trip') as TripProps | null;
 }
 
-async function showTrip(p: TripProps | null, url: string | null) {
+/** REQ-1191: what the work Live Activity shows for a glance (null: none). An empty `until` means no clock. Pure, for the tests. */
+export function workProps(v: GlanceView | null): WorkProps | null {
+  return liveProps(v, 'work') as WorkProps | null;
+}
+
+type LiveW = Tok & { getId(): string; update(p: WorkProps): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
+type FactoryW = { start(p: WorkProps, url?: string): LiveW; getInstances(): LiveW[] };
+/** REQ-1191: hands the activity's push token to the server (once per token), so it can update the Dynamic Island while the app is closed. */
+type SendToken = (kind: 'trip' | 'work', activity: string, token: string) => void;
+const sentTokens = new Set<string>();
+async function register(kind: 'trip' | 'work', a: Tok & { getId(): string }, send: SendToken) {
+  const post = (t: string | null) => { if (t && !sentTokens.has(t)) { sentTokens.add(t); send(kind, a.getId(), t); } };
+  post(await a.getPushToken().catch(() => null));
+  a.addPushTokenListener((e) => post(e.pushToken));
+}
+
+async function showWork(p: WorkProps | null, send: SendToken) {
+  const f = Work as unknown as FactoryW | null;
+  if (!f) return;
+  try {
+    const all = f.getInstances();
+    if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
+    const [first, ...rest] = all;
+    await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
+    const live = first ? (await first.update(p), first) : f.start(p, `carmacars://${p.path.replace(/^\//, '')}`);
+    await register('work', live, send);
+  } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
+}
+
+async function showTrip(p: TripProps | null, url: string | null, send: SendToken) {
   const f = Trip as unknown as Factory | null;
   if (!f) return;
   try {
@@ -30,7 +59,8 @@ async function showTrip(p: TripProps | null, url: string | null) {
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    if (first) await first.update(p); else f.start(p, url ?? undefined);
+    const live = first ? (await first.update(p), first) : f.start(p, url ?? undefined);
+    await register('trip', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
 
@@ -41,15 +71,17 @@ export function useWidgetSync() {
   useEffect(() => {
     if (!ready || preview) return;
     let gone = false;
+    const send: SendToken = (kind, activity, token) => { void api.call('live.token', { body: { kind, activity, token } }).catch(() => undefined); };
     const run = async (force: boolean) => {
       if (!force && Date.now() - last.current < MIN_GAP_MS) return;
       last.current = Date.now();
-      if (!who) { Glance.updateSnapshot(glanceProps(null, true)); await showTrip(null, null); return; }
+      if (!who) { Glance.updateSnapshot(glanceProps(null, true)); await showTrip(null, null, send); await showWork(null, send); return; }
       const r = await api.call('glance').catch(() => null);
       if (gone || !r || !r.ok) return;
       const v = r.data as GlanceView;
       Glance.updateSnapshot(glanceProps(v.cards[0] ?? null, false));
-      await showTrip(tripProps(v), v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null);
+      await showTrip(tripProps(v), v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null, send);
+      await showWork(workProps(v), send);
     };
     void run(true);
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void run(false); });

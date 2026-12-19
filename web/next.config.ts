@@ -29,6 +29,17 @@ const EMAIL_PATHS: Array<[string, string]> = [
 const nodeTarget = (process.env.HOSTING_TARGET ?? '').trim().toLowerCase() === 'node';
 
 const config: NextConfig = {
+  // Dec 18 (Worker over 58 MiB): Next splits server chunks only above 20 KB, so small modules every route uses (env,
+  // the link signer, db helpers) were copied into each of ~200 route files. The Worker build (webpack) puts every src
+  // module used by 25 or more server chunks into one shared chunk instead. Turbopack (the Node build) is unchanged.
+  turbopack: {},
+  webpack(cfg, { isServer, dev, nextRuntime }) {
+    const sc = cfg.optimization?.splitChunks;
+    if (isServer && !dev && nextRuntime === 'nodejs' && sc && typeof sc === 'object') {
+      sc.cacheGroups = { ...(sc.cacheGroups ?? {}), sharedSrc: { test: /[\\/]src[\\/](lib|server|features)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 30, reuseExistingChunk: true, enforce: true } };
+    }
+    return cfg;
+  },
   ...(nodeTarget ? { output: 'standalone' as const } : {}),
   // r48 SEO: for crawlers, link previews and SEO tools the metadata (title, description, canonical, Open Graph) is in the
   // first <head>. Next 15.2+ streams it into the body for any agent not on its own short list, which leaves out the AI and
