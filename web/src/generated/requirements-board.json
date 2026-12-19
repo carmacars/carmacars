@@ -10873,20 +10873,20 @@
   "id": "REQ-1206",
   "title": "Insurance replacements: the vehicle the insurer authorized is separate from the car driven (Dec 16 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 00:26 UTC (Abbas); held until the usage reset at 00:27 UTC; restarted Dec 18 2026",
   "done_when": "on CC-10858 the car driven is the Outlander (on its calendar, counted for its owner) while the invoice and authorization say the Audi Q7, and staff can change the authorization, rate and days without touching the car.",
-  "reason": "migrations/7261_req1206_insurer_authorized_vehicle.sql (bookings.insurer_authorized_vehicle and insurer_authorized_class, app.insurer_vehicle_name, app.insurer_car_driven_set, app.insurer_authorized_vehicle_set, rate sheet by authorized class, insurer_rental_update ve...",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1206 block)"
  },
  {
   "id": "REQ-1207",
   "title": "Insurance replacement invoice and dashboard edits (Dec 14 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 17:38 Toronto (Abbas, screenshot of the CC-10691 invoice); held until the usage reset; restarted Dec 18 2026",
   "done_when": "a new rental with a picked insurer and adjuster fills their phone and email, its invoice shows plain lines with one Days field and Add a fee, fault, outcome and budget save and show, and the insurer page lists past authorizations by class and vehicle.",
-  "reason": "migrations/7262_req1207_insurer_invoice_dashboard_edits.sql (app.insurer_line_plain, insurer_refresh_days plain rental line, app.insurer_claim_extra_set, adjuster_id pick, app.insurer_fee_options, insurer_rental_json adjusters, fee_options, adjuster_emails, rates.budg...",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1207 block); supabase/tests/99_r50i_insurance_replacements.sql (plain rental line)"
  },
  {
