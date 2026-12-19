@@ -17411,9 +17411,11 @@
     "owner_quote": "\"Every car has been confirmed with insurer at this stage btw\"",
     "rule": "cars with no onboarding in progress are on the fleet policy (\"Confirmed by Abbas Dec 12\") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).",
     "done_when": "no car without onboarding shows insurance not confirmed.",
-    "proof": "supabase/migrations/6677_req1092_cars_insurer_confirmed.sql",
+    "proof": "supabase/migrations/7317_req1092_cars_insurer_confirmed_restored.sql (6677 was dropped by the Dec 14 revert b29a8f7e8; restored Dec 19, REQ-1223, cars that existed on Dec 12 only)",
     "test": "none (one-off data change; the confirm action is tested in 99_guided_actions)",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from vehicles v where not coalesce(v.on_fleet_policy, false) and v.retired_at is null and v.management_mode <> 'turo_only' and v.status::text not in ('exited', 'total_loss', 'declined') and v.created_at < timestamptz '2026-12-13 05:00+00' and not exists (select 1 from vehicle_onboardings o where o.vehicle_id = v.id))"
+    ]
   },
   {
     "id": "REQ-1100",
@@ -17424,9 +17426,11 @@
     "owner_quote": "\"Go look at the log of alerts on the website and tell me what you can see that's an issue.\"",
     "rule": "a licence's two photos make one \"Licence to review\" alert per booking per hour; a chat's lines make one alert per 10 minutes.",
     "done_when": "the Alerts log shows one licence alert per booking and one chat alert per chat burst.",
-    "proof": "supabase/migrations/6693_req1093_alert_duplicates.sql",
-    "test": "supabase/tests/99_offer_claims.sql (6693 block)",
-    "live_checks": []
+    "proof": "supabase/migrations/7318_req1100_alert_duplicates_restored.sql (6693 was dropped by the Dec 14 revert b29a8f7e8; restored Dec 19, REQ-1223)",
+    "test": "supabase/tests/99_field_licence_review.sql (REQ-1100 block)",
+    "live_checks": [
+      "sql select not exists (select 1 from app_events where payload ->> 'rule' = 'licence_review' and created_at > timestamptz '2026-12-20 00:00+00' group by entity_id, date_trunc('hour', created_at at time zone 'America/Toronto') having count(*) > 1)"
+    ]
   },
   {
     "id": "REQ-1108",

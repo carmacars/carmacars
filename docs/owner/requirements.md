@@ -12702,18 +12702,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:30 UTC
 - Owner: "Every car has been confirmed with insurer at this stage btw"
 - Rule: cars with no onboarding in progress are on the fleet policy ("Confirmed by Abbas Dec 12") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).
-- Proof: supabase/migrations/6677_req1092_cars_insurer_confirmed.sql
+- Proof: supabase/migrations/7317_req1092_cars_insurer_confirmed_restored.sql (6677 was dropped by the Dec 14 revert b29a8f7e8; restored Dec 19, REQ-1223, cars that existed on Dec 12 only)
 - Test: none (one-off data change; the confirm action is tested in 99_guided_actions)
 - Done when: no car without onboarding shows insurance not confirmed.
+- Live check: sql select not exists (select 1 from vehicles v where not coalesce(v.on_fleet_policy, false) and v.retired_at is null and v.management_mode <> 'turo_only' and v.status::text not in ('exited', 'total_loss', 'declined') and v.created_at < timestamptz '2026-12-13 05:00+00' and not exists (select 1 from vehicle_onboardings o where o.vehicle_id = v.id))
 
 ### REQ-1100 One alert for one event: licence photos and live-chat lines
 - Status: in progress
 - Asked: Dec 12 2026 15:04 UTC
 - Owner: "Go look at the log of alerts on the website and tell me what you can see that's an issue."
 - Rule: a licence's two photos make one "Licence to review" alert per booking per hour; a chat's lines make one alert per 10 minutes.
-- Proof: supabase/migrations/6693_req1093_alert_duplicates.sql
-- Test: supabase/tests/99_offer_claims.sql (6693 block)
+- Proof: supabase/migrations/7318_req1100_alert_duplicates_restored.sql (6693 was dropped by the Dec 14 revert b29a8f7e8; restored Dec 19, REQ-1223)
+- Test: supabase/tests/99_field_licence_review.sql (REQ-1100 block)
 - Done when: the Alerts log shows one licence alert per booking and one chat alert per chat burst.
+- Live check: sql select not exists (select 1 from app_events where payload ->> 'rule' = 'licence_review' and created_at > timestamptz '2026-12-20 00:00+00' group by entity_id, date_trunc('hour', created_at at time zone 'America/Toronto') having count(*) > 1)
 
 ### REQ-1108 Rentals nobody checked out complete by themselves so owners can be paid
 - Status: in progress

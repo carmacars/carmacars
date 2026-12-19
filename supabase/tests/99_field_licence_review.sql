@@ -140,6 +140,11 @@ select test.eq('Admin: approve all on any booking, as before',
 select test.eq('field staff on FL-2 see the front and back still waiting and the selfie they cannot re-decide',
   (select (x ->> 'waiting') from test.fl_door('fl_field_b', 'field_read', 'licence_review', jsonb_build_object('job', test.fljob('FL-2'))) x), '2');
 
+-- ================================================================ REQ-1100 (7318): one licence alert per booking, not one per image
+select test.eq('alerts: the licence sides and the new front of a booking make one "Licence to review" alert, not one per image',
+  (select count(*) || '/' || count(distinct entity_id) from app_events
+    where payload ->> 'rule' = 'licence_review' and entity_id in (select test.flb(n) from unnest(array['FL-1', 'FL-2', 'FL-3', 'FL-4', 'FL-5']) n)), '5/5');
+
 -- ================================================================ privileges
 set role anon;
 select test.throws('anon: no door', $$select app.door(null, 'aal1', 'field_read', 'licences', '{}')$$, null);
