@@ -24,3 +24,10 @@ export function linePayload(l: DraftLine) {
   const pct = l.percent.trim();
   return { description: l.description, quantity: l.quantity || '1', unit_cents: cents(l.unit), percent_bps: pct ? Math.round(Number(pct) * 100) : null, base_cents: pct ? cents(l.base) : null, hst: l.hst };
 }
+/** REQ-585 (Dec 19): the lines in a new order: line i moved up (-1) or down (+1); out of range leaves them as they are. */
+export function moveLine<T>(lines: T[], i: number, by: -1 | 1): T[] {
+  const j = i + by;
+  if (i < 0 || i >= lines.length || j < 0 || j >= lines.length) return lines;
+  const out = lines.slice(); [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}

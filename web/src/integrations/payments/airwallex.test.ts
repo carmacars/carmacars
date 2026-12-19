@@ -281,6 +281,25 @@ test('REQ-297: an untied payment carries its likely bookings, asked with the car
   assert.equal(found.payments.find((x) => x.payment_intent === 'int_k')!.likely_bookings, undefined);
 });
 
+test('REQ-297 (Dec 19): an untied link payment is read in full, matched on the link title, and gets a reason when nothing matches', async () => {
+  const items: AwxIntent[] = [
+    { id: 'int_l1', status: 'SUCCEEDED', amount: 720, currency: 'CAD', created_at: '2026-12-10T23:53:08Z', payment_link_id: 'pl_1' },
+    { id: 'int_l2', status: 'SUCCEEDED', amount: 480, currency: 'CAD', created_at: '2026-12-03T02:38:22Z', payment_link_id: 'pl_2' }
+  ];
+  const asked: unknown[] = [];
+  const found = await findAirwallexPayments(async () => ({ items, has_more: false }), { from: new Date(T0 - 86400000 * 20), to: new Date(T0 + 86400000 * 10), amount_cents: null },
+    async () => ({}), async (q) => { asked.push(q); return q.card_name === 'Rita Renter' ? [{ booking_number: 'CC-7', why: 'name' }] : []; },
+    async (id, link) => (id === 'int_l1'
+      ? { intent: { id, latest_payment_attempt: { payment_method: { card: { brand: 'visa', last4: '1111', fingerprint: 'fp9' } } } } as AwxIntent, link: { title: 'Rita Renter' } }
+      : { intent: null, link: link ? { reference: '' } : null }));
+  const l1 = found.payments.find((x) => x.payment_intent === 'int_l1')!;
+  const l2 = found.payments.find((x) => x.payment_intent === 'int_l2')!;
+  assert.deepEqual(asked[0], { fingerprint: 'airwallex:fp9', card_name: 'Rita Renter', amount_cents: 72000 }, 'the full payment gives the card, the link title stands in for the missing name');
+  assert.deepEqual([l1.card, l1.link_title, l1.likely_bookings, l1.reason], ['visa 1111', 'Rita Renter', [{ booking_number: 'CC-7', why: 'name' }], undefined]);
+  assert.deepEqual([l2.link_title, l2.likely_bookings], [null, []]);
+  assert.match(l2.reason ?? '', /no card, cardholder name or link title/);
+});
+
 test('REQ-580 sweep: known payments are left alone, the site\'s own are settled, the rest are untied', () => {
   const p = sweepPlan([
     { id: 'int_known1', status: 'SUCCEEDED', amount: 10, currency: 'CAD', metadata: { purpose: 'booking_total' } },

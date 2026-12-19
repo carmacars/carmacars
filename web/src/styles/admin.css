@@ -720,3 +720,23 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .cpk__bar { display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
 @media (min-width: 40rem) { .cpk__bar { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 .cpk__q, .cpk__w { min-width: 0; max-width: 100%; }
+
+/* REQ-585 (Dec 19): the invoice builders show the invoice beside the form (below it on a phone) */
+.inv-split { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 64rem) { .inv-split { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); } .inv-paper { position: sticky; top: var(--s-4); } }
+.inv-paper { background: var(--surface, var(--white)); border: 1px solid var(--line); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); min-width: 0; overflow-wrap: anywhere; }
+.inv-paper p { margin: 0; }
+.inv-paper__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); }
+.inv-paper__meta { text-align: right; }
+.inv-paper__title { font-size: 1.25rem; font-weight: 700; }
+.inv-paper__lbl { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.inv-paper__name { font-weight: 600; }
+.inv-paper__lines { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.inv-paper__lines th, .inv-paper__lines td { padding: var(--s-1) 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.inv-paper__lines th.num, .inv-paper__lines td.num { text-align: right; width: 6.5rem; font-variant-numeric: tabular-nums; }
+.inv-paper__lines th.num:nth-child(2), .inv-paper__lines td.num:nth-child(2) { width: 3rem; }
+.inv-paper__totals { display: grid; gap: var(--s-1); margin: 0; justify-self: end; min-width: 12rem; }
+.inv-paper__totals div { display: flex; justify-content: space-between; gap: var(--s-3); }
+.inv-paper__totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+.inv-paper__total { font-weight: 700; border-top: 1px solid var(--line); padding-top: var(--s-1); }
+.inv-paper__note { white-space: pre-wrap; }
