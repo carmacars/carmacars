@@ -3659,7 +3659,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/check-date-safe.mjs
 
 ### REQ-297 Attach untied Stripe or Tap to Pay payments to a booking
-- Status: in progress
+- Status: done
 - Proof: Built on branch lszb3a-w11, not live: supabase/migrations/7103_req297_untied_payment_suggestions.sql (app.airwallex_untied_suggest: same saved card fingerprint, or cardholder name plus the amount owed; the untied To do names the cardholder and up to 3 likely bookings); web/src/features/api-access/airwallex-inspect.ts (airwallex_find_payments likely_bookings); web/src/server/airwallex-untied.ts. Live before: 5730 untied To do, airwallex_record_paid. web/src/features/api-access/airwallex-inspect.ts (Dec 19: an untied payment is read in full, matched on its payment link title, and says why when nothing matches).
 - Test: supabase/tests/99_req352_money_followups.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Nov 23 to 24 (chat turns 5907, 6011, 6013)
@@ -3671,6 +3671,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'airwallex_untied_suggest')
 - Live check: code web/src/features/api-access/airwallex-inspect.ts has "untiedReason"
 - Checked: Dec 19 sweep (REQ-1223): live: 5 untied Airwallex payments had no likely booking and no card data (int_uspdpxx 720, int_uspdlp2 639.58, int_uspdwsm 1000, int_uspdsd4 480, int_uspdlqt 669.29); fixed in this head, Finance pairs them after it is live.
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-298 Sales report an e-Transfer; Finance and Admin confirm in one tap
 - Status: done
@@ -5305,15 +5306,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/admin/hubs.ts has "REQ-431: My team"
 
 ### REQ-432 Knowledge base doc on CarmaCars for the other owner
-- Status: in progress
+- Status: done
 - Proof: docs/ops/partner-knowledge-base.md (the knowledge base, no secrets or personal data; the Claude Doc is a copy of it); docs/runbooks/release.md:47 (each release refreshes it). Last refresh Dec 4, behind train 4z7.
-- Test: GAP
+- Test: none (docs) a knowledge base document; the live check reads its refresh line
 - Asked: Nov 1 (chat turns 2787; date inferred)
 - Owner: "Give me a knowledge base doc on everything in this chat and about carmacars so I can give it to [the other owner] so he can give it to his Claude"
 - Rule: A Claude Doc "CarmaCars knowledge base" exists with no passwords, keys, renter personal data, VINs or plates, and is refreshed after each release.
 - Done when: the doc exists and its last refresh matches the latest release.
 - Live check: doc docs/ops/partner-knowledge-base.md has "Last refreshed"
 - Checked: Dec 19 sweep (REQ-1223): the knowledge base refreshed to train 4z18; done once this head is live.
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-433 Salesperson portal fixed; owner pipeline limited to own leads; "view as" matches
 - Status: done
@@ -5689,7 +5691,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (app.settings()).debit_deposit_fee_bps between 1 and 1000
 
 ### REQ-465 Hidden-from-owner bookings only for insurance replacements
-- Status: in progress
+- Status: done
 - Proof: migration 0791 (owner_hide_insurance_only, bookings_owner_visibility_default; staff may hide only an insurance replacement); 0156 owner reads; 2480 statements leave hidden bookings out. Not built: the release crawl of every owner page, statement and export for a hidden booking
 - Test: supabase/tests/99_owner_visibility_insurance_only.sql; supabase/tests/98_owner_hide.sql; supabase/tests/99_r40_statements.sql
 - Asked: Nov 8 (chat turn 3327; date inferred)
@@ -5702,6 +5704,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from bookings where coalesce(owner_visibility, 'shown') <> 'shown' and coalesce(bill_to, 'renter') = 'renter')
 - Live check: code supabase/tests/99_owner_visibility_insurance_only.sql has "ovi_crawl"
 - Checked: Dec 19 sweep (REQ-1223): the live data check passes; the owner function crawl test was added (every owner_ function, no insurer booking or rental-only amount).
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-466 Many places still say 100 emails a day; the limit is 300
 - Status: done
@@ -7432,7 +7435,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner Admin > To do: approve the prepared deposit release for CC-10481 after the renter pays the $507.24 Stripe reversed (no money moves without the owner)
 
 ### REQ-585 Referral partner invoices like freeinvoicegenerator.com
-- Status: in progress
+- Status: done
 - Proof: web/src/features/partner-invoices/Builder.tsx (0547: lines with wording, quantity, amount or percent, HST, due date, reminders, note). Not built: the free-invoice-generator style editor (live preview beside the form, from and bill-to blocks typed on the invoice, line order) web/src/features/partner-invoices/InvoicePaper.tsx (Dec 19: the invoice drawn beside both builders as you type, lines Up and Down; guide 7312).
 - Test: web/src/features/partner-invoices/model.test.ts
 - Asked: Dec 3 19:00
@@ -7445,6 +7448,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/7312_req585_invoice_preview_guides.sql has "REQ-585"
 - Live check: code web/src/features/partner-invoices/InvoicePaper.tsx has "inv-paper"
 - Checked: Dec 19 sweep (REQ-1223): the live preview and line order were missing; built in this head.
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-586 Finance hub with on-the-fly invoices
 - Status: done
