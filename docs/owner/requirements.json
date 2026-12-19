@@ -7499,7 +7499,8 @@
     "live_checks": [
       "sql select ((select fleet_lease_default_regular_cents = 58000 and fleet_lease_default_troubled_cents = 20000 from program_settings order by effective_from desc limit 1))",
       "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='fleet_lease_agreements_awaiting_lawyer')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')",
+      "sql select exists (select 1 from vehicle_onboardings where lease_tier is not null)"
     ]
   },
   {
@@ -9132,7 +9133,8 @@
     "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts",
     "live_checks": [
       "sql select (select card_provider from program_settings limit 1) = 'airwallex'",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')",
+      "sql select (app.settings()).card_provider = 'airwallex'"
     ]
   },
   {
@@ -14202,7 +14204,8 @@
     "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section: silent and do_not_email events reach staff only, no renter or owner outbox row or notice, no automatic text, staff text still sent, silent door write still runs)",
     "live_checks": [
       "code supabase/migrations/6397_req1011_silent_back_entries.sql has \"REQ-1011\"",
-      "sql select exists (select 1 from app_events_silent)"
+      "sql select exists (select 1 from app_events_silent)",
+      "sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00')"
     ]
   },
   {
@@ -16277,7 +16280,10 @@
     "proof": "supabase/migrations/6620_req1057_payment_closures.sql; web/src/features/api-access/tools.ts (void_payment, record_payment, change_booking_fees, airwallex_record_paid); web/src/app/api/mcp/route.ts (airwallexTool).",
     "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)",
     "live_checks": [
-      "code supabase/migrations/6620_req1057_payment_closures.sql has \"REQ-1057\""
+      "code supabase/migrations/6620_req1057_payment_closures.sql has \"REQ-1057\"",
+      "sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10837' and p.amount_cents = 60000 and p.status = 'succeeded')",
+      "sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10833' and p.amount_cents = 100000 and p.status = 'succeeded')",
+      "sql select exists (select 1 from bookings where booking_number = 'CC-10036' and status::text in ('returned', 'closed'))"
     ]
   },
   {

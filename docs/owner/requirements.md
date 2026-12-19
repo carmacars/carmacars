@@ -5490,6 +5490,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select fleet_lease_default_regular_cents = 58000 and fleet_lease_default_troubled_cents = 20000 from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='fleet_lease_agreements_awaiting_lawyer')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')
+- Live check: sql select exists (select 1 from vehicle_onboardings where lease_tier is not null)
 
 ### REQ-449 An owner's insurance figure is set per owner; the owner audits all owners and sends the figures
 - Status: in progress
@@ -6764,6 +6765,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: sql select (select card_provider from program_settings limit 1) = 'airwallex'
 - Checked Dec 14: the live audit read card_provider not airwallex; cards stay off until Airwallex approves card payments (REQ-928 owner step), so this is not done.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')
+- Live check: sql select (app.settings()).card_provider = 'airwallex'
 ### REQ-737 Partner websites: add all their collections and use their photos
 - Status: in progress
 - Proof: supabase/migrations/5702_req706_partner_site_photos.sql (every collection, photos copied), 6220_req737_partner_photo_plate.sql (shown at once); web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts; partner cars are in the Gemini studio queue (app.photo_r48_cars, 5740)
@@ -10477,6 +10479,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).
 - Live check: code supabase/migrations/6397_req1011_silent_back_entries.sql has "REQ-1011"
 - Live check: sql select exists (select 1 from app_events_silent)
+- Live check: sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00')
 
 ## REQ-999 Every call, text and email tied to its booking (Dec 11 2026)
 - Status: in progress
@@ -11926,6 +11929,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)
 - Done when: live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.
 - Live check: code supabase/migrations/6620_req1057_payment_closures.sql has "REQ-1057"
+- Live check: sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10837' and p.amount_cents = 60000 and p.status = 'succeeded')
+- Live check: sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10833' and p.amount_cents = 100000 and p.status = 'succeeded')
+- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10036' and status::text in ('returned', 'closed'))
 
 ### REQ-834 Zero server errors while a deploy swaps the website build (Dec 12 2026)
 - Status: in progress
