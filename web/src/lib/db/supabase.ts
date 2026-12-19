@@ -33,15 +33,19 @@ export function supabaseBackend(): Backend {
         // REQ-561: the staff pool when the server has one (infra/vps/web/docker-compose.yml rest-staff); REQ-1059: else the
         // stack's PostgREST on the Docker network, past Caddy. When it cannot be reached (not started, restarting) the
         // call goes to the public API as before, so it never makes things worse
-        const direct = directRest(o.pool, building, process.env);
-        const viaApi = () => withBuildRetry(() => postgrestRpc(fetch, t, fn, args, o, signal), { building });
-        const send = async () => {
+        // the server's own PostgREST checks the token itself (no Kong): only a JWT works there, so a call whose bearer is
+        // a key that is not one (sb_publishable_..., sb_secret_...) keeps the public API (the bearer as postgrestRpc picks it)
+        const bearer = o.role === 'service_role' ? t.serviceKey : o.role === 'authenticated' && o.accessToken ? o.accessToken : t.anonKey;
+        const direct = bearer?.startsWith('eyJ') ? directRest(o.pool, building, process.env) : undefined;
+        // each try: the server's own PostgREST, and the public API at once when it is not reached; withBuildRetry tries the
+        // whole again for the errors from before a call ran (a schema reload after a migration, REQ-1059 Dec 13)
+        const send = () => withBuildRetry(async () => {
           if (direct) {
-            try { return await withBuildRetry(() => postgrestRpc(fetch, { ...t, url: direct.url, direct: true }, fn, args, o, signal), { building }); }
+            try { return await postgrestRpc(fetch, { ...t, url: direct.url, direct: true }, fn, args, o, signal); }
             catch (e) { if (!neverReached(e) || signal?.aborted) throw e; directDown(direct.name, e as TypeError); }
           }
-          return viaApi();
-        };
+          return postgrestRpc(fetch, t, fn, args, o, signal);
+        }, { building });
         return await (o.pool === 'public' && !building ? publicLane.run(fn, send, signal) : send());
       } catch (e) {
         if (e instanceof RpcError) throw new DbError(e.message, e.code, e.hint);

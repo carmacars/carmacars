@@ -219,4 +219,8 @@ test('REQ-1059: calls go to the server\'s own PostgREST past Caddy; staff calls 
   assert.equal(directRest('public', false, {}), undefined);
   const sh = readFileSync(new URL('../../../../scripts/deploy/web-vps-remote.sh', import.meta.url), 'utf8');
   assert.match(sh, /DB_REST_URL='http:\/\/supabase-rest:3000'/);
+  // only a JWT bearer goes direct (PostgREST checks it itself, no Kong); a server not reached goes to the public API in the same try
+  const sb = readFileSync(new URL('./supabase.ts', import.meta.url), 'utf8');
+  assert.match(sb, /bearer\?\.startsWith\('eyJ'\) \? directRest/);
+  assert.match(sb, /if \(!neverReached\(e\) \|\| signal\?\.aborted\) throw e;[^\n]*\n\s*\}\n\s*return postgrestRpc\(fetch, t,/);
 });
