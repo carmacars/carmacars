@@ -32,7 +32,8 @@ const Bar: ClientComp<{ salesOptIn: boolean; todo?: number }> = ({ p: { salesOpt
 };
 
 const FloatBar = floating(Bar);
-export const FieldTabs: ClientComp<{ salesOptIn: boolean; todo?: number }> = (props) => <><View style={s.spacer} /><FloatBar {...props} /></>;
+// REQ-1132: the app's own tab bar carries these tabs (logic/roles.ts staffTabs), so the page's bar is not drawn a second time
+export const FieldTabs: ClientComp<{ salesOptIn: boolean; todo?: number }> = () => null;
 
 const s = StyleSheet.create({
   row: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
