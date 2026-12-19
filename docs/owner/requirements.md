@@ -12771,13 +12771,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the approved agreement is in Admin > Documents.
 
 ### REQ-1081 An alert someone has seen leaves the main list; every alert stays under All alerts
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "Alerts don’t make sense to just keep growing, if they are just viewed then it should mark it as seen and it goes to an all alerts tab or something"
 - Rule: an alert on screen for a moment is marked seen (REQ-900). The Alerts page opens on Unread only; every alert, seen or not, is under the All alerts tab. Same on the app.
-- Proof: Restored Dec 19 (REQ-1223): the Dec 14 revert b29a8f7e8 had removed it. web/src/features/alerts/types.ts (filterOf defaults to unread; chips Unread, All alerts, Urgent), AlertsFeed.tsx and the app's AlertsFeed.tsx (the bare Alerts address is the Unread list). In progress until live
+- Proof: Restored Dec 19 (REQ-1223): the Dec 14 revert b29a8f7e8 had removed it. web/src/features/alerts/types.ts (filterOf defaults to unread; chips Unread, All alerts, Urgent), AlertsFeed.tsx and the app's AlertsFeed.tsx (the bare Alerts address is the Unread list). Live on train 4z20 (Dec 19)
 - Test: web/src/features/alerts/types.test.ts
 - Done when: the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.
+- Live check: code web/src/features/alerts/types.ts has "v === 'all' || v === 'urgent' ? v : 'unread'"
 
 ### REQ-1082 To do's of finished bookings close by themselves
 - Status: in progress
@@ -12789,22 +12790,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
 
 ### REQ-1083 A callback To do closes when the customer is called or texted back
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
 - Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.
 - Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks
 - Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: after the deploy the backlog of handled callbacks closes.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'dh_resolved_tasks_pre6662')
 
 ### REQ-1091 Every To do type closes by itself, and a type without a rule cannot be added
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 14:08 UTC
 - Owner: "This should be automatic though. I shouldn't have to tell you about this every now and then."
 - Rule: every task_rules row has auto_close: expires (closed by the sweep after a time; chat requests 24 hours, 30 days when no shorter time) or person (money, dispute, document, live rental, with a reason). A new row without it fails the migration and CI.
 - Proof: Restored Dec 19 (REQ-1223): 6676 was reverted from the live train on Dec 14; supabase/migrations/7308_req1091_todo_auto_close_guard_restored.sql (guarded) adds task_rules.auto_close, the trigger and the wrapped app.todo_expires_after
 - Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: no open To do type lacks a rule and an insert without one fails.
+- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'task_rules' and column_name = 'auto_close')
+- Live check: sql select not exists (select 1 from task_rules where auto_close is null)
 
 ### REQ-1092 Every existing car is marked insurer-confirmed
 - Status: in progress
