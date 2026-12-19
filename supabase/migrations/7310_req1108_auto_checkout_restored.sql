@@ -45,7 +45,10 @@ begin
        and not coalesce(b.is_placeholder, false)
        and not exists (select 1 from incidents i join claims c on c.incident_id = i.id
                         where i.booking_id = b.id and c.status not in ('closed', 'withdrawn', 'distributed'))
-     order by b.return_at limit 50
+     -- rentals already holding an open Check out To do go last, so 50 old ones never keep a newer one from its silent return
+     order by exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'checkout_needed'
+                        and t.status in ('open', 'in_progress', 'waiting')), b.return_at
+     limit 50
   loop
     select min(coalesce(x.handed_over_at, x.pickup_at)) into v_next
       from bookings x
