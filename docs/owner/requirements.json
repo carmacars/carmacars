@@ -13672,7 +13672,7 @@
     "test": "supabase/tests/99_r35g_owner_statement_periods.sql (6483 section), supabase/tests/99_r48rw_owner_money.sql (section I, 6484)",
     "live_checks": [
       "code supabase/migrations/6483_req1025_unpaid_brought_forward.sql has \"REQ-1025\"",
-      "sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'balance_brought_forward' and owner_revenue_cents = 9744 and brought_forward_statement_id = '2af91eba-0d00-4753-a67d-4fa0f05663bb')",
+      "sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'balance_brought_forward' and amount_cents = 9744 and brought_forward_statement_id = '2af91eba-0d00-4753-a67d-4fa0f05663bb')",
       "sql select exists (select 1 from payouts where id = 'e853c34d-0d97-49f0-b913-739bf25b4ff6' and status = 'paid' and amount_cents = 103656)"
     ]
   },
@@ -13823,7 +13823,10 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.account_email_change')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6372')",
       "sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where u.id::text like 'bd5a6bb7%' and u.email = o.email and u.last_sign_in_at > timestamptz '2026-12-11 16:08+00')",
-      "sql select exists (select 1 from notification_outbox where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and status = 'sent' and created_at > timestamptz '2026-12-11 16:00+00' and (code ilike '%password%' or code ilike '%sign%'))"
+      "sql select exists (select 1 from notification_outbox where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and status = 'sent' and created_at > timestamptz '2026-12-11 16:00+00' and (code ilike '%password%' or code ilike '%sign%'))",
+      "sql select exists (select 1 from auth.users where id::text like 'bd5a6bb7%' and last_sign_in_at is not null)",
+      "sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where u.id::text like 'bd5a6bb7%' and lower(u.email) = lower(o.email))",
+      "sql select exists (select 1 from notification_outbox where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and created_at > timestamptz '2026-12-11 16:00+00')"
     ]
   },
   {
@@ -13986,7 +13989,10 @@
     "test": "supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days).",
     "live_checks": [
       "code supabase/migrations/6747_req1136_referral_share_each_period.sql has \"REQ-1136\"",
-      "sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id where b.booking_number = 'CC-10048')"
+      "sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id where b.booking_number = 'CC-10048')",
+      "sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.owner_revenue_cents > 0 and x.status <> 'reversed')",
+      "sql select exists (select 1 from owner_referral_shares where owner_statement_id = '2f4ecb0c-cfaa-438f-b9db-8d0a48129ae6')",
+      "sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.uncollected_cents > 0)"
     ]
   },
   {
@@ -14017,7 +14023,17 @@
     "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines).",
     "live_checks": [
       "code supabase/migrations/6750_req1127_no_manual_owner_taps.sql has \"REQ-1127\"",
-      "sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer') >= 3"
+      "sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer') >= 3",
+      "sql select cardinality(app.owner_payout_blockers('4390af3a-e080-4922-bdac-9c953879a709')) = 0",
+      "sql select cardinality(app.owner_payout_blockers('16f187b8-db2b-42fa-aeda-ba5195e76209')) = 0",
+      "sql select cardinality(app.owner_payout_blockers('95a30580-9858-417d-a858-38feb8dfd37a')) = 0",
+      "sql select cardinality(app.owner_payout_blockers('6484ba68-0624-473a-abbf-c40fb164e2a3')) = 0",
+      "sql select cardinality(app.owner_payout_blockers('42fb4ec9-b108-43c3-aa45-39aafe1e233a')) = 0",
+      "sql select cardinality(app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')) = 0",
+      "sql select cardinality(app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')) = 0",
+      "sql select exists (select 1 from payouts where status = 'failed' and failure_reason ilike '%bank%')",
+      "sql select exists (select 1 from payouts where status = 'failed' and (failure_reason ilike '%balance%' or failure_reason ilike '%fund%'))",
+      "sql select exists (select 1 from payouts where status = 'failed' and failure_reason ilike '%beneficiar%')"
     ]
   },
   {
@@ -14033,7 +14049,14 @@
     "test": "supabase/tests/99_r48rw_owner_money.sql (section M)",
     "live_checks": [
       "code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has \"REQ-1061\"",
-      "sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer' and verified_at is not null) >= 3"
+      "sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer' and verified_at is not null) >= 3",
+      "sql select not ('bank' = any (app.owner_payout_blockers('4390af3a-e080-4922-bdac-9c953879a709')))",
+      "sql select not ('bank' = any (app.owner_payout_blockers('16f187b8-db2b-42fa-aeda-ba5195e76209')))",
+      "sql select not ('bank' = any (app.owner_payout_blockers('95a30580-9858-417d-a858-38feb8dfd37a')))",
+      "sql select not ('bank' = any (app.owner_payout_blockers('6484ba68-0624-473a-abbf-c40fb164e2a3')))",
+      "sql select not ('bank' = any (app.owner_payout_blockers('42fb4ec9-b108-43c3-aa45-39aafe1e233a')))",
+      "sql select not ('bank' = any (app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')))",
+      "sql select not ('bank' = any (app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')))"
     ]
   },
   {
@@ -14065,7 +14088,7 @@
     "test": "supabase/tests/99_r48rw_owner_money.sql (section L)",
     "live_checks": [
       "code supabase/migrations/6606_req1055_owner_ledger_repair.sql has \"REQ-1055\"",
-      "sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'owner_cost' and owner_revenue_cents = -140000)"
+      "sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'owner_cost' and amount_cents = -140000)"
     ]
   },
   {
