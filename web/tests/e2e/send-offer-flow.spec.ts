@@ -127,6 +127,8 @@ test('reopen offer: the calendar opens in front of the dialog and a new pickup c
 
   await signIn(page, email);
   await page.goto(`/admin/bookings/${num!.booking_number}`, { waitUntil: 'networkidle' });
+  // Reopen offer sits in the folded More actions
+  await page.locator('details:has([data-testid=reopen-offer]) > summary').first().click();
   await page.getByTestId('reopen-offer').click();
   const dlg = page.locator('dialog[open]');
   await expect(dlg).toBeVisible();
