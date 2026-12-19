@@ -368,7 +368,7 @@ select test.eq('callback: staff texted back, so it is closed', (select status::t
 select test.eq('callback: only the automatic text, so it stays', (select status::text from tasks where title = 'tp20 missed b'), 'open');
 select test.eq('callback: nobody reached out, so it stays', (select status::text from tasks where title = 'tp20 missed c'), 'open');
 select test.eq('booking request of a cancelled booking is closed, a live one stays',
-  (select string_agg(status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'open,cancelled');
+  (select string_agg(t.status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'open,cancelled');
 -- 6676 (REQ-1091): every To do type has an auto-close rule; a type without one cannot be added; chat requests close after a day.
 select test.eq('every task rule has an auto-close rule', (select count(*)::int from task_rules where auto_close is null), 0);
 select test.eq('a chat request expires after one day', app.todo_expires_after('chat_request'), interval '1 day');
