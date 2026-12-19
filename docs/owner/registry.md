@@ -13,7 +13,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 19 2026 06:20Z, uhma6p claim)
 - REQ: 1226 (1224 uhma6p: field staff are told of every job; 1225 uhma6p: staff and owners paid from what the wallet holds)
-- Migration: 7307 (7305 uhma6p REQ-1224 field jobs to a person; 7306 uhma6p REQ-1225 wallet pays what fits)
+- Migration: 7308 (7305 uhma6p REQ-1224 field jobs to a person; 7306 uhma6p REQ-1225 wallet pays what fits; 7307 uhma6p REQ-1217 agent hand-backs note the To do they came from)
 
 ## Next free (Dec 19 2026 05:55Z, a9vtm5 claim)
 - REQ: 1224 (1223 a9vtm5: find and finish every missed request; scheduled audits run from main against the live train)
