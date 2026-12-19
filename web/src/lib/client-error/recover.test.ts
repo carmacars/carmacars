@@ -41,7 +41,7 @@ test('r46: Next 16\'s missing server action after a deploy is a stale page (relo
 });
 
 // REQ-248: a forced error on a public page and on each portal shows the same panel: whose fault, retry, phone and email.
-const src = (p: string) => fs.readFileSync(new URL(`../../${p}`, //import.meta.url), 'utf8');
+const src = (p: string) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 test('REQ-248: every page and portal error boundary draws the ErrorPanel', () => {
   for (const f of ['app/error.tsx', 'app/global-error.tsx']) assert.match(src(f), /<ErrorPanel /, f);
