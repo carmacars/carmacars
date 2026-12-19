@@ -2453,11 +2453,11 @@
   "id": "REQ-248",
   "title": "The error page says whose fault it is, retries, keeps input and shows how to call",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turn 3073)",
   "done_when": "A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.",
-  "reason": "web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/f...",
-  "test": "web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql"
+  "reason": "",
+  "test": "web/src/lib/client-error/portal-errors.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql"
  },
  {
   "id": "REQ-249",

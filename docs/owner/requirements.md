@@ -2625,7 +2625,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-210 SEO pages: every language, always a positive message, first-page relevance
 - Status: in progress
-- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages
+- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Proposed Dec 19, owner to confirm: leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap; the REQ stays in progress until he confirms
 - Test: GAP
 - Asked: early Nov (chat turn 3710 and 3711)
 - Owner: "Add to multiply for all the SUO pages for every single language" "Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives."
@@ -3075,9 +3075,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/diag/staff-load.mjs
 - Live check: sql select exists (select 1 from cron.job j join cron.job_run_details d on d.jobid = j.jobid where j.jobname = 'carmacars-heal' and d.status = 'succeeded' and d.start_time > now() - interval '1 hour')
 ### REQ-248 The error page says whose fault it is, retries, keeps input and shows how to call
-- Status: in progress
+- Status: done
 - Proof: web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/friendly.ts:65 duplicate text says nothing was saved and what to do
-- Test: web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql
+- Test: web/src/lib/client-error/portal-errors.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql
 - Asked: Nov 6 (chat turn 3073)
 - Owner: "This error page is dumb. Try again and reload the page will do the same thing lol | And how can they call us if they don't know our phone number"
 - Rule: The error page says whether the fault is ours or the device, retries by itself, keeps typed input, covers every portal and shows the company phone number and email.
