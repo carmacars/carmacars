@@ -12666,7 +12666,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "Alerts don’t make sense to just keep growing, if they are just viewed then it should mark it as seen and it goes to an all alerts tab or something"
 - Rule: an alert on screen for a moment is marked seen (REQ-900). The Alerts page opens on Unread only; every alert, seen or not, is under the All alerts tab. Same on the app.
-- Proof: web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx
+- Proof: Restored Dec 19 (REQ-1223): the Dec 14 revert b29a8f7e8 had removed it. web/src/features/alerts/types.ts (filterOf defaults to unread; chips Unread, All alerts, Urgent), AlertsFeed.tsx and the app's AlertsFeed.tsx (the bare Alerts address is the Unread list). In progress until live
 - Test: web/src/features/alerts/types.test.ts
 - Done when: the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.
 
@@ -12684,8 +12684,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
 - Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.
-- Proof: supabase/migrations/6662_req1082_todo_auto_close.sql
-- Test: supabase/tests/99_offer_claims.sql (6662 block)
+- Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks
+- Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: after the deploy the backlog of handled callbacks closes.
 
 ### REQ-1091 Every To do type closes by itself, and a type without a rule cannot be added
@@ -12693,8 +12693,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:08 UTC
 - Owner: "This should be automatic though. I shouldn't have to tell you about this every now and then."
 - Rule: every task_rules row has auto_close: expires (closed by the sweep after a time; chat requests 24 hours, 30 days when no shorter time) or person (money, dispute, document, live rental, with a reason). A new row without it fails the migration and CI.
-- Proof: supabase/migrations/6676_req1091_todo_auto_close_guard.sql
-- Test: supabase/tests/99_offer_claims.sql (6676 block)
+- Proof: Restored Dec 19 (REQ-1223): 6676 was reverted from the live train on Dec 14; supabase/migrations/7308_req1091_todo_auto_close_guard_restored.sql (guarded) adds task_rules.auto_close, the trigger and the wrapped app.todo_expires_after
+- Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: no open To do type lacks a rule and an insert without one fails.
 
 ### REQ-1092 Every existing car is marked insurer-confirmed
@@ -12793,7 +12793,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
-- Status: not started
+- Proof: Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "the automated responses on text, live chat, and email and social media are still not working. I don’t know if we set it up yet or not, but it has to be done. And it should be code-based first, and then AI, and then flags a human."
 - Rule: Every channel answers a test message within 2 minutes by code, else AI, else flags a human; unanswered messages show on an Admin channel matrix; missing credentials are on the click list. Extends REQ-044 and REQ-1145. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12934,7 +12935,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
 
 ### REQ-1190 Voice input on every long text field
-- Status: not started
+- Proof: Built for the web Admin and staff portals (Dec 18): web/src/features/dictation/VoiceEnhancer.tsx (Speak button under every long text box, mounted in admin/layout.tsx and staff/layout.tsx), VoiceFill.tsx and extract.ts (a spoken quote fills the offer form, OfferComposer.tsx), transcription POST /api/bug-report/transcribe on the server's own speech model, audio dropped after use. Not built: renter and owner portals; the native app relies on the phone keyboard's own dictation (no in-app mic)
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example."
 - Rule: A shared voice field (record, transcribe, extract in code first, review before saving) on invoices, tickets, tolls, bookings, notes and quotes; audio deleted after use. Build notes: /mnt/project-files/after-reset-dec15.md.

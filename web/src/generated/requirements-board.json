@@ -10446,7 +10446,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 13:57 UTC",
   "done_when": "the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.",
-  "reason": "web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx",
+  "reason": "Restored Dec 19 (REQ-1223): the Dec 14 revert b29a8f7e8 had removed it. web/src/features/alerts/types.ts (filterOf defaults to unread; chips Unread, All alerts, Urgent), AlertsFeed.tsx and the app's AlertsFeed.tsx (the bare Alerts address is the Unread list). In progress until...",
   "test": "web/src/features/alerts/types.test.ts"
  },
  {
@@ -10466,8 +10466,8 @@
   "status": "in progress",
   "asked": "Dec 12 2026 13:57 UTC",
   "done_when": "after the deploy the backlog of handled callbacks closes.",
-  "reason": "migrations/6662_req1082_todo_auto_close.sql",
-  "test": "supabase/tests/99_offer_claims.sql (6662 block)"
+  "reason": "Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks",
+  "test": "supabase/tests/99_offer_claims.sql (7307/7308 blocks)"
  },
  {
   "id": "REQ-1091",
@@ -10476,8 +10476,8 @@
   "status": "in progress",
   "asked": "Dec 12 2026 14:08 UTC",
   "done_when": "no open To do type lacks a rule and an insert without one fails.",
-  "reason": "migrations/6676_req1091_todo_auto_close_guard.sql",
-  "test": "supabase/tests/99_offer_claims.sql (6676 block)"
+  "reason": "Restored Dec 19 (REQ-1223): 6676 was reverted from the live train on Dec 14; migrations/7308_req1091_todo_auto_close_guard_restored.sql (guarded) adds task_rules.auto_close, the trigger and the wrapped app.todo_expires_after",
+  "test": "supabase/tests/99_offer_claims.sql (7307/7308 blocks)"
  },
  {
   "id": "REQ-1092",
@@ -10583,10 +10583,10 @@
   "id": "REQ-1173",
   "title": "Automatic replies on text, chat, email and social: code first, then AI, then a human",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A test message on every channel gets a reply or a flag.",
-  "reason": "",
+  "reason": "Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ...",
   "test": ""
  },
  {
@@ -10753,10 +10753,10 @@
   "id": "REQ-1190",
   "title": "Voice input on every long text field",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A 30-second spoken quote fills a quote form for review.",
-  "reason": "",
+  "reason": "Built for the web Admin and staff portals (Dec 18): web/src/features/dictation/VoiceEnhancer.tsx (Speak button under every long text box, mounted in admin/layout.tsx and staff/layout.tsx), VoiceFill.tsx and extract.ts (a spoken quote fills the offer form, OfferComposer.tsx), t...",
   "test": ""
  },
  {
