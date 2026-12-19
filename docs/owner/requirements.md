@@ -12740,6 +12740,31 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: no staff profile has lock_reason townhall with a lock in place after the deploy; a townhall with 0 to 3 counted attendees is recorded not held; one miss after an unlock does not lock; everyone has the 6:30 pm Wednesday invite.
 - Live check: sql select not exists (select 1 from staff_profiles where inactive_locked_at is not null and lock_reason = 'townhall' and inactive_locked_at < (select max(meeting_at) from townhall_meetings where not not_held))
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')
+
+### REQ-1224 A staff member still locked out after the townhall unlock: cause found, access back, cause fixed
+- Status: in progress
+- Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out"
+- Rule: find why (any lock reason, not only townhall), give access back, and fix the cause so it cannot recur.
+- Done when: the staff member signs in to the staff portal; the cause has a fix and a test.
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at is not null)
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and lock_reason = 'inactivity')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and lock_reason = 'townhall')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at is not null and lock_reason is null)
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at > '2026-12-18 23:00Z')
+- Live check: sql select exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-18 23:00Z')
+- Live check: sql select coalesce(app.agreement_locked('f25adc33-8311-4686-a92a-4c3d4b055492'), false)
+- Live check: sql select coalesce(app.academy_locked('f25adc33-8311-4686-a92a-4c3d4b055492'), false)
+- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'onboarding_locked')::boolean, false)
+- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'field')::boolean, false)
+- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'va') is not null and (public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'va') <> 'false', false)
+- Live check: sql select exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-18 23:30Z')
+- Live check: sql select exists (select 1 from audit_log where action = 'staff_inactive_locked' and entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and at > '2026-12-10')
+- Live check: sql select exists (select 1 from staff_restore_requests where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and decided_at is null)
+- Live check: sql select exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and sp.lock_reason = 'inactivity' and not app.staff_is_test(sp.user_id) and sp.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492')
+- Live check: sql select (select count(*) from staff_profiles sp where sp.inactive_locked_at is not null and not app.staff_is_test(sp.user_id)) >= 3
+- Live check: sql select exists (select 1 from staff_profiles sp join user_roles r on r.user_id = sp.user_id and r.role = 'field' where sp.inactive_locked_at is not null and not app.staff_is_test(sp.user_id))
+- Live check: sql select coalesce((public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') ->> 'two_step_required')::boolean, false)
+- Live check: sql select exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and status = 'active')
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
 ### REQ-1170 ChatGPT Business Hub set up for every business
