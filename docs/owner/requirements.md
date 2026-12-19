@@ -12426,7 +12426,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code apps/carmacars-native/app.config.ts has "REQ-1123"
 
 ### REQ-1132 Rewards and each role's most important places are bottom tabs in the app
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 02:27 UTC (Abbas, via the coordinator)
 - Owner: "The rewards shit should be tab on the bottom on the app and whatever else is important to have"
 - Rule: at most five bottom tabs, most used first, Account last. Renter: Home, Cars, Trips, Rewards, Account. Owner, as the site's owner menu: Earnings, Cars, Messages, Rewards, Account (an owner who also rents: Earnings, Cars, Trips, Rewards, Account); Statements and payouts open from Earnings. Investor: Investments, Cars, More, Account. Admin: To do, Bookings, Cars, Messages, More. Staff: their top bar's buttons, then More. Messages is the first row of Account when it is not a tab.
@@ -12434,6 +12434,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)
 - Done when: a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.
 - Live check: code apps/carmacars-native/app/(tabs)/money.tsx has "REQ-1132"
+- Live check: code apps/carmacars-native/src/logic/roles.ts has "if (renter) { if (!r.owner) add('explore'); add('trips'); add('rewards'); }"
+- Live check: code apps/carmacars-native/src/logic/roles.ts has "if (r.owner) { add('inbox'); add('rewards'); }"
+- Live check: code apps/carmacars-native/src/logic/staff.test.ts has "['owner', 'ocars', 'inbox', 'rewards', 'profile']"
 
 ### REQ-1131 Each app portal shows what that role needs, has the maps, and has every website feature
 - Status: in progress
@@ -12447,7 +12450,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner start the phone app build: GitHub Actions > apps-native > Run workflow (platform both, upload on), then check it on the TestFlight build
 
 ### REQ-1133 Every customer and staff notice has an app alert, and app alerts can replace texts and emails
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 (Abbas, via the alerts thread)
 - Owner: "all mapped push notifications are setup? And push notifs replace text / email if they select that in the app"
 - Rule: every catalogue notice for a customer or staff member has an app alert topic, except sign-in codes and links, password resets, digests and summaries, and marketing. The Notifications page (website and app) has one switch, "App alerts instead of texts and emails". With it on and the app signed in on a phone, every optional kind whose app alert is on skips its text and email. Kinds marked Always on (codes, agreements, receipts, charges) still come by email. Turning any email or text on ends the switch. App alerts reach phones only once the Firebase keys are set (owner step).
@@ -12455,6 +12458,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)
 - Done when: on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.
 - Live check: code supabase/migrations/6745_req1133_app_alerts_instead.sql has "REQ-1133"
+- Live check: code supabase/migrations/6745_req1133_app_alerts_instead.sql has "app.notify_app_covers(v_user, new.code)"
+- Live check: code web/src/features/notifications/prefs.ts has "APP_INSTEAD"
+- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'notify_profiles' and column_name = 'app_instead') and to_regprocedure('app.notify_app_covers(uuid,text)') is not null
 
 ### REQ-1140 A paid booking's lines read paid everywhere, and what is owed comes from one figure (Dec 13 2026)
 - Status: done
