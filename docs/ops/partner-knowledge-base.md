@@ -82,6 +82,8 @@ the same site.
   Admin does the click.
 - **Tolls and tickets** are matched to the renter who had the car and billed with an admin fee by an hourly job. A ticket
   is disputed only with grounds (plate not ours, duplicate notice); 407 statements are paid as one Admin To do.
+- **Card disputes**: an Admin sends the evidence pack to Airwallex on the dispute itself with Send to Airwallex (ID images,
+  condition report photos, rental facts).
 - **Insurance replacement rentals** are billed to the insurer; invoices and estimates are versions; nothing sent to an
   insurer names CarmaCars. The vehicle the insurer authorized is kept apart from the car driven.
 - **Partner cars we rent** (purchase basis): what we pay the partner is a cost per booking (a company expense), not a

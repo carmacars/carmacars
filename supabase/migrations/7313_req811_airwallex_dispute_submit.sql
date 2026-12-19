@@ -124,4 +124,4 @@ end $$;
 
 revoke all on function app.dispute_airwallex_target(uuid, text), public.server_dispute_airwallex_target(uuid, text), public.server_dispute_airwallex_sent(uuid, uuid, jsonb),
   app.api_call_pre7313(text, text, jsonb, text), app.agent_guard(text, text, boolean), app.agent_guard_pre7313(text, text, boolean) from public, anon, authenticated;
-grant execute on function public.server_dispute_airwallex_target(uuid, text), public.server_dispute_airwallex_sent(uuid, uuid, jsonb), app.agent_guard(text, text, boolean) to service_role;
+grant execute on function app.dispute_airwallex_target(uuid, text), public.server_dispute_airwallex_target(uuid, text), public.server_dispute_airwallex_sent(uuid, uuid, jsonb), app.agent_guard(text, text, boolean) to service_role;
