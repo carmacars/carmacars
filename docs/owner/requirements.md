@@ -13058,7 +13058,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 18 2026 14:40 UTC (Abbas)
 - Owner: "make sure agents r being proactive and reactive and they communicate with Mahad and I through WhatsApp and they respond to all owner chats and all customers and they do EVERYTHING, as the human escalation past the code and AI."
 - Rule: Every 5 minutes the server runner sweeps (app.agent_sweep, 7293): every Messages conversation (renter, owner, lead, unknown number, live chat) whose last message from the person waited 10 minutes is queued for Sales (leads, price or booking words) or customer service; open To do's nobody took for 20 minutes go to the agent of their queue (3 waiting per role at most); each role gets a daily round from 9 am Toronto. The agents answer with the connector's reply_message (live chat, text, or portal and email, the way the person last wrote; a visitor who left a chat gets it by text or email) after reading message_thread. Calls to the site that drop are tried again. Money out, settings and staff stay with people.
-- Proof: supabase/migrations/7302_req1217_agent_sources.sql (every agent source after 7296); office-agent/mcp-relay.mjs (the connector over stdio, Dec 18 live runs had no tools); supabase/migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_msg_thread, agent_op sweep step); office-agent/agent.mjs (sweep, fetchRetry); office-agent/briefs (sources, DAILY ROUND); web/src/features/api-access/tools.ts (MESSAGE_TOOLS)
+- Proof: supabase/migrations/7309_req1217_agent_todo_notes.sql (a hand-back of a To do notes that To do and opens no second one; sweep items name the To do id); supabase/migrations/7302_req1217_agent_sources.sql (every agent source after 7296); office-agent/mcp-relay.mjs (the connector over stdio, Dec 18 live runs had no tools); supabase/migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_msg_thread, agent_op sweep step); office-agent/agent.mjs (sweep, fetchRetry); office-agent/briefs (sources, DAILY ROUND); web/src/features/api-access/tools.ts (MESSAGE_TOOLS)
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)
 - Done when: on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7293')
@@ -13092,3 +13092,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)
 - Done when: on the live site the 38 renter 407 tolls stuck at "dispute it first" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')
+
+### REQ-1224 Field staff are told of every field job (Dec 19 2026)
+- Status: in progress
+- Asked: Dec 19 2026 05:42 UTC (Abbas)
+- Owner: "Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks."
+- Rule: A field person hears of a job only when it is given to them. With shifts planned by hand (REQ-483) and no week planned, the hourly routing left every job with nobody. Now an open job that still has nobody and starts within 48 hours goes to the least busy field person who may work (active, signed, past onboarding, not held by the academy), without a shift, and that person gets the job notice (push, text, email) at once. Fleet can still give it to someone else. Field routing off (Who gets an automatic job: none) switches it off. No shift is made or offered (REQ-483 stands).
+- Proof: supabase/migrations/7305_req1224_field_jobs_reach_a_person.sql (app.field_route_run wraps field_route_run_pre7305, app.fx_direct_pick)
+- Test: supabase/tests/99_r35t_field_assign_gate.sql (section 8, REQ-1224)
+- Done when: on the live site a field job with no shift near is given to a field person within the hour and that person gets the notice.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7305')
+
+### REQ-1225 Staff and owners are paid from what the wallet holds (Dec 19 2026)
+- Status: in progress
+- Asked: Dec 19 2026 05:42 UTC (Abbas)
+- Owner: "Staff still haven't been paid."
+- Rule: changes REQ-1125. When the approved payouts together are more than the CAD wallet holds, the payouts job sends the ones that fit, staff first, then the oldest approved; the rest stay approved and go on the next run after a top-up. The Admins keep one urgent To do naming what went and what waits. Only payouts an Admin (or the payroll run, REQ-1080) approved are sent.
+- Proof: supabase/migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/airwallex-payouts.ts (runPayouts sends that list)
+- Test: supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines)
+- Done when: on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7306')

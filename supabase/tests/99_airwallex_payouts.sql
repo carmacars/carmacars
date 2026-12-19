@@ -183,6 +183,11 @@ select test.eq('the Airwallex functions are the server''s only', has_function_pr
 select test.eq('wallet short: says short for an approved payout over the balance', (public.server_payout_wallet_check(array[(select id from apo_l2)], 100)->>'short')::boolean, true);
 select test.eq('...and raises one urgent To do', (select count(*) from tasks where task_type = 'payout_problem' and dedupe_key like 'wallet_short:%'), 1::bigint);
 select test.eq('wallet covers: not short', (public.server_payout_wallet_check(array[(select id from apo_l2)], 100000000)->>'short')::boolean, false);
+-- REQ-1225 (7306): a short wallet sends what fits, staff first; the rest waits
+select test.eq('wallet short: sends nothing that does not fit', public.server_payout_wallet_check(array[(select id from apo_l2)], 100)->'send', '[]'::jsonb);
+select test.eq('wallet short: the staff payout that fits goes, the owner payout waits',
+  public.server_payout_wallet_check(array[test.id('apo_p2'), (select id from apo_l2)], (select amount_cents from payouts where id = (select id from apo_l2))) -> 'send',
+  jsonb_build_array((select id from apo_l2)));
 select test.eq('the wallet check is the server''s only', has_function_privilege('authenticated', 'public.server_payout_wallet_check(uuid[], bigint)', 'execute'), false);
 
 -- 7021 (REQ-473): the partner changes their contact name and mobile at once; a new email waits for its link

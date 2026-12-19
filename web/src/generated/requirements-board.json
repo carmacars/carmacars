@@ -10906,7 +10906,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.",
-  "reason": "migrations/7302_req1217_agent_sources.sql (every agent source after 7296); office-agent/mcp-relay.mjs (the connector over stdio, Dec 18 live runs had no tools); migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_...",
+  "reason": "migrations/7309_req1217_agent_todo_notes.sql (a hand-back of a To do notes that To do and opens no second one; sweep items name the To do id); migrations/7302_req1217_agent_sources.sql (every agent source after 7296); office-agent/mcp-relay.mjs (the connector...",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)"
  },
  {
@@ -10938,5 +10938,25 @@
   "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
   "reason": "migrations/7296_req1219_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); w...",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
+ },
+ {
+  "id": "REQ-1224",
+  "title": "Field staff are told of every field job (Dec 19 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 19 2026 05:42 UTC (Abbas)",
+  "done_when": "on the live site a field job with no shift near is given to a field person within the hour and that person gets the notice.",
+  "reason": "migrations/7305_req1224_field_jobs_reach_a_person.sql (app.field_route_run wraps field_route_run_pre7305, app.fx_direct_pick)",
+  "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 8, REQ-1224)"
+ },
+ {
+  "id": "REQ-1225",
+  "title": "Staff and owners are paid from what the wallet holds (Dec 19 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 19 2026 05:42 UTC (Abbas)",
+  "done_when": "on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.",
+  "reason": "migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/payment-account-provider-payouts.ts (runPayouts sends that list)",
+  "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines)"
  }
 ]

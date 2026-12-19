@@ -128,6 +128,19 @@ select set_config('request.jwt.claim.sub', test.id('r35t_cs')::text, false);
 select test.eq('rls: customer service sees none', (select count(*) from field_shift_plans), 0::bigint);
 reset role;
 select test.ok('privileges: the board functions are for the service role only', has_function_privilege('service_role', 'app.field_board(uuid)', 'execute') and not has_function_privilege('authenticated', 'app.field_board(uuid)', 'execute'));
+-- ================================================================ 8. REQ-1224 (7305): a job with no shift near goes to a person, who is told
+delete from field_shift_offers; delete from field_shift_plans; delete from field_shift_slots;
+create temp table r35t_open as select app.create_field_job('detail', test.id('vehicle:R35TA'), test.r35t_at(1, 11), test.id('r35t_fleet')) as id;
+update field_jobs set assigned_to = null, shift_slot_id = null where id = (select id from r35t_open);
+update program_settings set field_jobs_auto_assign = 'none';
+select app.field_route_run();
+select test.ok('direct: routing off leaves the job with nobody', (select assigned_to is null from field_jobs where id = (select id from r35t_open)));
+update program_settings set field_jobs_auto_assign = 'least_busy';
+select app.field_route_run();
+select test.eq('direct: a field person who may work gets it, never one the academy holds, and is told',
+  (select (app.is_field_person(j.assigned_to) and j.assigned_to <> test.id('r35t_new') and j.shift_slot_id is null)::text || '/'
+     || exists (select 1 from app_events e where e.code = 'staff_field_job_assigned' and e.entity_id = j.id and e.payload ->> 'recipient_user_id' = j.assigned_to::text)::text
+     from field_jobs j where j.id = (select id from r35t_open)), 'true/true');
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
 update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g from r35t_ps x where s.id = x.id;
 delete from field_shift_offers; delete from field_shift_plans where staff_id in (select id from users where full_name like 'R35t %'); delete from field_shift_slots; -- REQ-1075: open slots left behind also take the next file's job (a field job at that time is given to the slot's pick) -- shifts left behind make the next file's field jobs auto-assign to these people
