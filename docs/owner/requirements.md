@@ -12764,6 +12764,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: no staff profile has lock_reason townhall with a lock in place after the deploy; a townhall with 0 to 3 counted attendees is recorded not held; one miss after an unlock does not lock; everyone has the 6:30 pm Wednesday invite.
 - Live check: sql select not exists (select 1 from staff_profiles where inactive_locked_at is not null and lock_reason = 'townhall' and inactive_locked_at < (select max(meeting_at) from townhall_meetings where not not_held))
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')
+
+### REQ-1226 A staff member still held after the townhall unlock; suspended field staff not told of jobs
+- Status: in progress
+- Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out / Staff still haven't been paid. / Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks."
+- Rule: find why (any lock reason, not only townhall), give access back, fix the cause. Live probes (req-live-audit, Dec 19): the person's lock was already lifted by 7260, but Bookings still sent them to an academy lesson they had passed more than 14 days before the stuck-page hold (7290 window). At least 10 active staff (4 or more field) were suspended for inactivity, and app.staff_notice_block (3113) muted every staff notice to them, job alerts included. Now: a passed lesson is never required again (BR-493); job and work alerts reach a suspended person; field jobs started or finished and shifts clocked count as activity; every active staff member suspended for inactivity is unlocked once. Pay and the agents are other threads.
+- Proof: supabase/migrations/7321_req1226_staff_access_alerts.sql, docs/changes/2026-12-19-req1226-staff-access-alerts.md
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines)
+- Done when: no active staff member is suspended for inactivity right after the deploy; no open academy hold for a lesson the person passed; a field job alert to a suspended person is sent, not suppressed.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7321')
+- Live check: sql select not exists (select 1 from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
+- Live check: sql select app.staff_notice_block(null, 'staff_field_job_assigned') is null and app.staff_work_code('staff_field_job_assigned')
+
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
 ### REQ-1170 ChatGPT Business Hub set up for every business
