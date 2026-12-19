@@ -13924,15 +13924,16 @@
     "id": "REQ-1079",
     "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
     "owner_quote": "\"this can never happen again ... fix it permanently\" (REQ-561)",
     "rule": "the website's SEO job asked server_seo_snapshots every 5 minutes; the refresh takes about 12 s (db-load Dec 12: 12.2 s) and the API's 8 s limit cancelled every call (12 errors an hour). pg_cron already refreshes the same snapshots every 10 minutes (carmacars-seo-snapshots, 0068) and succeeds. Fix: the website no longer asks for it.",
     "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
-    "proof": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
+    "proof": "Dec 19 08:20Z site_errors (24 h) holds no server_seo_snapshots error; web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
     "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)",
     "live_checks": [
-      "code web/src/lib/db/postgrest.test.ts has \"REQ-1079\""
+      "code web/src/lib/db/postgrest.test.ts has \"REQ-1079\"",
+      "sql select not exists (select 1 from client_errors where kind = 'server' and message like '%server_seo_snapshots%' and created_at > now() - interval '24 hours')"
     ]
   },
   {
@@ -16914,7 +16915,9 @@
     "proof": "supabase/migrations/6722_req1118_sauga_comparison_terms.sql",
     "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)",
     "live_checks": [
-      "code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has \"REQ-1118\""
+      "code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has \"REQ-1118\"",
+      "page /car-rental/sauga-city-rentals-alternative/toronto status 200",
+      "page /car-rental/carmacars-vs-sauga-city-rentals/toronto status 200"
     ]
   },
   {
@@ -17280,7 +17283,7 @@
     "rule": "the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.",
     "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
     "proof": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
-    "test": "web/tests/e2e/audit-fixes.spec.ts (car-code)",
+    "test": "GAP (web/tests/e2e/audit-fixes.spec.ts no longer exists; the h1 is CC.heading in web/src/features/car/car-copy.ts)",
     "live_checks": []
   },
   {
@@ -17306,7 +17309,7 @@
     "rule": "every published car with a side cutout is a pull-to-refresh mover (it was capped at 24 of up to 400), and the home front-angle cutouts read every car too (was 24).",
     "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
     "proof": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
-    "test": "web/src/lib/movers.test.ts",
+    "test": "web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)",
     "live_checks": []
   },
   {

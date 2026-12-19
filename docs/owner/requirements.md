@@ -10260,14 +10260,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.escalation_group_label('none', null, 'no such alert title', '2026-12-14 10:00-05'::timestamptz) = 'All staff'
 
 ### REQ-1079 The landing pages' snapshot job stops failing (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 12:47 UTC (coordinator: "fix the failing server_seo_snapshots job (12 failures an hour) at its cause")
 - Owner: "this can never happen again ... fix it permanently" (REQ-561)
 - Rule: the website's SEO job asked server_seo_snapshots every 5 minutes; the refresh takes about 12 s (db-load Dec 12: 12.2 s) and the API's 8 s limit cancelled every call (12 errors an hour). pg_cron already refreshes the same snapshots every 10 minutes (carmacars-seo-snapshots, 0068) and succeeds. Fix: the website no longer asks for it.
-- Proof: web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts
+- Proof: Dec 19 08:20Z site_errors (24 h) holds no server_seo_snapshots error; web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts
 - Test: web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)
 - Done when: after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.
 - Live check: code web/src/lib/db/postgrest.test.ts has "REQ-1079"
+- Live check: sql select not exists (select 1 from client_errors where kind = 'server' and message like '%server_seo_snapshots%' and created_at > now() - interval '24 hours')
 
 
 ### REQ-1053 Staff reads never fail as "busy" because of the Messages list (Dec 12 2026)
@@ -12362,6 +12363,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (6722 lines)
 - Done when: live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.
 - Live check: code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has "REQ-1118"
+- Live check: page /car-rental/sauga-city-rentals-alternative/toronto status 200
+- Live check: page /car-rental/carmacars-vs-sauga-city-rentals/toronto status 200
+
+
 ### REQ-1121 A total typed on the offer form is worked out at once, or says why it cannot be
 - Status: done
 - Proof: web/src/features/sales/taxIncluded.ts:137 (totalState, totalWords, totalSendable); admin/BookingReview.tsx, offers/OfferComposer.tsx, supply/ManualRentalForm.tsx
@@ -12616,7 +12621,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "Also why is the car code so big for the c class but not visible for the amg GTC"
 - Rule: the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.
 - Proof: web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx
-- Test: web/tests/e2e/audit-fixes.spec.ts (car-code)
+- Test: GAP (web/tests/e2e/audit-fixes.spec.ts no longer exists; the h1 is CC.heading in web/src/features/car/car-copy.ts)
 - Done when: the C-Class and the AMG GT pages show the same title shape with the code in the small line.
 
 ### REQ-1157 Sample covers drive off too (Dec 14 2026)
@@ -12632,7 +12637,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:44 UTC. Abbas: "every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?"
 - Rule: every published car with a side cutout is a pull-to-refresh mover (it was capped at 24 of up to 400), and the home front-angle cutouts read every car too (was 24).
 - Proof: web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)
-- Test: web/src/lib/movers.test.ts
+- Test: web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)
 - Done when: the pull-mover route returns as many movers as the home page has side cutouts.
 
 ### REQ-1161 A family guarantor on the lease is protected by the shareholder agreement (Dec 14 2026)
