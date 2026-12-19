@@ -14205,7 +14205,18 @@
     "live_checks": [
       "code supabase/migrations/6397_req1011_silent_back_entries.sql has \"REQ-1011\"",
       "sql select exists (select 1 from app_events_silent)",
-      "sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00')"
+      "sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.audience = 'renter')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.audience = 'owner')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.audience = 'insurer')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'owner_late%')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'owner_trip%')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'renter_return%')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'renter_extra%')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like '%receipt%')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like '%review%')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like '%reminder%')",
+      "sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.event_id is null)"
     ]
   },
   {
@@ -16283,7 +16294,9 @@
       "code supabase/migrations/6620_req1057_payment_closures.sql has \"REQ-1057\"",
       "sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10837' and p.amount_cents = 60000 and p.status = 'succeeded')",
       "sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10833' and p.amount_cents = 100000 and p.status = 'succeeded')",
-      "sql select exists (select 1 from bookings where booking_number = 'CC-10036' and status::text in ('returned', 'closed'))"
+      "sql select exists (select 1 from bookings where booking_number = 'CC-10036' and status::text in ('returned', 'closed'))",
+      "sql select (select count(distinct b.booking_number) from payments p join bookings b on b.id = p.booking_id where b.booking_number in ('CC-10481', 'CC-10580', 'CC-10600') and p.method = 'card' and p.status = 'cancelled') = 3",
+      "sql select (select count(distinct b.booking_number) from payments p join bookings b on b.id = p.booking_id where b.booking_number in ('CC-10132', 'CC-10023', 'CC-10048') and p.purpose = 'deposit' and p.status = 'succeeded') = 3"
     ]
   },
   {

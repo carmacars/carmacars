@@ -10480,6 +10480,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6397_req1011_silent_back_entries.sql has "REQ-1011"
 - Live check: sql select exists (select 1 from app_events_silent)
 - Live check: sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.audience = 'renter')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.audience = 'owner')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.audience = 'insurer')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'owner_late%')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'owner_trip%')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'renter_return%')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like 'renter_extra%')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like '%receipt%')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like '%review%')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.code like '%reminder%')
+- Live check: sql select exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.status = 'sent' and o.created_at > timestamptz '2026-12-13 00:00+00' and o.event_id is null)
 
 ## REQ-999 Every call, text and email tied to its booking (Dec 11 2026)
 - Status: in progress
@@ -11932,6 +11943,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10837' and p.amount_cents = 60000 and p.status = 'succeeded')
 - Live check: sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10833' and p.amount_cents = 100000 and p.status = 'succeeded')
 - Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10036' and status::text in ('returned', 'closed'))
+- Live check: sql select (select count(distinct b.booking_number) from payments p join bookings b on b.id = p.booking_id where b.booking_number in ('CC-10481', 'CC-10580', 'CC-10600') and p.method = 'card' and p.status = 'cancelled') = 3
+- Live check: sql select (select count(distinct b.booking_number) from payments p join bookings b on b.id = p.booking_id where b.booking_number in ('CC-10132', 'CC-10023', 'CC-10048') and p.purpose = 'deposit' and p.status = 'succeeded') = 3
 
 ### REQ-834 Zero server errors while a deploy swaps the website build (Dec 12 2026)
 - Status: in progress
