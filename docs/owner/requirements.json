@@ -1897,7 +1897,7 @@
     "rule": "every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.",
     "done_when": "every template shows both blocks and the schema validates; no thin page remains in the sitemaps.",
     "proof": "web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)",
-    "test": "GAP",
+    "test": "web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)",
     "live_checks": [
       "view /car-rental/toronto has \"Send a request online with no payment\"",
       "code web/src/features/seo/Shell.tsx has \"<BusinessInfo />\""
@@ -7071,7 +7071,7 @@
     "rule": "Old hashed JS and CSS chunks stay available at least a week across deploys. A chunk or CSS load error reloads the page once. The calendar (normal and \"See full availability\") shows the right month and a clean layout. Related: REQ-296, REQ-331.",
     "done_when": "the calendar is clean at 375, 1024 to 1280 and 1440, proven by an e2e test, and survives a deploy with an old tab open.",
     "proof": "web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)",
-    "test": "web/src/lib/chunk-guard.test.ts",
+    "test": "web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)",
     "live_checks": [
       "doc scripts/deploy/keep-assets.mjs has \"8 days\"",
       "code web/src/lib/platform/kept-assets.ts has \"REQ-422\""
@@ -16543,7 +16543,7 @@
     "id": "REQ-1051",
     "title": "Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 03:28 UTC (coordinator, from the owner's chat after the reset; follows REQ-999)",
     "owner_quote": "\"Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items.\"",
     "rule": "a number first heard from before its person was on the site (a renter who signs up later, a sign-in phone that is not the renter's mobile, an unknown number whose Quo contact name is exactly one renter and whose calls fall in that renter's booking) is tied by itself; every call, text and email of a renter goes on the booking it falls in by date (3 days before the request or pickup to 7 days after the return; a live booking before an expired or cancelled one); an insurer adjuster's calls and texts go on the insurer rental; staff links are never changed. The Unmatched list leaves out job applicants, toll-free business numbers, numbers that only got a sign-in code and conversations already on a booking; list_unmatched_comms with id reads one conversation. Payments (e-Transfers, Airwallex) stay with REQ-996 and the \"Record every rental\" work.",

@@ -1415,7 +1415,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ### REQ-170 Full SEO pages: business info and every offering
 - Status: in progress
 - Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)
-- Test: GAP
+- Test: web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)
 - Asked: many times; Nov 28 19:57
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
 - Rule: every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.
@@ -5185,7 +5185,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-422 Booking date picker broken on laptop and mobile; old JS chunks stay
 - Status: in progress
 - Proof: web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)
-- Test: web/src/lib/chunk-guard.test.ts
+- Test: web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)
 - Asked: Nov 1 (chat turns 2716; date inferred)
 - Owner: "look at what i attached, it seems like the date pickers for bookings is broken. i think its like that on mobile too."
 - Rule: Old hashed JS and CSS chunks stay available at least a week across deploys. A chunk or CSS load error reloads the page once. The calendar (normal and "See full availability") shows the right month and a clean layout. Related: REQ-296, REQ-331.
@@ -12148,7 +12148,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code .github/workflows/ci.yml has "REQ-1042"
 
 ## REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 03:28 UTC (coordinator, from the owner's chat after the reset; follows REQ-999)
 - Owner: "Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items."
 - Rule: a number first heard from before its person was on the site (a renter who signs up later, a sign-in phone that is not the renter's mobile, an unknown number whose Quo contact name is exactly one renter and whose calls fall in that renter's booking) is tied by itself; every call, text and email of a renter goes on the booking it falls in by date (3 days before the request or pickup to 7 days after the return; a live booking before an expired or cancelled one); an insurer adjuster's calls and texts go on the insurer rental; staff links are never changed. The Unmatched list leaves out job applicants, toll-free business numbers, numbers that only got a sign-in code and conversations already on a booking; list_unmatched_comms with id reads one conversation. Payments (e-Transfers, Airwallex) stay with REQ-996 and the "Record every rental" work.
@@ -12156,6 +12156,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql (7322 block: vendor flagged, person kept, list); supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
 - Live check: code supabase/migrations/6595_req1051_comms_auto_link.sql has "REQ-1051"
+- Live (Dec 19, train 4z20): list_unmatched_comms no longer shows the Airwallex, Toronto Hydro, Supabase, Keycafe, XCover or Ontario registry emails; pitches and other senders stay for staff to mark Not a customer (6614).
 
 ### REQ-1065 Upsell pop-ups while a rental is requested (Dec 12 2026)
 - Status: done
