@@ -12,7 +12,8 @@ approved payouts (about $13,800 with the owners) were more than the CAD wallet (
 the payouts that fit go, staff first, then the oldest approved; the rest wait for a top-up, and the Admin To do names both.
 
 REQ-1217 follow-up (migration 7309): an agent's hand-back of a To do adds its note to that To do instead of opening a
-second one, and the sweep item names the To do id.
+second one, and the sweep item names the To do id. Migration 7320 cancels the copies made before (about 160 on Dec 19),
+keeping each note on its open To do.
 
 Tests: supabase/tests/99_r35t_field_assign_gate.sql (section 8), supabase/tests/99_airwallex_payouts.sql (REQ-1225),
 supabase/tests/99_req556_manager_invite_door.sql (7309).

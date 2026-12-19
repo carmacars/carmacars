@@ -521,6 +521,12 @@ select test.eq('hand-back of a To do: the note is on that To do, no second To do
      || '/' || (select count(*) from tasks x where x.task_type = 'agent_handback' and x.related_id = e.id)::text
      from agent_escalations e join tasks t on t.id = test.id('ag1217_task') where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text),
   'true/true/0');
+-- 7320: a copy made before 7309 is cancelled and its note kept on the open To do
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id)
+select test.id('ag1217_copy'), 'cs', 'agent_handback', 'An agent needs a person: copy', 'ag1217 old copy', 'agent_escalations', e.id
+  from agent_escalations e where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text;
+select app.agent_handback_dedupe();
+select test.eq('dedupe: the copy is cancelled, the To do stays open', (select status from tasks where id = test.id('ag1217_copy')) || '/' || (select status from tasks where id = test.id('ag1217_task')), 'cancelled/open');
 select test.ok('hand-back of a chat item still opens its own To do', exists (select 1 from agent_escalations e join tasks t on t.id = e.task_id
   where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback'));
 
