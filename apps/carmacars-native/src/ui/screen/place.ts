@@ -23,8 +23,10 @@ export function useButtonPlace(): ButtonPlace {
 /** Whether a control sits on one of the app's dark panels (app-skin.ts: the black hero, the red Next up panel): 'red',
  *  'black' or null. Read from the text colour in force, so any page the skin paints dark gets readable buttons. */
 export function useOnDark(): 'red' | 'black' | null {
-  const { chain, text } = useScope();
-  const ink = typeof text.color === 'string' ? text.color.toUpperCase() : '';
+  // the words in force around the control, not its own: a primary button's own white words (the site's .btn--primary) said
+  // "dark panel" and turned a card's red text action white on white (REQ-1039, Dec 19: "Add bank account" vanished)
+  const { chain, parentText } = useScope();
+  const ink = typeof parentText.color === 'string' ? parentText.color.toUpperCase() : '';
   if (ink !== '#FFFFFF' && ink !== '#FFF' && ink !== 'WHITE') return null;
   return chain.some((x) => x.cls.some((k) => RED_PANELS.includes(k))) ? 'red' : 'black';
 }

@@ -1787,8 +1787,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: superseded REQ-1116 every page and click is reviewed on the app and the website (thread "Review every page and click on app and site")
 
 ### REQ-090 Process
-- Status: in progress
-- Proof: docs/release-process.md "Helpers, models and usage" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md "CI (REQ-117)" (helpers test locally)
+- Status: done
+- Proof: docs/release-process.md "Helpers, models and usage" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md "CI (REQ-117)" (helpers test locally). Dec 19 (second pass): both doc live checks pass on train 4z18; the process rules since are CLAUDE.md "Process rules Dec 15" (REQ-1195).
 - Test: GAP (process rule)
 - Asked: Nov 20 to Nov 27
 - Owner (Oct 24 to 25, chat turns 1805 to 1811, 1845, 1887, 1889): "OK can u hurry up with ur builds? We have a lot to do" | "Run ur builds in parallel and with a bunch of agents so they get done ASAP" | "Man that's a long time. Let's aim to get this done sooner" | "No I want everything done ASAP. I'm trying to figure out how to make this more efficient with Claude usage limits as well as time"
@@ -2957,8 +2957,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_owner_deductions_read')
 - Live check: sql select not app.booking_counts_for_owner(jsonb_populate_record(null::bookings, '{"owner_revenue_excluded":true}'::jsonb)) and app.booking_counts_for_owner(jsonb_populate_record(null::bookings, '{}'::jsonb))
 ### REQ-238 A current build list with status and timeline on request
-- Status: in progress
-- Proof: Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43)
+- Status: done
+- Proof: Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43). Dec 19 (second pass): live audit passes the Asked column check on train 4z18; the board reads the generated requirements-board.json.
 - Test: GAP
 - Asked: Oct 24 to 25 (chat turn 1882)
 - Owner: "OK sounds good. Give me a full build list as well as timelines."
@@ -3933,8 +3933,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: No page, email, PDF, schema or listing shows the old Midland address; all show the new office address from the owner's message. The address text is not written in this file.
 - Done when: a scan of the site, emails, PDFs, schema and listings finds no old address, and a check keeps it so.
 - Live check: page /contact lacks "Midland"
-- Live check: view /contact has "1940 Eglinton"
-- Live check: sql select ((select delivery_origin_address like '%1940 Eglinton%' from program_settings order by effective_from desc limit 1))
+- Live check: view /contact has "1571 The Queensway"
+- Live check: sql select ((select delivery_origin_address like '%1571 The Queensway%' from program_settings order by effective_from desc limit 1))
+- Owner (Dec 18 2026, REQ-1210): the office moved again, to 1571 The Queensway, Unit D. The checks follow the current address (REQ-1223, Dec 19).
 - Live check: ci scripts/check-text.sh
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5041')
 
@@ -4835,7 +4836,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: every Admin settings page has no empty required value or lists the missing item; the fee defaults offer all 11 classes; a test reads every required setting.
 - Live check: sql select (select count(*) from vehicle_classes where is_active) = 11
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='required_settings')
-- Live check: sql select ((select delivery_origin_address like '%Eglinton%' from program_settings order by effective_from desc limit 1))
+- Live check: sql select ((select delivery_origin_address like '%Queensway%' from program_settings order by effective_from desc limit 1))
 
 ### REQ-394 Adjusters and insurers stored in the database; insurer rate sheet
 - Status: done
@@ -5684,8 +5685,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'bookings_owner_visibility_default')
 
 ### REQ-466 Many places still say 100 emails a day; the limit is 300
-- Status: in progress
-- Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day
+- Status: done
+- Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day. Dec 19 (second pass): grep for "100 emails/notices a day" over web/src, supabase/seed, emails, apps and scripts finds none; only old applied migrations (0043, 0181, 0199, 0323) and Resend free-tier facts in docs/setup.md and docs/architecture.md (a vendor limit, not our cap) name it.
 - Test: GAP
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "There's many spots on the website that still say we only have 100 emails to be able to use per day"
@@ -5833,8 +5834,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_activity')
 
 ### REQ-478 The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself
-- Status: in progress
-- Proof: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents
+- Status: done
+- Proof: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents. Dec 19 (second pass): the live check asked for an uploaded pitch_deck row, but the deck is shown from code (withPortalDeck, library.test.ts, 243 unit tests pass), so the check now reads LibraryTab.tsx. The audit passed the other checks on train 4z18.
 - Test: web/src/features/investor/library.test.ts
 - Live check: code web/src/features/app-words/investor-library.ts has "PORTAL_DECK"
 - Asked: Nov 8 (chat turn 3358; date inferred)
@@ -5842,7 +5843,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).
 - Done when: each portal number matches the deck; the deck opens from the investor portal.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'investor_library_items')
-- Live check: sql select exists (select 1 from investor_library_items where archived_at is null and kind = 'pitch_deck')
+- Live check: code web/src/app/investor/documents/LibraryTab.tsx has "PORTAL_DECK.href"
 
 ### REQ-479 Host fees are charged on the 15th; the first fees are requested from the owner, not taken from a payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
 - Status: done
@@ -10415,7 +10416,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1039 Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)
 - Status: in progress
-- Proof: apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /api/pull-mover movers), src/ui/screen/app-skin.ts (portal hero, stats, lanes and Next up as grouped native tiles for every staff, owner and investor home), src/ui/kit.tsx (Screen grouped, borderless cards), src/ui/list.tsx (one grouped list for Account and settings), app/(tabs)/profile.tsx and trips.tsx (renter Account and Trips), src/ui/renter/parts.tsx (Do this next as a black panel with the red glow and white outline buttons: they were black on black), black hero with red glow and glass stat tiles, red gradient Next up and Account header (Abbas Dec 12 02:00 UTC: "Don't make everything a grey and white background, that makes it look unfinished, gradients and black are ok in some places"; render.tsx draws app-skin GLOW and RED_PANEL, place.ts useOnDark makes buttons on them white), src/ui/screen/frame-strip.tsx (a staff menu's links drew as empty buttons over every staff page)
+- Proof: apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /api/pull-mover movers), src/ui/screen/app-skin.ts (portal hero, stats, lanes and Next up as grouped native tiles for every staff, owner and investor home), src/ui/kit.tsx (Screen grouped, borderless cards), src/ui/list.tsx (one grouped list for Account and settings), app/(tabs)/profile.tsx and trips.tsx (renter Account and Trips), src/ui/renter/parts.tsx (Do this next as a black panel with the red glow and white outline buttons: they were black on black), black hero with red glow and glass stat tiles, red gradient Next up and Account header (Abbas Dec 12 02:00 UTC: "Don't make everything a grey and white background, that makes it look unfinished, gradients and black are ok in some places"; render.tsx draws app-skin GLOW and RED_PANEL, place.ts useOnDark makes buttons on them white), src/ui/screen/frame-strip.tsx (a staff menu's links drew as empty buttons over every staff page); Dec 19: place.ts useOnDark reads the words around a control, not its own (a primary button's white words turned the "Add bank account" card action white on white on field and Sales To do); layout-check ignores a button scrolled out of a sideways row. Local run Dec 19 at 393 pt: layout-check 0 problems on field, Admin, CS; tap-test field, renter, owner, Sales without a crash
 - Test: apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)
 - Asked: Dec 12 2026 01:17 and 01:18 UTC
 - Owner: "make sure every single type of portal is fixed up, not just the admin one. Most important ones are renter and sales staff." "Make sure every single button is functional and all the animations are working properly ... when you scroll down to refresh, the entire page should go down, kind of like revealing like a hidden backdrop ... make that like a red background or something cool like that. And also make sure that the car is changed each time you scroll down to release."
@@ -12539,7 +12540,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).
 - Done when: 6790 is live and CC-10293 is cleaned through change_booking_fees ({"lead_time": 0, "custom_fee": 0} with the reason) to $1,850 with the Protection Plan at its price.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')
-- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10293' and total_due_at_booking_cents = 185000)
+- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10293' and total_due_at_booking_cents >= 185000 and total_due_at_booking_cents % 92500 = 0)
+- Note (Dec 19, REQ-1223): CC-10293 was extended to Dec 28 at $925 per two weeks (Abbas Dec 13 and 18), so the total is a whole number of $925 periods with no short-notice line; the old check pinned the first 30 days.
 
 ### REQ-1148 The role agents run on the company's server, not an office PC (Dec 13 2026)
 - Status: in progress
@@ -12666,7 +12668,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "Alerts don’t make sense to just keep growing, if they are just viewed then it should mark it as seen and it goes to an all alerts tab or something"
 - Rule: an alert on screen for a moment is marked seen (REQ-900). The Alerts page opens on Unread only; every alert, seen or not, is under the All alerts tab. Same on the app.
-- Proof: web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx
+- Proof: Restored Dec 19 (REQ-1223): the Dec 14 revert b29a8f7e8 had removed it. web/src/features/alerts/types.ts (filterOf defaults to unread; chips Unread, All alerts, Urgent), AlertsFeed.tsx and the app's AlertsFeed.tsx (the bare Alerts address is the Unread list). In progress until live
 - Test: web/src/features/alerts/types.test.ts
 - Done when: the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.
 
@@ -12684,8 +12686,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
 - Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.
-- Proof: supabase/migrations/6662_req1082_todo_auto_close.sql
-- Test: supabase/tests/99_offer_claims.sql (6662 block)
+- Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks
+- Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: after the deploy the backlog of handled callbacks closes.
 
 ### REQ-1091 Every To do type closes by itself, and a type without a rule cannot be added
@@ -12693,8 +12695,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:08 UTC
 - Owner: "This should be automatic though. I shouldn't have to tell you about this every now and then."
 - Rule: every task_rules row has auto_close: expires (closed by the sweep after a time; chat requests 24 hours, 30 days when no shorter time) or person (money, dispute, document, live rental, with a reason). A new row without it fails the migration and CI.
-- Proof: supabase/migrations/6676_req1091_todo_auto_close_guard.sql
-- Test: supabase/tests/99_offer_claims.sql (6676 block)
+- Proof: Restored Dec 19 (REQ-1223): 6676 was reverted from the live train on Dec 14; supabase/migrations/7308_req1091_todo_auto_close_guard_restored.sql (guarded) adds task_rules.auto_close, the trigger and the wrapped app.todo_expires_after
+- Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: no open To do type lacks a rule and an insert without one fails.
 
 ### REQ-1092 Every existing car is marked insurer-confirmed
@@ -12702,18 +12704,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:30 UTC
 - Owner: "Every car has been confirmed with insurer at this stage btw"
 - Rule: cars with no onboarding in progress are on the fleet policy ("Confirmed by Abbas Dec 12") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).
-- Proof: supabase/migrations/6677_req1092_cars_insurer_confirmed.sql
+- Proof: supabase/migrations/7317_req1092_cars_insurer_confirmed_restored.sql (6677 was dropped by the Dec 14 revert b29a8f7e8; restored Dec 19, REQ-1223, cars that existed on Dec 12 only)
 - Test: none (one-off data change; the confirm action is tested in 99_guided_actions)
 - Done when: no car without onboarding shows insurance not confirmed.
+- Live check: sql select not exists (select 1 from vehicles v where not coalesce(v.on_fleet_policy, false) and v.retired_at is null and v.management_mode <> 'turo_only' and v.status::text not in ('exited', 'total_loss', 'declined') and v.created_at < timestamptz '2026-12-13 05:00+00' and not exists (select 1 from vehicle_onboardings o where o.vehicle_id = v.id))
 
 ### REQ-1100 One alert for one event: licence photos and live-chat lines
 - Status: in progress
 - Asked: Dec 12 2026 15:04 UTC
 - Owner: "Go look at the log of alerts on the website and tell me what you can see that's an issue."
 - Rule: a licence's two photos make one "Licence to review" alert per booking per hour; a chat's lines make one alert per 10 minutes.
-- Proof: supabase/migrations/6693_req1093_alert_duplicates.sql
-- Test: supabase/tests/99_offer_claims.sql (6693 block)
+- Proof: supabase/migrations/7318_req1100_alert_duplicates_restored.sql (6693 was dropped by the Dec 14 revert b29a8f7e8; restored Dec 19, REQ-1223)
+- Test: supabase/tests/99_field_licence_review.sql (REQ-1100 block)
 - Done when: the Alerts log shows one licence alert per booking and one chat alert per chat burst.
+- Live check: sql select not exists (select 1 from app_events where payload ->> 'rule' = 'licence_review' and created_at > timestamptz '2026-12-20 00:00+00' group by entity_id, date_trunc('hour', created_at at time zone 'America/Toronto') having count(*) > 1)
 
 ### REQ-1108 Rentals nobody checked out complete by themselves so owners can be paid
 - Status: in progress
@@ -12764,10 +12768,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: no staff profile has lock_reason townhall with a lock in place after the deploy; a townhall with 0 to 3 counted attendees is recorded not held; one miss after an unlock does not lock; everyone has the 6:30 pm Wednesday invite.
 - Live check: sql select not exists (select 1 from staff_profiles where inactive_locked_at is not null and lock_reason = 'townhall' and inactive_locked_at < (select max(meeting_at) from townhall_meetings where not not_held))
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')
+
+### REQ-1226 A staff member still held after the townhall unlock; suspended field staff not told of jobs
+- Status: in progress
+- Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out / Staff still haven't been paid. / Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks."
+- Rule: find why (any lock reason, not only townhall), give access back, fix the cause. Live probes (req-live-audit, Dec 19): the person's lock was already lifted by 7260, but Bookings still sent them to an academy lesson they had passed more than 14 days before the stuck-page hold (7290 window). At least 10 active staff (4 or more field) were suspended for inactivity, and app.staff_notice_block (3113) muted every staff notice to them, job alerts included. Now: a passed lesson is never required again (BR-493); job and work alerts reach a suspended person; field jobs started or finished and shifts clocked count as activity; every active staff member suspended for inactivity is unlocked once. Pay and the agents are other threads.
+- Proof: supabase/migrations/7321_req1226_staff_access_alerts.sql, docs/changes/2026-12-19-req1226-staff-access-alerts.md
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines)
+- Done when: no active staff member is suspended for inactivity right after the deploy; no open academy hold for a lesson the person passed; a field job alert to a suspended person is sent, not suppressed.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7321')
+- Live check: sql select not exists (select 1 from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
+- Live check: sql select app.staff_notice_block(null, 'staff_field_job_assigned') is null and app.staff_work_code('staff_field_job_assigned')
+
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
 ### REQ-1170 ChatGPT Business Hub set up for every business
 - Status: not started
+- Proof: Dec 19: not built. Needs the owner laptop (ChatGPT business listing sign-in) and the reel Dfp3VXuCBUS opened in Chrome; no listing exists yet. Plan in /mnt/project-files/after-reset-dec15.md.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Need to make sure all businesses are thoroughly set up on the ChatGPT Business Hub, as well as all Karma Cars and Almash. (with an Instagram reel https://www.instagram.com/reel/Dfp3VXuCBUS/ that could not be opened by Claude; REQ-182 is the earlier ask)"
 - Rule: Every business (CarmaCars and each Almash brand with a public site) has a claimed, complete, verified ChatGPT business listing with matching name, address, hours, phone, site and services. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12793,7 +12810,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
-- Status: not started
+- Proof: Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "the automated responses on text, live chat, and email and social media are still not working. I don’t know if we set it up yet or not, but it has to be done. And it should be code-based first, and then AI, and then flags a human."
 - Rule: Every channel answers a test message within 2 minutes by code, else AI, else flags a human; unanswered messages show on an Admin channel matrix; missing credentials are on the click list. Extends REQ-044 and REQ-1145. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12860,6 +12878,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: not started
+- Proof: Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12876,6 +12895,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1183 Misc admin tasks done for every Almash brand, not only CarmaCars
 - Status: not started
+- Proof: Dec 19: not built. The brand-setup matrix (docs/owner/brand-setup-matrix.md) is not written; Almash threads own the per-brand cells. Plan in /mnt/project-files/after-reset-dec15.md.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "All the miscellaneous admin tasks, like submitting to indexing pages and creating ChatGPT business profiles and Google business profiles and creating emails, notifications, text, aliases, and other marketing stuff. I feel like it’s only been done for Karma Cars and not all the Almash builds. It should be done for everything."
 - Rule: A brand-setup matrix (8 brands by every admin task) with no empty cell that applies; missing items done to the last click. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12934,7 +12954,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
 
 ### REQ-1190 Voice input on every long text field
-- Status: not started
+- Proof: Built for the web Admin and staff portals (Dec 18): web/src/features/dictation/VoiceEnhancer.tsx (Speak button under every long text box, mounted in admin/layout.tsx and staff/layout.tsx), VoiceFill.tsx and extract.ts (a spoken quote fills the offer form, OfferComposer.tsx), transcription POST /api/bug-report/transcribe on the server's own speech model, audio dropped after use. Not built: renter and owner portals; the native app relies on the phone keyboard's own dictation (no in-app mic)
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example."
 - Rule: A shared voice field (record, transcribe, extract in code first, review before saving) on invoices, tickets, tolls, bookings, notes and quotes; audio deleted after use. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12957,7 +12978,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: One test alert shows all four on Chrome and Safari.
 
 ### REQ-1193 boook.ca and ajar.rent list all CarmaCars cars via an API, attributed
-- Status: not started
+- Status: in progress
+- Proof: Public fleet API /api/public/fleet?ref=boook|ajar (web/src/app/api/public/fleet/route.ts, REQ-1193 commits a2446e8c8, c6075cd7c) is on train 4z18. The Boook and Ajar /cars-for-rent pages that list it are merged in almashdev (Boook PR 89, Ajar PR 84, kit fleet-source 0.33.0). Open: live click-through check that the ref tag lands on the car page.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "book.ca and ajar.rent need to have all of the vehicles from caramacars.ca via an API or something, and they have to say that all of the car-related bookings on those platforms are from karmacars.ca."
 - Rule: A public read-only fleet API and a kit module render the cars on both sites with Booked through CarmaCars.ca and a ref link, canonical to carmacars.ca. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12972,6 +12994,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1195 Process rules: learn from every mistake
 - Status: not started
+- Proof: Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself."
 - Rule: The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12979,6 +13002,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1196 TikTok: should we do this? If so implement it
 - Status: not started
+- Proof: Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
 - Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -13022,6 +13046,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7240_req1210_address_queensway.sql
 - Test: supabase/tests/00_owner_settings.sql
 - Done when: the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.
+- Live check: view /contact has "1571 The Queensway"
+- Live check: view /contact lacks "Eglinton"
+- Live check: sql select ((select delivery_origin_address like '%1571 The Queensway%' from program_settings order by effective_from desc limit 1))
 
 ### REQ-1206 Insurance replacements: the vehicle the insurer authorized is separate from the car driven (Dec 16 2026)
 - Status: done
