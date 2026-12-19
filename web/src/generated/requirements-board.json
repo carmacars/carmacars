@@ -8263,10 +8263,10 @@
   "id": "REQ-1079",
   "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
   "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
-  "reason": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
+  "reason": "",
   "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)"
  },
  {
@@ -10387,7 +10387,7 @@
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"Also why is the car code so big for the c class but not visible for the amg GTC\"",
   "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
   "reason": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
-  "test": "web/tests/e2e/audit-fixes.spec.ts (car-code)"
+  "test": ""
  },
  {
   "id": "REQ-1157",
@@ -10407,7 +10407,7 @@
   "asked": "Dec 14 2026 07:44 UTC. Abbas: \"every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?\"",
   "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
   "reason": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
-  "test": "web/src/lib/movers.test.ts"
+  "test": "web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)"
  },
  {
   "id": "REQ-1161",
