@@ -443,3 +443,50 @@ test('REQ-1129 issuing: freeze, unfreeze with a limit, close, and which purchase
   await fake.setCard(c.card_id, false, 100);
   assert.equal(fake.cards.get(c.card_id)!.status, 'INACTIVE');
 });
+
+test('REQ-811 (Dec 19): dispute evidence goes to Airwallex as image files on the File Service, then one challenge with the facts and no plate or VIN', async () => {
+  const { challengeBody, evidenceFiles, evidenceMime } = await import('../../features/disputes/airwallex-challenge.ts');
+  const ev = {
+    pack: { id: 'pk1', stripe_dispute_ref: null }, dispute: { amount_cents: 48000, reason: 'fraudulent', evidence_due_at: null, charge_id: null, intent_id: 'int_1' },
+    booking: { id: 'b1', booking_number: 'CC-10999', agreement_number: 'RA-1', status: 'completed', pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-03T15:00:00Z',
+      handed_over_at: '2026-12-01T15:10:00Z', checked_in_at: '2026-12-03T14:50:00Z', vehicle: { year: 2022, make: 'Toyota', model: 'Corolla', plate: 'SECRETPL8', vin: 'SECRETVIN123' }, total_cents: 48000, deposit_cents: 0 },
+    renter: { legal_name: 'Pat Renter', email: 'pat@example.com', mobile: null, address: '1 Secret St', postal_code: null, created_at: '2026-11-01T00:00:00Z' },
+    licence: [{ kind: 'licence_front', status: 'ok', driver: 'Pat', bucket: 'ids', path: 'a/front.jpg', mime: 'image/jpeg', uploaded_at: '' },
+      { kind: 'selfie', status: 'ok', driver: 'Pat', bucket: 'ids', path: 'a/selfie.heic', mime: 'image/heic', uploaded_at: '' }],
+    reports: [
+      { kind: 'check_out', performed_at: '2026-12-03T14:50:00Z', completed_at: '2026-12-03T14:55:00Z', photos: [{ shot: 'front', bucket: 'photos', path: 'r/ret.webp', taken_at: '', latitude: null, longitude: null }] },
+      { kind: 'check_in', performed_at: '2026-12-01T15:00:00Z', completed_at: '2026-12-01T15:05:00Z', photos: [{ shot: 'front', bucket: 'photos', path: 'r/pick.png', taken_at: '', latitude: null, longitude: null }, { shot: 'doc', bucket: 'photos', path: 'r/x.pdf', taken_at: '', latitude: null, longitude: null }] }
+    ],
+    agreements: [{ kind: 'rental_agreement', number: 'RA-1', status: 'completed', completed_at: '2026-11-30T20:00:00Z', document_sha256: null, signed_document: null, companion_document: null, signers: [] }],
+    trips: { previous_completed: 2 }
+  } as unknown as Parameters<typeof challengeBody>[0];
+  assert.equal(evidenceMime(null, 'x/y.JPG'), 'image/jpeg');
+  const files = evidenceFiles(ev);
+  // the HEIC selfie and the PDF are refused by Airwallex, so they are left out; pickup photos come before return photos
+  assert.deepEqual(files.map((f) => [f.type, f.path]), [['CUSTOMER', 'a/front.jpg'], ['ORDER', 'r/pick.png'], ['ORDER', 'r/ret.webp']]);
+  const body = challengeBody(ev, { CUSTOMER: ['f1'], ORDER: ['f2', 'f3'] }, 'dispute_challenge:pk1');
+  assert.equal(body.product_type, 'RESERVE_OR_BOOKING');
+  assert.equal(body.reason, 'PRODUCT_RECEIVED');
+  assert.deepEqual((body.supporting_documents as { documents: Array<{ type: string; file_ids: string[] }> }).documents.map((d) => [d.type, d.file_ids]), [['CUSTOMER', ['f1']], ['ORDER', ['f2', 'f3']]]);
+  assert.deepEqual(body.delivery_info, { delivered_at: '2026-12-01T15:10:00Z' });
+  assert.equal((body.order_info as { total_amount: number }).total_amount, 480);
+  const text = JSON.stringify(body);
+  assert.match(text, /signed the rental agreement/);
+  assert.ok(!/SECRETPL8|SECRETVIN123|Secret St/.test(text), 'no plate, VIN or address goes to Airwallex');
+  // no file: no supporting_documents at all
+  assert.equal(challengeBody(ev, { CUSTOMER: [], ORDER: [] }, 'r').supporting_documents, undefined);
+
+  // the client: the upload goes to the File Service host as multipart with the bearer; the challenge to the dispute path
+  const seen: Array<{ url: string; body: unknown; auth: string | null }> = [];
+  const f = (async (url: string, init: RequestInit) => {
+    const h = new Headers(init.headers);
+    if (url.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 'tok', expires_at: '2026-12-04T16:00:00Z' }), { status: 201 });
+    seen.push({ url, body: init.body instanceof FormData ? 'form' : JSON.parse(String(init.body)), auth: h.get('authorization') });
+    return new Response(JSON.stringify(url.includes('/files/') ? { file_id: 'file_1' } : { id: 'dis_1', status: 'CHALLENGED' }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const api = airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, f, () => T0);
+  assert.deepEqual(await api.uploadFile('CC-10999-id-1.jpeg', new Uint8Array([1, 2, 3]), 'image/jpeg'), { file_id: 'file_1' });
+  assert.equal((await api.challengeDispute('dis_1', body)).status, 'CHALLENGED');
+  assert.deepEqual(seen.map((s) => [s.url, s.auth, s.body === 'form' ? 'form' : (s.body as { request_id: string }).request_id]),
+    [['https://files.sandbox.airwallex.com/api/v1/files/upload', 'Bearer tok', 'form'], ['https://api.sandbox.airwallex.com/api/v1/pa/payment_disputes/dis_1/challenge', 'Bearer tok', 'dispute_challenge:pk1']]);
+});

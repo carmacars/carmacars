@@ -64,3 +64,12 @@ update program_settings set owner_revenue_visibility = (select v from ovi_prev),
 -- 0791: the hire's commission text reads whole percentages
 select test.eq('commission text: 10%, 15% and 20%', app.hire_standard_pay('sales_in_person') ->> 'text' like '%tiers: 10%, 15% and 20% of%', true);
 select test.eq('a fraction keeps its digits', app.pct_text(12.5), '12.5');
+
+-- REQ-863 (6372): an Admin changes an owner's sign-in email: the same sign-in user keeps the owner and its data; others may not
+create temp table ovi_mail as select o.id as owner_id, o.user_id from owners o where o.user_id = test.id('ovi_own') or o.id = test.id('ovi_own') limit 1;
+select test.throws('only an Admin changes a sign-in email', $$select app.account_email_change(test.id('ovi_own'), jsonb_build_object('owner', (select owner_id from ovi_mail)::text, 'email', 'ovi.new@example.com', 'reason', 'Owner asked'))$$, 'An Admin changes a sign-in email');
+create temp table ovi_mail_r as select app.account_email_change(test.id('ovi_admin'), jsonb_build_object('owner', (select owner_id from ovi_mail)::text, 'email', 'ovi.new@example.com', 'reason', 'Owner asked')) r;
+select test.eq('the owner keeps the same sign-in user, now with the new email',
+  ((select r ->> 'user_id' from ovi_mail_r) = (select user_id::text from ovi_mail))::text || '/' || coalesce((select lower(email) from users where id = (select user_id from ovi_mail)), 'none')
+    || '/' || coalesce((select lower(email) from owners where id = (select owner_id from ovi_mail)), 'none') || '/' || ((select user_id from owners where id = (select owner_id from ovi_mail)) = (select user_id from ovi_mail))::text,
+  'true/ovi.new@example.com/ovi.new@example.com/true');

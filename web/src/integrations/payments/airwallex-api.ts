@@ -12,6 +12,8 @@
 // demo is the sandbox (docs: authentication/api_access_token); Airwallex.js calls the same environment 'demo'
 export const AIRWALLEX_HOSTS = { prod: 'https://api.airwallex.com', demo: 'https://api.sandbox.airwallex.com' } as const;
 export type AirwallexEnv = keyof typeof AIRWALLEX_HOSTS;
+/** REQ-811: the File Service, where dispute evidence is uploaded first (docs: api/file_service/upload) */
+export const AIRWALLEX_FILE_HOSTS = { prod: 'https://files.airwallex.com', demo: 'https://files.sandbox.airwallex.com' } as const;
 
 export class AirwallexError extends Error {
   readonly status: number;
@@ -131,6 +133,10 @@ export interface AirwallexApi {
   /** The wallet balance per currency (needs the key's Balances read permission) */
   balances(): Promise<AwxBalance[]>;
   settlementRecords(q: { settlement_id?: string; payment_intent_id?: string; page?: string; page_size?: number }): Promise<AwxList<AwxSettlementRecord>>;
+  /** REQ-811: one evidence file (JPG, PNG or WEBP, at most 10 MB) to the File Service; its file_id goes on the challenge */
+  uploadFile(name: string, bytes: Uint8Array, mime: string, notes?: string): Promise<{ file_id: string }>;
+  /** REQ-811: the evidence on the dispute itself (POST /api/v1/pa/payment_disputes/{id}/challenge) */
+  challengeDispute(id: string, r: Json): Promise<AwxDispute>;
 }
 
 export interface AirwallexCredentials { clientId: string; apiKey: string; env?: AirwallexEnv }
@@ -177,11 +183,25 @@ export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, 
     return { items: Array.isArray(x.items) ? x.items : [], has_more: x.has_more === true, ...(x.page_after ? { page_after: x.page_after } : {}) };
   };
 
-  return { call, list, async login() { await bearer(); return { expires_at: new Date(token?.until ?? now()).toISOString() }; } };
+  async function upload<T>(name: string, bytes: Uint8Array, mime: string, notes?: string, retried = false): Promise<T> {
+    const fd = new FormData();
+    fd.append('file', new Blob([bytes as BlobPart], { type: mime }), name.slice(-50));
+    if (notes) fd.append('notes', notes.slice(0, 200));
+    const r = await f(`${AIRWALLEX_FILE_HOSTS[c.env ?? 'prod']}/api/v1/files/upload`, { method: 'POST', headers: { authorization: `Bearer ${await bearer()}` }, body: fd });
+    if (r.status === 401 && !retried) { token = null; return upload<T>(name, bytes, mime, notes, true); }
+    const b = await read(r);
+    if (!r.ok) {
+      const e = (b ?? {}) as { code?: string; message?: string };
+      throw new AirwallexError(r.status, e.code ?? null, e.message ?? `Airwallex answered ${r.status}`);
+    }
+    return b as T;
+  }
+
+  return { call, list, upload, async login() { await bearer(); return { expires_at: new Date(token?.until ?? now()).toISOString() }; } };
 }
 
 export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now): AirwallexApi {
-  const { call, list, login } = airwallexHttp(c, f, now);
+  const { call, list, login, upload } = airwallexHttp(c, f, now);
   return {
     login,
     createCustomer: (r) => call('POST', '/api/v1/pa/customers/create', r),
@@ -209,6 +229,8 @@ export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, n
     disableConsent: (id, r) => call('POST', `/api/v1/pa/payment_consents/${encodeURIComponent(id)}/disable`, r),
     settlements: async (q) => list<AwxSettlement>(await call('GET', '/api/v1/pa/financial/settlements', undefined, q)),
     balances: async () => { const b = await call<unknown>('GET', '/api/v1/balances/current'); return Array.isArray(b) ? (b as AwxBalance[]) : []; },
-    settlementRecords: async (q) => list<AwxSettlementRecord>(await call('GET', '/api/v1/pa/settlement_records', undefined, q))
+    settlementRecords: async (q) => list<AwxSettlementRecord>(await call('GET', '/api/v1/pa/settlement_records', undefined, q)),
+    uploadFile: (name, bytes, mime, notes) => upload<{ file_id: string }>(name, bytes, mime, notes),
+    challengeDispute: (id, r) => call('POST', `/api/v1/pa/payment_disputes/${encodeURIComponent(id)}/challenge`, r)
   };
 }
