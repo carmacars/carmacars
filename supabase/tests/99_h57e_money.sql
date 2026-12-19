@@ -227,6 +227,18 @@ select test.eq('no name or amount match: stays unmatched with one Admin Overdue 
   || (select count(*) from tasks where dedupe_key = 'etransfer_overdue:' || (test.h57v('o2') ->> 'id') and status = 'open')::text, 'unmatched/1');
 select test.eq('under 3 days is left alone', (select status || '/' || (overdue_at is null)::text from etransfer_receipts where id = (test.h57v('o3') ->> 'id')::uuid), 'unmatched/true');
 select test.eq('the job is closed to the browser roles', has_function_privilege('authenticated', 'app.job_etransfer_overdue(timestamptz, integer)', 'execute')::text, 'false');
+-- 7311 (REQ-1063): every To do naming a still unmatched e-Transfer was closed with no decision: 3 days later it is raised again, once
+update tasks set status = 'cancelled', completed_at = now(), completion_note = 'h57 closed without a decision'
+ where status in ('open', 'in_progress', 'waiting')
+   and (id = any ((select todo_task_ids from etransfer_receipts where id = (test.h57v('o2') ->> 'id')::uuid))
+        or title like '%' || (select receipt_number from etransfer_receipts where id = (test.h57v('o2') ->> 'id')::uuid) || '%');
+select app.job_etransfer_overdue(now() + interval '1 day');
+select test.eq('7311: under 3 days after the last raise, nothing is raised again',
+  (select count(*) from tasks where dedupe_key = 'etransfer_overdue:' || (test.h57v('o2') ->> 'id') and status = 'open'), 0::bigint);
+select app.job_etransfer_overdue(now() + interval '4 days');
+select app.job_etransfer_overdue(now() + interval '4 days 1 hour');
+select test.eq('7311: 3 days on with no open To do naming it, one fresh Overdue To do, however often the job runs',
+  (select count(*) from tasks where dedupe_key = 'etransfer_overdue:' || (test.h57v('o2') ->> 'id') and status = 'open'), 1::bigint);
 
 -- ================================================================ 7. 6717 (REQ-1111): no booking number, no request: the sender's name and the amount owed
 select test.h57_offer('b6', 'Marco Evandro Doresca', 'marco.h57f@example.test', interval '36 days');
