@@ -10766,8 +10766,8 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A 30-second spoken quote fills a quote form for review.",
-  "reason": "Built for the web Admin and staff portals (Dec 18): web/src/features/dictation/VoiceEnhancer.tsx (Speak button under every long text box, mounted in admin/layout.tsx and staff/layout.tsx), VoiceFill.tsx and extract.ts (a spoken quote fills the offer form, OfferComposer.tsx), t...",
-  "test": ""
+  "reason": "web: web/src/features/dictation/VoiceEnhancer.tsx mounted in the admin, staff, account (renter) and owner layouts; VoiceFill.tsx and extract.ts fill the offer form from a spoken quote (OfferComposer.tsx); POST /api/bug-report/transcribe takes any signed-in person (60 clips a d...",
+  "test": "web/src/features/mobile-api/contract.test.ts (REQ-1190); apps/carmacars-native/src/ui/speak-core.test.ts"
  },
  {
   "id": "REQ-1191",

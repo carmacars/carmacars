@@ -24,6 +24,8 @@ import { liveTokens } from '@/server/live';
 
 // The renter portal shell (02-booking-and-renter.md section 7): phone-first tabs, then the page.
 // Each page checks the session itself (a page without one redirects to sign in).
+import { VoiceEnhancerLazy as VoiceEnhancer } from '@/features/dictation/VoiceEnhancerLazy';
+
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   if (!user) return <>{children}</>;
@@ -52,7 +54,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         <LocationSharer />
         <LivePortal tokens={live} />
       </div>
-      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'renter')} />}<TermsGate userId={user.id} portal="renter">{children}</TermsGate></div>
+      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'renter')} />}<TermsGate userId={user.id} portal="renter">{children}</TermsGate><VoiceEnhancer /></div>
     </div>
   );
 }
