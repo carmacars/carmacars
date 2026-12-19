@@ -9,3 +9,6 @@ Local run of the app at 393 pt (layout-check and tap-test per role) found two th
 ## For Staff
 - The "Add bank account" action on your To do or Today screen in the app is visible again.
 - Field staff in the app have one tab bar: Today, Camera, Shifts, My pay and More. Training and Sales are in More.
+
+## Guides
+No guide change: app layout fix, the tab names are already in the field guide.
