@@ -17,6 +17,9 @@ second one, and the sweep item names the To do id.
 Tests: supabase/tests/99_r35t_field_assign_gate.sql (section 8), supabase/tests/99_airwallex_payouts.sql (REQ-1225),
 supabase/tests/99_req556_manager_invite_door.sql (7309).
 
+## Guides
+- `admin/fleet-and-listings` (a job with no shift near goes to a field person)
+
 ## For field
 - A job starting within two days that has nobody on it now comes to you directly, with a notice. Open it and acknowledge it.
 
