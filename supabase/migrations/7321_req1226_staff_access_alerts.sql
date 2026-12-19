@@ -1,4 +1,4 @@
--- 7305 (REQ-1224, Dec 19): a staff member reported locked out after the townhall unlock (7260); field staff not told of jobs.
+-- 7321 (REQ-1226, Dec 19): a staff member reported locked out after the townhall unlock (7260); field staff not told of jobs.
 -- Live probes (req-live-audit, Dec 19 05:50Z): the person was no longer suspended (7260 lifted the lock, the restored email
 -- was sent), but Bookings still sent them to an academy lesson they had passed weeks before (7290 skipped only passes from
 -- 14 days before the stuck-page assignment). And at least 10 active staff, 4 or more of them field staff, were suspended for
@@ -17,7 +17,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7305: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7321: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -73,7 +73,7 @@ $$;
 
 -- ================================================================ 4. the inactivity suspensions lifted once
 insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-select null, 'staff_unlocked', 'staff_profiles', sp.user_id::text, jsonb_build_object('reason', 'REQ-1224: inactivity suspensions lifted once (work alerts were muted)', 'locked_at', sp.inactive_locked_at)
+select null, 'staff_unlocked', 'staff_profiles', sp.user_id::text, jsonb_build_object('reason', 'REQ-1226: inactivity suspensions lifted once (work alerts were muted)', 'locked_at', sp.inactive_locked_at)
   from staff_profiles sp
  where sp.inactive_locked_at is not null and sp.lock_reason = 'inactivity' and sp.is_active and not app.staff_is_test(sp.user_id);
 

@@ -1,4 +1,4 @@
-# REQ-1224: a staff member still held after the townhall unlock; field staff not told of jobs (Dec 19)
+# REQ-1226: a staff member still held after the townhall unlock; field staff not told of jobs (Dec 19)
 
 A staff member was reported still locked out after the townhall locks were lifted (7260). The live database showed the
 lock was gone, but Bookings still sent them to an academy lesson they had passed weeks earlier: a stuck-page hold was
@@ -6,7 +6,7 @@ skipped only when the pass was at most 14 days older than the hold. The same che
 more of them field staff, suspended for inactivity, and every staff notice to a suspended person was muted, new field jobs
 included. So field staff were not told of their jobs.
 
-Migration 7305:
+Migration 7321:
 - A lesson the person has passed is never required again; open holds for passed lessons close now.
 - Job alerts (a field job assigned or changed, the day's jobs, work assigned) reach a person even while suspended.
 - A field job started or finished, or a shift clocked, counts as activity for the inactivity rule (portal and phone app
