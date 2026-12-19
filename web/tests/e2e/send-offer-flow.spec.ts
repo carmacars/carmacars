@@ -131,6 +131,7 @@ test('REQ-296: the date calendar opens in front of the Reopen offer dialog', asy
   await signIn(page, email);
   await page.goto(`/admin/bookings/${number}`, { waitUntil: 'networkidle' });
   await acceptCookies(page);
+  if (!(await page.getByTestId('reopen-offer').isVisible())) await page.getByTestId('more-actions-open').click();
   await page.getByTestId('reopen-offer').click();
   const form = page.getByTestId('reopen-offer-form');
   await expect(form).toBeVisible();
