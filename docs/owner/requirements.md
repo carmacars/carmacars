@@ -12741,28 +12741,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from staff_profiles where inactive_locked_at is not null and lock_reason = 'townhall' and inactive_locked_at < (select max(meeting_at) from townhall_meetings where not not_held))
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')
 
-### REQ-1224 A staff member still locked out after the townhall unlock: cause found, access back, cause fixed
+### REQ-1224 A staff member still held after the townhall unlock; suspended field staff not told of jobs
 - Status: in progress
-- Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out"
-- Rule: find why (any lock reason, not only townhall), give access back, and fix the cause so it cannot recur.
-- Done when: the staff member signs in to the staff portal; the cause has a fix and a test.
-- Live check: sql select 'k1' = 'k1' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_restored' and n.created_at > '2026-12-17')
-- Live check: sql select 'k2' = 'k2' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_restored' and n.created_at > '2026-12-17' and n.status = 'sent')
-- Live check: sql select 'k3' = 'k3' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_restored' and n.created_at > '2026-12-17' and n.status in ('suppressed', 'skipped', 'failed'))
-- Live check: sql select 'k4' = 'k4' and exists (select 1 from notification_outbox n where n.recipient_user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and n.code = 'staff_access_suspended' and n.created_at > '2026-12-14')
-- Live check: sql select 'k5' = 'k5' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/bookings%')
-- Live check: sql select 'k6' = 'k6' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/leads%')
-- Live check: sql select 'k7' = 'k7' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/academy%')
-- Live check: sql select 'k8' = 'k8' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area like '/staff/fleet%')
-- Live check: sql select 'k9' = 'k9' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
-- Live check: sql select 'k10' = 'k10' and exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-16')
-- Live check: sql select 'k11' = 'k11' and exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > '2026-12-17')
-- Live check: sql select 'k12' = 'k12' and exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_unlocked_at > '2026-12-18 12:00Z')
-- Live check: sql select 'k13' = 'k13' and exists (select 1 from audit_log l where l.entity_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and l.at > '2026-12-15' and l.action = 'staff_unlock')
-- Live check: sql select 'k14' = 'k14' and (select count(*) from staff_profiles sp join user_roles r on r.user_id = sp.user_id and r.role = 'field' where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 4
-- Live check: sql select 'k15' = 'k15' and (select count(*) from staff_profiles sp where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 6
-- Live check: sql select 'k16' = 'k16' and (select count(*) from staff_profiles sp where sp.inactive_locked_at is not null and sp.is_active and not app.staff_is_test(sp.user_id)) >= 10
-- Live check: sql select 'k17' = 'k17' and exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and sp.is_active and sp.lock_reason = 'townhall')
+- Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out / Staff still haven't been paid. / Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks."
+- Rule: find why (any lock reason, not only townhall), give access back, fix the cause. Live probes (req-live-audit, Dec 19): the person's lock was already lifted by 7260, but Bookings still sent them to an academy lesson they had passed more than 14 days before the stuck-page hold (7290 window). At least 10 active staff (4 or more field) were suspended for inactivity, and app.staff_notice_block (3113) muted every staff notice to them, job alerts included. Now: a passed lesson is never required again (BR-493); job and work alerts reach a suspended person; field jobs started or finished and shifts clocked count as activity; every active staff member suspended for inactivity is unlocked once. Pay and the agents are other threads.
+- Proof: supabase/migrations/7305_req1224_staff_access_alerts.sql, docs/changes/2026-12-19-req1224-staff-access-alerts.md
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-1224 lines)
+- Done when: no active staff member is suspended for inactivity right after the deploy; no open academy hold for a lesson the person passed; a field job alert to a suspended person is sent, not suppressed.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7305')
+- Live check: sql select not exists (select 1 from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
+- Live check: sql select app.staff_notice_block(null, 'staff_field_job_assigned') is null and app.staff_work_code('staff_field_job_assigned')
 
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 

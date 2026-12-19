@@ -5,6 +5,10 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 
+## Next free (Dec 19 2026 06:20Z, riy8ow claim)
+- REQ: 1225 (1224 riy8ow: staff held after the townhall unlock, suspended field staff muted; 1223 a9vtm5)
+- Migration: 7306 (7305 riy8ow REQ-1224)
+
 ## Next free (Dec 18 2026 19:50Z, thread skip-signature)
 - REQ: 1222 (1221 undo return with skip_signature, Admin only; CC-10293)
 - Migration: 7300 (7299 REQ-1221 undo_return skip_signature)
