@@ -4,19 +4,81 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
+## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
+- Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
-## Next free (Dec 18 2026 19:50Z, thread skip-signature)
-- REQ: 1222 (1221 undo return with skip_signature, Admin only; CC-10293)
-- Migration: 7300 (7299 REQ-1221 undo_return skip_signature)
+## Next free (Dec 19 2026 06:20Z, kzndfv claim)
+- REQ: 1226 (unchanged)
+- Migration: 7317 (7312-7316 kzndfv REQ-1223 money sweep part 1: 7312 guides for REQ-585 invoice preview, 7313-7316 reserved for REQ-811 dispute evidence to Airwallex and follow-ups)
+
+## Next free (Dec 19 2026 06:10Z, u0l94p claim)
+- REQ: 1226 (unchanged)
+- Migration: 7312 (7310 u0l94p REQ-1108 auto-checkout restored after the Dec 14 revert (was 6705); 7311 u0l94p REQ-1063 overdue e-Transfer To do raised again when its To do was closed and the money is still unmatched)
+
+## Next free (Dec 19 2026 06:45Z, uhma6p claim)
+- REQ: 1226 (unchanged)
+- Migration: 7310 (7309 uhma6p REQ-1217 follow-up: agent hand-backs note the To do they came from; sweep items carry the To do id)
+
+## Next free (Dec 19 2026 06:40Z, 4n4xle claim)
+- REQ: 1226 (unchanged)
+- Migration: 7309 (7307 4n4xle REQ-1081/1083 To do callback auto-close restored after the Dec 14 revert; 7308 4n4xle REQ-1091 To do auto-close guard restored)
+
+## Next free (Dec 19 2026 06:20Z, uhma6p claim)
+- REQ: 1226 (1224 uhma6p: field staff are told of every job; 1225 uhma6p: staff and owners paid from what the wallet holds)
+- Migration: 7307 (7305 uhma6p REQ-1224 field jobs to a person; 7306 uhma6p REQ-1225 wallet pays what fits)
+
+## Next free (Dec 19 2026 05:55Z, a9vtm5 claim)
+- REQ: 1224 (1223 a9vtm5: find and finish every missed request; scheduled audits run from main against the live train)
+- Migration: 7305 (unchanged)
+
+## Next free (Dec 18 2026 22:55Z, uhma6p claim)
+- REQ: 1223
+- Migration: 7305 (7304 uhma6p REQ-1218: agent hand-backs go to the owners in the 8 pm summary, only owner jobs right away)
+
+## Next free (Dec 18 2026 22:45Z, the release thread)
+- REQ: 1223 (1222 unused: the Worker gate stays 58)
+- Migration: 7304 (7303 jgx595 REQ-1206 follow-up: per-day fee lines follow the covered days on the invoice redraft)
+
+## Next free (Dec 18 2026 21:25Z, the release thread)
+- REQ: 1223 (1222 release thread: Worker size gate 59 MiB for the app head, Abbas Dec 18 card, then trim back to 58)
+- Migration: 7303 (unchanged)
+
+## Next free (Dec 18 2026 20:40Z, uhma6p claim)
+- REQ: 1222 (no new REQ)
+- Migration: 7303 (7302 uhma6p REQ-1217: agent_escalations sources again after 7296 narrowed them)
+
+## Next free (Dec 18 2026 20:15Z, zvypsa renumber)
+- REQ: 1222 (1221 release thread: skip signature on undo return, train4z16)
+- Migration: 7302 (7299 REQ-1221 on train4z16; 7300 reserved for the REQ-1221 follow-up; 7301 zvypsa REQ-1219 hotfix, toll charge reasons, renumbered from 7299)
+
+## Next free (Dec 18 2026 19:55Z, zvypsa hotfix claim)
+- REQ: 1221 (no new REQ: hotfix of REQ-1219)
+- Migration: 7300 (7299 zvypsa REQ-1219 hotfix: tolls with no document or unconfirmed match get a Finance To do instead of being skipped)
+
+## Next free (Dec 18 2026 17:30Z, the release thread)
+- REQ: 1221 (1220 release thread: owner_names leaves out the agent accounts, so the word agent is no longer masked in texts)
+- Migration: 7299 (7227 release thread, REQ-1220; 7280-7282 x408j7; 7296-7298 zvypsa; 7290 REQ-1216 on train4z15)
+
+## Next free (Dec 18 2026 16:05Z, zvypsa renumber)
+- REQ: 1220 (1219 zvypsa tolls, tickets, km and gas charged by themselves, dispute only with grounds; renumbered from 1216, which the BR-493/494 head took on train4z15 without a claim here)
+- Migration: 7299 (7296-7298 zvypsa REQ-1219: 7296 flow, 7297 guides, 7298 academy; 7290 on train4z15 is REQ-1216 academy passed required)
+
+## Next free (Dec 18 2026 15:05Z, uhma6p claim)
+- REQ: 1219 (1217-1218 uhma6p role agents handle everything: 1217 proactive sweep and replies, 1218 WhatsApp with Abbas and Mahad)
+- Migration: 7296 (7293-7295 uhma6p: 7293 agent sweep and reply tools, 7294 agent WhatsApp, 7295 guides/academy)
+
+## Next free (Dec 18 2026 14:55Z, zvypsa claim)
+- REQ: 1217 (1216 zvypsa tolls, tickets, km and gas charged by themselves; dispute only with grounds)
+- Migration: 7293 (7290-7292 zvypsa REQ-1216: 7290 flow, 7291 guides, 7292 academy)
 
 ## Next free (Dec 18 2026 13:45Z, the release thread: THIS file on release/registry is the one place to claim from)
 - REQ: 1216 (highest taken 1215 jg7qn9; 1210 address; 1206/1207 jgx595; 1204 town hall; 1201 data health; 1202 Gemini photos; 1193 fleet API)
-- Migration: 7290 (7280-7289 x408j7 owner money/tabs; 7282 fee table guide). Claimed, by number: 7219 REQ-1201; 7220-7222 ehxlan (1188 guides, 1188 checks, 1182 bot hits); 7223 REQ-1202 jf29vp; 7224 and 7226 xoirlj (1173/1174; its new head asks 7236 for WhatsApp: keep 7226); 7225 jg7qn9 (1215); 7230-7234 app head 1dwcnq; 7237 release thread (app tables/grants); 7240 and 7242 address change (1210); 7250 ehxlan (admin guide line); 7260 town hall (1204); 7261-7263 jgx595 insurer. Free holes: 7227-7229, 7235-7236, 7238-7239, 7241, 7243-7249, 7251-7259, 7264-7279.
+- Migration: 7290 (7280-7289 x408j7 owner money/tabs). Claimed, by number: 7219 REQ-1201; 7220-7222 ehxlan (1188 guides, 1188 checks, 1182 bot hits); 7223 REQ-1202 jf29vp; 7224 and 7226 xoirlj (1173/1174; its new head asks 7236 for WhatsApp: keep 7226); 7225 jg7qn9 (1215); 7230-7234 app head 1dwcnq; 7237 release thread (app tables/grants); 7240 and 7242 address change (1210); 7250 ehxlan (admin guide line); 7260 town hall (1204); 7261-7263 jgx595 insurer. Free holes: 7227-7229, 7235-7236, 7238-7239, 7241, 7243-7249, 7251-7259, 7264-7279.
 - Rule: claim a number HERE, on origin/release/registry, before writing the migration (a thread that cannot push there asks the release thread). Three heads took 7220 on Dec 18; one took 7221 twice.
 
 ## Next free (Dec 18 2026 11:10Z)
 - REQ: 1208 (1206 jgx595 insurer authorized vehicle vs car driven; 1207 jgx595 insurer invoice and dashboard edits; renumbered from 1202/1203, which 4y4o2r and riy8ow use)
-- Migration: 7266 (7264-7265 jgx595 REQ-1171 insurance replacement request; 7261-7263 jgx595 insurer)
+- Migration: 7264 (7261-7263 jgx595 insurer)
 
 ## Next free (Dec 18 2026 10:50Z)
 - REQ: 1206 (1204 riy8ow townhall locks; 1202/1203 insurer car driven, 1202 also used by 4y4o2r for the address; 1205 left for threads started Dec 18; 1201 data health leads, qz031n)
