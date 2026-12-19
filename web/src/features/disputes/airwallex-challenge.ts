@@ -55,12 +55,12 @@ export function challengeBody(ev: PackEvidence, files: Record<AwxDocType, string
   const facts = [
     `Car rental of ${car}, booking ${b.booking_number}${b.agreement_number ? `, rental agreement ${b.agreement_number}` : ''}, booked from ${day(b.pickup_at)} to ${day(b.return_at)} (Toronto time).`,
     signed ? `The cardholder signed the rental agreement electronically on ${day(signed)}.` : null,
-    b.handed_over_at ? `The cardholder showed their driver's licence and took the car on ${day(b.handed_over_at)}; the pickup condition report and photos are attached.` : null,
+    b.handed_over_at ? `The cardholder showed their driver's licence and took the car on ${day(b.handed_over_at)}${files.ORDER.length ? '; photos from the condition reports are attached' : ''}.` : null,
     b.checked_in_at ? `The car was returned on ${day(b.checked_in_at)}.` : returned && (ev.reports ?? []).length > 1 ? `The car was returned on ${day(returned)}.` : null,
     (ev.trips?.previous_completed ?? 0) > 0 ? `The cardholder completed ${ev.trips.previous_completed} earlier rental(s) with us.` : null
   ].filter(Boolean).join(' ');
   const docs = [
-    files.CUSTOMER.length ? { type: 'CUSTOMER', file_ids: files.CUSTOMER, description: "The cardholder's driver's licence and selfie, checked when they booked and at pickup." } : null,
+    files.CUSTOMER.length ? { type: 'CUSTOMER', file_ids: files.CUSTOMER, description: `The cardholder's identity documents on file (${files.CUSTOMER.length} image${files.CUSTOMER.length === 1 ? '' : 's'}), checked when they booked and at pickup.` } : null,
     files.ORDER.length ? { type: 'ORDER', file_ids: files.ORDER, description: 'Photos from the condition reports at pickup and return: the car was handed over and used.' } : null
   ].filter(Boolean);
   const r = ev.renter;

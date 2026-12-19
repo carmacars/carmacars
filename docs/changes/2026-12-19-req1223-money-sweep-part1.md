@@ -11,8 +11,8 @@ Missed money requests checked live and the gaps built.
 - REQ-863: test added for changing an owner's sign-in email.
 
 ## Guides
-- admin/referral-partners-and-rentalcoverage: the invoice preview and the Up and Down buttons.
-- admin/requests-offers-and-bookings: Send to Airwallex on the dispute pack.
+- `admin/referral-partners-and-rentalcoverage` (the invoice preview and the Up and Down buttons)
+- `admin/requests-offers-and-bookings` (Send to Airwallex on the dispute pack)
 
 ## For admins
 - Invoices to partners and to anyone show a live preview of the invoice beside the form. Use Up and Down to reorder lines.
