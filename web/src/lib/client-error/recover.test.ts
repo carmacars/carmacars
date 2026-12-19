@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { recoveryFor, causeOf, readContact, dialable, retryDelayS } from './recover.ts';
+import { recoveryFor } from './recover.ts';
 
 const now = 1_800_000_000_000;
 test('a page of an older deploy or a failed server render reloads once a minute at most', () => {
