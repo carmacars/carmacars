@@ -127,6 +127,17 @@ export function didNotRun(e: unknown): boolean {
 }
 /** REQ-561: the staff pool was never reached (no such host, connection refused), so the call was not sent and may go to
  *  the public API instead. A connection that broke after sending is not (a write could run twice). */
+/** REQ-1059 (Dec 19): the server's own PostgREST address for a call, or none (the public API). The staff pool for staff
+ *  calls (REQ-561), else the Supabase stack's PostgREST on the Docker network (DB_REST_URL). The public API goes through
+ *  Caddy, and a deploy reloads Caddy (web-vps-remote.sh): the reload reset the site's open connections, and a /buy render
+ *  failed "fetch failed" at 23:30:05 UTC Dec 18, the second the 4z17 deploy reloaded it. Never while `next build` runs. */
+export function directRest(pool: string | undefined, building: boolean, env: Record<string, string | undefined>): { url: string; name: string } | undefined {
+  if (building) return undefined;
+  if (pool === 'staff' && env.DB_STAFF_REST_URL) return { url: env.DB_STAFF_REST_URL, name: 'DB_STAFF_REST_URL' };
+  if (env.DB_REST_URL) return { url: env.DB_REST_URL, name: 'DB_REST_URL' };
+  return undefined;
+}
+
 export function neverReached(e: unknown): boolean {
   const code = (e as { cause?: { code?: string } } | null)?.cause?.code;
   return e instanceof TypeError && (code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'EAI_AGAIN');

@@ -130,6 +130,7 @@ select test.eq('9b a #418 with translator hints is translation; with clean hints
             app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div next-route-announcer] font=0 tel=2 rJ@x')), 'translation|crash');
 delete from client_errors where path = '/req1059/lens';
 select public.server_error_log(jsonb_build_object('path', '/req1059/lens', 'message', 'POST route /api/lens: aborted'));
+select test.eq('9c a device that cannot read a file or the camera is foreign', app.client_error_kind('NotReadableError: The I/O read operation failed.'), 'foreign');
 select test.eq('9b an upload the phone stopped sending (": aborted") is network', (select kind from client_errors where path = '/req1059/lens'), 'network');
 delete from client_errors where path = '/req1059/lens';
 delete from client_errors where path like '/req910/%';
