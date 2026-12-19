@@ -12746,17 +12746,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out"
 - Rule: find why (any lock reason, not only townhall), give access back, and fix the cause so it cannot recur.
 - Done when: the staff member signs in to the staff portal; the cause has a fix and a test.
-- Live check: sql select 'k1' = 'k1' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_idle')
-- Live check: sql select 'k2' = 'k2' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_loop')
-- Live check: sql select 'k3' = 'k3' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and a.reason = 'stuck_errors')
-- Live check: sql select 'k4' = 'k4' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
-- Live check: sql select 'k5' = 'k5' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and t.voided))
-- Live check: sql select 'k6' = 'k6' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null and a.area = '/staff' and exists (select 1 from staff_profiles sp where sp.user_id = a.user_id and sp.inactive_locked_at is null and sp.inactive_unlocked_at > a.created_at))
-- Live check: sql select 'k7' = 'k7' and exists (select 1 from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492')
-- Live check: sql select 'k8' = 'k8' and (select count(distinct a.user_id) from academy_assignments a where a.done_at is null and a.area in ('/staff', '/staff/field') and a.user_id <> 'f25adc33-8311-4686-a92a-4c3d4b055492') >= 3
-- Live check: sql select 'k9' = 'k9' and exists (select 1 from academy_assignments a where a.done_at is null and a.reason = 'stuck_idle')
-- Live check: sql select 'k10' = 'k10' and (select count(*) from academy_assignments a where a.done_at is null) >= 5
-- Live check: sql select 'k11' = 'k11' and (select count(*) from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided)) >= 1
+- Live check: sql select 'k1' = 'k1' and coalesce(jsonb_array_length(public.my_roles('f25adc33-8311-4686-a92a-4c3d4b055492') -> 'academy_required'), 0) > 0
+- Live check: sql select 'k2' = 'k2' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at is null)
+- Live check: sql select 'k3' = 'k3' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at > now() - interval '2 hours')
+- Live check: sql select 'k4' = 'k4' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.done_at > now() - interval '2 hours' and a.cleared_by is not null)
+- Live check: sql select 'k5' = 'k5' and exists (select 1 from users where id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and last_sign_in_at > now() - interval '2 hours')
+- Live check: sql select 'k6' = 'k6' and exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at is not null)
+- Live check: sql select 'k7' = 'k7' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.reason = 'client_errors')
+- Live check: sql select 'k8' = 'k8' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.reason = 'stuck_idle')
+- Live check: sql select 'k9' = 'k9' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.reason in ('stuck_loop', 'stuck_errors'))
+- Live check: sql select 'k10' = 'k10' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and exists (select 1 from staff_profiles sp where sp.user_id = a.user_id and sp.inactive_unlocked_at > a.created_at))
+- Live check: sql select 'k11' = 'k11' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided and t.created_at < a.created_at - interval '14 days'))
+- Live check: sql select 'k12' = 'k12' and exists (select 1 from academy_assignments a where a.user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and a.area = '/staff' and a.done_attempt is not null)
 
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
