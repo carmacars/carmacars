@@ -6173,11 +6173,11 @@
   "id": "REQ-614",
   "title": "Salespeople always get their customers' messages and live chats, with alerts",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 09:50",
   "done_when": "a test message and a live chat from a salesperson's customer both reach their inbox and alert their phone.",
-  "reason": "5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too",
-  "test": "supabase/tests/99_r48_site_calls.sql"
+  "reason": "",
+  "test": "supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r48_site_calls.sql (live chat leg, Dec 20)"
  },
  {
   "id": "REQ-615",

@@ -4802,7 +4802,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-390 Deposit and payment link sent by email; email is the default
 - Status: in progress
-- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too)
+- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too) Dec 20 (second pass): GAP found: no database test covers the 24-hours-before-pickup deposit link job (5642 server_deposit_link_send) or its failed-send task; the email-first defaults are covered by the unit tests (money-panels, offers model) which pass.
 - Test: supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts
 - Asked: Oct 30 (chat turns 2421, 2423, 2425; date inferred)
 - Owner: "Shouldn't the deposit and the rental charge be both charged right now?" | "There should be a way to charge deposits on the spot because this renter wants to pick it up like very shortly and it will be a remote pick up and they want to pay the deposit right now online" | "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email"
@@ -7787,9 +7787,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5690')
 
 ### REQ-614 Salespeople always get their customers' messages and live chats, with alerts
-- Status: in progress
-- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too
-- Test: supabase/tests/99_r48_site_calls.sql
+- Status: done
+- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too Dec 20 (second pass): 99_r48_site_calls.sql now covers all three channels: a lead's text and email (7051) and a live chat message (5585, app.chat_sales_handlers and server_chat_visitor_message) each raise sales_customer_message for the assigned salesperson; passes on a fresh database; the inbox side is REQ-982 (Messages).
+- Test: supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r48_site_calls.sql (live chat leg, Dec 20)
 - Asked: Dec 4 09:50
 - Owner: "make sure that salespeople always receive and get alerted for messages and live chats From the customers that they handle."
 - Rule: every message and live chat from a customer a salesperson handles (claimed lead, their offer or booking) reaches that salesperson's inbox and fires a push alert, every time.
