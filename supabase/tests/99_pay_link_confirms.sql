@@ -129,3 +129,10 @@ select test.plc_pay((test.plcv('q5') ->> 'id')::uuid);
 select test.eq('paid after pickup: no late "confirmed" message', test.plc_paid_notices('b4'), 'none');
 select test.eq('the rental-started email says the deposit was not taken, never "charged on the card ending ----"',
   (select app.ntf_payload_base('renter_rental_started', e, '{}'::jsonb) ->> 'deposit_line' from app_events e where e.code = 'renter_rental_started' and e.entity_id = (test.plcb('b4')).id), 'Not taken');
+
+-- REQ-390 (7100): the Money tab says whether the renter has an email, so the screens offer the email link first and the text only without one
+select test.ok('REQ-390: the Money tab says the renter has an email',
+  coalesce((app.door(test.id('plc_cs'), 'aal2', 'ops_read', 'booking_money', jsonb_build_object('booking', (test.plcb('b1')).booking_number)) ->> 'renter_has_email')::boolean, false));
+update renters set email = null where id = (select renter_id from bookings where id = (test.plcb('b1')).id);
+select test.ok('REQ-390: with no email on file it says so (the link then goes by text)',
+  not coalesce((app.door(test.id('plc_cs'), 'aal2', 'ops_read', 'booking_money', jsonb_build_object('booking', (test.plcb('b1')).booking_number)) ->> 'renter_has_email')::boolean, true));
