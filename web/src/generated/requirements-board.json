@@ -4233,11 +4233,11 @@
   "id": "REQ-426",
   "title": "Seat counts right for every car (7+ filter)",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 1 (chat turns 2730; date inferred)",
   "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/11_owners_forms_listings.sql (REQ-426 line)"
  },
  {
   "id": "REQ-427",
