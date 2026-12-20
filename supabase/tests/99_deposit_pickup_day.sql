@@ -111,6 +111,22 @@ select test.eq('no mobile: the link goes by email', public.server_deposit_link_s
 select test.ok('the booking''s message carries the link; no task', exists (select 1 from messages m where m.booking_id = (test.dpd_b('CC-DPD6')).id and m.body like '%/pay/pdemailabcdefghijklmnopqrstuvwxyz%')
   and not exists (select 1 from tasks t where t.booking_id = (test.dpd_b('CC-DPD6')).id and t.title like 'Deposit link not sent%'));
 
+-- REQ-390 (second pass, Dec 20): email first even when the renter has a mobile; no email and no mobile makes the task
+select test.mk_vehicle('DPDG', 'dpd_o');
+select test.mk_booking('CC-DPD7', 'DPDG', 'dpd_r', test.dpd_at(10), test.dpd_at(60), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPD7';
+insert into pd select 'e7', public.server_deposit_link_payreq((test.dpd_b('CC-DPD7')).id, encode(sha256('pdemail7abcdefghijklmnopqrstuvwxyz'::bytea), 'hex'));
+select test.eq('REQ-390: a renter with a mobile and an email gets the link by email first',
+  public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'e7'), 'https://carmacars.ca/pay/pdemail7abcdefghijklmnopqrstuvwxyz') ->> 'by', 'email');
+select test.mk_vehicle('DPDH', 'dpd_o');
+select test.mk_booking('CC-DPD8', 'DPDH', 'dpd_n', test.dpd_at(10), test.dpd_at(60), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPD8';
+update renters set email = null, mobile = null, user_id = null where id = (test.dpd_b('CC-DPD8')).renter_id;
+insert into pd select 'e8', public.server_deposit_link_payreq((test.dpd_b('CC-DPD8')).id, encode(sha256('pdemail8abcdefghijklmnopqrstuvwxyz'::bytea), 'hex'));
+select public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'e8'), 'https://carmacars.ca/pay/pdemail8abcdefghijklmnopqrstuvwxyz');
+select test.ok('REQ-390: no email and no mobile: a "Deposit link not sent" task, not silence',
+  exists (select 1 from tasks t where t.booking_id = (test.dpd_b('CC-DPD8')).id and t.title like 'Deposit link not sent%' and t.status = 'open'));
+
 -- ================================================================ cash, and the setting back to the handover
 update bookings set deposit_pay_method = 'cash' where booking_number = 'CC-DPD5';
 select test.dpd_soon('CC-DPD5');
