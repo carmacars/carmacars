@@ -130,3 +130,13 @@ test('coverName: an own word wins; the trim letter of an AMG GT joins it; other 
   assert.equal(coverName({ model: 'Civic', trim: 'LX' }), 'CIVIC');
   assert.equal(coverName({ override: 'x'.repeat(30), model: 'Civic' }).length, 18);
 });
+
+// REQ-1156: the car page title is the make and model only; the car code is the small line under it, for every car.
+test('REQ-1156: the h1 of /cars/[slug] is CC.heading (make, model, a partner trim), the code is its own small line', () => {
+  const copy = readFileSync(new URL('./car-copy.ts', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../app/cars/[slug]/page.tsx', import.meta.url), 'utf8');
+  const heading = copy.split('\n').find((l) => l.startsWith('export const heading'))!;
+  assert.ok(heading && !/car_code/.test(heading), 'the heading never holds the car code');
+  assert.match(page, /<h1 className="d1 car-top__name">.*CC\.heading\(c\)\.make.*CC\.heading\(c\)\.rest.*<\/h1>/);
+  assert.match(page, /<p className="small muted car-top__code" data-testid="car-code">Car code/);
+});

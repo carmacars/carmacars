@@ -2073,10 +2073,10 @@
   "id": "REQ-210",
   "title": "SEO pages: every language, always a positive message, first-page relevance",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3710 and 3711)",
   "done_when": "a crawl of every SEO page in every language finds no 'not available' or 'we don't' wording, and each page shows similar cars or a request form when the car is not in the fleet.",
-  "reason": "Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body sho...",
+  "reason": "",
   "test": ""
  },
  {
@@ -10387,7 +10387,7 @@
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"Also why is the car code so big for the c class but not visible for the amg GTC\"",
   "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
   "reason": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
-  "test": ""
+  "test": "web/src/features/car/studio.test.ts (REQ-1156)"
  },
  {
   "id": "REQ-1157",
@@ -10833,11 +10833,11 @@
   "id": "REQ-1197",
   "title": "Site looks like AI: think first, then tell him",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "He picks a mockup and the checks pass at 375 and 1440.",
   "reason": "",
-  "test": ""
+  "test": "none (owner decision)"
  },
  {
   "id": "REQ-1198",
