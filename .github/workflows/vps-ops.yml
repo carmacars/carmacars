@@ -517,7 +517,7 @@ jobs:
           echo "== jobs due (phone)"
           P "select public.server_jobs_due() ->> 'phone'"
           echo "== job_runs phone, last 10"
-          P "select started_at::text, status, left(coalesce(error, ''), 200) from job_runs where job_name like '%phone%' order by started_at desc limit 10" 
+          P "select started_at::text, status, left(coalesce(error, ''), 200) from job_runs where job_name like '%phone%' order by started_at desc limit 10"
           echo "== the sender function, tried and rolled back"
           docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "begin; set local statement_timeout = '30s'; select left((app.server_phone_due(20) - 'ai')::text, 1500); rollback;" 2>&1 | head -n 30 | M
           echo "== web env: phone secret names set"
