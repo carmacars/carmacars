@@ -10560,6 +10560,16 @@
   "test": "supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines)"
  },
  {
+  "id": "REQ-1228",
+  "title": "Texts that wait for the phone service credits are never sent late, and the cause is named in minutes",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 20 2026 15:31 UTC (heal incident 698 \"Texts not going out\", escalated to Abbas; coordinator brief): \"Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes.\"",
+  "done_when": "no queued text of kind staff is older than text_stale_minutes on the live site; while phone service is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once phone service has credits the queue drains.",
+  "reason": "migrations/7336_req1228_texts_wait_for_quo_credits.sql; .github/workflows/vps-ops.yml (action texts-check, read only)",
+  "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)"
+ },
+ {
   "id": "REQ-1170",
   "title": "ChatGPT Business Hub set up for every business",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
