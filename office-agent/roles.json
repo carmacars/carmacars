@@ -42,7 +42,9 @@
       "attach_claim_photo",
       "attach_claim_estimate",
       "complete_todo",
-      "match_toll"
+      "match_toll",
+      "reply_message",
+      "send_text"
     ]
   },
   "finance": {

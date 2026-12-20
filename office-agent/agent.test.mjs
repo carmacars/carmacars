@@ -101,10 +101,11 @@ test('REQ-1217: a dropped call to the site is tried again, then the error is rai
   n = -10;
   await assert.rejects(fetchRetry('https://x.test', {}, [0, 0], flaky), /fetch failed/);
 });
-test('REQ-1217: customer service and Sales answer people; no other role sends to customers', () => {
+test('REQ-1217: customer service, Sales and Fleet answer renters; no other role sends to customers', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
-  for (const r of ['cs', 'sales']) assert.ok(roles[r].write.includes('reply_message'), `${r} answers with reply_message`);
-  for (const [r, v] of Object.entries(roles)) if (!['cs', 'sales'].includes(r)) assert.ok(!v.write.includes('reply_message') && !v.write.includes('send_text'), `${r} sends nothing`);
+  const senders = ['cs', 'sales', 'fleet'];
+  for (const r of senders) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
+  for (const [r, v] of Object.entries(roles)) if (!senders.includes(r)) assert.ok(!v.write.includes('reply_message') && !v.write.includes('send_text'), `${r} sends nothing`);
 });
 
 test('REQ-1217: the connector relay answers the handshake itself and forwards tools/list and tools/call with the agent key', async () => {
