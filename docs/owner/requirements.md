@@ -1049,9 +1049,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select app.plate_missing('XXXXXXXX') and app.plate_missing('') and app.plate_missing(null) and not app.plate_missing('ABCD123')
 
 ### REQ-143 More buttons on the portal top bar
-- Status: in progress
-- Proof: Phone: 5 buttons (REQ-984, features/top-bar/TopLinks.tsx PHONE_KEEP). Desktop was a grid of 3 with 8 buttons (3 rows): branch lszb3a-w07 makes it one row of at most six (web/src/styles/core.css REQ-143 block, TopLinks.tsx .hd-phone); docs/changes/2026-12-13-w07-admin-screens.md
-- Test: web/tests/e2e/signin.spec.ts
+- Status: done
+- Proof: Phone: 5 buttons (REQ-984, features/top-bar/TopLinks.tsx PHONE_KEEP). Desktop was a grid of 3 with 8 buttons (3 rows): branch lszb3a-w07 makes it one row of at most six (web/src/styles/core.css REQ-143 block, TopLinks.tsx .hd-phone); docs/changes/2026-12-13-w07-admin-screens.md Dec 19 (second pass): proven by the e2e in signin.spec.ts (top bar test): Admin and staff bars are one row of at most six buttons at 320, 375 and 1440 with no sideways scroll; passed in CI run 50502176389 (train 4z24).
+- Test: web/tests/e2e/signin.spec.ts (top bar)
 - Asked: Nov 28 11:03
 - Owner: "Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."
 - Rule: the top bar of Admin and every staff role is one row of 5 buttons, 6 at most, for its most used pages (including Alerts and Account only as part of that count); every other link sits behind a menu. Never two rows, on phone and desktop.
@@ -3649,8 +3649,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-296 Date picker opens above every dialog; staff offers can start now
 - Status: done
-- Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060)
-- Test: web/tests/e2e/send-offer-flow.spec.ts (REQ-296: the calendar opens in front of the Reopen offer dialog at 375 and 1440, no 2-hour lead text)
+- Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060) Dec 19 (second pass): e2e in send-offer-flow.spec.ts opens Reopen offer on an expired request with a passed pickup and checks the calendar is in front of the dialog; passed in CI run 50502176389 at 375 and 1440.
+- Test: web/tests/e2e/send-offer-flow.spec.ts (reopen offer)
 - Asked: Nov 23 (chat turn 5896)
 - Owner: "I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please."
 - Rule: The calendar opens in front of every dialog that holds a date field (reopen, extend, propose a change, offer form). Staff and Admin offers allow a pickup from now; the 120-minute lead stays for online self-serve only. Applies to every build with a DateInput inside a dialog. REQ-254 and REQ-255 cover offer expiry and reopen, not this layering.
@@ -4013,9 +4013,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/car/studio.ts has "big lit sign"
 
 ### REQ-325 Staff top bar shows only essentials
-- Status: in progress
-- Proof: Phone: one row of at most 6 (web/src/features/top-bar/links.ts:10 TOP_MAX 4 plus Alerts and Account). Desktop was 3 rows: built with REQ-143 on branch lszb3a-w07 (TopLinks.tsx .hd-phone, core.css REQ-143 block)
-- Test: web/tests/e2e/signin.spec.ts
+- Status: done
+- Proof: Phone: one row of at most 6 (web/src/features/top-bar/links.ts:10 TOP_MAX 4 plus Alerts and Account). Desktop was 3 rows: built with REQ-143 on branch lszb3a-w07 (TopLinks.tsx .hd-phone, core.css REQ-143 block) Dec 19 (second pass): proven by the e2e in signin.spec.ts (top bar test): Admin and staff bars are one row of at most six buttons at 320, 375 and 1440 with no sideways scroll; passed in CI run 50502176389 (train 4z24).
+- Test: web/tests/e2e/signin.spec.ts (top bar)
 - Asked: Nov 25 (chat turn 6269)
 - Owner: "That bar at the top, when you sign into a staff account, is just too big now ... not all that stuff has to be visible on that bar at all times. It's just way too cluttered now."
 - Rule: The staff top bar is one row of 5 or at most 6 buttons; everything else sits in a menu. See REQ-143.
