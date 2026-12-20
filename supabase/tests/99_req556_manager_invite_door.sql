@@ -565,6 +565,15 @@ select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_obj
   'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_p)), 'test');
 select test.ok('reply_message: the answer is in the chat as the agent', exists (select 1 from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and staff_id = test.id('ag1217_cs')));
 select test.ok('reply_message: the visitor left, so it also goes by text', exists (select 1 from phone_outbox where to_number = '+14165551217' and body like 'Yes: at 18%'));
+-- 7338: an agent texts a person once a day while they have not answered, and never while texts are paused
+select test.throws('7338: a second agent text in 24 hours with no answer is refused',
+  $$select app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1217", "body": "Just checking in again."}')$$, '%already texted this number%');
+insert into phone_activity (thread_id, kind, direction, body, started_at)
+select t.id, 'text', 'in', 'Thanks, I will book tonight', now() from phone_threads t where t.number = '+14165551217';
+select test.ok('7338: once they answer, the agent may text again', (app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1217", "body": "Great, see you then."}') ->> 'status') is not null);
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;
+select test.throws('7338: no agent text while texts are paused', $$select app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1299", "body": "Hello"}')$$, '%Texts are paused%');
+update phone_provider_state set quo_failed_at = null;
 -- 7333: a lead with an email and no phone is answered by email (Sales Quick reply, 6441)
 insert into leads (id, kind, name, email, source, status) values (test.id('ag1217_lead'), 'contact', 'Lia Mail', 'lia.mail@example.test', 'web', 'new');
 select test.eq('7333: message_thread says a lead with no phone is answered by email', app.agent_reply_by('l:' || test.id('ag1217_lead')), 'email');
