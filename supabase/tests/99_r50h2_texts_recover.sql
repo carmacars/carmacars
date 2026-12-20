@@ -139,6 +139,7 @@ begin
   update phone_outbox set kind = 'staff', sent_by = case when p_by then test.id('zrh2_rep') end where id = v;
   return v;
 end $$;
+update phone_outbox set status = 'skipped', locked_at = null where dedupe_key like 'zrh2:%' and status in ('queued', 'sending');
 -- not paused: an automatic staff text past text_stale_minutes is skipped, one a person wrote falls back to email, a fresh one goes
 select test.zrh2_staff('alert_old', '3 hours', false);
 select test.zrh2_staff('rep_old', '3 hours', true);
@@ -150,7 +151,7 @@ select test.ok('a staff text a person wrote that waited too long goes by email i
 -- paused: after text_retry_paused_minutes a person's text falls back to email, an agent's or an automatic one is skipped
 -- (live Dec 20: agents had queued up to 12 texts to one customer; none may go late, by text or by email); a young one waits
 update phone_provider_state set quo_failed_at = now(), quo_error = 'Quo 402: insufficient prepaid credits', quo_probe_at = now() where id;
-select test.mk_user('zrh2_agent', 'admin');
+select test.mk_user('zrh2_agent', 'renter');
 update users set email = 'zrh2-agent@agents.invalid' where id = test.id('zrh2_agent');
 select test.zrh2_staff('rep_wait', '45 minutes', true);
 select test.zrh2_staff('alert_wait', '45 minutes', false);
