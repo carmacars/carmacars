@@ -5,7 +5,7 @@ The open To do pile was 790 on Dec 20, and 275 of them were agent hand-backs fro
 Fleet's agent now texts renters itself about a late return or a pickup, and the customer service agent answers which cars are free and their price instead of promising that a person will check.
 
 ## Guides
-- No screen changed.
+- No guide change: no screen changed.
 
 ## For Admin
 - Agent hand-backs: one To do per conversation, closed after 2 days.
