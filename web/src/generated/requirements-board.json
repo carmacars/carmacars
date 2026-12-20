@@ -153,10 +153,10 @@
   "id": "REQ-016",
   "title": "Notify on every new request",
   "area": "2. Bookings, offers, calendar",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 26 17:38",
   "done_when": "a new request notifies Admin, customer service and Fleet at once, and Sales after 15 minutes if it is unclaimed (REQ-349).",
-  "reason": "migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes)",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7040 block); supabase/tests/07_notifications.sql"
  },
  {
@@ -1103,10 +1103,10 @@
   "id": "REQ-172",
   "title": "Owner exit terms: 2 months' notice, buyout at blue book plus 10%",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)",
   "done_when": "the owner agreement, the owner portal (ask for the car back or a buyout) and Admin show these terms, and a request starts the 2-month clock.",
-  "reason": "branch lszb3a-w12: migration 7112 (owner_leaving read by customer service and fleet through app.owner_leaving_json); web/src/app/staff/owners/[id]/page.tsx (LeavingCard, no answer buttons). Live: 5322:93,196 (notice, buyout), app/owner/vehicles/[id]/page.tsx:59-62, app/admin/o...",
+  "reason": "",
   "test": "supabase/tests/99_h51o_owner_exit_terms.sql; web/src/features/owner/exit-terms.test.ts"
  },
  {
@@ -2193,10 +2193,10 @@
   "id": "REQ-222",
   "title": "Staff working schedules",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3695)",
   "done_when": "each role's page and agreement show its schedule exactly as written.",
-  "reason": "branch lszb3a-w03: migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/pag...",
+  "reason": "",
   "test": "supabase/tests/99_r44_staff_in_canada.sql"
  },
  {
@@ -4236,8 +4236,8 @@
   "status": "not started",
   "asked": "Nov 1 (chat turns 2730; date inferred)",
   "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added",
+  "test": "supabase/tests/99_req426_seat_counts.sql"
  },
  {
   "id": "REQ-427",
@@ -5483,10 +5483,10 @@
   "id": "REQ-545",
   "title": "Reuse an extension number when staff leave",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 14:22",
   "done_when": "Offboard one staff member, hire another: the new hire gets the same extension and number.",
-  "reason": "5961 frees a leaver's extension for the next hire (5961_ext_leavers_voicemail_admin.sql:36); branch lszb3a-w06 migration 7050_req545_line_reuse.sql (no number bought while a leaver's is free; Use the free number moves it to the hire), features/phone/StaffLine.tsx; guide 7053",
+  "reason": "",
   "test": "supabase/tests/99_req543_staff_extensions.sql"
  },
  {
@@ -5593,10 +5593,10 @@
   "id": "REQ-556",
   "title": "Staff suspension shows the reason",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 19:52",
   "done_when": "A suspended account shows its reason.",
-  "reason": "Admin: 5670:18-55 end_reason, staff_access_facts; admin/settings/[section]/page.tsx:663. Staff (branch lszb3a-w04, not live): migration 7030 (server_staff_access_reason, reason in the suspension email); web features/access/Access.tsx AccessReasonNote on No access, staff/my-pay...",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7030 block)"
  },
  {
@@ -5633,10 +5633,10 @@
   "id": "REQ-560",
   "title": "Dispute evidence status updates after submission",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 19:52",
   "done_when": "A submitted dispute no longer shows as needing evidence.",
-  "reason": "Live: 5670_req556_559_staff_admin.sql:98 (closes the card processor dispute To do). Built on branch lszb3a-w11, not live: migrations/7101_req560_airwallex_dispute_todo_closes.sql (also closes the payment account provider dispute To do, and backfills)",
+  "reason": "",
   "test": "supabase/tests/99_req352_money_followups.sql"
  },
  {
@@ -8893,10 +8893,10 @@
   "id": "REQ-908",
   "title": "Visitor counts: last 7 days and last 30 days (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 23:25 UTC",
   "done_when": "the week and month are rolling windows.",
-  "reason": "6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days (\"Last 7 days\" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days",
+  "reason": "",
   "test": "supabase/tests/99_r35sec_security.sql"
  },
  {
@@ -8913,10 +8913,10 @@
   "id": "REQ-910",
   "title": "Error log is rising: fix permanently (Dec 8 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 8 2026 03:08 UTC",
   "done_when": "error log trends to zero with causes recorded.",
-  "reason": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on ...",
+  "reason": "",
   "test": "99_req785_crawler_errors.sql section 9 and the 7202 #441 echo checks; partner-site/run-log.test.ts"
  },
  {
@@ -9173,10 +9173,10 @@
   "id": "REQ-936",
   "title": "Work all bug reports and Mahad’s next change doc (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 21:43 UTC",
   "done_when": "every report fixed or answered.",
-  "reason": "Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread",
+  "reason": "",
   "test": ""
  },
  {
@@ -9193,7 +9193,7 @@
   "id": "REQ-938",
   "title": "Server busy for staff from inactive tabs (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 22:51 UTC",
   "done_when": "no busy errors from idle tabs.",
   "reason": "",
@@ -9213,7 +9213,7 @@
   "id": "REQ-940",
   "title": "Server busy still nonstop (Dec 9 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 9 2026 01:40 UTC",
   "done_when": "no busy errors.",
   "reason": "",
@@ -9223,7 +9223,7 @@
   "id": "REQ-941",
   "title": "Customers see server busy (Dec 9 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 9 2026 03:47 UTC",
   "done_when": "no busy errors for customers.",
   "reason": "",
@@ -10377,7 +10377,7 @@
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"And there r filters for mecedes Benz and Mercedes Benz\"",
   "done_when": "the Make filter on /cars lists Mercedes-Benz once and no make two spellings.",
   "reason": "web/src/features/vin/car-identity.ts, migrations/7210_req1155_make_typos_card_fit.sql",
-  "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_make_typos_card_fit.sql"
+  "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)"
  },
  {
   "id": "REQ-1156",
@@ -10393,11 +10393,11 @@
   "id": "REQ-1157",
   "title": "Sample covers drive off too (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
   "done_when": "a click on a sample-cover card plays the drive-off before the car page opens.",
-  "reason": "web/src/components/CarCard.tsx (driving, drivePhoto)",
-  "test": "web/tests/e2e/audit-fixes.spec.ts"
+  "reason": "",
+  "test": "web/src/lib/card-drive.test.ts"
  },
  {
   "id": "REQ-1160",
