@@ -8,7 +8,8 @@
 --      sending them late, by text or by email, would spam the customers. Now, before texts are claimed: an automatic
 --      one (sent_by is null) or an agent's (sender email @agents.invalid, 7227) is skipped once it waited over
 --      text_stale_minutes, or text_retry_paused_minutes while Quo is paused (the agent's sweep answers again if still
---      needed); one a person wrote falls back to email (app.text_fall_back) after the same wait. The backlog is
+--      needed); one a person wrote falls back to email (app.text_fall_back) after the same wait, unless it is over a
+--      day old (then it is skipped too). The backlog is
 --      settled once when this migration runs.
 --   2. The self-heal engine saw only "Texts not going out" and restarted the website, which cannot add credits. While
 --      Quo is paused that signal is left out; a new site check "Texts: Quo account" fails instead, at once, with the
@@ -52,7 +53,9 @@ begin
   for o in select * from phone_outbox where status = 'queued' and kind = 'staff'
              and created_at < p_now - v_wait and send_after < p_now - v_wait
            order by send_after limit 500 for update skip locked loop
-    if o.sent_by is null or exists (select 1 from users u where u.id = o.sent_by and lower(u.email) like '%@agents.invalid') then
+    -- a person's text older than a day is not emailed either: by then the person has followed up some other way
+    if o.sent_by is null or o.created_at < p_now - interval '1 day'
+       or exists (select 1 from users u where u.id = o.sent_by and lower(u.email) like '%@agents.invalid') then
       update phone_outbox set status = 'skipped', locked_at = null,
              status_reason = left('not sent: stale (waited over ' || extract(epoch from v_wait)::integer / 60 || ' minutes; never sent late)'
                || case when v_paused then ' while Quo refused texts' else '' end, 300)
@@ -90,7 +93,7 @@ create function app.quo_credits_detail(p_now timestamptz default now()) returns 
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select format('Quo refuses every text since %s: %s. %s texts wait (the oldest since %s); the next probe text goes within %s minutes.',
            to_char(q.quo_failed_at at time zone 'America/Toronto', 'Mon DD HH24:MI'), coalesce(q.quo_error, 'its account'),
-           (select count(*) from phone_outbox o where o.status = 'queued'),
+           (select count(*) from phone_outbox o where o.status = 'queued' and o.send_after <= p_now),
            coalesce((select to_char(min(o.send_after) at time zone 'America/Toronto', 'Mon DD HH24:MI') from phone_outbox o where o.status = 'queued'), 'none'),
            (app.settings()).text_retry_paused_minutes)
     from phone_provider_state q where q.id
@@ -106,7 +109,7 @@ declare
   v_paused boolean := app.quo_paused(p_now);
 begin
   perform app.uptime_record('quo_credits', not v_paused, null, null, case when v_paused then left(app.quo_credits_detail(p_now), 500) end, p_now);
-  return coalesce(v, '{}'::jsonb) || jsonb_build_object('quo_paused', v_paused);
+  return v;
 end $$;
 select pg_temp.copy_grants('app.uptime_internal(timestamptz)'::regprocedure, 'app.uptime_internal_pre7336(timestamptz)'::regprocedure);
 revoke all on function app.uptime_internal_pre7336(timestamptz) from public, anon, authenticated;
