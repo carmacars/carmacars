@@ -2684,8 +2684,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from vehicle_specs where source is null or source = '')
 
 ### REQ-215 Lead intent signals from calls, notes, messages and site activity
-- Status: in progress
-- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages)
+- Status: done
+- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20 (second pass): 99_req805_person_reads.sql (7041 block: call gives budget and length with their source, lead form the class, site views the car class) passes on a fresh database built from every migration; live checks pass on train 4z18.
 - Test: supabase/tests/99_req805_person_reads.sql (7041 block); web/src/features/sales-leads/model.test.ts
 - Asked: early Nov (chat turn 3720)
 - Owner: "Make sure that call transcripts and notes and messages and also generate signals for leads and also the website signals generate an INTENT for each renter and signals like budget and car classes and duration and things like that"
@@ -7173,8 +7173,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.lead_claim_guard(uuid,uuid)'::regprocedure) like '%Claim this lead first%'
 
 ### REQ-563 Call helper shows during outbound calls
-- Status: in progress
-- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user)
+- Status: done
+- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user) Dec 20 (second pass): 99_r48_site_calls.sql (7031 block: a Quo outbound call opens the pop-up and its call helper for the person's Quo user) passes on a fresh database; live checks pass.
 - Test: supabase/tests/99_r48_site_calls.sql (7031 block); web/src/features/caller/call-helper.test.ts
 - Asked: Dec 2 20:40
 - Owner: "the helper for calls should be showing up"
@@ -8245,8 +8245,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_booking_money')
 
 ### REQ-653 Every alert opens the exact record it is about
-- Status: in progress
-- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car
+- Status: done
+- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car Dec 20 (second pass): 99_req707_quo_webhook_alert.sql asserts the exact record link for one notice of each code and record kind (app.alert_path_for, alert_default_path); passes on a fresh database; live checks pass.
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql
 - Asked: Nov 14 and Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "When clicking on alerts, it often doesn’t take you to the right page. / Not all alerts r leading to the appropriate place. In fact most aren’t leading anywhere"
