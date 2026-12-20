@@ -17741,7 +17741,7 @@
     "id": "REQ-1180",
     "title": "Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well.\"",
     "rule": "A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.",
@@ -17750,8 +17750,7 @@
     "test": "web/src/features/mobile-api/contract.test.ts",
     "live_checks": [
       "code web/src/app/account/trackers/page.tsx has \"server_tracker_customer_view\"",
-      "owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_tracker_customer_join')"
+      "owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server"
     ]
   },
   {

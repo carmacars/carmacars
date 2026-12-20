@@ -10663,10 +10663,10 @@
   "id": "REQ-1180",
   "title": "Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
-  "reason": "",
+  "reason": "migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src...",
   "test": "web/src/features/mobile-api/contract.test.ts"
  },
  {

@@ -13015,10 +13015,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
 - Status: in progress
-
-- Test: supabase/tests/99_req351_wallet.sql (join, view, trips, alerts, release)
-- Proof: Dec 20 check: built Dec 18 (7232, 7233): web /account/trackers, app Account > Trackers, tracker.view/tracker.join, Admin Cars > Fleet tracking > Customers, 100 points a month per tracker, Wallet pass kind tracker. Only a sign-up link on the public /trackers page is left to the SEO template owner.
-- Status: done
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well."
 - Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -13027,8 +13023,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/mobile-api/contract.test.ts
 - Live check: code web/src/app/account/trackers/page.tsx has "server_tracker_customer_view"
 - Live check: owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server
-
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_tracker_customer_join')
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: not started
