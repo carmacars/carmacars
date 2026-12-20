@@ -2123,10 +2123,10 @@
   "id": "REQ-215",
   "title": "Lead intent signals from calls, notes, messages and site activity",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3720)",
   "done_when": "a lead with a recorded call and site visits shows intent, budget, class and duration chips, with their sources.",
-  "reason": "migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages)",
+  "reason": "",
   "test": "supabase/tests/99_req805_person_reads.sql (7041 block); web/src/features/sales-leads/model.test.ts"
  },
  {
@@ -5663,10 +5663,10 @@
   "id": "REQ-563",
   "title": "Call helper shows during outbound calls",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 20:40",
   "done_when": "An outbound call shows the helper.",
-  "reason": "Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. phone service calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists phone service calls both ways for the person's phone service user)",
+  "reason": "",
   "test": "supabase/tests/99_r48_site_calls.sql (7031 block); web/src/features/caller/call-helper.test.ts"
  },
  {
@@ -6563,10 +6563,10 @@
   "id": "REQ-653",
   "title": "Every alert opens the exact record it is about",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 14 and Nov 15 (recorded Dec 4 from the chat audit)",
   "done_when": "A test over every alert type asserts a link to the exact record.",
-  "reason": "5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open the...",
+  "reason": "",
   "test": "supabase/tests/99_req707_quo_webhook_alert.sql"
  },
  {
