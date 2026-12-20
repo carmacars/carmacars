@@ -13271,6 +13271,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7293')
 - Checked: Dec 20 2026 live: 112 open hand-backs were Sales leads with an email and no phone, which reply_message could only text. 7333 answers such a lead by email (app.lead_email_reply, 6441); Sales may update_lead; Fleet texts renters (roles.json).
 - Proof: supabase/migrations/7333_req1217_agents_email_leads.sql; supabase/tests/99_req556_manager_invite_door.sql (7333 lines).
+- Checked: Dec 20 2026: about 190 of 215 texts stuck in the Quo credit outage were agent texts, repeated hourly (one person 12 in 27 hours). 7338: an agent's text is refused while app.quo_paused() or when an agent texted that number in the last 24 hours with no answer since (REQ-1228).
+- Proof: supabase/migrations/7338_req1228_agent_text_cap.sql; supabase/tests/99_req556_manager_invite_door.sql (7338 lines).
 
 ### REQ-1218 The role agents talk to Abbas and Mahad on WhatsApp (Dec 18 2026)
 - Status: in progress
