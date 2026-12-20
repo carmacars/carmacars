@@ -5241,7 +5241,6 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)
 - Live check: page /cars has "7+"
-- Live check: sql select coalesce((select string_agg(v.make||' '||v.model||' '||coalesce(v.trim,'')||' seats='||coalesce(l.seats::text,'null')||' src='||coalesce(l.spec_sources #>> '{seats,source}', l.spec_sources->>'seats','none')||' table='||app.seat_count_for(v.make,v.model,v.trim), '; ') from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and app.seat_count_for(v.make, v.model, v.trim) >= 7 and coalesce(l.seats, 0) < 7), 'none') = 'none'
 - Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and app.seat_count_for(v.make, v.model, v.trim) >= 7 and coalesce(l.seats, 0) < 7)
 
 ### REQ-427 Default sort is "Trending", not "Our order"
