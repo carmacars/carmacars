@@ -41,6 +41,9 @@ name: vps-ops
 #   ai-check             read only (REQ-931/934): is the site's AI working? app.ai_served per day, provider and reason (7 days),
 #                        which AI settings the website container has (set or not, never a value of a key), the AI lines of its
 #                        log (masked), and one tiny test call (a few tokens) to the text model from inside the container.
+#   field-route-check    read only (REQ-1224): is the hourly field routing (carmacars-field-shift-plan) running, and why an open job
+#                        in the next 72 hours has nobody: its last runs and their result, the two settings, how many field people
+#                        may get work, and per job (id prefix only) the shift checks and who each pick would choose (yes/no). No names.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -48,7 +51,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -428,6 +431,31 @@ jobs:
           JS
           REMOTE
           echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
+
+  field-route-check:
+    # REQ-1224: why the hourly routing left a job with nobody. Counts, times and id prefixes only (public logs).
+    if: inputs.action == 'field-route-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Field routing runs and open jobs (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/fr.txt
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          echo "== cron job"; P "select jobid, schedule, active, command from cron.job where jobname = 'carmacars-field-shift-plan'"
+          echo "== last 8 runs (start, status, result)"
+          P "select d.start_time::text, d.status, left(regexp_replace(coalesce(d.return_message, ''), '[0-9a-f]{8}-[0-9a-f-]{27}', '<id>', 'g'), 300) from cron.job_run_details d join cron.job j using (jobid) where j.jobname = 'carmacars-field-shift-plan' order by d.start_time desc limit 8"
+          echo "== settings"; P "select (app.settings()).field_shifts_manual, (app.settings()).field_jobs_auto_assign"
+          echo "== field people who may get work"; P "select count(*) filter (where app.is_field_person(u.id)), count(*) filter (where app.is_field_person(u.id) and not app.academy_locked(u.id)) from users u join user_roles r on r.user_id = u.id and r.role = 'field'"
+          echo "== open jobs with nobody, next 72 h (id, at, status, booking ok, on slot, slot live, slot pick, direct pick)"
+          P "select left(f.id::text, 8), f.scheduled_at::text, f.status, (f.booking_id is null or exists (select 1 from bookings b where b.id = f.booking_id and b.status in ('confirmed', 'on_rent'))), f.shift_slot_id is not null, case when f.shift_slot_id is not null then app.fx_slot_live(f.shift_slot_id, now()) end, case when f.shift_slot_id is not null then app.fx_slot_pick(f.shift_slot_id, f.id) is not null end, app.fx_direct_pick(f.id) is not null from field_jobs f where f.assigned_to is null and f.status in ('scheduled', 'acknowledged') and f.scheduled_at between now() - interval '2 hours' and now() + interval '72 hours' order by f.scheduled_at"
+          echo "== routing function in place (7305 helpers, 7323 body)"; P "select count(*) filter (where proname in ('field_route_run_pre7305', 'fx_direct_pick')), bool_or(proname = 'field_route_run' and prosrc like '%fx_slot_live(j.shift_slot_id%') from pg_proc"
+          echo "== migrations 7305/7323 applied"; P "select version from supabase_migrations.schema_migrations where version in ('7305', '7323') order by 1"
+          REMOTE
+          echo "::notice title=field-route-check::last run $(sed -n '/== last 8 runs/{n;p}' /tmp/fr.txt)"
 
   crawl-report:
     if: inputs.action == 'crawl-report'
