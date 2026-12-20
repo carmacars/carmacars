@@ -793,3 +793,6 @@ select test.eq('REQ-426 the seat table makes a Yukon XL an 8 seater and a Denali
   (select app.seat_count_for('GMC', 'Yukon XL', 'SLE') || '/' || app.seat_count_for('GMC', 'Yukon XL', 'Denali')
      || '/' || coalesce(app.body_default_seats('SUV')::text, 'none')
      || '/' || app.seat_count_for('Mercedes-Benz', 'GLS Maybach GLS600', null)), '8/7/none/4');
+select test.eq('REQ-426 two-row cars, coupes and exotics have a seat count (7331): 911 GT3 2, C-Class cabriolet 4, Santa Fe XL 7',
+  (select app.seat_count_for('Porsche', '911', 'GT3 RS') || '/' || app.seat_count_for('Mercedes-Benz', 'C-Class', 'C63S Convertible')
+     || '/' || app.seat_count_for('Hyundai', 'Santa Fe XL', null) || '/' || app.seat_count_for('Lamborghini', 'Urus', null)), '2/4/7/5');
