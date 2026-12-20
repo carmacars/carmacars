@@ -12998,6 +12998,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well."
 - Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A tracker-only test user signs up, sees the device, earns points, gets a pass.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_tracker_customer_join')
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: not started

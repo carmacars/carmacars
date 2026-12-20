@@ -17743,7 +17743,9 @@
     "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
     "proof": "Dec 20 check: built Dec 18 (7232, 7233): web /account/trackers, app Account > Trackers, tracker.view/tracker.join, Admin Cars > Fleet tracking > Customers, 100 points a month per tracker, Wallet pass kind tracker. Only a sign-up link on the public /trackers page is left to the SEO template owner.",
     "test": "supabase/tests/99_req351_wallet.sql (join, view, trips, alerts, release)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_tracker_customer_join')"
+    ]
   },
   {
     "id": "REQ-1181",
