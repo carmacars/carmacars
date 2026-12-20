@@ -12941,6 +12941,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from academy_assignments a where a.done_at is null and exists (select 1 from academy_attempts t where t.user_id = a.user_id and t.section_id = a.section_id and t.passed and not t.voided))
 - Live check: sql select app.staff_notice_block(null, 'staff_field_job_assigned') is null and app.staff_work_code('staff_field_job_assigned')
 
+### REQ-1228 Texts that wait for Quo credits are never sent late, and the cause is named in minutes
+- Status: in progress
+- Asked: Dec 20 2026 15:31 UTC (heal incident 698 "Texts not going out", escalated to Abbas; coordinator brief): "Find the real cause, fix it, deploy as a hotfix, and confirm the queue drains. Before the backlog sends, drop texts that are now stale or harmful to send late; send the rest. Add a self-heal or alert so a stuck outbox is caught within minutes."
+- Rule: the cause (live, vps-ops texts-check Dec 20): Quo refused every text with "Quo 402: not enough prepaid credits" from Dec 19 about 06:00 UTC; the pause (3113, 5090) held 215 texts and a website restart could not help. Texts of kind staff (staff alerts, contact confirmations, offer and pickup notices, texts a person or an agent wrote) now follow "never a late text": an automatic one that waited over text_stale_minutes is skipped; one a person or an agent wrote falls back to email after text_retry_paused_minutes while Quo is paused (text_stale_minutes otherwise). A site check "Texts: Quo account" fails on the first internal round of a pause (5 minutes) with the reason and the step (add Quo credits, switch on auto-recharge) and alerts the Admins at once; the self-heal engine no longer restarts the website for a Quo pause. Owner step: top up Quo and switch on auto-recharge.
+- Proof: supabase/migrations/7336_req1228_texts_wait_for_quo_credits.sql; .github/workflows/vps-ops.yml (action texts-check, read only)
+- Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1228 block)
+- Done when: no queued text of kind staff is older than text_stale_minutes on the live site; while Quo is paused the site check quo_credits is failing and heal_signals has no phone_outbox_backlog signal; once Quo has credits the queue drains.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7336')
+- Live check: sql select not exists (select 1 from phone_outbox where status = 'queued' and kind = 'staff' and sent_by is null and created_at < now() - interval '3 hours')
+
 ## Dec 15 2026 asks (build notes only; build after the usage reset)
 
 ### REQ-1170 ChatGPT Business Hub set up for every business
