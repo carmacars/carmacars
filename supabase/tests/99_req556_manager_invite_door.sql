@@ -530,6 +530,28 @@ select test.eq('dedupe: the copy is cancelled, the To do stays open', (select st
 select test.ok('hand-back of a chat item still opens its own To do', exists (select 1 from agent_escalations e join tasks t on t.id = e.task_id
   where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback'));
 
+-- 7332: the same conversation handed back again notes the open hand-back and opens no second To do; an older copy folds in;
+-- hand-backs expire after 2 days
+insert into agent_escalations (role, source, source_ref, title, priority)
+values ('cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@1', 'ag1217 waits again', 1);
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'ag1217 second hand-back.'), 'test');
+end $$;
+select test.eq('7332: one open hand-back for the conversation, with both notes',
+  (select count(*)::text || '/' || bool_and(t.detail like '%ag1217 second hand-back.%')::text from tasks t join agent_escalations e on e.id = t.related_id
+    where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open'), '1/true');
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id, created_at)
+select test.id('ag1217_old'), 'cs', 'agent_handback', 'An agent needs a person: old', 'ag1217 older note', 'agent_escalations', e.id, now() - interval '1 hour'  -- date-safe: older than the hand-back above
+  from agent_escalations e where e.source_ref = 'c:' || test.id('ag1217_chat') || '@1';
+select app.agent_handback_fold();
+select test.eq('7332: the older copy folds into the newer one', (select status from tasks where id = test.id('ag1217_old'))
+  || '/' || (select count(*)::text from tasks t join agent_escalations e on e.id = t.related_id
+              where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open' and t.detail like '%ag1217 older note%'), 'cancelled/1');
+select test.eq('7332: hand-backs expire after 2 days', app.todo_expires_after('agent_handback'), interval '2 days');
+
 -- the connector: read the conversation, then answer it (preview sends nothing; confirm answers in the chat)
 select test.eq('message_thread reads a chat by its number',
   (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);
