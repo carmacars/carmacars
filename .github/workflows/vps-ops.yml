@@ -481,26 +481,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: what else happened at 23:40 (read only; counts of marker words only)
+      - name: db lines 23:39:30-23:40:20 shape (read only; levels, durations and function names only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          echo "== containers started (age)"
-          docker ps --format '{{.Names}} {{.Status}}' | grep -E 'rest|kong|caddy|web|db' | sort
-          for c in supabase-rest carmacars-rest-staff supabase-kong supabase-db; do
-            echo "== $c: schema reloads per hour (last 30 h)"
-            docker logs --since 30h --timestamps $c 2>&1 | grep -iE "schema cache (loaded|reload)|reloading schema|Listener|connection (lost|retr)" | cut -c1-13 | sort | uniq -c | tail -n 32
-            echo "== $c: marker words 2026-12-19 23:39:30 to 23:40:30"
-            docker logs --since 30h --timestamps $c 2>&1 | grep -E "^2026-12-19T23:(39:[345]|40:[0-2])" | grep -oiE "schema cache|reload|pool|timeout|acquisition|PGRST[0-9]+|50[0-9]|canceling statement|terminating|checkpoint|deadlock|lock|autovacuum|connection" | sort | uniq -c | sort -rn | head -n 15
-          done
-          echo "== db lines per second 23:39:55-23:40:15 (count only)"
-          docker logs --since 30h --timestamps supabase-db 2>&1 | grep -E "^2026-12-19T23:(39:5[5-9]|40:0[0-9]|40:1[0-5])" | cut -c1-19 | sort | uniq -c
-          echo "== event triggers"
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -X -c "select evtname, evtevent, evtfoid::regproc from pg_event_trigger" 2>&1 | head -20
-          echo "== minute jobs that run DDL words (job names only)"
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -X -c "select jobname, schedule from cron.job where command ~* '(create|alter|drop|comment on|refresh materialized|grant|notify)' order by 1" 2>&1 | head -40
+          docker logs --since 30h --timestamps supabase-db 2>&1 | grep -E "^2026-12-19T23:(39:[3-5][0-9]|40:0[1-9]|40:1[0-9])" | while IFS= read -r l; do
+            t=$(echo "$l" | cut -c12-19)
+            lv=$(echo "$l" | grep -oE "(LOG|ERROR|WARNING|FATAL|STATEMENT|DETAIL|CONTEXT|HINT):" | head -1)
+            d=$(echo "$l" | grep -oE "duration: [0-9.]+ ms" | head -1)
+            w=$(echo "$l" | grep -oiE "statement timeout|lock timeout|idle[a-z_ -]*timeout|canceling|checkpoint (starting|complete)|deadlock|could not|terminat[a-z]*|connection [a-z]+" | head -2 | tr '\n' ' ')
+            f=$(echo "$l" | grep -oE "(app|public)\.[a-z_0-9]+" | sort -u | head -4 | tr '\n' ' ')
+            echo "$t $lv $d $w $f"
+          done | head -n 80
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
