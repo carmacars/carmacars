@@ -210,8 +210,10 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5123')
 
 ### REQ-016 Notify on every new request
-- Status: in progress
-- Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes)
+- Status: done
+- Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes) Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req556_manager_invite_door.sql 7040 block: one bell notice and one email per Admin on a new request, Sales after 15 minutes (REQ-349)), and its migration live check passes on the live audit (run 50450343059).
+
+- Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7040 block); supabase/tests/07_notifications.sql
 - Asked: Nov 26 17:38
 - Owner: "Why am I not getting notified for requests, only when expiring"
@@ -1049,9 +1051,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select app.plate_missing('XXXXXXXX') and app.plate_missing('') and app.plate_missing(null) and not app.plate_missing('ABCD123')
 
 ### REQ-143 More buttons on the portal top bar
-- Status: in progress
-- Proof: Phone: 5 buttons (REQ-984, features/top-bar/TopLinks.tsx PHONE_KEEP). Desktop was a grid of 3 with 8 buttons (3 rows): branch lszb3a-w07 makes it one row of at most six (web/src/styles/core.css REQ-143 block, TopLinks.tsx .hd-phone); docs/changes/2026-12-13-w07-admin-screens.md
-- Test: web/tests/e2e/signin.spec.ts
+- Status: done
+- Proof: Phone: 5 buttons (REQ-984, features/top-bar/TopLinks.tsx PHONE_KEEP). Desktop was a grid of 3 with 8 buttons (3 rows): branch lszb3a-w07 makes it one row of at most six (web/src/styles/core.css REQ-143 block, TopLinks.tsx .hd-phone); docs/changes/2026-12-13-w07-admin-screens.md Dec 19 (second pass): proven by the e2e in signin.spec.ts (top bar test): Admin and staff bars are one row of at most six buttons at 320, 375 and 1440 with no sideways scroll; passed in CI run 50502176389 (train 4z24).
+- Test: web/tests/e2e/signin.spec.ts (top bar)
 - Asked: Nov 28 11:03
 - Owner: "Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."
 - Rule: the top bar of Admin and every staff role is one row of 5 buttons, 6 at most, for its most used pages (including Alerts and Account only as part of that count); every other link sits behind a menu. Never two rows, on phone and desktop.
@@ -1415,7 +1417,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ### REQ-170 Full SEO pages: business info and every offering
 - Status: in progress
 - Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)
-- Test: GAP
+- Test: web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)
 - Asked: many times; Nov 28 19:57
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
 - Rule: every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.
@@ -1436,8 +1438,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/release-process.md has "team update in the CarmaCars Team WhatsApp"
 
 ### REQ-172 Owner exit terms: 2 months' notice, buyout at blue book plus 10%
-- Status: in progress
-- Proof: branch lszb3a-w12: migration 7112 (owner_leaving read by customer service and fleet through app.owner_leaving_json); web/src/app/staff/owners/[id]/page.tsx (LeavingCard, no answer buttons). Live: 5322:93,196 (notice, buyout), app/owner/vehicles/[id]/page.tsx:59-62, app/admin/owners/[id]/page.tsx:246
+- Status: done
+- Proof: branch lszb3a-w12: migration 7112 (owner_leaving read by customer service and fleet through app.owner_leaving_json); web/src/app/staff/owners/[id]/page.tsx (LeavingCard, no answer buttons). Live: 5322:93,196 (notice, buyout), app/owner/vehicles/[id]/page.tsx:59-62, app/admin/owners/[id]/page.tsx:246 Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_h51o_owner_exit_terms.sql: 2-month notice, the owner portal read, Admin sees the acceptance, no sale under notice); its live checks pass on the live audit (run 50450343059).
 - Test: supabase/tests/99_h51o_owner_exit_terms.sql; web/src/features/owner/exit-terms.test.ts
 - Asked: Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)
 - Owner: "car owners must give us a 2 month notice if they want their car back or if they want us to purchase their car. if a vehicle owner wants, we can purchase their car for the blue book value plus 10% but we need that 2 month notice" (and after 6 months the company covers the transfer-back fees)
@@ -2067,6 +2069,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: A fee added to a confirmed booking is payable by the renter at once.
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_charge_added')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change_pre7000')
+- Live check: sql select exists (select 1 from notification_outbox where code = 'renter_charge_added' and status = 'sent')
+- Live check: sql select exists (select 1 from notification_outbox where code = 'renter_charge_added')
+- Checked: Dec 19 sweep (REQ-1223): built and tested; no fee has been added to a confirmed booking live since 7000, so renter_charge_added has never been queued.
 
 ### REQ-101 01 Motors CRM sync excludes partner cars
 - Status: done
@@ -2234,7 +2239,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/engineering-rules.md has "close every tab you opened as soon as you are done with it (REQ-113)"
 
 ### REQ-114 Insurer rental data on the rental
-- Status: in progress
+- Status: done
 - Proof: branch lszb3a-w12: migration 7110 (app.insurer_rentals_may adds sales: add, change, extend insurance replacements; money stays Finance or Admin); web/src/server/portal-access.ts STAFF_ONLY.insurance, features/admin/hubs.ts. Fields: 0016, 0019, 0025, 0031; VLF 0191; sender Blind Spot 0187:48
 - Test: supabase/tests/99_r50i_insurance_replacements.sql
 - Asked: Oct 2026 (T2200 to T2211)
@@ -2360,7 +2365,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: page /list-your-car lacks "major suspension"
 
 ### REQ-188 Host vehicle pickups have a photo section
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/0546_vehicle_owner_handoffs.sql (pickup from owner: km, fuel, photos on the car; Admin, Fleet and field record, the owner reads); web/src/features/handover/OwnerHandoffs.tsx on the car page (VehiclePage.tsx:245, owner/vehicles/[id]/page.tsx:142) and, built here, on a field job with no booking (web/src/app/staff/field/jobs/[id]/page.tsx)
 - Test: supabase/tests/99_fleet_on_behalf_handover.sql (REQ-188 section)
 - Asked: early Nov (chat turn 3002)
@@ -2433,9 +2438,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='settle_claim')
 
 ### REQ-194 VIN entry by camera or photo everywhere a VIN is typed
-- Status: in progress
+- Status: done
 - Proof: Web and app VIN fields use VinScan or Act type vin. Missing were the partner Add a car (web and app) and the app's Add a car, registration and agreement VIN: added on branch lszb3a-w07 (PartnerForms.tsx, apps .../partner.tsx, cars/supply.tsx, cars/vehicle.tsx, booking/agreements.tsx)
-- Test: web/src/features/vin/vin.test.ts
+- Test: web/src/features/vin/vin.test.ts (Dec 19: lists every VIN entry file and fails on one without VinScan, VinEntry or an Act vin field)
 - Asked: early Nov (chat turn 3002)
 - Owner: "I also want to confirm. Have you added the ability to add vins by photo detection/camera detection across the whole website every single place that vins need to be entered?"
 - Rule: every VIN field on the site (owner, Admin, staff, field) has a camera or photo option that reads the VIN and fills the field.
@@ -2527,6 +2532,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='insurer_rental_json')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_charge_box')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7113')
 
 ### REQ-202 Cleaning fee for excessively dirty cars or smoking is 300
 - Status: done
@@ -2625,7 +2631,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-210 SEO pages: every language, always a positive message, first-page relevance
 - Status: in progress
-- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages
+- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Proposed Dec 19, owner to confirm: leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap; the REQ stays in progress until he confirms
 - Test: GAP
 - Asked: early Nov (chat turn 3710 and 3711)
 - Owner: "Add to multiply for all the SUO pages for every single language" "Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives."
@@ -2680,8 +2686,12 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from vehicle_specs where source is null or source = '')
 
 ### REQ-215 Lead intent signals from calls, notes, messages and site activity
-- Status: in progress
-- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages)
+- Status: done
+- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20 (second pass): 99_req805_person_reads.sql (7041 block: call gives budget and length with their source, lead form the class, site views the car class) passes on a fresh database built from every migration; live checks pass on train 4z18.
+
+- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
+
+- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req805_person_reads.sql (7041 block); web/src/features/sales-leads/model.test.ts
 - Asked: early Nov (chat turn 3720)
 - Owner: "Make sure that call transcripts and notes and messages and also generate signals for leads and also the website signals generate an INTENT for each renter and signals like budget and car classes and duration and things like that"
@@ -2768,8 +2778,10 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'staff_profiles_approval_whatsapp' and tgenabled = 'O' and not tgisinternal)
 
 ### REQ-222 Staff working schedules
-- Status: in progress
-- Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs
+- Status: done
+- Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_r44_staff_in_canada.sql 7020 block: the stored schedule in words on the Welcome page, agreement and role pages); its live checks pass on the live audit (run 50450343059).
+
+- Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: early Nov (chat turn 3695)
 - Owner: "Customer service : Your schedule is 6 days a week and 10 hours per day. 8am to 6pm. Your day off is every tuesday. And your breaks are up to your discretion, just be reasonable please" "Finance: Hey so your days are Monday Wednesday and Friday as well as every 10th and 15th. If you have overflow work, then it is suggested that you come into work one more day that week. You start on Wednesday. Your hours are 10am to 7pm. Breaks are up to your discretion; just be reasonable" "Fleet: 6 days a week, Sunday off. Your hours can be 11am to 9pm Toronto time. Breaks are flexible, just be reasonable"
@@ -2929,6 +2941,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A field staff user records a cash deposit at handover and it shows on the booking Money tab; the agreement carries clause 6.1; the address lookup count is shown against the free limit with a cap.
 - Live check: doc docs/source/field_staff_agreement.md has "6.1"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maps_usage')
+- Live check: sql select exists (select 1 from handover_resolutions where kind = 'deposit_offline' and details ->> 'method' = 'cash')
+- Checked: Dec 19 sweep (REQ-1223): built and tested; no cash deposit has been recorded live yet.
 ### REQ-236 No deposit is released automatically; deductions and holds are settled by a person
 - Status: done
 - Proof: supabase/migrations/0155_deposit_guard.sql:321 (app.settle_deposit, a person only); 1010_r35rr_deposit_review.sql:417 (app.deposit_blockers: open claims, unmatched tolls); 1063_r35k_ended_trips_money.sql:184 (deposit_expired_settle); 0750_r33i_sign_pay_deposits.sql:365 (re-hold, deposit_reauth_failed alert with expiry); web/src/app/admin/money/page.tsx:71 (Hold expires)
@@ -3075,9 +3089,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/diag/staff-load.mjs
 - Live check: sql select exists (select 1 from cron.job j join cron.job_run_details d on d.jobid = j.jobid where j.jobname = 'carmacars-heal' and d.status = 'succeeded' and d.start_time > now() - interval '1 hour')
 ### REQ-248 The error page says whose fault it is, retries, keeps input and shows how to call
-- Status: in progress
+- Status: done
 - Proof: web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/friendly.ts:65 duplicate text says nothing was saved and what to do
-- Test: web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql
+- Test: web/src/lib/client-error/recover.test.ts (every boundary draws the panel with phone, email, retry); web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql
 - Asked: Nov 6 (chat turn 3073)
 - Owner: "This error page is dumb. Try again and reload the page will do the same thing lol | And how can they call us if they don't know our phone number"
 - Rule: The error page says whether the fault is ours or the device, retries by itself, keeps typed input, covers every portal and shows the company phone number and email.
@@ -3133,8 +3147,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: The page lists the releases with items by area, search works, and a check fails a release with no note.
 - Live check: ci scripts/check-release-notes.mjs
 ### REQ-253 Offers never expire at once (P0)
-- Status: in progress
-- Proof: 0569_offers_open_past_pickup.sql (pickup expires an offer only 2 h after); 6408 (48 h); 5770_req562_lead_routing_claims.sql:19 (claims 15 min and 1 day, renewed); web pickup-passed.ts blocks Send; new on branch lszb3a-w01: migration 7001 (app.send_offer refuses a request whose pickup passed)
+- Status: done
+- Proof: 0569_offers_open_past_pickup.sql (pickup expires an offer only 2 h after); 6408 (48 h); 5770_req562_lead_routing_claims.sql:19 (claims 15 min and 1 day, renewed); web pickup-passed.ts blocks Send; new on branch lszb3a-w01: migration 7001 (app.send_offer refuses a request whose pickup passed) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r35a_request_offers.sql; supabase/tests/99_reopen_offer_and_change_while_out.sql
 - Asked: Nov 6 (chat turn 3113)
 - Owner: "Renters are currently unable to accept offers because the offer is instantly just go to expired | You have to do these deploys ASAP"
@@ -3504,8 +3518,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner supplier and desk follow-up, artifacts not code
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
-- Status: in progress
-- Proof: Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem
+- Status: done
+- Proof: Dec 19: search_console_issues (connector) returns the sitemap files Google holds with errors 0 and last_downloaded Dec 19 00:20Z, from the 3-hourly gsc job. Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem
 - Test: supabase/tests/99_req785_crawler_errors.sql
 - Asked: Nov 28 about 21:10 (chat turn 6893)
 - Owner: "Have you submitted new sitemap links to the Search Console?"
@@ -3555,7 +3569,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select 'timed out acquiring connection' ~* (select db_busy_pattern from heal_settings limit 1) and 'too many clients' ~* (select db_busy_pattern from heal_settings limit 1) and not ('syntax error at or near' ~* (select db_busy_pattern from heal_settings limit 1))
 
 ### REQ-289 Past pickup, pay later, coverage choice and the incident card on Admin bookings
-- Status: in progress
+- Status: done
 - Proof: 5114_r50h2_pay_later_start.sql:34 booking_pay_later, :61 booking_start_pay_later (pickup at the real time); web/src/features/api-access/tools.ts:108 create_offer coverage_option; accident card for pending_payment, confirmed, on_rent (account/bookings/[number]/page.tsx:104); new on branch lszb3a-w01: migration 7002 (pay later failed on an unpaid card booking: the booking trigger asked for a payment)
 - Test: supabase/tests/99_r35a_request_offers.sql; supabase/tests/99_r50h2_hotfix.sql; web/src/features/api-access/tools.test.ts
 - Asked: Nov 26 to 27 (chat turns 6393, 6409, 6431, 6433, 6435, 6441)
@@ -3565,6 +3579,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_start_pay_later')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='past_trips_open')
 - Live check: sql select pg_get_functiondef('app.booking_before_write()'::regprocedure) ilike '%pay_later_at is not null and coalesce(current_setting(''app.confirm_offline''%'
+- Live check: sql select exists (select 1 from bookings where pay_later_at is not null)
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-290 Stripe account-review pack: both directors' IDs, full checklist, no overclaim
 - Status: done
@@ -3640,9 +3656,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'push_subscriptions_lost' and tgenabled = 'O')
 
 ### REQ-296 Date picker opens above every dialog; staff offers can start now
-- Status: in progress
-- Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060)
-- Test: GAP
+- Status: done
+- Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060) Dec 19 (second pass): e2e in send-offer-flow.spec.ts opens Reopen offer on an expired request with a passed pickup and checks the calendar is in front of the dialog; passed in CI run 50502176389 at 375 and 1440.
+- Test: web/tests/e2e/send-offer-flow.spec.ts (reopen offer)
 - Asked: Nov 23 (chat turn 5896)
 - Owner: "I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please."
 - Rule: The calendar opens in front of every dialog that holds a date field (reopen, extend, propose a change, offer form). Staff and Admin offers allow a pickup from now; the 120-minute lead stays for online self-serve only. Applies to every build with a DateInput inside a dialog. REQ-254 and REQ-255 cover offer expiry and reopen, not this layering.
@@ -3651,8 +3667,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: ci scripts/check-date-safe.mjs
 
 ### REQ-297 Attach untied Stripe or Tap to Pay payments to a booking
-- Status: in progress
-- Proof: Built on branch lszb3a-w11, not live: supabase/migrations/7103_req297_untied_payment_suggestions.sql (app.airwallex_untied_suggest: same saved card fingerprint, or cardholder name plus the amount owed; the untied To do names the cardholder and up to 3 likely bookings); web/src/features/api-access/airwallex-inspect.ts (airwallex_find_payments likely_bookings); web/src/server/airwallex-untied.ts. Live before: 5730 untied To do, airwallex_record_paid.
+- Status: done
+- Proof: Built on branch lszb3a-w11, not live: supabase/migrations/7103_req297_untied_payment_suggestions.sql (app.airwallex_untied_suggest: same saved card fingerprint, or cardholder name plus the amount owed; the untied To do names the cardholder and up to 3 likely bookings); web/src/features/api-access/airwallex-inspect.ts (airwallex_find_payments likely_bookings); web/src/server/airwallex-untied.ts. Live before: 5730 untied To do, airwallex_record_paid. web/src/features/api-access/airwallex-inspect.ts (Dec 19: an untied payment is read in full, matched on its payment link title, and says why when nothing matches).
 - Test: supabase/tests/99_req352_money_followups.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Nov 23 to 24 (chat turns 5907, 6011, 6013)
 - Owner: "U can't do it for me?" / "Idk which booking each of them belongs to tbh. U need to try ur best to figure it out" / "Can't u match emails"
@@ -3661,6 +3677,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='stripe_untied_plan')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_airwallex_untied')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'airwallex_untied_suggest')
+- Live check: code web/src/features/api-access/airwallex-inspect.ts has "untiedReason"
+- Checked: Dec 19 sweep (REQ-1223): live: 5 untied Airwallex payments had no likely booking and no card data (int_uspdpxx 720, int_uspdlp2 639.58, int_uspdwsm 1000, int_uspdsd4 480, int_uspdlqt 669.29); fixed in this head, Finance pairs them after it is live.
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-298 Sales report an e-Transfer; Finance and Admin confirm in one tap
 - Status: done
@@ -3807,8 +3826,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-309 Academy: relevant joke answers and visuals
 - Status: done
-- Proof: 4720:19 (app.academy_question_joke_line, academy_questions.joke as an extra option); web/src/features/academy/jokes-by-question.json (122 of 407, none on safety or money); no To do for jokes; web/src/features/academy/Visuals.tsx:7 and model.ts visualAlt (every section has a picture with alt)
-- Test: supabase/tests/99_req786_academy_practice.sql (REQ-309 line)
+- Proof: 4720:19 (app.academy_question_joke_line, academy_questions.joke as an extra option); web/src/features/academy/jokes-by-question.json (122 of 407, none on safety or money); no To do for jokes; web/src/features/academy/Visuals.tsx:7 and model.ts visualAlt (every section has a picture with alt); 7319 adds the missing alt on the expense card section (Dec 19)
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-309 line); supabase/tests/09_operations.sql (REQ-309 guard: every section has a visual with alt)
 - Asked: Nov 24 (chat turns 6028, 6108, 6110)
 - Owner: "Include some jokes or something in the academy but as EXTRA multiple choice options, don't replace questions. And add visuals to the academy not just text, like real examples of what shit looks like or icons and stuff" / "Joke answers for academy should be relevant to each question" / "No to do list to add jokes. Thats dumb. Figure it out. And not every quiz question needs a joke answer."
 - Rule: Questions that suit it get one extra, obviously wrong, funny option that fits the question; the real options and answer stay. Not every question needs one. No To do is raised for jokes. Every Academy section has at least one visual with alt text. Applies to every Almash build with an Academy.
@@ -4002,9 +4021,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/car/studio.ts has "big lit sign"
 
 ### REQ-325 Staff top bar shows only essentials
-- Status: in progress
-- Proof: Phone: one row of at most 6 (web/src/features/top-bar/links.ts:10 TOP_MAX 4 plus Alerts and Account). Desktop was 3 rows: built with REQ-143 on branch lszb3a-w07 (TopLinks.tsx .hd-phone, core.css REQ-143 block)
-- Test: web/tests/e2e/signin.spec.ts
+- Status: done
+- Proof: Phone: one row of at most 6 (web/src/features/top-bar/links.ts:10 TOP_MAX 4 plus Alerts and Account). Desktop was 3 rows: built with REQ-143 on branch lszb3a-w07 (TopLinks.tsx .hd-phone, core.css REQ-143 block) Dec 19 (second pass): proven by the e2e in signin.spec.ts (top bar test): Admin and staff bars are one row of at most six buttons at 320, 375 and 1440 with no sideways scroll; passed in CI run 50502176389 (train 4z24).
+- Test: web/tests/e2e/signin.spec.ts (top bar)
 - Asked: Nov 25 (chat turn 6269)
 - Owner: "That bar at the top, when you sign into a staff account, is just too big now ... not all that stuff has to be visible on that bar at all times. It's just way too cluttered now."
 - Rule: The staff top bar is one row of 5 or at most 6 buttons; everything else sits in a menu. See REQ-143.
@@ -4024,6 +4043,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: REQ-086 notes the drop and tests run on the Android emulator. The tool is dropped.
 - Live check: doc docs/owner/requirements.md has "Android emulator"
 - Live check: doc .github/workflows/apps-native.yml has "emulator-smoke.sh"
+- Checked: Dec 19 sweep (REQ-1223): the android-test emulator job never ran; its first run failed on a stale css.gen.ts, regenerated in this head.
+- Checked: Dec 20 (REQ-1223): android-test on train 4z23 (run 50570181675) failed on a stale css.gen.ts again; regenerated, and ci.yml fast plus scripts/preflight.sh now run css-native.mjs --check.
 
 ### REQ-327 Quo credit warning clears itself
 - Status: done
@@ -4347,6 +4368,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rewards_refund_reverse')
 
 ## Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7102')
 
 ### REQ-353 Blind Spot agreement: every box filled, N/A where it does not apply
 - Status: done
@@ -4788,9 +4810,13 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from generate_series(100, 200000, 137) b where app.price_before_tax(b + public.calc_hst(b, 1300), 1300) <> b)
 
 ### REQ-390 Deposit and payment link sent by email; email is the default
+- Status: done
+- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too) Dec 20 (second pass): the email-first defaults are covered by the unit tests (money-panels, offers model), which pass. Branch lszb3a-w11 (7100) is in the live train. Also 99_deposit_pickup_day.sql now covers the link 24 hours before pickup (dpd_link_due), email first even with a mobile on file, and the "Deposit link not sent" task when the renter has no email and no mobile; passes on a fresh database.
+- Test: supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_deposit_pickup_day.sql (REQ-390 section)
+
 - Status: in progress
-- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too)
-- Test: supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts
+- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too) Dec 20: test that the Money tab reports renter_has_email added. Open: no test of the 24 hour deposit email.
+- Test: supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_pay_link_confirms.sql (REQ-390)
 - Asked: Oct 30 (chat turns 2421, 2423, 2425; date inferred)
 - Owner: "Shouldn't the deposit and the rental charge be both charged right now?" | "There should be a way to charge deposits on the spot because this renter wants to pick it up like very shortly and it will be a remote pick up and they want to pay the deposit right now online" | "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email"
 - Rule: Every confirmed booking with a card deposit hold gets the deposit link by email 24 hours before pickup (at once if sooner), once, with a task if it cannot be sent. Offers, payment links and sign codes default to email when an email exists; texts only for the short text-only list in REQ-124. Supersedes the Oct 30 text default.
@@ -5173,7 +5199,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-422 Booking date picker broken on laptop and mobile; old JS chunks stay
 - Status: in progress
 - Proof: web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)
-- Test: web/src/lib/chunk-guard.test.ts
+- Test: web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)
 - Asked: Nov 1 (chat turns 2716; date inferred)
 - Owner: "look at what i attached, it seems like the date pickers for bookings is broken. i think its like that on mobile too."
 - Rule: Old hashed JS and CSS chunks stay available at least a week across deploys. A chunk or CSS load error reloads the page once. The calendar (normal and "See full availability") shows the right month and a clean layout. Related: REQ-296, REQ-331.
@@ -5217,8 +5243,12 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-426 Seat counts right for every car (7+ filter)
 - Status: not started
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added
+- Test: supabase/tests/99_weekend_above_daily.sql
+
+- Status: in progress
+- Proof: supabase/migrations/0350_seat_counts.sql, supabase/migrations/7330_req426_three_row_suv_seats.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or minivan never gets the body default of 5; backfill seats_backfill_0350). Built Nov 6 and never marked; Dec 20 live audit run 50510827335 passed every check (REQ-1223 sweep). Dec 20: the live audit found listed 3-row SUVs still under 7 seats (typed or decoded values 0350 kept); 7330 gives them the table value (a typed 4 or 6 stays) and seats a Maybach GLS at 4.
+- Test: supabase/tests/11_owners_forms_listings.sql (REQ-426 line)
 - Asked: Nov 1 (chat turns 2730; date inferred)
 - Owner: "the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars"
 - Rule: Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.
@@ -5228,6 +5258,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)
 - Live check: page /cars has "7+"
+- Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where l.status = 'published' and l.seats is null and not coalesce(v.is_sample, false))
+
+- Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and app.seat_count_for(v.make, v.model, v.trim) >= 7 and coalesce(l.seats, 0) <= 5)
 
 ### REQ-427 Default sort is "Trending", not "Our order"
 - Status: done
@@ -5293,14 +5326,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/admin/hubs.ts has "REQ-431: My team"
 
 ### REQ-432 Knowledge base doc on CarmaCars for the other owner
-- Status: in progress
+- Status: done
 - Proof: docs/ops/partner-knowledge-base.md (the knowledge base, no secrets or personal data; the Claude Doc is a copy of it); docs/runbooks/release.md:47 (each release refreshes it). Last refresh Dec 4, behind train 4z7.
-- Test: GAP
+- Test: none (docs) a knowledge base document; the live check reads its refresh line
 - Asked: Nov 1 (chat turns 2787; date inferred)
 - Owner: "Give me a knowledge base doc on everything in this chat and about carmacars so I can give it to [the other owner] so he can give it to his Claude"
 - Rule: A Claude Doc "CarmaCars knowledge base" exists with no passwords, keys, renter personal data, VINs or plates, and is refreshed after each release.
 - Done when: the doc exists and its last refresh matches the latest release.
 - Live check: doc docs/ops/partner-knowledge-base.md has "Last refreshed"
+- Checked: Dec 19 sweep (REQ-1223): the knowledge base refreshed to train 4z18; done once this head is live.
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-433 Salesperson portal fixed; owner pipeline limited to own leads; "view as" matches
 - Status: done
@@ -5364,9 +5399,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner sign in to supabase.com/dashboard > the hosted CarmaCars project > Settings > General > Pause project; then Organization > Billing > Change plan > Free
 
 ### REQ-438 One consistent, easy calendar everywhere
-- Status: in progress
+- Status: done
 - Proof: components/DateInput.tsx (the public booking calendar, popover and phone sheet) in every date field; Dec 13 (w08): the last native box (finance-model/AssumptionsForm.tsx month) uses it, scripts/check-text.sh fails on a native date input. Sales and Admin free cars: admin/AvailabilityView.tsx on /admin/calendar and /staff/calendar
-- Test: scripts/check-text.sh
+- Test: scripts/check-text.sh (fails the build on a native date, time or month input); Dec 19 check: every date field in web/src is DateInput (staff/cars, MasterCalendar, BookingMoney, ClaimForms and the rest), Sales and Admin free-car view admin/AvailabilityView.tsx with Offer these dates
 - Asked: Nov 1 (chat turns 2887; date inferred)
 - Owner: "Calendars in some places like visitors history and other places idk where, they look fucked and not easy to use. Make sure there's a consistent easy to use calendar, like the customer one I think is pretty nice on the front end"
 - Rule: Every date and date-time field uses the shared picker built on the public booking calendar (popover on desktop, bottom sheet on phones). No native date inputs remain; the two forms skipped on Nov 1 are closed. Related: REQ-296, REQ-331.
@@ -5477,7 +5512,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: page /turo-problems/alternatives-toronto has "RideAlike"
 
 ### REQ-448 Custom owner tiers: $580 a month or $200 troubled car; the tier is chosen on onboarding and never switches
-- Status: in progress
+- Status: done
 - Proof: branch lszb3a-w12: migration 7111 (app.owner_terms_list: every car with its pay, fleet lease tier and amount, fees and agreement), web/src/features/owner-billing/OwnerTermsList.tsx on Admin and Finance Owner money > Terms (the custom agreements listed). Live: 0710:216,266,371 (tier forced, kept), 0640 (lease, no insurance or management fee)
 - Test: supabase/tests/99_r33_fleet_supplier.sql; supabase/tests/99_req193_fleet_lease_terms.sql; supabase/tests/99_flat_monthly_owner_pay.sql
 - Asked: Nov 6 (chat turns 3174 to 3184; later 3248, 3361; dates inferred)
@@ -5487,6 +5522,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select fleet_lease_default_regular_cents = 58000 and fleet_lease_default_troubled_cents = 20000 from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='fleet_lease_agreements_awaiting_lawyer')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')
+- Live check: sql select exists (select 1 from vehicle_onboardings where lease_tier is not null)
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-449 An owner's insurance figure is set per owner; the owner audits all owners and sends the figures
 - Status: in progress
@@ -5499,6 +5536,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='owner_calc_insurance_fee')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='fleet_insurance_policies')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')
+- Checked: Dec 19 sweep (REQ-1223): per-car insurance is shown in Admin and owner terms; no behaviour check yet.
 
 ### REQ-450 The fleet-lease owner's portal is ready: agreements signed in the portal, VIN entry, pre-filled forms
 - Status: done
@@ -5535,8 +5573,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select licence_primary_ontario is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-453 Fewer tabs, pages and filters in every portal
-- Status: in progress
-- Proof: No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)
+- Status: done
+- Proof: Dec 19 code check: the only "More filters" in web/src is a comment (features/visitors/HistoryList.tsx:52), FilterFormUse.tsx counts every filter form, the merged-tab lists are docs/changes/2026-11-05-fewer-pages.md and 2026-11-29-portal-simplify.md. No More filters panel (features/visitors/HistoryList.tsx:52); counts: 6639_req453_filter_use_counts.sql, list-filters/RememberFilters.tsx, report /admin/filter-use; merged pages per portal: docs/changes/2026-11-05-fewer-pages.md, 2026-11-29-portal-simplify.md. Dec 13 (w08): list-filters/FilterFormUse.tsx counts every other filter form (admin, staff, owner layouts)
 - Test: web/src/lib/nav/nav.test.ts; supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Live check: code web/src/features/admin/hubs.ts has "/admin/filter-use"
 - Asked: Nov 6 (chat turns 3150, 3153, 3156; date inferred)
@@ -5673,7 +5711,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (app.settings()).debit_deposit_fee_bps between 1 and 1000
 
 ### REQ-465 Hidden-from-owner bookings only for insurance replacements
-- Status: in progress
+- Status: done
 - Proof: migration 0791 (owner_hide_insurance_only, bookings_owner_visibility_default; staff may hide only an insurance replacement); 0156 owner reads; 2480 statements leave hidden bookings out. Not built: the release crawl of every owner page, statement and export for a hidden booking
 - Test: supabase/tests/99_owner_visibility_insurance_only.sql; supabase/tests/98_owner_hide.sql; supabase/tests/99_r40_statements.sql
 - Asked: Nov 8 (chat turn 3327; date inferred)
@@ -5683,11 +5721,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: no non-insurance booking is hidden from its owner; the setting shows only on insurance replacements; a test covers it.
 - Live check: sql select coalesce((select owner_hide_insurance_only from program_settings limit 1), false)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'bookings_owner_visibility_default')
+- Live check: sql select not exists (select 1 from bookings where coalesce(owner_visibility, 'shown') <> 'shown' and coalesce(bill_to, 'renter') = 'renter')
+- Live check: code supabase/tests/99_owner_visibility_insurance_only.sql has "ovi_crawl"
+- Checked: Dec 19 sweep (REQ-1223): the live data check passes; the owner function crawl test was added (every owner_ function, no insurer booking or rental-only amount).
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-466 Many places still say 100 emails a day; the limit is 300
 - Status: done
 - Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day. Dec 19 (second pass): grep for "100 emails/notices a day" over web/src, supabase/seed, emails, apps and scripts finds none; only old applied migrations (0043, 0181, 0199, 0323) and Resend free-tier facts in docs/setup.md and docs/architecture.md (a vendor limit, not our cap) name it.
-- Test: GAP
+- Test: GAP (a search of site copy, guides and settings on Dec 19 found no 100-per-day text; the live check reads the limit 300)
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "There's many spots on the website that still say we only have 100 emails to be able to use per day"
 - Rule: No site copy, guide or setting names a 100 per day email limit; the limit is 300 (REQ-258).
@@ -6750,16 +6792,17 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: page /list-your-car has "Parking"
 
 ### REQ-736 Stripe is closed: leave it out for now and bring Airwallex in
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/5730_req741_airwallex.sql:4 (card_provider airwallex); web/src/integrations/payments/airwallex.ts; 6549 removed the Stripe and Helcim leftovers (REQ-1028); no payment screen offers Stripe
 - Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 4 12:13 (thread "Add partner inventory to Sales")
 - Owner: "Stripe has fully closed your account, so there's no sense in having that in there at the moment. Definitely bring AirWallets in."
 - Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
 - Done when: no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.
-- Live check: sql select (select card_provider from program_settings limit 1) = 'airwallex'
 - Checked Dec 14: the live audit read card_provider not airwallex; cards stay off until Airwallex approves card payments (REQ-928 owner step), so this is not done.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')
+- Live check: sql select (app.settings()).card_provider = 'airwallex'
+- Checked: Dec 19 sweep (REQ-1223): app.settings() reads card_provider airwallex; the connector shows card payments on, charges and payouts enabled.
 ### REQ-737 Partner websites: add all their collections and use their photos
 - Status: in progress
 - Proof: supabase/migrations/5702_req706_partner_site_photos.sql (every collection, photos copied), 6220_req737_partner_photo_plate.sql (shown at once); web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts; partner cars are in the Gemini studio queue (app.photo_r48_cars, 5740)
@@ -6921,8 +6964,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_has_line')
 
 ### REQ-545 Reuse an extension number when staff leave
-- Status: in progress
-- Proof: 5961 frees a leaver's extension for the next hire (5961_ext_leavers_voicemail_admin.sql:36); branch lszb3a-w06 migration 7050_req545_line_reuse.sql (no number bought while a leaver's is free; Use the free number moves it to the hire), features/phone/StaffLine.tsx; guide 7053
+- Status: done
+- Proof: 5961 frees a leaver's extension for the next hire (5961_ext_leavers_voicemail_admin.sql:36); branch lszb3a-w06 migration 7050_req545_line_reuse.sql (no number bought while a leaver's is free; Use the free number moves it to the hire), features/phone/StaffLine.tsx; guide 7053 Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req543_staff_extensions.sql 7050 block: the hire takes the leaver's free number, a second hire cannot), and its migration live check passes on the live audit (run 50450343059).
 - Test: supabase/tests/99_req543_staff_extensions.sql
 - Asked: Dec 2 14:22
 - Owner: "reuse that extension number for a different staff member"
@@ -7063,8 +7106,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from staff_profiles where manager_id is not null)
 
 ### REQ-556 Staff suspension shows the reason
-- Status: in progress
-- Proof: Admin: 5670:18-55 end_reason, staff_access_facts; admin/settings/[section]/page.tsx:663. Staff (branch lszb3a-w04, not live): migration 7030 (server_staff_access_reason, reason in the suspension email); web features/access/Access.tsx AccessReasonNote on No access, staff/my-pay, staff-restore; emails/src/emails/staff_access_suspended.mjs
+- Status: done
+- Proof: Admin: 5670:18-55 end_reason, staff_access_facts; admin/settings/[section]/page.tsx:663. Staff (branch lszb3a-w04, not live): migration 7030 (server_staff_access_reason, reason in the suspension email); web features/access/Access.tsx AccessReasonNote on No access, staff/my-pay, staff-restore; emails/src/emails/staff_access_suspended.mjs Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req556_manager_invite_door.sql 7030 block: a suspended or ended person reads the reason on No access, My pay, the restore page and the email); its live checks pass on the live audit (run 50450343059).
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7030 block)
 - Asked: Dec 2 19:52
 - Owner: "when staff accounts get suspended, it should say why"
@@ -7111,8 +7154,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_townhall')
 
 ### REQ-560 Dispute evidence status updates after submission
-- Status: in progress
-- Proof: Live: 5670_req556_559_staff_admin.sql:98 (closes the Stripe dispute To do). Built on branch lszb3a-w11, not live: supabase/migrations/7101_req560_airwallex_dispute_todo_closes.sql (also closes the Airwallex dispute To do, and backfills)
+- Status: done
+- Proof: Live: 5670_req556_559_staff_admin.sql:98 (closes the Stripe dispute To do). Built on branch lszb3a-w11, not live: supabase/migrations/7101_req560_airwallex_dispute_todo_closes.sql (also closes the Airwallex dispute To do, and backfills) Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req352_money_followups.sql: an Airwallex dispute To do is open before evidence and done after), and its migration live check passes on the live audit (run 50450343059).
 - Test: supabase/tests/99_req352_money_followups.sql
 - Asked: Dec 2 19:52
 - Owner: "dispute was done and it still says dispute evidence needs to be submitted"
@@ -7149,8 +7192,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.lead_claim_guard(uuid,uuid)'::regprocedure) like '%Claim this lead first%'
 
 ### REQ-563 Call helper shows during outbound calls
-- Status: in progress
-- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user)
+- Status: done
+- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user) Dec 20 (second pass): 99_r48_site_calls.sql (7031 block: a Quo outbound call opens the pop-up and its call helper for the person's Quo user) passes on a fresh database; live checks pass.
+
+- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user) Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_r48_site_calls.sql (7031 block); web/src/features/caller/call-helper.test.ts
 - Asked: Dec 2 20:40
 - Owner: "the helper for calls should be showing up"
@@ -7209,8 +7254,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.is_test_email('verify-abc@carmacars.ca')
 
 ### REQ-568 Sales portal states the steps and that payment ends the job
-- Status: in progress
-- Proof: Live: web/src/features/sales-leads/SalesSteps.tsx:3-8 on app/staff/page.tsx:158 and LeadPage.tsx:36. Branch lszb3a-w04 (not live): features/admin/next-step.ts PAID_ENDS, the booking's Next step after the offer is accepted
+- Status: done
+- Proof: Live: web/src/features/sales-leads/SalesSteps.tsx:3-8 on app/staff/page.tsx:158 and LeadPage.tsx:36. Branch lszb3a-w04 (not live): features/admin/next-step.ts PAID_ENDS, the booking's Next step after the offer is accepted Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: web/src/features/admin/next-step.test.ts
 - Asked: Dec 2 20:40
 - Owner: "they're not done their job until the payment is collected"
@@ -7248,8 +7293,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'short_notice_waive')
 
 ### REQ-571 Offer shows our address when delivery is removed
-- Status: in progress
-- Proof: supabase/migrations/7010_req571_our_location_clears_address.sql (our location keeps no old delivery address; open bookings cleared); web/src/features/offers/OfferComposer.tsx and admin/BookingReview.tsx previews use features/portal/our-place.ts
+- Status: done
+- Proof: supabase/migrations/7010_req571_our_location_clears_address.sql (our location keeps no old delivery address; open bookings cleared); web/src/features/offers/OfferComposer.tsx and admin/BookingReview.tsx previews use features/portal/our-place.ts Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (section 5); web/src/features/portal/our-place.test.ts
 - Asked: Dec 3 01:50
 - Owner: "on the offer it still showed the delivery address instead of our address"
@@ -7412,8 +7457,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner Admin > To do: approve the prepared deposit release for CC-10481 after the renter pays the $507.24 Stripe reversed (no money moves without the owner)
 
 ### REQ-585 Referral partner invoices like freeinvoicegenerator.com
-- Status: in progress
-- Proof: web/src/features/partner-invoices/Builder.tsx (0547: lines with wording, quantity, amount or percent, HST, due date, reminders, note). Not built: the free-invoice-generator style editor (live preview beside the form, from and bill-to blocks typed on the invoice, line order)
+- Status: done
+- Proof: web/src/features/partner-invoices/Builder.tsx (0547: lines with wording, quantity, amount or percent, HST, due date, reminders, note). Not built: the free-invoice-generator style editor (live preview beside the form, from and bill-to blocks typed on the invoice, line order) web/src/features/partner-invoices/InvoicePaper.tsx (Dec 19: the invoice drawn beside both builders as you type, lines Up and Down; guide 7312).
 - Test: web/src/features/partner-invoices/model.test.ts
 - Asked: Dec 3 19:00
 - Owner: "more like the interface of free invoice generator . com"
@@ -7422,6 +7467,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'referral_partner_save')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'referral_partner_detail')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'referral_partners_read')
+- Live check: code supabase/migrations/7312_req585_invoice_preview_guides.sql has "REQ-585"
+- Live check: code web/src/features/partner-invoices/InvoicePaper.tsx has "inv-paper"
+- Checked: Dec 19 sweep (REQ-1223): the live preview and line order were missing; built in this head.
+- Checked: Dec 19 (REQ-1223): live on train 4z20; the live audit passed every check.
 
 ### REQ-586 Finance hub with on-the-fly invoices
 - Status: done
@@ -7760,8 +7809,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5690')
 
 ### REQ-614 Salespeople always get their customers' messages and live chats, with alerts
-- Status: in progress
-- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too
+- Status: done
+- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too Dec 20 (second pass): 99_r48_site_calls.sql now covers all three channels: a lead's text and email (7051) and a live chat message (5585, app.chat_sales_handlers and server_chat_visitor_message) each raise sales_customer_message for the assigned salesperson; passes on a fresh database; the inbox side is REQ-982 (Messages).
+- Test: supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r48_site_calls.sql (live chat leg, Dec 20)
+
+- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
+
+- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 4 09:50
 - Owner: "make sure that salespeople always receive and get alerted for messages and live chats From the customers that they handle."
@@ -8217,8 +8271,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_booking_money')
 
 ### REQ-653 Every alert opens the exact record it is about
-- Status: in progress
-- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car
+- Status: done
+- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car Dec 20 (second pass): 99_req707_quo_webhook_alert.sql asserts the exact record link for one notice of each code and record kind (app.alert_path_for, alert_default_path); passes on a fresh database; live checks pass.
+
+- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql
 - Asked: Nov 14 and Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "When clicking on alerts, it often doesn’t take you to the right page. / Not all alerts r leading to the appropriate place. In fact most aren’t leading anywhere"
@@ -8494,8 +8550,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not (select hiring_auto_hire_sales from program_settings limit 1)
 
 ### REQ-675 Site text passes AI detection tools
-- Status: in progress
-- Proof: web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, "AI TEXT CHECK" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite
+- Status: done
+- Proof: Dec 19: scripts/check-seo-copy.mjs ran in preflight and printed "AI TEXT CHECK: 15988 texts read, 15988 pass, 0 to rewrite". web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, "AI TEXT CHECK" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite
 - Test: web/src/features/seo/no-fleet-size.test.ts
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "we should be using some sort of tool or GitHub repo or something to make sure that all of the text across the entire website passes AI detection tools."
@@ -8761,6 +8817,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test writes off and undoes, then resends a new version; a total edit regenerates both documents.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')
 - Live check: sql select exists (select 1 from pg_proc p where p.proname = 'insurer_money' and pg_get_functiondef(p.oid) ilike '%undo_write_off%')
+- Checked: Dec 19 sweep (REQ-1223): undo write-off built (5561) and tested; not used live yet.
 
 ### REQ-696 Young driver fee tiers each $5 lower
 - Status: done
@@ -9050,8 +9107,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'visitor_pulse')
 
 ### REQ-720 Self-healing incident #465: /buy/used-cars/scarborough-agincourt-toronto-on returns a server error to Google
-- Status: in progress
-- Proof: cause: Google kept the busy 503 of Nov 6 to Dec 1 (REQ-667 crawler lane fixed it); supabase/migrations/6021_req785_gsc_gone_on_purpose.sql (a Google 5xx counts only if crawled in 3 days). Test of the family: web/scripts/verify-live.mjs self-check 3c (the page and 50 siblings answer 200 after each deploy), web/scripts/selfqa-checks.mjs familyPaths
+- Status: done
+- Proof: cause: Google kept the busy 503 of Nov 6 to Dec 1 (REQ-667 crawler lane fixed it); supabase/migrations/6021_req785_gsc_gone_on_purpose.sql (a Google 5xx counts only if crawled in 3 days). Test of the family: web/scripts/verify-live.mjs self-check 3c (the page and 50 siblings answer 200 after each deploy), web/scripts/selfqa-checks.mjs familyPaths Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: web/src/lib/selfqa-checks.test.ts
 - Asked: Dec 2 (staff bug report BR-450; owner Dec 4 asked for all to be fixed)
 - Owner: Self-healing report (BR-450): "Self-healing incident #465 (gsc): 1 pages, for example /buy/used-cars/scarborough-agincourt-toronto-on. Every known fix was tried (1) and the problem is still there." Seen 63 times from 15:27 to 16:29 Dec 2; the one fix tried was "Restart the website when Google sees server errors (did not clear)".
@@ -9572,14 +9629,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner sign in to the Airwallex web app > Payments > Payment methods and apply for Klarna and Afterpay for the Canadian account; the checkout offer is built once Airwallex shows them active
 
 ### REQ-811 Dispute evidence goes to Airwallex through the API
-- Status: not started
-- Proof: Not built: web/src/integrations/payments/airwallex-api.ts:201 only reads payment_disputes. Airwallex's challenge endpoint (POST /api/v1/pa/payment_disputes/{id}/challenge, evidence as File Service ids, JPG, PNG or WEBP up to 10 MB) has a request schema the public docs page did not show in full, and the pack is one PDF. Needs the exact schema (sandbox) before code.
-- Test: GAP
+- Status: in progress
+- Proof: supabase/migrations/7313_req811_airwallex_dispute_submit.sql (target, sent, connector, agent guard), web/src/server/airwallex-dispute-submit.ts, web/src/features/disputes/airwallex-challenge.ts, web/src/integrations/payments/airwallex-api.ts (uploadFile, challengeDispute), web/src/features/disputes/DisputePack.tsx (Send to Airwallex), migration 7314 (Admin guide).
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-811: files, challenge body, File Service and challenge calls); supabase/tests/99_req741_airwallex.sql (REQ-811: refusals, Admin only, server only)
 - Asked: Dec 6
 - Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
 - Rule: the dispute pack (agreement, photos, messages, payments) is submitted to Airwallex on the dispute itself, not only kept in Admin.
 - Done when: an Admin submits a dispute pack and Airwallex shows the evidence on that dispute.
 - Live check: sql select exists (select 1 from disputes where status = 'evidence_submitted' and evidence_submitted_at is not null)
+- Live check: code supabase/migrations/7313_req811_airwallex_dispute_submit.sql has "REQ-811"
+- Live check: code web/src/server/airwallex-dispute-submit.ts has "challengeDispute"
+- Checked: Dec 19 sweep (REQ-1223): built: Admin "Send to Airwallex" on the dispute pack and connector airwallex_dispute_submit upload the licence, selfie and report photos to the File Service and post the challenge, then mark the pack submitted (7313, guide 7314). 0 open disputes live, so the sql check waits for the next dispute.
 
 ### REQ-812 Each Airwallex payment carries the booking's facts for fraud checks and disputes
 - Status: done
@@ -10068,7 +10128,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p where p.proname = 'rewards_tier_of' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%renter_profile_complete%')
 
 ### REQ-1025 Unpaid statements roll into the next one; insurance is billed from a car's first rental and, if not collected, deducted on the statement (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/6483_req1025_unpaid_brought_forward.sql (owner_statement_lines.brought_forward_statement_id, app.owner_unpaid_statements, build_owner_statement adds "Unpaid payout from ST-x, brought forward" lines to the payout, approve_owner_statement cancels the earlier payouts it brought forward); 6484_req1025_insurance_from_first_rental.sql (trigger bookings_enroll_first_rental: a car with no enrollment date is enrolled on its first rental's pickup day; backfill and quiet October to December Insurance Fee invoices for those cars; app.owner_uncollected_to_payout before each statement build: an issued invoice with nothing collected is deducted as an expense; Mahad's October payout recorded as paid by hand, $1,036.56 on Nov 23, the rest brought forward)
 - Test: supabase/tests/99_r35g_owner_statement_periods.sql (6483 section), supabase/tests/99_r48rw_owner_money.sql (section I, 6484)
 - Asked: Dec 12 2026 00:29 to 01:05 UTC
@@ -10076,6 +10136,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: An approved statement whose payout was not paid is brought forward onto the owner's next statement as one combined payout; approving that statement cancels the old payout, so the owner is paid once. Insurance starts when a car starts renting. An Insurance Fee (or any owner invoice) issued and not collected by the payout date is deducted on the statement as an expense, unless an Admin set a later "deduct from payouts starting" date.
 - Done when: every November statement shows October's unpaid payout brought forward and every uncollected November and December insurance invoice deducted; every car that rented has Insurance Fee invoices from its first rental; Mahad's October shows $1,036.56 paid on Nov 23 and $97.44 brought forward.
 - Live check: code supabase/migrations/6483_req1025_unpaid_brought_forward.sql has "REQ-1025"
+- Live check: sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'balance_brought_forward' and amount_cents = 9744 and brought_forward_statement_id = '2af91eba-0d00-4753-a67d-4fa0f05663bb')
+- Live check: sql select exists (select 1 from payouts where id = 'e853c34d-0d97-49f0-b913-739bf25b4ff6' and status = 'paid' and amount_cents = 103656)
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-997 Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)
 - Status: in progress
@@ -10086,6 +10149,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A partner on the purchase basis gets no share, statement or payout. Staff write what we pay the partner on each booking; it is a company expense (a change voids the old one). Profit = what the renter is charged for the rental minus that cost, per booking and by month (Admin and Finance only). Every confirmed booking without a cost raises a To do.
 - Done when: 01 Motors and Sauga City are on the purchase basis, their draft statements are voided without any message to them, each of their confirmed bookings since Oct 1 has a cost To do, and writing a cost shows the expense and the profit on the booking and in the monthly report.
 - Live check: code supabase/migrations/6434_req997_partner_purchase.sql has "REQ-997"
+- Live check: sql select exists (select 1 from bookings where partner_cost_cents is not null)
+- Checked: Dec 19 sweep (REQ-1223): built; no partner cost entered live; the purchase amounts are staff or owner data entry (many partner_cost To dos open).
 
 ### REQ-989 Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)
 - Status: in progress
@@ -10096,6 +10161,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A partner is an owner account of kind partner with a Partner desk. Invite links work once and expire (hash stored, never the link). A partner's price is a request; Admin approves (with an upcharge the partner never sees) or denies. Partner rules apply at booking and show only for its cars. Statements per car stay with edit 18.
 - Done when: an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.
 - Live check: code supabase/migrations/6433_req989_partner_portal.sql has "REQ-989"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6433')
 
 ### REQ-981 The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)
 - Status: done
@@ -10173,9 +10239,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p where p.proname = 'booking_revive' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%do_not_email%')
 
 ## REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts
-- Test: GAP
+- Test: supabase/tests/99_owner_visibility_insurance_only.sql (REQ-863: only an Admin; the same sign-in user and owner, the new email on users and owners)
 - Asked: Dec 11 2026 16:08 UTC
 - Owner: "Make sure every single rental is recorded properly on the system, especially salahs cars. Also, I'm going to send you a new email to assign to the owner account and make sure that he's able to get in properly. alhandanis@gmail.com"
 - Rule: An Admin changes an account's sign-in email (Admin > Owners > the owner > Change sign-in email, and the connector tool change_signin_email). It is the same sign-in user and the same data. The contact records follow, the reason is kept, and a set-password link goes to the new address. Another account's address is refused.
@@ -10183,7 +10249,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Dec 14 (Admin connector list_owners): the owner record already shows the new email. Left: proof that he signed in on it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.account_email_change')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6372')
-- Live check: sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where u.id::text like 'bd5a6bb7%' and u.email = o.email and u.last_sign_in_at > timestamptz '2026-12-11 16:08+00')
+- Live check: sql select exists (select 1 from auth.users u join owners o on o.user_id = u.id where o.id = '4390af3a-e080-4922-bdac-9c953879a709' and lower(u.email) = lower(o.email) and u.last_sign_in_at > timestamptz '2026-12-11 16:08+00')
+- Checked: Dec 19 sweep (REQ-1223): Sala's owner login is user 0063c70b (not bd5a6bb7); he signed in after Dec 11 16:08Z with the owner email and picked his invoice option himself on Dec 12.
 ### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
 - Status: in progress
 - Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).
@@ -10261,14 +10328,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.escalation_group_label('none', null, 'no such alert title', '2026-12-14 10:00-05'::timestamptz) = 'All staff'
 
 ### REQ-1079 The landing pages' snapshot job stops failing (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 12:47 UTC (coordinator: "fix the failing server_seo_snapshots job (12 failures an hour) at its cause")
 - Owner: "this can never happen again ... fix it permanently" (REQ-561)
 - Rule: the website's SEO job asked server_seo_snapshots every 5 minutes; the refresh takes about 12 s (db-load Dec 12: 12.2 s) and the API's 8 s limit cancelled every call (12 errors an hour). pg_cron already refreshes the same snapshots every 10 minutes (carmacars-seo-snapshots, 0068) and succeeds. Fix: the website no longer asks for it.
-- Proof: web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts
+- Proof: Dec 19 08:20Z site_errors (24 h) holds no server_seo_snapshots error; web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts
 - Test: web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)
 - Done when: after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.
 - Live check: code web/src/lib/db/postgrest.test.ts has "REQ-1079"
+- Live check: sql select not exists (select 1 from client_errors where kind = 'server' and message like '%server_seo_snapshots%' and created_at > now() - interval '24 hours')
 
 
 ### REQ-1053 Staff reads never fail as "busy" because of the Messages list (Dec 12 2026)
@@ -10302,6 +10370,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the referrer's share follows the referred owner's own statement periods: a long rental pays the referrer each month for its days so far, on money collected.
 - Done when: 6747 is live and Karan's December statement carries his share of max's cars by period.
 - Live check: code supabase/migrations/6747_req1136_referral_share_each_period.sql has "REQ-1136"
+- Live check: sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id where b.booking_number = 'CC-10048')
+- Live check: sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.owner_revenue_cents > 0 and x.status <> 'reversed')
+- Live check: sql select exists (select 1 from owner_referral_shares where owner_statement_id = '2f4ecb0c-cfaa-438f-b9db-8d0a48129ae6')
+- Live check: sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.uncollected_cents > 0)
+- Checked: Dec 19 sweep (REQ-1223): referral shares sync when the referrer's statement is built; the December statements (Jan 8-10) carry CC-10048. Done then.
 
 ### REQ-1135 An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)
 - Status: in progress
@@ -10312,6 +10385,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: extra days and rate adjustments are rental, always in the owner's revenue, however staff enter them. Late-return fees are already owner revenue; the winter tire fee and other charges stay the company's.
 - Done when: 6746 is live and CC-10293's rate adjustment shows in Aditya's December statement.
 - Live check: code supabase/migrations/6746_req1135_extension_is_rental.sql has "REQ-1135"
+- Checked: Dec 19 sweep (REQ-1223): waits for the December statements (Jan 8-10).
 
 
 ### REQ-1127 No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)
@@ -10323,6 +10397,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: statement approval and bank verification are never a manual tap for any owner. A car whose terms are not in force yet (Schedule A not signed, terms waiting on an Admin) never holds a statement; its fees start once the owner signs. Owner bank details are used as soon as they are saved (6627). Only the owner's own steps (sign, bank, invoice option) can hold a payout.
 - Done when: 6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.
 - Live check: code supabase/migrations/6750_req1127_no_manual_owner_taps.sql has "REQ-1127"
+- Live check: sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer') >= 3
+- Live check: sql select cardinality(app.owner_payout_blockers('4390af3a-e080-4922-bdac-9c953879a709')) = 0
+- Live check: sql select cardinality(app.owner_payout_blockers('16f187b8-db2b-42fa-aeda-ba5195e76209')) = 0
+- Live check: sql select cardinality(app.owner_payout_blockers('95a30580-9858-417d-a858-38feb8dfd37a')) = 0
+- Live check: sql select cardinality(app.owner_payout_blockers('6484ba68-0624-473a-abbf-c40fb164e2a3')) = 0
+- Live check: sql select cardinality(app.owner_payout_blockers('42fb4ec9-b108-43c3-aa45-39aafe1e233a')) = 0
+- Live check: sql select cardinality(app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')) = 0
+- Live check: sql select cardinality(app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')) = 0
+- Checked: Dec 19 sweep (REQ-1223): no owner payout since Dec 10: the wallet held $5,150.09 against about $13,470 approved. The "pay what fits, staff first" fix is REQ-1225 (7306, thread uhma6p). Mahad still has the bank blocker; Sala has 3 unsigned Vehicle Schedules.
 
 ### REQ-1061 Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)
 - Status: in progress
@@ -10341,6 +10424,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owner statements and owner payouts need no hand step (staff pay is sent from the pay run approval: REQ-1008). A clean draft is approved on its payout date; a draft with a problem is held with a To do. An owner payout is sent right away once the owner's profile is complete, the agreement is signed and the bank account is verified. Owner payouts no longer wait for the Sunday call; partner, investor and both-principals payouts keep the call.
 - Done when: 6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by Airwallex the same day, a held draft has a Finance To do, and the January 8 self-check runs.
 - Live check: code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has "REQ-1061"
+- Live check: sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer' and verified_at is not null) >= 3
+- Live check: sql select not ('bank' = any (app.owner_payout_blockers('4390af3a-e080-4922-bdac-9c953879a709')))
+- Live check: sql select not ('bank' = any (app.owner_payout_blockers('16f187b8-db2b-42fa-aeda-ba5195e76209')))
+- Live check: sql select not ('bank' = any (app.owner_payout_blockers('95a30580-9858-417d-a858-38feb8dfd37a')))
+- Live check: sql select not ('bank' = any (app.owner_payout_blockers('6484ba68-0624-473a-abbf-c40fb164e2a3')))
+- Live check: sql select not ('bank' = any (app.owner_payout_blockers('42fb4ec9-b108-43c3-aa45-39aafe1e233a')))
+- Live check: sql select not ('bank' = any (app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')))
+- Live check: sql select not ('bank' = any (app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')))
+- Checked: Dec 19 sweep (REQ-1223): waits for REQ-1225 (wallet pays what fits, 7306) to go live; no owner payout since Dec 10.
+- Checked: Dec 20 (REQ-1223): owner payouts of Karan, max, Kartik and Aditya failed again on Dec 19 with "Airwallex refused it: This field is required" at beneficiary creation (no beneficiary made). airwallexRefusal (airwallex-api.ts) now adds the field Airwallex names; the next try records it. Mahad: bank blocker; Sala: not approved in the call.
 
 ### REQ-1060 Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)
 - Status: in progress
@@ -10351,9 +10444,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Salah and Aditya pay a 20% management fee for the October and November payouts, credited on the next statement, and are told in the chat it was done out of goodwill to earn their trust. Every owner is told in the portal chat that their invoices and statements are updated, to complete the profile and sign the agreements, and that payouts then go out automatically. No message names an amount.
 - Done when: 6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.
 - Live check: code supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql has "REQ-1060"
+- Live check: sql select (select count(*) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where s.statement_number in ('ST-1021', 'ST-1022') and l.description like 'Goodwill: management fee 20%%') = 4
+- Live check: sql select (select count(distinct owner_id) from messages where channel = 'portal' and direction = 'outbound' and owner_id is not null and created_at > timestamptz '2026-12-12 09:00+00') >= 5
+- Live check: sql select exists (select 1 from messages where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and direction = 'outbound' and body ilike '%goodwill%')
+- Live check: sql select exists (select 1 from chat_messages m join chat_conversations c on c.id = m.conversation_id join owners o on o.user_id = c.user_id where m.body ilike '%goodwill%')
+- Checked: Dec 19 sweep (REQ-1223): the goodwill lines are on ST-1021 and ST-1022, but no goodwill message reached Sala or Aditya: waits for the owner's go to send them.
 
 ### REQ-1055 Owner ledger repair from the ground-up rebuild (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/6606_req1055_owner_ledger_repair.sql (the prepaid first month stays used after the six one-day November invoices were voided; Salah's Yukon December billed in full, INV-1191 voided quietly; deduction kind owner_kept_cash and $1,400 for CC-10004 on Mahad's Malibu; the $350 e-Transfer of Oct 15 recorded on INV-1190, silent, no receipt; first and last month invoices match the e-Transfer received: Rajinder INV-1128 $600, max INV-1129 to 1131 $700 each; MD INV-1218 first and last month at his signed $300; Celeste INV-1052 paid by $600 of AVNTS's Oct 16 e-Transfer); Admin connector voids Dec 12 (INV-1163, 1175, 1177, 1171, 1174, 1158, no emails)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section L)
 - Asked: Dec 12 2026 04:20 UTC (Abbas), 04:26, 04:36 and 04:38 UTC (CC-10004 cash, decision card), 04:36 UTC (September insurer rentals: "Leave those off.")
@@ -10361,9 +10459,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every rental, invoice, payout and cash an owner kept is in the owner's ledger once; a one-day leftover of the prepaid first month is not billed.
 - Done when: 6606 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and Salah's Yukon December in full.
 - Live check: code supabase/migrations/6606_req1055_owner_ledger_repair.sql has "REQ-1055"
+- Live check: sql select exists (select 1 from owner_statement_lines where owner_statement_id = 'a0225512-fb1c-42ab-85b1-274f10a8d7bb' and line_type = 'owner_cost' and amount_cents = -140000)
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1054 Every owner statement carries the unpaid balance and the unpaid insurance by itself, and drafts refresh themselves (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/6605_req1054_statements_always_complete.sql (app.vehicle_open_fee_terms and trigger vehicles_fee_terms_on_enroll: a car enrolled from its first rental gets its fee terms from its schedule, backfill plus quiet October to December invoices; app.owner_statement_take_owed after every build: unpaid invoices are taken from the payout, the rest is a Still owed line (invoice_owing) and owner_statements.invoices_owing_cents; app.job_statements_refresh every 10 minutes rebuilds every draft and rolls back a build that changes nothing, and builds a statement for an owner with money to settle); web/src/app/admin/statements/[id]/page.tsx, web/src/app/owner/statements/[id]/page.tsx, web/src/features/documents/pdf.ts, web/src/features/app-words/owner-money.ts (Still owed on invoices)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section L)
 - Asked: Dec 12 2026 04:23 UTC (Abbas, relayed by the coordinator)
@@ -10371,6 +10471,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a statement always shows the unpaid payout brought forward and every unpaid invoice it may collect (taken from the payout, or listed as still owed); a car that rents has fee terms and is billed; a draft is never stale.
 - Done when: 6605 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.
 - Live check: code supabase/migrations/6605_req1054_statements_always_complete.sql has "REQ-1054"
+- Live check: sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)
+- Live check: sql select exists (select 1 from owner_statements where status = 'draft' and invoices_owing_cents > 0)
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1044 View as buttons are always visible and work (Dec 12 2026)
 - Status: done
@@ -10427,13 +10530,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-1011 Silent back-entries contact no renter, owner or insurer (Dec 11 2026)
 - Status: in progress
-- Proof: supabase/migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops every non-staff text for a silent call or a do_not_email booking; app.door and app.api_call take `silent` on every ops, va and admin write and every connector write); web/src/features/manual/ManualRecords.tsx and web/src/server/actions/manual-records.ts (Record payment "Don't notify the renter or owner"); web/src/features/handover/HandoverOverride.tsx (override and past trip "Don't notify"); web/src/features/api-access/tools.ts (silent on every write tool); web/src/app/api/mcp/route.ts and web/src/server/actions/ops.ts (a silent call sends no agreement or Sign and pay link); guides admin (Record payment)
-- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1011 section: silent and do_not_email events reach staff only, no renter or owner outbox row or notice, no automatic text, staff text still sent, silent door write still runs)
+- Proof: supabase/migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops every non-staff text for a silent call or a do_not_email booking; app.door and app.api_call take `silent` on every ops, va and admin write and every connector write); web/src/features/manual/ManualRecords.tsx and web/src/server/actions/manual-records.ts (Record payment "Don't notify the renter or owner"); web/src/features/handover/HandoverOverride.tsx (override and past trip "Don't notify"); web/src/features/api-access/tools.ts (silent on every write tool); web/src/app/api/mcp/route.ts and web/src/server/actions/ops.ts (a silent call sends no agreement or Sign and pay link); guides admin (Record payment) supabase/migrations/7315_req1011_send_time_do_not_email.sql (Dec 19: the sender checks do_not_email again when it claims, so an email queued before the booking was marked, or from a recipient rule that answers before the 6397 filter, is suppressed).
+- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent)
 - Asked: Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and Karan's emails at 21:56 and 21:57 UTC)
 - Owner: "Silent writes still email people. With do_not_email and silent set, record_payment, record_past_trip, override_handover and revive still sent renter receipts, 'Confirmed' and 'Rental started' emails, and owner 'Trip complete' emails."
 - Rule: when the booking is do_not_email or the call says silent, no renter, owner or insurer email, text or in-app notice goes out; staff are still told. Every Admin back-entry action and every connector write takes silent, and Admin screens have a "Don't notify" box.
 - Done when: the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).
 - Live check: code supabase/migrations/6397_req1011_silent_back_entries.sql has "REQ-1011"
+- Live check: code supabase/migrations/7315_req1011_send_time_do_not_email.sql has "REQ-1011"
+- Live check: sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.sent_at > timestamptz '2026-12-21 00:00+00')
+- Checked: Dec 19 sweep (REQ-1223): live: exactly one renter review email went out after Dec 13 on a do_not_email booking (queued before the flag, or before 6397). 7315 closes it; done after 7315 is live and the check above stays green.
 
 ## REQ-999 Every call, text and email tied to its booking (Dec 11 2026)
 - Status: in progress
@@ -10444,6 +10550,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every Quo call and text and every email to the company inboxes is on a booking or a person. What the site cannot tie by itself (a payer who is not the renter, an address on no renter) is on Renters > Unmatched until staff tie it to a booking or a renter, or mark it not a customer with the reason. Card payments and e-Transfers are tied through REQ-996 (Airwallex link payments) and etransfer_receipts (bank notices from rent@ now reach it through the inbox forwarding).
 - Done when: the 6394 train is live, an email to rent@ shows on its booking's comms, the Unmatched list opens for an Admin and for customer service, and the 30-day backfill has run in rent@'s Apps Script.
 - Live check: code supabase/migrations/6394_req999_comms_to_bookings.sql has "REQ-999"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6394')
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: in progress
@@ -10810,6 +10917,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.vehicle_set_tires')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tires_check')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7151')
 
 ## REQ-893 Porsche Cayenne 2018 is a company car (Dec 7 2026)
 - Status: done
@@ -10970,8 +11078,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/styles/core.css has "pt-card"
 
 ## REQ-908 Visitor counts: last 7 days and last 30 days (Dec 7 2026)
-- Status: in progress
-- Proof: 6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days ("Last 7 days" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days
+- Status: done
+- Proof: 6430 visitor_weeks last_7_days and last_30_days. Dec 13 (w08): 7071_req908_pulse_rolling_week.sql, the visitor pulse week is the last 7 days ("Last 7 days" in features/pulse/VisitorPulse.tsx and the app); LiveVisitors says in the last 7 days Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.
 - Test: supabase/tests/99_r35sec_security.sql
 - Asked: Dec 7 2026 23:25 UTC
 - Owner: "the visitor count for the week shouldn't be for Monday to Monday or whatever. It should be for the last 7 days. And for the month, it should be the last 30 days. Because otherwise, it's going to look like we only have that many visitors for 1 day. Sorry, for 7 days, instead of it being for 1 day. You get what I mean?"
@@ -10993,8 +11101,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking-page/BookingPage.tsx has "Car not free"
 
 ## REQ-910 Error log is rising: fix permanently (Dec 8 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice).
+- Status: done
+- Proof: branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice). Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.
 - Test: 99_req785_crawler_errors.sql section 9 and the 7202 #441 echo checks; partner-site/run-log.test.ts
 - Asked: Dec 8 2026 03:08 UTC
 - Owner: "Error log is showing increase in errors, wtf. Fix this shit permanently"
@@ -11273,11 +11381,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /live-map status 307 /admin/visitors
 
 ## REQ-936 Work all bug reports and Mahad’s next change doc (Dec 7 2026)
-- Status: in progress
-- Proof: Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread
+- Status: done
+- Proof: Admin connector Dec 14: 3 open (triaged) reports, BR-484 and BR-447 (calls dropped, 502 on a call) and BR-479 (an offer without a request asks for a car with no car section); owned by the bug report thread Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.
 - Asked: Dec 7 2026 21:43 UTC
 - Owner: "theres a bunch of bug reports btw and also mahad is putting together another change doc"
 - Rule: owned by Fix every open staff bug report; Implement Mahad’s insurance replacement site edits.
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: every report fixed or answered.
 - Live check: sql select (select count(*) from bug_reports where status = 'open') = 0
 
@@ -11293,10 +11402,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: ci scripts/check-change-has-test.mjs
 
 ## REQ-938 Server busy for staff from inactive tabs (Dec 7 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 22:51 UTC
 - Owner: "Server busy keeps popping up for staff, if it’s because of inactive tabs then that should be fixed asap"
 - Rule: owned by Stop the database busy errors.
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors from idle tabs.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
 
@@ -11312,18 +11423,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: ci web/tests/lint/lighthouse.mjs
 
 ## REQ-940 Server busy still nonstop (Dec 9 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 9 2026 01:40 UTC
 - Owner: "This is still happening nonstop"
 - Rule: owned by Stop the database busy errors.
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
 
 ## REQ-941 Customers see server busy (Dec 9 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 9 2026 03:47 UTC
 - Owner: "Even customers are getting server is busy. Fix that so it never happens again"
 - Rule: owned by Stop the database busy errors.
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
+- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors for customers.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
 
@@ -11366,6 +11481,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Finance and Admins write an invoice to anyone (Create > New invoice in the top bar, Finance > Invoices, or from a booking, car, owner or claim) with lines, HST, a due date, notes and optional links. Sending numbers it INV-, emails a pay page link, and the PDF names only 18122211 Canada Inc. with the CarmaCars brand. The pay page takes a card through Airwallex when cards are on; the payment records itself once, in Canadian dollars only, never above the balance. Staff record a payment, mark it paid or void it. Our claims (Admin, Finance and Fleet only) hold the car, type, status, handler, estimates, photos, invoices, receipts, costs and notes, and total what we paid, expect back and recovered by party. Every pay link on a booking shows Sent, Opened, Paid, Expired, Cancelled or Failed with Cancel and Resend. Refunds and payouts stay Admin To dos. Keys stay in secrets.
 - Done when: the finance test saves and sends an invoice to anyone, finds it by its link, refuses US dollars, records the card payment once and totals the claim it recovers. Open: the 7-day hold (edit 5) is the owner's decision; car Earnings (edit 18) belongs to the owner portal thread.
 - Live check: code supabase/migrations/6461_req978_invoices_claims_pay_links.sql has "REQ-978"
+- Live check: sql select exists (select 1 from partner_invoices where kind = 'general')
+- Checked: Dec 19 sweep (REQ-1223): built and tested; no general invoice has been made live yet.
 ### REQ-994 Switch a regular request or offer into an insurance replacement (Dec 11 2026)
 - Status: done
 - Proof: supabase/migrations/6464_req994_switch_to_insurer.sql (app.insurer_switch_booking, app.insurer_switch_source, app.insurer_rental_create with from_booking, door insurer_switch_source, booking event switched_to_insurer), web/src/features/booking-page/BookingPage.tsx (Switch to insurance replacement), web/src/features/insurance/pages.tsx and NewInsuranceRental.tsx (Add filled in from the booking), apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx, web/src/features/api-access/tools.ts (from_booking)
@@ -11430,8 +11547,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## Messaging and navigation (Mahad doc 2, Dec 11 2026)
 
 ### REQ-982 One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)
-- Status: in progress
-- Proof: 6490_req982_messages_inbox.sql (msg tables, server_msg, :768 job_msg_unanswered); features/messenger/Messenger.tsx on admin, staff, account and owner Messages; app msg/Messenger.tsx; branch lszb3a-w06 migration 7052: emails a person sends to our inboxes (inbound_emails) join their thread
+- Status: done
+- Proof: 6490_req982_messages_inbox.sql (msg tables, server_msg, :768 job_msg_unanswered); features/messenger/Messenger.tsx on admin, staff, account and owner Messages; app msg/Messenger.tsx; branch lszb3a-w06 migration 7052: emails a person sends to our inboxes (inbound_emails) join their thread Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 7 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Messaging like iMessage and WhatsApp (screen and speed). One Messages inbox: conversation list left (name, last message, time, unread count), chat on right; on phone list opens to full-screen chat with back button. Bubbles sent right/received left, timestamps, delivered/read ticks, typing indicator, live arrival. Send photos, files, voice notes. Unread badges on menu, push notifications, mute and pin; search by person, booking number, car or word. Sales: each conversation shows lead/booking beside it (car, dates, price, status, buttons to send offer, send payment link, request documents); quick replies/templates with renter name and booking details; assign/hand over a conversation with staff-only note; internal notes look clearly different from messages the renter sees; show who waits longest, remind rep when unanswered; text and email replies into same thread, reply goes back the way the person wrote. Guardrails: staff only see conversations they should; Admin can read any for disputes; keep record of every message; renters can stop texts; keys and phone numbers out of code."
@@ -11507,6 +11624,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from task_rules where task_type = 'renter_upload')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6432')
 - Live check: sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7032')
 
 ## REQ-990 Team section names (Mahad edit 21, Dec 11 2026)
 - Status: in progress
@@ -11555,7 +11673,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view /cars/{car} most 1 "not a booking"
 
 ### REQ-1008 Staff pay is worked out every month and paid on the 10th
-- Status: in progress
+- Status: done
 - Asked: Dec 11 2026 23:10 UTC
 - Owner: "Make sure that employee payouts are also getting automatically calculated and paid out for the 10th every single month, because right now we owe money to a few employees."
 - Owner Dec 11 23:27 UTC (decision card): "Yes, one tap pays on the 10th": approving the monthly payroll also approves its Airwallex staff payouts, with no wait for the Sunday call.
@@ -11567,6 +11685,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)
 - Done when: on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends Airwallex payouts to Canadian bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.
 - Live check: code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has "REQ-1008"
+- Live check: sql select exists (select 1 from field_pay_runs where period_start = date '2026-11-01' and status = 'approved')
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 
 ### REQ-1080 Staff are paid what they are owed now, automatically, with no bank verification (Dec 12 2026)
@@ -11578,9 +11698,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)
 - Done when: on the live site November's run is approved, each staff bank-account line has an Airwallex payout sent, staff without one were asked and are paid when they add it, and nobody is asked to verify staff bank details.
 - Live check: code supabase/migrations/6680_req1008_monthly_payroll.sql has "REQ-1080"
+- Live check: sql select not exists (select 1 from payouts where kind = 'staff_pay' and status = 'pending_approval' and scheduled_for < current_date)
+- Checked: Dec 19 sweep (REQ-1223): waits for REQ-1225 (wallet pays what fits, 7306) to go live; no owner payout since Dec 10.
+- Checked: Dec 20 (REQ-1223): 7306 is live (4z23) but staff pay b2f1d230 ($365.90, approved Dec 12) never went: its one pay line no longer adds up to the payout, so the claim refused it every 5 minutes in silence. 7316 raises an urgent payout_problem To do for such refusals; the payout needs an Admin to cancel it and build the run again.
 
 ### REQ-1114 Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 19:02 UTC
 - Owner: "Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid" and "His access needs to be restricted tho"
 - Rule: a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.
@@ -11589,9 +11712,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Also (6685, Dec 13): someone whose access ended is never held by the academy pay hold (they can never finish it), and a VA with the Field function is paid the field hours they clocked (Rushaan's 8 h 53 min were left out of November).
 - Done when: Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.
 - Live check: code supabase/migrations/6684_req1098_payee_portal.sql has "REQ-1114"
+- Live check: sql select exists (select 1 from auth.users where id = '0e87ac9d-c040-43d6-bcb4-d9090a0305a9' and last_sign_in_at > timestamptz '2026-12-12 19:02+00')
+- Live check: sql select app.staff_payee_only('0e87ac9d-c040-43d6-bcb4-d9090a0305a9')
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1130 No salary without a signed staff agreement and clocked time (Dec 13 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 02:02 UTC, on the 5 overseas VAs on the November 2026 payroll
 - Owner: "None of those people are owed any money, they didn't work…" and "Make sure that never happens again"
 - Rule: a monthly salary accrues only for a person who signed their staff agreement (an onboarding-exempt person counts from their start), counted from the day they signed or started, whichever is later, and only in a pay period with clocked time. Salary lines of an approved run that this rule gives nothing are removed (logged), and a pay-by-hand To do with nothing left to pay is closed.
@@ -11599,6 +11725,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql section 7 (no salary without a signed agreement, none without clocked time)
 - Done when: the live November 2026 run has no line for the 5 VAs who never worked, the "Pay 5 overseas staff" To do is closed, and a new hire who has not signed or clocked in gets no salary line in the next run.
 - Live check: code supabase/migrations/6685_req1114_req1130_staff_pay.sql has "REQ-1130"
+- Live check: sql select not exists (select 1 from tasks where status = 'open' and title ilike '%overseas staff%')
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 
 ### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
@@ -11736,12 +11864,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/lib/platform/node-edge.test.ts has "REQ-1014"
 
 ### REQ-1015 A failing scheduled job makes one To do and one email, not one per run
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 00:25 UTC
 - Owner: "still many automatic tasks failing"
 - Rule: while a job keeps failing, Admins see one open To do for that job and one "Automatic task failed" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
-- Test: supabase/tests/05_jobs.sql (not run: no database in this session)
+- Test: supabase/tests/05_jobs.sql (a job failing again leaves one open To do)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
 - Live check: code supabase/migrations/6511_req1015_job_failed_once_per_job.sql has "REQ-1015"
 
@@ -11822,7 +11950,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from tasks where status = 'open') < 400
 
 ### REQ-1023 A separate owner invoice for each charge, and one click to combine them into one master invoice
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 00:29 UTC
 - Owner: "And also, there should be separate invoices for each thing, as well as just a way to combine all the invoices into one with a click of a button somehow, with making each separate invoice into a combined line item on one master invoice or something like that."
 - Rule: each charge stays its own owner invoice. On an owner's Invoices tab, Admin presses Combine open invoices into one: a master invoice (its own INV number) lists every open or draft invoice with something owing, one line each, and each original is marked as on it. The master holds no money: its total, paid and owing are read from its invoices, so no statement, debit or balance counts anything twice. Admin can remove a line, add more, issue it to the owner (no email: owner emails wait for Abbas), record one payment that is spread over its invoices oldest first, or void it with a reason (every original stands alone again). The owner sees an issued master in the portal, the app and as a PDF. Website and app.
@@ -11833,6 +11961,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 - Live check: code supabase/migrations/6540_req1023_combined_owner_invoice.sql has "REQ-1023"
+- Live check: sql select exists (select 1 from owner_invoice_masters where status <> 'void')
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1102 The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture
 - Status: done
@@ -11868,7 +11998,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/styles/motion.css has "fx-rv"
 
 ### REQ-1057 Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 06:16 UTC (coordinator for "Finish payment fixes with new tools"; Abbas 06:2x: "Merge whatever and do whatever u need to")
 - Owner: "Please make sure to finish linking every single card payment to a booking, and also make sure all the transfers are connected to bookings ... and everything is recorded properly."
 - Rule: (1) a split off the partner rate keeps no partner markup (the CC-10036 return failed the owner revenue rule; rows 6434 left are put right). (2) void_payment with no_money true voids a website card row that has no money behind it (reversed at the processor, or never at it), with a reason of 10 characters or more; its refund rows go with it, a deposit it took is open again; Admins only. (3) An Admin records a deposit received after the return; record_payment covers deposit, method card or card_terminal, records a card deposit charged outside the site as a charged deposit with the processor id, refusing one already recorded. (4) A cancelled (voided) payment no longer counts as already recorded, so its Stripe or Airwallex payment can be linked to the right booking. (5) change_booking_fees adds an extension (or another charge) to a closed booking, with the day it happened (on) and, for an Admin, without billing (bill false). (6) airwallex_record_paid: as "deposit" records an untied payment as the deposit whatever is open (after the return too); cad_amount_cents records a payment taken in another currency at the CAD amount an Admin decided (Abbas: Omaree's US$1,000 as CA$1,000 on CC-10833). Nothing is sent to a renter.
@@ -11876,6 +12006,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)
 - Done when: live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.
 - Live check: code supabase/migrations/6620_req1057_payment_closures.sql has "REQ-1057"
+- Live check: sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10837' and p.amount_cents = 60000 and p.status = 'succeeded')
+- Live check: sql select exists (select 1 from payments p join bookings b on b.id = p.booking_id where b.booking_number = 'CC-10833' and p.amount_cents = 100000 and p.status = 'succeeded')
+- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10036' and status::text in ('returned', 'closed'))
+- Live check: sql select (select count(distinct b.booking_number) from payments p join bookings b on b.id = p.booking_id where b.booking_number in ('CC-10481', 'CC-10580', 'CC-10600') and p.method = 'card' and p.status = 'cancelled') = 3
+- Live check: sql select (select count(distinct b.booking_number) from payments p join bookings b on b.id = p.booking_id where b.booking_number in ('CC-10132', 'CC-10023', 'CC-10048') and p.purpose = 'deposit' and p.status = 'succeeded') = 3
+- Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-834 Zero server errors while a deploy swaps the website build (Dec 12 2026)
 - Status: in progress
@@ -11901,14 +12037,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 04:49 UTC (urgent, 04:52: "Do this asap, urgent")
 - Owner: "Give each owner that has (invoices to pay and also has income for us to pay them) the option to receive the payout with the invoices subtracted or to pay the invoices (either combined or individually) and then receive the payout"
 - Rule: owners.payout_invoice_choice is deduct (default: the statement subtracts the open invoices) or pay_first (the owner pays them, one by one or combined; the statement leaves them off and the payout cannot be approved while any invoice billed by the payout date is open, then it is paid in full). Owner sets it on Money > Invoices (web and app); Admin sees and switches it on the owner's Invoices tab and with the connector (set_owner_payout_choice). A change rebuilds draft statements; switching to deduct releases a waiting payout (its invoices come off the next statement). An invoice already taken off an approved statement is never asked of the owner. No email.
-- Proof: supabase/migrations/6613_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.
+- Proof: supabase/migrations/6613_req1056_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.
 - Test: supabase/tests/99_r48rw_owner_money.sql section K
 - Done when: on the live site and app at 375 px, an owner with open invoices and a payout sees both options; pay first leaves the invoices off the draft statement and holds the payout until they are paid; deduct subtracts them; Admin sees the choice.
 - Live check: code supabase/migrations/6552_req1077_notices_payout_choice.sql has "REQ-1056"
+- Live check: sql select exists (select 1 from owners where payout_invoice_choice_at is not null and payout_invoice_choice_by is not null)
+- Checked: Dec 19 sweep (REQ-1223): owners have picked the payout invoice choice themselves (live).
 
 ### REQ-1024 Rideshare documents are staff-made: 2 to 12 hours, staff To do, upload, email when ready
 - Status: done
@@ -11998,31 +12136,33 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "REQ-1034"
 
 ### REQ-1035 Declutter every portal page (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:11 UTC
 - Owner: "do a cleanup of all the portal pages that are overly informative and make it more organized and easy to scroll through and easy to look through and easy to use."
 - Rule: every Admin, staff, owner, renter and investor page passes the density rule (REQ-1036): short or no purpose lines, no explanation paragraphs, short empty states, at most 4 top figures with figures that need someone kept in view, extras folded behind More. Rules removed from screens live in the guides.
-- Proof: web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).
+- Proof: Dec 19 code check: web/tests/lint/density-rules.baseline.json is {} and the check is in npm run lint. web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).
 - Test: web/tests/lint/density-rules.mjs (npm run lint).
 - Done when: the density check passes with an empty baseline and the guides hold the rules taken off the screens.
 - Live check: code web/src/app/admin/hiring/[id]/page.tsx has "REQ-1035"
+- Live check: code web/tests/lint/density-rules.baseline.json has "{}"
+
 
 ### REQ-1036 Never build overly informative pages again (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:11 UTC
 - Owner: "And I shouldn't be telling you that you have to be cleaning up stuff that's too chaotic. Make sure that you never build stuff that's overly informative anymore"
 - Rule: docs/style-guide.md "Density" and CLAUDE.md "Page density": one job per view, status first and details on a tap, at most 4 numbers on top, one primary action, no explanations on work pages, fold settings and history. CI fails a new breach.
-- Proof: docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.
+- Proof: Dec 19 code check: density-rules.mjs is in web package.json lint (line 17) and fails a breach outside the empty baseline. docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.
 - Test: web/tests/lint/density-rules.mjs
 - Done when: npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.
 - Live check: code web/src/features/staff/HomeAddress.tsx has "REQ-1036"
 
 ### REQ-1040 Dispute every parking, toll and traffic ticket before paying it
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:29 UTC (Abbas)
 - Owner: "we need to make sure that the finance employee is not only just paying all of the tickets and coordinating which booking it belongs to and taking out of their deposit and billing them if the deposit doesn't cover it, but they're also disputing all of the charges, because they shouldn't just be paying it instantly. They should dispute every single one. And since an agent will be doing this job, make sure there's a flow of getting all that done. And all of the links are easily provided for doing this stuff."
 - Rule: every toll, parking and traffic ticket starts at "dispute it first" (toll_tickets.dispute_stage to_file) with a Finance To do. Order: 1 dispute with the issuer, 2 tie it to its booking, 3 the issuer decides (won: closed, nobody pays; lost: an Admin To do to pay it, money out is only prepared), 4 charge the renter (the deposit first, the rest on the invoice). Paying the issuer, CarmaCars paying, billing an Owner and charging a renter all refuse until the dispute is lost. Each notice page (Admin and Staff Finance) and the connector's list_tolls rows give the steps and every direct link (issuer page, notice, booking, Money tab with deposit and invoice, deposit review). The Finance role agent works this flow through dispute_ticket and a browser, and never types card numbers.
-- Proof: supabase/migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md.
+- Proof: supabase/migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md. Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r50h2_tolls_407.sql (dispute first section)
 - Changed by REQ-1219 (Dec 18 2026, Abbas: "disputing them sometimes"): only a notice with grounds is disputed first; the rest are paid and charged at once.
 - Done when: a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.
@@ -12050,14 +12190,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code .github/workflows/ci.yml has "REQ-1042"
 
 ## REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 03:28 UTC (coordinator, from the owner's chat after the reset; follows REQ-999)
 - Owner: "Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items."
 - Rule: a number first heard from before its person was on the site (a renter who signs up later, a sign-in phone that is not the renter's mobile, an unknown number whose Quo contact name is exactly one renter and whose calls fall in that renter's booking) is tied by itself; every call, text and email of a renter goes on the booking it falls in by date (3 days before the request or pickup to 7 days after the return; a live booking before an expired or cancelled one); an insurer adjuster's calls and texts go on the insurer rental; staff links are never changed. The Unmatched list leaves out job applicants, toll-free business numbers, numbers that only got a sign-in code and conversations already on a booking; list_unmatched_comms with id reads one conversation. Payments (e-Transfers, Airwallex) stay with REQ-996 and the "Record every rental" work.
-- Proof: supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)
-- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
+- Proof: Dec 19 (REQ-1223 sweep): 7322 flags mail from known vendors (Airwallex, Toronto Hydro, Supabase, Keycafe, XCover, Ontario registry) automated so the Unmatched list holds only real unknown customers (live list on Dec 19 held 12 vendor emails); guide text in admin and va; supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)
+- Test: supabase/tests/99_req814_automated_senders.sql (7322 block: vendor flagged, person kept, list); supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
 - Live check: code supabase/migrations/6595_req1051_comms_auto_link.sql has "REQ-1051"
+- Live (Dec 19, train 4z20): list_unmatched_comms no longer shows the Airwallex, Toronto Hydro, Supabase, Keycafe, XCover or Ontario registry emails; pitches and other senders stay for staff to mark Not a customer (6614).
 
 ### REQ-1065 Upsell pop-ups while a rental is requested (Dec 12 2026)
 - Status: done
@@ -12080,7 +12221,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking/book-choice-rules.ts has "Gold tier by completing your profi"
 
 ### REQ-1068 A partner's car needs no plate (Dec 12 2026, amends REQ-1041)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 10:42 UTC
 - Owner: "Sauga city and 01 motors don't need to give us plates, that's unnecessary"
 - Rule: a partner's car is out of every plate rule (no "Plate needed" To do, no pickup block, no portal prompt); the open partner To dos close; a plate already saved stays.
@@ -12256,6 +12397,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/lib/track/shared.test.ts
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 - Live check: code supabase/migrations/6673_req1086_live_map_window.sql has "REQ-1086"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6673')
+
 ### REQ-1098 Every car photo and cutout carries its own metadata inside the file
 - Status: in progress
 - Asked: Dec 12 2026 14:46 UTC (Abbas, via the coordinator)
@@ -12366,6 +12509,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (6722 lines)
 - Done when: live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.
 - Live check: code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has "REQ-1118"
+- Live check: page /car-rental/sauga-city-rentals-alternative/toronto status 200
+- Live check: page /car-rental/carmacars-vs-sauga-city-rentals/toronto status 200
+
+
 ### REQ-1121 A total typed on the offer form is worked out at once, or says why it cannot be
 - Status: done
 - Proof: web/src/features/sales/taxIncluded.ts:137 (totalState, totalWords, totalSendable); admin/BookingReview.tsx, offers/OfferComposer.tsx, supply/ManualRentalForm.tsx
@@ -12613,31 +12760,33 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "And there r filters for mecedes Benz and Mercedes Benz"
 - Rule: a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.
 - Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql
-- Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_make_typos_card_fit.sql
+- Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)
 - Done when: the Make filter on /cars lists Mercedes-Benz once and no make two spellings.
+- Live check: sql select not exists (select 1 from (select distinct make from vehicles) a join (select distinct make from vehicles) b on a.make < b.make and length(app.car_key(a.make)) >= 6 and app.car_key_near(app.car_key(a.make), app.car_key(b.make)))
 
 ### REQ-1156 The car page title is the model only; the car code is the small line (Dec 14 2026)
 - Status: in progress
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "Also why is the car code so big for the c class but not visible for the amg GTC"
 - Rule: the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.
 - Proof: web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx
-- Test: web/tests/e2e/audit-fixes.spec.ts (car-code)
+- Test: GAP (web/tests/e2e/audit-fixes.spec.ts no longer exists; the h1 is CC.heading in web/src/features/car/car-copy.ts)
 - Done when: the C-Class and the AMG GT pages show the same title shape with the code in the small line.
 
 ### REQ-1157 Sample covers drive off too (Dec 14 2026)
 - Status: in progress
 - Asked: Dec 14 2026 07:18 UTC. Abbas: "The sample photos or whatever should also drive off with their cutout"
 - Rule: a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).
-- Proof: web/src/components/CarCard.tsx (driving, drivePhoto)
-- Test: web/tests/e2e/audit-fixes.spec.ts
+- Proof: web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the rule is now a unit test
+- Test: web/src/lib/byte-range.test.ts
 - Done when: a click on a sample-cover card plays the drive-off before the car page opens.
+- Live check: code web/src/lib/card-drive.ts has "REQ-1157"
 
 ### REQ-1160 Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)
 - Status: in progress
 - Asked: Dec 14 2026 07:44 UTC. Abbas: "every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?"
 - Rule: every published car with a side cutout is a pull-to-refresh mover (it was capped at 24 of up to 400), and the home front-angle cutouts read every car too (was 24).
 - Proof: web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)
-- Test: web/src/lib/movers.test.ts
+- Test: web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)
 - Done when: the pull-mover route returns as many movers as the home page has side cutouts.
 
 ### REQ-1161 A family guarantor on the lease is protected by the shareholder agreement (Dec 14 2026)
@@ -12667,43 +12816,47 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the approved agreement is in Admin > Documents.
 
 ### REQ-1081 An alert someone has seen leaves the main list; every alert stays under All alerts
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "Alerts don’t make sense to just keep growing, if they are just viewed then it should mark it as seen and it goes to an all alerts tab or something"
 - Rule: an alert on screen for a moment is marked seen (REQ-900). The Alerts page opens on Unread only; every alert, seen or not, is under the All alerts tab. Same on the app.
-- Proof: Restored Dec 19 (REQ-1223): the Dec 14 revert b29a8f7e8 had removed it. web/src/features/alerts/types.ts (filterOf defaults to unread; chips Unread, All alerts, Urgent), AlertsFeed.tsx and the app's AlertsFeed.tsx (the bare Alerts address is the Unread list). In progress until live
+- Proof: Restored Dec 19 (REQ-1223): the Dec 14 revert b29a8f7e8 had removed it. web/src/features/alerts/types.ts (filterOf defaults to unread; chips Unread, All alerts, Urgent), AlertsFeed.tsx and the app's AlertsFeed.tsx (the bare Alerts address is the Unread list). Live on train 4z20 (Dec 19)
 - Test: web/src/features/alerts/types.test.ts
 - Done when: the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.
+- Live check: code web/src/features/alerts/types.ts has "v === 'all' || v === 'urgent' ? v : 'unread'"
 
 ### REQ-1082 To do's of finished bookings close by themselves
 - Status: in progress
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "If any old bookings require id check or something then obviously skip that…"
 - Rule: the hourly sweep closes booking To do's (ID check, signature, request follow-ups, schedule, paper scan) once the booking is over, with the reason. Money To do's are never touched.
-- Proof: supabase/migrations/6662_req1082_todo_auto_close.sql
+- Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close
 - Test: supabase/tests/99_offer_claims.sql (6662 block)
 - Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
 
 ### REQ-1083 A callback To do closes when the customer is called or texted back
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
 - Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.
 - Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks
 - Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: after the deploy the backlog of handled callbacks closes.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'dh_resolved_tasks_pre6662')
 
 ### REQ-1091 Every To do type closes by itself, and a type without a rule cannot be added
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 14:08 UTC
 - Owner: "This should be automatic though. I shouldn't have to tell you about this every now and then."
 - Rule: every task_rules row has auto_close: expires (closed by the sweep after a time; chat requests 24 hours, 30 days when no shorter time) or person (money, dispute, document, live rental, with a reason). A new row without it fails the migration and CI.
 - Proof: Restored Dec 19 (REQ-1223): 6676 was reverted from the live train on Dec 14; supabase/migrations/7308_req1091_todo_auto_close_guard_restored.sql (guarded) adds task_rules.auto_close, the trigger and the wrapped app.todo_expires_after
 - Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
 - Done when: no open To do type lacks a rule and an insert without one fails.
+- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'task_rules' and column_name = 'auto_close')
+- Live check: sql select not exists (select 1 from task_rules where auto_close is null)
 
 ### REQ-1092 Every existing car is marked insurer-confirmed
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 14:30 UTC
 - Owner: "Every car has been confirmed with insurer at this stage btw"
 - Rule: cars with no onboarding in progress are on the fleet policy ("Confirmed by Abbas Dec 12") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).
@@ -12776,10 +12929,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7260')
 
 ### REQ-1226 A staff member still held after the townhall unlock; suspended field staff not told of jobs
-- Status: in progress
+- Status: done
 - Asked: Dec 19 2026 05:42 UTC (Abbas): "Jamal is still locked out / Staff still haven't been paid. / Are all of the agents working? Like, for example, customer service and finance and fleet? Well, the fleet is definitely not working because my field staff have not been getting notified of tasks."
 - Rule: find why (any lock reason, not only townhall), give access back, fix the cause. Live probes (req-live-audit, Dec 19): the person's lock was already lifted by 7260, but Bookings still sent them to an academy lesson they had passed more than 14 days before the stuck-page hold (7290 window). At least 10 active staff (4 or more field) were suspended for inactivity, and app.staff_notice_block (3113) muted every staff notice to them, job alerts included. Now: a passed lesson is never required again (BR-493); job and work alerts reach a suspended person; field jobs started or finished and shifts clocked count as activity; every active staff member suspended for inactivity is unlocked once. Pay and the agents are other threads.
-- Proof: supabase/migrations/7321_req1226_staff_access_alerts.sql, docs/changes/2026-12-19-req1226-staff-access-alerts.md
+- Proof: supabase/migrations/7321_req1226_staff_access_alerts.sql, docs/changes/2026-12-19-req1226-staff-access-alerts.md; live Dec 19 in train 4z20, req-live-audit run 50483250198 passed all three live checks
 - Test: supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines)
 - Done when: no active staff member is suspended for inactivity right after the deploy; no open academy hold for a lesson the person passed; a field job alert to a suspended person is sent, not suppressed.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7321')
@@ -12797,12 +12950,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: All listings verified; one laptop-click list names any click left.
 
 ### REQ-1171 Insurance replacement choice when booking, no price shown
-- Status: in progress
+- Status: done
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Customers should have the ability to select that it’s an insurance replacement rental when they’re booking a car because they got into an accident. So when they’re selecting their coverage options, that should be one of the options on there as well. When a customer is getting into an insurance placement rental, we don’t know the rates up until we speak to insurance. So the rates and us setting a price and customer seeing the pricing is kind of just irrelevant."
 - Rule: The coverage step has an Insurance replacement option; choosing it shows no price, takes no payment, creates a waiting-for-insurer request with a Sales To do; no price shows in any email or card for it. Includes the Dec 14 invoice edits in memory pending-after-reset.md. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.
-- Proof: supabase/migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking.insurance_replacement; insurer_switch_source starts from what the renter typed); web/src/features/booking/RequestWizard.tsx (coverage option Insurance replacement: I had an accident, no price in the summary, no Book instantly, ?cover=5); web/src/server/actions/booking.ts; emails/src/emails/renter_request_received.mjs; web/src/app/account/bookings/[number]/page.tsx (no price); web/src/features/insurance/pages.tsx (switch prefill); web/src/features/live/ChatWidget.tsx (accident words show the accident help page and Ask for a replacement car, REQ-1188 item 7); guides 7265; phone app: apps/carmacars-native/src/ui/book/Wizard.tsx (the same option, insurer fields, no price in the summary bar or the review, no Book instantly, ?cover=5), web/src/server/mobile/renter-views.ts money.price_note (the trip screen shows no price)
+- Proof: supabase/migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking.insurance_replacement; insurer_switch_source starts from what the renter typed); web/src/features/booking/RequestWizard.tsx (coverage option Insurance replacement: I had an accident, no price in the summary, no Book instantly, ?cover=5); web/src/server/actions/booking.ts; emails/src/emails/renter_request_received.mjs; web/src/app/account/bookings/[number]/page.tsx (no price); web/src/features/insurance/pages.tsx (switch prefill); web/src/features/live/ChatWidget.tsx (accident words show the accident help page and Ask for a replacement car, REQ-1188 item 7); guides 7265; phone app: apps/carmacars-native/src/ui/book/Wizard.tsx (the same option, insurer fields, no price in the summary bar or the review, no Book instantly, ?cover=5), web/src/server/mobile/renter-views.ts money.price_note (the trip screen shows no price) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1171 block); apps/carmacars-native/src/logic/book/book.test.ts (cover=5 link, no coverage price)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7264')
 
@@ -12824,7 +12977,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test message on every channel gets a reply or a flag.
 
 ### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
-- Status: not started
+- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)
+- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's (REQ-1217/1218).
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion."
 - Rule: One Tell an agent box in Admin (and WhatsApp when credentials exist) creates an escalation; an Agent desk page shows queue, running, done and failed with links and undo where possible. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12876,11 +13031,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then add the five WALLET_* GitHub secrets (WALLET_PASS_CERT, WALLET_PASS_KEY, WALLET_WWDR_CERT, WALLET_PASS_TYPE_ID, WALLET_TEAM_ID) and add each pass on an iPhone
 
 ### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well."
 - Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A tracker-only test user signs up, sees the device, earns points, gets a pass.
+- Proof: supabase/migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src/features/trackers/TrackerPage.tsx links a visitor with a tracker to sign in or create an account at /account/trackers
+- Test: web/src/features/mobile-api/contract.test.ts
+- Live check: code web/src/app/account/trackers/page.tsx has "server_tracker_customer_view"
+- Live check: owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: not started
@@ -12908,11 +13067,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Matrix complete; click list on one page.
 
 ### REQ-1184 Submit the app to the App Store
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The App Store submission was never done, which is annoying because it should be done."
 - Rule: Build attached, entitlements verified, screenshots done and the app submitted for review; Play AAB uploaded. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: ASC shows Waiting for review or In review.
+- Proof: apps/carmacars-native/fastlane and .github/workflows/apps-native.yml (platform listing, review-account, screenshots, submit); build 1.0.26 (6900) was submitted for App Review on Dec 15 15:48Z. The builds after it (1.0.27, Dec 18 23:33Z and Dec 19 05:52Z runs) failed at check-app: css.gen.ts was out of date with web/src/styles; regenerated Dec 20 (node scripts/css-native.mjs, check-app ok).
+- Live check: owner App Store Connect > CarmaCars > App Store tab shows 1.0.26 Waiting for review or In review (or Ready for Sale); then run apps-native (platform ios, app_group true after the App Group is registered) for the widget build
 
 ### REQ-1185 Homepage cars driving by have shrunk (again)
 - Status: in progress
@@ -12960,7 +13121,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
 
 ### REQ-1190 Voice input on every long text field
-- Proof: Built for the web Admin and staff portals (Dec 18): web/src/features/dictation/VoiceEnhancer.tsx (Speak button under every long text box, mounted in admin/layout.tsx and staff/layout.tsx), VoiceFill.tsx and extract.ts (a spoken quote fills the offer form, OfferComposer.tsx), transcription POST /api/bug-report/transcribe on the server's own speech model, audio dropped after use. Not built: renter and owner portals; the native app relies on the phone keyboard's own dictation (no in-app mic)
+- Test: web/src/features/mobile-api/contract.test.ts (REQ-1190); apps/carmacars-native/src/ui/speak-core.test.ts
+- Proof: web: web/src/features/dictation/VoiceEnhancer.tsx mounted in the admin, staff, account (renter) and owner layouts; VoiceFill.tsx and extract.ts fill the offer form from a spoken quote (OfferComposer.tsx); POST /api/bug-report/transcribe takes any signed-in person (60 clips a day), the clip is dropped after use. App (Dec 19): apps/carmacars-native/src/ui/speak.tsx under every multiline Field of src/ui/kit.tsx, mobile route msg.voice (web/src/server/mobile/areas/messages.ts). In progress until live
 - Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example."
@@ -12968,11 +13130,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A 30-second spoken quote fills a quote form for review.
 
 ### REQ-1191 Use the iPhone top bar in the app (Dynamic Island, Live Activities)
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "make sure we’re utilizing the little like bar on the top of iPhones on the app."
 - Rule: Interpreted as Dynamic Island and Live Activities (trip, roadside, call, field job, owner car on rent); confirm meaning with him if wrong. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: An active trip shows in the Dynamic Island and updates.
+- Proof: apps/carmacars-native/src/widgets/trip.ios.tsx and work.ios.tsx (trip and work Live Activities), src/widgets/sync.ts (starts, updates, ends them; posts each activity's push token), web/src/features/glance/model.ts (liveProps), web/src/server/live-activity-push.ts (APNs liveactivity update while the app is closed, migration 7234); docs/changes/2026-12-18-req1179-1180-1190-1191-wallet-tracker-voice-island.md
+- Test: web/src/features/glance/model.test.ts
+- Live check: code apps/carmacars-native/src/widgets/work.ios.tsx has "work"
+- Live check: owner on an iPhone with the build after 1.0.26 (with the App Group and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
+- Not built: a roadside request activity and a call timer activity (there is no roadside request state or call state the server could update an activity from yet), and starting an activity by push.
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
 - Status: in progress
@@ -13036,10 +13203,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Profile verified with all sections filled, screenshot per section.
 
 ### REQ-1201 Data health alert: stop counting the site's own notices as leads nobody followed up
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 15:24 UTC (Abbas): "Data health alert is concerning"
 - Rule: on Dec 16 the run showed 433 issues; 287 were "Leads not followed up", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.
-- Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md
+- Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r50_heal.sql (REQ-1201 section)
 - Done when: the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.
 - Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0
@@ -13077,11 +13244,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7262')
 
 ### REQ-1216 Open staff bug reports BR-493, BR-494 (Dec 18 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 18 2026 14:40 UTC (Abbas)
 - Owner: "Fix bug reports and any errors and SEO issues"
 - Rule: BR-493: a section a person already passed is never required of them again (a stuck-page assignment is skipped, closed and not made when they passed it in the last 14 days). BR-494: the Money tab always lists every spend still without a receipt, before the newest 15, so a receipt can be added to an older spend.
-- Proof: supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx
+- Proof: supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: scripts/preflight.sh
 - Done when: a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')

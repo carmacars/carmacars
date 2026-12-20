@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/portal/data';
-import { rolesOf } from '@/server/door';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { rpc } from '@/lib/db/repo';
 import { maskNumbers } from '@/features/dictation/extract';
 import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, audioKind } from '@/features/bug-report/logs';
 
 // REQ-745 / REQ-1190 (every long text box and the Fill by voice panel use this route): speech to text for the Report a bug form, for browsers with no speech recognition of their own (Safari, iOS,
-// Firefox). The clip goes to the site's speech to text (REQ-836: the paid AI API, src/integrations/transcribe). Staff and Admins only. Nothing is stored: the recording is thrown away once its words are returned (Abbas, Dec 4).
+// Firefox). The clip goes to the site's speech to text (REQ-836: the paid AI API, src/integrations/transcribe). Any signed-in person (REQ-1190, Dec 19: renters and owners too; the 60 clips a day cap holds). Nothing is stored: the recording is thrown away once its words are returned (Abbas, Dec 4).
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 
@@ -15,8 +14,6 @@ export async function POST(req: Request) {
   if (foreignOrigin(req.headers.get('origin'), req.headers.get('host'), req.headers.get('sec-fetch-site'))) return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403, headers: H });
   const user = await currentUser();
   if (!user) return NextResponse.json({ ok: false, message: 'Sign in first.' }, { status: 401, headers: H });
-  const roles = await rolesOf(user.id).catch(() => null);
-  if (!roles || !(roles.admin || roles.va || roles.field || (roles.functions?.length ?? 0) > 0)) return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403, headers: H });
   const form = await req.formData().catch(() => null);
   const f = form?.get('audio');
   if (!(f instanceof File) || f.size === 0) return NextResponse.json({ ok: false, message: 'The recording is missing.' }, { status: 400, headers: H });

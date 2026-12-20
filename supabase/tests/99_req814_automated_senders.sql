@@ -95,6 +95,12 @@ select app.ntf_emit('renter_rental_started', 'booking', (select id from bookings
 select app.process_events(500, now());
 select test.eq('a do_not_email booking emails no renter later either', (select count(*) from notification_outbox o join bookings b on b.id = o.booking_id
   where b.booking_number = 'CC-99903' and o.code = 'renter_rental_started' and o.audience not like 'staff\_%'), 0::bigint);
+-- 7315: the renter email queued before the booking became do_not_email is held back when the sender claims (limit 0: only the check runs, nothing else is claimed)
+select count(*) from app.outbox_claim(0, now());
+select test.eq('an email queued before do_not_email is suppressed when sent, and no renter or owner email of the booking is left to send',
+  (select o.status from notification_outbox o where o.event_id = (select id from t1000 where k = 'loud') and o.audience = 'renter')
+  || '/' || (select count(*) from notification_outbox o join bookings b on b.id = o.booking_id where b.booking_number = 'CC-99903' and o.audience not like 'staff\_%' and o.status in ('queued', 'delayed')),
+  'suppressed/0');
 select test.ok('no automatic text for a do_not_email booking', app.phone_outbox_put('+14165550998', 'Your rental started', 'auto', (select id from bookings where booking_number = 'CC-99903')) is null);
 select test.ok('a staff member''s own text still goes', (app.phone_outbox_put('+14165550998', 'Hi, this is CarmaCars', 'staff', (select id from bookings where booking_number = 'CC-99903'), null, null, null, null, now(), 'queued', test.id('c999_admin'))).id is not null);
 select test.ok('a silent write still runs', (app.door(test.id('c999_admin'), 'aal2', 'ops_do', 'comms_link', jsonb_build_object('kind', 'email',
@@ -303,3 +309,13 @@ select test.ok('REQ-1102 the weekly list and the send step use the same gate',
   and pg_get_functiondef('app.job_marketing(timestamptz)'::regprocedure) like '%not app.marketing_car_ready(x.vehicle_id)%'
   and pg_get_functiondef('app.marketing_new_cars_batch(timestamptz)'::regprocedure) like '%''image'', app.marketing_car_photo(c.vehicle_id)%');
 select test.ok('REQ-1102 a test account address gets no marketing email', not app.marketing_can_email('verify-nce@carmacars.ca'));
+
+-- REQ-1051 (7317): mail from known systems and vendors is not a customer: flagged, off the Unmatched list; a person's mail stays
+insert into inbound_emails (message_id, from_address, subject, body) values
+  ('<v7307a@test>', 'support@info.airwallex.com', 'Your CAD available balance is low', 'x'),
+  ('<v7307b@test>', 'asker@example.test', 'Quote request', 'Is the Civic free on Friday?');
+select test.ok('REQ-1051 a vendor email is flagged automated', (select automated from inbound_emails where message_id = '<v7307a@test>'));
+select test.ok('REQ-1051 a person''s email is not', not (select automated from inbound_emails where message_id = '<v7307b@test>'));
+select test.ok('REQ-1051 the Unmatched list leaves the vendor out and keeps the person',
+  not exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'support@info.airwallex.com')
+  and exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'asker@example.test'));

@@ -281,6 +281,25 @@ test('REQ-297: an untied payment carries its likely bookings, asked with the car
   assert.equal(found.payments.find((x) => x.payment_intent === 'int_k')!.likely_bookings, undefined);
 });
 
+test('REQ-297 (Dec 19): an untied link payment is read in full, matched on the link title, and gets a reason when nothing matches', async () => {
+  const items: AwxIntent[] = [
+    { id: 'int_l1', status: 'SUCCEEDED', amount: 720, currency: 'CAD', created_at: '2026-12-10T23:53:08Z', payment_link_id: 'pl_1' },
+    { id: 'int_l2', status: 'SUCCEEDED', amount: 480, currency: 'CAD', created_at: '2026-12-03T02:38:22Z', payment_link_id: 'pl_2' }
+  ];
+  const asked: unknown[] = [];
+  const found = await findAirwallexPayments(async () => ({ items, has_more: false }), { from: new Date(T0 - 86400000 * 20), to: new Date(T0 + 86400000 * 10), amount_cents: null },
+    async () => ({}), async (q) => { asked.push(q); return q.card_name === 'Rita Renter' ? [{ booking_number: 'CC-7', why: 'name' }] : []; },
+    async (id, link) => (id === 'int_l1'
+      ? { intent: { id, latest_payment_attempt: { payment_method: { card: { brand: 'visa', last4: '1111', fingerprint: 'fp9' } } } } as AwxIntent, link: { title: 'Rita Renter' } }
+      : { intent: null, link: link ? { reference: '' } : null }));
+  const l1 = found.payments.find((x) => x.payment_intent === 'int_l1')!;
+  const l2 = found.payments.find((x) => x.payment_intent === 'int_l2')!;
+  assert.deepEqual(asked[0], { fingerprint: 'airwallex:fp9', card_name: 'Rita Renter', amount_cents: 72000 }, 'the full payment gives the card, the link title stands in for the missing name');
+  assert.deepEqual([l1.card, l1.link_title, l1.likely_bookings, l1.reason], ['visa 1111', 'Rita Renter', [{ booking_number: 'CC-7', why: 'name' }], undefined]);
+  assert.deepEqual([l2.link_title, l2.likely_bookings], [null, []]);
+  assert.match(l2.reason ?? '', /no card, cardholder name or link title/);
+});
+
 test('REQ-580 sweep: known payments are left alone, the site\'s own are settled, the rest are untied', () => {
   const p = sweepPlan([
     { id: 'int_known1', status: 'SUCCEEDED', amount: 10, currency: 'CAD', metadata: { purpose: 'booking_total' } },
@@ -423,4 +442,62 @@ test('REQ-1129 issuing: freeze, unfreeze with a limit, close, and which purchase
   const c = await fake.createCard({ request_id: 'r', cardholder_id: h.cardholder_id, created_by: 'x', nick_name: 'n', limit_cents: 100 });
   await fake.setCard(c.card_id, false, 100);
   assert.equal(fake.cards.get(c.card_id)!.status, 'INACTIVE');
+});
+
+test('REQ-811 (Dec 19): dispute evidence goes to Airwallex as image files on the File Service, then one challenge with the facts and no plate or VIN', async () => {
+  const { challengeBody, evidenceFiles, evidenceMime } = await import('../../features/disputes/airwallex-challenge.ts');
+  const ev = {
+    pack: { id: 'pk1', stripe_dispute_ref: null }, dispute: { amount_cents: 48000, reason: 'fraudulent', evidence_due_at: null, charge_id: null, intent_id: 'int_1' },
+    booking: { id: 'b1', booking_number: 'CC-10999', agreement_number: 'RA-1', status: 'completed', pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-03T15:00:00Z',
+      handed_over_at: '2026-12-01T15:10:00Z', checked_in_at: '2026-12-03T14:50:00Z', vehicle: { year: 2022, make: 'Toyota', model: 'Corolla', plate: 'SECRETPL8', vin: 'SECRETVIN123' }, total_cents: 48000, deposit_cents: 0 },
+    renter: { legal_name: 'Pat Renter', email: 'pat@example.com', mobile: null, address: '1 Secret St', postal_code: null, created_at: '2026-11-01T00:00:00Z' },
+    licence: [{ kind: 'licence_front', status: 'ok', driver: 'Pat', bucket: 'ids', path: 'a/front.jpg', mime: 'image/jpeg', uploaded_at: '' },
+      { kind: 'selfie', status: 'ok', driver: 'Pat', bucket: 'ids', path: 'a/selfie.heic', mime: 'image/heic', uploaded_at: '' }],
+    reports: [
+      { kind: 'check_out', performed_at: '2026-12-03T14:50:00Z', completed_at: '2026-12-03T14:55:00Z', photos: [{ shot: 'front', bucket: 'photos', path: 'r/ret.webp', taken_at: '', latitude: null, longitude: null }] },
+      { kind: 'check_in', performed_at: '2026-12-01T15:00:00Z', completed_at: '2026-12-01T15:05:00Z', photos: [{ shot: 'front', bucket: 'photos', path: 'r/pick.png', taken_at: '', latitude: null, longitude: null }, { shot: 'doc', bucket: 'photos', path: 'r/x.pdf', taken_at: '', latitude: null, longitude: null }] }
+    ],
+    agreements: [{ kind: 'rental_agreement', number: 'RA-1', status: 'completed', completed_at: '2026-11-30T20:00:00Z', document_sha256: null, signed_document: null, companion_document: null, signers: [] }],
+    trips: { previous_completed: 2 }
+  } as unknown as Parameters<typeof challengeBody>[0];
+  assert.equal(evidenceMime(null, 'x/y.JPG'), 'image/jpeg');
+  const files = evidenceFiles(ev);
+  // the HEIC selfie and the PDF are refused by Airwallex, so they are left out; pickup photos come before return photos
+  assert.deepEqual(files.map((f) => [f.type, f.path]), [['CUSTOMER', 'a/front.jpg'], ['ORDER', 'r/pick.png'], ['ORDER', 'r/ret.webp']]);
+  const body = challengeBody(ev, { CUSTOMER: ['f1'], ORDER: ['f2', 'f3'] }, 'dispute_challenge:pk1');
+  assert.equal(body.product_type, 'RESERVE_OR_BOOKING');
+  assert.equal(body.reason, 'PRODUCT_RECEIVED');
+  assert.deepEqual((body.supporting_documents as { documents: Array<{ type: string; file_ids: string[] }> }).documents.map((d) => [d.type, d.file_ids]), [['CUSTOMER', ['f1']], ['ORDER', ['f2', 'f3']]]);
+  assert.deepEqual(body.delivery_info, { delivered_at: '2026-12-01T15:10:00Z' });
+  assert.equal((body.order_info as { total_amount: number }).total_amount, 480);
+  const text = JSON.stringify(body);
+  assert.match(text, /signed the rental agreement/);
+  assert.ok(!/SECRETPL8|SECRETVIN123|Secret St/.test(text), 'no plate, VIN or address goes to Airwallex');
+  // no file: no supporting_documents at all
+  assert.equal(challengeBody(ev, { CUSTOMER: [], ORDER: [] }, 'r').supporting_documents, undefined);
+
+  // the client: the upload goes to the File Service host as multipart with the bearer; the challenge to the dispute path
+  const seen: Array<{ url: string; body: unknown; auth: string | null }> = [];
+  const f = (async (url: string, init: RequestInit) => {
+    const h = new Headers(init.headers);
+    if (url.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 'tok', expires_at: '2026-12-04T16:00:00Z' }), { status: 201 });
+    seen.push({ url, body: init.body instanceof FormData ? 'form' : JSON.parse(String(init.body)), auth: h.get('authorization') });
+    return new Response(JSON.stringify(url.includes('/files/') ? { file_id: 'file_1' } : { id: 'dis_1', status: 'CHALLENGED' }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const api = airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, f, () => T0);
+  assert.deepEqual(await api.uploadFile('CC-10999-id-1.jpeg', new Uint8Array([1, 2, 3]), 'image/jpeg'), { file_id: 'file_1' });
+  assert.equal((await api.challengeDispute('dis_1', body)).status, 'CHALLENGED');
+  assert.deepEqual(seen.map((s) => [s.url, s.auth, s.body === 'form' ? 'form' : (s.body as { request_id: string }).request_id]),
+    [['https://files.sandbox.airwallex.com/api/v1/files/upload', 'Bearer tok', 'form'], ['https://api.sandbox.airwallex.com/api/v1/pa/payment_disputes/dis_1/challenge', 'Bearer tok', 'dispute_challenge:pk1']]);
+});
+
+test('REQ-1061 (Dec 20): a refusal names the field Airwallex points to, so a failed payout says what to fix', async () => {
+  const { airwallexRefusal } = await import('./airwallex-api.ts');
+  const e = airwallexRefusal(400, { code: 'validation_failed', message: 'This field is required', source: 'beneficiary.address.street_address' });
+  assert.equal(e.status, 400);
+  assert.equal(e.code, 'validation_failed');
+  assert.equal(e.message, 'This field is required (field: beneficiary.address.street_address)');
+  assert.equal(airwallexRefusal(500, null).message, 'Airwallex answered 500');
+  assert.match(airwallexRefusal(400, { message: 'Invalid', details: [{ source: 'x' }] }).message, /^Invalid \[\{"source":"x"\}\]$/);
+  assert.equal(airwallexRefusal(400, { message: 'Invalid', details: 'account 123456789 refused' }).message, 'Invalid account *** refused', 'no bank number in the reason');
 });

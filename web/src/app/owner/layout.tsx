@@ -26,6 +26,8 @@ import { liveTokens } from '@/server/live';
 
 // The owner portal shell (04-owner.md): the same phone-first frame as the renter portal. Each page
 // checks the session and the owner role itself (requireOwner).
+import { VoiceEnhancerLazy as VoiceEnhancer } from '@/features/dictation/VoiceEnhancerLazy';
+
 export default async function OwnerLayout({ children }: { children: React.ReactNode }) {
   // R48: the home's own gate here, above the loading boundary, so a refusal is a real 307 (server/portal-access.ts). The
   // other owner pages keep their own checks (some open from emailed links without a session).
@@ -59,7 +61,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
         <LocationSharer />
         <LivePortal tokens={live} />
       </div>
-      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'owner')} />}<TermsGate userId={user.id} portal="owner">{children}</TermsGate></div>
+      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'owner')} />}<TermsGate userId={user.id} portal="owner">{children}</TermsGate><VoiceEnhancer /></div>
     </div>
   );
 }

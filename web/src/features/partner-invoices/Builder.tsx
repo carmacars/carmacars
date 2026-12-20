@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { staffDo } from '@/server/actions/staff-tools';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
-import { DEFAULT_LINE, KINDS, linePayload, totals, type DraftLine } from './model';
+import { DEFAULT_LINE, KINDS, linePayload, moveLine, totals, type DraftLine } from './model';
+import { InvoicePaper } from './InvoicePaper';
 import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // The invoice builder (migration 0547): the partner, the claim it is for, the lines (editable wording, quantity and
@@ -52,7 +53,9 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
     { const to = `${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`; router.push(to, scrollOption(to)); }
     router.refresh();
   });
+  const partner = partners.find((p) => p.id === f.partner_id);
   return (
+    <div className="inv-split">
     <form className="stack ad-form" data-testid="pi-builder" onSubmit={(e) => { e.preventDefault(); save(false); }}>
       <div className="ad-fields">
         <div className="field ad-field"><label className="label" htmlFor="pi-partner">Partner</label>
@@ -79,7 +82,10 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
               : <><div className="field ad-field"><label className="label" htmlFor={`pi-l${i}-q`}>Quantity</label><input className="input" id={`pi-l${i}-q`} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></div>
                 <div className="field ad-field"><label className="label" htmlFor={`pi-l${i}-u`}>Amount ($)</label><input className="input" id={`pi-l${i}-u`} inputMode="decimal" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} data-testid={`pi-l${i}-amount`} /></div></>}
             <label className="check" htmlFor={`pi-l${i}-h`}><input id={`pi-l${i}-h`} type="checkbox" role="switch" className="switch" checked={l.hst} onChange={(e) => setLine(i, { hst: e.target.checked })} /> <span>HST 13%</span></label>
-            {lines.length > 1 && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button>}
+            {lines.length > 1 && <div className="row">
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === 0} onClick={() => setLines((ls) => moveLine(ls, i, -1))} aria-label={`Move line ${i + 1} up`}>Up</button>
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === lines.length - 1} onClick={() => setLines((ls) => moveLine(ls, i, 1))} aria-label={`Move line ${i + 1} down`}>Down</button>
+              <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button></div>}
           </div>))}
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => setLines((ls) => [...ls, { description: DEFAULT_LINE[f.kind] ?? 'Outsourced services', quantity: '1', unit: '', percent: '', base: '', hst: true }])}>Add a line</button>
       </fieldset>
@@ -91,5 +97,8 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
         <button className="btn btn--primary" type="button" disabled={pending} onClick={() => save(true)} data-testid="pi-send">Save and send to the partner</button>
       </div>
     </form>
+    <InvoicePaper testId="pi-paper" from="CarmaCars" billTo={[partner?.name ?? '']} dueOn={f.due_on || null} lines={lines.map((l) => ({ ...l, base: l.percent ? (l.base || f.partner_total) : l.base }))} notes={f.notes}
+      refs={[['Claim', f.claim_number], ['Insurer', f.insurer_name], ['Vehicle', f.vehicle], ['Customer', f.renter_name], ['Booking', f.booking]]} />
+    </div>
   );
 }

@@ -364,10 +364,17 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
     if (run === 'airwallex_find') {
       const known = async (ids: string[]) => (await rpc('server_airwallex_known' as never, { p_ids: ids } as never, SR)) as unknown as AirwallexKnown;
       const found = await findAirwallexPayments((q) => a.api.intents(q), { from: new Date(String(res.from)), to: new Date(String(res.to)), amount_cents: typeof res.amount_cents === 'number' ? res.amount_cents : null }, known,
-        async (q) => (await rpc('server_airwallex_suggest' as never, { p: q } as never, SR)) as unknown as Array<{ booking_number: string; why: string }>);
+        async (q) => (await rpc('server_airwallex_suggest' as never, { p: q } as never, SR)) as unknown as Array<{ booking_number: string; why: string }>,
+        async (id, link) => ({ intent: await a.api.intent(id).catch(() => null), link: link ? await a.api.paymentLink(link).catch(() => null) : null }));
       return { ok: true, result: { from: res.from, to: res.to, amount_cents: res.amount_cents ?? null, ...found } };
     }
-    if (run === 'airwallex_link_preview' || run === 'airwallex_payouts_preview') return { ok: true, result: { ...rest, can_confirm: true } };
+    if (run === 'airwallex_link_preview' || run === 'airwallex_payouts_preview' || run === 'airwallex_dispute_preview') return { ok: true, result: { ...rest, can_confirm: true } };
+    if (run === 'airwallex_dispute') {
+      // REQ-811 (7313): the database checked the key, the Admin, the preview and the pack; the evidence is uploaded and posted here
+      const { submitDisputeToAirwallex } = await import('@/server/airwallex-dispute-submit');
+      const out = await submitDisputeToAirwallex(String(res.actor), String(p.booking_number));
+      return { ok: true, result: { done: true, ...out, marked_submitted: true } };
+    }
     if (run === 'airwallex_link') {
       // Abbas Dec 9: the link is the website's own pay page (/pay/<token>), never the raw Airwallex link. It is made as an Admin
       // makes a card request on the booking (payreq_create, the Airwallex payment started behind it), so paying it records itself.

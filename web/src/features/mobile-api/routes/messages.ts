@@ -12,6 +12,8 @@ export const MESSAGES = {
   'msg.do': send('POST', '/messages/do', obj({ side, action: str({ re: NAME, what: 'the step' }), p: opt(bag({ maxBytes: 20_000 })) })),
   // a photo, PDF or voice note (a form: side, key, file), checked and stored by the website's own upload route
   'msg.upload': photo('/messages/file'),
+  // REQ-1190: a spoken clip (form field audio) turned into words for any long text box in the app; the clip is not kept
+  'msg.voice': photo('/messages/voice'),
   // a file of a conversation: a link valid for 5 minutes, after the conversation's own check
   'msg.fileUrl': send('POST', '/messages/file-url', obj({ side, key: str({ max: 60 }), id: str({ re: UUID, what: 'the file' }) }))
 } as const satisfies RouteTable;

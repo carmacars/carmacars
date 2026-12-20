@@ -680,7 +680,9 @@ export const MONEY_5350_TOOLS: Tool[] = [
   read('dispute_pack', 'Dispute pack', 'The dispute evidence pack of a booking: the latest pack (status, due_at, built_at, submitted_at, document_id), the other IDs on it (a partner, a second driver), and the checklist (the renter\'s licence front and back, the selfie, other IDs, the signed agreement, built with all of it, submitted). An Admin or Finance. Read only.', booking, ['booking']),
   write('dispute_pack_prepare', 'Prepare a dispute pack', 'Build the dispute evidence pack of a booking (or keep the one waiting) with its evidence deadline (due_at), and give the Admins the To do "Submit the dispute pack" due then; alerts follow 5, 2 and 1 days before. The owner submits it in the Airwallex dashboard. An Admin or Finance.',
     ['booking', 'due_at'], { ...booking, due_at: { type: 'string', format: 'date-time', description: 'The evidence deadline' } }),
-  write('dispute_pack_mark_submitted', 'Mark a dispute pack submitted', 'After the owner submitted the built pack in the Airwallex dashboard: marks it submitted and closes the To do. Admins only.', ['booking'], { ...booking })
+  write('dispute_pack_mark_submitted', 'Mark a dispute pack submitted', 'After the owner submitted the built pack in the Airwallex dashboard: marks it submitted and closes the To do. Admins only.', ['booking'], { ...booking }),
+  // REQ-811 (7313)
+  write('airwallex_dispute_submit', 'Send dispute evidence to Airwallex', 'Send the built dispute pack of a booking to Airwallex on the card dispute itself: the renter\'s licence and selfie and the condition report photos as files, the agreement, dates and amounts as text. Then the pack is marked submitted and the dispute shows evidence submitted. Airwallex takes one answer per dispute. Refused when the pack is not built, already submitted, or the disputed payment was not taken through Airwallex. Admins only; no agent. No money moves.', ['booking'], { ...booking })
 ];
 TOOLS.push(...MONEY_5350_TOOLS);
 

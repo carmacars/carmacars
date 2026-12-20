@@ -43249,6 +43249,8 @@ export type Database = {
       server_deposit_reauth_begin: { Args: { p_deposit: string }; Returns: Json };
       server_deposit_reauth_due: { Args: { p_limit?: number }; Returns: Json };
       server_deposit_reauth_finish: { Args: { p: Json }; Returns: Json };
+      server_dispute_airwallex_sent: { Args: { p_by: string; p_pack: string; p: Json }; Returns: Json };
+      server_dispute_airwallex_target: { Args: { p_by: string; p_booking: string }; Returns: Json };
       server_dispute_evidence: { Args: { p_pack: string }; Returns: Json };
       server_dispute_evidence_pre3192: { Args: { p_pack: string }; Returns: Json };
       server_dispute_evidence_pre3292: { Args: { p_pack: string }; Returns: Json };

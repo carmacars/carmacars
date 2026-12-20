@@ -78,6 +78,10 @@ select test.eq('switched off: the claim refuses', (public.server_payout_claim((t
 update program_settings set payouts_airwallex_on = true where id is not null;
 update field_pay_lines set gross_cents = 99000 where id = test.id('apo_line');
 select test.ok('a pay line changed after approval: refused', (public.server_payout_claim((test.apo_p('staff')).id) ->> 'reason') like '%pay line amount changed%');
+select test.eq('7316 (REQ-1080): ...and the Admins get one urgent To do naming the fix, not a silent skip every 5 minutes',
+  (select count(*) || '/' || max(priority) from tasks where task_type = 'payout_problem' and related_id = (test.apo_p('staff')).id and detail like '%pay line amount changed%Cancel it%'), '1/urgent');
+select public.server_payout_claim((test.apo_p('staff')).id);
+select test.eq('...asked again, still one', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (test.apo_p('staff')).id), 1::bigint);
 update field_pay_lines set gross_cents = 64000 where id = test.id('apo_line');
 create temp table apo_c as select public.server_payout_claim((test.apo_p('staff')).id) c;
 select test.eq('claimed: the request id, the bank, the reason', (select (c ->> 'ok') || '/' || (c ->> 'request_id' ~ '^cc_payout_[0-9a-f]{32}$')::text || '/' || (c -> 'bank' ->> 'account_last4') || '/' || (c ->> 'reason') from apo_c), 'true/true/5678/wages_salary');

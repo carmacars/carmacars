@@ -62,3 +62,12 @@ test('REQ-675: copy that reads as machine-written fails the checks; plain copy p
   assert.ok(styleProblems('Elevate your trip with a seamless rental. Unlock peace of mind in Toronto.').some((p) => p.includes('machine-written')));
   assert.ok(!styleProblems('Pick the car up at our Scarborough lot. Bring your licence and a card in your name; we check both at the handover.').some((p) => p.includes('machine-written')));
 });
+
+// REQ-170: every public SEO page template carries the business block (name, address, phone, hours, offerings).
+test('every SEO page template renders the business block', () => {
+  const root = new URL('../../', import.meta.url);
+  for (const f of ['features/seo/Shell.tsx', 'features/places/ServicePage.tsx', 'features/places/HubPage.tsx', 'features/turo-pages/TuroPage.tsx',
+    'features/vehicles/parts.tsx', 'features/trackers/TrackerPage.tsx', 'app/car-rental/[slug]/page.tsx', 'app/guides/[slug]/page.tsx']) {
+    assert.ok(/<BusinessInfo\b/.test(readFileSync(new URL(f, root), 'utf8')), `${f} has no <BusinessInfo />`);
+  }
+});

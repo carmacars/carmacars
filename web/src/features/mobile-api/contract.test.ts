@@ -167,3 +167,11 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   assert.equal(far.trip, null);
   assert.equal(far.cards.length, 1);
 });
+
+// REQ-1190 (Dec 19): every long text box takes a spoken answer in the renter and owner portals and in the app
+test('the app has a voice route and the renter and owner portals mount the Speak button', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.equal(def('msg.voice').multipart, true);
+  for (const f of ['src/app/account/layout.tsx', 'src/app/owner/layout.tsx']) assert.match(readFileSync(f, 'utf8'), /<VoiceEnhancer \/>/, f);
+  assert.doesNotMatch(readFileSync('src/app/api/bug-report/transcribe/route.ts', 'utf8'), /rolesOf/);
+});

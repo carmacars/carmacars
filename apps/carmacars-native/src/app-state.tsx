@@ -43,6 +43,8 @@ export type Preview = { kind: 'public'; label: string } | { kind: 'as'; label: s
 const Ctx = createContext<Value | null>(null);
 const SNAP_CONFIG = 'snap.config.v1';
 const SNAP_ME = 'snap.me.v1';
+/** The app state where a provider exists, else null (the Speak button of a text box works without it). */
+export const useAppOrNull = (): Value | null => useContext(Ctx);
 export const useApp = (): Value => { const v = useContext(Ctx); if (!v) throw new Error('AppProvider is missing'); return v; };
 
 export function AppProvider({ children }: { children: ReactNode }) {

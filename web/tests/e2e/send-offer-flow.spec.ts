@@ -112,8 +112,7 @@ test('reopen offer: the calendar opens in front of the dialog and a new pickup c
   await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${`Ada Reopen ${tag()}`})`;
   await sql`insert into user_roles (user_id, role) values (${id}, 'admin')`;
   const rid = randomUUID(); const remail = `rita.reopen.${tag()}@example.test`;
-  await sql`insert into local_auth.users (id, email, password_hash) values (${rid}, ${remail}, ${hash(PW)})`;
-  await sql`select public.register_account(${rid}, ${remail}, ${'Rita Reopen'}, null)`;
+  await sql`insert into renters (id, user_id, legal_name, date_of_birth, mobile, email, identity_status) values (${rid}, null, 'Rita Reopen', date '1990-05-05', '647-555-0199', ${remail}, 'verified')`;
   const vin = `5XYKF${randomBytes(6).toString('hex').toUpperCase()}`.slice(0, 17).padEnd(17, '3').replace(/[IOQ]/g, 'A');
   const [r] = await sql`select app.vehicle_add(${id}, ${sql.json({ supply_type: 'company', vin, plate: `RO${randomBytes(2).toString('hex').toUpperCase()}`, year: 2024, make: 'Kia', model: 'K5',
     rates: { daily: 10000, weekend: 10000, weekly: 70000, monthly: 300000, deposit: 30000 } })}) as v`;
@@ -128,11 +127,13 @@ test('reopen offer: the calendar opens in front of the dialog and a new pickup c
 
   await signIn(page, email);
   await page.goto(`/admin/bookings/${num!.booking_number}`, { waitUntil: 'networkidle' });
+  // Reopen offer sits in the folded More actions
+  await page.locator('details:has([data-testid=reopen-offer]) > summary').first().click();
   await page.getByTestId('reopen-offer').click();
   const dlg = page.locator('dialog[open]');
   await expect(dlg).toBeVisible();
-  await dlg.locator('input.dp__text').first().click();
-  const pop = dlg.locator('.dp__pop').first();
+  await dlg.getByRole('button', { name: 'Open calendar' }).first().click();
+  const pop = dlg.locator('.dp__pop:not([hidden])');
   await expect(pop).toBeVisible();
   // the topmost element at the middle of the calendar belongs to the calendar, not to the dialog under it
   const front = await pop.evaluate((el) => { const b = el.getBoundingClientRect(); const t = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(b.height / 2, 80)); return !!t && el.contains(t); });

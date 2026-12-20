@@ -787,3 +787,9 @@ select test.eq('M no function of this migration that writes is executable by a b
                         'fill_government_form', 'give_exit_notice', 'complete_exit', 'give_fee_change_notice', 'submit_payout_account',
                         'verify_payout_account', 'start_listing_intake', 'record_listing_upload', 'claim_listing_jobs', 'complete_listing_job',
                         'fail_listing_job', 'publish_listing', 'unlist_listing', 'submit_lead', 'save_form_draft', 'owner_portal_vehicles')), null::text);
+
+-- REQ-426: a 3-row SUV is a 7+ seater from the seat table, never the body's 5 (the GMC Yukon XL of Nov 1)
+select test.eq('REQ-426 the seat table makes a Yukon XL an 8 seater and a Denali a 7, and an SUV gets no body default',
+  (select app.seat_count_for('GMC', 'Yukon XL', 'SLE') || '/' || app.seat_count_for('GMC', 'Yukon XL', 'Denali')
+     || '/' || coalesce(app.body_default_seats('SUV')::text, 'none')
+     || '/' || app.seat_count_for('Mercedes-Benz', 'GLS Maybach GLS600', null)), '8/7/none/4');

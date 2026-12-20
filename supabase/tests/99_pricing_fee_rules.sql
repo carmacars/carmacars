@@ -144,3 +144,5 @@ select test.throws('a fee the booking cannot carry is refused, not ignored',
   $$select test.pf8do('booking_fees_change', 'week', '{"lines": {"delivery": 7500}, "reason": "Delivered"}')$$, 'cannot be added to this booking');
 update program_settings p set weekend_premium_bps = o.weekend_premium_bps, staff_may_edit_fees = o.staff_may_edit_fees from prf_prog2 o where o.id = p.id;
 select set_config('app.paper_fixture', '', false);
+-- the cars above were made with the weekend premium off: put their weekend rate back above daily (0271), so no later file sees a card that breaks the rule
+update rate_cards set daily_rate_cents = daily_rate_cents where effective_to is null and weekend_rate_cents <= daily_rate_cents;

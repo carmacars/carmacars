@@ -97,6 +97,11 @@ for (const it of items) {
   if (!f['Asked']) fail(`${it.id} has no "Asked" date`)
   // REQ-1149: the live audit flags a request still not started a day after it was asked, so its date must be readable
   else if (!askedAt(f['Asked'])) fail(`${it.id} "Asked" names no date the audit can read (start it like "Dec 13 2026 21:18 UTC" or "Nov 25")`)
+  // REQ-1223 (Dec 19): a train revert (b29a8f7e8, Dec 14) removed six REQs' migrations while their Proof still named them, and
+  // nobody noticed for 5 days. A Proof that names a migration file must point at one that exists, whatever the status.
+  for (const q of (f['Proof'] ?? '').match(/supabase\/migrations\/[\w.-]+\.sql/g) ?? []) {
+    if (!fs.existsSync(path.join(root, q))) fail(`${it.id} Proof names a migration that does not exist (removed by a revert?): ${q}`)
+  }
   if (f['Status'] === 'done') {
     if (!f['Proof'] || /^none/i.test(f['Proof'])) fail(`${it.id} is done but has no Proof`)
     if (!f['Test']) fail(`${it.id} is done but has no Test line (use "GAP" to record a missing test)`)

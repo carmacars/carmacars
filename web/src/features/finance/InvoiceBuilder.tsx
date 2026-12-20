@@ -6,7 +6,8 @@ import { moneyDo } from '@/server/actions/money-edits';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
-import { linePayload, totals, type DraftLine } from '@/features/partner-invoices/model';
+import { linePayload, moveLine, totals, type DraftLine } from '@/features/partner-invoices/model';
+import { InvoicePaper } from '@/features/partner-invoices/InvoicePaper';
 
 // REQ-978 (Mahad doc 2 edit 25): an invoice to anyone, no booking needed. Who it is for, the lines (description, quantity,
 // price, HST), the due date, the notes and an optional booking, car or claim. Saved as a draft; Send numbers it (INV-) and
@@ -42,6 +43,7 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
   const input = (k: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div className="field ad-field"><label className="label" htmlFor={`gi-${k}`}>{label}</label><input className="input" id={`gi-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`gi-${k}`} {...props} /></div>);
   return (
+    <div className="inv-split">
     <form className="stack ad-form" data-testid="gi-builder" onSubmit={(e) => { e.preventDefault(); save(''); }}>
       <div className="ad-fields">
         {input('to_name', 'Who it is for (name or company)', { required: true })}
@@ -60,7 +62,10 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
             <div className="field ad-field"><label className="label" htmlFor={`gi-l${i}-q`}>Quantity</label><input className="input" id={`gi-l${i}-q`} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></div>
             <div className="field ad-field"><label className="label" htmlFor={`gi-l${i}-u`}>Price ($)</label><input className="input" id={`gi-l${i}-u`} inputMode="decimal" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} data-testid={`gi-l${i}-price`} /></div>
             <label className="check" htmlFor={`gi-l${i}-h`}><input id={`gi-l${i}-h`} type="checkbox" role="switch" className="switch" checked={l.hst} onChange={(e) => setLine(i, { hst: e.target.checked })} /> <span>HST 13%</span></label>
-            {lines.length > 1 && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button>}
+            {lines.length > 1 && <div className="row">
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === 0} onClick={() => setLines((ls) => moveLine(ls, i, -1))} aria-label={`Move line ${i + 1} up`}>Up</button>
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === lines.length - 1} onClick={() => setLines((ls) => moveLine(ls, i, 1))} aria-label={`Move line ${i + 1} down`}>Down</button>
+              <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button></div>}
           </div>))}
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => setLines((ls) => [...ls, blank()])}>Add a line</button>
       </fieldset>
@@ -73,5 +78,8 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
         <button className="btn btn--primary" type="button" disabled={pending || !f.to_email.trim()} onClick={() => save('email')} data-testid="gi-send">Save and send by email</button>
       </div>
     </form>
+    <InvoicePaper testId="gi-paper" from="CarmaCars" billTo={[f.to_name, f.to_address]} dueOn={f.due_on || null} lines={lines} notes={f.notes}
+      refs={[['Booking', f.booking], ['Claim', f.claim]]} />
+    </div>
   );
 }
