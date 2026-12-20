@@ -490,3 +490,14 @@ test('REQ-811 (Dec 19): dispute evidence goes to Airwallex as image files on the
   assert.deepEqual(seen.map((s) => [s.url, s.auth, s.body === 'form' ? 'form' : (s.body as { request_id: string }).request_id]),
     [['https://files.sandbox.airwallex.com/api/v1/files/upload', 'Bearer tok', 'form'], ['https://api.sandbox.airwallex.com/api/v1/pa/payment_disputes/dis_1/challenge', 'Bearer tok', 'dispute_challenge:pk1']]);
 });
+
+test('REQ-1061 (Dec 20): a refusal names the field Airwallex points to, so a failed payout says what to fix', async () => {
+  const { airwallexRefusal } = await import('./airwallex-api.ts');
+  const e = airwallexRefusal(400, { code: 'validation_failed', message: 'This field is required', source: 'beneficiary.address.street_address' });
+  assert.equal(e.status, 400);
+  assert.equal(e.code, 'validation_failed');
+  assert.equal(e.message, 'This field is required (field: beneficiary.address.street_address)');
+  assert.equal(airwallexRefusal(500, null).message, 'Airwallex answered 500');
+  assert.match(airwallexRefusal(400, { message: 'Invalid', details: [{ source: 'x' }] }).message, /^Invalid \[\{"source":"x"\}\]$/);
+  assert.equal(airwallexRefusal(400, { message: 'Invalid', details: 'account 123456789 refused' }).message, 'Invalid account *** refused', 'no bank number in the reason');
+});

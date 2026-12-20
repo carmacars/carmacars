@@ -4044,6 +4044,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/owner/requirements.md has "Android emulator"
 - Live check: doc .github/workflows/apps-native.yml has "emulator-smoke.sh"
 - Checked: Dec 19 sweep (REQ-1223): the android-test emulator job never ran; its first run failed on a stale css.gen.ts, regenerated in this head.
+- Checked: Dec 20 (REQ-1223): android-test on train 4z23 (run 50570181675) failed on a stale css.gen.ts again; regenerated, and ci.yml fast plus scripts/preflight.sh now run css-native.mjs --check.
 
 ### REQ-327 Quo credit warning clears itself
 - Status: done
@@ -10432,6 +10433,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not ('bank' = any (app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')))
 - Live check: sql select not ('bank' = any (app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')))
 - Checked: Dec 19 sweep (REQ-1223): waits for REQ-1225 (wallet pays what fits, 7306) to go live; no owner payout since Dec 10.
+- Checked: Dec 20 (REQ-1223): owner payouts of Karan, max, Kartik and Aditya failed again on Dec 19 with "Airwallex refused it: This field is required" at beneficiary creation (no beneficiary made). airwallexRefusal (airwallex-api.ts) now adds the field Airwallex names; the next try records it. Mahad: bank blocker; Sala: not approved in the call.
 
 ### REQ-1060 Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)
 - Status: in progress
@@ -11698,6 +11700,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6680_req1008_monthly_payroll.sql has "REQ-1080"
 - Live check: sql select not exists (select 1 from payouts where kind = 'staff_pay' and status = 'pending_approval' and scheduled_for < current_date)
 - Checked: Dec 19 sweep (REQ-1223): waits for REQ-1225 (wallet pays what fits, 7306) to go live; no owner payout since Dec 10.
+- Checked: Dec 20 (REQ-1223): 7306 is live (4z23) but staff pay b2f1d230 ($365.90, approved Dec 12) never went: its one pay line no longer adds up to the payout, so the claim refused it every 5 minutes in silence. 7316 raises an urgent payout_problem To do for such refusals; the payout needs an Admin to cancel it and build the run again.
 
 ### REQ-1114 Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)
 - Status: done
