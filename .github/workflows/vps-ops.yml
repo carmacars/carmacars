@@ -481,48 +481,27 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: place_hub timing (read only; plans and timings only)
+      - name: what else happened at 23:40 (read only; counts of marker words only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
-          Q <<'SQL'
-          select calls, round(mean_exec_time) mean_ms, round(max_exec_time) max_ms, round(stddev_exec_time) sd_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 80) q
-            from pg_stat_statements where query ~ 'place_hub' order by total_exec_time desc limit 6;
-          select p.oid::regprocedure, p.proconfig, p.provolatile from pg_proc p where p.proname = 'place_hub';
-          show jit;
-          SQL
-          echo "== anon timing, 3 cold-ish pairs then repeat"
-          Q <<'SQL'
-          \timing on
-          begin read only;
-          set local role anon;
-          select length(public.place_hub('rental','car-subscription','ambleside-on')::text);
-          select length(public.place_hub('rental','car-subscription','ambleside-on')::text);
-          select length(public.place_hub('rental','minivan-rental','lefroy-on')::text);
-          select length(public.place_hub('rental','weekly-car-rental','keswick-on')::text);
-          rollback;
-          SQL
-          echo "== nested plans over 100 ms (a new pair)"
-          Q <<'SQL'
-          begin read only;
-          load 'auto_explain';
-          set local auto_explain.log_min_duration = 100;
-          set local auto_explain.log_nested_statements = on;
-          set local auto_explain.log_analyze = on;
-          set local client_min_messages = log;
-          explain (analyze, summary on, costs off) select public.place_hub('rental','luxury-car-rental','sutton-on');
-          rollback;
-          SQL
-          echo "== #418 admin hints (24 h, page and hints prefix only)"
-          Q <<'SQL'
-          select left(path, 40) path, left(split_part(stack, E'\n', 1), 160) hints, count(*) from client_errors
-           where created_at > now() - interval '30 hours' and message ~ '#418' group by 1,2 order by 3 desc limit 10;
-          SQL
+          echo "== containers started (age)"
+          docker ps --format '{{.Names}} {{.Status}}' | grep -E 'rest|kong|caddy|web|db' | sort
+          for c in supabase-rest carmacars-rest-staff supabase-kong supabase-db; do
+            echo "== $c: schema reloads per hour (last 30 h)"
+            docker logs --since 30h --timestamps $c 2>&1 | grep -iE "schema cache (loaded|reload)|reloading schema|Listener|connection (lost|retr)" | cut -c1-13 | sort | uniq -c | tail -n 32
+            echo "== $c: marker words 2026-12-19 23:39:30 to 23:40:30"
+            docker logs --since 30h --timestamps $c 2>&1 | grep -E "^2026-12-19T23:(39:[345]|40:[0-2])" | grep -oiE "schema cache|reload|pool|timeout|acquisition|PGRST[0-9]+|50[0-9]|canceling statement|terminating|checkpoint|deadlock|lock|autovacuum|connection" | sort | uniq -c | sort -rn | head -n 15
+          done
+          echo "== db lines per second 23:39:55-23:40:15 (count only)"
+          docker logs --since 30h --timestamps supabase-db 2>&1 | grep -E "^2026-12-19T23:(39:5[5-9]|40:0[0-9]|40:1[0-5])" | cut -c1-19 | sort | uniq -c
+          echo "== event triggers"
+          docker exec -i supabase-db psql -U supabase_admin -d postgres -X -c "select evtname, evtevent, evtfoid::regproc from pg_event_trigger" 2>&1 | head -20
+          echo "== minute jobs that run DDL words (job names only)"
+          docker exec -i supabase-db psql -U supabase_admin -d postgres -X -c "select jobname, schedule from cron.job where command ~* '(create|alter|drop|comment on|refresh materialized|grant|notify)' order by 1" 2>&1 | head -40
           REMOTE
-          echo "::notice::place_hub diag done"
   db-explain:
     if: inputs.action == 'db-explain'
     runs-on: ubuntu-24.04
