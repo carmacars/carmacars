@@ -3873,11 +3873,11 @@
   "id": "REQ-390",
   "title": "Deposit and payment link sent by email; email is the default",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 30 (chat turns 2421, 2423, 2425; date inferred)",
   "done_when": "a confirmed booking gets one deposit link by email 24 hours before pickup; a failed send makes a task; offers and payment links default to email.",
-  "reason": "Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); ...",
-  "test": "supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts"
+  "reason": "",
+  "test": "supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_deposit_pickup_day.sql (REQ-390 section)"
  },
  {
   "id": "REQ-391",
