@@ -10968,5 +10968,15 @@
   "done_when": "on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.",
   "reason": "migrations/7306_req1225_wallet_pays_what_fits.sql (app.server_payout_wallet_check returns send); web/src/server/payment-account-provider-payouts.ts (runPayouts sends that list); web/src/integrations/payments/payment-account-provider-payouts.ts accountVersionBody (Dec 19 live: payment account provider refused new...",
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines); web/src/server/payout-steps.test.ts (the payouts client)"
+ },
+ {
+  "id": "REQ-1227",
+  "title": "The connector reopens expired offers (Dec 20 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 20 2026 14:30 UTC (Abbas pressed \"Reopen them\" on the expired-offers card)",
+  "done_when": "on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.",
+  "reason": "migrations/7335_req1227_reopen_offer_connector.sql; web/src/features/api-access/tools.ts (reopen_offer)",
+  "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
  }
 ]

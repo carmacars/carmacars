@@ -392,3 +392,5 @@ select test.eq('a chat request expires after one day', app.todo_expires_after('c
 select test.eq('a deposit release is closed by a person, never by the clock', (select auto_close from task_rules where task_type = 'release_deposit') || '/' || coalesce(app.todo_expires_after('release_deposit')::text, 'none'), 'person/none');
 select test.throws('a new To do type without an auto-close rule is refused',
   $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');
+-- 7335 (REQ-1227): the connector reopens an expired offer through the Admin action of the Reopen offer button
+select test.eq('reopen_offer: the connector maps it to the Admin action', app.api_action('reopen_offer') ->> 'name', 'reopen_expired');
