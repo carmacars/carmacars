@@ -129,7 +129,7 @@ the rules). Counts at the end.
 
 Known and left to their owners this release: the car card's swipe, hover and drive-off (r50-cards).
 
-## Porting to the Almash builds
+## Porting to other builds
 
 The portable kit (`web/src/portable/motion/`, no brand, no framework in the runtime) now carries:
 

@@ -4,7 +4,7 @@ Owner rules, Dec 4 to Dec 7 2026 (REQ-689, REQ-741, REQ-743, REQ-836; WhatsApp s
 CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow.json`, it only shrinks).
 
 ## Used
-- Hosting: our own VPS (self-hosted Supabase and Postgres, Caddy) behind Cloudflare. Every Almash brand deploys the same way.
+- Hosting: our own VPS (self-hosted Supabase and Postgres, Caddy) behind Cloudflare. The owner's other builds deploy the same way.
 - AI: Cloudflare Workers AI on the Workers Paid plan (REQ-836, Dec 7; reverses REQ-732), through one OpenAI-compatible adapter so the provider is a setting (docs/owner/ai-provider.md). The server's own models (Ollama, whisper.cpp) are removed (Dec 7): the deploy deletes their containers, volumes and images. Only the OCR container (tesseract, REQ-835) stays on the server.
 - Gemini: only the manual subscription photo studio in the CarmaCars Chrome (/admin/gemini-studio, REQ-743). No Gemini API, no key.
 - Phones: Quo main line (menu, an option goes to the Twilio extension line); Twilio for staff extensions and browser phones.

@@ -13,6 +13,7 @@ step "train-base is an ancestor of HEAD" git merge-base --is-ancestor "$base" HE
 step "train size (base $base)" env GITHUB_REF_NAME="$ref" node scripts/check-train-size.mjs --base "$base"
 step "test budget" node scripts/check-test-budget.mjs
 step "vendor names" node scripts/check-vendor-names.mjs
+step "partner docs name no other business (Almash REQ-042)" node scripts/check-partner-docs.mjs
 step "services" node scripts/check-services.mjs
 step "date-safe tests" node scripts/check-date-safe.mjs --base "$base"
 step "a test with every change (REQ-937)" node scripts/check-change-has-test.mjs --base "$base"
