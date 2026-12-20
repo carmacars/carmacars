@@ -209,6 +209,11 @@ jobs:
       - name: Native app logic and API client tests (no install, about a second; the store builds are apps-native.yml, on demand)
         working-directory: apps/carmacars-native
         run: node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
+      - name: The native app's style table matches web/src/styles (REQ-326; apps-native android-test failed twice on a stale css.gen.ts)
+        working-directory: apps/carmacars-native
+        run: |
+          npm i -s --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/cssdeps" css-tree@1.1.3
+          NODE_PATH="$RUNNER_TEMP/cssdeps/node_modules" node scripts/css-native.mjs --check
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck

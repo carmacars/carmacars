@@ -27,6 +27,16 @@ export class AirwallexError extends Error {
 
 type Json = Record<string, unknown>;
 
+/** REQ-1061 (Dec 20): Airwallex's message alone ("This field is required") hid which field; the error names the field it
+ *  points to (source) and any details, so a refused payout says what to fix. */
+export function airwallexRefusal(status: number, body: unknown): AirwallexError {
+  const e = (body ?? {}) as { code?: string; message?: string; source?: unknown; details?: unknown };
+  const at = typeof e.source === 'string' && e.source.trim() ? ` (field: ${e.source.trim().slice(0, 120)})` : '';
+  const more = e.details == null ? '' : ` ${(typeof e.details === 'string' ? e.details : JSON.stringify(e.details)).slice(0, 160)}`;
+  return new AirwallexError(status, e.code ?? null, `${e.message ?? `Airwallex answered ${status}`}${at}${more}`);
+}
+
+
 /** A card as Airwallex reports it on a payment attempt (card, or the card behind Apple Pay or Google Pay). */
 export interface AwxCard { brand?: string; last4?: string; expiry_month?: string; expiry_year?: string; fingerprint?: string; card_type?: string; number_type?: string; type?: string; name?: string; issuer_country_code?: string }
 export interface AwxAttempt {
@@ -173,8 +183,7 @@ export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, 
     if (r.status === 401 && !retried) { token = null; return call<T>(method, path, body, query, true); }
     const b = await read(r);
     if (!r.ok) {
-      const e = (b ?? {}) as { code?: string; message?: string };
-      throw new AirwallexError(r.status, e.code ?? null, e.message ?? `Airwallex answered ${r.status}`);
+      throw airwallexRefusal(r.status, b);
     }
     return b as T;
   }
@@ -191,8 +200,7 @@ export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, 
     if (r.status === 401 && !retried) { token = null; return upload<T>(name, bytes, mime, notes, true); }
     const b = await read(r);
     if (!r.ok) {
-      const e = (b ?? {}) as { code?: string; message?: string };
-      throw new AirwallexError(r.status, e.code ?? null, e.message ?? `Airwallex answered ${r.status}`);
+      throw airwallexRefusal(r.status, b);
     }
     return b as T;
   }
