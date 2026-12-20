@@ -12989,11 +12989,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then add the five WALLET_* GitHub secrets (WALLET_PASS_CERT, WALLET_PASS_KEY, WALLET_WWDR_CERT, WALLET_PASS_TYPE_ID, WALLET_TEAM_ID) and add each pass on an iPhone
 
 ### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well."
 - Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A tracker-only test user signs up, sees the device, earns points, gets a pass.
+- Proof: supabase/migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src/features/trackers/TrackerPage.tsx links a visitor with a tracker to sign in or create an account at /account/trackers
+- Test: web/src/features/mobile-api/contract.test.ts
+- Live check: code web/src/app/account/trackers/page.tsx has "server_tracker_customer_view"
+- Live check: owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: not started
@@ -13021,11 +13025,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Matrix complete; click list on one page.
 
 ### REQ-1184 Submit the app to the App Store
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The App Store submission was never done, which is annoying because it should be done."
 - Rule: Build attached, entitlements verified, screenshots done and the app submitted for review; Play AAB uploaded. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: ASC shows Waiting for review or In review.
+- Proof: apps/carmacars-native/fastlane and .github/workflows/apps-native.yml (platform listing, review-account, screenshots, submit); build 1.0.26 (6900) was submitted for App Review on Dec 15 15:48Z. The builds after it (1.0.27, Dec 18 23:33Z and Dec 19 05:52Z runs) failed at check-app: css.gen.ts was out of date with web/src/styles; regenerated Dec 20 (node scripts/css-native.mjs, check-app ok).
+- Live check: owner App Store Connect > CarmaCars > App Store tab shows 1.0.26 Waiting for review or In review (or Ready for Sale); then run apps-native (platform ios, app_group true after the App Group is registered) for the widget build
 
 ### REQ-1185 Homepage cars driving by have shrunk (again)
 - Status: in progress
@@ -13082,11 +13088,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A 30-second spoken quote fills a quote form for review.
 
 ### REQ-1191 Use the iPhone top bar in the app (Dynamic Island, Live Activities)
-- Status: not started
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "make sure we’re utilizing the little like bar on the top of iPhones on the app."
 - Rule: Interpreted as Dynamic Island and Live Activities (trip, roadside, call, field job, owner car on rent); confirm meaning with him if wrong. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: An active trip shows in the Dynamic Island and updates.
+- Proof: apps/carmacars-native/src/widgets/trip.ios.tsx and work.ios.tsx (trip and work Live Activities), src/widgets/sync.ts (starts, updates, ends them; posts each activity's push token), web/src/features/glance/model.ts (liveProps), web/src/server/live-activity-push.ts (APNs liveactivity update while the app is closed, migration 7234); docs/changes/2026-12-18-req1179-1180-1190-1191-wallet-tracker-voice-island.md
+- Test: web/src/features/glance/model.test.ts
+- Live check: code apps/carmacars-native/src/widgets/work.ios.tsx has "work"
+- Live check: owner on an iPhone with the build after 1.0.26 (with the App Group and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
+- Not built: a roadside request activity and a call timer activity (there is no roadside request state or call state the server could update an activity from yet), and starting an activity by push.
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
 - Status: in progress
