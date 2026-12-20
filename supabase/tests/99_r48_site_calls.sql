@@ -213,6 +213,14 @@ select test.ok('the alert names the lead and opens the conversation',
   (select x ->> 'customer_name' = 'M981 Lead' and x ->> 'channel' = 'text' and x ->> '_url' like '%/staff/messages?c=l:%'
      from (select app.notification_payload('sales_customer_message', e, '{}'::jsonb) x from app_events e
             where e.code = 'sales_customer_message' and e.entity = 'phone_activity' and e.entity_id = (select id from phone_activity where body = 'm981 is the car free')) q));
+-- 7051 and 5585 (REQ-614): a live chat from the lead reaches the same salesperson (the chat leg of the Done when)
+insert into chat_conversations (id, token, number, status, name, email, visitor_id)
+  values (test.id('m981:chat'), 'm981chat' || repeat('0', 56), 'LC-M981', 'ai', 'M981 Lead', 'm981.lead@example.test', test.id('m981:chatv'));
+select test.eq('REQ-614: the chat of a lead belongs to their salesperson',
+  app.chat_sales_handlers((select c from chat_conversations c where c.id = test.id('m981:chat'))) @> array[test.id('m981_sales')], true);
+select app.server_chat_visitor_message('m981chat' || repeat('0', 56), 'm981 chat: is the car free');
+select test.eq('REQ-614: a live chat message alerts the salesperson',
+  (select count(*) from app_events where code = 'sales_customer_message' and entity = 'chat_conversation' and entity_id = test.id('m981:chat') and payload -> 'to' ? test.id('m981_sales')::text), 1::bigint);
 -- the first machine text, before anything flags the thread
 insert into phone_activity (thread_id, kind, direction, body, started_at) values ((select id from phone_threads where number = '+16475550981'), 'text', 'in', 'm981 your verification code is 123456', now());
 select test.eq('a machine sender alerts nobody, from its first text',
