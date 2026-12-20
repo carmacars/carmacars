@@ -44,6 +44,8 @@ name: vps-ops
 #   field-route-check    read only (REQ-1224): is the hourly field routing (carmacars-field-shift-plan) running, and why an open job
 #                        in the next 72 hours has nobody: its last runs and their result, the two settings, how many field people
 #                        may get work, and per job (id prefix only) the shift checks and who each pick would choose (yes/no). No names.
+#   todo-pile            read only (REQ-1022): open To dos by type, queue and age, how many carry an agent note, and the 7320 dedupe state.
+#                        Counts only.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -51,7 +53,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -456,6 +458,29 @@ jobs:
           echo "== migrations 7305/7323 applied"; P "select version from supabase_migrations.schema_migrations where version in ('7305', '7323') order by 1"
           REMOTE
           echo "::notice title=field-route-check::last run $(sed -n '/== last 8 runs/{n;p}' /tmp/fr.txt)"
+
+  todo-pile:
+    # REQ-1022: what the open To do pile is made of. Counts only (public logs).
+    if: inputs.action == 'todo-pile'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open To dos by type (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/tp.txt
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 120; }
+          echo "== open total"; P "select count(*) from tasks where status = 'open'"
+          echo "== open by type (type, queue, n, older than 3 d, older than 14 d, with AG- note)"
+          P "select task_type, coalesce(queue, ''), count(*), count(*) filter (where created_at < now() - interval '3 days'), count(*) filter (where created_at < now() - interval '14 days'), count(*) filter (where coalesce(detail, '') like '%AG-%') from tasks where status = 'open' group by 1, 2 order by 3 desc limit 60"
+          echo "== open with a booking that is over (returned/closed/cancelled/expired/declined/no_show), by type"
+          P "select t.task_type, b.status, count(*) from tasks t join bookings b on b.id = t.booking_id where t.status = 'open' and b.status in ('returned', 'closed', 'cancelled', 'expired', 'declined', 'no_show') group by 1, 2 order by 3 desc limit 30"
+          echo "== open per day created (last 10 days)"; P "select created_at::date::text, count(*) from tasks where status = 'open' group by 1 order by 1 desc limit 10"
+          echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
+          REMOTE
+          echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"
 
   crawl-report:
     if: inputs.action == 'crawl-report'
