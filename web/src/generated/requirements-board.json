@@ -4233,10 +4233,10 @@
   "id": "REQ-426",
   "title": "Seat counts right for every car (7+ filter)",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 1 (chat turns 2730; date inferred)",
   "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
-  "reason": "",
+  "reason": "migrations/0350_seat_counts.sql, migrations/7330_req426_three_row_suv_seats.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or minivan never gets the body default of 5; backfill seat...",
   "test": "supabase/tests/11_owners_forms_listings.sql (REQ-426 line)"
  },
  {

@@ -791,4 +791,5 @@ select test.eq('M no function of this migration that writes is executable by a b
 -- REQ-426: a 3-row SUV is a 7+ seater from the seat table, never the body's 5 (the GMC Yukon XL of Nov 1)
 select test.eq('REQ-426 the seat table makes a Yukon XL an 8 seater and a Denali a 7, and an SUV gets no body default',
   (select app.seat_count_for('GMC', 'Yukon XL', 'SLE') || '/' || app.seat_count_for('GMC', 'Yukon XL', 'Denali')
-     || '/' || coalesce(app.body_default_seats('SUV')::text, 'none')), '8/7/none');
+     || '/' || coalesce(app.body_default_seats('SUV')::text, 'none')
+     || '/' || app.seat_count_for('Mercedes-Benz', 'GLS Maybach GLS600', null)), '8/7/none/4');
