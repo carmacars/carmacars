@@ -4236,7 +4236,7 @@
   "status": "in progress",
   "asked": "Nov 1 (chat turns 2730; date inferred)",
   "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
-  "reason": "migrations/0350_seat_counts.sql, migrations/7330_req426_three_row_suv_seats.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or minivan never gets the body default of 5; backfill seat...",
+  "reason": "migrations/0350_seat_counts.sql, migrations/7330_req426_three_row_suv_seats.sql, migrations/7331_req426_seat_table_two_row.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or...",
   "test": "supabase/tests/11_owners_forms_listings.sql (REQ-426 line)"
  },
  {
