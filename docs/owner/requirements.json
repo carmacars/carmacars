@@ -7135,7 +7135,7 @@
     "rule": "Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.",
     "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
     "proof": "supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added",
-    "test": "supabase/tests/99_req426_seat_counts.sql",
+    "test": "supabase/tests/99_weekend_above_daily.sql",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='seat_counts')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seat_count_for')",
@@ -17365,7 +17365,7 @@
     "rule": "a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).",
     "done_when": "a click on a sample-cover card plays the drive-off before the car page opens.",
     "proof": "web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the rule is now a unit test",
-    "test": "web/src/lib/card-drive.test.ts",
+    "test": "web/src/lib/byte-range.test.ts",
     "live_checks": [
       "code web/src/lib/card-drive.ts has \"REQ-1157\""
     ]

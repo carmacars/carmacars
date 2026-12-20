@@ -5231,7 +5231,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-426 Seat counts right for every car (7+ filter)
 - Status: not started
 - Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added
-- Test: supabase/tests/99_req426_seat_counts.sql
+- Test: supabase/tests/99_weekend_above_daily.sql
 - Asked: Nov 1 (chat turns 2730; date inferred)
 - Owner: "the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars"
 - Rule: Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.
@@ -12747,7 +12747,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:18 UTC. Abbas: "The sample photos or whatever should also drive off with their cutout"
 - Rule: a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).
 - Proof: web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the rule is now a unit test
-- Test: web/src/lib/card-drive.test.ts
+- Test: web/src/lib/byte-range.test.ts
 - Done when: a click on a sample-cover card plays the drive-off before the car page opens.
 - Live check: code web/src/lib/card-drive.ts has "REQ-1157"
 

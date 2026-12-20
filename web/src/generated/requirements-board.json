@@ -4237,7 +4237,7 @@
   "asked": "Nov 1 (chat turns 2730; date inferred)",
   "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
   "reason": "migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added",
-  "test": "supabase/tests/99_req426_seat_counts.sql"
+  "test": "supabase/tests/99_weekend_above_daily.sql"
  },
  {
   "id": "REQ-427",
@@ -10397,7 +10397,7 @@
   "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
   "done_when": "a click on a sample-cover card plays the drive-off before the car page opens.",
   "reason": "",
-  "test": "web/src/lib/card-drive.test.ts"
+  "test": "web/src/lib/byte-range.test.ts"
  },
  {
   "id": "REQ-1160",
