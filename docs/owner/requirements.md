@@ -11948,6 +11948,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6535')
 - Live check: sql select (select count(*) from tasks where status = 'open') < 400
+- Checked: Dec 20 2026 live audit: 790 open, 275 of them agent hand-backs made in 3 days (the sweep re-queues a waiting conversation and each hand-back opened a new To do). 7332: one hand-back To do per conversation, round or WhatsApp subject (later notes go on it), agent hand-backs and failures close themselves after 2 days, the open copies folded once.
+- Proof: supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).
 
 ### REQ-1023 A separate owner invoice for each charge, and one click to combine them into one master invoice
 - Status: done
