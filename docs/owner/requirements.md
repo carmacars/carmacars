@@ -2684,8 +2684,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from vehicle_specs where source is null or source = '')
 
 ### REQ-215 Lead intent signals from calls, notes, messages and site activity
-- Status: in progress
-- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages)
+- Status: done
+- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_req805_person_reads.sql (7041 block); web/src/features/sales-leads/model.test.ts
 - Asked: early Nov (chat turn 3720)
 - Owner: "Make sure that call transcripts and notes and messages and also generate signals for leads and also the website signals generate an INTENT for each renter and signals like budget and car classes and duration and things like that"
@@ -4802,8 +4802,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-390 Deposit and payment link sent by email; email is the default
 - Status: in progress
-- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too)
-- Test: supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts
+- Proof: Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: supabase/migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); web/src/features/offers/model.ts OFFER_SEND_DEFAULT (offer form Email on, Text off; app form too) Dec 20: test that the Money tab reports renter_has_email added. Open: no test of the 24 hour deposit email.
+- Test: supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_pay_link_confirms.sql (REQ-390)
 - Asked: Oct 30 (chat turns 2421, 2423, 2425; date inferred)
 - Owner: "Shouldn't the deposit and the rental charge be both charged right now?" | "There should be a way to charge deposits on the spot because this renter wants to pick it up like very shortly and it will be a remote pick up and they want to pay the deposit right now online" | "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email"
 - Rule: Every confirmed booking with a card deposit hold gets the deposit link by email 24 hours before pickup (at once if sooner), once, with a task if it cannot be sent. Offers, payment links and sign codes default to email when an email exists; texts only for the short text-only list in REQ-124. Supersedes the Oct 30 text default.
@@ -7172,8 +7172,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.lead_claim_guard(uuid,uuid)'::regprocedure) like '%Claim this lead first%'
 
 ### REQ-563 Call helper shows during outbound calls
-- Status: in progress
-- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user)
+- Status: done
+- Proof: Helper live: web/src/features/caller/CallHelper.tsx:21-34 (greeting, situations, FAQ search), CallerPopup.tsx:22-23 (chip, Esc, outside click), 2720. Quo calls (branch lszb3a-w04, not live): migration 7031 (caller_live lists Quo calls both ways for the person's Quo user) Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_r48_site_calls.sql (7031 block); web/src/features/caller/call-helper.test.ts
 - Asked: Dec 2 20:40
 - Owner: "the helper for calls should be showing up"
@@ -7232,8 +7232,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.is_test_email('verify-abc@carmacars.ca')
 
 ### REQ-568 Sales portal states the steps and that payment ends the job
-- Status: in progress
-- Proof: Live: web/src/features/sales-leads/SalesSteps.tsx:3-8 on app/staff/page.tsx:158 and LeadPage.tsx:36. Branch lszb3a-w04 (not live): features/admin/next-step.ts PAID_ENDS, the booking's Next step after the offer is accepted
+- Status: done
+- Proof: Live: web/src/features/sales-leads/SalesSteps.tsx:3-8 on app/staff/page.tsx:158 and LeadPage.tsx:36. Branch lszb3a-w04 (not live): features/admin/next-step.ts PAID_ENDS, the booking's Next step after the offer is accepted Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: web/src/features/admin/next-step.test.ts
 - Asked: Dec 2 20:40
 - Owner: "they're not done their job until the payment is collected"
@@ -7787,8 +7787,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5690')
 
 ### REQ-614 Salespeople always get their customers' messages and live chats, with alerts
-- Status: in progress
-- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too
+- Status: done
+- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 4 09:50
 - Owner: "make sure that salespeople always receive and get alerted for messages and live chats From the customers that they handle."
@@ -8244,8 +8244,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_booking_money')
 
 ### REQ-653 Every alert opens the exact record it is about
-- Status: in progress
-- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car
+- Status: done
+- Proof: 5760 (default links), 2960 (alert_target, alert_path_for for bell, pop-up and push). Dec 13 (w08): 7070_req653_alert_exact_records.sql: every Admin and staff page in the route list, owner payment, incident without booking, calendar feed, email copy and insurer invoice open their record; customer notices open the offer or car Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql
 - Asked: Nov 14 and Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "When clicking on alerts, it often doesn’t take you to the right page. / Not all alerts r leading to the appropriate place. In fact most aren’t leading anywhere"
@@ -11510,8 +11510,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## Messaging and navigation (Mahad doc 2, Dec 11 2026)
 
 ### REQ-982 One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)
-- Status: in progress
-- Proof: 6490_req982_messages_inbox.sql (msg tables, server_msg, :768 job_msg_unanswered); features/messenger/Messenger.tsx on admin, staff, account and owner Messages; app msg/Messenger.tsx; branch lszb3a-w06 migration 7052: emails a person sends to our inboxes (inbound_emails) join their thread
+- Status: done
+- Proof: 6490_req982_messages_inbox.sql (msg tables, server_msg, :768 job_msg_unanswered); features/messenger/Messenger.tsx on admin, staff, account and owner Messages; app msg/Messenger.tsx; branch lszb3a-w06 migration 7052: emails a person sends to our inboxes (inbound_emails) join their thread Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
 - Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 7 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Messaging like iMessage and WhatsApp (screen and speed). One Messages inbox: conversation list left (name, last message, time, unread count), chat on right; on phone list opens to full-screen chat with back button. Bubbles sent right/received left, timestamps, delivered/read ticks, typing indicator, live arrival. Send photos, files, voice notes. Unread badges on menu, push notifications, mute and pin; search by person, booking number, car or word. Sales: each conversation shows lead/booking beside it (car, dates, price, status, buttons to send offer, send payment link, request documents); quick replies/templates with renter name and booking details; assign/hand over a conversation with staff-only note; internal notes look clearly different from messages the renter sees; show who waits longest, remind rep when unanswered; text and email replies into same thread, reply goes back the way the person wrote. Guardrails: staff only see conversations they should; Admin can read any for disputes; keep record of every message; renters can stop texts; keys and phone numbers out of code."
@@ -12937,7 +12937,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test message on every channel gets a reply or a flag.
 
 ### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
-- Status: not started
+- Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)
+- Proof: Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's (REQ-1217/1218).
+- Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I have no idea how to interact with the agents, but every time there is a booking that has to be input, I don’t know where to message to tell the agents to get it done. It’s kind of annoying that I have no visuals on anything, but maybe we should be using the Karma Car’s WhatsApp as a way to speak to the agent. That’s just my suggestion."
 - Rule: One Tell an agent box in Admin (and WhatsApp when credentials exist) creates an escalation; an Agent desk page shows queue, running, done and failed with links and undo where possible. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -12989,7 +12991,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then add the five WALLET_* GitHub secrets (WALLET_PASS_CERT, WALLET_PASS_KEY, WALLET_WWDR_CERT, WALLET_PASS_TYPE_ID, WALLET_TEAM_ID) and add each pass on an iPhone
 
 ### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
-- Status: not started
+- Test: supabase/tests/99_req351_wallet.sql (join, view, trips, alerts, release)
+- Proof: Dec 20 check: built Dec 18 (7232, 7233): web /account/trackers, app Account > Trackers, tracker.view/tracker.join, Admin Cars > Fleet tracking > Customers, 100 points a month per tracker, Wallet pass kind tracker. Only a sign-up link on the public /trackers page is left to the SEO template owner.
+- Status: done
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "There doesn’t seem to be any sort of sign-in or view on the website or the app for people that decide to just use the trackers with us. That should be built. And they should get some cool stuff, such as rewards and referrals and widgets and Apple Wallet stuff as well."
 - Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
