@@ -498,6 +498,10 @@ jobs:
           set -uo pipefail
           M() { sed -E 's/[0-9]{6,}/#/g; s/\+?1?[0-9]{10}/#/g'; }
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80 | M; }
+          echo "== queued texts by sender type, sms_kind, first two words, to a staff phone (n, distinct numbers, oldest, newest)"
+          P "select case when o.sent_by is null then 'system' when u.email like '%@agents.invalid' then 'agent' else 'person' end, coalesce(o.sms_kind, ''), split_part(o.body, ' ', 1) || ' ' || split_part(o.body, ' ', 2), exists (select 1 from users su join user_roles r on r.user_id = su.id and r.role in ('admin', 'staff', 'field') where app.phone_e164(su.phone) = o.to_number), count(*), count(distinct o.to_number), min(o.created_at)::text, max(o.created_at)::text from phone_outbox o left join users u on u.id = o.sent_by where o.status = 'queued' group by 1, 2, 3, 4 order by 5 desc limit 40"
+          echo "== queued texts tied to a booking: booking status"
+          P "select coalesce(o.sms_kind, ''), b.status::text, count(*) from phone_outbox o join bookings b on b.id = o.booking_id where o.status = 'queued' group by 1, 2 order by 3 desc limit 20"
           echo "== outbox since Dec 18 by status, kind, sms_kind (n, oldest send_after, newest)"
           P "select status, kind, coalesce(sms_kind, ''), count(*), min(send_after)::text, max(created_at)::text from phone_outbox where created_at > '2026-12-18' group by 1, 2, 3 order by 4 desc limit 40"
           echo "== sent per hour, last 40 h"
