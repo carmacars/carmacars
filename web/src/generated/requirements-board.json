@@ -3873,11 +3873,11 @@
   "id": "REQ-390",
   "title": "Deposit and payment link sent by email; email is the default",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Oct 30 (chat turns 2421, 2423, 2425; date inferred)",
   "done_when": "a confirmed booking gets one deposit link by email 24 hours before pickup; a failed send makes a task; offers and payment links default to email.",
-  "reason": "",
-  "test": "supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_deposit_pickup_day.sql (REQ-390 section)"
+  "reason": "Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); ...",
+  "test": "supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_pay_link_confirms.sql (REQ-390)"
  },
  {
   "id": "REQ-391",
@@ -5713,10 +5713,10 @@
   "id": "REQ-568",
   "title": "Sales portal states the steps and that payment ends the job",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 20:40",
   "done_when": "A salesperson sees the steps and the payment message after an offer is accepted.",
-  "reason": "Live: web/src/features/sales-leads/SalesSteps.tsx:3-8 on app/staff/page.tsx:158 and LeadPage.tsx:36. Branch lszb3a-w04 (not live): features/admin/next-step.ts PAID_ENDS, the booking's Next step after the offer is accepted",
+  "reason": "",
   "test": "web/src/features/admin/next-step.test.ts"
  },
  {
@@ -6177,7 +6177,7 @@
   "asked": "Dec 4 09:50",
   "done_when": "a test message and a live chat from a salesperson's customer both reach their inbox and alert their phone.",
   "reason": "",
-  "test": "supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r48_site_calls.sql (live chat leg, Dec 20)"
+  "test": "supabase/tests/99_r48_site_calls.sql"
  },
  {
   "id": "REQ-615",
@@ -9323,10 +9323,10 @@
   "id": "REQ-982",
   "title": "One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 30); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "a staff member opens Messages on a phone and a desktop, sees every conversation they may see with unread counts, opens one, reads texts and emails in one thread with ticks and typing, replies and the renter receives it by the channel they used, adds a staff-only note, hands it over, pins and mutes it, sends a photo, a file and a voice note, and searches by name, booking number, car and word; the renter does the same from their portal's Messages.",
-  "reason": "6490_req982_messages_inbox.sql (msg tables, server_msg, :768 job_msg_unanswered); features/messenger/Messenger.tsx on admin, staff, account and owner Messages; app msg/Messenger.tsx; branch lszb3a-w06 migration 7052: emails a person sends to our inboxes (inbound_emails) join t...",
+  "reason": "",
   "test": "supabase/tests/99_r48_site_calls.sql"
  },
  {
@@ -10603,11 +10603,11 @@
   "id": "REQ-1174",
   "title": "A clear way to tell the agents about a booking to enter (WhatsApp idea)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "He types one line, the agent enters the booking, the Agent desk shows it.",
-  "reason": "",
-  "test": ""
+  "reason": "Dec 20 check: built Dec 18 (7224, live in 4z15): one Tell an agent box on web/src/app/admin/agents (AgentsPanel.tsx), app.agent_tell, Agent desk by state, WhatsApp from an Admin number becomes a request (7294). Open: the agent entering the booking itself is the agents thread's...",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)"
  },
  {
   "id": "REQ-1175",
@@ -10663,10 +10663,10 @@
   "id": "REQ-1180",
   "title": "Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
-  "reason": "migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src...",
+  "reason": "",
   "test": "web/src/features/mobile-api/contract.test.ts"
  },
  {
