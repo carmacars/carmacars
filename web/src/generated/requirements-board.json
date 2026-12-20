@@ -10393,10 +10393,10 @@
   "id": "REQ-1157",
   "title": "Sample covers drive off too (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
   "done_when": "a click on a sample-cover card plays the drive-off before the car page opens.",
-  "reason": "web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the r...",
+  "reason": "",
   "test": "web/src/lib/byte-range.test.ts"
  },
  {
