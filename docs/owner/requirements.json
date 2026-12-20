@@ -2490,7 +2490,7 @@
     "proof": "none yet: the Almash repositories are not in this workspace, so no port was made or checked (Dec 13)",
     "test": "GAP",
     "live_checks": [
-      "doc docs/engineering-rules.md has \"Every CarmaCars change is also built into each Almash build\""
+      "doc docs/engineering-rules.md has \"Every CarmaCars change is also built into each of the owner's other builds\""
     ]
   },
   {

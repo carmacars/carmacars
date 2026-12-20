@@ -74,7 +74,7 @@ The filters split "CLA 250" and "CLA-Class", "3 Series" and "330i". The Cars fil
 - The same rule in the web: `features/vin/car-identity.ts` (+ `car-identity-data.ts`, generated from the migration's seed).
 - Not changed: the vehicle catalog's SEO pages (/cars/<make>/<model>), which list the catalog's own models.
 
-## Portable modules (for the other Almash brand builds)
+## Portable modules (for other builds)
 
 No CarmaCars import, React and the DOM only: `web/src/portable/motion/tokens.css`, `motion.css`, `design.css`, `runtime.ts`, `react.tsx` (`MotionRuntime`, `MotionPauseToggle`, `SuccessTick`, `DriveFrame`, `IconSwap`), `line-draw.tsx` (`LineDraw`, BrandLoader-compatible); `web/src/features/vin/car-identity.ts` with `model-family.ts` and `car-identity-data.ts` (relative imports only); `web/src/integrations/renders/chain.ts`; the check `web/tests/lint/design-rules.mjs`.
 
@@ -83,7 +83,7 @@ No CarmaCars import, React and the DOM only: `web/src/portable/motion/tokens.css
 - `supabase/tests/99_r48an_renders_identity.sql`: the gallery's order (side, front three-quarter, then real photos), a flagged render never shown, a car with no render unchanged, the cover and its cutout, hiding and showing a render, the job's order, the backfill and who may run it; the identity rule's cases, every save, the listing body, the filter's one family, no car left to change.
 - `web/src/features/vin/car-identity.test.ts`, `web/src/integrations/renders/chain.test.ts`.
 - `web/tests/e2e/r48-an.spec.ts`: the renders and the note on the car page, the notices queued, the filter's families, the card's studio floor, the hero's logo and the pause control.
-- Screenshots: `/home/claude/almash/work/hotfix-notes/r48-an-shots/` (the hero's logo mid-draw and done, a card at rest, mid drive-off and easing back, the filters before and after, the car page's note, the hero on a phone with reduced motion).
+- Screenshots (kept outside the repository): the hero's logo mid-draw and done, a card at rest, mid drive-off and easing back, the filters before and after, the car page's note, the hero on a phone with reduced motion).
 
 ## Guides (3153)
 
