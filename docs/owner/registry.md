@@ -7,6 +7,10 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 20 2026 14:50Z, 4n4xle claim)
+- REQ: 1228 (1227 4n4xle: connector reopen_offer for expired offers)
+- Migration: 7336 (7335 4n4xle REQ-1227 reopen_offer connector tool)
+
 ## Next free (Dec 20 2026 08:55Z, uhma6p claim)
 - REQ: 1227 (unchanged)
 - Migration: 7334 (7333 uhma6p REQ-1217 agents answer email-only leads by email)
