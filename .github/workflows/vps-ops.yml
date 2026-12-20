@@ -481,32 +481,48 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: busy moment (read only; aggregates only)
+      - name: place_hub timing (read only; plans and timings only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 200; }
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
           Q <<'SQL'
-          select j.jobname, d.start_time, round(extract(epoch from coalesce(d.end_time, now()) - d.start_time)::numeric, 1) secs, d.status
-            from cron.job_run_details d join cron.job j on j.jobid = d.jobid
-           where d.start_time <= '2026-12-19 23:40:15+00' and coalesce(d.end_time, now()) >= '2026-12-19 23:39:40+00'
-           order by secs desc limit 25;
-          select date_trunc('minute', e.at) m, count(*) views, count(distinct e.session_id) sessions
-            from visitor_events e where e.kind = 'page_view' and e.at between '2026-12-19 23:35+00' and '2026-12-19 23:45+00' group by 1 order by 1;
+          select calls, round(mean_exec_time) mean_ms, round(max_exec_time) max_ms, round(stddev_exec_time) sd_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 80) q
+            from pg_stat_statements where query ~ 'place_hub' order by total_exec_time desc limit 6;
+          select p.oid::regprocedure, p.proconfig, p.provolatile from pg_proc p where p.proname = 'place_hub';
+          show jit;
           SQL
-          echo "== counts per minute 23:36-23:43 (web: busy lines, crawl hits; db: statements over 2 s)"
-          for m in 36 37 38 39 40 41 42 43; do
-            w=$(docker logs --since 20h --timestamps carmacars-web 2>&1 | grep -E "^2026-12-19T23:$m" | grep -c "database is busy" || true)
-            d=$(docker logs --since 20h --timestamps supabase-db 2>&1 | grep -E "^2026-12-19T23:$m" | grep -cE "duration: [0-9]{4,}" || true)
-            echo "23:$m busy=$w slow_statements=$d"
-          done
-          echo "== slow statement kinds 23:38-23:41 (function names only)"
-          docker logs --since 20h --timestamps supabase-db 2>&1 | grep -E "^2026-12-19T23:(3[89]|4[01]).*duration: [0-9]{4,}" | grep -oE "app\.[a-z_0-9]+|public\.[a-z_0-9]+|p_[a-z_]+" | sort | uniq -c | sort -rn | head -n 20
-          uptime
+          echo "== anon timing, 3 cold-ish pairs then repeat"
+          Q <<'SQL'
+          \timing on
+          begin read only;
+          set local role anon;
+          select length(public.place_hub('rental','car-subscription','ambleside-on')::text);
+          select length(public.place_hub('rental','car-subscription','ambleside-on')::text);
+          select length(public.place_hub('rental','minivan-rental','lefroy-on')::text);
+          select length(public.place_hub('rental','weekly-car-rental','keswick-on')::text);
+          rollback;
+          SQL
+          echo "== nested plans over 100 ms (a new pair)"
+          Q <<'SQL'
+          begin read only;
+          load 'auto_explain';
+          set local auto_explain.log_min_duration = 100;
+          set local auto_explain.log_nested_statements = on;
+          set local auto_explain.log_analyze = on;
+          set local client_min_messages = log;
+          explain (analyze, summary on, costs off) select public.place_hub('rental','luxury-car-rental','sutton-on');
+          rollback;
+          SQL
+          echo "== #418 admin hints (24 h, page and hints prefix only)"
+          Q <<'SQL'
+          select left(path, 40) path, left(split_part(stack, E'\n', 1), 160) hints, count(*) from client_errors
+           where created_at > now() - interval '30 hours' and message ~ '#418' group by 1,2 order by 3 desc limit 10;
+          SQL
           REMOTE
-          echo "::notice::busy moment diag done"
+          echo "::notice::place_hub diag done"
   db-explain:
     if: inputs.action == 'db-explain'
     runs-on: ubuntu-24.04
