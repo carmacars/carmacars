@@ -16,7 +16,7 @@ work in hand. It is kept current by the release checklist (`docs/runbooks/releas
 
 1. Open the repository. Read `CLAUDE.md`, then `docs/engineering-rules.md`, `docs/style-guide.md` and section 11 of
    `docs/blueprint/00-overview.md` (the definition of done).
-2. Read `docs/owner/requirements.md`: every request the owner has made, with its status, proof and "done when".
+2. Read the owner's requests for the task in hand, as the owner or the brief gives them, with their status, proof and "done when".
 3. Read this file's "Work in hand".
 4. Work as the working rules in `CLAUDE.md` say: read once, edit once, test once; every new request joins the end of the
    queue; a mistake is a gap in the instructions; build only what was asked; cite file and line before claiming; do not
@@ -55,8 +55,7 @@ work in hand. It is kept current by the release checklist (`docs/runbooks/releas
 
 Kept current at each release. Today:
 
-- The combined release is on hold until the whole queue is built and tested. The queue is the open items in
-  `docs/owner/requirements.md`.
+- The combined release is on hold until the whole queue is built and tested. The queue is the open items in this section.
 - This batch (documents): the process inefficiency list (`docs/audit/2026-12-04-process-inefficiencies.md`), the app store
   plan (`docs/apps/aso-plan.md`), the owner setup guide (`docs/runbooks/owner-setup-guide.md`), the knowledge base
   (`docs/ops/partner-knowledge-base.md`), the shareholder agreement draft with its blanks

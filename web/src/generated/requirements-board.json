@@ -2073,10 +2073,10 @@
   "id": "REQ-210",
   "title": "SEO pages: every language, always a positive message, first-page relevance",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3710 and 3711)",
   "done_when": "a crawl of every SEO page in every language finds no 'not available' or 'we don't' wording, and each page shows similar cars or a request form when the car is not in the fleet.",
-  "reason": "Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body sho...",
+  "reason": "",
   "test": ""
  },
  {
@@ -4233,10 +4233,10 @@
   "id": "REQ-426",
   "title": "Seat counts right for every car (7+ filter)",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 1 (chat turns 2730; date inferred)",
   "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
-  "reason": "migrations/0350_seat_counts.sql, migrations/7330_req426_three_row_suv_seats.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or minivan never gets the body default of 5; backfill seat...",
+  "reason": "",
   "test": "supabase/tests/11_owners_forms_listings.sql (REQ-426 line)"
  },
  {
@@ -10387,16 +10387,16 @@
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"Also why is the car code so big for the c class but not visible for the amg GTC\"",
   "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
   "reason": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
-  "test": ""
+  "test": "web/src/features/car/studio.test.ts (REQ-1156)"
  },
  {
   "id": "REQ-1157",
   "title": "Sample covers drive off too (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
   "done_when": "a click on a sample-cover card plays the drive-off before the car page opens.",
-  "reason": "web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the r...",
+  "reason": "",
   "test": "web/src/lib/byte-range.test.ts"
  },
  {
@@ -10833,11 +10833,11 @@
   "id": "REQ-1197",
   "title": "Site looks like AI: think first, then tell him",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "He picks a mockup and the checks pass at 375 and 1440.",
   "reason": "",
-  "test": ""
+  "test": "none (owner decision)"
  },
  {
   "id": "REQ-1198",

@@ -33,4 +33,4 @@ Rule: code first. A model runs only where plain code cannot do the job. Only the
 | Guide rewrite, blog articles | writing |
 | Car value estimate | needs market prices |
 
-The Almash kit is outside this repository and was not checked here.
+The shared kit is outside this repository and was not checked here.

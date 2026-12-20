@@ -2490,7 +2490,7 @@
     "proof": "none yet: the Almash repositories are not in this workspace, so no port was made or checked (Dec 13)",
     "test": "GAP",
     "live_checks": [
-      "doc docs/engineering-rules.md has \"Every CarmaCars change is also built into each Almash build\""
+      "doc docs/engineering-rules.md has \"Every CarmaCars change is also built into each of the owner's other builds\""
     ]
   },
   {
@@ -3530,12 +3530,12 @@
     "id": "REQ-210",
     "title": "SEO pages: every language, always a positive message, first-page relevance",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3710 and 3711)",
     "owner_quote": "\"Add to multiply for all the SUO pages for every single language\" \"Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives.\"",
     "rule": "every SEO page multiplier (REQ-103) exists in every supported language; no SEO page says a car or service is unavailable: it shows similar cars or a request form; the copy is positive.",
     "done_when": "a crawl of every SEO page in every language finds no 'not available' or 'we don't' wording, and each page shows similar cars or a request form when the car is not in the fleet.",
-    "proof": "Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Proposed Dec 19, owner to confirm: leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap; the REQ stays in progress until he confirms",
+    "proof": "Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Decided Dec 20 (founder rule, no money): leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap",
     "test": "GAP",
     "live_checks": [
       "ci scripts/check-seo-copy.mjs",
@@ -7129,12 +7129,12 @@
     "id": "REQ-426",
     "title": "Seat counts right for every car (7+ filter)",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 1 (chat turns 2730; date inferred)",
     "owner_quote": "\"the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars\"",
     "rule": "Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.",
     "done_when": "a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.",
-    "proof": "supabase/migrations/0350_seat_counts.sql, supabase/migrations/7330_req426_three_row_suv_seats.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or minivan never gets the body default of 5; backfill seats_backfill_0350). Built Nov 6 and never marked; Dec 20 live audit run 50510827335 passed every check (REQ-1223 sweep). Dec 20: the live audit found listed 3-row SUVs still under 7 seats (typed or decoded values 0350 kept); 7330 gives them the table value (a typed 4 or 6 stays) and seats a Maybach GLS at 4.",
+    "proof": "supabase/migrations/0350_seat_counts.sql, supabase/migrations/7330_req426_three_row_suv_seats.sql, supabase/migrations/7331_req426_seat_table_two_row.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or minivan never gets the body default of 5; backfill seats_backfill_0350). Built Nov 6 and never marked; Dec 20 live audit run 50510827335 passed every check (REQ-1223 sweep). Dec 20: the live audit found listed 3-row SUVs still under 7 seats (typed or decoded values 0350 kept); 7330 gives them the table value (a typed 4 or 6 stays) and seats a Maybach GLS at 4.",
     "test": "supabase/tests/11_owners_forms_listings.sql (REQ-426 line)",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='seat_counts')",
@@ -17353,14 +17353,14 @@
     "rule": "the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.",
     "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
     "proof": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
-    "test": "GAP (web/tests/e2e/audit-fixes.spec.ts no longer exists; the h1 is CC.heading in web/src/features/car/car-copy.ts)",
+    "test": "web/src/features/car/studio.test.ts (REQ-1156)",
     "live_checks": []
   },
   {
     "id": "REQ-1157",
     "title": "Sample covers drive off too (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
     "owner_quote": null,
     "rule": "a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).",
@@ -17973,14 +17973,16 @@
     "id": "REQ-1197",
     "title": "Site looks like AI: think first, then tell him",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"I feel like the entire homepage and a lot of other pages just look like AI, and a lot of people have said that to me, and even like looking through it, I see it too. Like, it just doesn’t look easy to read through and appealing, like even the car pages. Like, it just a lot of words and a lot to read through, and it just looks like AI. Like, it could look better in some sections. I’m not asking for a complete redo. I’m just asking for you to creatively think before you act. Just think about it first and tell me what you think about how to make things look like less AI.\"",
     "rule": "Opinion given (notes section REQ-1197); three homepage and two car page mockups as artifacts; he picks; the winner goes into shared components; words-per-screen and Lighthouse checks pass. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "He picks a mockup and the checks pass at 375 and 1440.",
-    "proof": null,
-    "test": null,
-    "live_checks": []
+    "proof": "Dec 18 owner decision, no code change",
+    "test": "none (owner decision)",
+    "live_checks": [
+      "superseded owner dropped it Dec 18: rejected every mockup and keeps the current home and car pages"
+    ]
   },
   {
     "id": "REQ-1198",

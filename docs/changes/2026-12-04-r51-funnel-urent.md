@@ -1,4 +1,4 @@
-# Weekly funnel and the Ajar uRent review (REQ-658, REQ-659; migration 5790)
+# Weekly funnel and the uRent review (REQ-658, REQ-659; migration 5790)
 
 The owner (Nov 17): "Optimize my conversion rate" and "If there are any yorent features that u built for ajar that could
 benefit carmacars then implement them for carmacars".
@@ -21,7 +21,7 @@ becomes of them, and shows pages-per-visit through the "Looked at a car" step.
 
 ## uRent features for CarmaCars (REQ-658), keep or drop
 
-Source: Ajar `docs/handoff/YORENT_PARITY.md` (YP-01 to YP-42). CarmaCars already has: sort, filters and dates on the fleet
+Source: the uRent parity list (YP-01 to YP-42). CarmaCars already has: sort, filters and dates on the fleet
 (`features/fleet/FleetBrowser.tsx`), reviews, wallet, rewards and promo codes, abandoned-request recovery, gift cards, guides and
 FAQ pages, add-ons, request-to-offer with staff, deposits and e-sign.
 

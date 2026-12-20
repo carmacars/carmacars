@@ -37,6 +37,8 @@ node scripts/check-test-fixtures.mjs
 node --experimental-strip-types --no-warnings scripts/check-seo-copy.mjs
 # no email, banner or screen text names Supabase, Resend or Cloudflare to customers or staff (REQ-198)
 node scripts/check-vendor-names.mjs
+# no document the partner reads names the owner's other businesses (Almash REQ-042)
+node scripts/check-partner-docs.mjs
 node scripts/check-checkin-wording.mjs
 # a server page passes only server actions to client components (Dec 11, /owner/sign/forms)
 node scripts/check-server-props.mjs
