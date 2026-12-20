@@ -13319,3 +13319,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines); web/src/server/payout-steps.test.ts (the payouts client)
 - Done when: on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7306')
+
+### REQ-1227 The connector reopens expired offers (Dec 20 2026)
+- Status: in progress
+- Asked: Dec 20 2026 14:30 UTC (Abbas pressed "Reopen them" on the expired-offers card)
+- Owner: "Reopen them": reopen expired offers whose pickup date is still ahead, re-emailing at the original price only where the car is still free, skipping do-not-contact renters and CC-10597.
+- Rule: the Admin connector has reopen_offer (preview then confirm): the same action as the Reopen offer button (app.reopen_offer: re-priced, the car must be free, the usual offer email and text). The preview shows the total before and after so a changed price is seen before confirming.
+- Proof: supabase/migrations/7335_req1227_reopen_offer_connector.sql; web/src/features/api-access/tools.ts (reopen_offer)
+- Test: supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts
+- Done when: on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
