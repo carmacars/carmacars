@@ -153,10 +153,10 @@
   "id": "REQ-016",
   "title": "Notify on every new request",
   "area": "2. Bookings, offers, calendar",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 26 17:38",
   "done_when": "a new request notifies Admin, customer service and Fleet at once, and Sales after 15 minutes if it is unclaimed (REQ-349).",
-  "reason": "migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes)",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7040 block); supabase/tests/07_notifications.sql"
  },
  {
@@ -2123,10 +2123,10 @@
   "id": "REQ-215",
   "title": "Lead intent signals from calls, notes, messages and site activity",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3720)",
   "done_when": "a lead with a recorded call and site visits shows intent, budget, class and duration chips, with their sources.",
-  "reason": "migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages)",
+  "reason": "",
   "test": "supabase/tests/99_req805_person_reads.sql (7041 block); web/src/features/sales-leads/model.test.ts"
  },
  {
@@ -2193,10 +2193,10 @@
   "id": "REQ-222",
   "title": "Staff working schedules",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3695)",
   "done_when": "each role's page and agreement show its schedule exactly as written.",
-  "reason": "branch lszb3a-w03: migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/pag...",
+  "reason": "",
   "test": "supabase/tests/99_r44_staff_in_canada.sql"
  },
  {
@@ -2503,10 +2503,10 @@
   "id": "REQ-253",
   "title": "Offers never expire at once (P0)",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turn 3113)",
   "done_when": "A new offer stays open to its deadline; the wrongly expired offers since Nov 5 are reopened; Send fails for a past pickup; a 99_ test covers it.",
-  "reason": "0569_offers_open_past_pickup.sql (pickup expires an offer only 2 h after); 6408 (48 h); 5770_req562_lead_routing_claims.sql:19 (claims 15 min and 1 day, renewed); web pickup-passed.ts blocks Send; new on branch lszb3a-w01: migration 7001 (app.send_offer refuses a request whose...",
+  "reason": "",
   "test": "supabase/tests/99_r35a_request_offers.sql; supabase/tests/99_reopen_offer_and_change_while_out.sql"
  },
  {
@@ -5743,10 +5743,10 @@
   "id": "REQ-571",
   "title": "Offer shows our address when delivery is removed",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 3 01:50",
   "done_when": "An offer with delivery removed shows our address.",
-  "reason": "migrations/7010_req571_our_location_clears_address.sql (our location keeps no old delivery address; open bookings cleared); web/src/features/offers/OfferComposer.tsx and admin/BookingReview.tsx previews use features/portal/our-place.ts",
+  "reason": "",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (section 5); web/src/features/portal/our-place.test.ts"
  },
  {
@@ -6173,10 +6173,10 @@
   "id": "REQ-614",
   "title": "Salespeople always get their customers' messages and live chats, with alerts",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 09:50",
   "done_when": "a test message and a live chat from a salesperson's customer both reach their inbox and alert their phone.",
-  "reason": "5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too",
+  "reason": "",
   "test": "supabase/tests/99_r48_site_calls.sql"
  },
  {
@@ -7233,10 +7233,10 @@
   "id": "REQ-720",
   "title": "Self-healing incident #465: /buy/used-cars/scarborough-agincourt-toronto-on returns a server error to the search engine",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 (staff bug report BR-450; owner Dec 4 asked for all to be fixed)",
   "done_when": "The page and a sample of 50 sibling pages return 200 in a test; Search Console shows no 5xx for the family; incident #465 closes by itself.",
-  "reason": "cause: search engine kept the busy 503 of Nov 6 to Dec 1 (REQ-667 crawler lane fixed it); migrations/6021_req785_gsc_gone_on_purpose.sql (a search engine 5xx counts only if crawled in 3 days). Test of the family: web/scripts/verify-live.mjs self-check 3c (the page and 50 siblings a...",
+  "reason": "",
   "test": "web/src/lib/selfqa-checks.test.ts"
  },
  {
@@ -9843,10 +9843,10 @@
   "id": "REQ-1040",
   "title": "Dispute every parking, toll and traffic ticket before paying it",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:29 UTC (Abbas)",
   "done_when": "a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.",
-  "reason": "migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md.",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (dispute first section)"
  },
  {
@@ -10573,10 +10573,10 @@
   "id": "REQ-1171",
   "title": "Insurance replacement choice when booking, no price shown",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.",
-  "reason": "migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking....",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1171 block); apps/carmacars-native/src/logic/book/book.test.ts (cover=5 link, no coverage price)"
  },
  {
@@ -10863,10 +10863,10 @@
   "id": "REQ-1201",
   "title": "Data health alert: stop counting the site's own notices as leads nobody followed up",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 15:24 UTC (Abbas): \"Data health alert is concerning\"",
   "done_when": "the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.",
-  "reason": "migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md",
+  "reason": "",
   "test": "supabase/tests/99_r50_heal.sql (REQ-1201 section)"
  },
  {
@@ -10903,10 +10903,10 @@
   "id": "REQ-1216",
   "title": "Open staff bug reports BR-493, BR-494 (Dec 18 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.",
-  "reason": "migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx",
+  "reason": "",
   "test": "scripts/preflight.sh"
  },
  {
