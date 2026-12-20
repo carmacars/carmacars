@@ -12773,7 +12773,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the C-Class and the AMG GT pages show the same title shape with the code in the small line.
 
 ### REQ-1157 Sample covers drive off too (Dec 14 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 14 2026 07:18 UTC. Abbas: "The sample photos or whatever should also drive off with their cutout"
 - Rule: a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).
 - Proof: web/src/lib/card-drive.ts cardDrive (used by web/src/components/CarCard.tsx): every cover but the coming-soon placeholder drives off; a sample cover with no matte pulls the whole photo away (lib/card-photos.ts preparePhotoDrive). Dec 19: the named e2e spec never existed; the rule is now a unit test

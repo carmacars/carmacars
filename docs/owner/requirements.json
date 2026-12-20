@@ -17360,7 +17360,7 @@
     "id": "REQ-1157",
     "title": "Sample covers drive off too (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 14 2026 07:18 UTC. Abbas: \"The sample photos or whatever should also drive off with their cutout\"",
     "owner_quote": null,
     "rule": "a card that shows a sample (studio) render drives off when clicked or tapped like a real car: with its matte when it has one, else the whole photo pulls away (REQ-823).",
