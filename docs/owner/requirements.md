@@ -1858,7 +1858,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "Has always been built on Almash builds as well"
 - Rule: every CarmaCars change is also built into each Almash build.
 - Done when: each Almash build carries the CarmaCars changes up to the current release.
-- Live check: doc docs/engineering-rules.md has "Every CarmaCars change is also built into each Almash build"
+- Live check: doc docs/engineering-rules.md has "Every CarmaCars change is also built into each of the owner's other builds"
 
 ### REQ-121 Uncertain e-Transfers go to the Rental Desk
 - Status: done

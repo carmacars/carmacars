@@ -11,9 +11,9 @@ Migration `4720_r50_question_jokes.sql` (its generated block comes from `supabas
 - **Quiz and editor**: `academy_quiz_start` returns `questions[].joke`, the shown position of the joke, and the quiz shows a "Nice try." line only when that option was picked. The Admin editor marks the joke from `academy_content`'s `joke` and edits the real options only; the joke comes back by itself on save.
 - **Adding a joke later**: add a line to the JSON, run `node supabase/seed/4200_gen_academy.mjs`, and put the regenerated `academy_question_joke_line` function in a new migration followed by `update academy_questions set options = options` (4720 itself is already applied in production).
 
-## Porting to the Almash builds' academies
+## Porting to other builds' academies
 
-Each Almash build with an academy carrying the same question table (`academy_sections`, `academy_questions` with `options` jsonb and `answer` int):
+Each other build with an academy carrying the same question table (`academy_sections`, `academy_questions` with `options` jsonb and `answer` int):
 
 1. **Column**: `alter table academy_questions add column if not exists joke text;`
 2. **Jokes file**: export that build's questions (`select s.slug || ':' || q.sort, q.prompt, q.options ->> q.answer from academy_questions q join academy_sections s on s.id = q.section_id`), then write a joke only for the questions where one fits (about one in three, none on safety, legal, money, ID, damage or insurance), in the brand's own voice, into that build's `jokes-by-question.json` in the same shape `{ "<slug>:<sort>": { "prompt": "...", "joke": "..." } }`.

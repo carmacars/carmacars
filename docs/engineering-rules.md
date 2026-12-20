@@ -80,7 +80,7 @@ Abbas, Dec 11 2026: "Make sure that's done every single time from now on."
 | A removed, merged or cut public page never just answers 404 or 410: it answers one permanent redirect (301, or 308 from a Next page) to its closest live page (the same page family one level up: the term at the country or province, the model page of a vehicle). 410 stays only when no relevant live page exists. | Test: `web/src/lib/edge/scraper-guard.test.ts` (REQ-858) |
 | One hop only: a redirect target is never itself a removed or redirected page. | Test: `web/src/lib/edge/scraper-guard.test.ts` (REQ-858) |
 | No sitemap lists a redirected or removed address. | Live check after each deploy: `web/scripts/verify-live.mjs` (`sitemap_page_moved`) |
-| The same rule holds on every Almash brand (`@almash/kit` rules). | Review |
+| The same rule holds on every other build of the owner (shared kit rules). | Review |
 
 ## Worker size
 
@@ -92,7 +92,7 @@ copies of the same modules compiled into each route's chunks. Removing that dupl
 
 ## Standing owner rules (REQ-113, REQ-120, REQ-226, REQ-410, REQ-441, REQ-533)
 
-- Every CarmaCars change is also built into each Almash build (REQ-120).
+- Every CarmaCars change is also built into each of the owner's other builds (REQ-120).
 - Keep the scroll position: a tab, filter or same-page button never jumps the page to the top, in every portal (REQ-410).
 - No page is wider than the screen at 375 and 390 px, with menus, chat and boxes open; pinch-zoom in stays allowed (REQ-441).
 - The Quo call setup adds no recording notice for callers; do not change it (REQ-533).

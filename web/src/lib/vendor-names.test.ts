@@ -63,3 +63,16 @@ test('live audit: {car} is the first car of the fleet, not a make', () => {
   assert.equal(fleetCarSlug(makes + '<a href="/cars/2021-honda-civic">Civic</a>'), '2021-honda-civic');
   assert.equal(fleetCarSlug(makes), null);
 });
+
+// Almash REQ-042: no document the partner reads names the owner's other businesses.
+// @ts-expect-error a plain script, no types
+import { hitsIn, check as checkPartnerDocs } from '../../../scripts/check-partner-docs.mjs';
+test('partner docs: the brand names and domains are found, the English words are not', () => {
+  for (const s of ['the Almash kit', 'see boook.ca', 'Ajar uRent', 'a BuyBack offer', 'buybackprogram.ca', 'Clean Guys crew', 'TokenRocket', 'piggybank.cards', 'AdRunners', 'zillions.ink', 'ajar.rent'])
+    assert.equal(hitsIn(s).length, 1, s);
+  for (const s of ['the door was ajar', 'the owner buyback of the car'])
+    assert.equal(hitsIn(s).length, 0, s);
+});
+test('partner docs: no document in the scanned set names another business', () => {
+  assert.deepEqual(checkPartnerDocs(), []);
+});
