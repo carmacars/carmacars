@@ -499,4 +499,5 @@ test('REQ-1061 (Dec 20): a refusal names the field Airwallex points to, so a fai
   assert.equal(e.message, 'This field is required (field: beneficiary.address.street_address)');
   assert.equal(airwallexRefusal(500, null).message, 'Airwallex answered 500');
   assert.match(airwallexRefusal(400, { message: 'Invalid', details: [{ source: 'x' }] }).message, /^Invalid \[\{"source":"x"\}\]$/);
+  assert.equal(airwallexRefusal(400, { message: 'Invalid', details: 'account 123456789 refused' }).message, 'Invalid account *** refused', 'no bank number in the reason');
 });

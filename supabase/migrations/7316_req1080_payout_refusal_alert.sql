@@ -28,9 +28,12 @@ begin
   if coalesce((v ->> 'ok')::boolean, false) then return v; end if;
   if v_reason like 'Not sent: %' or v_reason like 'The amount % is not what it pays for %' or v_reason like 'This payout has nothing it pays for%' then
     select * into r from payouts where id = p_id;
-    if r.id is not null then
+    -- once a day at most: an Admin who closes the To do without cancelling the payout is not paged every 5 minutes
+    if r.id is not null and not exists (select 1 from tasks t where t.task_type = 'payout_problem' and t.related_id = r.id
+                                          and t.status in ('done', 'cancelled') and t.updated_at > now() - interval '1 day') then
       perform app.payout_alert(r, format('Payout stuck: %s, %s', coalesce(app.payout_payee(r) ->> 'name', 'a payee'), app.fmt_money(r.amount_cents)),
-        format('It was approved but cannot be sent: %s Cancel it on Owner money > Payouts and build the run again, then approve the new one.', v_reason));
+        format('It was approved but cannot be sent: %s. Cancel it on Owner money > Payouts and build the run again, then approve the new one.',
+               rtrim(split_part(split_part(v_reason, '. Cancel this payout', 1), ': pay it by hand', 1), '.')));
     end if;
   end if;
   return v;

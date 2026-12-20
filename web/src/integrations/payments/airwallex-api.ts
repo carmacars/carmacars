@@ -31,8 +31,8 @@ type Json = Record<string, unknown>;
  *  points to (source) and any details, so a refused payout says what to fix. */
 export function airwallexRefusal(status: number, body: unknown): AirwallexError {
   const e = (body ?? {}) as { code?: string; message?: string; source?: unknown; details?: unknown };
-  const at = typeof e.source === 'string' && e.source.trim() ? ` (field: ${e.source.trim().slice(0, 120)})` : '';
-  const more = e.details == null ? '' : ` ${(typeof e.details === 'string' ? e.details : JSON.stringify(e.details)).slice(0, 160)}`;
+  const at = typeof e.source === 'string' && e.source.trim() ? ` (field: ${e.source.trim().replace(/\d{6,}/g, '***').slice(0, 120)})` : '';
+  const more = e.details == null ? '' : ` ${(typeof e.details === 'string' ? e.details : JSON.stringify(e.details)).replace(/\d{6,}/g, '***').slice(0, 160)}`;
   return new AirwallexError(status, e.code ?? null, `${e.message ?? `Airwallex answered ${status}`}${at}${more}`);
 }
 
