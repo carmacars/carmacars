@@ -94,6 +94,7 @@ export async function TrackerTemplate(x: Props) {
                 ['The tracker', PriceSentence(f)], ['Monthly service', `${monthlySentence(f).replace(/^./, (c) => c.toUpperCase())}. Everyone pays it`], ['Install', f.installCents ? `${money(f.installCents)} once per car` : 'Quoted for your car'],
                 ['When', f.available ? 'Installs are open' : `${f.launchNote}. Waitlist and pre-orders are open`], ['Installed by', `${f.brand}, ${f.city}, Ontario`], ['Price today', priceShort(f)]]} />
               <KitTrust items={[['shield', 'Nothing charged to join'], ['wrench', `Installed by ${f.brand}`], ['users', 'A person answers every sign-up'], ['dollar', 'Price confirmed in writing first']]} />
+              <p className="small" data-testid="tracker-account-link">Already have a CarmaCars tracker? <Link prefetch={false} className="link" href="/account/trackers">Sign in or create an account</Link> to see where it is and earn points.</p>
             </div>
             <div id="waitlist" style={{ scrollMarginTop: 'calc(var(--header-h) + 1rem)' }}>
               <WaitlistForm tiers={f.tiers} prices={f.prices} brand={f.brand} installCents={f.installCents} available={f.available} city={x.city} note={f.available ? 'Tell us how many cars. We reply with your install day and confirm the price before anything is billed.'

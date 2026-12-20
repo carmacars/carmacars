@@ -10663,11 +10663,11 @@
   "id": "REQ-1180",
   "title": "Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src...",
+  "test": "web/src/features/mobile-api/contract.test.ts"
  },
  {
   "id": "REQ-1181",
@@ -10703,10 +10703,10 @@
   "id": "REQ-1184",
   "title": "Submit the app to the App Store",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "ASC shows Waiting for review or In review.",
-  "reason": "",
+  "reason": "apps/carmacars-native/fastlane and .github/workflows/apps-native.yml (platform listing, review-account, screenshots, submit); build 1.0.26 (6900) was submitted for App Review on Dec 15 15:48Z. The builds after it (1.0.27, Dec 18 23:33Z and Dec 19 05:52Z runs) failed at check-a...",
   "test": ""
  },
  {
@@ -10773,11 +10773,11 @@
   "id": "REQ-1191",
   "title": "Use the iPhone top bar in the app (Dynamic Island, Live Activities)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "An active trip shows in the Dynamic Island and updates.",
-  "reason": "",
-  "test": ""
+  "reason": "apps/carmacars-native/src/widgets/trip.ios.tsx and work.ios.tsx (trip and work Live Activities), src/widgets/sync.ts (starts, updates, ends them; posts each activity's push token), web/src/features/glance/model.ts (liveProps), web/src/server/live-activity-push.ts (APNs liveact...",
+  "test": "web/src/features/glance/model.test.ts"
  },
  {
   "id": "REQ-1192",
