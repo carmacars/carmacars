@@ -7129,7 +7129,7 @@
     "id": "REQ-426",
     "title": "Seat counts right for every car (7+ filter)",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 1 (chat turns 2730; date inferred)",
     "owner_quote": "\"the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars\"",
     "rule": "Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.",
