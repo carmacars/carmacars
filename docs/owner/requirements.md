@@ -13269,6 +13269,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)
 - Done when: on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7293')
+- Checked: Dec 20 2026 live: 112 open hand-backs were Sales leads with an email and no phone, which reply_message could only text. 7333 answers such a lead by email (app.lead_email_reply, 6441); Sales may update_lead; Fleet texts renters (roles.json).
+- Proof: supabase/migrations/7333_req1217_agents_email_leads.sql; supabase/tests/99_req556_manager_invite_door.sql (7333 lines).
 
 ### REQ-1218 The role agents talk to Abbas and Mahad on WhatsApp (Dec 18 2026)
 - Status: in progress

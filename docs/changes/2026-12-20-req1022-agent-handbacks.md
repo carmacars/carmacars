@@ -9,3 +9,4 @@ Fleet's agent now texts renters itself about a late return or a pickup, and the 
 
 ## For Admin
 - Agent hand-backs: one To do per conversation, closed after 2 days.
+- The Sales agent answers a lead that left only an email by email, and can mark a lead contacted or closed.

@@ -19,6 +19,7 @@
       "update_booking",
       "update_request",
       "update_renter",
+      "update_lead",
       "create_offer",
       "send_offer",
       "revise_offer",
