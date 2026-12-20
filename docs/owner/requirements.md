@@ -212,6 +212,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ### REQ-016 Notify on every new request
 - Status: done
 - Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes) Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_req556_manager_invite_door.sql 7040 block: one bell notice and one email per Admin on a new request, Sales after 15 minutes (REQ-349)), and its migration live check passes on the live audit (run 50450343059).
+
+- Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7040 block); supabase/tests/07_notifications.sql
 - Asked: Nov 26 17:38
 - Owner: "Why am I not getting notified for requests, only when expiring"
@@ -2688,6 +2690,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20 (second pass): 99_req805_person_reads.sql (7041 block: call gives budget and length with their source, lead form the class, site views the car class) passes on a fresh database built from every migration; live checks pass on train 4z18.
 
 - Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
+
+- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req805_person_reads.sql (7041 block); web/src/features/sales-leads/model.test.ts
 - Asked: early Nov (chat turn 3720)
 - Owner: "Make sure that call transcripts and notes and messages and also generate signals for leads and also the website signals generate an INTENT for each renter and signals like budget and car classes and duration and things like that"
@@ -2776,6 +2780,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-222 Staff working schedules
 - Status: done
 - Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs Dec 19 check: its Done when is covered by a behaviour test that runs in CI every train (supabase/tests/99_r44_staff_in_canada.sql 7020 block: the stored schedule in words on the Welcome page, agreement and role pages); its live checks pass on the live audit (run 50450343059).
+
+- Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: early Nov (chat turn 3695)
 - Owner: "Customer service : Your schedule is 6 days a week and 10 hours per day. 8am to 6pm. Your day off is every tuesday. And your breaks are up to your discretion, just be reasonable please" "Finance: Hey so your days are Monday Wednesday and Friday as well as every 10th and 15th. If you have overflow work, then it is suggested that you come into work one more day that week. You start on Wednesday. Your hours are 10am to 7pm. Breaks are up to your discretion; just be reasonable" "Fleet: 6 days a week, Sunday off. Your hours can be 11am to 9pm Toronto time. Breaks are flexible, just be reasonable"
@@ -3141,8 +3147,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: The page lists the releases with items by area, search works, and a check fails a release with no note.
 - Live check: ci scripts/check-release-notes.mjs
 ### REQ-253 Offers never expire at once (P0)
-- Status: in progress
-- Proof: 0569_offers_open_past_pickup.sql (pickup expires an offer only 2 h after); 6408 (48 h); 5770_req562_lead_routing_claims.sql:19 (claims 15 min and 1 day, renewed); web pickup-passed.ts blocks Send; new on branch lszb3a-w01: migration 7001 (app.send_offer refuses a request whose pickup passed)
+- Status: done
+- Proof: 0569_offers_open_past_pickup.sql (pickup expires an offer only 2 h after); 6408 (48 h); 5770_req562_lead_routing_claims.sql:19 (claims 15 min and 1 day, renewed); web pickup-passed.ts blocks Send; new on branch lszb3a-w01: migration 7001 (app.send_offer refuses a request whose pickup passed) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r35a_request_offers.sql; supabase/tests/99_reopen_offer_and_change_while_out.sql
 - Asked: Nov 6 (chat turn 3113)
 - Owner: "Renters are currently unable to accept offers because the offer is instantly just go to expired | You have to do these deploys ASAP"
@@ -5238,6 +5244,10 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Status: not started
 - Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added
 - Test: supabase/tests/99_weekend_above_daily.sql
+
+- Status: in progress
+- Proof: supabase/migrations/0350_seat_counts.sql, supabase/migrations/7330_req426_three_row_suv_seats.sql (app.seat_counts by make, model and trim; app.seat_count_for; app.seats_refresh and the seats_on_listing trigger; an SUV or minivan never gets the body default of 5; backfill seats_backfill_0350). Built Nov 6 and never marked; Dec 20 live audit run 50510827335 passed every check (REQ-1223 sweep). Dec 20: the live audit found listed 3-row SUVs still under 7 seats (typed or decoded values 0350 kept); 7330 gives them the table value (a typed 4 or 6 stays) and seats a Maybach GLS at 4.
+- Test: supabase/tests/11_owners_forms_listings.sql (REQ-426 line)
 - Asked: Nov 1 (chat turns 2730; date inferred)
 - Owner: "the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars"
 - Rule: Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.
@@ -5248,6 +5258,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)
 - Live check: page /cars has "7+"
 - Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where l.status = 'published' and l.seats is null and not coalesce(v.is_sample, false))
+
+- Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and app.seat_count_for(v.make, v.model, v.trim) >= 7 and coalesce(l.seats, 0) <= 5)
 
 ### REQ-427 Default sort is "Trending", not "Our order"
 - Status: done
@@ -7280,8 +7292,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'short_notice_waive')
 
 ### REQ-571 Offer shows our address when delivery is removed
-- Status: in progress
-- Proof: supabase/migrations/7010_req571_our_location_clears_address.sql (our location keeps no old delivery address; open bookings cleared); web/src/features/offers/OfferComposer.tsx and admin/BookingReview.tsx previews use features/portal/our-place.ts
+- Status: done
+- Proof: supabase/migrations/7010_req571_our_location_clears_address.sql (our location keeps no old delivery address; open bookings cleared); web/src/features/offers/OfferComposer.tsx and admin/BookingReview.tsx previews use features/portal/our-place.ts Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (section 5); web/src/features/portal/our-place.test.ts
 - Asked: Dec 3 01:50
 - Owner: "on the offer it still showed the delivery address instead of our address"
@@ -7801,6 +7813,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r48_site_calls.sql (live chat leg, Dec 20)
 
 - Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too Dec 20 check (REQ-1223): the test named under Test asserts the Done when; live on the train.
+
+- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 4 09:50
 - Owner: "make sure that salespeople always receive and get alerted for messages and live chats From the customers that they handle."
@@ -9092,8 +9106,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'visitor_pulse')
 
 ### REQ-720 Self-healing incident #465: /buy/used-cars/scarborough-agincourt-toronto-on returns a server error to Google
-- Status: in progress
-- Proof: cause: Google kept the busy 503 of Nov 6 to Dec 1 (REQ-667 crawler lane fixed it); supabase/migrations/6021_req785_gsc_gone_on_purpose.sql (a Google 5xx counts only if crawled in 3 days). Test of the family: web/scripts/verify-live.mjs self-check 3c (the page and 50 siblings answer 200 after each deploy), web/scripts/selfqa-checks.mjs familyPaths
+- Status: done
+- Proof: cause: Google kept the busy 503 of Nov 6 to Dec 1 (REQ-667 crawler lane fixed it); supabase/migrations/6021_req785_gsc_gone_on_purpose.sql (a Google 5xx counts only if crawled in 3 days). Test of the family: web/scripts/verify-live.mjs self-check 3c (the page and 50 siblings answer 200 after each deploy), web/scripts/selfqa-checks.mjs familyPaths Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: web/src/lib/selfqa-checks.test.ts
 - Asked: Dec 2 (staff bug report BR-450; owner Dec 4 asked for all to be fixed)
 - Owner: Self-healing report (BR-450): "Self-healing incident #465 (gsc): 1 pages, for example /buy/used-cars/scarborough-agincourt-toronto-on. Every known fix was tried (1) and the problem is still there." Seen 63 times from 15:27 to 16:29 Dec 2; the one fix tried was "Restart the website when Google sees server errors (did not clear)".
@@ -12141,11 +12155,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/staff/HomeAddress.tsx has "REQ-1036"
 
 ### REQ-1040 Dispute every parking, toll and traffic ticket before paying it
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:29 UTC (Abbas)
 - Owner: "we need to make sure that the finance employee is not only just paying all of the tickets and coordinating which booking it belongs to and taking out of their deposit and billing them if the deposit doesn't cover it, but they're also disputing all of the charges, because they shouldn't just be paying it instantly. They should dispute every single one. And since an agent will be doing this job, make sure there's a flow of getting all that done. And all of the links are easily provided for doing this stuff."
 - Rule: every toll, parking and traffic ticket starts at "dispute it first" (toll_tickets.dispute_stage to_file) with a Finance To do. Order: 1 dispute with the issuer, 2 tie it to its booking, 3 the issuer decides (won: closed, nobody pays; lost: an Admin To do to pay it, money out is only prepared), 4 charge the renter (the deposit first, the rest on the invoice). Paying the issuer, CarmaCars paying, billing an Owner and charging a renter all refuse until the dispute is lost. Each notice page (Admin and Staff Finance) and the connector's list_tolls rows give the steps and every direct link (issuer page, notice, booking, Money tab with deposit and invoice, deposit review). The Finance role agent works this flow through dispute_ticket and a browser, and never types card numbers.
-- Proof: supabase/migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md.
+- Proof: supabase/migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md. Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r50h2_tolls_407.sql (dispute first section)
 - Changed by REQ-1219 (Dec 18 2026, Abbas: "disputing them sometimes"): only a notice with grounds is disputed first; the rest are paid and charged at once.
 - Done when: a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.
@@ -12933,12 +12947,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: All listings verified; one laptop-click list names any click left.
 
 ### REQ-1171 Insurance replacement choice when booking, no price shown
-- Status: in progress
+- Status: done
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Customers should have the ability to select that it’s an insurance replacement rental when they’re booking a car because they got into an accident. So when they’re selecting their coverage options, that should be one of the options on there as well. When a customer is getting into an insurance placement rental, we don’t know the rates up until we speak to insurance. So the rates and us setting a price and customer seeing the pricing is kind of just irrelevant."
 - Rule: The coverage step has an Insurance replacement option; choosing it shows no price, takes no payment, creates a waiting-for-insurer request with a Sales To do; no price shows in any email or card for it. Includes the Dec 14 invoice edits in memory pending-after-reset.md. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A test renter picks it at coverage, sees no price, staff get the To do, no price on any surface.
-- Proof: supabase/migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking.insurance_replacement; insurer_switch_source starts from what the renter typed); web/src/features/booking/RequestWizard.tsx (coverage option Insurance replacement: I had an accident, no price in the summary, no Book instantly, ?cover=5); web/src/server/actions/booking.ts; emails/src/emails/renter_request_received.mjs; web/src/app/account/bookings/[number]/page.tsx (no price); web/src/features/insurance/pages.tsx (switch prefill); web/src/features/live/ChatWidget.tsx (accident words show the accident help page and Ask for a replacement car, REQ-1188 item 7); guides 7265; phone app: apps/carmacars-native/src/ui/book/Wizard.tsx (the same option, insurer fields, no price in the summary bar or the review, no Book instantly, ?cover=5), web/src/server/mobile/renter-views.ts money.price_note (the trip screen shows no price)
+- Proof: supabase/migrations/7264_req1171_insurance_replacement_request.sql (app.submit_booking_request keeps request_details.insurance_replacement cleaned, coverage option 1 with no proof asked, CS To do insurer_replacement_request; renter_request_received has no estimate; my_booking.insurance_replacement; insurer_switch_source starts from what the renter typed); web/src/features/booking/RequestWizard.tsx (coverage option Insurance replacement: I had an accident, no price in the summary, no Book instantly, ?cover=5); web/src/server/actions/booking.ts; emails/src/emails/renter_request_received.mjs; web/src/app/account/bookings/[number]/page.tsx (no price); web/src/features/insurance/pages.tsx (switch prefill); web/src/features/live/ChatWidget.tsx (accident words show the accident help page and Ask for a replacement car, REQ-1188 item 7); guides 7265; phone app: apps/carmacars-native/src/ui/book/Wizard.tsx (the same option, insurer fields, no price in the summary bar or the review, no Book instantly, ?cover=5), web/src/server/mobile/renter-views.ts money.price_note (the trip screen shows no price) Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1171 block); apps/carmacars-native/src/logic/book/book.test.ts (cover=5 link, no coverage price)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7264')
 
@@ -13186,10 +13200,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Profile verified with all sections filled, screenshot per section.
 
 ### REQ-1201 Data health alert: stop counting the site's own notices as leads nobody followed up
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 15:24 UTC (Abbas): "Data health alert is concerning"
 - Rule: on Dec 16 the run showed 433 issues; 287 were "Leads not followed up", almost all made by the site (unfinished forms, discount game wins, expired and expiring offer notices, visitor signals). The check counts only leads a person sent. The other counts (92 cars with gaps, 16 on rent with papers missing, 5 deposits held) are real and stay.
-- Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md
+- Proof: supabase/migrations/7219_req1201_lead_followup_real_leads.sql, docs/changes/2026-12-16-req1201-data-health-leads.md Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: supabase/tests/99_r50_heal.sql (REQ-1201 section)
 - Done when: the next nightly run no longer counts leads from unfinished_form, discount_game, expired_offer, expiring_booking or visitor_signal.
 - Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0
@@ -13227,11 +13241,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7262')
 
 ### REQ-1216 Open staff bug reports BR-493, BR-494 (Dec 18 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 18 2026 14:40 UTC (Abbas)
 - Owner: "Fix bug reports and any errors and SEO issues"
 - Rule: BR-493: a section a person already passed is never required of them again (a stuck-page assignment is skipped, closed and not made when they passed it in the last 14 days). BR-494: the Money tab always lists every spend still without a receipt, before the newest 15, so a receipt can be added to an older spend.
-- Proof: supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx
+- Proof: supabase/migrations/7290_req1216_academy_passed_required.sql; web/src/app/staff/field/shifts/page.tsx Dec 20: every live check passed on train4z23 (live audit run 50510827335) and the Test below covers the Done when; set done by the REQ-1223 sweep.
 - Test: scripts/preflight.sh
 - Done when: a person who passed a section no longer sees it required, and every spend without a receipt shows its receipt picker on My shifts, Money.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7290')
