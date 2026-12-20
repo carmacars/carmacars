@@ -478,6 +478,8 @@ jobs:
           echo "== open with a booking that is over (returned/closed/cancelled/expired/declined/no_show), by type"
           P "select t.task_type, b.status, count(*) from tasks t join bookings b on b.id = t.booking_id where t.status = 'open' and b.status in ('returned', 'closed', 'cancelled', 'expired', 'declined', 'no_show') group by 1, 2 order by 3 desc limit 30"
           echo "== open per day created (last 10 days)"; P "select created_at::date::text, count(*) from tasks where status = 'open' group by 1 order by 1 desc limit 10"
+          echo "== open agent hand-backs by role, source, ref kind, created day (n, distinct subjects)"
+          P "select e.role, e.source, split_part(coalesce(e.source_ref, ''), ':', 1), t.created_at::date::text, count(*), count(distinct split_part(coalesce(e.source_ref, ''), '@', 1)) from tasks t join agent_escalations e on e.id = t.related_id where t.task_type in ('agent_handback', 'agent_failed') and t.status = 'open' group by 1, 2, 3, 4 order by 5 desc limit 30"
           echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
           REMOTE
           echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"

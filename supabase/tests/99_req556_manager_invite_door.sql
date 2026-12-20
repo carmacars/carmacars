@@ -565,6 +565,14 @@ select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_obj
   'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_p)), 'test');
 select test.ok('reply_message: the answer is in the chat as the agent', exists (select 1 from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and staff_id = test.id('ag1217_cs')));
 select test.ok('reply_message: the visitor left, so it also goes by text', exists (select 1 from phone_outbox where to_number = '+14165551217' and body like 'Yes: at 18%'));
+-- 7333: a lead with an email and no phone is answered by email (Sales Quick reply, 6441)
+insert into leads (id, kind, name, email, source, status) values (test.id('ag1217_lead'), 'contact', 'Lia Mail', 'lia.mail@example.test', 'web', 'new');
+select test.eq('7333: message_thread says a lead with no phone is answered by email', app.agent_reply_by('l:' || test.id('ag1217_lead')), 'email');
+create table test.ag1217_lp as select app.api_call(test.ag1217_h('ag1217-sales'), 'reply_message', jsonb_build_object('convo', 'l:' || test.id('ag1217_lead'), 'body', 'Thanks Lia: send us your dates and we will check the cars.'), 'test') j;
+create table test.ag1217_lc as select app.api_call(test.ag1217_h('ag1217-sales'), 'reply_message', jsonb_build_object('convo', 'l:' || test.id('ag1217_lead'), 'body', 'Thanks Lia: send us your dates and we will check the cars.',
+  'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_lp)), 'test') j;
+select test.eq('7333: the reply by email is sent', (select j #>> '{result,result,by}' from test.ag1217_lc), 'email');
+select test.eq('7333: the lead gets one email reply', (select count(*)::int || '/' || min(payload ->> 'to') from app_events where code = 'sales_lead_reply' and payload ->> 'to' = 'lia.mail@example.test'), '1/lia.mail@example.test');
 select test.ok('sweep: an answered conversation is not waiting any more',
   not exists (select 1 from app.msg_summary('c:' || test.id('ag1217_chat'), null) s where s.first_in_after is not null));
 

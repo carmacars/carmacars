@@ -10916,7 +10916,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.",
-  "reason": "migrations/7320_req1217_close_copied_handbacks.sql (copies made before 7309 cancelled, note kept on the open To do); migrations/7309_req1217_agent_todo_notes.sql (a hand-back of a To do notes that To do and opens no second one; sweep items name the To do id);...",
+  "reason": "migrations/7333_req1217_agents_email_leads.sql; tests/99_req556_manager_invite_door.sql (7333 lines).",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)"
  },
  {
