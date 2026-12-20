@@ -12800,7 +12800,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "If any old bookings require id check or something then obviously skip that…"
 - Rule: the hourly sweep closes booking To do's (ID check, signature, request follow-ups, schedule, paper scan) once the booking is over, with the reason. Money To do's are never touched.
-- Proof: supabase/migrations/6662_req1082_todo_auto_close.sql
+- Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close
 - Test: supabase/tests/99_offer_claims.sql (6662 block)
 - Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
 
