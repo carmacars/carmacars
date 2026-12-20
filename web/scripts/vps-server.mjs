@@ -45,7 +45,7 @@ import { hostAction } from '../src/lib/edge/canonical-host.ts';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
 import { jobsToRun, pushWaiting } from '../src/lib/edge/cron-gate.ts';
 import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
-import { cronEnabled, jobsForTick } from '../src/lib/platform/cron-plan.ts';
+import { cronEnabled, jobsForTick, tickStarts } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
 import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
 import { KeptRedirects, RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
@@ -290,7 +290,8 @@ async function tick() {
     if (due.vpage_min_year !== undefined) flags.vpageMinYear = due.vpage_min_year;
   }
   const pushDue = await pushWaiting(env).catch(() => false);
-  for (const j of jobsForTick(plan, due, pushDue)) void runJob(j.path, j.body);
+  // REQ-1059: one job every few seconds (cron-plan.ts tickStarts), never all at once, so the public pages keep the CPU
+  for (const j of tickStarts(jobsForTick(plan, due, pushDue))) setTimeout(() => { if (!draining) void runJob(j.path, j.body); }, j.at).unref();
 }
 // r48: the listen (src/lib/platform/db-listen.ts). The phone job runs only its texts here (the contacts and the AI
 // readings keep their turn on the tick). Started with the cron: the jobs must never run from two places.
