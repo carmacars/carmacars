@@ -53,7 +53,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -483,6 +483,44 @@ jobs:
           echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
           REMOTE
           echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"
+
+  texts-check:
+    # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
+    if: inputs.action == 'texts-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Text outbox, sender and Quo state (read only, the sender function tried in a rolled back transaction)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          M() { sed -E 's/[0-9]{6,}/#/g; s/\+?1?[0-9]{10}/#/g'; }
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80 | M; }
+          echo "== outbox since Dec 18 by status, kind, sms_kind (n, oldest send_after, newest)"
+          P "select status, kind, coalesce(sms_kind, ''), count(*), min(send_after)::text, max(created_at)::text from phone_outbox where created_at > '2026-12-18' group by 1, 2, 3 order by 4 desc limit 40"
+          echo "== sent per hour, last 40 h"
+          P "select date_trunc('hour', sent_at)::text, count(*) from phone_outbox where status = 'sent' and sent_at > now() - interval '40 hours' group by 1 order by 1"
+          echo "== failed/skipped reasons since Dec 18"
+          P "select status, left(coalesce(last_error, status_reason, ''), 160), count(*), max(updated_at)::text from phone_outbox where created_at > '2026-12-18' and status not in ('sent', 'queued') group by 1, 2 order by 3 desc limit 20"
+          echo "== queued rows: attempts, last_error"
+          P "select attempts, left(coalesce(last_error, ''), 200), count(*) from phone_outbox where status in ('queued', 'sending') group by 1, 2 order by 3 desc limit 20"
+          echo "== provider state, paused"
+          P "select quo_failed_at::text, left(coalesce(quo_error, ''), 200), quo_ok_at::text, quo_probe_at::text, app.quo_paused() from phone_provider_state"
+          echo "== auth sms last 15"
+          P "select created_at::text, status, left(coalesce(reason, ''), 120) from app.auth_sms_log order by created_at desc limit 15"
+          echo "== jobs due (phone)"
+          P "select public.server_jobs_due() ->> 'phone'"
+          echo "== job_runs phone, last 10"
+          P "select started_at::text, status, left(coalesce(error, ''), 200) from job_runs where job_name like '%phone%' order by started_at desc limit 10" 
+          echo "== the sender function, tried and rolled back"
+          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "begin; set local statement_timeout = '30s'; select left((app.server_phone_due(20) - 'ai')::text, 1500); rollback;" 2>&1 | head -n 30 | M
+          echo "== web env: phone secret names set"
+          for c in carmacars-web carmacars-web-next; do echo "$c: $(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $c 2>/dev/null | grep -oE '^(QUO_[A-Z_]+|TWILIO_[A-Z_]+|LINK_SIGNING_KEY)=.' | sed 's/=.$/=set/' | tr '\n' ' ') state $(docker inspect -f '{{.State.Status}} {{.State.StartedAt}}' $c 2>/dev/null)"; done
+          echo "== web log lines about the phone job, texts or Quo, last 36 h"
+          for c in carmacars-web carmacars-web-next; do docker logs --since 36h $c 2>&1 | grep -iE 'jobs/phone|quo|text' | tail -n 40 | M; done
+          REMOTE
 
   crawl-report:
     if: inputs.action == 'crawl-report'
