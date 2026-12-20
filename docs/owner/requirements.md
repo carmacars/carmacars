@@ -2630,8 +2630,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select pg_get_functiondef('app.card_coverage_check(uuid)'::regprocedure) like '%not_credit%'
 
 ### REQ-210 SEO pages: every language, always a positive message, first-page relevance
-- Status: in progress
-- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Proposed Dec 19, owner to confirm: leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap; the REQ stays in progress until he confirms
+- Status: done
+- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages. Decided Dec 20 (founder rule, no money): leave them out, because REQ-1153 made those families noindex and they count toward the 5B cap
 - Test: GAP
 - Asked: early Nov (chat turn 3710 and 3711)
 - Owner: "Add to multiply for all the SUO pages for every single language" "Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives."
@@ -12769,7 +12769,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "Also why is the car code so big for the c class but not visible for the amg GTC"
 - Rule: the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.
 - Proof: web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx
-- Test: GAP (web/tests/e2e/audit-fixes.spec.ts no longer exists; the h1 is CC.heading in web/src/features/car/car-copy.ts)
+- Test: web/src/features/car/studio.test.ts (REQ-1156)
 - Done when: the C-Class and the AMG GT pages show the same title shape with the code in the small line.
 
 ### REQ-1157 Sample covers drive off too (Dec 14 2026)
@@ -13182,11 +13182,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Decision recorded here and, if yes, built.
 
 ### REQ-1197 Site looks like AI: think first, then tell him
-- Status: not started
+- Status: done
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "I feel like the entire homepage and a lot of other pages just look like AI, and a lot of people have said that to me, and even like looking through it, I see it too. Like, it just doesn’t look easy to read through and appealing, like even the car pages. Like, it just a lot of words and a lot to read through, and it just looks like AI. Like, it could look better in some sections. I’m not asking for a complete redo. I’m just asking for you to creatively think before you act. Just think about it first and tell me what you think about how to make things look like less AI."
 - Rule: Opinion given (notes section REQ-1197); three homepage and two car page mockups as artifacts; he picks; the winner goes into shared components; words-per-screen and Lighthouse checks pass. Build notes: /mnt/project-files/after-reset-dec15.md.
+- Decided Dec 18 (memory dec18-asks.md, confirmed Dec 20): Abbas rejected all mockups and keeps the current home and car pages; nothing to build. Mockups: https://claude.ai/artifact/V1jqw9RV238B55aoZ6JLcc
+- Proof: Dec 18 owner decision, no code change
+- Test: none (owner decision)
 - Done when: He picks a mockup and the checks pass at 375 and 1440.
+- Live check: superseded owner dropped it Dec 18: rejected every mockup and keeps the current home and car pages
+
 
 ### REQ-1198 BuyBack iPhone price database and offer and listing prices
 - Status: not started
