@@ -134,29 +134,27 @@ revoke all on function app.lead_dashboard(uuid, jsonb) from public, anon, authen
 grant execute on function app.lead_dashboard(uuid, jsonb) to service_role;
 
 -- ================================================================ the door: Admins and staff read it like game_report
-do $$ begin
-  if exists (select 1 from pg_proc where proname = 'door_pre7344' and pronamespace = 'app'::regnamespace) then raise exception '7344 ran twice'; end if;
-end $$;
-create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
+-- No new door layer: every layer is a nested call, and one more made suite 60 fail with "stack depth limit exceeded" (the
+-- assistant's Confirm runs the door inside the door). The name goes into the 0069 door (its list of names) and ops69.
+create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
-declare g text;
+declare
+  d text := pg_get_functiondef(p_sig);
 begin
-  execute format('revoke all on function %s from public, anon, authenticated', p_new);
-  foreach g in array array['anon', 'authenticated', 'service_role'] loop
-    if has_function_privilege(g, p_old, 'execute') then execute format('grant execute on function %s to %I', p_new, g); end if;
-  end loop;
-end $$;
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre7344;
-create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app, pg_temp as $$
-begin
-  if p_call in ('va_read', 'admin_read', 'ops_read') and p_name = 'lead_dashboard' then
-    if coalesce(p, '{}'::jsonb) ? '_va' then perform set_config('app.va_active', coalesce(p ->> '_va', ''), true); end if;
-    perform app.door_begin(p_user, p_aal);
-    return app.lead_dashboard(p_user, coalesce(p, '{}'::jsonb) - '_va');
+  if position(p_old in d) = 0 then
+    raise exception '7344: the text to change was not found in %: %', p_sig, left(p_old, 120);
   end if;
-  return app.door_pre7344(p_user, p_aal, p_call, p_name, p);
+  execute replace(d, p_old, p_new);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre7344(uuid, text, text, text, jsonb)'::regprocedure);
-revoke all on function app.door_pre7344(uuid, text, text, text, jsonb) from public, anon, authenticated;
-grant execute on function app.door_pre7344(uuid, text, text, text, jsonb) to service_role;
+do $$
+declare
+  f regprocedure;
+begin
+  select p.oid::regprocedure into strict f from pg_proc p
+   where p.pronamespace = 'app'::regnamespace and p.proname like 'door%' and position($q$p_name in ('game_leads', 'game_report'))$q$ in p.prosrc) > 0;
+  perform pg_temp.patch_fn(f, $q$p_name in ('game_leads', 'game_report'))$q$, $q$p_name in ('game_leads', 'game_report', 'lead_dashboard'))$q$);
+end $$;
+select pg_temp.patch_fn('app.ops69(uuid, text, text, jsonb)'::regprocedure,
+  $q$  when 'game_report' then return app.game_report(p_user, p);$q$,
+  $q$  when 'game_report' then return app.game_report(p_user, p);
+  when 'lead_dashboard' then return app.lead_dashboard(p_user, p);$q$);
