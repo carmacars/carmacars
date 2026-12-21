@@ -17,7 +17,9 @@ export interface RunOwner {
 }
 export interface ExpenseCheck { id: string; description: string; spent_on: string; amount_cents: number; hst_entered_cents: number; owed_now_cents: number; corrected_cents: number }
 export interface RunStaff { name: string; expense_checks?: ExpenseCheck[]; period_start: string; period_end: string; pay_cents: number; deductions_cents: number; reimbursement_cents: number; net_cents: number; payout_status: string | null; held: boolean; waiting_on: string | null }
-export interface PayoutRunData { month: string | null; held: boolean; owners: RunOwner[]; staff: RunStaff[]; owners_cents: number; staff_cents: number; total_cents: number }
+export interface LaterItem { kind: string; item: string; amount_cents: number; status: string; why: string | null; pay_on: string | null }
+export interface StaffLater { name: string; total_cents: number; due_next_cents: number; next_pay_on: string | null; items: LaterItem[] }
+export interface PayoutRunData { staff_later?: StaffLater[]; month: string | null; held: boolean; owners: RunOwner[]; staff: RunStaff[]; owners_cents: number; staff_cents: number; total_cents: number }
 
 const WAIT: Record<string, string> = { bank: 'bank account', profile: 'profile', agreement: 'signatures', invoice_choice: 'invoice choice' };
 const monthName = (m: string | null) => (m ? new Date(`${m}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '');
@@ -57,5 +59,11 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
               <Act action="staff_expense_settle" payload={{ id: e.id, corrected: true }} label={`Pay ${$(e.corrected_cents)}`} refresh={R} done="Settled." />
               <Act action="staff_expense_settle" payload={{ id: e.id, corrected: false }} label={`Pay ${$(e.owed_now_cents)} as entered`} refresh={R} done="Settled." />
             </span>}</div>)}</> }]} />}
+    {(data.staff_later ?? []).length > 0 && <More summary={`Paid later (before CPP, EI and tax): ${(data.staff_later ?? []).length} staff`} testId="payout-run-later">
+      <Table<StaffLater & Record<string, unknown>> rows={(data.staff_later ?? []) as Array<StaffLater & Record<string, unknown>>}
+        cols={[{ key: 'name', label: 'Staff' }, { key: 'due_next_cents', label: 'Next pay', num: true, render: (r) => $(r.due_next_cents) },
+          { key: 'next_pay_on', label: 'On', render: (r) => r.next_pay_on ?? '' }, { key: 'total_cents', label: 'All owed', num: true, render: (r) => $(r.total_cents) },
+          { key: 'items', label: 'What', render: (r) => <ul className="small">{r.items.map((i, n) => <li key={n}>{i.item}: {$(i.amount_cents)} {i.pay_on ? `paid ${i.pay_on}` : <span className="muted">not earned yet{i.why ? `: ${i.why}` : ''}</span>}</li>)}</ul> }]} />
+    </More>}
   </>);
 }

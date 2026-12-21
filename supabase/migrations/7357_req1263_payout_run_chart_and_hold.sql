@@ -87,6 +87,7 @@ declare
   v_month date := coalesce(app.month_start(p_month), app.payout_run_month());
   v_owners jsonb;
   v_staff jsonb := '[]'::jsonb;
+  v_later jsonb := '[]'::jsonb;
 begin
   if not (app.user_is_admin(p_by) or app.user_va_has(p_by, 'finance')) then raise exception 'Payouts are for Admins and Finance' using errcode = '42501'; end if;
   select coalesce(jsonb_agg(x order by (x ->> 'to_pay_cents')::bigint desc, x ->> 'name'), '[]'::jsonb) into v_owners
@@ -142,9 +143,13 @@ begin
   if to_regprocedure('app.staff_payout_rows()') is not null then
     execute 'select coalesce(app.staff_payout_rows(), ''[]''::jsonb)' into v_staff;
   end if;
+  -- staff money due after this run (17u08z), before CPP, EI and tax: shown, never added to this run's total
+  if to_regprocedure('app.staff_due_later_rows()') is not null then
+    execute 'select coalesce(app.staff_due_later_rows(), ''[]''::jsonb)' into v_later;
+  end if;
   return jsonb_build_object(
     'month', v_month, 'held', (app.settings()).payouts_held_at is not null, 'held_at', (app.settings()).payouts_held_at,
-    'owners', v_owners, 'staff', v_staff,
+    'owners', v_owners, 'staff', v_staff, 'staff_later', v_later,
     'owners_cents', (select coalesce(sum((x ->> 'to_pay_cents')::bigint), 0) from jsonb_array_elements(v_owners) x),
     'staff_cents', (select coalesce(sum((x ->> 'net_cents')::bigint), 0) from jsonb_array_elements(v_staff) x),
     'total_cents', (select coalesce(sum((x ->> 'to_pay_cents')::bigint), 0) from jsonb_array_elements(v_owners) x)
