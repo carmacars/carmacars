@@ -7167,7 +7167,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-561 Server busy and bad gateway never again
 - Status: in progress
-- Proof: infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production
+- Proof: infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour.
 - Test: web/src/lib/db/postgrest.test.ts
 - Asked: Dec 2 19:52; Dec 3; Dec 4
 - Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently"

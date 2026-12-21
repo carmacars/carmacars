@@ -9558,7 +9558,7 @@
     "owner_quote": "\"this can never happen again ... is the server overloaded or is this a bug? fix it permanently\"",
     "rule": "Find the cause (load or bug) with evidence, fix it permanently, add monitoring and alerts. About 20 staff were affected at once.",
     "done_when": "A load test at staff peak shows no busy errors and an alert fires before users notice.",
-    "proof": "infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production",
+    "proof": "infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour.",
     "test": "web/src/lib/db/postgrest.test.ts",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_name = 'heal_incidents')",
