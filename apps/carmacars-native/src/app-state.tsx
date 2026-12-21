@@ -202,6 +202,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 // ---------------------------------------------------------------- loading a screen's data
 const lastGood = new Map<string, { at: number; data: unknown }>();
+const mounted = new Set<() => void>();
+/** REQ-1251: reload every read of the screens now mounted (the pull-down of a screen that has no reload of its own). */
+export const reloadAllLoaded = () => { for (const f of [...mounted]) f(); };
 export interface Loaded<T> { data: T | null; loading: boolean; error: string | null; code: string | null; reload: () => void; refreshing: boolean; /** when what is shown was loaded, if the newest try failed (offline) */ staleAt: number | null }
 /** One read of the API for a screen. The last good answer stays on screen when a reload fails (no connection). */
 export function useLoad<T>(key: string | null, load: () => Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }>): Loaded<T> {
@@ -225,6 +228,8 @@ export function useLoad<T>(key: string | null, load: () => Promise<{ ok: true; d
     });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { run(false); }, [run]);
+  // REQ-1251: a pull on a screen with no reload of its own reloads every read on screen (reloadAllLoaded)
+  useEffect(() => { const f = () => run(true); mounted.add(f); return () => { mounted.delete(f); }; }, [run]);
   // the first render after the key changed still holds the old state: show nothing of it
   const shown = state.key === key ? state : fresh(key);
   return { data: shown.data, loading: shown.loading, error: shown.error, code: shown.code, refreshing: shown.refreshing, staleAt: shown.staleAt, reload: () => run(true) };

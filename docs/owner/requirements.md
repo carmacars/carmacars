@@ -5242,8 +5242,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_chat_auto_close')
 
 ### REQ-426 Seat counts right for every car (7+ filter)
-- Status: not started
-- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added Dec 20 05:30Z: live check found 63 published cars with no seats (sedans, coupes, exotics, 2-row SUVs: the 0350 table held only 3-row models); 7331 adds them and fills each empty listing through app.seats_refresh. Dec 20 07:20Z: every live check passed on train4z26 (run 50595708192).
+- Status: done
+- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added Dec 20 05:30Z: live check found 63 published cars with no seats (sedans, coupes, exotics, 2-row SUVs: the 0350 table held only 3-row models); 7331 adds them and fills each empty listing through app.seats_refresh. Dec 20 07:20Z: every live check passed on train4z26 (run 50595708192). Dec 21: its behaviour live check passes on the live site (req-live-audit run 50892941799).
 - Test: supabase/tests/99_weekend_above_daily.sql
 
 - Status: done
@@ -12761,10 +12761,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on /cars at 375 px and 1440 px no card shows a wide dark border round its render, on several cars, not one sample.
 
 ### REQ-1155 One spelling of each make in the filter, and a guard (Dec 14 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "And there r filters for mecedes Benz and Mercedes Benz"
 - Rule: a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.
-- Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql
+- Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql Dec 21: its behaviour live check passes on the live site (req-live-audit run 50892941799).
 - Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)
 - Done when: the Make filter on /cars lists Mercedes-Benz once and no make two spellings.
 - Live check: sql select not exists (select 1 from (select distinct make from vehicles) a join (select distinct make from vehicles) b on a.make < b.make and length(app.car_key(a.make)) >= 6 and app.car_key_near(app.car_key(a.make), app.car_key(b.make)))
@@ -13356,3 +13356,220 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7339_req1229_agents_answer_social.sql; web/src/server/social-outbox.ts, social-outbox-send.ts; office-agent/briefs/common.md
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7339 lines); web/src/features/phone/phone.test.ts (social outbox)
 - Done when: after Quo is topped up an agent's text reaches a renter, and after Meta is linked an agent answers a WhatsApp, an Instagram and a Messenger message on the live site.
+
+### REQ-1233 The call popup: no Edit button, the caller's name opens their profile, booking numbers show
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "the edit button is unnecessary there, its not an action that the average person will be clicking and it wont be clicked often at all. and We're unable to click the renter's name to open up the renter profile, and booking numbers and stuff don't pop up there. Please fix that."
+- Rule: the On the phone now popup (Call helper) has no Edit button; the caller's name links to their renter or lead profile; their booking numbers show with links.
+- Proof: none yet
+- Test: GAP
+- Done when: on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.
+
+### REQ-1234 Every UI component has one owner and an adaptive layout, guarded by lint rules
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "simplify architecture of all my ui components to use single owner architecture and to use adaptive layouts. also use lint rules to prevent any ai agents from breaking this infrastructure"
+- Rule: one shared component per UI concern (REQ-791), layouts adapt from 320 px to desktop without per-page overrides; npm run lint fails a new duplicate component or fixed-width layout.
+- Proof: none yet
+- Test: GAP
+- Done when: the lint rule exists in npm run lint, its baseline only shrinks, and the duplicate component count is lower than on Dec 16.
+
+### REQ-1235 An insurer's emails and calls open that insurer's replacement rentals
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "inbound emails and calls from insurance need to open up insurance replacement rentals that are with that company so we can sort those out"
+- Rule: an inbound email or call matched to an insurer or adjuster links to that insurer's open replacement rentals (in the message thread, the call popup and the alert).
+- Proof: none yet
+- Test: GAP
+- Done when: on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.
+
+### REQ-1236 Partners upload their rental agreements and VIN list and say how they track availability
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Partners need to be able to upload their rental agreements as well as a list of VINs, and they have to be asked how they keep track of their vehicle availability, so that we can integrate with that very easily. Figure out a smooth and efficient way to display this."
+- Rule: the partner portal asks for the rental agreement file, a VIN list (paste or file) and how availability is tracked (choices plus other); Admin sees it per partner in one place.
+- Proof: none yet
+- Test: GAP
+- Done when: a partner uploads both files and answers the question in the portal, and Admin sees them on the partner page.
+
+### REQ-1237 Mahad's Airwallex setup is checked against ours; card payments, staff cards and expenses work
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Mahad got his Claude to do a bunch of Airwallex setup stuff, and I know you did it as well. So he gave me this list to explain everything he did. So please just review it and make sure it doesn't counteract anything that you've done, and make sure everything has been set up properly for the stuff that you've done on the website for Airwallex. I haven't seen any credit card payments go through, so just please make sure everything's working properly, and make sure that the card spend stuff for staff is working properly as well, and all expenses are being tracked easily. (list: https://claude.ai/artifact/NTDP1z7qkxL6YXC3gVqrRd)"
+- Rule: each item on Mahad's list is checked against our Airwallex code and settings; conflicts are fixed; a card payment and a staff card spend each show in Admin with the expense recorded.
+- Proof: none yet
+- Test: GAP
+- Done when: a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.
+
+### REQ-1238 A staff member's Academy progress was reset: fix it
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "A staff member put in a bug issue about the Academy being reset for them. Please fix that ASAP."
+- Rule: Academy progress is never lost; the affected person's passed sections are restored (see REQ-1216, REQ-1226).
+- Proof: none yet
+- Test: GAP
+- Done when: the bug report is closed with the person's progress restored and a test guards the cause.
+
+### REQ-1239 Field staff can upload receipts from the menu's + button
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "The menu, then plus button for field staff is not showing a way for them to upload receipts. Please fix that ASAP as well."
+- Rule: the field portal's New (+) menu has Upload a receipt, using the shared receipt flow (REQ-977).
+- Proof: none yet
+- Test: GAP
+- Done when: on the live site a field person opens Menu, +, Upload a receipt.
+
+### REQ-1240 Staff with two portals see one combined menu
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When an employee has access to two different portals, for example, like field staff and sales, it's still not combining the menus like it should. Instead, it's kind of showing like two different sets of portals when it should just show one combined one."
+- Rule: a person with two staff functions gets one menu with the union of their links, no duplicates, no portal switcher.
+- Proof: none yet
+- Test: GAP
+- Done when: a field plus sales test account sees one menu with both sets of links.
+
+### REQ-1241 Insurance replacements: a button syncs invoice numbers with the booking
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "add in a button on the insurance replacement portal to match the invoice numbers, like to reflect the invoice numbers that you type into the booking itself."
+- Rule: the insurance replacement page has a button that sets the insurer invoice number from the one typed on the booking (and shows a mismatch).
+- Proof: none yet
+- Test: GAP
+- Done when: an Admin presses it on a live replacement and both numbers match.
+
+### REQ-1242 Last request step: offer Book instantly for a complete profile (optional)
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When a customer is at the final step of doing a request, make them aware that if they give all their info to complete a 100% completed profile, then they can Book instantly, on the spot, without having to wait back for an offer. Give this as an option, not a mandatory thing to do."
+- Rule: the last request step shows an optional note and button: complete your profile to Book instantly; skipping it sends the request as today.
+- Proof: none yet
+- Test: GAP
+- Done when: the note shows on the live request flow and skipping still sends the request.
+
+### REQ-1243 An accepted booking's daily rate is editable like a fee; cars can be typed in
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When looking at a booking that's already with a customer and already accepted, and you're trying to change the daily rate, it doesn't allow you to change it on a daily rate. It only lets you change the total rental charge. This used to be editable, and now it's not. So just make sure that daily rates are editable the same way that fees are, even when a booking is with a customer already. and be able to manually input cars"
+- Rule: on an accepted or confirmed booking Admin edits the daily rate (total follows), the same way as fees; a car not in the fleet can be typed in by hand.
+- Proof: none yet
+- Test: GAP
+- Done when: a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.
+
+### REQ-1244 Car swaps on one booking: several cars in sequence, one deposit, all shown clearly
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "There still isn't a smooth workflow for car swaps or car changes for bookings that have multiple cars assigned with them. So for example, if somebody has a car and then they're switching into a different car with the same deposit applied to it, then switching again and switching again, this should all be reflected very easily."
+- Rule: a booking shows its cars as a timeline (car, from, to); Swap car adds the next one with the same deposit; money and owner shares split by days per car.
+- Proof: none yet
+- Test: GAP
+- Done when: a booking with three swaps shows the timeline, one deposit, and each owner's days.
+
+### REQ-1245 Lens: watching a visitor's screen, heat maps and every other part work
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Watching a visitor's screen is not working, and also the heat maps section of Lens is not working, amongst a few other parts of Lens."
+- Rule: every Lens view (live screen, recordings, heat maps, others) works on the live site.
+- Proof: none yet
+- Test: GAP
+- Done when: each Lens view is opened live and shows data, with a check for each.
+
+### REQ-1246 The map's Open in visitors button works
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When clicking somebody on a map, you're not able to click the button that says open in visitors."
+- Rule: the button on a map person opens that visitor.
+- Proof: none yet
+- Test: GAP
+- Done when: on the live map the button opens the visitor at 375 and 1440.
+
+### REQ-1247 Alerts: better cards with context, back-to-back alerts from one person combined
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the alerts page, some of the alerts need to be better designed and they could use a bit more context to them. And alerts should be combined by person. So for example, if one person is sending multiple messages and they have multiple alerts back to back, then combine it and just make it a longer alert with more details to it. That has a bit more design and UI to it than just a blob of text."
+- Rule: alerts for one person within a short window group into one card with structured lines (time, channel, text), not a text blob.
+- Proof: none yet
+- Test: GAP
+- Done when: five messages from one person show as one card on the live Alerts page.
+
+### REQ-1248 Hot visitor alerts show the score, a colour and the reasons
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the alerts pages, a hot visitor should come with the hotness number. For example, if it's like 80 or 100, I should say on there, along with like a color grading or something like that, and the reason as to why they're a hot visitor."
+- Rule: a hot visitor alert shows the score out of 100, a colour band and the reasons.
+- Proof: none yet
+- Test: GAP
+- Done when: a live hot visitor alert shows score, colour and reasons.
+
+### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "I want to be able to look at game lead or game plays or whatever, not just for 30 days, but also by the day, 7 days on a chart, 90 days, all time, stuff like that."
+- Rule: the game stats page has ranges today, 7, 30, 90 days and all time, with a chart.
+- Proof: none yet
+- Test: GAP
+- Done when: each range shows on the live page.
+
+### REQ-1250 A cookie jar guessing game, on CarmaCars and every Almash brand
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
+- Rule: the game is built once (kit for Almash) with the same lead capture and reward rules as the other games.
+- Proof: none yet
+- Test: GAP
+- Done when: the game is live on CarmaCars and on each live Almash brand.
+
+### REQ-1251 App: pull to refresh on every page, smooth
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the app, the refresh thing isn't working on every page and it's not as smooth anymore"
+- Rule: every app list and page refreshes on pull with the branded animation (REQ-845).
+- Proof: apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/owner/guide.tsx; built, not yet live
+- Test: GAP: the tap test on a device (scripts/tap-test.mjs) pulls every screen
+- Done when: a tap test pulls every app screen.
+
+### REQ-1252 App: the cutout drive-off never moves the whole image
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the app, the car drive off from the cutout sometimes has the entire image move and then if u go back and then click it again, the cutoff moves. That needs to be fixed"
+- Rule: the drive-off moves only the cutout and resets on return.
+- Proof: apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); built, not yet live
+- Test: GAP: tap a card, go back, tap again on a device
+- Done when: going back and tapping again leaves the cutout in place.
+
+### REQ-1253 App: Admin Cars and Bookings redesigned, the real role signed in, rewards and games on, map, full parity
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the app, the admin car tab and bookings tab look like shit, fix that. Also it seems to always be logged into admin. That's not right. And also all the portals that should have rewards should be able to play the games without their rewards pages. I'm fact it says rewards are turned off for now when they should be turned on. Also I don't see the map anywhere, that should definitely be there. Every single feature of the website needs to be on the app too."
+- Rule: the app opens in the signed-in person's own role; Admin Cars and Bookings follow the kit; rewards on with games in every rewards portal; the map is in the app; a parity list of web features is all ticked.
+- Proof: apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the game plays when rewards are paused or off), docs/apps/parity.md (one row left, by design); built, not yet live
+- Test: src/logic/app.test.ts (REQ-1253); GAP: look at Admin Cars and Bookings on a device
+- Done when: the parity list has no open row and a non-Admin account opens its own portal.
+
+### REQ-1254 One central lead dashboard for every lead source
+- Status: not started
+- Asked: Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "I should also be able to see these stats for phone number boxes and for incomplete profiles and for referral codes and whatever else. It should just be a central lead dashboard area. This is a perfect example of info being spread out across too many areas. This is in a completely different area than other leads and this happens across many components of the website."
+- Rule: one Leads dashboard with game-style stats (captures, claims, requests, bookings, revenue, discounts) per source: games, phone boxes, incomplete profiles, referral codes and every other source, with the REQ-1249 ranges; scattered copies removed; the plays and claims numbers checked.
+- Proof: none yet
+- Test: GAP
+- Done when: the live dashboard shows every source and the old scattered pages link to it.
+
+### REQ-1255 Partner car requests post to that partner's WhatsApp group by themselves
+- Status: not started
+- Asked: Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it."
+- Rule: a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.
+- Proof: none yet
+- Test: GAP
+- Done when: a test request for a partner car posts car and dates to its group.
+
+### REQ-1256 Open staff bug reports BR-500, BR-501 (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 20:25 UTC (Abbas: "There's also new bug reports.")
+- Owner: "There's also new bug reports." BR-501 (Darren P): "Email is the only contact method because owner lead did not provide phone number. But does not let me email because i didn't call first."
+- Rule: BR-501: a lead or request with no phone number to call is not held to "call first": Sales may email it at once. BR-500: the lead page showed a blank content area in Darren's Chrome 116 (a 2023 build); he is asked to update Chrome, as for BR-479.
+- Proof: supabase/migrations/7344_req1256_email_without_phone.sql
+- Test: supabase/tests/99_offer_claims.sql (7344)
+- Done when: Sales can email an owner lead that has only an email, without a call first.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7344')

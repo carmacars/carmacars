@@ -193,6 +193,10 @@ select test.ok('6400: Admin is not asked', not app.contact_blocked(test.id('ocl_
 insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ocl Lead', '+14165550188', 'web', 'new', null);
 update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl Lead';
 select test.throws('6400: Sales cannot text a lead before calling', format($$select app.lead_contact(%L, jsonb_build_object('lead', %L, 'channel', 'text'))$$, test.id('ocl_sales'), (select id from leads where name = 'Ocl Lead')), 'Call them first%');
+-- 7344 (REQ-1256, BR-501): a lead with no phone number has nothing to call, so Sales may email it at once
+insert into leads (kind, name, email, source, status, assigned_to) values ('contact', 'Ocl NoPhone', 'ocl-nophone@example.test', 'web', 'new', null);
+update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl NoPhone';
+select test.ok('7344: no phone on the lead, so no call is asked before an email', not app.contact_blocked(test.id('ocl_sales'), (select id from leads where name = 'Ocl NoPhone'), null, null));
 select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'call'));
 select test.ok('6400: after one call attempt the text is allowed', (select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'text')) is not null));
 -- 6404 (REQ-874, REQ-865): another salesperson still sees a claimed lead, and a person someone works is one person

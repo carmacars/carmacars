@@ -19,6 +19,7 @@ import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { useAnchor } from './anchors';
+import { Icon as KitIcon } from '@/ui/icons';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
@@ -449,29 +450,50 @@ function TableCards({ n }: { n: SNode }) {
 /** One row of a card table: its title and first details, the rest behind "All details" (REQ-998 design pass: a car was a
  *  ten-line table on the phone). */
 const ROW_SHOWN = 4;
+const firstHref = (nodes: SNode[]): string | null => {
+  for (const k of nodes) {
+    if (k.t === 'el') { if (k.tag === 'a' && typeof k.a?.href === 'string') return k.a.href; const h = firstHref(k.kids); if (h) return h; }
+    else if (k.t === 'c' && k.kids) { const h = firstHref(k.kids); if (h) return h; }
+  }
+  return null;
+};
+/** REQ-1253 (Abbas, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
+ *  title in 17 pt semibold with a chevron when it opens something (the whole card opens it), then its details as quiet
+ *  label and value lines under hairlines, the rest behind "All details". */
 function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
+  const ctx = useScreen();
   const [all, setAll] = useState(false);
   const filled = cs.map((cell, j) => ({ cell, j })).filter(({ cell }) => { const kids = cell.t === 'el' ? cell.kids : []; return kids.length && (textOf(kids) || kids.some((x) => x.t === 'c' || (x.t === 'el' && x.tag !== 'span'))); });
   const shown = all ? filled : filled.slice(0, ROW_SHOWN);
   const more = filled.length - shown.length;
-  return (
-        <View style={s.rowCard}>
-          {shown.map(({ cell, j }) => {
-            const kids = cell.t === 'el' ? cell.kids : [];
-            if (j === 0) return <View key={j} style={{ marginBottom: space.sm }}><Nodes nodes={kids} text={{ fontFamily: font.semi, color: color.ink }} /></View>;
-            const label = head[j] ?? '';
-            return (
-              <View key={j} style={s.cell}>
-                {label ? <Text style={[type.small, s.cellLabel]}>{label}</Text> : null}
-                <View style={{ flex: 1, alignItems: label ? 'flex-end' : 'flex-start' }}><Nodes nodes={kids} text={label ? { textAlign: 'right' } : undefined} /></View>
-              </View>
-            );
-          })}
-          {more > 0 || all ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={6} style={s.rowMore}>
-            <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>{all ? 'Fewer details' : `All details (${more} more)`}</Text>
-          </Pressable> : null}
-        </View>
+  const first = cs[0]?.t === 'el' ? cs[0].kids : [];
+  const href = firstHref(first);
+  const title = textOf(first);
+  const body = (
+    <>
+      {shown.map(({ cell, j }, i) => {
+        const kids = cell.t === 'el' ? cell.kids : [];
+        if (j === 0) return (
+          <View key={j} style={s.rowHead}>
+            <View style={{ flex: 1 }}>{href && title ? <Text style={s.rowTitle} numberOfLines={2}>{title}</Text> : <Nodes nodes={kids} text={s.rowTitle} />}</View>
+            {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
+          </View>);
+        const label = head[j] ?? '';
+        return (
+          <View key={j} style={[s.cell, s.rowLine]}>
+            {label ? <Text style={[type.small, s.cellLabel]}>{label}</Text> : null}
+            <View style={{ flex: 1, alignItems: label ? 'flex-end' : 'flex-start' }}><Nodes nodes={kids} text={label ? { textAlign: 'right', color: color.ink } : undefined} /></View>
+          </View>
+        );
+      })}
+      {more > 0 || all ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={6} style={s.rowMore}>
+        <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>{all ? 'Fewer details' : `All details (${more} more)`}</Text>
+      </Pressable> : null}
+    </>
   );
+  if (!href) return <View style={s.rowCard}>{body}</View>;
+  // the card opens its page; the "All details" and links inside keep their own taps
+  return <Pressable accessibilityRole="link" accessibilityLabel={title || undefined} onPress={() => ctx.open(href)} style={({ pressed }) => [s.rowCard, pressed && { backgroundColor: color.field }]}>{body}</Pressable>;
 }
 
 function Kv({ n }: { n: SNode }) {
@@ -714,7 +736,10 @@ const s = StyleSheet.create({
   emptyRow: { flexDirection: 'row', gap: space.md },
   emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
-  rowCard: { borderRadius: 12, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  rowCard: { borderRadius: 12, paddingHorizontal: space.lg, paddingVertical: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28, marginBottom: 2 },
+  rowTitle: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, color: color.ink },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5E5EA', paddingVertical: 8 },
   rowMore: { minHeight: 36, justifyContent: 'center', marginTop: 2 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tCell: { width: 150, paddingVertical: space.sm, paddingRight: space.md },
