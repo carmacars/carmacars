@@ -30,6 +30,17 @@ revoke all on social_outbox from public, anon, authenticated;
 grant select, insert, update, delete on social_outbox to service_role;
 create policy admin_all on social_outbox for all to authenticated using (app.is_admin()) with check (app.is_admin());
 create trigger audit_social_outbox after insert or update or delete on social_outbox for each row execute function app.audit_row();
+-- REQ-613 (5690): no phone number or email address goes to a customer: a person's answer is refused, anything else scrubbed
+create function app.tg_contact_social_outbox() returns trigger language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if new.sent_by is not null then perform app.contact_refuse(new.body);
+  elsif coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0 then
+    perform app.contact_log_removed(new.channel, new.body, null); new.body := app.contact_scrub(new.body);
+  end if;
+  return new;
+end $$;
+revoke all on function app.tg_contact_social_outbox() from public, anon, authenticated;
+create trigger social_outbox_a1_contact before insert on social_outbox for each row execute function app.tg_contact_social_outbox();
 
 -- the auto reply row behind a social To do (s:<To do id>)
 create function app.social_convo(p_key text) returns auto_replies
@@ -80,6 +91,7 @@ begin
   if v_body = '' then raise exception 'Write the reply first' using errcode = '22023'; end if;
   if length(v_body) > 1600 then raise exception 'Keep a reply under 1,600 characters' using errcode = '22023'; end if;
   if app.staff_message_problem(v_body) is not null then raise exception '%', app.staff_message_problem(v_body) using errcode = '23514'; end if;
+  perform app.contact_refuse(v_body);   -- REQ-613, also in the preview
   select max(created_at) into v_last from auto_replies where channel = r.channel and sender = r.sender;
   if v_last < now() - interval '24 hours' then
     raise exception 'They last wrote over 24 hours ago: Meta allows no free answer on % now. Hand back.', r.channel using errcode = '23514';
