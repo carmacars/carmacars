@@ -9,7 +9,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 21 2026 21:10Z, e18vui claim)
 - REQ: unchanged (e18vui builds 1249, 1250, 1254 as recorded by a9vtm5)
-- Migration: 7346 (7343 cookie jar game kind, 7344 lead dashboard read, 7345 guides: e18vui REQ-1250/1254/1249)
+- Migration: 7361 (7358 cookie jar game kind, 7359 lead dashboard read, 7360 guides: e18vui REQ-1250/1254/1249)
 
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)

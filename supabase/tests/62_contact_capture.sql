@@ -236,7 +236,7 @@ select test.ok('the server calls are the service role''s only', not has_function
   and not has_function_privilege('authenticated', 'public.server_capture_contact(jsonb)', 'execute') and has_function_privilege('service_role', 'public.server_capture_contact(jsonb)', 'execute'));
 select test.ok('the tables are not readable by visitors', not has_table_privilege('anon', 'contact_captures', 'select') and not has_table_privilege('authenticated', 'capture_sessions', 'select'));
 
--- ================================================================ REQ-1249 and REQ-1254: the Leads dashboard (7344), every range, every source
+-- ================================================================ REQ-1249 and REQ-1254: the Leads dashboard (7359), every range, every source
 create function test.ldash(p_range text) returns jsonb language sql as $$ select public.door(test.id('cap_admin'), null, 'admin_read', 'lead_dashboard', jsonb_build_object('range', p_range)) $$;
 select test.ok('the dashboard has a source for the leads captured today, and the totals add up for every range',
   (select bool_and((d -> 'totals' ->> 'captured')::int = (select sum((x ->> 'captured')::int) from jsonb_array_elements(d -> 'sources') x)

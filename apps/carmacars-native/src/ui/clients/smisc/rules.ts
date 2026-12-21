@@ -114,7 +114,7 @@ export type CoinSide = 'heads' | 'tails';
 export const coinFlip = (r: () => number): CoinSide => (r() < 0.5 ? 'heads' : 'tails');
 export const MYSTERY_BOXES = 3;
 
-/** 7343 (REQ-1250): the cookie jar. A jar holds JAR_MIN to JAR_MAX cookies; the player picks one of three guesses, one of
+/** 7358 (REQ-1250): the cookie jar. A jar holds JAR_MIN to JAR_MAX cookies; the player picks one of three guesses, one of
  *  them right. Like the coin and the dice it is for show: whatever the guess, the prize is the one the database drew. */
 export const JAR_MIN = 24, JAR_MAX = 96;
 export interface JarRound { count: number; choices: number[] }

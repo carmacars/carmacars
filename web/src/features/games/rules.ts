@@ -4,7 +4,7 @@
 // change it.
 
 export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'pump' | 'jar';
-/** The games, in the database's order (app.game_kinds; 0100 adds five, 5600 the gas pump, 7343 the cookie jar). */
+/** The games, in the database's order (app.game_kinds; 0100 adds five, 5600 the gas pump, 7358 the cookie jar). */
 export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'pump', 'jar'];
 /** The browser's settings (app.game_cfg): the first show (page views, any page, since 0100: the key keeps its old name
  *  car_pages; or seconds on the site; exit intent), the re-show after a close (page views since the close or seconds
@@ -437,7 +437,7 @@ export const coinFlip = (r: () => number): CoinSide => (r() < 0.5 ? 'heads' : 't
 /** The mystery boxes (0100): three closed boxes; whichever is picked opens on the drawn prize, the other two stay shut. */
 export const MYSTERY_BOXES = 3;
 
-/** 7343 (REQ-1250): the cookie jar. A jar holds JAR_MIN to JAR_MAX cookies; the player picks one of three guesses, one of
+/** 7358 (REQ-1250): the cookie jar. A jar holds JAR_MIN to JAR_MAX cookies; the player picks one of three guesses, one of
  *  them right. Like the coin and the dice it is for show: whatever the guess, the prize is the one the database drew. */
 export const JAR_MIN = 24, JAR_MAX = 96;
 export interface JarRound { count: number; choices: number[] }

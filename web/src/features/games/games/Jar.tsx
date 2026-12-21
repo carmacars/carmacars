@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { jarCookies, jarRound, jarVerdict } from '../rules';
 import type { GameProps } from '../GamePopup';
 
-// Cookie jar (7343, REQ-1250): a jar of cookies, three guesses of how many. Pick one and the lid lifts and the cookies are
+// Cookie jar (7358, REQ-1250): a jar of cookies, three guesses of how many. Pick one and the lid lifts and the cookies are
 // counted. Right guess or not, the prize is the one the database drew; the jar is for show. With reduced motion the count
 // shows at once.
 export default function Jar({ prize, reduced, onReveal }: GameProps) {

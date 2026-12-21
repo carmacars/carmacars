@@ -1,4 +1,4 @@
-// The Leads dashboard (migration 7344, REQ-1249 and REQ-1254): one read, app.lead_dashboard, for every way a person reaches
+// The Leads dashboard (migration 7359, REQ-1249 and REQ-1254): one read, app.lead_dashboard, for every way a person reaches
 // us. Pure helpers here (ranges, labels, rates) so the page and the tests share them.
 export type Range = 'today' | '7' | '30' | '90' | 'all';
 export const RANGES: Array<[Range, string]> = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All time']];
