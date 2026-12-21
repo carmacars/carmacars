@@ -18217,7 +18217,7 @@
     "owner_quote": "\"No the 2.5 is up front to cover first 1 and last 1.5. Each month, he owes a full month. Don't make me repeat that every month.\"",
     "rule": "insurance months run from the 15th to the 14th. A car joins the batch of the 15th on or before its start day (a start on the 20th counts from the 15th five days earlier). The upfront money pays that first batch month and the last month or months only; every 15th after it is a full month's bill, never a part month.",
     "done_when": "every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.",
-    "proof": "supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql; supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); 7357 (Dec 10 statements repair)",
+    "proof": "supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section O)",
     "live_checks": []
   },
@@ -18230,7 +18230,7 @@
     "owner_quote": "\"Why are some people being billed for insurance on the 12th and 15th? It's either the first month with a car so first and month contributed to that month or it's a rollover from insurance not being paid from the previous month.\"",
     "rule": "a car gets one insurance bill a month. Another bill in the same month is valid only as the car's first month or as a rollover of an unpaid earlier month, and it says which month it covers. Duplicates are voided and the job that made them is fixed.",
     "done_when": "no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.",
-    "proof": "supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql; supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (a voided past month is not remade); 7357 (INV-1222 voided)",
+    "proof": "supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section O)",
     "live_checks": []
   },
