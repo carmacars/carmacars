@@ -11715,6 +11715,7 @@ export type Database = {
           charge_to: string | null;
           charge_booking_id: string | null;
           charge_driver_id: string | null;
+          hst_checked_at: string | null;
         };
         Insert: {
           id?: string;
@@ -11742,6 +11743,7 @@ export type Database = {
           charge_to?: string | null;
           charge_booking_id?: string | null;
           charge_driver_id?: string | null;
+          hst_checked_at?: string | null;
         };
         Update: {
           id?: string;
@@ -11769,6 +11771,7 @@ export type Database = {
           charge_to?: string | null;
           charge_booking_id?: string | null;
           charge_driver_id?: string | null;
+          hst_checked_at?: string | null;
         };
         Relationships: [];
       };

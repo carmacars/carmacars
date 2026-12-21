@@ -37,6 +37,7 @@ create policy admin_all on payroll_tax_rates for select to authenticated using (
 revoke all on payroll_tax_rates from anon, authenticated;
 grant select on payroll_tax_rates to authenticated;
 grant all on payroll_tax_rates to service_role;
+create trigger audit_payroll_tax_rates after insert or update or delete on payroll_tax_rates for each row execute function app.audit_row();
 comment on table payroll_tax_rates is 'CRA payroll figures by the year the pay is paid (T4127, Ontario). Dollars. One row a year, added each December.';
 
 -- fed and on: [from, rate, constant] by yearly taxable income; max figures are the employee's for the year
@@ -304,11 +305,81 @@ $n$  if r.payee_type = 'field_staff' and exists (select 1 from payout_sources hs
 select pg_temp.patch_fn('app.payroll_release_held()'::regprocedure, $o$where pr.status = 'approved' and l.status = 'pending' and x.status$o$,
   $n$where pr.status = 'approved' and pr.payouts_held_at is null and l.status = 'pending' and x.status$n$);
 
+-- the HST of an expense is at most 13% of the amount before tax (a cent for rounding): two of November's had the whole amount
+-- typed again as HST, so they are owed twice. New ones are refused; an old one waits on the payout page for an Admin's choice.
+alter table field_spends add column hst_checked_at timestamptz;
+comment on column field_spends.hst_checked_at is 'REQ-1258: an Admin settled an HST that is more than 13% of the amount (app.staff_expense_settle).';
+create function app.spend_hst_ok(p_amount bigint, p_hst bigint) returns boolean
+language sql immutable set search_path = public, app, pg_temp as $$ select coalesce(p_hst, 0) <= ceil(p_amount * 0.13) + 1 $$;
+create function app.field_spend_hst_guard() returns trigger
+language plpgsql set search_path = public, app, pg_temp as $$
+begin
+  if not app.spend_hst_ok(new.amount_cents, new.hst_cents) then
+    raise exception 'The HST is more than 13%% of the amount before tax. Enter the two as the receipt shows them, or put 0 for the HST.' using errcode = '22023';
+  end if;
+  return new;
+end $$;
+create trigger field_spends_hst_guard before insert or update of amount_cents, hst_cents on field_spends for each row execute function app.field_spend_hst_guard();
+
+-- the expenses of a pay line an Admin settles first: as typed, or the amount once
+create function app.pay_line_expense_checks(p_ids uuid[]) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'description', f.description, 'spent_on', f.spent_on, 'amount_cents', f.amount_cents, 'hst_entered_cents', f.hst_cents,
+           'owed_now_cents', b.amount_cents, 'corrected_cents', f.amount_cents, 'receipt_document_id', f.receipt_document_id) order by f.spent_on, f.id), '[]'::jsonb)
+    from staff_reimbursements b join field_spends f on f.id = b.field_spend_id
+   where b.id = any (p_ids) and b.status = 'owed' and f.hst_checked_at is null and not app.spend_hst_ok(f.amount_cents, f.hst_cents)
+$$;
+
+create function app.staff_expense_settle(p_by uuid, p_id uuid, p_corrected boolean) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  b staff_reimbursements;
+  f field_spends;
+  l field_pay_lines;
+begin
+  if not app.user_is_admin(p_by) then raise exception 'Only an Admin settles this expense' using errcode = '42501'; end if;
+  if p_corrected is null then raise exception 'Choose the amount' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtext('payout_run_build'));
+  select * into b from staff_reimbursements where id = p_id for update;
+  select * into f from field_spends where id = b.field_spend_id for update;
+  if f.id is null or b.status <> 'owed' or f.hst_checked_at is not null or app.spend_hst_ok(f.amount_cents, f.hst_cents) then
+    raise exception 'This expense has nothing to settle' using errcode = '22023';
+  end if;
+  select * into l from field_pay_lines where b.id = any (reimbursement_ids) and status = 'pending' for update;
+  if exists (select 1 from payout_sources s join payouts q on q.id = s.payout_id where s.source = 'field_pay_line' and s.source_id = l.id and s.released_at is null and q.awx_request_id is not null) then
+    raise exception 'Airwallex already has this payout' using errcode = '22023';
+  end if;
+  if p_corrected then
+    update field_spends set hst_cents = 0, hst_checked_at = now() where id = f.id;
+    begin
+      update company_expenses set hst_cents = 0 where id = f.company_expense_id;
+    exception when check_violation then null;  -- its month is final: the pay is right, the closed month stays as it was sent
+    end;
+    update staff_reimbursements set amount_cents = f.amount_cents where id = b.id;
+    if l.id is not null then
+      update field_pay_lines set reimbursement_cents = l.reimbursement_cents - b.amount_cents + f.amount_cents, gross_cents = l.gross_cents - b.amount_cents + f.amount_cents where id = l.id;
+      update payouts q set status = 'cancelled', updated_at = now()
+       where q.id in (select s.payout_id from payout_sources s where s.source = 'field_pay_line' and s.source_id = l.id and s.released_at is null);
+      perform app.staff_payouts_build(p_by);
+    end if;
+  else
+    update field_spends set hst_checked_at = now() where id = f.id;
+  end if;
+  insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
+  values (p_by, 'staff_expense_settled', 'staff_reimbursements', b.id::text, jsonb_build_object('amount_cents', b.amount_cents),
+          jsonb_build_object('req', 'REQ-1258', 'amount_cents', case when p_corrected then f.amount_cents else b.amount_cents end));
+  return jsonb_build_object('ok', true, 'owed_cents', case when p_corrected then f.amount_cents else b.amount_cents end);
+end $$;
+
 -- the payout page's Approve: the held runs go (each payout with a bank account is approved, the rest follow when it is added)
 create function app.staff_payouts_release(p_by uuid) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if not app.user_is_admin(p_by) then raise exception 'Only an Admin releases staff pay' using errcode = '42501'; end if;
+  if exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id
+              where r.payouts_held_at is not null and l.status = 'pending' and app.pay_line_expense_checks(l.reimbursement_ids) <> '[]'::jsonb) then
+    raise exception 'Settle the expenses marked Check first' using errcode = '22023';
+  end if;
   update field_pay_runs set payouts_held_at = null, payouts_released_by = p_by, payouts_released_at = now(), updated_at = now() where payouts_held_at is not null;
   return app.payroll_release_held();
 end $$;
@@ -326,7 +397,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
       'employer_cents', l.employer_cpp_cents + l.employer_ei_cents,
       'payout_id', q.id, 'payout_cents', q.amount_cents, 'payout_status', q.status,
       'held', r.payouts_held_at is not null,
-      'waiting_on', case when q.id is null then 'payout_not_built' when app.payout_bank(q) is null then 'bank_account'
+      'expense_checks', app.pay_line_expense_checks(l.reimbursement_ids),
+      'waiting_on', case when app.pay_line_expense_checks(l.reimbursement_ids) <> '[]'::jsonb then 'expense_check' when q.id is null then 'payout_not_built' when app.payout_bank(q) is null then 'bank_account'
                          when app.academy_hours_held(l.staff_id) is not null then 'academy' when r.payouts_held_at is not null then 'admin_approval' end)
       order by r.period_start, coalesce(u.full_name, u.email)), '[]'::jsonb)
     from field_pay_lines l join field_pay_runs r on r.id = l.run_id join users u on u.id = l.staff_id
@@ -334,17 +406,6 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                         where s.source = 'field_pay_line' and s.source_id = l.id and s.released_at is null order by p.created_at desc limit 1) q on true
    where r.status = 'approved' and l.status = 'pending' and l.currency = 'CAD' and not app.staff_is_test(l.staff_id)
 $$;
-
--- an expense whose HST is typed as the whole amount was paid back twice (two of November's: the HST box held the total)
-create function app.field_spend_hst_guard() returns trigger
-language plpgsql set search_path = public, app, pg_temp as $$
-begin
-  if new.hst_cents > ceil(new.amount_cents * 0.15) then
-    raise exception 'The HST is more than 15%% of the amount: enter the HST part of the receipt, or 0' using errcode = '22023';
-  end if;
-  return new;
-end $$;
-create trigger field_spends_hst_guard before insert or update of amount_cents, hst_cents on field_spends for each row execute function app.field_spend_hst_guard();
 
 -- a bank account saved in January for December's run: the January tax year first, then the payout
 select pg_temp.patch_fn('app.payroll_release_held()'::regprocedure, $o$or v_by is null then return 0; end if;$o$,
@@ -459,7 +520,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['app.pays_as_employee(uuid)', 'app.payroll_formula(jsonb, numeric, numeric, numeric, numeric, numeric)', 'app.field_pay_line_figures()', 'app.pay_line_deductions(field_pay_lines)', 'app.pay_line_commissions_ok(field_pay_lines)',
-    'app.ntf_payload_pre1702(text, app_events, jsonb)', 'app.ntf_payload_pre7349(text, app_events, jsonb)', 'app.staff_payouts_build(uuid)', 'app.payroll_lines_refresh(boolean)', 'app.staff_payouts_release(uuid)', 'app.staff_payout_rows()', 'app.field_spend_hst_guard()',
+    'app.ntf_payload_pre1702(text, app_events, jsonb)', 'app.ntf_payload_pre7349(text, app_events, jsonb)', 'app.staff_payouts_build(uuid)', 'app.payroll_lines_refresh(boolean)', 'app.staff_payouts_release(uuid)', 'app.staff_payout_rows()', 'app.field_spend_hst_guard()', 'app.spend_hst_ok(bigint, bigint)', 'app.pay_line_expense_checks(uuid[])', 'app.staff_expense_settle(uuid, uuid, boolean)',
     'app.field_pay_line_expense()', 'app.payroll_upkeep(date)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
@@ -468,7 +529,6 @@ end $$;
 
 -- ---------------------------------------------------------------- 9. once, now: the approved run nobody has sent yet
 do $$
-declare e record;
 begin
   -- a line whose parts do not add up to its total keeps its total: the difference is a named adjustment, never lost
   update field_pay_lines l set adjustment_cents = l.adjustment_cents + x.gap, adjustment_note = concat_ws('; ', nullif(l.adjustment_note, ''), 'Carried from the approved run')
@@ -476,22 +536,6 @@ begin
             from field_pay_lines l2 join field_pay_runs r on r.id = l2.run_id where r.status = 'approved' and l2.status = 'pending' and l2.currency = 'CAD'
              and not exists (select 1 from payout_sources s join payouts q on q.id = s.payout_id where s.source = 'field_pay_line' and s.source_id = l2.id and s.released_at is null and q.awx_request_id is not null)) x
    where x.id = l.id and x.gap <> 0;
-  -- an own-money expense with the whole amount typed again as HST is owed once: the amount paid, with no HST claimed
-  for e in select f.id, f.amount_cents, f.company_expense_id from field_spends f join staff_reimbursements b on b.field_spend_id = f.id
-            where b.status = 'owed' and f.hst_cents = f.amount_cents and f.hst_cents > 0 loop
-    update field_spends set hst_cents = 0 where id = e.id;
-    begin
-      update company_expenses set hst_cents = 0 where id = e.company_expense_id;
-    exception when check_violation then
-      raise warning '7349: the month of expense % is final, its HST stays as it is', e.company_expense_id;
-    end;
-    update staff_reimbursements set amount_cents = e.amount_cents where field_spend_id = e.id;
-  end loop;
-  update field_pay_lines l set reimbursement_cents = b.owed, gross_cents = l.gross_cents - l.reimbursement_cents + b.owed
-    from (select l2.id, (select coalesce(sum(y.amount_cents), 0) from staff_reimbursements y where y.id = any (l2.reimbursement_ids)) as owed
-            from field_pay_lines l2 join field_pay_runs r on r.id = l2.run_id where r.status = 'approved' and l2.status = 'pending' and cardinality(l2.reimbursement_ids) > 0
-             and not exists (select 1 from payout_sources s join payouts q on q.id = s.payout_id where s.source = 'field_pay_line' and s.source_id = l2.id and s.released_at is null and q.awx_request_id is not null)) b
-   where b.id = l.id and b.owed <> l.reimbursement_cents;
   update field_pay_runs r set payouts_held_at = now() where r.status = 'approved' and exists (select 1 from field_pay_lines l where l.run_id = r.id and l.status = 'pending');
   perform app.payroll_lines_refresh(true);
   perform app.payroll_upkeep();

@@ -258,13 +258,29 @@ select test.eq('built again while held: it stays waiting for approval', (select 
 select test.ok('every row of the payout page: net is pay less deductions plus what is paid back, and is the payout it will send',
   (select count(*) > 0 and bool_and((r ->> 'net_cents')::bigint = (r ->> 'pay_cents')::bigint - (r ->> 'deductions_cents')::bigint + (r ->> 'reimbursement_cents')::bigint)
           and bool_and((r ->> 'payout_cents')::bigint = (r ->> 'net_cents')::bigint) filter (where r ->> 'staff_id' = test.id('prx_unsent')::text) from jsonb_array_elements(app.staff_payout_rows()) r));
+-- an expense typed before the check, its HST the whole amount: an Admin settles it before the run is released
+insert into field_spends (id, staff_id, kind, spent_on, description, amount_cents, hst_cents, paid_with) values (test.id('prx_hst'), test.id('prx_unsent'), 'gas', app.today(), 'Prx full tank', 2100, 100, 'own');
+update staff_reimbursements set status = 'owed', amount_cents = 4200, decided_at = now() where field_spend_id = test.id('prx_hst');
+set session_replication_role = replica;
+update field_spends set hst_cents = 2100 where id = test.id('prx_hst');
+set session_replication_role = origin;
+update field_pay_lines set reimbursement_ids = array(select id from staff_reimbursements where field_spend_id = test.id('prx_hst')) where staff_id = test.id('prx_unsent');
+select test.eq('the page shows both amounts and waits', (select format('%s|%s|%s', r ->> 'waiting_on', r #>> '{expense_checks,0,owed_now_cents}', r #>> '{expense_checks,0,corrected_cents}')
+  from jsonb_array_elements(app.staff_payout_rows()) r where r ->> 'staff_id' = test.id('prx_unsent')::text), 'expense_check|4200|2100');
+select test.throws('the run is not released before it is settled', format('select app.staff_payouts_release(%L)', test.id('prx_admin')), 'Settle the expenses');
+select test.throws('only an Admin settles it', format('select app.staff_expense_settle(%L, %L, true)', test.id('prx_unsent'), (select id from staff_reimbursements where field_spend_id = test.id('prx_hst'))), 'Only an Admin');
+create temp table prx_net as select net_cents from field_pay_lines where staff_id = test.id('prx_unsent');
+select app.staff_expense_settle(test.id('prx_admin'), (select id from staff_reimbursements where field_spend_id = test.id('prx_hst')), true);
+select test.eq('settled: owed once, the net and the payout follow',
+  (select format('%s|%s|%s|%s', r ->> 'waiting_on', r ->> 'reimbursement_cents', (r ->> 'net_cents')::bigint - (select net_cents from prx_net), (r ->> 'payout_cents') = (r ->> 'net_cents'))
+     from jsonb_array_elements(app.staff_payout_rows()) r where r ->> 'staff_id' = test.id('prx_unsent')::text), 'admin_approval|2100|-2100|t');
 select test.throws('only an Admin releases staff pay', format('select app.staff_payouts_release(%L)', test.id('prx_unsent')), 'Only an Admin');
 select app.staff_payouts_release(test.id('prx_admin'));
 select test.eq('released by the Admin: approved, and the claim takes it', (select format('%s|%s', q.status, public.server_payout_claim(q.id) ->> 'ok') from payouts q where q.staff_user_id = test.id('prx_unsent') and q.status <> 'cancelled'), 'approved|true');
 select test.throws('an expense whose HST box holds the whole amount is refused (it was paid back twice)',
-  format($$insert into field_spends (staff_id, kind, spent_on, description, amount_cents, hst_cents, paid_with) select %L, 'gas', app.today(), 'Prx gas', 6000, 6000, 'own'$$, test.id('prx_unsent')), 'HST is more than 15');
+  format($$insert into field_spends (staff_id, kind, spent_on, description, amount_cents, hst_cents, paid_with) select %L, 'gas', app.today(), 'Prx gas', 6000, 6000, 'own'$$, test.id('prx_unsent')), 'HST is more than 13');
 select app.payroll_lines_refresh(true);
-select test.eq('a payout Airwallex already has is never touched', (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')), 5::bigint);
+select test.eq('a payout Airwallex already has is never touched', (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')), 6::bigint);
 -- the CRA calendar
 update staff_profiles set ended_on = app.today() - 3 where user_id = test.id('prx_unsent');
 update field_pay_lines set paid_on = (date_trunc('month', app.today()) - interval '1 day')::date where id = (select id from prx_al);
