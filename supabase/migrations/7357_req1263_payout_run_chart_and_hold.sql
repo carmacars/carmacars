@@ -119,7 +119,21 @@ begin
                                   where l.owner_statement_id = st.id and l.line_type = 'invoice_owing'), '[]'::jsonb),
             'to_pay_cents', greatest(coalesce(st.payout_cents, 0), 0),
             'payout_id', p.id, 'payout_status', p.status, 'payout_cents', p.amount_cents,
-            'waiting_on', to_jsonb(app.owner_payout_blockers(o.id))) as x
+            'waiting_on', to_jsonb(app.owner_payout_blockers(o.id)),
+            -- Abbas Dec 21 2026 22:50 UTC: "Vehicles should owe insurance from after they're onboarded". Each car: the date the
+            -- site counts insurance from, its batch of the 15th, and every month billed; a car with no date is flagged, not guessed
+            'cars', coalesce((select jsonb_agg(jsonb_build_object(
+                       'vehicle_id', v.id, 'name', v.year || ' ' || v.make || ' ' || v.model,
+                       'onboarded_on', v.enrollment_date, 'first_month_set', v.insurance_first_month,
+                       'batch_month', app.insurance_batch_month(v.id), 'shareholder', v.billing_case = 'shareholder',
+                       'no_date', v.enrollment_date is null and v.insurance_first_month is null,
+                       'months', coalesce((select jsonb_agg(jsonb_build_object('month', i.period_month, 'invoice_number', i.invoice_number, 'status', i.status,
+                                   'insurance_cents', (select coalesce(sum(l.amount_cents), 0) from owner_invoice_lines l
+                                                        where l.owner_invoice_id = i.id and l.kind in ('insurance_fee', 'prepaid_credit')))
+                                   order by i.period_month)
+                                   from owner_invoices i where i.vehicle_id = v.id and i.kind = 'monthly' and i.status <> 'void'), '[]'::jsonb))
+                       order by v.enrollment_date nulls first, v.model)
+                     from vehicles v where v.owner_id = o.id and v.status::text not in ('declined', 'exited', 'total_loss')), '[]'::jsonb)) as x
             from owners o
             left join lateral (select s.* from owner_statements s where s.owner_id = o.id and s.statement_month = v_month and s.status <> 'void'
                                 order by s.built_at desc nulls last, s.id desc limit 1) st on true
@@ -166,36 +180,38 @@ end $$;
 revoke all on function app.payout_run_approve(uuid) from public, anon, authenticated;
 grant execute on function app.payout_run_approve(uuid) to service_role;
 
--- ================================================================ the door
--- The door chain is at Postgres' stack limit (one more layer breaks 60_usage_guard_assistant), so the top layer (6730) is
--- replaced in place: its own branch is kept word for word and it still ends in door_pre6730.
-create or replace function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
+-- an expense whose HST looks like the whole amount: the Admin pays the corrected or the entered amount (17u08z, 7349)
+create function app.payout_run_expense_settle(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v jsonb;
 begin
-  if (p_call = 'ops_read' and p_name = 'catchup_tagged') or (p_call = 'ops_do' and p_name = 'catchup_report_set') then
-    if coalesce(p, '{}'::jsonb) ? '_va' then perform set_config('app.va_active', coalesce(p ->> '_va', ''), true); end if;
-    perform app.door_begin(p_user, p_aal);
-    return case p_name when 'catchup_tagged' then app.catchup_tagged(p_user) else app.catchup_report_set(p_user, coalesce(p, '{}'::jsonb) - '_va') end;
-  end if;
-  -- 7357 (REQ-1263): the payout run
-  if p_call in ('admin_read', 'va_read') and p_name = 'payout_run_chart' then
+  perform app.assert_admin(p_by);
+  if to_regprocedure('app.staff_expense_settle(uuid, uuid, boolean)') is null then raise exception 'Expense checks are not on this site yet' using errcode = 'P0001'; end if;
+  execute 'select app.staff_expense_settle($1, $2, $3)' into v using p_by, (p ->> 'id')::uuid, (p ->> 'corrected')::boolean;
+  return v;
+end $$;
+revoke all on function app.payout_run_expense_settle(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.payout_run_expense_settle(uuid, jsonb) to service_role;
+
+-- ================================================================ the door
+-- The newest door is patched, not replaced (6760's way): the branches go at its start, every branch later migrations added
+-- stays, and the layer count stays the same (Postgres' stack limit: one more layer breaks 60_usage_guard_assistant).
+create function pg_temp.door_add(p_branch text) returns void
+language plpgsql as $f$
+declare d text := pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure);
+begin
+  if position(E'AS $function$\nbegin\n' in d) = 0 then raise exception 'app.door does not start with begin: add the branch by hand'; end if;
+  execute replace(d, E'AS $function$\nbegin\n', E'AS $function$\nbegin\n' || p_branch);
+end $f$;
+select pg_temp.door_add($b$  if p_call in ('admin_read', 'va_read') and p_name = 'payout_run_chart' then
     perform app.door_begin(p_user, p_aal);
     return app.payout_run_chart(p_user, nullif(p ->> 'month', '')::date);
   end if;
-  if p_call = 'admin_do' and p_name = 'payout_run_approve' then
+  if p_call = 'admin_do' and p_name in ('payout_run_approve', 'staff_expense_settle') then
     perform app.door_begin(p_user, p_aal);
-    return app.payout_run_approve(p_user);
+    return case p_name when 'payout_run_approve' then app.payout_run_approve(p_user) else app.payout_run_expense_settle(p_user, coalesce(p, '{}'::jsonb)) end;
   end if;
-  -- an expense whose HST looks like the whole amount: the Admin pays the corrected or the entered amount (17u08z, 7349)
-  if p_call = 'admin_do' and p_name = 'staff_expense_settle' and to_regprocedure('app.staff_expense_settle(uuid, uuid, boolean)') is not null then
-    perform app.door_begin(p_user, p_aal);
-    perform app.assert_admin(p_user);
-    execute 'select app.staff_expense_settle($1, $2, $3)' into v using p_user, (p ->> 'id')::uuid, (p ->> 'corrected')::boolean;
-    return v;
-  end if;
-  return app.door_pre6730(p_user, p_aal, p_call, p_name, p);
-end $$;
+$b$);
 
 -- nothing is sent until Abbas approves the chart (a fresh database starts without the hold)
 update program_settings set payouts_held_at = now()

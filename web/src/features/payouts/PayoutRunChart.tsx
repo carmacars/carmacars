@@ -7,11 +7,13 @@ import { $, Badge, PageHead, Table, Tiles } from '@/features/admin/ui';
 // money (read only). Every number is read from the statements, invoices and the pay run (app.payout_run_chart); nothing
 // is typed. The total is the sum of the rows and is what the run sends once it is approved.
 export interface RunInvoice { invoice_number: string; invoice_id: string; covers: string; taken_cents: number }
+export interface RunCar { vehicle_id: string; name: string; onboarded_on: string | null; first_month_set: string | null; batch_month: string | null; shareholder: boolean; no_date: boolean;
+  months: Array<{ month: string; invoice_number: string | null; status: string; insurance_cents: number }> }
 export interface RunOwner {
   owner_id: string; name: string; shareholder: boolean; statement_id: string | null; statement_number: string | null; statement_status: string;
   earned_cents: number; brought_forward_cents: number; brought_forward_from: string | null; invoices: RunInvoice[]; invoices_cents: number;
   other_cents: number; carried_cents: number; carried: Array<{ invoice_number: string; owing_cents: number }>; to_pay_cents: number;
-  payout_id: string | null; payout_status: string | null; payout_cents: number | null; waiting_on: string[];
+  payout_id: string | null; payout_status: string | null; payout_cents: number | null; waiting_on: string[]; cars?: RunCar[];
 }
 export interface ExpenseCheck { id: string; description: string; spent_on: string; amount_cents: number; hst_entered_cents: number; owed_now_cents: number; corrected_cents: number }
 export interface RunStaff { name: string; expense_checks?: ExpenseCheck[]; period_start: string; period_end: string; pay_cents: number; deductions_cents: number; reimbursement_cents: number; net_cents: number; payout_status: string | null; held: boolean; waiting_on: string | null }
@@ -31,7 +33,10 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
         confirm={`Every held statement is approved and ${$(data.total_cents)} goes out to each payee once their bank account is on file.`} done="Approved." />
     </div>}
     <Table<RunOwner & Record<string, unknown>> testId="payout-run-owners" rows={data.owners as Array<RunOwner & Record<string, unknown>>} empty="No owners."
-      cols={[{ key: 'name', label: 'Owner', render: (r) => <>{r.name}{r.shareholder ? <span className="muted small"> shareholder</span> : null}</> },
+      cols={[{ key: 'name', label: 'Owner', render: (r) => <>{r.name}{r.shareholder ? <span className="muted small"> shareholder</span> : null}
+          {(r.cars ?? []).length > 0 && <More summary="Cars and months">
+            <ul className="small" data-testid="payout-run-cars">{(r.cars ?? []).map((c) => <li key={c.vehicle_id}>{c.name}: {c.no_date ? <b>no onboarding date on file</b> : <>onboarded {c.onboarded_on ?? 'not set'}{c.first_month_set ? `, first month set to ${monthName(c.first_month_set)}` : ''}, first month {monthName(c.batch_month)}</>}
+              {c.shareholder ? ', shareholder car ($0)' : c.months.length ? `; billed ${c.months.map((m) => `${monthName(m.month)} ${$(m.insurance_cents)}`).join(', ')}` : '; nothing billed'}</li>)}</ul></More>}</> },
         { key: 'statement_number', label: 'Statement', render: (r) => r.statement_id ? <Link prefetch={false} className="link" href={statementHref(r.statement_id)}>{r.statement_number}</Link> : <span className="muted">none</span> },
         { key: 'earned_cents', label: 'Earned', num: true, render: (r) => $(r.earned_cents) },
         { key: 'brought_forward_cents', label: 'Unpaid before', num: true, render: (r) => r.brought_forward_cents ? <span title={r.brought_forward_from ?? ''}>{$(r.brought_forward_cents)}</span> : '' },
