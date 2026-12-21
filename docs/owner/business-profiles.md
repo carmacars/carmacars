@@ -1,6 +1,6 @@
-# Business profile data cards (REQ-1170 ChatGPT Business Hub, REQ-1199 Google Business Profile)
+# CarmaCars business profile data card (REQ-1170 ChatGPT Business Hub, REQ-1199 Google Business Profile)
 
-One card per business. The same facts go into the ChatGPT Business Hub form, the Google Business Profile and the site JSON-LD, so name, address and phone match everywhere. No plates, VINs or staff names. No personal names. Source for CarmaCars: Admin site settings read Dec 18 2026 (connector get_settings site). Fields marked UNKNOWN are not in the settings: do not invent them.
+One card. The same facts go into the ChatGPT Business Hub form, the Google Business Profile and the site JSON-LD, so name, address and phone match everywhere. No plates, VINs or staff names. No personal names. Source for CarmaCars: Admin site settings read Dec 18 2026 (connector get_settings site). Fields marked UNKNOWN are not in the settings: do not invent them.
 
 ## CarmaCars (CarmaCars Chrome, account rent@carmacars.ca)
 | Field | Value |
@@ -23,15 +23,3 @@ One card per business. The same facts go into the ChatGPT Business Hub form, the
 | Verification | ChatGPT hub: TXT record in Cloudflare then a Persona ID check (his). Google: mailing-address code (his) |
 
 Site-side gaps found in settings: google_site_verification, bing_site_verification and google_verification_file are all empty. Cross-check with REQ-1182 and 1183 before claiming Search Console is verified.
-
-## Almash brands (Almash Chrome, account info@almash.ca)
-Rule (REQ-1199 note): a Google profile only for a brand with a place or service area. Hub listing: every brand with a public site. Address, hours and phone per brand are UNKNOWN here and not in this repo. Fill from each brand's Admin settings, never from memory.
-| Brand | Hub listing | Google profile |
-|---|---|---|
-| CleanGuys | yes | yes (service area Ontario within 100 km, no street address shown if service-area only) |
-| BuyBack | yes | decide with Abbas: a buyer with a service area only if it meets customers |
-| Boook, Ajar | yes | no unless it has a place |
-| Zillions, AdRunners | yes | no unless it has a place |
-| TokenRocket, PiggyBank | yes | no (crypto, no place) |
-| Almash (the company site) | yes | no |
-Two businesses must not share one address when one is service-area only.
