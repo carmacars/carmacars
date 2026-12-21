@@ -6,9 +6,9 @@
 - The game claim list under it follows the same range.
 
 ## Guides
-- admin/discount-games-and-leads
-- admin/leads-and-sales-claims
-- va/discount-game-leads
+- `admin/discount-games-and-leads`
+- `admin/leads-and-sales-claims`
+- `va/discount-game-leads`
 
 ## For admins
 - Pick today, 7, 30 or 90 days or all time on the Leads page; the games, the phone box and every other lead source are in one table with a chart.
