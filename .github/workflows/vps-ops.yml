@@ -481,21 +481,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: home page uptime 2 (read only; status, errors and sizes only)
+      - name: handshake from the db container (read only; timings only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 80; }
-          Q <<'SQL'
-          select key, app.uptime_url(key) from uptime_checks where kind = 'page' and enabled order by sort;
-          select x.id, to_char(x.created, 'HH24:MI:SS') t, x.status_code, x.timed_out, left(x.error_msg, 120) err, length(x.content) bytes
-            from net._http_response x where x.created > now() - interval '30 minutes' order by x.id desc limit 30;
-          SQL
-          echo "== the home page from the server, as the check asks it"
-          for i in 1 2 3; do curl -s -o /dev/null -w "home %{http_code} %{time_total}s %{size_download}B\n" -m 30 -A 'CarmaCars site check' -H 'Cache-Control: no-cache' https://carmacars.ca/ ; done
-          for i in 1 2; do curl -s -o /dev/null -w "home no-ua %{http_code} %{time_total}s %{size_download}B\n" -m 30 https://carmacars.ca/ ; done
+          docker exec supabase-db sh -c 'getent ahosts carmacars.ca | awk "{print \$1}" | sort -u; cat /etc/resolv.conf | grep -v "^#"; which curl' 2>&1 | head
+          echo "== host"
+          getent ahosts carmacars.ca | awk '{print $1}' | sort -u
+          for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "host %{http_code} conn=%{time_connect} tls=%{time_appconnect} total=%{time_total} ip=%{remote_ip}\n" -m 20 https://carmacars.ca/api/health; done
+          echo "== from the docker network (a throwaway curl container on supabase_default)"
+          docker run --rm --network supabase_default curlimages/curl:8.11.1 sh -c 'for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -w "net %{http_code} conn=%{time_connect} tls=%{time_appconnect} total=%{time_total} ip=%{remote_ip}\n" -m 20 https://carmacars.ca/api/health; done; for i in 1 2 3; do curl -4 -s -o /dev/null -w "net4 %{http_code} tls=%{time_appconnect} ip=%{remote_ip}\n" -m 20 https://carmacars.ca/; done' 2>&1 | tail -12
+          echo "== conntrack / nat"
+          cat /proc/sys/net/netfilter/nf_conntrack_count /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null
+          ss -s | head -3
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
