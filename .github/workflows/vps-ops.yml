@@ -490,7 +490,7 @@ jobs:
           Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 120; }
           Q <<'SQL'
           \d uptime_results
-          select * from uptime_results r where r.created_at > now() - interval '40 minutes' order by r.created_at desc limit 40;
+          select check_key, to_char(at,'HH24:MI:SS') t, ok, http_status, ms, left(detail,80) d from uptime_results where at > now() - interval '50 minutes' and check_key in ('home','health') order by at desc limit 40;
           SQL
           echo "== from the server itself"
           for i in 1 2 3; do curl -s -o /dev/null -w "home via caddy %{http_code} %{time_total}s\n" -m 30 -H 'Host: carmacars.ca' -k https://127.0.0.1/ ; done
