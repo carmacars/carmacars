@@ -1,4 +1,4 @@
--- REQ-1229 (Dec 21 2026): Google's January 2027 core update looks at how fresh content is. A landing page or guide that
+-- REQ-1257 (Dec 21 2026): Google's January 2027 core update looks at how fresh content is. A landing page or guide that
 -- still gets clicks but whose content has not changed for 180 days joins the Search Console rewrite queue (reason
 -- 'stale'), so the writer writes it again from today's facts and answers; the date then moves because the content did
 -- (content_updated_at, never a date edit alone). Same day limit and 28-day no-repeat as the other reasons.
@@ -15,7 +15,7 @@ declare
   x jsonb; v_path text; v_kind text; v_ref text; v_queries jsonb; v_stale jsonb;
 begin
   if not ps.gsc_rewrite_on or jsonb_typeof(p) is distinct from 'array' then return 0; end if;
-  -- REQ-1229: a page Google still sends people to (3 or more clicks in the 28 days) whose content has not changed for
+  -- REQ-1257: a page Google still sends people to (3 or more clicks in the 28 days) whose content has not changed for
   -- 180 days is written again from today's facts, the most clicked first, after the position and click-rate pages.
   select coalesce(jsonb_agg(jsonb_build_object('path', s.path, 'reason', 'stale', 'clicks', s.clicks, 'impressions', s.impressions,
            'ctr', s.ctr, 'position', s.position, 'queries', coalesce(
