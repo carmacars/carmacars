@@ -7,7 +7,7 @@ import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { door } from '@/server/door';
 import { Badge, Card, Kv, PageHead, Table, d, t } from '@/features/admin/ui';
-import { InvoiceEditor, type DraftLine } from '@/features/owner-billing/InvoiceEditor';
+import { OwnerBillingInvoiceEditor, type DraftLine } from '@/features/owner-billing/InvoiceEditor';
 import { InvoiceActions } from '@/features/owner-billing/InvoiceActions';
 import { invoiceWhat, type InvoiceRow } from '@/features/owner-billing/InvoiceList';
 import { More } from '@/features/portal/Chrome';
@@ -64,7 +64,7 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
           {i.can.edit ? (
             <Card title="Draft: edit the lines" testId="invoice-draft">
               <p className="small muted">The owner sees nothing until it is issued. A draft is never debited.</p>
-              <InvoiceEditor draft={{ id: i.id, vehicle_id: i.vehicle_id, kind: i.kind, title: i.title, notes: i.notes, due_on: i.due_on, lines: i.lines }} cars={[]} hstBps={facts.hst_bps} insuranceHst={!!facts.insurance_fee_hst} paths={paths} stay />
+              <OwnerBillingInvoiceEditor draft={{ id: i.id, vehicle_id: i.vehicle_id, kind: i.kind, title: i.title, notes: i.notes, due_on: i.due_on, lines: i.lines }} cars={[]} hstBps={facts.hst_bps} insuranceHst={!!facts.insurance_fee_hst} paths={paths} stay />
             </Card>
           ) : (
             <Card title="Lines" testId="invoice-lines-view">

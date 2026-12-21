@@ -152,7 +152,7 @@ function PhoneThread({ id, portal, fn, onChange }: { id: string; portal: 'admin'
       </section>
       <aside className="lc-side" aria-label="Who this is">
         <h3 className="d4">Who this is</h3>
-        <Who t={t} portal={portal} fn={fn} bookingBase={bookingBase} onLinked={() => { void load(); onChange(); }} />
+        <PhoneInboxWho t={t} portal={portal} fn={fn} bookingBase={bookingBase} onLinked={() => { void load(); onChange(); }} />
         {t.visit && (
           <div className="small" data-testid="phone-visit">
             <h4 className="small">On the site</h4>
@@ -173,7 +173,7 @@ const SMS_WORDS: Record<string, string> = { missed_call: 'Missed-call text', off
 // Sales opens requests, offers and bookings waiting for payment only (app.va_booking): any other booking is named, not linked
 const SALES_OPENS = ['requested', 'offered', 'pending_payment'];
 
-function Who({ t, portal, fn, bookingBase, onLinked }: { t: PhoneThreadData; portal: 'admin' | 'va'; fn?: string; bookingBase: string; onLinked: () => void }) {
+function PhoneInboxWho({ t, portal, fn, bookingBase, onLinked }: { t: PhoneThreadData; portal: 'admin' | 'va'; fn?: string; bookingBase: string; onLinked: () => void }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Array<{ id: string; name: string; email: string | null; mobile: string | null }>>([]);
   const [name, setName] = useState(t.thread.name ?? '');

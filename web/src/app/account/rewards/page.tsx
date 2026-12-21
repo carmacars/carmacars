@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { Tabs } from '@/features/admin/ui';
 import { rpc } from '@/lib/db/repo';
 import { requireUser } from '@/server/portal/data';
@@ -39,13 +39,13 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
     // r40 (2423): every discount code the renter holds
     rpc('server_my_discounts' as never, { p_user: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as SavedDiscount[]).catch(() => [] as SavedDiscount[])]);
   if (!r.enabled || !r.renter) {
-    return <><PageHeader title="Rewards" purpose="Points on every rental." /><section className="pt-card"><p>{r.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</p></section></>;
+    return <><ChromePageHeader title="Rewards" purpose="Points on every rental." /><section className="pt-card"><p>{r.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</p></section></>;
   }
   const l = r.ladder ?? null;
   const lv = l ? ladderView(l) : null;
   return (
     <>
-      <PageHeader title="Rewards" purpose="Points on every rental, off your next rental charge." testId="rewards-head"
+      <ChromePageHeader title="Rewards" purpose="Points on every rental, off your next rental charge." testId="rewards-head"
         action={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/account/gift-cards" data-testid="rewards-gift-cards">Gift cards</Link>} />
       <Tabs label="Rewards" current={`/account/rewards?tab=${tab}`} items={[['/account/rewards?tab=points', 'Points'], ['/account/rewards?tab=earn', 'Earn'], ['/account/rewards?tab=history', 'History']]} />
       {tab === 'points' && <div className="pt-split">

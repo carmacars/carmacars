@@ -90,7 +90,7 @@ export function Messenger({ side, base = '', initialKey = null, initialQ = '', i
             <ul className="msg__rows">{sorted.map((r) => <RowItem key={r.convo} r={r} on={r.convo === key} now={now} onOpen={() => open(r.convo)} />)}</ul>
           )}
         </nav>)}
-      {key ? <Chat key={key} side={side} convo={key} row={sel} base={base} field={field} onBack={side === 'owner' ? null : () => open(null)} onChange={load} info={info} setInfo={setInfo} />
+      {key ? <MessengerChat key={key} side={side} convo={key} row={sel} base={base} field={field} onBack={side === 'owner' ? null : () => open(null)} onChange={load} info={info} setInfo={setInfo} />
         : <section className="msg__chat"><p className="msg__empty">Choose a conversation.</p></section>}
       {newChat && side === 'staff' && <NewChat admin={!!list?.admin} onClose={() => setNewChat(false)} onOpen={(k) => { setNewChat(false); void load(); open(k); }} />}
     </div>
@@ -120,7 +120,7 @@ function RowItem({ r, on, now, onOpen }: { r: Row; on: boolean; now: number; onO
   );
 }
 
-function Chat({ side, convo, row, base, field, onBack, onChange, info, setInfo }: {
+function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, setInfo }: {
   side: Side; convo: string; row: Row | null; base: string; field: boolean; onBack: (() => void) | null; onChange: () => void; info: boolean; setInfo: (v: boolean) => void;
 }) {
   const [t, setT] = useState<Thread | null>(null);

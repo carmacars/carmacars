@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 // "needs your attention" list (each item with one clear action) and one disclosure for the details most visits skip.
 
 /** A page's header: the title, what the page is for in one line, and its one primary action. */
-export function PageHeader({ title, purpose, kicker, action, testId }: { title: ReactNode; purpose?: ReactNode; kicker?: ReactNode; action?: ReactNode; testId?: string }) {
+export function ChromePageHeader({ title, purpose, kicker, action, testId }: { title: ReactNode; purpose?: ReactNode; kicker?: ReactNode; action?: ReactNode; testId?: string }) {
   return (
     <header className="ph" data-testid={testId} data-guide="page-head">
       <div className="ph__text">{kicker && <p className="pt-kicker">{kicker}</p>}<h1 className="d2">{title}</h1>{purpose && <p className="ph__purpose">{purpose}</p>}</div>

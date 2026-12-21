@@ -6,7 +6,7 @@ import { when } from '@/features/agreement/model';
 import { bookingPath } from '@/features/portal/status';
 import { Back, Dl } from '@/features/portal/Blocks';
 import { CancelForm } from '@/features/portal/SelfService';
-import { Withdraw } from '@/features/portal/Withdraw';
+import { PortalWithdraw } from '@/features/portal/Withdraw';
 import { cancellationPreview, myBooking } from '@/server/portal/data';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export default async function CancelPage({ params }: { params: Promise<{ number:
     <>
       <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>
       <h1 className="d2">Withdraw your request</h1>
-      <div className="pt-card"><p>This booking is not confirmed yet and no money has moved.</p><Withdraw number={b.booking_number} /></div>
+      <div className="pt-card"><p>This booking is not confirmed yet and no money has moved.</p><PortalWithdraw number={b.booking_number} /></div>
     </>
   );
   if (b.status === 'cancelled') return (

@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { Affiliate } from '@/features/coverage/Affiliate';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
@@ -25,7 +25,7 @@ export default async function Requirements() {
   return (
     <div className="p-req">
       <JsonLd graph={[breadcrumbLd(trail, '/requirements')]} />
-      <PageHead trail={trail} h1={R.h1} lead={R.lead} />
+      <SitePageHead trail={trail} h1={R.h1} lead={R.lead} />
       <nav className="car-nav" aria-label="On this page"><div className="wrap"><ul>
         {R.nav.map(([id, l]) => <li key={id}><a href={`#${id}`}>{l}</a></li>)}
       </ul></div></nav>

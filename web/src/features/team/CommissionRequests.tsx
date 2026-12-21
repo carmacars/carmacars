@@ -12,7 +12,7 @@ const pct = (bps: number | null) => (bps == null ? 'Default for their role' : `$
 const ask = (r: CrRequest) => (r.kind === 'percent' ? pct(r.bps) : `${$(r.amount_cents ?? 0)} one-off`);
 const STATUS: Record<string, string> = { pending: 'Waiting for an Admin', approved: 'Approved', rejected: 'Rejected' };
 
-function History({ rows, admin }: { rows: CrRequest[]; admin: boolean }) {
+function CommissionRequestsHistory({ rows, admin }: { rows: CrRequest[]; admin: boolean }) {
   return (
     <Table rows={rows as unknown as Array<CrRequest & Record<string, unknown>>} testId="cr-list" empty="No requests yet." cols={[
       { key: 'member', label: 'Member' },
@@ -57,7 +57,7 @@ export function ManagerCommission({ d }: { d: CrData }) {
             </span>;
           } }]} />
       </Card>
-      <Card title="Your requests" testId="cr-history"><History rows={d.requests} admin={false} /></Card>
+      <Card title="Your requests" testId="cr-history"><CommissionRequestsHistory rows={d.requests} admin={false} /></Card>
     </>
   );
 }
@@ -66,7 +66,7 @@ export function AdminCommission({ d }: { d: CrData }) {
   return (
     <>
       <PageHead title="Commission requests" purpose="What managers ask for their team." />
-      <Card title={`Requests (${d.requests.filter((r) => r.status === 'pending').length} waiting)`} testId="cr-admin"><History rows={d.requests} admin /></Card>
+      <Card title={`Requests (${d.requests.filter((r) => r.status === 'pending').length} waiting)`} testId="cr-admin"><CommissionRequestsHistory rows={d.requests} admin /></Card>
     </>
   );
 }

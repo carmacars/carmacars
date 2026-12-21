@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { PageHead, CtaBand } from '@/components/Blocks';
+import { SitePageHead, CtaBand } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { DepthSections } from '@/features/seo/Depth';
 import type { DepthText } from '@/features/seo/depth';
@@ -43,7 +43,7 @@ export async function PartnerPage({ intent, place }: { intent: Intent; place: Pa
   return (
     <div className="p-landing p-partner-rental" data-page="partner-rental-family">
       <JsonLd graph={ld} />
-      <PageHead trail={trail} h1={F(intent.h1)} lead={lead} />
+      <SitePageHead trail={trail} h1={F(intent.h1)} lead={lead} />
       <section className="section--tight"><div className="wrap stack">
         <p><Link className="btn btn--primary btn--lg" href={apply} data-testid="partner-apply">Apply to be a partner</Link></p>
         <DepthSections d={d} faq />

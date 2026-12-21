@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { GIFT as W } from '@/features/site-pages/pages-b';
 import { notFound } from 'next/navigation';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -31,7 +31,7 @@ export default async function GiftCards() {
   return (
     <div className="p-gift" data-testid="gift-cards-page">
       <JsonLd graph={[breadcrumbLd(trail, '/gift-cards')]} />
-      <PageHead trail={trail} h1={W.h1} lead={W.lead(money(facts.min_cents), money(facts.max_cents))} />
+      <SitePageHead trail={trail} h1={W.h1} lead={W.lead(money(facts.min_cents), money(facts.max_cents))} />
       <section className="section section--tight">
         <div className="wrap stack-lg">
           <ul className="gc-points" aria-label="How gift cards work">
