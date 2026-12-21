@@ -11123,41 +11123,41 @@
   "id": "REQ-1245",
   "title": "Lens: watching a visitor's screen, heat maps and every other part work",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "each Lens view is opened live and shows data, with a check for each.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)",
+  "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); Lens recorder tests in web/src/lib/track/shared.test.ts; live check after deploy"
  },
  {
   "id": "REQ-1246",
   "title": "The map's Open in visitors button works",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live map the button opens the visitor at 375 and 1440.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/live-map/model.ts (visitorHref, adminHref, staffHref), focus.ts (openInVisitors), LiveMap.tsx PinCard, LiveVisitors.tsx listener",
+  "test": "web/src/features/alerts/group.test.ts 'Open in Visitors opens the visit in both portals'"
  },
  {
   "id": "REQ-1247",
   "title": "Alerts: better cards with context, back-to-back alerts from one person combined",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "five messages from one person show as one card on the live Alerts page.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx",
+  "test": "web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql"
  },
  {
   "id": "REQ-1248",
   "title": "Hot visitor alerts show the score, a colour and the reasons",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a live hot visitor alert shows score, colour and reasons.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7353_req1247_alert_person_context.sql (hot_visitor_alert carries score and reasons), web/src/features/alerts/person.ts hotTone, AlertsFeed.tsx Hot",
+  "test": "web/src/features/alerts/group.test.ts 'the colour band of a score'; supabase/tests/99_offer_claims.sql"
  },
  {
   "id": "REQ-1249",

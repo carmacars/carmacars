@@ -13467,39 +13467,39 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a booking with three swaps shows the timeline, one deposit, and each owner's days.
 
 ### REQ-1245 Lens: watching a visitor's screen, heat maps and every other part work
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "Watching a visitor's screen is not working, and also the heat maps section of Lens is not working, amongst a few other parts of Lens."
 - Rule: every Lens view (live screen, recordings, heat maps, others) works on the live site.
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)
+- Test: web/src/features/alerts/group.test.ts (hot band, person grouping share the file); Lens recorder tests in web/src/lib/track/shared.test.ts; live check after deploy
 - Done when: each Lens view is opened live and shows data, with a check for each.
 
 ### REQ-1246 The map's Open in visitors button works
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When clicking somebody on a map, you're not able to click the button that says open in visitors."
 - Rule: the button on a map person opens that visitor.
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/live-map/model.ts (visitorHref, adminHref, staffHref), focus.ts (openInVisitors), LiveMap.tsx PinCard, LiveVisitors.tsx listener
+- Test: web/src/features/alerts/group.test.ts 'Open in Visitors opens the visit in both portals'
 - Done when: on the live map the button opens the visitor at 375 and 1440.
 
 ### REQ-1247 Alerts: better cards with context, back-to-back alerts from one person combined
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the alerts page, some of the alerts need to be better designed and they could use a bit more context to them. And alerts should be combined by person. So for example, if one person is sending multiple messages and they have multiple alerts back to back, then combine it and just make it a longer alert with more details to it. That has a bit more design and UI to it than just a blob of text."
 - Rule: alerts for one person within a short window group into one card with structured lines (time, channel, text), not a text blob.
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx
+- Test: web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql
 - Done when: five messages from one person show as one card on the live Alerts page.
 
 ### REQ-1248 Hot visitor alerts show the score, a colour and the reasons
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the alerts pages, a hot visitor should come with the hotness number. For example, if it's like 80 or 100, I should say on there, along with like a color grading or something like that, and the reason as to why they're a hot visitor."
 - Rule: a hot visitor alert shows the score out of 100, a colour band and the reasons.
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/7353_req1247_alert_person_context.sql (hot_visitor_alert carries score and reasons), web/src/features/alerts/person.ts hotTone, AlertsFeed.tsx Hot
+- Test: web/src/features/alerts/group.test.ts 'the colour band of a score'; supabase/tests/99_offer_claims.sql
 - Done when: a live hot visitor alert shows score, colour and reasons.
 
 ### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart

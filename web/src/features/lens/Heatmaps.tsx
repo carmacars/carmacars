@@ -79,6 +79,7 @@ export function Heatmaps({ pages, startPath, startDevice, days }: { pages: LensP
       {err ? <p className="pt-note" role="alert">{err}</p> : !heat || !copy ? <SkeletonLines /> : (
         <>
           <p className="vs-stats"><span><b>{heat.views}</b> views</span><span><b>{heat.clicks}</b> clicks</span><span><b>{heat.rage}</b> rage</span><span><b>{heat.dead}</b> dead</span><span>{DEVICE_WORDS[heat.device]}</span></p>
+          {layer !== 'scroll' && (layer === 'clicks' ? heat.clicks : layer === 'rage' ? heat.rage : heat.dead) === 0 && <p className="vs-empty" data-testid="lens-no-clicks">No {layer === 'clicks' ? 'clicks' : layer === 'rage' ? 'rage clicks' : 'dead clicks'} were recorded on this page in the last {days} days.</p>}
           {copy.html ? <Viewer html={copy.html} vw={vw} height={height} onReady={paint} label={`Heat map of ${heat.path}`} />
             : <p className="vs-empty" data-testid="lens-no-copy">No copy of this page yet. One is taken the next time a visitor opens it.</p>}
           {heat.targets.length > 0 && (
