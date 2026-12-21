@@ -68,7 +68,9 @@ begin
   v_end := app.vehicle_fee_end(i.vehicle_id);
   select * into p from vehicle_prepaids where vehicle_id = i.vehicle_id and kind = 'first_month_insurance';
   -- the batch month and every month after it, before the exit month: the full Insurance Fee from the 15th, never by the day
-  if i.period_month >= v_batch and (v_end is null or i.period_month < date_trunc('month', v_end)::date) then
+  -- (a month with flat monthly payment days keeps the base run's day count: those days carry no fee)
+  if i.period_month >= v_batch and (v_end is null or i.period_month < date_trunc('month', v_end)::date)
+     and app.flat_days(i.vehicle_id, i.period_month, (i.period_month + interval '1 month - 1 day')::date) = 0 then
     t := app.vehicle_terms(i.vehicle_id, greatest(i.period_month + 14, (select enrollment_date from vehicles where id = i.vehicle_id)));
     if t.id is not null then
       update owner_invoice_lines
@@ -126,6 +128,93 @@ begin
 end $$;
 revoke all on function app.owner_invoice_first_month(uuid) from public, anon, authenticated;
 grant execute on function app.owner_invoice_first_month(uuid) to service_role;
+
+-- ================================================================ 2b. the fee check (0601) knows the rule, so it raises no false alarm
+create or replace function app.owner_fee_audit(p_month date default null) returns jsonb
+language plpgsql stable security definer set search_path = public, app as $$
+declare
+  v_month date := app.month_start(coalesce(p_month, app.today()));
+  v_last date := (app.month_start(coalesce(p_month, app.today())) + interval '1 month - 1 day')::date;
+  r record;
+  v_rows jsonb := '[]'::jsonb;
+  v_problems jsonb := '[]'::jsonb;
+  v_problem text;
+  v_start date;
+  v_end date;
+  v_days integer;
+  v_dim integer := app.days_in_month(coalesce(p_month, app.today()));
+  v_flat integer;
+  v_terms integer;
+  t vehicle_fee_history;
+  v_expect bigint;
+  v_trk_start date;
+  v_trk_days integer;
+  v_billed bigint;
+begin
+  for r in
+    select i.*, v.fleet_number, v.supply_type::text as supply, v.billing_case, v.enrollment_date, app.vehicle_fee_end(v.id) as fee_end,
+           v.tracker_installed_on, v.tracker_install_pending,
+           'owner ' || left(md5(i.owner_id::text), 6) as owner_ref,
+           (select coalesce(sum(l.amount_cents), 0) from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind in ('insurance_fee', 'tracker_fee')) as fee_lines,
+           exists (select 1 from owner_agreements a where a.owner_id = i.owner_id and a.kind = 'enrollment' and a.variant = 'flat_rate' and a.status = 'signed') as flat_agreement
+      from owner_invoices i join vehicles v on v.id = i.vehicle_id
+     where i.status <> 'void'
+       and ((i.kind = 'monthly' and i.period_month = v_month) or (i.kind <> 'monthly' and i.billing_date between v_month and v_last))
+     order by i.owner_id, i.invoice_number
+  loop
+    v_problem := null;
+    v_billed := r.fee_lines;
+    if r.kind = 'monthly' then
+      v_start := greatest(v_month, r.enrollment_date);
+      v_end := least(v_last, coalesce(r.fee_end, v_last));
+      v_days := case when r.enrollment_date is null then 0 else greatest((v_end - v_start) + 1, 0) end;
+      v_flat := case when v_days > 0 then app.flat_days(r.vehicle_id, v_start, v_end) else 0 end;
+      select count(*) into v_terms from vehicle_fee_history f
+       where f.vehicle_id = r.vehicle_id and f.effective_from <= v_end and (f.effective_to is null or f.effective_to > v_start);
+      if r.supply in ('company', 'partner') then v_problem := 'a company or partner car pays no fees';
+      elsif r.billing_case in ('turo_only', 'shareholder') then v_problem := format('no fees on this car''s plan (%s)', replace(r.billing_case, '_', '-'));
+      elsif v_days <= 0 then v_problem := 'billed for a month the car was not enrolled (before the Enrollment Date or after the fees end)';
+      elsif v_flat >= v_days and v_billed > 0 then v_problem := 'every day on a flat monthly payment: no monthly fee';
+      elsif r.flat_agreement and v_flat = 0 and v_billed > 0 then v_problem := 'the owner signed the flat-rate agreement: check this car is meant to pay fees';
+      elsif v_terms = 1 then
+        t := app.vehicle_terms(r.vehicle_id, v_start);
+        -- the Tracker Fee only from the tracker's installation (0239): none before it, none while it is pending
+        v_trk_start := case when r.tracker_install_pending or r.tracker_installed_on is null then v_end + 1
+                            when r.tracker_installed_on > v_start then r.tracker_installed_on else v_start end;
+        v_trk_days := greatest((v_end - v_trk_start) + 1, 0);
+        -- REQ-1260 (7355): from the batch of the 15th to the month before the exit, the Insurance Fee is a full month
+        if v_flat = 0 and app.insurance_batch_month(r.vehicle_id) <= v_month and (r.fee_end is null or v_month < app.month_start(r.fee_end)) then
+          v_expect := (app.vehicle_terms(r.vehicle_id, greatest(v_month + 14, r.enrollment_date))).insurance_fee_cents + public.calc_prorated_fee(t.tracker_fee_cents, v_trk_days, v_dim);
+        else
+          v_expect := public.calc_prorated_fee(t.insurance_fee_cents, v_days, v_dim) + public.calc_prorated_fee(t.tracker_fee_cents, v_trk_days, v_dim);
+        end if;
+        if v_flat > 0 then v_expect := round(v_expect::numeric * (v_days - v_flat) / v_days)::bigint; end if;
+        if abs(v_expect - v_billed) > 2 then
+          v_problem := format('billed %s before HST, the terms give %s (%s of %s days)', app.fmt_money(v_billed), app.fmt_money(v_expect), v_days - v_flat, v_dim);
+        end if;
+      end if;
+    elsif r.supply in ('company', 'partner') and r.kind in ('upfront', 'tracker_install') then
+      v_problem := 'a company or partner car pays no fees';
+    elsif r.billing_case in ('turo_only', 'shareholder') and r.kind = 'upfront' then
+      v_problem := format('no upfront charges on this car''s plan (%s)', replace(r.billing_case, '_', '-'));
+    end if;
+    v_rows := v_rows || jsonb_build_object('owner', r.owner_ref, 'invoice', r.invoice_number, 'car', r.fleet_number, 'kind', r.kind,
+                                           'status', r.status, 'total_cents', r.total_cents, 'total', app.fmt_money(r.total_cents), 'problem', v_problem);
+    if v_problem is not null then
+      v_problems := v_problems || jsonb_build_object('owner', r.owner_ref, 'invoice', r.invoice_number, 'car', r.fleet_number,
+                                                     'total', app.fmt_money(r.total_cents), 'problem', v_problem);
+    end if;
+  end loop;
+  return jsonb_build_object(
+    'month', to_char(v_month, 'FMMonth YYYY'),
+    'invoices', jsonb_array_length(v_rows),
+    'owners', (select count(distinct e ->> 'owner') from jsonb_array_elements(v_rows) e),
+    'total', app.fmt_money(coalesce((select sum((e ->> 'total_cents')::bigint) from jsonb_array_elements(v_rows) e), 0)),
+    'by_owner', coalesce((select jsonb_agg(jsonb_build_object('owner', o, 'invoices', n, 'total', app.fmt_money(c)) order by o)
+                            from (select e ->> 'owner' o, count(*) n, sum((e ->> 'total_cents')::bigint) c from jsonb_array_elements(v_rows) e group by 1) g), '[]'::jsonb),
+    'rows', v_rows,
+    'problems', v_problems);
+end $$;
 
 -- ================================================================ 3. the monthly invoice follows it; a voided past month stays voided
 alter function app.generate_owner_invoice(uuid, date, uuid) rename to generate_owner_invoice_pre7355;
