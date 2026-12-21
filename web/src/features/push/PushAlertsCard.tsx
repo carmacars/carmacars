@@ -150,7 +150,7 @@ export function PushAlertsCard({ publicKey, portal, initial, className = 'pt-car
         </div>
         {on && d.endpoint && (
           <label className="pa__own small">
-            <input type="checkbox" checked={deviceOnly} onChange={(e) => setDeviceOnly(e.target.checked)} data-testid="push-device-only" />
+            <input type="checkbox" role="switch" className="switch" checked={deviceOnly} onChange={(e) => setDeviceOnly(e.target.checked)} data-testid="push-device-only" />
             <span>A different choice on this device only</span>
           </label>
         )}

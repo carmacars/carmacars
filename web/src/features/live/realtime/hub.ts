@@ -7,6 +7,10 @@
 //   - every 2 seconds while the tab is visible and Realtime is not joined,
 //   - every 60 seconds as a safety net while Realtime is joined,
 //   - never while the tab is hidden; at once when it is shown again.
+// REQ-763 (Dec 4, 50 or more staff tabs open): a hidden tab tells no change at all (a change told there re-rendered the
+// whole page on the server in every open tab); the read when it is shown again tells what changed meanwhile. A tab hidden
+// for a minute closes its Realtime connection and opens it again when shown, so the server holds one connection per
+// tab someone looks at, not one per tab open.
 // A failed read waits longer each time (up to 30 seconds). Bumps that arrive together are told once. No data travels
 // this way: a change only tells the screen to read again (router.refresh, which keeps what is typed in forms).
 // No imports: unit tested in Node (hub.test.ts).
@@ -18,6 +22,8 @@ export const BACKOFF_MAX_MS = 30_000;
 export const COALESCE_MS = 250;
 /** At most this many topics in one read (live_poll refuses more). */
 export const MAX_TOPICS = 24;
+/** REQ-763: a tab hidden this long closes its Realtime connection. */
+export const HIDDEN_CLOSE_MS = 60_000;
 
 export interface Timers { set(f: () => void, ms: number): unknown; clear(t: unknown): void }
 const realTimers: Timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t as ReturnType<typeof setTimeout>) };
@@ -67,6 +73,15 @@ export function createLiveHub(d: LiveDeps): LiveHub {
   let again = false;
   let closed = false;
   let socket: LiveSocket | null | undefined;
+  let hideTimer: unknown;
+  let gen = 0;
+  const dropSocket = () => {
+    hideTimer = undefined;
+    if (!socket) return;
+    gen++;
+    socket.close(); socket = undefined;
+    if (joined) joined = false;
+  };
 
   const topics = () => [...subs.keys()].slice(0, MAX_TOPICS);
   const stopTimer = () => { if (timer !== undefined) { timers.clear(timer); timer = undefined; } };
@@ -115,14 +130,18 @@ export function createLiveHub(d: LiveDeps): LiveHub {
 
   const connect = () => {
     if (socket !== undefined || !d.socket) return;
+    const mine = ++gen;
     socket = d.socket(
       (topic) => {
-        if (!subs.has(topic)) return;
+        if (mine !== gen) return;
+        // hidden: nothing is told; the read when the tab is shown again tells it (REQ-763)
+        if (!subs.has(topic) || !d.visible()) return;
         // the next read takes the new version as its start, so the same change is not told twice
         seen.delete(topic);
         tell(topic);
       },
-      (j) => { if (j !== joined) { joined = j; schedule(j ? undefined : 0); } }
+      // a closed connection (dropSocket) may still say "not joined" later: only the current one counts
+      (j) => { if (mine === gen && j !== joined) { joined = j; schedule(j ? undefined : 0); } }
     );
     socket?.set(topics());
   };
@@ -136,7 +155,7 @@ export function createLiveHub(d: LiveDeps): LiveHub {
         s.add(cb);
       }
       if (added.length) {
-        connect();
+        if (d.visible()) connect();
         socket?.set(topics());
         // a new topic is read at once, so its start is known before the first change
         if (d.visible()) schedule(0);
@@ -156,12 +175,20 @@ export function createLiveHub(d: LiveDeps): LiveHub {
     },
     visibility() {
       // shown again: read at once (and tell what changed while hidden); hidden: no reads at all
-      if (d.visible()) schedule(0); else stopTimer();
+      if (d.visible()) {
+        if (hideTimer !== undefined) { timers.clear(hideTimer); hideTimer = undefined; }
+        if (socket === undefined && subs.size) connect();
+        schedule(0);
+      } else {
+        stopTimer();
+        if (socket && hideTimer === undefined) hideTimer = timers.set(dropSocket, HIDDEN_CLOSE_MS);
+      }
     },
     mode() { return !subs.size ? 'idle' : joined ? 'realtime' : d.visible() ? 'polling' : 'idle'; },
     close() {
       closed = true;
       stopTimer();
+      if (hideTimer !== undefined) timers.clear(hideTimer);
       if (flushTimer !== undefined) { timers.clear(flushTimer); flushTimer = undefined; }
       socket?.close();
       subs.clear();

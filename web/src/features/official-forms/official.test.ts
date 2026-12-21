@@ -210,7 +210,7 @@ test('SR-LV-006 under Co-Registrant and under a Transfer of a leased car (CarmaC
   assert.equal(await text(co, `${P1}personalInfo[0].#subform[0].#subform[1].date[0]`), '1985/02/03');
   const tr = (await fill('SR-LV-006', 'S6')).bytes;
   assert.equal(await text(tr, `${P1}personalInfo[0].#subform[0].lastName[2]`), 'BMW FINANCIAL SERVICES');
-  assert.equal(await text(tr, `${P1}businessInfo7[0].esoName[0]`), 'ABBAS AL-MASHITA');
+  assert.equal(await text(tr, `${P1}businessInfo7[0].esoName[0]`), 'SAM EXAMPLE');
 });
 
 test('SR-LV-012: section 1 names CarmaCars as the plate owner only when it holds the plates; section 2 only for two registrants', async () => {
@@ -228,7 +228,7 @@ test('SR-LV-012: section 1 names CarmaCars as the plate owner only when it holds
   assert.equal(await text(co, `${P1}businessInfo[0].#subform[0].apt[0]`), '1807');
   assert.equal(await text(co, `${P1}businessInfo[0].#subform[4].lastName[7]`), '18122211 CANADA INC.');
   assert.equal(await text(co, `${P1}businessInfo[0].#subform[4].city[1]`), 'Toronto');
-  assert.equal(await text(co, `${P1}businessInfo[0].esoName[1]`), 'ABBAS AL-MASHITA');
+  assert.equal(await text(co, `${P1}businessInfo[0].esoName[1]`), 'SAM EXAMPLE');
 });
 
 test('the tax forms and the RIN form: the owner and the corporation, street number and name apart, the phone as written', async () => {

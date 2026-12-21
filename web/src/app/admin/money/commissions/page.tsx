@@ -68,7 +68,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
         { key: 'rental_cents', label: 'Price', num: true, render: (r) => r.tax === 'included' ? `${$(r.with_tax_cents)} tax included` : `${$(r.rental_cents)} plus tax` }, { key: 'rate_sheet_cents', label: 'Rate sheet', num: true, render: (r) => $(r.rate_sheet_cents) },
         { key: 'days', label: 'Days', num: true }, { key: 'by', label: 'Typed by' }, { key: 'reason', label: 'Reason', className: 'wrap' },
         { key: 'flags', label: 'Flag', render: (r) => (r.flags as string[]).length ? <b className="ad-late">{(r.flags as string[]).map((f) => (f === 'below_floor' ? 'under the floor' : 'past the discount limit')).join(', ')}</b> : 'none' },
-        { key: 'act', label: '', render: (r) => r.reviewed_at ? `reviewed ${t(r.reviewed_at)}` : <Act action="price_review" payload={{ booking: r.booking_number }} label="Mark reviewed" testId={`price-review-${String(r.booking_number)}`} refresh={[base]} done="Reviewed." fields={[{ name: 'note', label: 'Note', type: 'text' }]} /> }]} /></>);
+        { key: 'act', label: '', render: (r) => r.reviewed_at ? `reviewed ${t(r.reviewed_at)}` : <span className="small muted">clears by itself after 7 days</span> }]} /></>);
     return (<><PageHead title="Sourcing claims" />{tabs}
       <p className="small muted">A staff member said &quot;I sourced this client&quot; on the offer of a request that came in from the website. Website requests earn no commission unless you credit someone.</p>
       <Table<R> testId="claims" rows={rv.claims} rowKey={(r) => String(r.booking_number)} empty="No claims to decide." cols={[

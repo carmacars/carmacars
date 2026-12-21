@@ -1,4 +1,4 @@
-// r48 FE (3192): a photo made small enough for the dispute pack instead of being left out (Stripe takes 4.5 MB of
+// r48 FE (3192): a photo made small enough for the dispute pack instead of being left out (a card dispute takes about 4.5 MB of
 // evidence in all). Decode once, scale down, encode as JPEG, smaller and smaller until it fits the share it was given.
 import { decodeImage, encodeJpeg } from '../listing/showroom.ts';
 import { scaleDown } from '../../integrations/photos/local.ts';

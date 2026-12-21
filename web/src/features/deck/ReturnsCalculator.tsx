@@ -81,7 +81,7 @@ export function ReturnsCalculator({ yearlyBps, minCents, lockupMonths, paymentDa
         <div className="dk-calc__chart">
           <LineChart title={`${money(cents)} at ${yearlyBps / 100}% a year: Invested Amount and money received`} labels={chart.labels} lockupMonths={chart.lock} floor={cents} height={240}
             series={[{ name: 'Invested Amount plus Returns paid to you', color: '#D0111B', values: chart.got }, { name: 'Invested Amount', color: '#000000', dash: true, values: chart.inv }]} />
-          <p className="dk-legend"><span><i style={{ background: '#D0111B' }} />Invested Amount plus Returns paid to you</span><span><i style={{ background: '#000' }} />Invested Amount</span><span><i style={{ background: '#F0F0F0', border: '1px solid #ccc' }} />Lockup</span></p>
+          <p className="dk-legend"><span><i style={{ background: 'var(--red-600)' }} />Invested Amount plus Returns paid to you</span><span><i style={{ background: 'var(--black)' }} />Invested Amount</span><span><i style={{ background: 'var(--grey-100)', border: '1px solid var(--grey-300)' }} />Lockup</span></p>
         </div>
         <details className="dk-screen-only" open>
           <summary className="strong">Month by month ({r.months.length} Return Months)</summary>

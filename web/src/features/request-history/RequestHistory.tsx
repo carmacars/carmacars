@@ -25,7 +25,13 @@ export function BookingKindChips({ ownerTrip, instant, askedInstant, testId = 'b
 }
 
 /** The coverage the renter chose and its proof, prominent at the top of the request or booking. */
-export function CoverageStrip({ c, ownerTrip }: { c: CoverageCard | null; ownerTrip: boolean }) {
+export type CoverageChange = { from_label: string; to_label: string; at: string; by: string | null; side: 'staff' | 'renter' };
+/** REQ-685: "Changed from Basic to Protection Plan by <name> on <date>", in plain words. */
+export function changeSentence(x: CoverageChange): string {
+  const who = x.by ?? (x.side === 'renter' ? 'the renter' : 'staff');
+  return `Changed from ${x.from_label} to ${x.to_label} by ${who} on ${when(x.at, false)}.`;
+}
+export function CoverageStrip({ c, ownerTrip, last = null }: { c: CoverageCard | null; ownerTrip: boolean; last?: CoverageChange | null }) {
   if (!c) return null;
   const changed = c.requested_option !== null && c.option !== null && c.requested_option !== c.option;
   return (
@@ -34,7 +40,7 @@ export function CoverageStrip({ c, ownerTrip }: { c: CoverageCard | null; ownerT
       <span>
         <Chip tone={PROOF_TONE[c.proof]} testId="coverage-proof">{c.proof_words}</Chip>
         {c.detail ? <> · {c.detail}</> : null}
-        {changed && <> · The renter asked for option {c.requested_option}; it is option {c.option} now.</>}
+        {changed && last && <> · {changeSentence(last)}</>}
       </span>
     </section>
   );

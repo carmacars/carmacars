@@ -3,6 +3,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { vaPage, FN_LABEL } from '@/server/va';
 import { Card, PageHead, Tiles, t, label } from '@/features/admin/ui';
 import { HandoversToday } from '@/features/handover/HandoversToday';
+import { BookedBoard } from '@/features/handover/BookedBoard';
 import { UnfinishedRentals } from '@/features/supply/UnfinishedRentals';
 import { seesUnfinished } from '@/features/supply/unfinished';
 import type { DraftRow } from '@/server/actions/supply';
@@ -35,6 +36,7 @@ export default async function Today() {
       <UnfinishedRentals rows={drafts} base="/staff" />
       <div className="ad-cols ad-cols--2">
         {fn !== 'finance' && <HandoversToday userId={user.id} aal={aal} base="/staff" />}
+        {fn !== 'finance' && <BookedBoard userId={user.id} base="/staff" />}
         <Card title="Open by type">{Object.keys(d.by_type).length ? <ul className="ad-list">{Object.entries(d.by_type).map(([k, n]) => <li key={k}><Link prefetch={false} className="link" href={`/staff?type=${k}`}>{label(k)}</Link><span className="ad-sub">{n}</span></li>)}</ul> : <p className="small muted">Queue clear.</p>}</Card>
         <Card title="Coming next">{d.next.length ? <ul className="ad-list">{d.next.map((x, i) => <li key={i}><span>{x.title}</span><span className="ad-sub">{t(x.due_at)}</span></li>)}</ul> : <p className="small muted">Nothing scheduled.</p>}</Card>
       </div>

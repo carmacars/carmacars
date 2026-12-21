@@ -7,6 +7,3 @@ export function showReturned(b: { status: string; return_at: string | null | und
   if (Number.isNaN(at)) return false;
   return at <= now.getTime() || torontoParts(b.return_at).date <= torontoToday(now);
 }
-
-/** What "Returned" sends besides the form: the 0195 record-now path, the return, with why the details come later. */
-export const RETURNED_REASON = 'Returned: marked with one tap, photos and readings later';

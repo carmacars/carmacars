@@ -22,7 +22,7 @@ export async function createApiKey(form: FormData): Promise<ActionResult<{ secre
     const name = String(form.get('name') ?? '').trim().slice(0, 80);
     const userId = String(form.get('user_id') ?? '');
     const scopes = SCOPES.filter((s) => form.get(`scope:${s}`) === 'on');
-    if (!name) return { ok: false, code: 'invalid', message: 'Give the key a name (for example "Claude Code on Abbas\'s laptop").' };
+    if (!name) return { ok: false, code: 'invalid', message: 'Give the key a name (for example "Claude Code on the office laptop").' };
     if (!scopes.length) return { ok: false, code: 'invalid', message: 'Choose at least one scope.' };
     const secret = newSecret('cc_live_');
     await rpc('server_api_key_create', { p_admin: admin.id, p_user: userId, p_name: name, p_scopes: scopes, p_hash: await sha256Hex(secret), p_prefix: secretPrefix(secret) }, SR);

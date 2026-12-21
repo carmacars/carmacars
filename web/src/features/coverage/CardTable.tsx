@@ -28,7 +28,7 @@ export function CardTable({ rows }: { rows: CardRow[] }) {
             <option value="any">Any limit</option><option value="65000">$65,000 or more</option><option value="85000">$85,000 or more</option><option value="100000">$100,000 or more</option>
           </select>
         </div>
-        <label className="check cc-filters__check"><input type="checkbox" checked={f.primary} onChange={(e) => set('primary', e.target.checked)} data-testid="card-coverage-primary" /><span>Primary only</span></label>
+        <label className="check cc-filters__check"><input type="checkbox" role="switch" className="switch" checked={f.primary} onChange={(e) => set('primary', e.target.checked)} data-testid="card-coverage-primary" /><span>Primary only</span></label>
       </div>
       <p className="small muted" aria-live="polite" data-testid="card-coverage-count">{shown.length === rows.length ? `${rows.length} cards` : `${shown.length} of ${rows.length} cards`}</p>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Credit cards and their rental car coverage">

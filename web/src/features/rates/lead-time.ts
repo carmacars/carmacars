@@ -4,7 +4,7 @@
 export interface Tier { from_hours: number; bps: number }
 export interface TierRow { from: string; pct: string }
 
-export const DEFAULT_TIERS: Tier[] = [{ from_hours: 0, bps: 1500 }, { from_hours: 24, bps: 1000 }, { from_hours: 72, bps: 0 }, { from_hours: 336, bps: -500 }];
+export const DEFAULT_TIERS: Tier[] = [{ from_hours: 0, bps: 1500 }, { from_hours: 12, bps: 1000 }, { from_hours: 48, bps: 0 }, { from_hours: 336, bps: -500 }];
 export const MAX_TIERS = 8;
 const MINUS = '−';
 
@@ -18,7 +18,7 @@ export function hoursText(h: number): string {
 export function tierRange(from: number, next: number | null): string {
   if (next === null) return from === 0 ? 'Any time' : `${hoursText(from)} or more`;
   if (from === 0) return `Under ${hoursText(next)}`;
-  if (from >= 72 && from % 24 === 0 && next % 24 === 0) {
+  if (from >= 48 && from % 24 === 0 && next % 24 === 0) {
     const a = from / 24, b = next / 24 - 1;
     return a === b ? `${a} days` : `${a} to ${b} days`;
   }

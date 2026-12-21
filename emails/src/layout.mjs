@@ -215,7 +215,8 @@ function helpLine(email) {
 // of October 16, 2026: "<legal name>, operating as CarmaCars", never the numbered company alone, 0128); every other email the business name.
 const companyLine = (email) => (isBS(email) ? BS_NAME : email.audience === 'owner' && /<billing@/.test(email.from) ? '{{payee_name}}' : 'CarmaCars');
 const BS_CONTACT = 'Questions about this rental or invoice: reply to this email.';
-// Public contact and social lines for renters, owners and investors (not on internal staff notices).
+// Public contact and social lines for renters, owners and investors (not on internal staff notices). An email with
+// noContact: true (REQ-613: no email address or phone number sent to a customer) leaves the contact line out; its help line is its own.
 const CONTACT_LINE = 'Questions: {{contact_email}} or {{support_phone}}. {{opening_hours}}. We reply {{reply_time}}.';
 function reason(email) {
   if (email.footer) return email.footer;
@@ -313,7 +314,7 @@ ${blocksHtml(rest)}<tr><td class="px" style="padding:4px ${PAD}px 34px ${PAD}px;
 <div>${bs ? `<span class="tx">${bsMark(15, C.ink)}</span>` : `${logo(118, 'on-light', 'logo-light')}<!--[if !mso]><!--><div class="logo-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${logo(118, 'on-dark')}</div><!--<![endif]-->`}</div>
 <div class="tx-mid" style="font-family:${FONT};font-size:12px;line-height:19px;color:${C.mid};padding-top:8px;">${esc(reason(email))}</div>
 ${marketing ? `<div class="tx-mid" style="font-family:${FONT};font-size:12px;line-height:19px;color:${C.mid};padding-top:8px;"><a href="{{unsubscribe_url}}" class="tx" style="color:${C.ink};text-decoration:underline;font-weight:700;">Unsubscribe</a> at any time. It takes effect at once.</div>` : ''}
-${staff ? '' : `<div class="tx-mid" style="font-family:${FONT};font-size:12px;line-height:19px;color:${C.mid};padding-top:8px;">${inlineHtml(bs ? BS_CONTACT : CONTACT_LINE).replace(/class="tx"/g, '')}</div>`}
+${staff || email.noContact ? '' : `<div class="tx-mid" style="font-family:${FONT};font-size:12px;line-height:19px;color:${C.mid};padding-top:8px;">${inlineHtml(bs ? BS_CONTACT : CONTACT_LINE).replace(/class="tx"/g, '')}</div>`}
 <div class="tx-mid" style="font-family:${FONT};font-size:12px;line-height:19px;color:${C.mid};padding-top:8px;">${companyLine(email)}{{#if company_address}}<br>{{company_address}}{{/if}}</div>
 ${bs ? '' : `<div class="tx-mid" style="font-family:${FONT};font-size:12px;line-height:19px;color:${C.mid};padding-top:8px;">${fl('home', 'carmacars.ca')}${staff ? '' : ` &nbsp;&middot;&nbsp; ${fl('terms', 'Terms')} &nbsp;&middot;&nbsp; ${fl('privacy', 'Privacy')}{{#if instagram_url}} &nbsp;&middot;&nbsp; <a href="{{instagram_url}}" class="tx-mid" style="color:${C.mid};text-decoration:underline;">Instagram</a>{{/if}}{{#if tiktok_url}} &nbsp;&middot;&nbsp; <a href="{{tiktok_url}}" class="tx-mid" style="color:${C.mid};text-decoration:underline;">TikTok</a>{{/if}}`}</div>`}
 </td></tr>
@@ -337,7 +338,7 @@ export function textTemplate(email) {
     '----------------------------------------',
     inlineText(helpLine(email)),
     reason(email) + (email.category === 'marketing' ? '\nUnsubscribe at any time (it takes effect at once): {{unsubscribe_url}}' : ''),
-    STAFF(email.audience) ? '' : isBS(email) ? BS_CONTACT : CONTACT_LINE,
+    STAFF(email.audience) || email.noContact ? '' : isBS(email) ? BS_CONTACT : CONTACT_LINE,
     isBS(email) ? `${BS_NAME}\n{{#if company_address}}{{company_address}}{{/if}}` : `${companyLine(email)}\n{{#if company_address}}{{company_address}}\n{{/if}}${url('home')}` + (STAFF(email.audience) ? '' : '\n{{#if instagram_url}}Instagram: {{instagram_url}}\n{{/if}}{{#if tiktok_url}}TikTok: {{tiktok_url}}{{/if}}'),
   ];
   return parts.join('\n\n').replace(/\n{3,}/g, '\n\n') + '\n';

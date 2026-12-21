@@ -1,0 +1,7 @@
+# REQ-183: the academy lesson videos' voice (scripts/academy-voice.py): Kokoro-82M through ONNX Runtime on the CPU.
+kokoro-onnx==0.4.9
+onnxruntime==1.32.0
+numpy==2.5.5
+soundfile==0.14.0
+espeakng-loader==0.2.4
+phonemizer-fork==3.3.2

@@ -95,7 +95,7 @@ function Prefs({ prefs, onSaved }: { prefs: Inbox['prefs']; onSaved: () => void 
   return (
     <fieldset className="lc-prefs"><legend className="small">Notify me</legend>
       <label className="check small"><input type="checkbox" checked={prefs.email_when_waiting} onChange={(e) => void save({ email_when_waiting: e.target.checked })} /><span>Email me when a chat waits (while I am on shift)</span></label>
-      <label className="check small"><input type="checkbox" checked={prefs.desktop_alerts} onChange={(e) => void save({ desktop_alerts: e.target.checked })} /><span>Desktop alerts in this browser</span></label>
+      <label className="check small"><input type="checkbox" role="switch" className="switch" checked={prefs.desktop_alerts} onChange={(e) => void save({ desktop_alerts: e.target.checked })} /><span>Desktop alerts in this browser</span></label>
     </fieldset>
   );
 }

@@ -23,7 +23,7 @@ describe('fleet calendar bar words', () => {
     assert.deepEqual(barLabel(e({ renter: ' ', status: 'requested' })), { main: 'R-100001', sub: 'Request' });
   });
   it("an owner's own trip and a block", () => {
-    assert.equal(barLabel(e({ booking_type: 'owner' })).main, "Owner's own trip ($0)");
+    assert.equal(barLabel(e({ booking_type: 'owner' })).main, "Owner booking ($0)");
     assert.deepEqual(barLabel(e({ type: 'block', reason: 'owner_unavailable', note: 'Away' })), { main: 'Owner unavailable', sub: 'Away' });
     assert.deepEqual(barLabel(e({ type: 'turo_trip' })), { main: '', sub: '' });
   });

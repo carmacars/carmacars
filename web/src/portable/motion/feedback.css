@@ -48,9 +48,15 @@ textarea[data-mo-valid] { background-position: right 0.7em top 0.7em; }
   html:not([data-motion="reduced"]) .mo-appear { animation: mo-fade var(--mo-slow) var(--mo-ease-out) backwards; }
   html:not([data-motion="reduced"]) :where([aria-grabbed], .is-dragging, .mo-held, .lr-extras__item) { transition: scale var(--mo-fast) var(--mo-spring), box-shadow var(--mo-base) var(--mo-ease); }
   html:not([data-motion="reduced"]) dialog:modal::backdrop { animation: mo-fade var(--mo-base) var(--mo-ease-out); }
+  /* reveal with a mask: new content wipes in left to right instead of popping (a clip, so nothing reflows) */
+  html:not([data-motion="reduced"]) .mo-reveal { animation: mo-reveal var(--mo-slow) var(--mo-ease-out) backwards; }
   html:not([data-motion="reduced"]) :is(dialog, [data-mo-sheet]):not(.mo-dragging) { transition: translate var(--mo-base) var(--mo-ease); }
 }
 
+/* stage the focus: behind a modal the page softens, so the one thing being worked on is the one sharp thing */
+dialog:modal::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+[data-motion="reduced"] dialog:modal::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@keyframes mo-reveal { from { clip-path: inset(0 100% 0 0); opacity: 0.4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 @keyframes mo-shake { 0%, 100% { translate: 0 0; } 20% { translate: calc(var(--mo-shake) * -1) 0; } 40% { translate: calc(var(--mo-shake) * 0.8) 0; }
   60% { translate: calc(var(--mo-shake) * -0.55) 0; } 80% { translate: calc(var(--mo-shake) * 0.3) 0; } }
 @keyframes mo-morph { from { opacity: 0; scale: 0.92; } }

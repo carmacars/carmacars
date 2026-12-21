@@ -2,7 +2,7 @@
 .pid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding: var(--s-3); border: 1px solid rgb(0 0 0 / 0.14); border-radius: var(--r-2); min-width: 0; }
 .pid > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); min-height: 44px; font-weight: 700; cursor: pointer; }
 .pid > summary:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; border-radius: var(--r-1); }
-.pid__opt { font-size: var(--fs-2xs); font-weight: 600; padding: 0 0.5rem; min-height: 1.375rem; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid rgb(0 0 0 / 0.2); }
+.pid__opt { font-size: var(--fs-2xs); font-weight: 600; padding: 0 0.5rem; min-height: 1.375rem; display: inline-flex; align-items: center; border-radius: var(--ui-r-pill); border: 1px solid rgb(0 0 0 / 0.2); }
 .pid__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding-top: var(--s-2); min-width: 0; }
 .pid__body p { margin: 0; overflow-wrap: anywhere; }
 .pid__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--s-3); align-items: start; }

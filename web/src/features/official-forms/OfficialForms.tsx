@@ -100,7 +100,7 @@ function Mapping({ code, t, d, history, path }: { code: string; t: Tpl; d: Forms
                 <option value="">As it is</option>{d.transforms.map((x) => <option key={x} value={x}>{TRANSFORM[x] ?? x}</option>)}</select></td>
               <td><label className="vh" htmlFor={`${idb}-w`}>Condition for {f.name}</label><select className="select" id={`${idb}-w`} value={s.when ?? ''} disabled={s.type === 'signature'} onChange={(e) => set({ when: e.target.value || undefined })}>
                 <option value="">Always</option>{yesNo.map((x) => <option key={x.path} value={x.path}>{x.label.replace(/ \(yes or no\)/, '')}</option>)}</select></td>
-              <td><label className="check" htmlFor={`${idb}-r`}><input id={`${idb}-r`} type="checkbox" checked={!!s.required} disabled={s.type === 'signature'} onChange={(e) => set({ required: e.target.checked || undefined })} /> <span className="vh">{f.name} is needed</span></label></td>
+              <td><label className="check" htmlFor={`${idb}-r`}><input id={`${idb}-r`} type="checkbox" role="switch" className="switch" checked={!!s.required} disabled={s.type === 'signature'} onChange={(e) => set({ required: e.target.checked || undefined })} /> <span className="vh">{f.name} is needed</span></label></td>
             </tr>); })}</tbody></table></div>
       <p className="small muted">{mapped} of {t.field_names.length} fields filled from the records. A needed field left empty keeps the owner&apos;s form waiting, with the reason.</p>
       <div className="field"><label className="label" htmlFor={`fn-${code}`}>What you changed (kept with this mapping)</label>

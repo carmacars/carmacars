@@ -120,7 +120,7 @@ describe('runAgent', () => {
     assert.equal(r1.reply, 'What phone number can we reach you at?');
     const r2 = await runAgent(deps([{ action: 'start_request', name: 'Maya Chen', email: 'maya@example.test', phone: '4165550142', car: 'toyota-corolla' }]), { history: [], text: '416 555 0142' });
     assert.match(r2.reply!, /reference LC-1001/);
-    assert.match(r2.reply!, /Nothing is booked until you approve the offer, sign and pay/);
+    assert.match(r2.reply!, /not a booking/);
   });
   it('a model failure becomes a hand-over ("A person will reply shortly")', async () => {
     const d = deps([]);

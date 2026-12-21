@@ -8,7 +8,7 @@ import { payMethodsFor, PAY_METHOD_LABEL, type PayDetailsInput, type PayDetailsV
 export function PayDetails({ portal, view, canada = portal === 'field' }: { portal: 'va' | 'field'; view: PayDetailsView | null; canada?: boolean }) {
   const [cur, setCur] = useState(view?.current ?? null);
   const [open, setOpen] = useState(!view?.current);
-  const [f, setF] = useState<PayDetailsInput>({ method: portal === 'field' ? 'e_transfer' : 'bank_transfer', account_holder: '' });
+  const [f, setF] = useState<PayDetailsInput>({ method: 'bank_transfer', account_holder: '' });
   const [fe, setFe] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,6 +31,7 @@ export function PayDetails({ portal, view, canada = portal === 'field' }: { port
       <h2 className="d4" id="pay-t">Pay details</h2>
       {cur ? <p className="small" data-testid="pay-current">{cur.shown}, in the name of {cur.account_holder}. {cur.verified ? 'Verified.' : 'An Admin will confirm them with you.'}</p>
         : <p className="small">How you want to be paid. Only the last 4 digits of an account number are ever shown again.</p>}
+      {canada && <p className="small muted" data-testid="pay-airwallex">Pay to a Canadian bank account goes out by itself once it is approved each week. Other ways are paid by hand and can take longer.</p>}
       {!open ? <p><button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid="pay-change">Change my pay details</button></p> : (
         <form className="stack" noValidate onSubmit={save} aria-label="Pay details">
           <div className="field"><label className="label" htmlFor="pay-method">How you are paid</label>

@@ -274,9 +274,9 @@ update deposits set status = 'captured', captured_cents = 100000 where booking_i
 update payments set status = 'succeeded' where id = test.id('hold:DG-12');
 select test.dg_statement('DG-12', 'fuel', 6000);
 insert into incidents (kind, vehicle_id, booking_id, description, status) values ('damage_at_return', test.id('vehicle:DGL'), test.dgb('DG-12'), 'Door dent', 'open');
-select test.throws('Finance does not keep a deposit for damage', format($$select app.door(%L, 'aal2', 'ops_do', 'deposit_keep_whole', jsonb_build_object('booking', 'DG-12', 'reason', 'Dent in the rear door', 'photos', '["R12"]'::jsonb))$$, test.id('dgx_fin')), 'An Admin');
-select test.throws('the damage needs its photos or estimate', format($$select app.door(%L, 'aal2', 'ops_do', 'deposit_keep_whole', jsonb_build_object('booking', 'DG-12', 'reason', 'Dent in the rear door'))$$, test.id('dgx_admin')), 'photos');
-insert into test.dg select 'k12', app.door(test.id('dgx_admin'), 'aal2', 'ops_do', 'deposit_keep_whole', jsonb_build_object('booking', 'DG-12', 'reason', 'Dent in the rear door, left side', 'photos', '["Return report photo 7", "Close-up 21"]'::jsonb));
+select test.throws('Finance does not keep a deposit for damage', format($$select app.door(%L, 'aal2', 'ops_do', 'deposit_keep_whole', jsonb_build_object('booking', 'DG-12', 'reason_code', 'damage', 'reason_detail', 'Dent in the rear door', 'photos', '["R12"]'::jsonb))$$, test.id('dgx_fin')), 'An Admin');
+select test.throws('the damage needs its photos or estimate', format($$select app.door(%L, 'aal2', 'ops_do', 'deposit_keep_whole', jsonb_build_object('booking', 'DG-12', 'reason_code', 'damage', 'reason_detail', 'Dent in the rear door'))$$, test.id('dgx_admin')), 'photos');
+insert into test.dg select 'k12', app.door(test.id('dgx_admin'), 'aal2', 'ops_do', 'deposit_keep_whole', jsonb_build_object('booking', 'DG-12', 'reason_code', 'damage', 'reason_detail', 'Dent in the rear door, left side', 'photos', '["Return report photo 7", "Close-up 21"]'::jsonb));
 select test.eq('kept: what is left after the fuel ($932.20) is a damage line with the reason and photos, on a statement',
   (select amount_cents || '/' || description || '/' || jsonb_array_length(supporting_refs -> 'photos') || '/' || (statement_id is not null) from booking_line_items where booking_id = test.dgb('DG-12') and charge_type = 'damage_at_cost'),
   '93220/Damage: Dent in the rear door, left side/2/true');

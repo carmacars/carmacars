@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { hasCardBox, loadCardJs } from '@/lib/card-js';
+import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { fakeConfirmAddonCard, finalizeAddonPayment, startAddonPayment, type StartedAddonPayment } from '@/server/actions/addon-pay';
@@ -8,12 +8,8 @@ import { money } from '@/lib/format';
 import { reloadIfStale } from '@/lib/client-error/recover';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
-// The add-on pay page's card form (migration 0079): Stripe's Payment Element in Stripe's own frame; locally the fake
-// adapter stands in with Stripe's test card numbers. The card is charged at once for the add-ons due.
-interface StripeJs {
-  elements(o: { clientSecret: string; appearance?: unknown }): { create(type: 'payment', o?: unknown): { mount(el: HTMLElement): void } };
-  confirmPayment(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown> }): Promise<{ error?: { message?: string }; paymentIntent?: { id: string; status: string } }>;
-}
+// The add-on pay page's card form (migration 0079): the processor's card form in its own frame; locally the fake
+// adapter stands in with the usual test card numbers. The card is charged at once for the add-ons due.
 
 export function AddonPayForm({ number, amountCents }: { number: string; amountCents: number }) {
   const router = useRouter();
@@ -24,7 +20,7 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: 'error' | 'wait'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const stripe = useRef<{ js: StripeJs; elements: unknown } | null>(null);
+  const box = useRef<{ js: CardJs; elements: unknown } | null>(null);
   const mount = useRef<HTMLDivElement>(null);
   const back = `/account/bookings/${encodeURIComponent(number)}`;
 
@@ -34,11 +30,11 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
       if (!live) return;
       if (!r.ok) { setFatal(r.message); return; }
       setP(r.data);
-      if (hasCardBox(r.data.provider, r.data.publishableKey) && mount.current) {
-        const js = (await loadCardJs(r.data.provider, r.data.publishableKey)) as unknown as StripeJs;
-        const elements = js.elements({ clientSecret: r.data.clientSecret, appearance: { theme: 'stripe', variables: { colorPrimary: '#D0111B', colorText: '#000000', borderRadius: '6px', fontFamily: 'Inter, Helvetica, Arial, sans-serif' } } });
-        elements.create('payment', { layout: 'tabs', wallets: { applePay: 'never', googlePay: 'never' }, fields: { billingDetails: { name: 'never' } }, defaultValues: { billingDetails: { address: { country: 'CA' } } } }).mount(mount.current);
-        stripe.current = { js, elements };
+      if (hasCardBox(r.data.provider) && mount.current) {
+        const js = (await loadCardJs(r.data.provider)) as unknown as CardJs;
+        const elements = js.elements({ clientSecret: r.data.clientSecret });
+        elements.create('payment').mount(mount.current);
+        box.current = { js, elements };
       }
     }).catch((e) => !reloadIfStale(e) && live && setFatal('The payment form did not load. Reload the page.'));
     return () => { live = false; };
@@ -71,8 +67,8 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
         if (!c.ok) { setMsg({ kind: 'error', text: c.message }); setBusy(false); return; }
         if (c.data.status !== 'succeeded') { setMsg({ kind: 'error', text: c.data.error ?? 'Your card was declined.' }); setBusy(false); return; }
         await finish(p.intentId);
-      } else if (stripe.current) {
-        const r = await stripe.current.js.confirmPayment({ elements: stripe.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}${back}/addons/pay` } });
+      } else if (box.current) {
+        const r = await box.current.js.confirmPayment({ elements: box.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}${back}/addons/pay` } });
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? 'Your card was declined.' }); setBusy(false); return; }
         await finish(r.paymentIntent?.id ?? p.intentId);
       }
@@ -104,7 +100,7 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
       </div>
       {p?.provider === 'fake' ? (
         <div className="pt-cardbox" data-testid="fake-card">
-          <p className="small muted">Test mode: use a Stripe test card, for example 4242 4242 4242 4242.</p>
+          <p className="small muted">Test mode: use a test card, for example 4242 4242 4242 4242.</p>
           {input('number', 'Card number', { inputMode: 'numeric', autoComplete: 'cc-number', placeholder: '1234 1234 1234 1234' })}
           <div className="field-row">
             {input('exp', 'Expiry (MM / YY)', { inputMode: 'numeric', autoComplete: 'cc-exp', placeholder: 'MM / YY' })}
@@ -113,7 +109,7 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
         </div>
       ) : <div className="pt-cardwrap"><div className="pt-cardbox" ref={mount} role="group" aria-label="Card details" />{!p && <div className="skeleton sk-line" aria-hidden="true" />}</div>}
       {msg && <p className={`alert ${msg.kind === 'wait' ? 'alert--warn' : 'alert--error'}`} role={msg.kind === 'wait' ? 'status' : 'alert'} data-testid="addon-pay-message"><span>{msg.text}</span></p>}
-      <><button className="btn btn--primary btn--lg btn--block" type="submit" disabled={!p || busy} data-testid="addon-pay-submit" aria-describedby="why-addonpayform-125">{busy ? 'Paying' : `Pay ${money(p?.amountCents ?? amountCents, { cents: true })}`}</button><WhyDisabled id="why-addonpayform-125" why={((!p)) ? 'Wait for the card form to finish loading' : null} /></>
+      <><button className="btn btn--primary btn--lg btn--block pay-thumb" type="submit" disabled={!p || busy} data-testid="addon-pay-submit" aria-describedby="why-addonpayform-125">{busy ? 'Paying' : `Pay ${money(p?.amountCents ?? amountCents, { cents: true })}`}</button><WhyDisabled id="why-addonpayform-125" why={((!p)) ? 'Wait for the card form to finish loading' : null} /></>
       <p className="pt-lock"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z" fill="currentColor" /></svg>Charged now for the add-ons listed. This card is not kept for later charges.</p>
     </form>
   );

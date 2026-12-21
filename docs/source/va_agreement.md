@@ -26,6 +26,8 @@ This agreement is between 18122211 Canada Inc., operating as CarmaCars ("CarmaCa
 
 2.3 You record your time and tasks in the system CarmaCars names. CarmaCars may monitor and record everything done in its systems, including calls and messages.
 
+2.4 You answer every academy test and quiz yourself. Using AI tools, browser agents or computer-use software on them is not allowed and breaks this agreement, and CarmaCars may take legal action.
+
 ## 3. Pay
 
 3.1 CarmaCars pays the Rate in Schedule A. A monthly Rate covers the Coverage Hours of each month: a part month, and Coverage Hours missed without CarmaCars' approval, are paid in proportion. An hourly Rate is paid for time you worked, recorded and CarmaCars approved. Payment is made by the Payment Method, at the times in Schedule A. If Schedule A says the Pay is commission only, there is no Rate and there are no Coverage Hours: you are paid only the commission in section 3.4, you choose when you work, and what this agreement says about the Rate and the Coverage Hours does not apply to you.
@@ -122,7 +124,7 @@ Name: [●]. Signature: [●]. Date: [●]
 | Item | Term |
 | --- | --- |
 | Contractor | [●] (legal name), [●] (country), [●] (email) |
-| Role | [●] (one of the four roles below) |
+| Role | [●] (one of the five roles below) |
 | Pay | [●] (the Rate below and the commission in section 3.4, or commission only) |
 | Schedule | [●] (full time or part time): [●] days a week, [●] hours a day |
 | Coverage Hours (Toronto time) | [●] (days and times), [●] hours a week |
@@ -142,3 +144,4 @@ Name: [●]. Signature: [●]. Date: [●]
 - **Fleet Operations Coordinator.** Scheduling for each car. Coordinating field staff for detailing, delivery and handoffs. Reviewing check-in and check-out photos for damage, kilometres and fuel. General administration.
 - **Customer Service and Growth Coordinator.** Inbound calls and emails. Posting rentals and the owner program on classified sites and social media. Outreach to recruit car owners.
 - **Sales.** Following up leads and enquiries. Quoting rates as the Procedures allow. Turning enquiries into bookings. Outreach to business and long-term rental customers.
+- **Growth Operator.** Marketing, advertising and search (SEO). Lead generation and the leads. Coaching the salespeople and reviewing their numbers. Preparing the town hall and the Admin weekly call. Reviewing each car's views, requests, bookings and revenue. No payments, refunds, pricing or booking changes.

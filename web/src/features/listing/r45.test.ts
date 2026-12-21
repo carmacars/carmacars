@@ -22,20 +22,20 @@ test('the standard is one value everywhere', () => {
   assert.equal(PHOTO_SPEC, R45_SPEC);
 });
 
-test('the standard angles: the front three-quarter first, outside before inside, the order the site shows', () => {
-  assert.deepEqual(STANDARD_ANGLES.map((a) => a.shot), ['front_left', 'front', 'left', 'rear_left', 'rear', 'dashboard', 'front_seats', 'rear_seats', 'trunk']);
+test('the standard angles: REQ-144, the side profile first (the sample order), outside before inside, the order the site shows', () => {
+  assert.deepEqual(STANDARD_ANGLES.map((a) => a.shot), ['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'rear_seats', 'trunk']);
   const ranks = STANDARD_ANGLES.map((a) => photoRank(a.shot));
   assert.deepEqual([...ranks].sort((a, b) => a - b), ranks, 'the site order is the standard order');
   assert.ok(STANDARD_ANGLES.filter((a) => a.exterior).every((a) => photoRank(a.shot) < 20) && STANDARD_ANGLES.filter((a) => !a.exterior).every((a) => photoRank(a.shot) >= 20));
 });
 
-test('ordering: an inside photo is never first while an outside one exists, and a generated front three-quarter leads', () => {
+test('ordering: an inside photo is never first while an outside one exists, and the side profile leads (REQ-144)', () => {
   const list = [{ shot: 'dashboard', is_cover: true }, { shot: 'rear' }, { shot: 'trunk' }, { shot: 'front_left', generated: true }, { shot: 'front_seats' }, { shot: 'left' }];
-  assert.deepEqual(orderPhotos(list).map((p) => p.shot), ['front_left', 'left', 'rear', 'dashboard', 'front_seats', 'trunk']);
+  assert.deepEqual(orderPhotos(list).map((p) => p.shot), ['left', 'front_left', 'rear', 'dashboard', 'front_seats', 'trunk']);
 });
 
 test('angle planning: a car with one or two photos gets every other standard angle, a flagged photo does not count', () => {
-  assert.deepEqual(missingAngles([{ shot: 'front_left' }, { shot: 'dashboard' }]).map((a) => a.shot), ['front', 'left', 'rear_left', 'rear', 'front_seats', 'rear_seats', 'trunk']);
+  assert.deepEqual(missingAngles([{ shot: 'front_left' }, { shot: 'dashboard' }]).map((a) => a.shot), ['left', 'rear_left', 'front', 'rear', 'front_seats', 'rear_seats', 'trunk']);
   assert.ok(missingAngles([{ shot: 'front_left', flagged: true }]).some((a) => a.shot === 'front_left'));
   assert.equal(missingAngles(STANDARD_ANGLES.map((a) => ({ shot: a.shot }))).length, 0);
   const photos = [{ shot: 'dashboard' }, { shot: 'rear', generated: true }, { shot: 'front_left' }, { shot: 'trunk' }, { shot: 'left', flagged: true }, { shot: 'rear_left' }];

@@ -1,16 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { kickPdfJobs } from '@/server/pdf-jobs';
+import { fail } from './common';
 
 // The field staff member's steps (06-field.md, migration 0031): acknowledge, start, save the checklist,
 // complete the handover or the return, block a handover, vehicle moves, damage found later. The database
 // checks the job is theirs and runs the function of 0020 that owns the step.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_handover', 'complete_return', 'block_handover', 'move_start', 'move_end', 'late_damage',
   'checklist_save', 'complete_job', 'reshoot_photo', 'report', 'profile_save', 'identity_in_person', 'deposit_offline', 'tracker_override', 'licence_approve_all', 'licence_reject', 'shift_take', 'shift_drop',
   // r35 part X (0930, 0931): the work list, shifts given up, claimed and swapped, Sales for field staff

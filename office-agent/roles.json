@@ -1,0 +1,77 @@
+{
+  "cs": {
+    "title": "Customer service",
+    "browser": true,
+    "write": [
+      "update_booking",
+      "update_request",
+      "update_renter",
+      "resend_agreement",
+      "complete_todo"
+    ]
+  },
+  "sales": {
+    "title": "Sales (remote)",
+    "browser": true,
+    "write": [
+      "update_booking",
+      "update_request",
+      "update_renter",
+      "create_offer",
+      "send_offer",
+      "revise_offer",
+      "withdraw_offer",
+      "resend_agreement",
+      "complete_todo"
+    ]
+  },
+  "fleet": {
+    "title": "Fleet",
+    "browser": false,
+    "write": [
+      "update_booking",
+      "set_car_status",
+      "assign_field_job",
+      "upload_booking_photo",
+      "update_claim",
+      "attach_claim_photo",
+      "attach_claim_estimate",
+      "complete_todo",
+      "match_toll"
+    ]
+  },
+  "finance": {
+    "title": "Finance",
+    "browser": false,
+    "write": [
+      "prepare_money_action",
+      "request_refund",
+      "add_expense",
+      "match_toll",
+      "etransfer_receipt_match",
+      "complete_todo",
+      "update_claim"
+    ]
+  },
+  "growth": {
+    "title": "Growth",
+    "browser": true,
+    "write": [
+      "complete_todo"
+    ]
+  },
+  "admin": {
+    "title": "Admin",
+    "browser": true,
+    "write": [
+      "update_booking",
+      "update_request",
+      "update_renter",
+      "update_owner",
+      "complete_todo",
+      "resend_agreement",
+      "match_toll",
+      "add_expense"
+    ]
+  }
+}

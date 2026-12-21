@@ -1,0 +1,43 @@
+'use client';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { opsAct } from '@/server/actions/ops';
+import { SKIP_REASON, skipPayload, skipProblem } from './skip';
+
+// REQ-558: "Skip the photos" on a check-in or check-out screen. It records the pickup or return now through the 0195
+// record-now path (the same gates as the photos path: the deposit, the renter's signature or an Admin's reason); the skip and
+// its reason stay on the report, and Fleet gets the task to add the photos and readings.
+export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', extra, refresh = [], testId = 'skip-photos' }: {
+  booking: string; kind: 'pickup' | 'return'; at?: string; km?: string; fuel?: string; extra?: Record<string, unknown>; refresh?: string[]; testId?: string;
+}) {
+  const router = useRouter();
+  const [typed, setTyped] = useState(SKIP_REASON);
+  const [km, setKm] = useState(km0);
+  const [fuel, setFuel] = useState(fuel0);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const send = () => start(async () => {
+    const problem = skipProblem(typed, km, fuel);
+    if (problem) { setMsg({ ok: false, text: problem }); return; }
+    const r = await opsAct('handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra }), refresh);
+    setMsg(r.ok ? { ok: true, text: `${kind === 'pickup' ? 'Checked in' : 'Checked out'} without photos. Fleet has a task to add the photos and readings.` } : { ok: false, text: r.message });
+    if (r.ok) router.refresh();
+  });
+  return (
+    <details data-testid={testId}><summary className="small link">No photos now: skip them and record this</summary>
+      <div className="stack">
+        <div className="field"><label className="label" htmlFor={`${testId}-why`}>Why the photos are skipped</label>
+          <input className="input" id={`${testId}-why`} value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={300} data-testid={`${testId}-why`} /></div>
+        <div className="field-row">
+          <div className="field"><label className="label" htmlFor={`${testId}-km`}>Odometer (km), if known</label>
+            <input className="input" id={`${testId}-km`} inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+          <div className="field"><label className="label" htmlFor={`${testId}-fuel`}>Fuel or charge (%), if known</label>
+            <input className="input" id={`${testId}-fuel`} inputMode="numeric" value={fuel} onChange={(e) => setFuel(e.target.value)} /></div>
+        </div>
+        <p className="small muted">The time is the one above. The skip and the reason go on the report, and Fleet gets a task to add the photos later.</p>
+        {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+        <button className="btn btn--ghost btn--sm" type="button" onClick={send} disabled={pending || msg?.ok === true} title={msg?.ok ? 'Recorded' : pending ? 'Wait for the save to finish' : undefined} data-testid={`${testId}-go`}>{pending ? 'Saving' : 'Record without photos'}</button>
+      </div>
+    </details>
+  );
+}

@@ -16,6 +16,7 @@
 // A batch the network lost is sent again once; a heartbeat that finds no session sends the page view again.
 import { beatMs, createHeartbeat } from './heartbeat';
 import { takeWaitingTracks } from '@/lib/track/emit';
+import { inApp } from '@/lib/native/bridge';
 
 type Ev = { k: string; path?: string; slug?: string; bn?: string; m?: string; ms?: number; d?: Record<string, string> };
 export interface BeaconReply { ok?: boolean; invite?: { token: string; number: string; message: string; from?: string } | null; cfg?: { chat: boolean; greet_after: number; greet_text: string; beat?: number };
@@ -78,7 +79,9 @@ function batch(events: Ev[]) {
   for (const k of ['source', 'medium', 'campaign', 'term', 'content']) { const v = q.get('utm_' + k); if (v) utm[k] = v; }
   let ad: '1' | undefined;
   try { ad = sessionStorage.getItem(AD) === '1' ? '1' : undefined; } catch { /* none */ }
-  return { sid: sessionId(), vid: visitorId(), consent: analyticsOn() ? 'analytics' : 'essential', ref, landing: location.pathname, utm, ad, events };
+  // r50 hotfix 2 (5162): the iPhone and Android app's shell marks its visits, for the monthly active users of the app
+  const app: '1' | undefined = inApp() ? '1' : undefined;
+  return { sid: sessionId(), vid: visitorId(), consent: analyticsOn() ? 'analytics' : 'essential', ref, landing: location.pathname, utm, ad, app, events };
 }
 
 /** Without analytics consent, only what the privacy policy allows leaves the browser. */
@@ -101,7 +104,7 @@ async function send(keepalive = false) {
   if (!events.length && !shown()) return;
   hb.reset();
   try {
-    const r = await fetch('/api/t', { method: 'POST', keepalive, headers: { 'content-type': 'application/json' }, body: JSON.stringify(batch(events)), credentials: 'same-origin' });
+    const r = await fetch('/api/t', { method: 'POST', keepalive, headers: beaconHeaders(), body: JSON.stringify(batch(events)), credentials: 'same-origin' });
     // 204: the database is slow and the batch is being stored in the background
     if (!keepalive && r.status === 200) heard((await r.json()) as BeaconReply);
     else if (r.status >= 500) requeue(events);
@@ -120,7 +123,7 @@ async function beat() {
   if (!shown()) return;
   if (queue.some(allowed)) { void send(); return; }
   try {
-    const r = await fetch('/api/t', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin',
+    const r = await fetch('/api/t', { method: 'POST', headers: beaconHeaders(), credentials: 'same-origin',
       body: JSON.stringify({ beat: 1, sid: sessionId(), vid: visitorId(), path: location.pathname }) });
     if (r.status !== 200) return;
     const j = (await r.json()) as BeaconReply;
@@ -134,6 +137,14 @@ async function beat() {
   } catch { /* the next beat carries on */ }
 }
 
+/** r50 hotfix 2: a browser driven by a script (navigator.webdriver: scrapers that pose as Chrome, headless or not) says
+ *  so, and the server does not count it as a visitor in production (app/api/t). */
+function beaconHeaders(): Record<string, string> {
+  let wd = false;
+  try { wd = navigator.webdriver === true; } catch { /* a visitor */ }
+  return wd ? { 'content-type': 'application/json', 'x-cc-wd': '1' } : { 'content-type': 'application/json' };
+}
+
 /** The page is closing: its last events and the end of the session, with sendBeacon (it survives the page). */
 function final() {
   if (timer) { clearTimeout(timer); timer = undefined; }
@@ -142,8 +153,8 @@ function final() {
   queue = [];
   if (!events.length && !shown()) return;
   const body = JSON.stringify(events.length ? { ...batch(events), end: '1' } : { beat: 1, end: '1', sid: sessionId(), vid: visitorId() });
-  try { if (navigator.sendBeacon?.('/api/t', body)) return; } catch { /* below */ }
-  void fetch('/api/t', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body, credentials: 'same-origin' }).catch(() => undefined);
+  try { if (!beaconHeaders()['x-cc-wd'] && navigator.sendBeacon?.('/api/t', body)) return; } catch { /* below */ }
+  void fetch('/api/t', { method: 'POST', keepalive: true, headers: beaconHeaders(), body, credentials: 'same-origin' }).catch(() => undefined);
 }
 function push(e: Ev, soon = true) {
   queue.push(e);

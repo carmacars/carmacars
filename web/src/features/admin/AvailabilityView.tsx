@@ -49,7 +49,7 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
           <option value="">Any</option>{[4, 5, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
         <label className="av__f"><span>Price a day up to</span><select className="select" value={f.ap} onChange={(e) => go({ ...f, ap: e.target.value })} data-testid="av-price">
           <option value="">Any</option>{[60, 80, 100, 150, 200, 300].map((n) => <option key={n} value={n * 100}>{money(n * 100)}</option>)}</select></label>
-        <label className="av__chk"><input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="av-only-free" /> <span>Available only</span></label>
+        <label className="av__chk"><input type="checkbox" role="switch" className="switch" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="av-only-free" /> <span>Available only</span></label>
       </div>
       {f.at && f.af && f.at <= f.af && <p className="alert alert--warn small" role="alert"><span>The return must be after the pickup.</span></p>}
       {error && <p className="alert alert--error small" role="alert"><span>{error}</span></p>}

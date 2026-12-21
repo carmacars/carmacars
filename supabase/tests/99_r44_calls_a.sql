@@ -22,10 +22,12 @@ select test.throws('whose browser rings: only known roles', $$update program_set
 -- ================================================================ presence and ringing
 select test.eq('Sales rings and is marked online', (public.server_voice_presence(test.id('r44a_sales'), '{"online": true}') ->> 'ring')::boolean, true);
 select test.eq('customer service rings', (public.server_voice_presence(test.id('r44a_cs'), '{}') ->> 'ring')::boolean, true);
-select test.eq('fleet may call but does not ring by default', public.server_voice_presence(test.id('r44a_fleet'), '{}') ->> 'ring', 'false');
+-- 5521 (REQ-729): every active staff member holds an extension, so every phone is ready for calls to its own extension;
+-- the business number's ring (server_voice_ring) still rings only the roles in phone_inbound_ring
+select test.eq('fleet holds an extension, so its phone is ready for its own extension', public.server_voice_presence(test.id('r44a_fleet'), '{}') ->> 'ring', 'true');
 select test.eq('field staff may call (a token), and do not ring', public.server_voice_presence(test.id('r44a_field'), '{}') ->> 'calls', 'true');
 select test.throws('a renter has no phone', $$select public.server_voice_presence(test.id('r44a_renter'), '{}')$$, '%staff%');
-select test.eq('only the people who ring are kept online', (select count(*) from voice_presence where user_id in (test.id('r44a_fleet'), test.id('r44a_field'))), 0::bigint);
+select test.eq('staff with an extension are kept online for it', (select count(*) from voice_presence where user_id in (test.id('r44a_fleet'), test.id('r44a_field'))), 2::bigint);
 
 select test.eq('a call to the business number rings Sales and customer service, the browsers online',
   (select string_agg(x ->> 'identity', ',' order by x ->> 'identity') from jsonb_array_elements(public.server_voice_ring('{"from": "+16475550144"}') -> 'ring') x),

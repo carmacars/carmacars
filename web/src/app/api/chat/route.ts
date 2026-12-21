@@ -1,17 +1,17 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
 import { answer, answerFailed, staffNote, type VisitorMessageState } from '@/server/chat';
-import { notAnsweredFor } from '@/features/chat/reply-path';
-import { PAUSE } from '@/features/usage/model';
+import { pausedNote } from '@/features/chat/reply-path';
 import { chatAutoReplyOn } from '@/server/auto-reply';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
 // Live chat (migration 0060), the visitor's side: open or continue a conversation, send a message (the assistant
 // answers while no person has the chat), ask for a person, leave contact details, end the chat. The conversation's
 // secret (token) lives in the visitor's browser; the database checks it, rate-limits and records everything. Reading
-// new messages and the typing signal go straight from the browser to the database (public.chat_poll).
+// new messages and the typing signal go straight from the browser to the database (public.chat_poll); the app polls
+// through action 'poll'.
 export const dynamic = 'force-dynamic';
 const SR = { role: 'service_role' as const };
 const H = { 'cache-control': 'no-store' };
@@ -41,33 +41,31 @@ export async function POST(req: Request) {
         if (!text) return NextResponse.json({ ok: false, error: 'empty' }, { status: 400, headers: H });
         const st = (await rpc('server_chat_visitor_message', { p_token: token, p_body: text }, SR)) as unknown as VisitorMessageState;
         if (!st.ok) return NextResponse.json(st, { headers: H });
-        // r44 (2814): a person wrote in this chat a moment ago: the person goes on, the assistant stays quiet
-        if ((st as { staff_replied?: boolean }).staff_replied) {
-          await rpc('server_chat_handoff', { p_token: token, p_reason: 'a person replied in this chat a moment ago' }, SR);
+        // REQ-668 (5585): the database decides who answers (a person who wrote in the last 15 minutes, an escalation, or
+        // the assistant). Program settings > AI auto-replies > chat off: a person answers every chat.
+        if (st.ai && !(await chatAutoReplyOn())) {
+          await rpc('server_chat_handoff', { p_token: token, p_reason: 'AI auto-replies are off for the live chat', p_escalate: true }, SR);
+        } else if (st.ai) {
+          // the server's model can take minutes: the reply is written after the response, and the visitor's poll
+          // shows it (the widget says the assistant is writing). 0370: a failure is recorded and shown to staff.
+          after(async () => {
+            try { await answer(token, st, text); }
+            catch (e) { await answerFailed(token, st, e).catch(() => undefined); }
+          });
+        } else if (st.status === 'ai' && st.ai_reason === 'off') {
+          await staffNote(token, pausedNote(st.reason ?? 'the AI assistant is turned off'));
+          await rpc('server_chat_handoff', { p_token: token, p_reason: st.reason ?? 'the AI assistant is turned off' }, SR);
         }
-        // r36 (2110): Program settings > AI auto-replies > chat off: a person answers every chat
-        else if (st.ai && !(await chatAutoReplyOn())) {
-          await rpc('server_chat_handoff', { p_token: token, p_reason: 'AI auto-replies are off for the live chat' }, SR);
-        }
-        else if (st.ai) {
-          // 0370: a failure is recorded and shown to staff (a note in the chat, "AI replies paused" in Live chat), never swallowed
-          try { await answer(token, st, text); }
-          catch (e) { await answerFailed(token, st, e); }
-        }
-        else if (st.status === 'ai') {
-          // the day's AI allowance is used, the assistant is off, or this chat had its share of AI replies: a person
-          // takes it; the visitor reads that the assistant rests, never an error (the usage guard, 0080); staff read why
-          const why = notAnsweredFor(st);
-          if (why) await staffNote(token, why.note);
-          await rpc('server_chat_handoff', why?.budget
-            ? { p_token: token, p_reason: why.reason, p_message: PAUSE.chat }
-            : { p_token: token, p_reason: why?.reason ?? 'a long conversation for the assistant' }, SR);
-        }
+        return NextResponse.json(await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR), { headers: H });
+      }
+      // REQ-844: the app reads new messages here (the website reads public.chat_poll straight from the browser)
+      case 'poll': {
+        if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
         return NextResponse.json(await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR), { headers: H });
       }
       case 'person': {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
-        await rpc('server_chat_handoff', { p_token: token, p_reason: 'asked for a person' }, SR);
+        await rpc('server_chat_handoff', { p_token: token, p_reason: 'asked for a person', p_escalate: true }, SR);
         return NextResponse.json(await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR), { headers: H });
       }
       case 'contact': {

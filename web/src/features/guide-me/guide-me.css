@@ -62,3 +62,5 @@ body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bot
 .gm-public .gm-btn { border: 1px solid var(--k-border); border-radius: var(--ui-r-pill); }
 .gm-public .gm-btn .hd-lbl { display: inline; }
 .gm-public .gm-btn svg { width: 1.1rem; height: 1.1rem; }
+/* REQ-797: the written guide is the first line of the Guide menu, a full-width button */
+.gm-menu__guide { display: flex; width: 100%; justify-content: flex-start; margin: 0 0 var(--s-2); }

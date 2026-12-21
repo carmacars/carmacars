@@ -99,6 +99,8 @@ export interface InviteInput {
   owner_id?: string; investor_id?: string;
   /** a sales hire (0173): where the work is done, in_person or remote, passed with the invitation (kept on the staff profile once 0174 adds it) */
   work_mode?: 'in_person' | 'remote' | null;
+  /** REQ-554: the basic info the application would have collected */
+  basic?: { phone?: string; city?: string; country?: string; started_on?: string };
 }
 
 /** Invite a person into a role: admin, assistant (with the functions they cover), field, an owner on file or an

@@ -4,7 +4,7 @@
 //   BASE_URL=https://carmacars.ca node scripts/verify-live.mjs --out /tmp/verify [--request]
 import fs from 'node:fs';
 import path from 'node:path';
-import { serverFailure, standinUrls, standinSlugs, letteringOverflow, noindex, sitemapLocs } from './selfqa-checks.mjs';
+import { serverFailure, standinUrls, standinSlugs, letteringOverflow, noindex, sitemapLocs, sitemapSlow } from './selfqa-checks.mjs';
 
 // The database and Supabase Auth's settings: the hosted project through the Management API, or the company's own
 // server (DB_BACKEND=vps, infra/vps/CUTOVER.md): SQL_API_URL (pg-meta through the job's SSH tunnel) and
@@ -57,7 +57,7 @@ async function selfQa() {
   if (slug) KEY.push(`/cars/${slug}`);
   await pool(KEY, 6, async (p) => {
     const r = await get(p);
-    const why = r.status === 0 ? `did not answer (${r.error})` : serverFailure(r.status, r.body);
+    const why = r.status === 0 ? `did not answer (${r.error})` : serverFailure(r.status, r.body, r.headers);
     if (why) fails.push({ check: 'http_5xx', detail: `${p} ${why}` });
   });
   // 2. the stand-ins: a listed car on one while it has a real photo (the database knows the photos), lettering off its wall
@@ -79,6 +79,14 @@ async function selfQa() {
     if (r.status !== 200 || !l.locs.length) warns.push({ check: 'sitemap_empty', detail: `${new URL(u).pathname} ${r.status !== 200 ? `answered ${r.status}` : 'has no addresses'}` });
     pages.push(...l.locs.slice(0, 2));
   });
+  // 3b. 5430 (REQ-148): the index, an index part and the families file past the CDN (a query string is its own cache key),
+  // each 200 within 5 s: a slow database read answers 503 after the 8 s limit, which the CDN's kept copy hid
+  for (const [p, allow404] of [['/sitemap.xml', false], ['/sitemap-index-2.xml', true], ['/sitemap-families.xml', false]]) {
+    const t = Date.now();
+    const r = await get(`${p}?selfqa=${T0}`, { timeout: 20_000 });
+    const why = sitemapSlow(r.status, Date.now() - t, { allow404 });
+    if (why) fails.push({ check: 'sitemap_slow', detail: `${p} ${why}${r.headers.get('x-carmacars-reason') ? ` (${r.headers.get('x-carmacars-reason')})` : ''}` });
+  }
   const indexable = [...new Set(['/', '/cars', '/how-it-works', '/faq', '/list-your-car', ...(slug ? [`/cars/${slug}`] : []), ...pages.slice(0, 40)])];
   await pool(indexable, 6, async (u) => {
     const r = await get(u);

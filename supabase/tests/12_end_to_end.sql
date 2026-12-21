@@ -221,10 +221,10 @@ select test.eq('X the hand-added charge emails carry the line, its HST and the t
   (select string_agg((payload ->> 'charge_type') || ':' || (payload ->> 'charge_total') || ':' || jsonb_array_length(payload -> 'charge_lines'), ' ' order by o.created_at, o.payload ->> 'charge_total')
      from notification_outbox o where o.code = 'renter_extra_charge' and o.entity_id in (test.e2('line1'), test.e2('line2'))),
   'Lost key or fob: replacement cost:$282.50:2 Cleaning:$84.75:2');
-select test.eq('X each staff notice of the request reached each customer service assistant once (one per person)',
+select test.eq('X each staff notice of the request reached each customer service, fleet and finance staff member once (one per person; 5644)',
   (select (count(*) = count(distinct o.recipient_user_id))::text || '/'
           || (count(distinct o.recipient_user_id) = (select count(*) from staff_profiles sp join users u on u.id = sp.user_id
-                                                      where sp.va_function = 'cs' and sp.is_active and u.status = 'active'))::text
+                                                      where sp.va_function in ('cs', 'fleet', 'finance') and sp.is_active and u.status = 'active'))::text
      from notification_outbox o join app_events e on e.id = o.event_id
     where e.id > (select ev from test.e2_base) and o.code = 'staff_booking_request_new' and o.booking_id = test.ba('e2:1')), 'true/true');
 select test.eq('X the owner application: the applicant once, the sales assistants once each',

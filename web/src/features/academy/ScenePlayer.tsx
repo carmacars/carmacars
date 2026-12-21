@@ -102,6 +102,9 @@ export function ScenePlayer({ lesson, onDone, testId = 'player', admin = false }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
       }}>
       <div className={`ac-stage${playing ? ' is-playing' : ''}${started && (PICTURE_KINDS as readonly string[]).includes(scene.visual.kind) ? ' ac-stage--vis' : ''}`} aria-hidden={!started}>
+        {/* REQ-154 (Nov 28 12:09): the CarmaCars logo on every lesson, as in the videos */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- the brand's static SVG */}
+        <img className="ac-logo" src="/brand/carma-logo-white.svg" alt="" width={120} height={21} data-testid={`${testId}-logo`} />
         {!started ? (
           <div className="ac-cover"><p className="ac-cover__kicker">Lesson</p><p className="ac-cover__title">{lesson.title}</p>
             <p className="ac-cover__meta">{n} scenes · about {Math.max(1, Math.round(lesson.scenes.reduce((s, x) => s + sceneMs(x), 0) / 60000))} min</p></div>

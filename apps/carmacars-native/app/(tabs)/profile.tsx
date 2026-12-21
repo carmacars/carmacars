@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { APP_VERSION, openSite } from '@/native';
@@ -10,13 +10,20 @@ import { Button, Card, Check, H2, Line, Notice, Pair, Screen, Small } from '@/ui
 
 // Profile: the account, alerts on this phone, the app lock, passkeys, deleting the account, and the rest of the site.
 export default function Profile() {
-  const { api, me, session, signOut, lockEnabled, lockAvailable, setLockEnabled, config, portal, reloadMe } = useApp();
+  const { api, me, session, signOut, lockEnabled, lockAvailable, setLockEnabled, config, portal, reloadMe, open } = useApp();
   const router = useRouter();
   const [push, setPush] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => { void pushIsOn().then(setPush); }, [session]);
   const site = (path: string) => void openSite(path, config?.site_url);
+  // REQ-780: the Rewards stamp card in Apple Wallet (iPhone, once the server has its pass certificate)
+  const rewardsCard = async () => {
+    setBusy('wallet'); setMsg(null);
+    const r = await api.call('me.rewardsWallet');
+    setBusy(null);
+    if (r.ok) await openSite(r.data.url); else setMsg({ tone: 'bad', text: r.code === 'not_found' ? 'You have no Rewards card yet. It starts with your first finished trip.' : r.message });
+  };
 
   if (!session) {
     return (
@@ -25,9 +32,9 @@ export default function Profile() {
         <Text style={[type.body, { marginBottom: space.lg }]}>Sign in to book a car, sign your agreement, pay, check in and follow your trip.</Text>
         <Button label="Sign in" onPress={() => router.push('/sign-in')} testID="go-sign-in" />
         <Line />
-        <Button label="How it works" variant="ghost" onPress={() => site('/how-it-works')} />
-        <Button label="Privacy" variant="ghost" onPress={() => site('/privacy')} />
-        <Button label="Terms" variant="ghost" onPress={() => site('/terms')} />
+        <Button label="How it works" variant="ghost" onPress={() => open('/how-it-works')} />
+        <Button label="Privacy" variant="ghost" onPress={() => open('/privacy')} />
+        <Button label="Terms" variant="ghost" onPress={() => open('/terms')} />
         <Small style={{ textAlign: 'center' }}>CarmaCars {APP_VERSION}</Small>
       </Screen>
     );
@@ -55,6 +62,8 @@ export default function Profile() {
         {me?.user.phone ? <Pair k="Mobile" v={me.user.phone} /> : null}
         <Button label="Edit my details on carmacars.ca" variant="ghost" onPress={() => site('/account/profile')} />
       </Card>
+
+      {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <Button label="Add my Rewards card to Apple Wallet" variant="dark" onPress={() => void rewardsCard()} busy={busy === 'wallet'} testID="rewards-wallet" /> : null}
 
       <H2>Notifications</H2>
       <Card>
@@ -89,13 +98,15 @@ export default function Profile() {
         <Card>
           <Small style={{ marginBottom: space.sm }}>{me?.roles.admin ? 'The Admin portal opens in the browser inside the app, signed in on carmacars.ca.' : 'Pages the app does not have open on carmacars.ca, inside the app.'}</Small>
           <Button label={me?.roles.admin ? 'Open the Admin portal' : 'Open my portal'} variant="dark" onPress={() => site(portalHome)} testID="open-portal" />
+          {/* R51 (5302, REQ-131): a manager's team, read only */}
+          {me?.roles.manager && !me.roles.admin ? <Button label="My team" variant="outline" onPress={() => site('/staff/team')} testID="open-team" /> : null}
         </Card>
       </>) : null}
 
       <H2>Help and legal</H2>
-      <Button label="Contact us" variant="outline" onPress={() => site('/contact')} />
-      <Button label="Privacy" variant="ghost" onPress={() => site('/privacy')} />
-      <Button label="Terms" variant="ghost" onPress={() => site('/terms')} />
+      <Button label="Contact us" variant="outline" onPress={() => open('/contact')} />
+      <Button label="Privacy" variant="ghost" onPress={() => open('/privacy')} />
+      <Button label="Terms" variant="ghost" onPress={() => open('/terms')} />
       <Line />
       <Button label="Sign out" variant="outline" onPress={out} testID="sign-out" />
       <Button label="Delete my account" variant="danger" onPress={() => router.push('/settings/delete-account' as never)} testID="delete-account" />

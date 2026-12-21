@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { toStandardImage } from '@/features/uploads/standard-image';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { ANGLES, anglesDone, type PickedPhoto, type PhotoScope } from './angles';
 
 // Many photos at once, from the camera roll or the camera (migration 0545): each is made a smaller JPEG on the device
@@ -32,19 +33,22 @@ export function PhotoPicker({ scope, id, upload, photos, onChange, onBusy, max =
     const list = Array.from(files).slice(0, Math.max(0, max - photos.length));
     setBusy((n) => n + list.length);
     const got: PickedPhoto[] = [];
+    const failed: string[] = [];
     await Promise.all(list.map(async (f) => {
       try { const at = await send(await toStandardImage(f)); got.push({ ...at, angle: null, name: f.name }); }
-      catch (e) { setErr(e instanceof Error ? e.message : 'A photo could not be uploaded.'); }
+      catch (e) { failed.push(`${f.name || 'A file'}: ${e instanceof Error ? e.message : 'it could not be uploaded.'}`); }
       finally { setBusy((n) => n - 1); }
     }));
     onChange([...photos, ...got]);
+    // REQ-713: each failed file says why; the others are kept
+    if (failed.length) setErr(`${failed.length} not added. ${failed.join(' ')}`);
   }
   return (
     <div className="stack" data-testid={testId}>
       <div className="field">
         <label className="label" htmlFor={`${testId}-in`}>{label}</label>
-        <input className="input" id={`${testId}-in`} type="file" accept="image/*" multiple onChange={(e) => { void add(e.target.files); e.target.value = ''; }} data-testid={`${testId}-input`} />
-        <p className="small muted">Pick many at once from the camera roll, or take them now. {photos.length ? `${photos.length} added.` : ''}{busy ? ` Uploading ${busy}.` : ''}</p>
+        <input className="input" id={`${testId}-in`} type="file" accept={PHOTO_ACCEPT} multiple onChange={(e) => { void add(e.target.files); e.target.value = ''; }} data-testid={`${testId}-input`} />
+        <p className="small muted">Pick many at once from the camera roll or Files (photos or PDF scans), or take them now. {photos.length ? `${photos.length} added.` : ''}{busy ? ` Uploading ${busy}.` : ''}</p>
       </div>
       {photos.length > 0 && <ul className="ho-photos" data-testid={`${testId}-list`}>{photos.map((p, i) => (
         <li key={p.path}><span className="small">{p.name || `Photo ${i + 1}`}</span>

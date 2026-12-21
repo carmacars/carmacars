@@ -29,7 +29,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
   const days = Array.from({ length: 7 }, (_, i) => addDays(d.week, i));
   const label = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
   return (<>
-    <PageHead kicker="Marketing" title="Social drafts" purpose="Posts for the Facebook Page and Instagram, written from the fleet each week. Nothing is posted until a person approves it.">
+    <PageHead kicker="Sales and marketing" title="Social drafts" purpose="Posts for the Facebook Page and Instagram, written from the fleet each week. Nothing is posted until a person approves it.">
       <form action={writeWeekDrafts}><input type="hidden" name="week" value={d.week} /><button className="btn btn--primary btn--sm" type="submit" data-testid="ads-write-week">Write drafts for this week</button></form>
     </PageHead>
     {/* r48 (3263): the monthly content calendar takes the place of the week's drafts while it is on */}
@@ -65,7 +65,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
                   {x.photos.length > 0 && <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>{x.photos.map((p, i) => (
                     <a key={p} href={photoUrl(p)} target="_blank" rel="noopener" className="small" style={{ display: 'inline-block', width: '6rem' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photoUrl(p)} alt={`Photo ${i + 1}${x.car ? ` of the ${x.car}` : ''}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: '4px', display: 'block' }} />{i + 1}</a>))}</div>}
+                      <img src={photoUrl(p)} alt={`Photo ${i + 1}${x.car ? ` of the ${x.car}` : ''}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 'var(--r-1)', display: 'block' }} />{i + 1}</a>))}</div>}
                   <div className="ad-actions">
                     {x.status !== 'posted' && <Act action="social_draft_save" payload={{ id: x.id }} label="Edit" testId={`ads-edit-${x.kind}`} refresh={refresh} done="Saved: approve it again."
                       fields={[{ name: 'caption', label: 'Caption (on the Facebook Page the link is added in the text)', type: 'textarea', value: x.caption, required: true },

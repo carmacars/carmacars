@@ -6,7 +6,7 @@
 import { money } from '../../lib/format.ts';
 import { keyTermNote, type Wording } from './wording.ts';
 
-export interface AgreementVehicle { id: string; year: number; make: string; model: string; trim: string | null; colour: string | null; fuel: string | null; plate: string | null; vin: string | null; fleet_number: string | null }
+export interface AgreementVehicle { id: string; year: number | null; make: string; model: string; trim: string | null; colour: string | null; fuel: string | null; plate: string | null; vin: string | null; fleet_number: string | null }
 export interface Damage { label: string; location: string | null; description: string | null }
 export interface PickupRecord {
   report_id: string; completed: boolean; at: string; odometer_km: number; fuel_pct: number; keys: number | null; staff_user_id: string | null; staff_name: string | null;

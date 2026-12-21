@@ -7,7 +7,6 @@ export const CHARGE_REASONS = [
   ['mileage', 'Mileage overage'], ['fuel', 'Fuel'], ['cleaning', 'Cleaning'], ['smoking', 'Smoking'], ['late_return', 'Late return'],
   ['tolls', 'Tolls'], ['tickets', 'Tickets/fines'], ['damage', 'Damage'], ['missing_items', 'Missing items'], ['other', 'Other']
 ] as const;
-export type ChargeReason = (typeof CHARGE_REASONS)[number][0];
 export const reasonLabel = (code: string | null | undefined) => CHARGE_REASONS.find(([c]) => c === code)?.[1] ?? null;
 
 /** The reason in words, as the receipt shows it ("Fuel: a quarter tank"); null when it is not complete (Other needs its note). */

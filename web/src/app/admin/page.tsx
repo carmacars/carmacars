@@ -2,7 +2,9 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { HandoversToday } from '@/features/handover/HandoversToday';
+import { BookedBoard } from '@/features/handover/BookedBoard';
 import { door } from '@/server/door';
+import { adminCounts } from '@/server/admin-counts';
 import { BookingLink, Card, t } from '@/features/admin/ui';
 import { TodayBoard, boardTiles, type Dash } from '@/features/admin/today/TodayBoard';
 import { Prompts } from '@/features/admin/todo/Prompts';
@@ -40,6 +42,8 @@ interface Health {
 // are under Today > Overview).
 export default async function AdminToDo() {
   const { user, gate, read } = await page('/admin');
+  // the frame's counts first (two small reads, shared with the layout): they are not queued behind the five heavy reads below
+  await adminCounts(user.id);
   const [drafts, d, h, dash, approvals] = await Promise.all([
     // r48 ops: the rentals started and not finished, on Today as on Bookings
     door<DraftRow[]>(user.id, 'ops_read', 'drafts', { kind: 'rental' }).catch(() => [] as DraftRow[]),
@@ -70,7 +74,7 @@ export default async function AdminToDo() {
         <div className="ad-home__main">
           <section className="pt-card ad-card ad-needs" aria-labelledby="todo-h" data-testid="todo-list">
             <div className="pt-card__head"><h2 className="d4" id="todo-h">Needs you</h2>{need > 0 && <span className="ad-needs__count" aria-hidden="true">{need}</span>}</div>
-            <Prompts prompts={prompts} limit={8} />
+            <Prompts prompts={prompts} />
             {open.length ? (
               <ol className="todo">{open.map((i) => (
                 <li key={i.key} className="todo__item" data-testid={`todo-${i.key}`}>
@@ -90,9 +94,16 @@ export default async function AdminToDo() {
           <UnfinishedRentals rows={drafts} base="/admin" />
           {d.teams && d.teams.length > 0 && <Teams teams={d.teams} />}
           <HandoversToday userId={user.id} base="/admin" />
-          <UsageCards userId={user.id} />
-          <DataHealthCard userId={user.id} />
-          {h && <SiteHealth h={h} />}
+          <BookedBoard userId={user.id} base="/admin" />
+          {/* REQ-817: usage, data checks and site health are one folded section (open when a site check fails), so
+              the page is the work first and the checks one tap away */}
+          <More summary={siteProblems ? `Usage, data checks and site health: ${siteProblems} site problem${siteProblems > 1 ? 's' : ''}` : 'Usage, data checks and site health'} open={siteProblems > 0} testId="today-health">
+            <div className="stack">
+              <UsageCards userId={user.id} />
+              <DataHealthCard userId={user.id} />
+              {h && <SiteHealth h={h} />}
+            </div>
+          </More>
         </div>
         <div className="ad-home__side">
           {/* 2590: the weekly townhall from the day before, and the day's interview calls */}
@@ -153,7 +164,7 @@ function SiteHealth({ h }: { h: Health }) {
           <span className={c.status === 'failing' ? 'small ad-late' : 'small'} data-testid={`check-${c.key}-words`}>{words(c.status)}</span>
           <span className="ad-sub">{c.detail ?? ''}{c.checked_at ? ` · ${t(c.checked_at)}` : ''}{c.day.checks ? ` · ${c.day.failed} of ${c.day.checks} checks failed in 24 hours` : ''}</span>
         </li>))}</ul>
-      {r && <p className="small muted" data-testid="site-health-rules">Emails only for a real outage: a page down {r.page_minutes} minutes, emails failing {r.email_minutes} minutes, Stripe failing {r.stripe_minutes} minutes, or the backup failing.
+      {r && <p className="small muted" data-testid="site-health-rules">Emails only for a real outage: a page down {r.page_minutes} minutes, emails failing {r.email_minutes} minutes, card payments failing {r.stripe_minutes} minutes, or the backup failing.
         At most {r.max_emails} a day ({r.emailed_today} today), none from {hourWords(r.quiet_from)} to {hourWords(r.quiet_until)} unless the site is down over {r.quiet_outage_minutes} minutes. Short problems go in the morning digest.</p>}
       {h.sms && <SmsVolume s={h.sms} />}
       {h.recent.length > 0 && <details className="todo__clear"><summary className="small muted">{h.recent.length} resolved in the last 7 days</summary>

@@ -64,6 +64,8 @@ export interface ReadingState {
   ai: DashRead & { model: string | null } | null;
   /** the person said yes to the read values */
   confirmed: boolean;
+  /** REQ-684: the photos and readings were reused from the other side's report (no selfie: nobody needs to be at the car) */
+  reused?: boolean;
   km: string;
   fuel: string;
 }
@@ -83,7 +85,7 @@ export function readingProblem(s: ReadingState): string | null {
   const v = readingValues(s);
   if (!/^\d{1,7}$/.test(v.odometer_km)) return 'Type the odometer in whole kilometres.';
   if (!FUEL_EIGHTHS.some(([, p]) => String(p) === v.fuel_pct)) return 'Pick the fuel level.';
-  if (!s.selfie) return 'Take the selfie in front of the car with the camera.';
+  if (!s.selfie && !s.reused) return 'Take the selfie in front of the car with the camera.';
   return null;
 }
 
@@ -102,11 +104,11 @@ export function readingPhotos(s: ReadingState): Array<{ bucket: string; path: st
 }
 
 /** The server's check of what a check-out or check-in sends: the dashboard photo, the selfie, the odometer and the fuel. */
-export function serverReadingProblem(p: { odometer_km?: string | null; fuel_pct?: string | null; photos: ReadonlyArray<{ angle?: string | null }> }): string | null {
+export function serverReadingProblem(p: { odometer_km?: string | null; fuel_pct?: string | null; photos: ReadonlyArray<{ angle?: string | null }>; reused?: boolean }): string | null {
   if (!p.photos.some((x) => x.angle === 'dashboard')) return 'Add the photo of the dashboard (odometer and fuel gauge).';
   if (!/^\d{1,7}$/.test(String(p.odometer_km ?? '').replace(/[\s,]/g, ''))) return 'Enter the odometer in whole kilometres.';
   if (!FUEL_EIGHTHS.some(([, x]) => String(x) === String(p.fuel_pct ?? ''))) return 'Pick the fuel level.';
-  if (!p.photos.some((x) => x.angle === 'selfie')) return 'Take the selfie in front of the car with the camera.';
+  if (!p.reused && !p.photos.some((x) => x.angle === 'selfie')) return 'Take the selfie in front of the car with the camera.';
   return null;
 }
 

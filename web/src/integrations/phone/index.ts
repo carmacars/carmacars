@@ -18,6 +18,12 @@ export function contactsBook(): ContactsBook {
   return e.QUO_PROVIDER === 'quo' ? quoBook(e.QUO_API_KEY, e.QUO_API_BASE) : fakeBook();
 }
 
+/** The Quo account the site check (REQ-707) asks about its webhook; none on the fake or without a key. */
+export function quoAccount(): { key: string; base?: string; appUrl: string } | null {
+  const e = env();
+  return e.QUO_PROVIDER === 'quo' && e.QUO_API_KEY ? { key: e.QUO_API_KEY, base: e.QUO_API_BASE, appUrl: e.NEXT_PUBLIC_APP_URL } : null;
+}
+
 /** The local fake's webhook secret: the end-to-end tests sign their deliveries with it. Never used in production. */
 export const LOCAL_QUO_WEBHOOK_SECRET = 'whsec_' + 'Y2FybWFjYXJzLWxvY2FsLXF1by13ZWJob29rLXNlY3JldA==';
 export function webhookSecrets(): string[] {

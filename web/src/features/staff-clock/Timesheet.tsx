@@ -1,5 +1,7 @@
 import { Act } from '@/features/admin/Act';
 import { DateInput } from '@/components/DateInput';
+import { QuickRange } from '@/components/QuickRange';
+import { torontoToday } from '@/lib/nav/range';
 import { Card, Table, t } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { STAFF_FN_LABEL, heldFunctions } from '@/features/staff/nav';
@@ -35,7 +37,8 @@ export async function Timesheet({ userId, aal, from, to, base }: { userId: strin
   const refresh = [base];
   return (<>
     <form method="get" className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }} data-testid="timesheet-range" data-guide="timesheet-range">
-      <label className="small">From <DateInput className="input" type="date" name="from" defaultValue={v.from} /></label>
+      <QuickRange base={base.split('?')[0]!} keep={Object.fromEntries(new URLSearchParams(base.split('?')[1] ?? ''))} from={v.from} to={v.to} today={torontoToday()} customId="ts-from" />
+      <label className="small">From <DateInput className="input" id="ts-from" type="date" name="from" defaultValue={v.from} /></label>
       <label className="small">To <DateInput className="input" type="date" name="to" defaultValue={v.to} /></label>
       <button type="submit" className="btn btn--sm btn--ghost">Show</button>
     </form>

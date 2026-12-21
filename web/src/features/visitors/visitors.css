@@ -1,19 +1,19 @@
 /* Today > Visitors (Release 26): the map on top, then one white panel with a black and red switch (Live now, History),
    rows as roomy cards with an icon per kind of visit, chips instead of columns, and nothing that scrolls sideways. */
 .vs { display: grid; gap: var(--s-5, 24px); min-width: 0; }
-.vs-panel { background: var(--white); border: 1px solid var(--grey-200); border-radius: 16px; padding: clamp(14px, 2.4vw, 24px); display: grid; gap: var(--s-4, 16px); min-width: 0;
+.vs-panel { background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); padding: clamp(14px, 2.4vw, 24px); display: grid; gap: var(--s-4, 16px); min-width: 0;
   box-shadow: 0 1px 0 rgb(0 0 0 / 0.02), 0 12px 32px -24px rgb(0 0 0 / 0.25); }
 .vs-panel__head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
 .vs-panel__links { display: flex; gap: 16px; flex-wrap: wrap; }
-.vs-tabs { display: inline-flex; padding: 4px; gap: 4px; background: var(--grey-100); border-radius: 999px; }
-.vs-tab { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; font-weight: 600; color: var(--grey-600); text-decoration: none; }
+.vs-tabs { display: inline-flex; padding: 4px; gap: 4px; background: var(--grey-100); border-radius: var(--ui-r-pill); }
+.vs-tab { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: var(--ui-r-pill); font-weight: 600; color: var(--grey-600); text-decoration: none; }
 .vs-tab:hover { color: var(--black); }
 .vs-tab.is-on { background: var(--black); color: var(--white); box-shadow: inset 0 -3px 0 var(--red-600); }
 .vs-tab:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; }
-.vs-h { margin: 4px 0 0; font-size: var(--fs-md, 1.05rem); display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.vs-h { margin: 4px 0 0; font-size: var(--fs-body); display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
 .vs-h .muted { font-weight: 400; font-size: var(--fs-sm); }
 .vs-intro { margin: 0; max-width: 60rem; }
-.vs-empty { margin: 0; padding: 28px 16px; text-align: center; border: 1px dashed var(--grey-300); border-radius: 12px; color: var(--grey-600); }
+.vs-empty { margin: 0; padding: 28px 16px; text-align: center; border: 1px dashed var(--grey-300); border-radius: var(--ui-r-tile); color: var(--grey-600); }
 
 /* the icon of a visit: a round button that finds it on the map */
 .vs-av { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer; padding: 0;
@@ -30,12 +30,12 @@
 /* Live now: the rows of Live visitors, roomier, with the icon on the left; no frame inside the panel's frame */
 .vs .lv { gap: var(--s-4, 16px); }
 .vs .lv > .pt-card { border: 0; padding: 0; box-shadow: none; background: none; }
-.vs .lv .lv-cols > .pt-card, .vs .lv > .pt-card[data-testid='most-viewed'] { border: 0; border-radius: 14px; background: var(--grey-100); padding: 16px; box-shadow: none; }
+.vs .lv .lv-cols > .pt-card, .vs .lv > .pt-card[data-testid='most-viewed'] { border: 0; border-radius: var(--ui-r-tile); background: var(--grey-100); padding: var(--s-4); box-shadow: none; }
 .vs-stats { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: var(--fs-sm); color: var(--grey-600); }
 .vs-stats b { color: var(--black); font-size: 1.15rem; margin-right: 4px; }
 .vs-stats span:first-child b { color: var(--red-600); }
 .vs .lv-list { gap: 12px; }
-.lv-row--vs { border-radius: 14px; padding: 14px 16px; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; transition: box-shadow .15s ease, border-color .15s ease; }
+.lv-row--vs { border-radius: var(--ui-r-card); padding: 14px 16px; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; transition: box-shadow .15s ease, border-color .15s ease; }
 .lv-row--vs:hover { border-color: var(--grey-300); box-shadow: 0 10px 28px -20px rgb(0 0 0 / 0.45); }
 .lv-row--vs.lv-row--hot { box-shadow: inset 4px 0 0 var(--red-600); }
 /* a grid item is at least as wide as its widest word or button: let them shrink and wrap, and on a phone give the
@@ -60,7 +60,7 @@
 .vs-more__in { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); align-items: end; padding-top: 8px; }
 .vs-more__checks { display: flex; flex-wrap: wrap; gap: 8px 20px; grid-column: 1 / -1; }
 .vs-more__checks label { display: inline-flex; gap: 8px; align-items: center; font-size: var(--fs-sm); min-height: 40px; }
-.vs-sum { border: 1px solid var(--grey-200); border-radius: 14px; padding: 6px 16px 16px; display: grid; gap: 12px; }
+.vs-sum { border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); padding: 6px 16px 16px; display: grid; gap: 12px; }
 .vs-sum > summary .muted { font-weight: 400; font-size: var(--fs-sm); }
 .vs-chart { min-width: 0; }
 
@@ -77,17 +77,17 @@
 .vh-search { display: flex; gap: 12px; align-items: center; }
 .vh-search .input { max-width: 26rem; min-height: 44px; }
 .vh-days { display: grid; gap: 18px; min-width: 0; }
-.vh-day { min-width: 0; border: 1px solid var(--grey-200); border-radius: 12px; overflow: hidden; background: var(--white); }
+.vh-day { min-width: 0; border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); overflow: hidden; background: var(--white); }
 .vh-day__h { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 14px; background: var(--black); color: var(--white); font-size: var(--fs-sm); font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase; box-shadow: inset 0 -3px 0 var(--red-600); }
 .vh-day__n { font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .75; }
 .vh-list { list-style: none; margin: 0; padding: 0; }
 .vh-row { border-top: 1px solid var(--grey-200); }
 .vh-row:first-child { border-top: 0; }
-.vh-row.is-open { background: var(--grey-50, #fafafa); }
+.vh-row.is-open { background: var(--grey-50); }
 .vh-row__main { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; align-items: center; column-gap: 12px; row-gap: 2px; padding: 10px 14px; min-height: 48px;
   grid-template-columns: minmax(0, 1fr) auto auto 14px; grid-template-areas: 'who out dot chev' 'sub cars cars cars'; }
-.vh-row__main:hover { background: var(--grey-50, #fafafa); }
+.vh-row__main:hover { background: var(--grey-50); }
 .vh-row__main:focus-visible { outline: 3px solid var(--red-600); outline-offset: -3px; }
 .vh-row__main > * { min-width: 0; }
 .vh-sub { grid-area: sub; font-size: var(--fs-sm); color: var(--grey-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -98,11 +98,11 @@
 .vh-city, .vh-src, .vh-pg, .vh-cars { font-size: var(--fs-sm); color: var(--grey-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vh-city, .vh-src, .vh-pg { display: none; }
 .vh-cars { grid-area: cars; display: inline-flex; gap: 3px; align-items: center; justify-content: flex-end; }
-.vh-cars img, .vh-cars__none { width: 28px; height: 20px; border-radius: 3px; object-fit: cover; background: var(--grey-200); flex: none; }
+.vh-cars img, .vh-cars__none { width: 28px; height: 20px; border-radius: var(--r-1); object-fit: cover; background: var(--grey-200); flex: none; }
 .vh-cars__more { font-size: var(--fs-2xs, .72rem); font-weight: 700; color: var(--grey-600); }
 .vh-dot { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; background: var(--grey-300); justify-self: center; }
 .vh-dot--hot { background: var(--red-600); } .vh-dot--warm { background: var(--black); } .vh-dot--none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--grey-300); }
-.vh-out { grid-area: out; justify-self: end; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; background: var(--grey-100); color: var(--grey-600);
+.vh-out { grid-area: out; justify-self: end; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: var(--ui-r-pill); background: var(--grey-100); color: var(--grey-600);
   font-size: var(--fs-2xs, .75rem); font-weight: 700; white-space: nowrap; }
 .vh-out--booking, .vh-out--request { background: var(--red-600); color: var(--white); }
 .vh-out--contact, .vh-out--signup, .vh-out--chat { background: var(--black); color: var(--white); }
@@ -128,7 +128,7 @@
 }
 .vs .vh-more { display: grid; }
 @media (max-width: 39.99rem) {
-  .vs-panel { border-radius: 12px; }
+  .vs-panel { border-radius: var(--ui-r-tile); }
   .vs-tabs { width: 100%; }
   .vs-tab { flex: 1; justify-content: center; }
   .vs-more__in { grid-template-columns: 1fr 1fr; }
@@ -151,3 +151,20 @@
 .vs-tab.is-on .pt__count { background: var(--red-600); color: var(--white); }
 .vs-chat { display: grid; gap: var(--s-4, 16px); min-width: 0; }
 @media (max-width: 39.99rem) { .vs-tabs--top { width: 100%; } .vs-tabs--top .vs-tab { padding: 0 8px; font-size: var(--fs-sm); } .vs-tab .pt__count { margin-left: 5px; } }
+
+/* Funnel tab (REQ-659) */
+.fn-note { color: var(--grey-600); margin: 0; }
+.fn-drops { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fn-drops li { background: var(--grey-50); border-radius: var(--ui-r-tile); padding: 10px 14px; }
+.fn-scroll { overflow-x: auto; }
+.fn-table { border-collapse: collapse; min-width: 100%; font-variant-numeric: tabular-nums; }
+.fn-table th, .fn-table td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grey-200); }
+.fn-table th:first-child, .fn-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--white); }
+.fn-table .fn-pct { display: block; font-size: 0.8em; color: var(--grey-600); }
+.fn-table .fn-gap { font-size: 0.85em; color: var(--grey-600); }
+/* REQ-162: the 30-day figures above the tabs */
+.vs-active { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0 0 var(--s-4, 16px); }
+.vs-active__cell { background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); padding: 12px 16px; min-width: 0; }
+.vs-active__n { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.vs-active__l { color: var(--grey-600); font-size: .875rem; overflow-wrap: anywhere; }
+.vs-active__note { grid-column: 1 / -1; margin: 0; color: var(--grey-600); font-size: .875rem; }

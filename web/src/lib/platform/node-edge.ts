@@ -57,6 +57,81 @@ export class WindowLimiter {
   }
 }
 
+/** r50 hotfix 2 (Nov 25: hundreds of "the database is busy" on the long-tail pages, mostly crawlers): at most `max`
+ *  renders of the long-tail pages at once, so a crawl over millions of term, make, model, year, trim, place and colour
+ *  pages cannot take every one of the database API's connections (PGRST_DB_POOL, 20) from staff and renters. A request
+ *  waits up to `waitMs` for a turn behind at most `queue` others; with no turn the entry serves the page's kept copy or 503. */
+export class RenderGate {
+  private active = 0;
+  private readonly waiting: Array<() => void> = [];
+  private readonly max: number;
+  private readonly queue: number;
+  constructor(max: number, queue: number) { this.max = Math.max(1, max); this.queue = Math.max(0, queue); }
+  /** A function that gives the turn back (safe to call twice), or null when no turn came within waitMs. */
+  enter(waitMs: number): Promise<(() => void) | null> {
+    if (this.active < this.max) { this.active++; return Promise.resolve(this.release()); }
+    if (this.waiting.length >= this.queue) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const go = () => { clearTimeout(t); this.active++; resolve(this.release()); };
+      const t = setTimeout(() => { const i = this.waiting.indexOf(go); if (i >= 0) this.waiting.splice(i, 1); resolve(null); }, waitMs);
+      this.waiting.push(go);
+    });
+  }
+  get inUse(): number { return this.active; }
+  private release(): () => void {
+    let done = false;
+    return () => { if (done) return; done = true; this.active--; const next = this.waiting.shift(); if (next) next(); };
+  }
+}
+
+// ------------------------------------------------------------------ search engine crawlers (REQ-667)
+// Dec 4: every long-tail page (/car-rental/mississauga, the Ontario place pages) answered Googlebot "Busy" 503 after the
+// render gate's 3 s wait, so Google dropped pages and slowed its crawl. A crawler that names itself Googlebot or Bingbot
+// is checked the way Google and Bing publish: the address's reverse DNS name is theirs and that name resolves back to the
+// same address. The address is CF-Connecting-IP, which Caddy sets itself for any request not from Cloudflare.
+export const SEARCH_CRAWLER_UA = /Googlebot|Google-InspectionTool|bingbot/i;
+const SEARCH_CRAWLER_HOST = /\.(googlebot\.com|google\.com|search\.msn\.com)$/i;
+
+export interface CrawlerDns {
+  reverse(ip: string): Promise<string[]>;
+  lookup(host: string, o: { all: true }): Promise<Array<{ address: string }>>;
+}
+
+/** A check of (address, user agent): true only for a verified Google or Bing crawler. Answers are kept a day per address
+ *  (at most `max` addresses); a DNS failure or timeout answers false and is kept a minute; requests at once share one lookup. */
+export function crawlerVerifier(dns: CrawlerDns, o: { max?: number; ttlMs?: number; timeoutMs?: number } = {}) {
+  const max = o.max ?? 10_000, ttl = o.ttlMs ?? 86_400_000, timeoutMs = o.timeoutMs ?? 1_500;
+  const seen = new Map<string, { ok: boolean; at: number }>();
+  const pending = new Map<string, Promise<boolean>>();
+  const check = async (ip: string): Promise<boolean> => {
+    for (const name of await dns.reverse(ip)) {
+      if (!SEARCH_CRAWLER_HOST.test(name)) continue;
+      if ((await dns.lookup(name, { all: true })).some((a) => a.address.toLowerCase() === ip.toLowerCase())) return true;
+    }
+    return false;
+  };
+  return async (ip: string | null | undefined, ua: string | null | undefined, now = Date.now()): Promise<boolean> => {
+    if (!ip || !ua || !SEARCH_CRAWLER_UA.test(ua)) return false;
+    const hit = seen.get(ip);
+    if (hit && now - hit.at < ttl) return hit.ok;
+    const inFlight = pending.get(ip);
+    if (inFlight) return inFlight;
+    const run = (async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); });
+      const ok = await Promise.race([check(ip).catch((e: { code?: string }) => (e?.code === 'ENOTFOUND' ? false : null)), timeout]);
+      clearTimeout(timer);
+      if (seen.size >= max) seen.delete(seen.keys().next().value!);
+      // a DNS failure or timeout is kept a minute only (as kept a day less one minute), so a flood of one address
+      // cannot start a lookup on every request
+      seen.set(ip, ok === null ? { ok: false, at: now - ttl + 60_000 } : { ok, at: now });
+      return ok === true;
+    })().finally(() => pending.delete(ip));
+    pending.set(ip, run);
+    return run;
+  };
+}
+
 // ------------------------------------------------------------------ last good copies on disk
 export const COPY_MAX_AGE_MS = 7 * 86_400_000;
 /** A copy this fresh is not written again (a busy page is not rewritten on every request). */

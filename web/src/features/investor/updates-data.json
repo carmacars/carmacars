@@ -1,5 +1,31 @@
 [
  {
+  "release": "r51",
+  "title": "Release 51",
+  "date": "2026-11-27",
+  "seq": 0,
+  "summary": "New staff finish onboarding from one checklist, academy quizzes are answered by the person and are quicker to retry, staff get their own phone extension, managers see their team, and cars go back on sale right after a clean return.",
+  "areas": [
+   {
+    "area": "Staff tools",
+    "items": [
+     "Welcome is one checklist for every new staff member: a big button for each step left, done steps ticked, and the portal opens when the list is done",
+     "**Sign my agreement now** makes the staff agreement at once and opens it to sign; if something is missing, the page says what and an Admin is told",
+     "Every academy question says to answer it yourself; the quiz notices browser automation, copy and paste and switching away, and a try that shows them does not count",
+     "After a quiz under the pass mark, fix the wrong answers at once; the wait after a failed fix is 1 minute, and Try again starts the next try in one press",
+     "Each staff member can have their own extension on the CarmaCars phone menu that rings their portal and the app",
+     "Managers see the hours, training, pay owed and field jobs of the staff assigned to them, read only",
+     "A car is available again as soon as it comes back clean; only a return that needs cleaning waits for the detail job",
+     "An email an insurer's server refuses is caught: the invoice shows it bounced, it goes again to the insurer's general claims address, and an Admin gets the request to send them",
+     "Managers get follow-ups for their team (academy, onboarding, missed shifts or jobs, KPIs) with call, text and a note, a weekly summary, and a Managers section in the academy",
+     "Staff pages, emails, guides and the academy say \"the Team group\" and \"the Sales group\" for the WhatsApp groups, never the old group names",
+     "The credit for referring an owner is for owners referred from Nov 28, 2026, once they have been with us 6 months; a lead generator's credit is due once the owner's first invoice is paid, at the earliest a week after signing",
+     "Renters can add a tip as the last step of every booking again: by card, or while card payments are paused, with their e-Transfer or in cash at handover"
+    ]
+   }
+  ]
+ },
+ {
   "release": "r50",
   "title": "Release 50",
   "date": "2026-11-24",
@@ -9,6 +35,7 @@
    {
     "area": "Owners",
     "items": [
+     "When owners book their own car, its charges are taken by their automatic bank debit or paid from one invoice link, never charged twice",
      "Owners sign their agreement with CarmaCars before any car is handed over, guided step by step in their portal",
      "A car is approved, delivered or rented only once its owner has signed for it",
      "Long rentals show what each owner statement carried, and signed forms show the CarmaCars countersignature in its place",
@@ -18,6 +45,24 @@
    {
     "area": "Staff tools",
     "items": [
+     "Answering a booking request is three short steps with the offer already filled in, switching a renter's protection shows the options side by side with their prices, and each booking's overview is one summary with the rest folded",
+     "The Admin to do list is grouped by area with an urgency filter and counts, so the most urgent work is first and nothing needs long scrolling",
+     "Every portal uses one design kit: the same colours, corners, cards and type in Admin, every staff role, field, owner, renter and investor pages",
+     "Shorter Owners menus: owner and buyer leads live in Leads, with new Renters, Owners and Partners chips, and the old pages open there",
+     "407 ETR statements (PDF or CSV) are read column by column: each trip's date and time, plate, entry and exit, and the toll with its camera and trip charges, matched to whoever had the car at that minute",
+     "Log an expense from photos of its receipt, on a phone: the amount, tax, date, shop, category and car are read for you, and the car's owner pays it on their statement or CarmaCars does",
+     "Upload many ownership permits at once: each is read for its VIN and plate and filed on its car, and the ones that match no car wait for a quick pick",
+     "Staff and roles: find a person by name, email or function, current staff first with previous hires behind a tick box, each person's buttons under Actions, and a reminder to tag someone in the team WhatsApp group",
+     "Replacement rentals billed to a third party: send an invoice by fax, undo a write-off, and the next invoice follows the booking's charges; the agreement's charge boxes can be typed with the original and an edit log kept",
+     "Set the winter tire fee of each rental, insurer rentals too, with the reason",
+     "Replacement rentals billed to a third party: past dates stay open, a car typed in needs no plate, a rate or a total, a billing status in the list, the agreement and invoice in one PDF, and View PDF always shows the latest invoice",
+     "**Replacement rentals billed to a third party**: every one on one page with where its billing stands; a short entry form that fills itself from a pasted email; invoices and estimates sent as many times as needed, each version kept with what changed; payments, approvals and write-offs",
+     "**Weekly Admin call**: a deck built from the live data every week, with Approve and Deny on each decision, the call in the site and the invite in every Admin's calendar (Sunday 7 pm by default)",
+     "**Demo portals**: a renter and an owner portal with made-up data, to see each process stage by stage",
+     "**From sale to pickup** on every booking: the steps to close the sale and get the customer ready",
+     "Staff play the game in Rewards for points too",
+     "A short sound for a new lead, website visitor, live chat message or notification, each its own, with a mute switch in the header",
+     "Applicants get reminders to finish their interview, and an expired interview link opens a new one with one tap",
      "**Self-healing**: the site finds its own problems (site checks, errors, Search Console, scheduled jobs, stuck emails and texts, the server), applies the matching fix from its fix library, checks it worked and tells the Admins once only when it cannot fix it safely; Admins save what fixed a problem as a new fix in Site health > Self-healing",
      "Booking pages and other staff and Admin pages show every date and time in Toronto time on the server and in the browser alike, so they load without the \"page error\" flash; booking changes read the times as Toronto time from any browser; the Admin home loads its site health again; a staff or renter policy expiry that is not a real date is said before the upload instead of failing it",
      "The weekly townhall's Platform updates slide lists the week's releases and the staff bug reports fixed that week, each with its reporter named as a shout-out, and the count of bugs still open",
@@ -30,23 +75,49 @@
      "Imported photos the sorter could not read are sorted again by themselves, so a car's outside photos become its cover",
      "A studio grid shows every car's nine views side by side, so a photo that does not match the others is easy to spot",
      "The Academy shows pictures in every section: real screens with numbered pins, good and bad example photos, flow diagrams and do and do not pairs; and about one quiz question in three has a funny wrong answer written for that very question",
+     "Academy quizzes: under the pass mark you fix the questions marked wrong once before it counts as a failed try; the wait after a failed try is 2 minutes and a quiz can be taken 10 times a day",
+     "Leads, lead alerts and visitors go only to staff who passed the academy (or whose academy an Admin waived) and finished onboarding",
+     "The weekly townhall is at 6:30 pm and interview calls start at 5:30 pm; with no outside call link, Join opens the call in the site",
+     "Requests for an example car on the site reach the request queue with real cars free for the same dates to offer instead",
+     "Duplicate leads of one person merge by themselves (the same email, phone or name written another way), keeping their history",
+     "Lead generators enter interested car owners for the sales team to call through the site, and earn a set amount for each owner who signs",
+     "In-person salespeople share an invite link to the sales job; the people who apply from it are tracked under them",
+     "Field shifts claimed by salespeople wait for an Admin's approval, and both sides are told",
+     "Texts from the business line never carry a phone number, and calls with risky words are flagged for an Admin with the line",
+     "An extension or a weekly payment is credited to the person who started it",
+     "The Academy's basics (the first sections of each path, marked Basics) open the portal, the work and the leads; the whole academy is needed before staff payouts, and a held payroll line says why. Admins open any section, lesson and quiz directly",
+     "A staff member stuck on a page, or hitting repeated errors there, gets that page's Academy section: that part of the portal waits until it is passed",
+     "A shorter Academy: repeated questions and questions the lessons did not teach are gone; the renter's side is for customer service only",
+     "Field shifts are paused: no new shifts are published, claimed shifts stay, and every pickup and return still goes to a shift and its person (a day without a shift: pickups the shift before, returns the shift after); work not done carries over to the next shift",
      "**Guide me** in every staff portal: an optional coach that walks you through a real job step by step while you do it, on the live screens (send an offer, answer a request, record a payment, a pickup, a return and deposit review, approve an owner's car, a field expense)",
-     "**Check-in visits**: long rentals get a free monthly check-in visit; staff work one queue (booked, due, overdue, done) and a short checklist with photos, the odometer, damage, tires, fluids and warning lights. What needs looking after becomes a To do, damage goes to the Admins, and the reading feeds the car's maintenance"
+     "**Add old photos**: field staff, Fleet, customer service and Admins put check-in and check-out photos still on a phone onto any booking of the last 60 days, one booking at a time or a whole pile matched to bookings by the time each was taken and the plate; the photos upload in the background, keep their time and show on the photo report as added later by the person",
+     "**Check-in visits**: long rentals get a free monthly check-in visit; staff work one queue (booked, due, overdue, done) and a short checklist with photos, the odometer, damage, tires, fluids and warning lights. What needs looking after becomes a To do, damage goes to the Admins, and the reading feeds the car's maintenance",
+     "Calls in the site work like a phone: a call screen with the name, number and timer, Mute, Keypad, Speaker and microphone choice, Hold and a red End call that is always there (also while the call starts); the round phone button dials any number or calls a contact, and switching apps on a phone keeps a call on",
+     "Emails go through Amazon SES again, so there are no more \"almost out of email\" warnings, and texts and AI auto-replies recover on their own"
     ]
    },
    {
     "area": "Website & search",
     "items": [
+     "Car pages group the model years that are the same car into one generation page, such as \"2020-2021\", and older years lead to it",
+     "Every search page offers the GPS tracker, listing your car, a chauffeur and a car rental, each one tap from its form",
+     "New pages for renting with your own auto policy (OPCF 27) and for rental companies looking for software",
      "Our location is now 1940 Eglinton Ave E, Toronto, ON M1L 4R1, on the site, in search results and for delivery distances",
      "Every button, form and list answers a press on every page and portal: a tick and \"Saved\" or \"Sent\" on the button, a short shake on a field to fix, \"Copied\" on copy buttons, totals that roll when they change, rows that fold away, sheets you drag down to close on a phone, and the phone's haptics in the app",
+     "Every car card scrolls through its photos under the mouse, swipes on a phone and drives off when you open the car",
      "The earnings calculator now counts the car's year: cars of about the same year when we have them, otherwise the model's average moved for an older or newer car",
+     "The earnings calculator follows our rule for an owner's month: a typical car rented 80% of the month, never under a set floor, more for a newer car or one in higher demand; an older car of a luxury make is no longer priced as a new one",
      "In the CarmaCars app and the site added to a home screen, drag down from the top of any page to refresh it",
      "The discount game now shows to signed-in people too: a renter taps once and the code goes to their account (staff see a preview and get no code)",
+     "A new discount game, the gas pump: stop the meter on the exact mark to win. It is a game of skill and the site checks every stop",
      "Every page follows the owner's design rules with no exceptions: every move 300 ms or less with the kit's eases, soft see-through borders, big enough buttons and fields on phones, and copy buttons whose icon turns into a check",
      "Car cards: swipe a car's photos on a phone, move the mouse across a photo to see them all, and a click or tap drives the car off its studio floor as its page opens",
      "Every car is shown the same way: nine studio views in one room, the same size and angle for every car, on the car page, the cards, the home page and the feeds; a car still being photographed shows one \"Photos coming soon\" studio photo",
      "Booking and paying keep working when card payments are off: renters pay by Interac e-Transfer instead",
-     "Renters choose **Book instantly** (pay now, confirmed) or **Request to book** (no charge until we approve) on the car page and in the booking form"
+     "Renters choose **Book instantly** (pay now, confirmed) or **Request to book** (no charge until we approve) on the car page and in the booking form",
+     "Instant booking is open to every renter with a complete profile and a verified licence, with an Instant booking filter on the cars page",
+     "With no card processor, every pay page and invoice shows Interac e-Transfer and direct deposit, and an Admin can confirm a booking to be paid later",
+     "Car pages are one page per model year in every Ontario place (2005 and newer), with every section the owner listed: performance, fuel, tires, oil, issues, photos, parking, gas, a driving score, events, trims, luggage with a fit tool, battery and charging for electric cars, and more; trim pages now send visitors to their year"
     ]
    }
   ]

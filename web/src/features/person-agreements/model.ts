@@ -8,7 +8,6 @@ import { money, phone } from '../../lib/format.ts';
 import { FIELD_MD, INVESTMENT_MD, PERSON_AGREEMENTS_VERSION, VA_MD } from './source.generated.ts';
 
 export { PERSON_AGREEMENTS_VERSION };
-export type PersonKind = 'investment_agreement' | 'va_agreement' | 'field_agreement';
 export interface Company { legal_name: string | null; brand: string; address: string | null; email: string | null; phone: string | null; signing_officer_name: string | null; signing_officer_title: string | null }
 export interface InvestorFacts {
   investor: { id: string; legal_name: string; investor_type: string | null; address: string | null; email: string | null; phone: string | null; tax_resident_canada: boolean | null; tax_country: string | null; has_portal: boolean };
@@ -38,7 +37,7 @@ export const missingRequired = (fields: Field[], v: Record<string, string>) => f
 const ON_SIGNATURE = 'given electronically (see the signature record)';
 const DATE_SIGNED = 'the date of the electronic signature';
 const day = (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`)) : '');
-const VA_ROLE: Record<string, string> = { finance: 'Finance and Billing Coordinator', fleet: 'Fleet Operations Coordinator', cs: 'Customer Service Coordinator', sales: 'Sales Coordinator' };
+const VA_ROLE: Record<string, string> = { finance: 'Finance and Billing Coordinator', fleet: 'Fleet Operations Coordinator', cs: 'Customer Service Coordinator', sales: 'Sales Coordinator', growth: 'Growth Operator' };
 const FIELD_ROLE: Record<string, string> = { driver: 'Driver', detailer: 'Detailer', driver_detailer: 'Driver and detailer', both: 'Driver and detailer' };
 const companyName = (c: Company) => c.legal_name || c.brand;
 const num = (v: string | undefined) => !!v && /^\d+(\.\d+)?$/.test(v.trim());

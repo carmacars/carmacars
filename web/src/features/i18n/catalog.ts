@@ -24,7 +24,7 @@ export const CATALOG = {
   'landing.h1': '{name} with {brand}',
   'landing.h1_location': 'Car rental in {place}',
   'landing.lead': '{brand} rents cars in Toronto: delivered to your address, a hotel or the airport, or picked up from us. Send a request with no payment, and pay only once we confirm the car and the full price.',
-  'landing.prices': '{count} cars on the site now, from {price} a day and {week} a week, before HST.',
+  'landing.prices': 'Cars on the site now, from {price} a day and {week} a week, before HST.',
   'event.h1': 'Rent a car for {event}',
   'event.lead': '{event} is {when}, at {venue}. Rent a car from {brand} for the trip: delivered to your address, a hotel or the airport, or picked up in Toronto.',
   'event.usually': 'usually {months}',

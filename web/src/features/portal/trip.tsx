@@ -5,7 +5,7 @@ import { when } from '@/features/agreement/model';
 import type { Photo, SiteSettings } from '@/lib/types';
 import { CarPhoto, LiveCountdown, PhotoHero, PortalIcon, StatCard, StatGrid } from '@/components/portal-ui';
 import { StatusBadge, placeText } from './Blocks';
-import { awaitingSignature, bookingPath, carName, type NextStep } from './status';
+import { awaitingSignature, bookingPath, carName } from './status';
 import { mapLink, shortWhen, tripClock } from './trip-model';
 import type { BookingSummary, MyBooking } from './types';
 import { StockFigure, stockAlt, stockNote, stockPhoto } from '@/features/vehicles/photo';
@@ -14,10 +14,7 @@ import { StockFigure, stockAlt, stockNote, stockPhoto } from '@/features/vehicle
 // the clock, pickup and return with a map link, the key numbers and the next step), the trip cards of the lists and the
 // header of the step pages. Display only: every value comes from the existing loaders.
 
-/** The car's photo for a booking: the photo of the car booked (0152; its sample photo when it has none), else the
- *  listing's cover, else none (the placeholder). */
-export const tripPhoto = (photos: Record<string, Photo> | null, b: Pick<BookingSummary, 'vehicle_id'>, cover?: Photo | null): Photo | null =>
-  photos?.[b.vehicle_id] ?? cover ?? null;
+export { tripPhoto } from './trip-photo';
 
 /** The hero's image: the car's own photo; when it has none (no photo, or only a sample), the licensed stock photo of
  *  the model (0149), shown with its credit and "not one of our cars"; else the sample photo or the placeholder. */
@@ -38,18 +35,6 @@ export const ourAddress = (s: SiteSettings | null) => {
 function Place({ label, at, place, method, pickup, address, testId }: { label: string; at: string; place: string | null; method: string; pickup: boolean; address: string | null; testId: string }) {
   const map = mapLink(place ?? address);
   return <StatCard variant="tile" icon="pin" label={label} value={shortWhen(at)} sub={placeText(place, method, pickup)} href={map ?? undefined} testId={testId} />;
-}
-
-export function NextStepBox({ step, kicker = 'Next step', testId, ctaTestId, extra, calm }: { step: NextStep; kicker?: string; testId?: string; ctaTestId?: string; extra?: ReactNode; calm?: boolean }) {
-  return (
-    <section className={`pu-next${calm ? ' pu-next--calm' : ''}`} aria-labelledby={`${testId ?? 'pu-next'}-h`} data-testid={testId}>
-      <p className="pu-next__kicker">{kicker}</p>
-      <h2 className="pu-next__title" id={`${testId ?? 'pu-next'}-h`}>{step.title}</h2>
-      <p className="pu-next__note">{step.note}</p>
-      {step.href && step.cta && <Link prefetch={false} className={`btn ${calm ? 'btn--ghost' : step.urgent ? 'btn--primary' : 'btn--light'}`} href={step.href} data-testid={ctaTestId}>{step.cta}<PortalIcon name="arrow" size={18} /></Link>}
-      {extra}
-    </section>
-  );
 }
 
 /** The trip hero: the photo with the name and the status on glass, the clock, then pickup, return and the key numbers. */

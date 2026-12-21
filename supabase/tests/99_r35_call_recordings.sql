@@ -52,10 +52,11 @@ select test.eq('speech to text of calls is background work', app.ai_tier('call_t
 create temp table crx_burn as select gen_random_uuid() id;
 insert into provider_calls (id, provider, purpose, ok, units, unit) select id, 'workers-ai', 'seo_page', true, 100000000, 'neurons' from crx_burn;
 create temp table crx_due as select app.server_twilio_transcribe_due(5) d;
-select test.eq('the share used: nothing now, the calls wait for the next day',
+-- REQ-732 (5910): the server's own model has no daily share, so a burnt Workers AI share never delays the calls
+select test.eq('the Workers AI share used: the calls are still due now (the server''s model has no daily share)',
   (select (d ->> 'waiting') || '/' || jsonb_array_length(d -> 'items') from crx_due)
   || '/' || (select bool_and(c.transcribe_due_at > now() + interval '1 minute' and c.transcribe_due_at = app.next_ai_day()) from outbound_calls c where c.id in (select id from crx_call union select id from crx_call2))::text,
-  'true/0/true');
+  'false/2/false');
 delete from provider_calls where id in (select id from crx_burn);
 update outbound_calls set transcribe_due_at = now() - interval '1 minute' where id in (select id from crx_call union select id from crx_call2);
 select test.ok('with room: due, with its key and length',
@@ -77,6 +78,7 @@ select test.ok('the summary job picks it up', exists (select 1 from jsonb_array_
 
 -- a lead's call: the lead's intent
 insert into leads (id, kind, name, email, phone) values (test.id('lead:crx'), 'contact', 'Crx Lead', 'crx.lead@example.test', '(647) 555-0288');
+insert into lead_claims (lead_id, claimed_by, expires_at, cap_at) values (test.id('lead:crx'), test.id('crx_sales'), now() + interval '15 minutes', now() + interval '15 minutes');  -- 5770 (REQ-562): claim before calling
 create temp table crx_call3 as select (app.server_twilio_call_start(jsonb_build_object('user_id', test.id('crx_sales'), 'number', '+16475550288')) ->> 'id')::uuid id;
 select test.eq('the lead''s call knows the lead', (select (c.lead_id = test.id('lead:crx'))::text from outbound_calls c join crx_call3 x using (id)), 'true');
 select app.server_twilio_call_event(jsonb_build_object('id', id, 'kind', 'dial', 'status', 'completed', 'duration', '40')) from crx_call3;

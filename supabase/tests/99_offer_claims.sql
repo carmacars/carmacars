@@ -156,7 +156,7 @@ select test.ok('Today: the "Answer the request" line says who is answering it', 
 -- ================================================================ 6. Sales wait for customer service first
 select test.ok('Sales: a request just in waits for customer service', (test.ocl_state('ocl_sales', 'OCL-5') ->> 'sales_waits')::boolean
   and (test.ocl_state('ocl_sales', 'OCL-5') ->> 'sales_text') like 'Open to Sales at % if nobody answers');
-select test.ok('Sales: the list says when it opens to them', (select (x ->> 'sales_waits')::boolean and (x ->> 'sales_opens_at')::timestamptz between now() + interval '29 minutes' and now() + interval '31 minutes'
+select test.ok('Sales: the list says when it opens to them', (select (x ->> 'sales_waits')::boolean and (x ->> 'sales_opens_at')::timestamptz between now() + interval '14 minutes' and now() + interval '16 minutes'
   from jsonb_array_elements(test.ocl('ocl_sales', 'va_read', 'requests')) x where x ->> 'booking_number' = 'OCL-5'));
 select test.ok('Sales: opening it does not claim it', (test.ocl_claim('ocl_sales', 'OCL-5') -> 'claim') = 'null'::jsonb);
 select test.throws('Sales: cannot send the offer yet', $$select test.ocl_va('ocl_sales', 'send_offer', 'OCL-5')$$, '%it opens to Sales at % if nobody answers it.');
@@ -183,6 +183,9 @@ select app.job_requests_open_to_sales(test.ocl_business_now());
 select test.eq('Sales: one task, however often the job runs', (select count(*) from tasks where booking_id = test.oclb('OCL-5') and task_type = 'request_open_to_sales'), 1::bigint);
 select test.eq('Sales: they take it like anyone', (test.ocl_claim('ocl_sales', 'OCL-5') #>> '{claim,mine}'), 'true');
 select test.ok('Sales: the takeover of the expired claim is logged', exists (select 1 from booking_events where booking_id = test.oclb('OCL-5') and kind = 'claim_taken_over' and actor_user_id = test.id('ocl_sales')));
+-- 5770 (REQ-583): Sales sends the first offer after a call that connects or two calls
+select test.throws('Sales: no offer before calling the customer', $$select test.ocl_va('ocl_sales', 'send_offer', 'OCL-5')$$, 'Call the customer first%');
+select test.sales_called(test.id('ocl_sales'), (select renter_id from bookings where id = test.oclb('OCL-5')));
 select test.eq('Sales: they send the offer', (test.ocl_va('ocl_sales', 'send_offer', 'OCL-5') ->> 'version'), '1');
 select test.eq('Sales: the task is done with the answer', (select status from tasks where booking_id = test.oclb('OCL-5') and task_type = 'request_open_to_sales'), 'done');
 select test.eq('Sales: the first offer still credits its sender (unchanged)', (select sales_staff_id from bookings where id = test.oclb('OCL-5')), test.id('ocl_sales'));
@@ -196,7 +199,7 @@ select test.throws('after the wait: nor take it over', $$select test.ocl_claim('
 select test.eq('after the wait: an Admin can take it over', (test.ocl_claim('ocl_admin', 'OCL-8', 'takeover') #>> '{claim,mine}'), 'true');
 update program_settings set request_sales_after_minutes = 0;
 select test.ok('setting: 0 opens a request to Sales at once', (test.ocl_state('ocl_sales', 'OCL-2') ->> 'sales_waits') = 'false');
-update program_settings set request_sales_after_minutes = 30;  -- 3462: the wait is 30 minutes
+update program_settings set request_sales_after_minutes = 15;  -- 5641: the wait is 15 minutes
 
 -- ================================================================ 6b. an in-person Sales assistant with a $0 single limit (2026-10-28)
 -- The owner: an in-person Sales person opening a website request could not press anything, could not see the renter's phone
@@ -222,6 +225,7 @@ update request_claims set expires_at = now() - interval '1 minute' where booking
 select test.eq('in person: the Admin''s claim ran out (idle): Sales take it', (test.ocl_claim('ocl_sales_ip', 'OCL-9') #>> '{claim,mine}'), 'true');
 select test.lives('in person: Save with nothing changed', format($$select app.door(%L, 'aal2', 'va_do', 'booking_save', %L::jsonb)$$, test.id('ocl_sales_ip'),
   jsonb_build_object('booking', test.oclb('OCL-9'), 'changes', '{}'::jsonb, 'internal_note', '', '_va', 'sales')));
+select test.sales_called(test.id('ocl_sales_ip'), (select renter_id from bookings where id = test.oclb('OCL-9')));
 select test.eq('in person: the offer at the rate sheet price goes out (the $0 single limit does not stop it)',
   (test.ocl_va('ocl_sales_ip', 'send_offer', 'OCL-9', jsonb_build_object('changes', '{}'::jsonb, 'message', '', 'expires_at', now() + interval '24 hours', '_va', 'sales')) ->> 'version'), '1');
 select test.eq('in person: one offer, sent by them', (select count(*)::text || '/' || min(sent_by::text) from booking_offers where booking_id = test.oclb('OCL-9')), '1/' || test.id('ocl_sales_ip')::text);

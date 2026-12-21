@@ -262,7 +262,8 @@ select test.eq('D on-grid terms by a customer service assistant take effect: Veh
 -- the grid changes: a new row from today
 insert into owner_fee_grid (min_vehicles, max_vehicles, insurance_fee_cents, revenue_share_bps, tracker_fee_cents, effective_from)
 values (3, 9, 39000, 3000, 2000, app.today());
-select test.eq('D a new grid row changes the default for the next vehicle', (app.set_vehicle_terms(test.ofl_v(2), test.id('ofl_cs')) ->> 'insurance_fee_cents'), '39000');
+-- REQ-550 (5613): a later car starts from the owner's other cars, so the new grid row ($390) does not move this owner's second car ($400 on the first)
+select test.eq('D a new grid row does not change the next vehicle of an owner who has terms: it copies the other car (REQ-550)', (app.set_vehicle_terms(test.ofl_v(2), test.id('ofl_cs')) ->> 'insurance_fee_cents'), '40000');
 select test.eq('D terms off the grid entered by an assistant wait for an Admin',
   (app.set_vehicle_terms(test.ofl_v(3), test.id('ofl_cs'), '{"insurance_fee_cents": 38000}') ->> 'status'), 'needs_admin_approval');
 select test.eq('D with an escalated Admin task', (select queue || ':' || escalated from tasks where task_type = 'approve_vehicle_terms' and vehicle_id = test.ofl_v(3)), 'admin:true');
@@ -291,7 +292,7 @@ create temp table ofl_inv as select i.vehicle_id, i.id as invoice_id, i.invoice_
 grant all on ofl_inv to authenticated, anon;
 select test.eq('D upfront invoices: first and last month''s Insurance Fee, HST 13%; registry costs and the Install Fee (0029) are not on them',
   (select string_agg(fees_cents || '+' || hst_cents || '=' || total_cents, ' ' order by fees_cents desc) from ofl_inv),
-  '80000+10400=90400 78000+10140=88140 76000+9880=85880');
+  '80000+10400=90400 80000+10400=90400 76000+9880=85880');
 select test.eq('D each invoice has its two lines and is issued; Finance gets a collect task per invoice (0020)',
   (select count(*) from owner_invoice_lines l join ofl_inv i on i.invoice_id = l.owner_invoice_id) || '/'
   || (select string_agg(distinct status, ',') from owner_invoices where id in (select invoice_id from ofl_inv)) || '/'
@@ -395,8 +396,8 @@ update program_settings set lead_hourly_limit = 5 where id = (app.settings()).id
 -- ------------------------------------------------------------------ H. exit notice
 create temp table ofl_exit1 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_olga'), '{"reason": "Selling"}') as r;
 grant all on ofl_exit1 to authenticated, anon;
-select test.eq('H notice period from the settings (30 days), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',
-  (select ((r ->> 'exit_date')::date = app.today() + (app.settings()).notice_period_days)::text || '/' || (r ->> 'retransfer_fees_paid_by') from ofl_exit1)
+select test.eq('H exit notice from the settings (2 months, REQ-172 5322), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',
+  (select ((r ->> 'exit_date')::date = (app.today() + make_interval(months => (app.settings()).exit_notice_months))::date)::text || '/' || (r ->> 'retransfer_fees_paid_by') from ofl_exit1)
   || '/' || (select status from vehicles where id = test.id('vehicle:oflB'))
   || '/' || (select count(*) from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:oflB') and reason = 'exit')
   || '/' || (select count(*) from tasks where task_type = 'owner_exit' and vehicle_id = test.id('vehicle:oflB'))
@@ -409,10 +410,10 @@ select app.withdraw_exit_notice(((select r from ofl_exit1) ->> 'exit_id')::uuid,
 select test.eq('H the notice is withdrawn: car available again, block gone, task cancelled',
   (select status from vehicles where id = test.id('vehicle:oflB')) || '/' || (select count(*) from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:oflB') and reason = 'exit')
   || '/' || (select status from tasks where task_type = 'owner_exit' and vehicle_id = test.id('vehicle:oflB')), 'available/0/cancelled');
--- the notice is dated 40 days ago, so the settings row in force then applies
-create temp table ofl_frm as select id, free_retransfer_months as m from program_settings where id = (app.settings(app.today() - 40)).id;
+-- the notice is dated 70 days ago (past the 2 months of 5322), so the settings row in force then applies
+create temp table ofl_frm as select id, free_retransfer_months as m from program_settings where id = (app.settings(app.today() - 70)).id;
 update program_settings set free_retransfer_months = 0 where id = (select id from ofl_frm);
-create temp table ofl_exit2 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_cs'), jsonb_build_object('notice_received_at', now() - interval '40 days')) as r;
+create temp table ofl_exit2 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_cs'), jsonb_build_object('notice_received_at', now() - interval '70 days')) as r;
 grant all on ofl_exit2 to authenticated, anon;
 update program_settings p set free_retransfer_months = f.m from ofl_frm f where p.id = f.id;
 select test.eq('H with the free transfer-back period set to 0 months in the settings, CarmaCars pays', (select r ->> 'retransfer_fees_paid_by' from ofl_exit2), 'carmacars');
@@ -624,10 +625,10 @@ select test.eq('L a fleet assistant lists a third car of the model in another co
   (select (r ->> 'state') from test.ofl_list(test.id('vehicle:oflE'), test.id('ofl_fleet'), 'White') r), 'published');
 
 set role anon;
-select test.eq('L anon: the car page has the listing, rates, its one photo (Photos coming soon until a studio render passes, 3701) and the vehicle id for 0019''s calendar and quote',
+select test.eq('L anon: the car page has the listing, rates, its photos (5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50) and the vehicle id for 0019''s calendar and quote',
   (select (p ->> 'headline' is not null)::text || '/' || (p ->> 'daily_rate_cents') || '/' || jsonb_array_length(p -> 'photos') || '/'
           || ((p ->> 'vehicle_id')::uuid = test.id('vehicle:oflC'))::text || '/' || (p ->> 'indexable') || '/' || (p ->> 'staff_note')
-     from public.car_page(test.ofl_slug('oflC')) p), 'true/10000/1/true/true/The rear seats fold flat.');
+     from public.car_page(test.ofl_slug('oflC')) p), 'true/10000/13/true/true/The rear seats fold flat.');
 create temp table ofl_pubtext as select public.car_page(test.ofl_slug('oflC'))::text || public.car_page(test.ofl_slug('oflD'))::text
                               || (select coalesce(string_agg(f::text, ''), '') from public.fleet() f)
                               || (select coalesce(string_agg(h::text, ''), '') from public.model_hubs() h)
@@ -686,7 +687,7 @@ select test.eq('L an owner starting on her own car needs review',
   (app.start_listing_intake(test.id('ofl_olga'), jsonb_build_object('vehicle_id', test.id('vehicle:oflG'))) ->> 'review_required'), 'true');
 select test.eq('L and is recorded as the owner', (select started_role from listing_intakes where vehicle_id = test.id('vehicle:oflG')), 'owner');
 select test.eq('L a listed car under exit notice stays listed until the exit',
-  (app.give_exit_notice(test.id('vehicle:oflD'), test.id('ofl_admin'), jsonb_build_object('notice_received_at', now() - interval '35 days')) ->> 'exit_id') is not null
+  (app.give_exit_notice(test.id('vehicle:oflD'), test.id('ofl_admin'), jsonb_build_object('notice_received_at', now() - interval '70 days')) ->> 'exit_id') is not null
   and (select status from vehicle_listings where vehicle_id = test.id('vehicle:oflD')) = 'published', true);
 select test.eq('L completing the exit takes it off the website with its redirect',
   (select app.complete_exit(e.id, test.id('ofl_admin')) -> 'listing' ->> 'status_code' from vehicle_exits e where e.vehicle_id = test.id('vehicle:oflD') and e.status = 'notice'),

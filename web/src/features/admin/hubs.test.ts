@@ -36,7 +36,8 @@ test('every tab is in one group only, and every group has at least two tabs', ()
 
 test('a group\'s menu link goes to its first tab and is current on each of its addresses', () => {
   assert.deepEqual(hubLink(ADMIN_HUBS, 'owner-money'), { href: '/admin/owner-money?tab=invoices', label: 'Owner money', also: ['/admin/owner-money'] });
-  assert.deepEqual(hubLink(ADMIN_HUBS, 'team').also, ['/admin/settings/staff', '/admin/academy', '/admin/hiring', '/admin/portals', '/admin/timesheet', '/admin/townhall', '/admin/schedules', '/admin/kpis', '/admin/staff/rewards']);
+  // REQ-152: Team is the staff and their work; the meetings and the Academy, and the portals, are groups of their own
+  assert.deepEqual(hubLink(ADMIN_HUBS, 'team').also, ['/admin/settings/staff', '/admin/hiring', '/admin/schedules', '/admin/timesheet', '/admin/shift-claims', '/admin/kpis', '/admin/staff/rewards']);
   assert.throws(() => hubLink(ADMIN_HUBS, 'nope'));
 });
 
@@ -64,11 +65,13 @@ test('admin sections: one link each, opening on the page used most, current on e
   assert.equal(l('settings').href, '/admin/settings');
   for (const p of ['/admin/maintenance', '/admin/similar-cars', '/admin/calendar-sync']) assert.ok(l('cars').also.includes(p), p);
   for (const p of ['/admin/applications', '/admin/referral-partners', '/admin/hiring', '/admin/investors', '/admin/settings/staff']) assert.ok(l('people').also.includes(p), p);
-  for (const p of ['/admin/owner-money', '/admin/tolls', '/admin/expenses', '/admin/money/field-pay', '/admin/insurers']) assert.ok(l('money').also.includes(p), p);
+  for (const p of ['/admin/owner-money', '/admin/tolls', '/admin/expenses', '/admin/money/field-pay', '/admin/deposit-reviews']) assert.ok(l('money').also.includes(p), p);
+  // REQ-152: Insurers is the Insurance link of Bookings only
+  assert.ok(!l('money').also.includes('/admin/insurers'));
   assert.ok(l('settings').also.includes('/admin/logs'));
-  // every page group but Damage and claims is in a section
+  // every page group but the two of the Bookings menu (Insurance, Damage and claims) is in a section
   const inSec = new Set(ADMIN_SECTIONS.flatMap((x) => x.items.filter((i): i is string => typeof i === 'string')));
-  assert.deepEqual(ADMIN_HUBS.map((h) => h.key).filter((k) => !inSec.has(k)), ['problems']);
+  assert.deepEqual(ADMIN_HUBS.map((h) => h.key).filter((k) => !inSec.has(k)), ['insurers', 'problems']);
 });
 
 test('admin rows: the section with its current page, then the group\'s tabs', () => {
@@ -93,12 +96,16 @@ test('every admin area lists at most five pages, and its actions are buttons tha
   for (const sec of ADMIN_SECTIONS) assert.ok(sec.items.length <= 5, `${sec.key}: ${sec.items.length}`);
   const people = sectionLink(ADMIN_SECTIONS, ADMIN_HUBS, 'people')!;
   for (const p of ['/admin/applications', '/admin/owners', '/admin/owner-forms', '/admin/owners/add-car', '/admin/partners', '/admin/referral-partners', '/admin/renters',
-    '/admin/settings/staff', '/admin/academy', '/admin/hiring', '/admin/portals', '/admin/investors']) assert.ok(people.also.includes(p), p);
+    '/admin/settings/staff', '/admin/academy', '/admin/hiring', '/admin/investors']) assert.ok(people.also.includes(p), p);
+  // REQ-152: Portals and view as and the demo portals are under Settings
+  for (const p of ['/admin/portals', '/admin/demo', '/admin/bug-reports', '/admin/self-healing']) assert.ok(sectionLink(ADMIN_SECTIONS, ADMIN_HUBS, 'settings')!.also.includes(p), p);
   const cars = sectionLink(ADMIN_SECTIONS, ADMIN_HUBS, 'cars')!;
-  for (const p of ['/admin/vehicles/new', '/admin/vehicles/bulk-rates', '/admin/vehicles/samples', '/admin/vehicles/tracking', '/admin/vehicles/import-photos']) assert.ok(cars.also.includes(p), p);
+  for (const p of ['/admin/vehicles/new', '/admin/vehicles/bulk-rates', '/admin/vehicles/samples', '/admin/vehicles/tracking', '/admin/vehicles/import-photos', '/admin/check-ins', '/admin/old-photos']) assert.ok(cars.also.includes(p), p);
   const mk = sectionLink(ADMIN_SECTIONS, ADMIN_HUBS, 'marketing')!;
-  assert.equal(mk.href, '/admin/marketing/marketplace');
-  for (const p of ['/admin/marketing/listings', '/admin/marketing/ads', '/admin/marketing/social', '/admin/marketing/channels', '/admin/marketing/report', '/admin/marketing/recruit', '/admin/marketing/owner-pipeline']) assert.ok(mk.also.includes(p), p);
+  assert.equal(mk.href, '/admin/sales-leads');
+  for (const p of ['/admin/marketing/marketplace', '/admin/marketing/listings', '/admin/marketing/ads', '/admin/marketing/social', '/admin/marketing/channels', '/admin/marketing/report', '/admin/marketing/recruit', '/admin/lead-generators', '/admin/call-flags']) assert.ok(mk.also.includes(p), p);
+  // REQ-152: the Owner pipeline is a tab of People > Owners
+  assert.ok(people.also.includes('/admin/marketing/owner-pipeline'));
   // actions are never tabs
   for (const h of [...ADMIN_HUBS, ...STAFF_HUBS]) for (const a of h.actions ?? []) assert.ok(!h.tabs.some((t) => t.href === a.href), a.href);
   assert.deepEqual(hubOf(ADMIN_HUBS, '/admin/applications', '')?.tab.label, 'Applications');

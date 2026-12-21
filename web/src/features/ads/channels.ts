@@ -43,13 +43,6 @@ export const CHANNELS: readonly ChannelSpec[] = [
 export const channelOf = (k: string | null | undefined): ChannelSpec | undefined => CHANNELS.find((c) => c.key === k);
 export const isChannel = (k: unknown): k is AdChannel => typeof k === 'string' && CHANNELS.some((c) => c.key === k);
 
-/** Every channel the bookings report knows (app.ad_channel_label of 0167 says the same). */
-export const REPORT_LABELS: Record<string, string> = {
-  fb_marketplace: 'Facebook Marketplace', kijiji: 'Kijiji', craigslist: 'Craigslist', instagram: 'Instagram', facebook_page: 'Facebook Page', google_business: 'Google Business Profile',
-  facebook: 'Facebook (other)', google: 'Google search', bing: 'Bing', other_site: 'Another website', direct: 'Direct (typed or bookmarked)', referral: 'Referral code',
-  phone: 'Phone call', email: 'Email', whatsapp: 'WhatsApp', walk_in: 'Walk-in', repeat: 'Returning renter', word_of_mouth: 'Word of mouth', turo: 'Turo', other: 'Other', unknown: 'Not known'
-};
-
 /** The tracked link of a page for a channel: utm_source is the channel, utm_campaign the car code (or what the post is about). */
 export function withUtm(url: string, source: string, medium: string, campaign: string | null | undefined): string {
   const u = new URL(url);

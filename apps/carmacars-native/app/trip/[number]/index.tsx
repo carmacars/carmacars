@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
 import { carName, money, when } from '@/logic/format';
@@ -24,6 +24,11 @@ export default function TripScreen() {
   const step = nextStep(b, { selfCheckin: self_checkin });
   const offer = b.status === 'offered' ? b.offers.find((o) => o.version === b.current_offer_version) ?? null : null;
   const site = (sub: string) => void openSite(`/account/bookings/${b.booking_number}${sub}`, config?.site_url);
+  // REQ-777: Apple Wallet, only on iPhone and only once the server has its pass certificate (config.wallet)
+  const addToWallet = async () => {
+    const r = await act('wallet', () => api.call('trip.wallet', { params: { number } }));
+    if (r.ok) await openSite(r.data.url);
+  };
   const again = () => { forgetLoaded('trips'); trip.reload(); };
 
   const answer = async (action: 'approve' | 'decline' | 'change') => {
@@ -96,6 +101,7 @@ export default function TripScreen() {
 
       <Button label={`Messages${messages.length ? ` (${messages.length})` : ''}`} variant="outline" onPress={() => router.push(`/trip/${number}/chat` as never)} testID="go-chat" />
       {['confirmed', 'on_rent'].includes(b.status) ? <Button label="Extend this trip" variant="outline" onPress={() => router.push(`/trip/${number}/extend` as never)} testID="go-extend" /> : null}
+      {Platform.OS === 'ios' && config?.wallet && ['confirmed', 'on_rent'].includes(b.status) ? <Button label="Add to Apple Wallet" variant="dark" onPress={() => void addToWallet()} busy={busy === 'wallet'} testID="add-to-wallet" /> : null}
       {b.status === 'on_rent' ? <Button label="Check out: I have returned the car" variant="dark" onPress={() => router.push(`/trip/${number}/checkout` as never)} testID="go-checkout" /> : null}
       {b.status === 'confirmed' && self_checkin ? <Button label="Check in at the car" variant="dark" onPress={() => router.push(`/trip/${number}/checkin` as never)} testID="go-checkin" /> : null}
 

@@ -6,11 +6,13 @@ const insurerOff = { paidBy: 'insurer', blocks: false };
 const name = { full_name: 'Nia Example', date_of_birth: '1980-01-01' };
 
 describe('contactOptional', () => {
-  it('is true only for an insurer-billed rental that does not block the calendar', () => {
+  it('REQ-607: true for every rental except a payment link or a saved card (and an Admin placeholder)', () => {
     assert.equal(contactOptional(insurerOff), true);
-    assert.equal(contactOptional({ paidBy: 'insurer', blocks: true }), false);
-    assert.equal(contactOptional({ paidBy: 'e_transfer', blocks: false }), false);
+    assert.equal(contactOptional({ paidBy: 'insurer', blocks: true }), true);
+    assert.equal(contactOptional({ paidBy: 'e_transfer', blocks: true }), true);
+    assert.equal(contactOptional({ paidBy: 'cash', blocks: false }), true);
     assert.equal(contactOptional({ paidBy: 'link', blocks: false }), false);
+    assert.equal(contactOptional({ paidBy: 'card_on_file', blocks: true }), false);
     assert.equal(contactOptional({ paidBy: 'insurer', blocks: false, placeholder: true }), false);
   });
 });
@@ -35,12 +37,12 @@ describe('renterProblem', () => {
     assert.equal(renterProblem({ full_name: 'Nia Example' }, { paidBy: 'insurer', blocks: true }), null);
     assert.equal(renterProblem({ full_name: 'Nia Example', email: 'nia@example.test', mobile: '4165550100' }, { paidBy: 'insurer', blocks: true }), null);
   });
-  it('every other case still needs the email and the phone', () => {
-    for (const c of [{ paidBy: 'e_transfer', blocks: false }, { paidBy: 'link', blocks: true }]) {
-      assert.match(renterProblem(name, c) ?? '', /email/);
-      assert.match(renterProblem({ ...name, email: 'nia@example.test' }, c) ?? '', /phone/);
-      assert.equal(renterProblem({ ...name, email: 'nia@example.test', mobile: '4165550100' }, c), null);
-    }
+  it('REQ-607: a regular rental paid by e-Transfer needs neither; a payment link still needs the email and the phone', () => {
+    assert.equal(renterProblem(name, { paidBy: 'e_transfer', blocks: true }), null);
+    const c = { paidBy: 'link', blocks: true };
+    assert.match(renterProblem(name, c) ?? '', /email/);
+    assert.match(renterProblem({ ...name, email: 'nia@example.test' }, c) ?? '', /phone/);
+    assert.equal(renterProblem({ ...name, email: 'nia@example.test', mobile: '4165550100' }, c), null);
   });
 });
 
@@ -51,11 +53,8 @@ describe('emailOptional (2740)', () => {
     assert.equal(emailOptional({ paidBy: 'cash', blocks: true, doNotEmail: true }), true);
     assert.equal(emailOptional({ paidBy: 'cash', blocks: true }), false);
   });
-  it('an upcoming rental that is not insurer-billed still needs a phone or an email', () => {
-    const c = { paidBy: 'cash', blocks: true, doNotEmail: true };
-    assert.match(renterProblem(name, c) ?? '', /email address or phone/);
-    assert.equal(renterProblem({ ...name, mobile: '4165550100' }, c), null);
-    assert.equal(renterProblem({ ...name, email: 'nia@example.test' }, c), null);
+  it('REQ-607: an upcoming rental needs no phone or email either', () => {
+    assert.equal(renterProblem(name, { paidBy: 'cash', blocks: true, doNotEmail: true }), null);
   });
   it('a rental that has ended needs neither', () => {
     assert.equal(renterProblem(name, { paidBy: 'cash', blocks: true, past: true }), null);

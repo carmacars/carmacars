@@ -10,6 +10,7 @@
 // design-rules.baseline.json is empty and any breach fails:
 //   node tests/lint/design-rules.mjs            fails on any breach not in the baseline (the baseline is empty)
 //   node tests/lint/design-rules.mjs --update   writes the baseline (only ever to remove fixed entries; keep it empty)
+import postcss from 'postcss';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,6 +67,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const found = new Map();
   for (const f of cssFiles(SRC)) {
     const rel = relative(WEB, f);
+    // a stylesheet must parse: a removed rule that left half a rule behind broke the build once (REQ-842), and only the build saw it
+    try { postcss.parse(readFileSync(f, 'utf8')); } catch (e) { console.error(`${rel}  css-syntax  ${e.message}`); process.exit(1); }
     for (const b of breaches(readFileSync(f, 'utf8'))) {
       const k = key(rel, b);
       found.set(k, [...(found.get(k) ?? []), { ...b, file: rel }]);

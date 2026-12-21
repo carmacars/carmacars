@@ -59,6 +59,8 @@ function ownerStatement(f: F): Block[] {
   const partial = partialMonthNotice({ statement_month: f.statement_month ? s(f.statement_month) : null, period_starts_on: f.period_starts_on ? s(f.period_starts_on) : null,
     period_ends_on: f.period_ends_on ? s(f.period_ends_on) : null, partial_month: typeof f.partial_month === 'boolean' ? f.partial_month : null });
   if (partial) blocks.push({ t: 'p', text: `**${partial}**` });
+  // REQ-649 (5612): the management fee was waived on this statement (the Admin's note stays inside)
+  if (f.fee_waived) blocks.push({ t: 'p', text: '**The management fee is waived on this statement. The next statement takes it again.**' });
   // r48 O (3081): next month projected against this month, by how much and why (the season)
   const fc = f.forecast as Row | null | undefined;
   if (fc && typeof fc.text === 'string' && fc.text) blocks.push({ t: 'p', text: fc.text });

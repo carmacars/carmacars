@@ -31,7 +31,7 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
   ];
   const badges = (p: Person) => [p.test && 'Test account', p.portals.admin && 'Admin', ...p.portals.va_functions.map((f) => `Staff: ${FN_NAME[f] ?? f}`), p.portals.field && 'Staff: Field work', p.portals.owner && 'Owner', p.portals.investor && 'Investor', p.portals.renter && 'Renter'].filter(Boolean) as string[];
   return (<>
-    <PageHead title="Portals and sign-in" kicker="People" />
+    <PageHead title="Portals and sign-in" kicker="Settings" />
     {error && <p className="alert alert--error" role="alert" data-testid="portals-error"><span>{error}</span></p>}
     <p className="muted">Open any portal as one of its people to see exactly what they see. It is read only: nothing can be changed while viewing, a red banner shows whose view it is, and every view is recorded in the audit log. It ends after 30 minutes, or with Exit.</p>
     <div className="ad-cols ad-cols--3" data-testid="portal-list">

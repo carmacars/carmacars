@@ -84,9 +84,14 @@ select test.eq('an extension''s all-in price a day leaves a waived line out ($45
   (select (v ->> 'per_day_cents')::bigint from s99sw where k = 'allin0') - (app.booking_all_in((test.s99swb('plain')).id) ->> 'per_day_cents')::bigint, 1695::bigint);
 update bookings set short_notice_waived_at = null, short_notice_waived_by = null, short_notice_waive_reason = null, short_notice_waived_bps = null
  where id = (test.s99swb('plain')).id;
--- a booking waiting for payment is not priced again (withdraw the offer first); a confirmed one keeps its line for extensions
-select test.throws('waived on a booking waiting for payment: refused (an offer out is withdrawn first)',
-  format($$select app.door(test.id('sw_sales'), 'aal2', 'ops_do', 'short_notice_waive', '{"booking_id": "%s", "reason": "Regular renter"}')$$, (test.s99swb('plain')).id), '%withdraw it%');
+-- REQ-570 (5750): a booking waiting for payment is waived too: its offer is opened for the edit and the next version goes out;
+-- taking the waiver back puts the line again. A confirmed one keeps its line for extensions
+insert into s99sw select 'pw', app.door(test.id('sw_sales'), 'aal2', 'ops_do', 'short_notice_waive', jsonb_build_object('booking_id', (test.s99swb('plain')).id, 'reason', 'Regular renter'));
+select test.ok('waived on a booking waiting for payment: the offer goes out again without the line (REQ-570)',
+  (select (v ->> 'offer_version') is not null from s99sw where k = 'pw') and coalesce(test.s99swi((test.s99swb('plain')).id, 'lead_time'), 0) = 0);
+insert into s99sw select 'pu', app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'short_notice_waive', jsonb_build_object('booking_id', (test.s99swb('plain')).id, 'waive', false, 'reason', 'Regular renter, put back'));
+select test.ok('the waiver taken back puts the line again',
+  (select (v ->> 'offer_version') is not null from s99sw where k = 'pu') and test.s99swi((test.s99swb('plain')).id, 'lead_time') = 4500);
 -- confirmed as if signed and paid (the fixture skips the agreement; the triggers are off for this one row only)
 set session_replication_role = replica;
 update bookings set status = 'confirmed' where id = (test.s99swb('plain')).id;
@@ -99,7 +104,7 @@ insert into s99sw select 'u', app.door(test.id('sw_admin'), 'aal2', 'ops_do', 's
 select test.eq('taken back by an Admin: the waiver is gone and extensions count the line again',
   ((test.s99swb('plain')).short_notice_waived_at is null)::text || ' ' || (app.booking_all_in((test.s99swb('plain')).id) ->> 'per_day_cents'),
   'true ' || (select v ->> 'per_day_cents' from s99sw where k = 'allin0'));
-select test.ok('both changes are in the audit log', (select count(*) from audit_log where entity_id = (test.s99swb('plain')).id::text and action in ('short_notice_waive', 'short_notice_unwaive')) = 2);
+select test.ok('both changes are in the audit log', (select count(*) from audit_log where entity_id = (test.s99swb('plain')).id::text and action in ('short_notice_waive', 'short_notice_unwaive')) = 4);
 
 -- the settings as they were (99_weekend_above_daily and later suites read the weekend premium), and the cards made at 0%
 -- raised again by their own rule (0271's trigger)

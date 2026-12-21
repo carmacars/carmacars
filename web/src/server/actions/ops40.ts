@@ -1,15 +1,14 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { driverLinkUrl } from '@/server/portal/driver-links';
+import { fail } from './common';
 
 // Staff actions of migration 0040 that need the server between two database calls: a new signing link for an
 // additional driver is made in the database (the version goes up), signed here with LINK_SIGNING_KEY, then emailed.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 export async function staffResendDriverLink(signerId: string, refresh: string[] = []): Promise<R<{ url: string; emailed: string | null }>> {
   try {

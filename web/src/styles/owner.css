@@ -58,7 +58,7 @@
 .ow-progress li span { display: none; }
 @media (min-width: 40rem) { .ow-progress li span { display: inline; } .ow-progress li { font-size: var(--fs-xs); } }
 .ow-saved { font-size: var(--fs-xs); color: var(--text-2); display: flex; align-items: center; gap: 0.4rem; min-height: 1.4em; }
-.ow-saved::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--grey-400); }
+.ow-saved::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: var(--ui-r-pill); background: var(--grey-400); }
 .ow-saved.is-saved::before { background: var(--black); }
 .ow-actions { display: flex; gap: var(--s-3); flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .ow-actions .btn { flex: 1 1 10rem; }
@@ -174,11 +174,11 @@
 .ow-forecast__car > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: baseline; min-height: 44px; align-content: center; }
 .ow-forecast__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .ow-forecast__table th, .ow-forecast__table td { white-space: nowrap; padding: 0.35rem 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line, rgb(0 0 0 / 0.08)); }
-.ow-forecast__table thead th { font-size: 0.8125rem; color: var(--text-2, #555); }
+.ow-forecast__table thead th { font-size: 0.8125rem; color: var(--text-2); }
 .ow-forecast__table .num { text-align: right; }
 .ow-forecast__table th[scope="row"] { padding-right: var(--s-3); }
-.ow-forecast__bar { display: inline-block; vertical-align: middle; width: min(9rem, 18vw); height: 0.5rem; border-radius: 999px; background: rgb(0 0 0 / 0.08); overflow: hidden; margin-right: var(--s-2); }
-.ow-forecast__bar > span { display: block; height: 100%; background: var(--red-600, #d0111b); border-radius: inherit; }
+.ow-forecast__bar { display: inline-block; vertical-align: middle; width: min(9rem, 18vw); height: 0.5rem; border-radius: var(--ui-r-pill); background: rgb(0 0 0 / 0.08); overflow: hidden; margin-right: var(--s-2); }
+.ow-forecast__bar > span { display: block; height: 100%; background: var(--red-600); border-radius: inherit; }
 
 /* ---------------------------------------------------------------- r48 ops: the owner's Bookings page, redesigned
    (docs/changes/2026-11-20-r48-ops-screens.md): a timeline of the cars, a filter by car, three lists (on a trip,
@@ -193,7 +193,7 @@
 .ob-chip:focus-visible { outline: 3px solid var(--focus, var(--red-600)); outline-offset: 2px; }
 @media (hover: hover) { .ob-chip:not([aria-current="true"]):hover { border-color: var(--black); } }
 .ob-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--ui-r-tile); background: var(--grey-100); }
-.ob-tab { display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 44px; min-width: 0; padding: 0 var(--s-2); border: 0; border-radius: 9px; background: none; color: var(--text-2);
+.ob-tab { display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 44px; min-width: 0; padding: 0 var(--s-2); border: 0; border-radius: var(--ui-r-tile); background: none; color: var(--text-2);
   font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: background var(--t-1) var(--ease-in-out), color var(--t-1) var(--ease-in-out), transform var(--t-1) var(--ease-in-out); }
 .ob-tab > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -213,7 +213,7 @@
 .ob-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .ob-card { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(8.5rem, auto); gap: var(--s-3) var(--s-4); align-items: start; padding: var(--s-4); border: 1px solid rgb(0 0 0 / 0.1);
   border-radius: var(--ui-r-card); background: var(--white); min-width: 0; }
-.ob-card[data-status="on_rent"] { box-shadow: inset 4px 0 0 var(--pu-ok, #0B5D27); }
+.ob-card[data-status="on_rent"] { box-shadow: inset 4px 0 0 var(--pu-ok, var(--ui-ok-strong)); }
 .ob-card[data-view="unavailable"], .ob-card[data-status="cancelled"], .ob-card[data-status="no_show"] { background: var(--grey-50); }
 .ob-card__dates { display: flex; align-items: center; gap: 6px; }
 .ob-card__day { display: grid; justify-items: center; min-width: 2.4rem; font-variant-numeric: tabular-nums; }
@@ -256,12 +256,12 @@
 .ob-tl__weeks span { position: absolute; top: 0; white-space: nowrap; padding-left: 4px; border-left: 1px solid rgb(0 0 0 / 0.18); }
 .ob-tl__row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; min-width: 0; }
 .ob-tl__car { padding-right: var(--s-2); font-size: var(--fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ob-tl__lane { position: relative; height: 26px; border-radius: 6px; background: var(--grey-50); overflow: hidden;
+.ob-tl__lane { position: relative; height: 26px; border-radius: var(--r-2); background: var(--grey-50); overflow: hidden;
   background-image: repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 1px), rgb(0 0 0 / 0.08) calc(100% / 6 - 1px) calc(100% / 6)); }
 .ob-tl__today { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--red-600); z-index: 2; }
 .ob-tl__free { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.6875rem; color: var(--text-2); }
-.ob-bar { position: absolute; top: 4px; bottom: 4px; display: block; border-radius: 5px; box-sizing: border-box; min-width: 4px; }
-.ob-bar--trip { background: var(--pu-ok, #0B5D27); }
+.ob-bar { position: absolute; top: 4px; bottom: 4px; display: block; border-radius: var(--r-2); box-sizing: border-box; min-width: 4px; }
+.ob-bar--trip { background: var(--pu-ok, var(--ui-ok-strong)); }
 .ob-bar--upcoming { background: var(--grey-950); }
 .ob-bar--past { background: var(--grey-400); }
 .ob-bar--own { background: var(--white); border: 2px solid var(--grey-950); }

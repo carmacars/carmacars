@@ -4,16 +4,18 @@ import { useState } from 'react';
 import { signAgreement, signAsDriver } from '@/server/actions/portal';
 import type { Consent } from '@/features/agreement/model';
 import type { Clause } from '@/features/agreement/extra';
-import { EsignFlow } from '@/features/signing/EsignFlow';
-import type { EsignReady } from '@/features/signing/types';
+import { EsignFlow, showMissing } from '@/features/signing/EsignFlow';
+import type { EsignMissing, EsignReady } from '@/features/signing/types';
 import { useAct } from './useAct';
 
 // The rental agreement's signature: the four statements of Part 6 stay on screen word for word, and one tap on "All
 // four" ticks them; then the signature that holds up (0154): the code, the reading, the initials on the key terms, the
 // consents and the drawn signature (EsignFlow); one button.
-export function SignForm({ number, token, sha, companionSha, consents, legalName, button, onDone, terms }: { number?: string; token?: string; sha: string; companionSha?: string | null; consents: Consent[]; legalName: string; button: string; onDone?: () => void; fixNameHref?: string; terms: Clause[] }) {
+export function SignForm({ number, token, sha, companionSha, partnerShas = [], consents, legalName, button, onDone, terms }: { number?: string; token?: string; sha: string; companionSha?: string | null;
+  /** REQ-157: the partner agreements signed in the same session (their SHA-256; a change starts a new session) */ partnerShas?: string[]; consents: Consent[]; legalName: string; button: string; onDone?: () => void; fixNameHref?: string; terms: Clause[] }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [sig, setSig] = useState<EsignReady | null>(null);
+  const [missing, setMissing] = useState<EsignMissing | null>(null);
   const [local, setLocal] = useState<Record<string, string>>({});
   const a = useAct();
   const err = (k: string) => local[k] ?? a.err(k);
@@ -22,9 +24,10 @@ export function SignForm({ number, token, sha, companionSha, consents, legalName
     e.preventDefault();
     const fe: Record<string, string> = {};
     if (!all) fe.consents = consents.length > 1 ? `Tick the ${consents.length === 4 ? 'four' : consents.length} statements (one tap on "All ${consents.length === 4 ? 'four' : consents.length}").` : 'Tick the statement.';
-    if (!sig) fe.signature = 'Finish the steps above: the code, the initials, the consents and your signature.';
+    // REQ-671: the error names the first step still missing and the page scrolls to it
+    if (!sig) fe.signature = missing?.text ?? 'Finish the signing steps above.';
     setLocal(fe);
-    if (Object.keys(fe).length) { requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }
+    if (Object.keys(fe).length) { requestAnimationFrame(() => { if (!all) document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); else showMissing(missing); }); return; }
     const input = { consents: [...ticked], sha, companionSha: companionSha ?? undefined, session: sig!.session, drawnPath: sig!.method === 'drawn' ? sig!.drawnPath : undefined, typedName: sig!.method === 'typed' ? sig!.typedName : undefined };
     a.run(() => (token ? signAsDriver(token, input) : signAgreement(number!, input)), (r) => { if (r.ok) { playMoment('signed'); onDone?.(); } });
   };
@@ -48,8 +51,9 @@ export function SignForm({ number, token, sha, companionSha, consents, legalName
       </fieldset>
       <div className={`field${err('signature') ? ' has-error' : ''}`}>
         {/* a re-rendered agreement (details saved) is a new document: its own session */}
-        <EsignFlow key={`${sha}:${companionSha ?? ''}`} ctx={token ? { kind: 'driver', token } : { kind: 'renter', number: number! }} terms={terms} docsLabel={companionSha ? 'both agreements' : 'the agreement'}
-          onReady={(v) => { setSig(v); if (v) setLocal((l) => ({ ...l, signature: '' })); }} />
+        <EsignFlow key={`${sha}:${companionSha ?? ''}:${partnerShas.join(',')}`} ctx={token ? { kind: 'driver', token } : { kind: 'renter', number: number! }} terms={terms}
+          docsLabel={partnerShas.length || companionSha ? (partnerShas.length + (companionSha ? 1 : 0) > 1 ? 'all the agreements above' : 'both agreements') : 'the agreement'}
+          onReady={(v, m) => { setSig(v); setMissing(m ?? null); if (v) setLocal((l) => ({ ...l, signature: '' })); }} />
         <span className="vh">{legalName}</span>
         <p className="error" role="alert" id="pt-sig-err">{err('signature') ?? ''}</p>
       </div>

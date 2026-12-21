@@ -5,7 +5,7 @@ import { submitApplication, type ApplyResult } from '@/server/actions/careers';
 import { DateInput } from '@/components/DateInput';
 import { describedBy, Field } from '@/features/forms/Field';
 import { TURNSTILE_FAILED, Turnstile, freshTurnstileToken } from '@/features/forms/Turnstile';
-import { OUTCOME_WORDS, payOver, type Question, type RolePublic } from './model';
+import { FIX_MESSAGE, OUTCOME_WORDS, payOver, type Question, type RolePublic } from './model';
 
 // The screening form of one role (migration 0173): contact details, then the role's questions, one column, about five minutes.
 // What is typed is kept on this device as it is typed (localStorage, never sent until Send) and restored on return. The
@@ -17,8 +17,9 @@ const EMPTY: Draft = { full_name: '', email: '', phone: '', profile_name: '', ci
 // are told and sent to Remote Sales with their details. Only these fields (and the country of the phone and the connection) are used.
 const COUNTRIES: Array<[string, string]> = [['CA', 'Canada'], ['US', 'United States'], ['PH', 'Philippines'], ['IN', 'India'], ['PK', 'Pakistan'], ['MX', 'Mexico'], ['GB', 'United Kingdom'], ['ZZ', 'Another country']];
 
-export function ApplyForm({ role, src, utm, prefill, refToken }: { role: RolePublic; src: string | null; utm: Record<string, string>;
-  prefill?: { full_name: string; email: string; phone: string; from_role: string } | null; refToken?: string | null }) {
+export function ApplyForm({ role, src, utm, prefill, refToken, by }: { role: RolePublic; src: string | null; utm: Record<string, string>;
+  prefill?: { full_name: string; email: string; phone: string; from_role: string } | null; refToken?: string | null;
+  /** 5135: the invite code of the salesperson whose link this is */ by?: string | null }) {
   const KEY = `cc-apply-${role.slug}`;
   const [d, setD] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -90,7 +91,7 @@ export function ApplyForm({ role, src, utm, prefill, refToken }: { role: RolePub
     try {
       r = await submitApplication({ role: role.slug, full_name: d.full_name, email: d.email, phone: d.phone, profile_name: d.profile_name, answers: d.answers, src, utm,
         location: role.remote ? undefined : { city: d.city, region: d.region, country: d.country },
-        ref: refToken ?? null, turnstile: token, website: String(fd.get('website') ?? '') });
+        ref: refToken ?? null, by: by ?? null, turnstile: token, website: String(fd.get('website') ?? '') });
     } catch { setBusy(false); setMessage('Your answers did not send: check your connection and press Send again. They are kept on this device.'); return; }
     setBusy(false);
     if (!r.ok && r.code === 'outside_area') { setAway({ slug: r.remote_slug ?? null, title: r.remote_title ?? null }); requestAnimationFrame(() => document.getElementById('apply-away')?.focus()); return; }
@@ -99,6 +100,15 @@ export function ApplyForm({ role, src, utm, prefill, refToken }: { role: RolePub
     setDone(r);
     requestAnimationFrame(() => { window.scrollTo({ top: 0 }); document.getElementById('apply-done')?.focus(); });
   }
+
+  // 5500 (REQ-673): back to the form with the answers kept, each failed one marked
+  const fixAnswers = () => {
+    const failed = done?.failed ?? [];
+    setErrors(Object.fromEntries(failed.map((k) => [k, FIX_MESSAGE])));
+    setMessage(`${failed.length === 1 ? 'One answer does' : `${failed.length} answers do`} not meet what this role needs. If an answer was a mistake, change it and press Send again.`);
+    setDone(null);
+    focusFirst();
+  };
 
   if (away) {
     const q = new URLSearchParams({ src: 'referral', name: d.full_name, email: d.email });
@@ -121,6 +131,8 @@ export function ApplyForm({ role, src, utm, prefill, refToken }: { role: RolePub
         {done.outcome === 'invited' && done.token && (done.ai_interview
           ? <p><Link prefetch={false} className="btn btn--primary btn--lg" href={`/careers/interview/${done.token}`} data-testid="apply-interview">Start my interview</Link></p>
           : <p><Link prefetch={false} className="btn btn--primary btn--lg" href={`/careers/book/${done.token}`} data-testid="apply-book">Book my interview call</Link></p>)}
+        {/* 5500 (REQ-673): the answers that failed the screening may be changed and sent again */}
+        {(done.failed?.length ?? 0) > 0 && <p><button type="button" className="btn btn--primary btn--lg" data-testid="apply-fix" onClick={fixAnswers}>Change my answers</button></p>}
         {done.outcome === 'referred' && done.other_role && <p><Link prefetch={false} className="btn btn--primary btn--lg" href={`/careers/${done.other_role}/apply?src=referral${done.token ? `&ref=${done.token}` : ''}`} data-testid="apply-referred">Apply for {done.other_title ?? 'the other role'}</Link></p>}
         <p className="small muted">We also sent this to {d.email}. Not there? Check your spam folder.</p>
         <p><Link prefetch={false} className="link" href="/careers">See all open roles</Link></p>

@@ -5,7 +5,6 @@ import qrcode from 'qrcode-generator';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { startCardRequest } from '@/server/actions/offers';
-import { startOnReader, pollReader } from '@/server/actions/card-tools';
 import { helpFind } from '@/server/actions/field-work';
 import { FdIcon } from '@/features/field/icons';
 import type { BookingCan } from '@/features/shared-pages/viewer';
@@ -16,13 +15,13 @@ import { cardOn } from '@/features/money/card-pay';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Renter help on the spot (r35 part X): a payment or the deposit hold by a pay link (text or email), a QR the renter scans with their
-// own phone, the renter typing on this phone, or the card reader when one is with you. Field staff never type a card number;
+// own phone, or the renter typing on this phone. Field staff never type a card number;
 // refunds and voids stay with Finance and Admin (bookingCan: field). The database checks each request (app.card_collect_allowed).
 export interface HelpBooking { id: string; number: string; status: string; pickup_at: string; return_at: string; job: string | null; vehicle: string;
   renter: { name: string; mobile: string | null; email: string | null } | null; open_cents: number; deposit_cents: number; deposit: 'taken' | 'not_taken' | 'waived' | 'none';
   signed: boolean; identity: boolean; drivers: Array<{ name: string; role: string; verified: boolean }> }
 
-function Collect({ b, kind, readers }: { b: HelpBooking; kind: 'charge' | 'hold'; readers: Array<{ id: string; label: string }> }) {
+function Collect({ b, kind }: { b: HelpBooking; kind: 'charge' | 'hold' }) {
   const router = useRouter();
   const [amount, setAmount] = useState(((kind === 'hold' ? b.deposit_cents : b.open_cents) / 100).toFixed(2));
   const [qr, setQr] = useState<string | null>(null);
@@ -30,20 +29,9 @@ function Collect({ b, kind, readers }: { b: HelpBooking; kind: 'charge' | 'hold'
   const [pending, start] = useTransition();
   const cardState = useCardPayments();
   const cents = kind === 'hold' ? b.deposit_cents : toCents(amount);
-  const ask = (how: 'text' | 'email' | 'device' | 'qr' | 'reader') => start(async () => {
+  const ask = (how: 'text' | 'email' | 'device' | 'qr') => start(async () => {
     setMsg(null); setQr(null);
     if (!cents) { setMsg({ ok: false, text: 'Enter the amount.' }); return; }
-    if (how === 'reader') {
-      const r = await startOnReader({ booking: b.number, kind, covers: kind === 'hold' ? undefined : 'balance', amount_cents: kind === 'hold' ? null : cents, reason: kind === 'hold' ? 'Deposit' : 'Rental', reader: readers[0]?.id ?? null });
-      if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-      setMsg({ ok: true, text: `On the reader (${r.data.reader_label}): the renter taps or inserts the card.` });
-      for (let i = 0; i < 60; i++) {
-        await new Promise((x) => setTimeout(x, 2000));
-        const p = await pollReader({ id: r.data.id, booking: b.number });
-        if (p.ok && p.data.state !== 'waiting') { setMsg({ ok: p.data.state === 'done', text: p.data.state === 'done' ? 'Paid on the reader.' : `Not paid: ${p.data.message ?? p.data.state}` }); router.refresh(); return; }
-      }
-      return;
-    }
     const r = await startCardRequest({ booking: b.number, kind, covers: kind === 'hold' ? undefined : 'balance', amount_cents: kind === 'hold' ? null : cents, reason: kind === 'hold' ? 'Deposit' : 'Rental',
       channel: how === 'qr' ? 'device' : how, back: `/staff/field/help/${b.number}` });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
@@ -55,7 +43,7 @@ function Collect({ b, kind, readers }: { b: HelpBooking; kind: 'charge' | 'hold'
     }
     setMsg({ ok: !!r.data.sent?.ok, text: r.data.sent?.ok ? `Link sent${r.data.sent.to ? ` to ${r.data.sent.to}` : ''}. It works for 3 days.` : `Not sent: ${r.data.sent?.reason ?? 'no answer'}` });
   });
-  // hotfix 3650: card payments paused: no link, QR, phone or reader; ask the renter to e-Transfer
+  // hotfix 3650: card payments paused: no link, QR or phone; ask the renter to e-Transfer
   if (!cardOn(cardState)) return <CardPausedNote compact card={cardState} bookingNumber={b.number} rentalCents={kind === 'charge' ? b.open_cents : 0} depositCents={kind === 'hold' ? b.deposit_cents : 0} firstName={b.renter?.name.split(' ')[0] ?? null} />;
   return (
     <div className="fp-form">
@@ -66,7 +54,6 @@ function Collect({ b, kind, readers }: { b: HelpBooking; kind: 'charge' | 'hold'
         <><button type="button" className="btn btn--ghost" disabled={pending || !b.renter?.email} onClick={() => ask('email')} data-testid={`${kind}-email`} aria-describedby="why-renterhelp-59">Email the link</button><WhyDisabled id="why-renterhelp-59" why={((!b.renter?.email)) ? 'Enter the email address first' : null} /></>
       </div>
       <button type="button" className="btn btn--ghost fd-wide" disabled={pending} onClick={() => ask('device')}>They type it on my phone</button>
-      {readers.length > 0 && <button type="button" className="btn btn--ghost fd-wide" disabled={pending} onClick={() => ask('reader')} data-testid={`${kind}-reader`}>Use the card reader</button>}
       {qr && <div className="fp-qr" role="img" aria-label="QR code of the pay link" dangerouslySetInnerHTML={{ __html: qr }} />}
       {msg && <p className={msg.ok ? 'fp-done' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
       <p className="small">Never type a card number. Refunds stay with Finance.</p>
@@ -74,7 +61,7 @@ function Collect({ b, kind, readers }: { b: HelpBooking; kind: 'charge' | 'hold'
   );
 }
 
-export function RenterHelp({ b, can, readers }: { b: HelpBooking; can: BookingCan; readers: Array<{ id: string; label: string }> }) {
+export function RenterHelp({ b, can }: { b: HelpBooking; can: BookingCan }) {
   const [open, setOpen] = useState<'' | 'pay' | 'hold'>('');
   const depositOpen = b.deposit === 'not_taken' && b.deposit_cents > 0;
   return (
@@ -86,9 +73,9 @@ export function RenterHelp({ b, can, readers }: { b: HelpBooking; can: BookingCa
         <div className={b.signed ? 'is-ok' : 'is-bad'}><span className="small">Agreement</span><b>{b.signed ? 'Signed' : 'To sign'}</b></div>
       </div>
       {can.money && b.open_cents > 0 && <section className="fp-card"><button type="button" className={`btn ${open === 'pay' ? 'btn--ghost' : 'btn--primary'} fd-wide`} onClick={() => setOpen(open === 'pay' ? '' : 'pay')} data-testid="help-pay">Take a payment</button>
-        {open === 'pay' && <Collect b={b} kind="charge" readers={readers} />}</section>}
+        {open === 'pay' && <Collect b={b} kind="charge" />}</section>}
       {can.money && depositOpen && <section className="fp-card"><button type="button" className={`btn ${open === 'hold' ? 'btn--ghost' : 'btn--primary'} fd-wide`} onClick={() => setOpen(open === 'hold' ? '' : 'hold')} data-testid="help-hold">Take the deposit hold</button>
-        {open === 'hold' && <Collect b={b} kind="hold" readers={readers} />}</section>}
+        {open === 'hold' && <Collect b={b} kind="hold" />}</section>}
       {can.verifyInPerson && !b.identity && <section className="fp-card" data-testid="help-id"><p className="fp-step__h">Check the licence in person</p>
         <ul className="fp-plan">{b.drivers.map((d) => <li key={d.name}>{d.name}: {d.verified ? 'checked' : 'to check'}</li>)}</ul>
         <p className="small">Take the licence photos with the licence reader, match the name and date of birth, and the person to the photo.</p>

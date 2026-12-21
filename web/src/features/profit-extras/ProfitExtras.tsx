@@ -2,6 +2,8 @@ import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
 import { DateInput } from '@/components/DateInput';
+import { QuickRange } from '@/components/QuickRange';
+import { torontoToday } from '@/lib/nav/range';
 import { $, Card, Table, d } from '@/features/admin/ui';
 import { RepairCostForm } from './RepairCostForm';
 import { paidByLabel, period, type Extras, type Level } from './model';
@@ -27,6 +29,7 @@ export async function ProfitExtras({ userId, aal, level, id, sp, base, claimId, 
     <div className="stack" data-testid={`profit-extras-${level}`}>
       <form className="row" method="get" action={base.split('?')[0]} data-testid="px-period">
         {[...new URLSearchParams(base.includes('?') ? base.split('?')[1] : '').entries()].filter(([k]) => k !== 'from' && k !== 'to').map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+        <QuickRange base={base.split('?')[0]!} keep={Object.fromEntries(new URLSearchParams(base.includes('?') ? base.split('?')[1] : ''))} from={x.from} to={x.to} today={torontoToday()} customId={`px-from-${claimId ?? level}`} />
         <div className="field"><label className="label" htmlFor={`px-from-${claimId ?? level}`}>From</label><DateInput className="input" id={`px-from-${claimId ?? level}`} type="date" name="from" defaultValue={x.from} /></div>
         <div className="field"><label className="label" htmlFor={`px-to-${claimId ?? level}`}>To</label><DateInput className="input" id={`px-to-${claimId ?? level}`} type="date" name="to" defaultValue={x.to} /></div>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>

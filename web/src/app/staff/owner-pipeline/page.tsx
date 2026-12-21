@@ -14,7 +14,7 @@ export const metadata = pageMeta({ title: 'Owner pipeline', path: '/staff/owner-
 // service and Fleet: every owner), with days in step, the next action and whose it is, the nudge and the call script. Then,
 // for customer service, the prospective owners of 0217 (Sales see theirs on My sales).
 export default async function StaffOwnerPipeline() {
-  const { read, fn } = await vaPage('/staff/owner-pipeline', ['sales', 'cs', 'fleet']);
+  const { read, fn } = await vaPage('/staff/owner-pipeline', ['sales', 'cs', 'fleet', 'growth']);
   const [board, d] = await Promise.all([read<Board>('owner_stage_board').catch(() => null), fn === 'cs' ? read<PipelineData>('owner_pipeline') : Promise.resolve(null)]);
   const refresh = ['/staff/owner-pipeline'];
   return (<>

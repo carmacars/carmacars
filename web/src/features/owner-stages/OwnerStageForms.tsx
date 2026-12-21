@@ -56,7 +56,7 @@ export function VisitedForm({ vehicleId, payer }: { vehicleId: string; payer: st
   });
   return (
     <div className="os-form stack" data-testid="os-visited" data-guide="os-visited">
-      <label className="os-check"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} data-testid="os-fees" /> <span>The fees are paid. {payer}.</span></label>
+      <label className="os-check"><input type="checkbox" role="switch" className="switch" checked={paid} onChange={(e) => setPaid(e.target.checked)} data-testid="os-fees" /> <span>The fees are paid. {payer}.</span></label>
       <p><button type="button" className="btn btn--primary" onClick={save} disabled={pending} data-testid="os-visited-save">{pending ? 'Saving' : 'Transfer done'}</button></p>
       <p className="error" role="alert">{error}</p>
     </div>

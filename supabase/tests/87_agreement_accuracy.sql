@@ -73,7 +73,7 @@ begin
     perform public.server_esign_step(v, 'consent', jsonb_build_object('code', k, 'text', 'I agree'), '203.0.113.9', 'test');
   end loop;
   perform public.server_esign_step(v, 'geolocation', '{"lat": 43.65, "lng": -79.38, "accuracy": 20}', '203.0.113.9', 'test');
-  perform public.server_esign_step(v, 'signature', jsonb_build_object('method', 'drawn', 'path', p_sig), '203.0.113.9', 'test');
+  perform public.server_esign_step(v, 'signature', jsonb_build_object('method', 'drawn', 'path', p_sig, 'full_name', (select signer_name from esign_sessions where id = v)), '203.0.113.9', 'test');
   return v;
 end $$;
 
@@ -209,7 +209,7 @@ select test.throws('check-out: refused while a claim field is blank',
   $$select app.complete_handover(test.agb('a'), test.id('ag_admin'), jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true,
      'tracker_reporting', true, 'renter_signature_ref', 'sig/r', 'staff_signature_ref', 'sig/s', 'photos', test.op_photos('pickup')))$$,
   'missing what a claim needs');
-select test.throws('override: only an Admin overrides', format($$select public.door(%L, null, 'ops_do', 'agreement_override', jsonb_build_object('booking', %L, 'reason', 'Driver is at the counter'))$$, test.id('ag_cs'), test.agb('a')), 'Only an Admin');
+select test.throws('override: only an Admin or the staff who check cars out override (5921); a finance assistant does not', format($$select public.door(%L, null, 'ops_do', 'agreement_override', jsonb_build_object('booking', %L, 'reason', 'Driver is at the counter'))$$, test.id('ag_fin'), test.agb('a')), 'Only an Admin');
 select test.throws('fill: a licence that expires before the return is refused',
   format($$select public.door(%L, null, 'ops_do', 'agreement_fill', jsonb_build_object('booking', %L, 'drivers', jsonb_build_array(jsonb_build_object('driver_id', %L, 'licence_number', 'd1234', 'licence_issuer', 'on', 'licence_expiry', '2020-01-01'))))$$,
     test.id('ag_cs'), test.agb('a'), (select driver_id from booking_drivers where booking_id = test.agb('a') and role = 'additional')), 'expires before the return');

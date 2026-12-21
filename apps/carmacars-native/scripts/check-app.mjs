@@ -45,7 +45,7 @@ ok(readFileSync(path.join(APP, 'app/(tabs)/profile.tsx'), 'utf8').includes('/set
 const links = readFileSync(path.join(APP, 'src/logic/links.ts'), 'utf8');
 for (const m of links.matchAll(/href: [`']\/([a-z]+(?:\/[a-z]+)?)/g)) {
   const first = m[1].split('/')[0];
-  ok(['car', 'trip', 'field', 'sales', 'owner', 'trips', 'leads', 'profile', 'sign'].some((x) => first.startsWith(x)), `links.ts opens /${m[1]}, which has no screen`);
+  ok(['car', 'cars', 'trip', 'field', 'sales', 'owner', 'trips', 'leads', 'profile', 'sign', 'info', 'deal'].some((x) => first.startsWith(x)), `links.ts opens /${m[1]}, which has no screen`);
 }
 
 // the store listing, within each store's limits (apps/carmacars/store, shared with the first app)
@@ -57,6 +57,13 @@ for (const [f, max] of [['ios/en-CA/name.txt', 30], ['ios/en-CA/subtitle.txt', 3
 }
 for (const f of ['android/play-icon-512.png', 'android/feature-graphic.png']) ok(existsSync(path.join(STORE, f)), `${f} exists`);
 for (const f of ['assets/icon.png', 'assets/icon-foreground.png', 'assets/icon-background.png', 'assets/splash-mark.png', 'assets/notification/icon.png']) ok(existsSync(path.join(APP, f)), `${f} exists`);
+
+// REQ-844: the app's colours and corners are the website's (web/src/styles/tokens.css = web/src/features/design/tokens.ts)
+const css = readFileSync(path.resolve(APP, '../../web/src/styles/tokens.css'), 'utf8');
+const tokensTs = readFileSync(path.resolve(APP, '../../web/src/features/design/tokens.ts'), 'utf8');
+const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ?? '').trim();
+for (const m of tokensTs.matchAll(/'?([a-z0-9-]+)'?: '(#[0-9A-Fa-f]{6})'/g)) ok(cssVar(m[1]).toUpperCase() === m[2].toUpperCase(), `design token ${m[1]} is ${cssVar(m[1]) || 'missing'} in tokens.css, ${m[2]} in tokens.ts`);
+for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseInt(cssVar(m[1]), 10) === Number(m[2]), `corner ${m[1]} is ${cssVar(m[1])} in tokens.css, ${m[2]} in tokens.ts`);
 
 if (problems.length) { console.error(`check-app: ${problems.length} problem(s)\n- ${problems.join('\n- ')}`); process.exit(1); }
 console.log(`check-app: ok (${cfg.name} ${cfg.version}, ${ID}, Expo SDK ${cfg.sdkVersion})`);

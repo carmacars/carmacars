@@ -124,7 +124,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
                   )}
                   {picked.includes(i.code) && i.kind === 'tires' && (
                     <div className="mt-sub">
-                      <label className="check" htmlFor={`${idp}-nt`}><input id={`${idp}-nt`} type="checkbox" checked={Boolean(ex(i.code).new_tires)} onChange={(e) => setEx(i.code, { new_tires: e.target.checked })} /> <span>New tires put on (the old set is retired)</span></label>
+                      <label className="check" htmlFor={`${idp}-nt`}><input id={`${idp}-nt`} type="checkbox" role="switch" className="switch" checked={Boolean(ex(i.code).new_tires)} onChange={(e) => setEx(i.code, { new_tires: e.target.checked })} /> <span>New tires put on (the old set is retired)</span></label>
                       {ex(i.code).new_tires ? (
                         <div className="ad-fields">
                           <div className="field"><label className="label" htmlFor={`${idp}-ns`}>Kind</label>
@@ -175,7 +175,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
                   <option value="">{car.bookings.length ? 'Choose the rental' : 'No rental of this car yet'}</option>
                   {car.bookings.map((b) => <option key={b.id} value={b.id}>{b.booking_number}, {b.pickup_at.slice(0, 10)} to {b.return_at.slice(0, 10)}</option>)}
                 </select></div>}
-              <div className="field ad-field--wide"><label className="check" htmlFor={`${idp}-b`}><input id={`${idp}-b`} type="checkbox" checked={f.billed} onChange={(e) => setF({ ...f, billed: e.target.checked })} data-testid={`${testId}-billed`} /> <span>The bill is in: bill it now</span></label></div>
+              <div className="field ad-field--wide"><label className="check" htmlFor={`${idp}-b`}><input id={`${idp}-b`} type="checkbox" role="switch" className="switch" checked={f.billed} onChange={(e) => setF({ ...f, billed: e.target.checked })} data-testid={`${testId}-billed`} /> <span>The bill is in: bill it now</span></label></div>
               <div className="field ad-field--wide"><label className="label" htmlFor={`${idp}-r`}>Receipt (PDF or photo)</label><input className="input" id={`${idp}-r`} type="file" accept="application/pdf,image/jpeg,image/png" ref={file} /></div>
               <div className="field ad-field--wide"><label className="label" htmlFor={`${idp}-n`}>Notes</label><textarea className="input ad-textarea" id={`${idp}-n`} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
             </div>

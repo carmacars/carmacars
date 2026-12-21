@@ -3,10 +3,10 @@ import { companySignature } from '@/server/signature-lines';
 import { rpc } from '@/lib/db/repo';
 import { storage } from '@/integrations/storage';
 import { agreementPdf } from '@/features/agreement/pdf';
-import { when, type Block, type SignatureRow } from '@/features/agreement/model';
-import { documentBlocks, templateVersionOf, titleOf, type OwnerAgreementFacts, type PacketKey } from '@/features/owner-agreement/model';
+import { when, type SignatureRow } from '@/features/agreement/model';
+import { documentBlocks, templateVersionOf, titleOf, type PacketKey } from '@/features/owner-agreement/model';
 import { sha256Hex } from '@/server/links';
-import { ownerAgreementFacts, packetFooter, packetSpecs, prepareSpec } from '@/server/signing/prepare';
+import { ownerAgreementFacts, packetFooter } from '@/server/signing/prepare';
 import { enqueuePdfJobs } from '@/server/pdf-jobs';
 import { withRequestCertificate } from '@/server/signing/certified';
 
@@ -17,21 +17,6 @@ import { withRequestCertificate } from '@/server/signing/certified';
 // images and the signature record, are rendered and attached by background jobs (pdf_jobs, 0077).
 const SR = { role: 'service_role' as const };
 export { ownerAgreementFacts } from '@/server/signing/prepare';
-
-export interface PacketDoc { key: PacketKey; title: string; sha: string; blocks: Block[] }
-
-/** Opens every document the owner still has to sign, rendering only those not open yet (one after another). For an
- *  action or a script; the sign page itself never renders (src/server/signing/prepare.ts, migration 0077). */
-export async function openOwnerPacket(ownerId: string, by: string): Promise<{ facts: OwnerAgreementFacts; docs: PacketDoc[] }> {
-  const facts = await ownerAgreementFacts(ownerId, by);
-  const specs = await packetSpecs(facts, ownerId, by);
-  const docs: PacketDoc[] = [];
-  for (const s of specs) {
-    const o = await prepareSpec(by, s);
-    if (s.target.t === 'packet') docs.push({ key: s.target.key, title: s.title, sha: o.sha, blocks: s.blocks });
-  }
-  return { facts, docs };
-}
 
 interface SignedResult {
   signed: Array<{ key: PacketKey; agreement_number: string | null; signature_request_id: string;

@@ -10,7 +10,7 @@ test('the clash is known; a refusal is not', () => {
   assert.ok(IDEMPOTENCY_CLASH.test(CLASH));
   assert.ok(!IDEMPOTENCY_CLASH.test('Your card was declined.'));
   assert.equal(recheckDelays(CLASH).length, 4);
-  assert.deepEqual(recheckDelays('Your card was declined.'), [0]);
+  assert.deepEqual(recheckDelays('Your card was declined.'), [0, 700, 1500]);
 });
 test('a clash whose other request captured: no failure', async () => {
   const seq = ['requires_capture', 'requires_capture', 'succeeded'];
@@ -23,4 +23,23 @@ test('a refusal, a cancelled intent, or still not captured after the waits: a fa
   assert.equal(await recheckCapture(CLASH, async () => ({ status: 'canceled' }), noSleep), 'failed');
   assert.equal(await recheckCapture(CLASH, async () => ({ status: 'requires_capture' }), noSleep), 'failed');
   assert.equal(await recheckCapture(CLASH, async () => { throw new Error('network'); }, noSleep), 'failed');
+  let reads = 0;
+  assert.equal(await recheckCapture('timeout', async () => { reads++; throw new Error('network'); }, noSleep), 'failed');
+  assert.equal(reads, 7, 'Stripe unreachable: the three quick reads, then four more with longer waits, before a failure');
+});
+test('REQ-651: the capture call errors but Stripe shows the payment taken: captured, never failed', async () => {
+  assert.equal(await recheckCapture('Request timed out', async () => ({ status: 'succeeded' }), noSleep), 'captured');
+  const seq: Array<() => Promise<{ status: string }>> = [async () => { throw new Error('network'); }, async () => { throw new Error('network'); }, async () => ({ status: 'succeeded' })];
+  let n = 0;
+  assert.equal(await recheckCapture('Request timed out', () => seq[n++]!(), noSleep), 'captured');
+  assert.equal(n, 3);
+  const states = ['processing', 'processing', 'succeeded'];
+  let k = 0;
+  assert.equal(await recheckCapture('Request timed out', async () => ({ status: states[k++] ?? 'succeeded' }), noSleep), 'captured', 'still processing after a timeout: read again');
+});
+
+test('REQ-651: a read that fails once is read again: the capture error with a succeeded intent stays paid', async () => {
+  let n = 0;
+  assert.equal(await recheckCapture('boom', async () => { n += 1; if (n === 1) throw new Error('network'); return { status: 'succeeded' }; }, noSleep), 'captured');
+  assert.equal(n, 2);
 });

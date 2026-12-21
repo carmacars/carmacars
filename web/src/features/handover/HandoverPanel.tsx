@@ -59,7 +59,7 @@ export async function HandoverPanel({ b, base, userId, aal, canHandover, canSign
     {claim}
     <Card title="Check-in, check-out and signing" testId="handover-panel" tone={late ? 'warn' : b.status === 'confirmed' || b.status === 'on_rent' ? 'next' : undefined}>
       <div className="stack">
-        {late && !lateReturn?.late && <p className="ad-late" data-testid="booking-late"><b>{late}</b>{b.checked_in_at ? '' : '. Check the car in as soon as it is back. A late return is not charged by itself: you choose how when the car is back.'}</p>}
+        {late && !lateReturn?.late && <p className="ad-late" data-testid="booking-late"><b>{late}</b>{b.checked_in_at ? '' : '. Check the car out as soon as it is back. A late return is not charged by itself: you choose how when the car is back.'}</p>}
         {lateReturn?.late && <section aria-label="Late return" data-testid="booking-late"><h3 className="d4">Late return</h3><LateReturnDecide late={lateReturn} refresh={[base]} /></section>}
         {(v.checkout || v.checkin || v.report || v.signNow) && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
           {v.checkout && <Act ops action="handover_open" payload={{ booking: b.id, kind: 'pickup' }} label="Start the check-in (pickup)" variant="primary" go={`${base}/handover/{job}`} testId="checkout-start" />}
