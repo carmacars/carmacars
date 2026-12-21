@@ -10434,6 +10434,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not ('bank' = any (app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')))
 - Checked: Dec 19 sweep (REQ-1223): waits for REQ-1225 (wallet pays what fits, 7306) to go live; no owner payout since Dec 10.
 - Checked: Dec 20 (REQ-1223): owner payouts of Karan, max, Kartik and Aditya failed again on Dec 19 with "Airwallex refused it: This field is required" at beneficiary creation (no beneficiary made). airwallexRefusal (airwallex-api.ts) now adds the field Airwallex names; the next try records it. Mahad: bank blocker; Sala: not approved in the call.
+- Checked: Dec 21 (REQ-1223): the Dec 20 rebuild failed again; with 4z25 the reason names bank_details.bank_name. beneficiaryBody now sends bank_name from the institution number (caBankName, payout-steps.ts).
 
 ### REQ-1060 Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)
 - Status: in progress
