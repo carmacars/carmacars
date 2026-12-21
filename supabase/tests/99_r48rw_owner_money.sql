@@ -651,5 +651,30 @@ select test.eq('N an extension or rate adjustment line is owner revenue, any oth
     where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee'),
   'Rate adjustment: $925 per 14 days=owner_revenue, Winter tire fee=company_only');
 delete from booking_line_items where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee';
+-- O insurance by the 15th (REQ-1260, 7355): the prepaid first month pays the batch month only, every later month is a full
+-- month; a voided past month is not remade (REQ-1261); a shareholder's payout waits only on a bank account (REQ-1262, 7356)
+select test.mk_owner('zrm_ins');
+select test.mk_vehicle('ZRMI', 'zrm_ins', p_enrolled => date '2026-10-22', p_insurance => 28400);
+select test.mk_vehicle('ZRMJ', 'zrm_ins', p_enrolled => date '2026-10-10', p_insurance => 28400);
+insert into vehicle_prepaids (vehicle_id, owner_id, kind, amount_cents) values
+  (test.id('vehicle:ZRMI'), test.id('owner:zrm_ins'), 'first_month_insurance', 42600),
+  (test.id('vehicle:ZRMI'), test.id('owner:zrm_ins'), 'last_month_insurance', 28400),
+  (test.id('vehicle:ZRMJ'), test.id('owner:zrm_ins'), 'first_month_insurance', 28400);
+select app.generate_owner_invoice(test.id('vehicle:' || c), m) from unnest(array['ZRMI', 'ZRMJ']) c,
+       unnest(array[date '2026-09-01', date '2026-10-01', date '2026-11-01', date '2026-12-01']) m;
+select test.eq('O a start on Oct 22 is the Oct 15 batch: October paid by the prepaid, November and December a full $284; Oct 10 is the Sep 15 batch: October a full month',
+  (select string_agg(v.plate || ':' || to_char(i.period_month, 'MM') || '=' || i.total_cents, ',' order by v.plate, i.period_month)
+     from owner_invoices i join vehicles v on v.id = i.vehicle_id where v.plate in ('ZRMI', 'ZRMJ') and i.kind = 'monthly' and i.status <> 'void'),
+  'ZRMI:10=0,ZRMI:11=28400,ZRMI:12=28400,ZRMJ:10=28400,ZRMJ:11=28400,ZRMJ:12=28400');
+select test.eq('O the prepaid first month is drawn for the first month only; the last month is untouched',
+  (select string_agg(v.plate || ':' || p.kind || '=' || p.applied_cents, ',' order by v.plate, p.kind) from vehicle_prepaids p join vehicles v on v.id = p.vehicle_id where v.plate in ('ZRMI', 'ZRMJ')),
+  'ZRMI:first_month_insurance=9161,ZRMI:last_month_insurance=0,ZRMJ:first_month_insurance=28400');
+select app.owner_invoice_void(test.id('zrm_admin'), jsonb_build_object('id', i.id, 'reason', 'test void'))
+  from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRMJ') and i.period_month = date '2026-11-01';
+select test.ok('O a voided past month is not made again by the run',
+  app.generate_owner_invoice(test.id('vehicle:ZRMJ'), date '2026-11-01') is null);
+update owners set is_shareholder = true where id = test.id('owner:zrm_ins');
+select test.eq('O a shareholder owner''s payout waits only on a bank account', app.owner_payout_blockers(test.id('owner:zrm_ins')), array['bank']);
+update owners set is_shareholder = false where id = test.id('owner:zrm_ins');
 -- the cutoff above moves with the day of the month: put it back so no later file reads it (Dec 18: it left 4 and broke 99_r35g)
 update program_settings set statement_cutoff_day = 7 where id = (app.settings()).id;
