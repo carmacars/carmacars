@@ -24,4 +24,4 @@ Abbas's link (claude.ai artifact NTDP1z7qkxL6YXC3gVqrRd) is outside this organiz
 No guide change: the connector tool output and a write-up only, no screen changed.
 
 ## For admins
-- No change for staff.
+- The airwallex_account connector tool now says why card attempts did not pay and whether Issuing answers.
