@@ -20,7 +20,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7340: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7346: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -30,7 +30,7 @@ select pg_temp.patch_fn('app.job_uptime(timestamptz)'::regprocedure,
 select pg_temp.patch_fn('app.job_uptime(timestamptz)'::regprocedure,
   $o$if r.created is null and r.sent_at > p_now - interval '3 minutes' then continue; end if;$o$,
   $n$if r.created is null and r.sent_at > p_now - interval '3 minutes' then continue; end if;
-      -- REQ-1059 (7340): a connect that stalled is asked once more before it counts (the server's IPv4 path to Cloudflare)
+      -- REQ-1059 (7346): a connect that stalled is asked once more before it counts (the server's IPv4 path to Cloudflare)
       if r.created is not null and app.uptime_should_retry(r.timed_out, r.error_msg, r.retried) then
         delete from uptime_probes where request_id = r.request_id;
         execute $r$select net.http_get(url := $1, headers := jsonb_build_object('User-Agent', 'CarmaCars site check', 'Cache-Control', 'no-cache'),

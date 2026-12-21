@@ -224,7 +224,7 @@ migrate() {
   done
   notice "Migrations: $count new migration(s) applied; history has $(sbq "select count(*)::int as n from supabase_migrations.schema_migrations" | jq -r '.[0].n') rows"
   [ "$count" -gt 0 ] && fresh_api_sessions
-  # REQ-1059 (7339): a job a migration put on '*/5' (or */10, */15, */30) starts 1 to 4 minutes into its period, so the
+  # REQ-1059 (7345): a job a migration put on '*/5' (or */10, */15, */30) starts 1 to 4 minutes into its period, so the
   # jobs never all start on the same minute (that stalled the public pages at :00)
   [ "$count" -gt 0 ] && log "scheduled jobs spread: $(sbq "select app.spread_cron_schedules() as n" | jq -r '.[0].n')"
   return 0
