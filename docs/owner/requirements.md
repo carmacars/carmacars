@@ -5242,8 +5242,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_chat_auto_close')
 
 ### REQ-426 Seat counts right for every car (7+ filter)
-- Status: not started
-- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added Dec 20 05:30Z: live check found 63 published cars with no seats (sedans, coupes, exotics, 2-row SUVs: the 0350 table held only 3-row models); 7331 adds them and fills each empty listing through app.seats_refresh. Dec 20 07:20Z: every live check passed on train4z26 (run 50595708192).
+- Status: done
+- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added Dec 20 05:30Z: live check found 63 published cars with no seats (sedans, coupes, exotics, 2-row SUVs: the 0350 table held only 3-row models); 7331 adds them and fills each empty listing through app.seats_refresh. Dec 20 07:20Z: every live check passed on train4z26 (run 50595708192). Dec 21: its behaviour live check passes on the live site (req-live-audit run 50892941799).
 - Test: supabase/tests/99_weekend_above_daily.sql
 
 - Status: done
@@ -12761,10 +12761,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on /cars at 375 px and 1440 px no card shows a wide dark border round its render, on several cars, not one sample.
 
 ### REQ-1155 One spelling of each make in the filter, and a guard (Dec 14 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "And there r filters for mecedes Benz and Mercedes Benz"
 - Rule: a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.
-- Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql
+- Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql Dec 21: its behaviour live check passes on the live site (req-live-audit run 50892941799).
 - Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)
 - Done when: the Make filter on /cars lists Mercedes-Benz once and no make two spellings.
 - Live check: sql select not exists (select 1 from (select distinct make from vehicles) a join (select distinct make from vehicles) b on a.make < b.make and length(app.car_key(a.make)) >= 6 and app.car_key_near(app.car_key(a.make), app.car_key(b.make)))

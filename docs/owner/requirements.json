@@ -17332,12 +17332,12 @@
     "id": "REQ-1155",
     "title": "One spelling of each make in the filter, and a guard (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 14 2026 07:17 UTC. Abbas: \"And there r filters for mecedes Benz and Mercedes Benz\"",
     "owner_quote": null,
     "rule": "a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.",
     "done_when": "the Make filter on /cars lists Mercedes-Benz once and no make two spellings.",
-    "proof": "web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql",
+    "proof": "web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql Dec 21: its behaviour live check passes on the live site (req-live-audit run 50892941799).",
     "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)",
     "live_checks": [
       "sql select not exists (select 1 from (select distinct make from vehicles) a join (select distinct make from vehicles) b on a.make < b.make and length(app.car_key(a.make)) >= 6 and app.car_key_near(app.car_key(a.make), app.car_key(b.make)))"
