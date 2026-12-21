@@ -26,6 +26,8 @@ export interface InsRental {
     approved_cents: number | null; negotiating_at: string | null; negotiation_note: string | null; written_off_cents: number; written_off_reason: string | null; edited: boolean;
     working: Working; current: Snapshot; aging_days: number | null };
   from_booking: Working;
+  /** 7348 (REQ-1241): the invoice number as typed on the booking; the Match invoice numbers button sets the invoice's number to it */
+  booking_invoice_number?: string | null;
   versions: Array<{ id: string; version: number; kind: 'estimate' | 'invoice'; snapshot: Snapshot; emailed_to: string | null; sent_at: string; sent_by: string | null;
     /** 5204 (REQ-136): each email of the version and how it went; the bounce and the claims email it went to again */
     delivery?: Delivery[]; bounced_at?: string | null; bounce_reason?: string | null; fallback_to?: string | null }>;
@@ -156,11 +158,16 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
     </Card>
 
     <Card title="Getting paid" testId="ins-money">
-      <Kv rows={[['Billed', i && i.status !== 'draft' ? $(i.total_cents) : 'not invoiced yet'], ['Approved by the adjuster', i?.approved_cents == null ? 'not yet' : $(i.approved_cents)],
+      <Kv rows={[...(i ? [['Invoice number', <span key="n" data-testid="ins-invoice-number">{i.invoice_number}{x.booking_invoice_number && x.booking_invoice_number !== i.invoice_number
+          ? <span className="small ins-flag"> The booking says {x.booking_invoice_number}</span> : null}</span>] as [string, ReactNode]] : []),
+        ['Billed', i && i.status !== 'draft' ? $(i.total_cents) : 'not invoiced yet'], ['Approved by the adjuster', i?.approved_cents == null ? 'not yet' : $(i.approved_cents)],
         ['Paid', <span key="p" data-testid="ins-paid">{$(i?.paid_cents ?? 0)}</span>], ['Balance', <span key="b" data-testid="ins-balance">{sentInvoice ? $(i!.balance_cents) : $(0)}</span>],
         ...(i?.aging_days != null ? [['Aging', `${i.aging_days} days since the invoice`] as [string, string]] : []),
         ...(i?.negotiating_at ? [['Negotiating', `${d(i.negotiating_at)}: ${i.negotiation_note ?? ''}`] as [string, string]] : []),
         ...(i?.written_off_cents ? [['Written off', `${$(i.written_off_cents)}: ${i.written_off_reason ?? ''}`] as [string, string]] : [])]} />
+      {i && <div className="ins-actions"><Act ops action="insurer_invoice_number_sync" payload={{ booking: n }} label="Match invoice numbers" variant="quiet" title="Match the invoice number to the booking" testId="ins-match-number" refresh={R}
+        done="The invoice number matches the booking." fields={[{ name: 'invoice_number', label: 'Invoice number on the booking', required: true, value: x.booking_invoice_number ?? i.invoice_number,
+          hint: 'The invoice and every copy of it take this number. A number another invoice has is refused.' }]} /></div>}
       {x.payments.length > 0 && <ul className="ins-history" data-testid="ins-payments">{x.payments.map((p, k) => <li key={k}><time>{d(p.at)}</time>{$(p.amount_cents)} by {METHOD[p.method] ?? p.method}</li>)}</ul>}
       {x.may_money && i?.status === 'written_off' ? <div className="ins-actions">
         <p className="small" data-testid="ins-written-off">This invoice is written off{i.written_off_reason ? `: ${i.written_off_reason}` : ''}.</p>

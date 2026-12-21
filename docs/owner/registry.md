@@ -7,6 +7,10 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 21 2026 22:00Z, be2ath claim)
+- REQ: 1262 (1258-1261 be2ath: insurers as contacts, call helper, profile log, rate history; 1235 and 1241 stay on a9vtm5 and are built here too)
+- Migration: 7350 (7347 be2ath insurers like leads, 7348 invoice number match and insurer email rentals, 7349 guides)
+
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)
 - Migration: 7331 (7324 is taken by 2y5y6j REQ-1059; 7325-7329 left free for unrecorded claims; 7330 a9vtm5 REQ-426 3-row SUVs listed under 7 seats get the seat table value)

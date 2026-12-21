@@ -30,6 +30,10 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
   adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; notes: string | null; is_active: boolean; bookings: number }>;
   // 7262 (REQ-1207): every authorization of the period, by class and vehicle authorized
   authorizations?: Auth[];
+  // 7347 (REQ-1258 to 1259): the profile timeline (calls, texts, emails, authorizations, approvals, payments, notes) and the rates each adjuster authorized, by class
+  contact_log?: Array<{ id: string; kind: string; auto: boolean; body: string; at: string; adjuster: string | null; booking_number: string | null; by: string | null }>;
+  adjuster_rates?: Array<{ adjuster_id: string; adjuster: string; phone: string | null; last_contact_at: string | null; rates: Auth[] }>;
+  last_contact_at?: string | null;
   totals: { bookings: number; days_authorized: number; days_used: number; days_covered: number; billed_cents: number; paid_cents: number; outstanding_cents: number; written_off_cents: number; average_rate_cents: number | null; days_to_pay: number | null } };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -131,6 +135,18 @@ export default async function Insurer({ params, searchParams }: { params: Promis
         cols={[{ key: 'name', label: 'Name', render: (a) => `${a.name ?? ''}${a.is_active ? '' : ' (inactive)'}` }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' },
           { key: 'bookings', label: 'Bookings', num: true }, { key: 'notes', label: 'Notes', className: 'wrap' },
           { key: 'act', label: '', render: (a) => <Act action="insurer_adjuster_save" payload={{ id: a.id }} label="Change" variant="quiet" refresh={R} done="Saved." testId={`ir-adjuster-edit-${a.id}`} fields={adjusterFields(a)} /> }]} />
+    </Card>
+    <Card title="Profile and notes" testId="ir-profile" aside={<Act action="insurer_note_add" payload={{ insurer_id: x.insurer.id }} label="Add a note" variant="quiet" refresh={R} done="Note added." testId="ir-note-add"
+      title={`A note about ${x.insurer.name}`} fields={[{ name: 'body', label: 'Note', type: 'textarea' as const, required: true }]} />}>
+      <p className="small">Every call, text and email with {x.insurer.name} or its adjusters, each rate it authorizes, each approval and payment is written here by itself{x.last_contact_at ? `. Last contact ${t(x.last_contact_at)}` : ''}. Notes typed during a call are here too.</p>
+      <Table<NonNullable<Billing['contact_log']>[number] & R> rows={(x.contact_log ?? []) as Array<NonNullable<Billing['contact_log']>[number] & R>} rowKey={(l) => l.id} empty="Nothing yet."
+        cols={[{ key: 'at', label: 'When', render: (l) => t(l.at) }, { key: 'kind', label: 'What', render: (l) => l.kind },
+          { key: 'body', label: 'Entry', className: 'wrap', render: (l) => `${l.body}${l.by ? `, ${l.by}` : ''}` }, { key: 'adjuster', label: 'Adjuster' }, { key: 'booking_number', label: 'Booking', render: (l) => l.booking_number ? <BookingLink n={l.booking_number} /> : '' }]} />
+    </Card>
+    <Card title="Rates authorized by adjuster" testId="ir-adjuster-rates">
+      <Table<NonNullable<Billing['adjuster_rates']>[number] & R> rows={(x.adjuster_rates ?? []) as Array<NonNullable<Billing['adjuster_rates']>[number] & R>} rowKey={(a) => a.adjuster_id} empty="No adjuster yet."
+        cols={[{ key: 'adjuster', label: 'Adjuster' }, { key: 'phone', label: 'Phone' }, { key: 'last_contact_at', label: 'Last contact', render: (a) => a.last_contact_at ? t(a.last_contact_at) : 'none' },
+          { key: 'rates', label: 'Authorized before, by class', className: 'wrap', render: (a) => a.rates.length ? a.rates.map((r) => `${r.class_label ?? r.class_code ?? 'Class not recorded'}: last ${r.last_rate_cents == null ? '' : $(r.last_rate_cents)}${r.min_rate_cents !== r.max_rate_cents && r.min_rate_cents != null && r.max_rate_cents != null ? ` (${$(r.min_rate_cents)} to ${$(r.max_rate_cents)})` : ''}`).join('; ') : 'none yet' }]} />
     </Card>
     <Card title="Bookings" testId="ir-bookings">
       <Table<Row> rows={x.bookings} empty="No booking billed to this insurer in the period."
