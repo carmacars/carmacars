@@ -170,6 +170,7 @@ grant execute on function app.payout_run_approve(uuid) to service_role;
 alter function app.door(uuid, text, text, text, jsonb) rename to door_pre7357;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v jsonb;
 begin
   if p_call in ('admin_read', 'va_read') and p_name = 'payout_run_chart' then
     perform app.door_begin(p_user, p_aal);
@@ -178,6 +179,13 @@ begin
   if p_call = 'admin_do' and p_name = 'payout_run_approve' then
     perform app.door_begin(p_user, p_aal);
     return app.payout_run_approve(p_user);
+  end if;
+  -- an expense whose HST looks like the whole amount: the Admin pays the corrected or the entered amount (17u08z, 7349)
+  if p_call = 'admin_do' and p_name = 'staff_expense_settle' and to_regprocedure('app.staff_expense_settle(uuid, uuid, boolean)') is not null then
+    perform app.door_begin(p_user, p_aal);
+    perform app.assert_admin(p_user);
+    execute 'select app.staff_expense_settle($1, $2, $3)' into v using p_user, (p ->> 'id')::uuid, (p ->> 'corrected')::boolean;
+    return v;
   end if;
   return app.door_pre7357(p_user, p_aal, p_call, p_name, p);
 end $$;

@@ -13,7 +13,8 @@ export interface RunOwner {
   other_cents: number; carried_cents: number; carried: Array<{ invoice_number: string; owing_cents: number }>; to_pay_cents: number;
   payout_id: string | null; payout_status: string | null; payout_cents: number | null; waiting_on: string[];
 }
-export interface RunStaff { name: string; period_start: string; period_end: string; pay_cents: number; deductions_cents: number; reimbursement_cents: number; net_cents: number; payout_status: string | null; held: boolean; waiting_on: string | null }
+export interface ExpenseCheck { id: string; description: string; spent_on: string; amount_cents: number; hst_entered_cents: number; owed_now_cents: number; corrected_cents: number }
+export interface RunStaff { name: string; expense_checks?: ExpenseCheck[]; period_start: string; period_end: string; pay_cents: number; deductions_cents: number; reimbursement_cents: number; net_cents: number; payout_status: string | null; held: boolean; waiting_on: string | null }
 export interface PayoutRunData { month: string | null; held: boolean; owners: RunOwner[]; staff: RunStaff[]; owners_cents: number; staff_cents: number; total_cents: number }
 
 const WAIT: Record<string, string> = { bank: 'bank account', profile: 'profile', agreement: 'signatures', invoice_choice: 'invoice choice' };
@@ -45,6 +46,11 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
         { key: 'deductions_cents', label: 'Deductions', num: true, render: (r) => $(r.deductions_cents) },
         { key: 'reimbursement_cents', label: 'Reimbursed', num: true, render: (r) => r.reimbursement_cents ? $(r.reimbursement_cents) : '' },
         { key: 'net_cents', label: 'Net', num: true, render: (r) => <b>{$(r.net_cents)}</b> },
-        { key: 'payout_status', label: 'Status', render: (r) => <><Badge s={r.held ? 'held' : r.payout_status ?? 'waiting'} />{r.waiting_on ? <span className="small muted"> waits on {r.waiting_on.replace(/_/g, ' ')}</span> : null}</> }]} />}
+        { key: 'payout_status', label: 'Status', render: (r) => <><Badge s={r.held ? 'held' : r.payout_status ?? 'waiting'} />{r.waiting_on ? <span className="small muted"> waits on {r.waiting_on.replace(/_/g, ' ')}</span> : null}
+          {(r.expense_checks ?? []).map((e) => <div key={e.id} className="small" data-testid="payout-run-expense-check">{e.description}, {e.spent_on}: HST typed {$(e.hst_entered_cents)} on {$(e.amount_cents)}
+            {admin && <span className="ad-actions">
+              <Act action="staff_expense_settle" payload={{ id: e.id, corrected: true }} label={`Pay ${$(e.corrected_cents)}`} refresh={R} done="Settled." />
+              <Act action="staff_expense_settle" payload={{ id: e.id, corrected: false }} label={`Pay ${$(e.owed_now_cents)} as entered`} refresh={R} done="Settled." />
+            </span>}</div>)}</> }]} />}
   </>);
 }
