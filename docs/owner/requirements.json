@@ -18506,5 +18506,20 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1256",
+    "title": "Open staff bug reports BR-500, BR-501 (Dec 21 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 21 2026 20:25 UTC (Abbas: \"There's also new bug reports.\")",
+    "owner_quote": "\"There's also new bug reports.\" BR-501 (Darren P): \"Email is the only contact method because owner lead did not provide phone number. But does not let me email because i didn't call first.\"",
+    "rule": "BR-501: a lead or request with no phone number to call is not held to \"call first\": Sales may email it at once. BR-500: the lead page showed a blank content area in Darren's Chrome 116 (a 2023 build); he is asked to update Chrome, as for BR-479.",
+    "done_when": "Sales can email an owner lead that has only an email, without a call first.",
+    "proof": "supabase/migrations/7344_req1256_email_without_phone.sql",
+    "test": "supabase/tests/99_offer_claims.sql (7344)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7344')"
+    ]
   }
 ]

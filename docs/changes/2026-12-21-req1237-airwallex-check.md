@@ -19,3 +19,6 @@ Abbas's link (claude.ai artifact NTDP1z7qkxL6YXC3gVqrRd) is outside this organiz
 ## Changed
 - airwallex_account: `not_paid` and `issuing` (read only).
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1237).
+
+## Guides
+No guide change: the connector tool output and a write-up only, no screen changed.

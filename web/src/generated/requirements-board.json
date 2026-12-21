@@ -10373,10 +10373,10 @@
   "id": "REQ-1155",
   "title": "One spelling of each make in the filter, and a guard (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"And there r filters for mecedes Benz and Mercedes Benz\"",
   "done_when": "the Make filter on /cars lists Mercedes-Benz once and no make two spellings.",
-  "reason": "web/src/features/vin/car-identity.ts, migrations/7210_req1155_make_typos_card_fit.sql",
+  "reason": "",
   "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)"
  },
  {
