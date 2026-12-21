@@ -7,9 +7,21 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
-## Next free (Dec 21 2026 21:15Z, 5sbtcc claim)
-- REQ: 1256 (1245-1248 were recorded by a9vtm5 and are built by 5sbtcc: no new REQ)
-- Migration: 7343 (7342 5sbtcc REQ-1247/1248: Alerts feed entity and data, hot visitor score and reasons). NOTE: 7340 is used twice, by zvypsa REQ-1230 and by li80px REQ-1229 (7340_req1229_stale_winners.sql); one must renumber.
+## Next free (Dec 21 2026 21:30Z, release thread: final numbers)
+- REQ: 1260
+- Migration: 7355 (7347 2y5y6j REQ-1191; 7348-7350 17u08z REQ-1258/1259; 7351-7352 staff menus and booking screens thread; 7353 5sbtcc REQ-1245..1248 (renumbered from 7342, zvypsa holds 7342-7343); 7354 owner payout head (renumbered from 7347))
+
+## Next free (Dec 21 2026 21:20Z, release thread)
+- REQ: 1260 (1258-1259 17u08z employee pay and Boshi cheque credit)
+- Migration: 7351 (7347 2y5y6j REQ-1191 roadside help (renumbered from 7342, zvypsa holds 7342-7343); 7348-7350 17u08z REQ-1258/1259)
+
+## Next free (Dec 21 2026 21:10Z, release thread: collisions resolved)
+- REQ: 1258 (1229 stays uhma6p agents on social; li80px stale winners renumbers to REQ-1257; 1256 07invv; 1233-1255 a9vtm5)
+- Migration: 7347 (7339 uhma6p REQ-1229 social agents; 7340 li80px stale winners (REQ-1257); 7342-7343 zvypsa; 7344 07invv REQ-1256; 7345-7346 zero-errors REQ-1059: 7339 spread cron renumbers to 7345, 7340 uptime retry to 7346; 7341 unused)
+
+## Next free (Dec 21 2026 21:40Z, zvypsa renumber)
+- REQ: 1256 (unchanged)
+- Migration: 7344 (7342-7343 zvypsa REQ-1230/1231/1232: 7342 flow, 7343 guides/academy. zvypsa gives up 7340-7341 so li80px keeps 7340_req1229_stale_winners.sql; 7341 stays unused)
 
 ## Next free (Dec 21 2026 20:45Z, a9vtm5 claim)
 - REQ: 1256 (1233-1255 a9vtm5: Abbas's Dec 16 02:06Z, 07:04Z, 08:00Z and 15:24Z asks that were held for the reset and never recorded)
