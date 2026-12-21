@@ -72,6 +72,7 @@ begin
   end if;
   return app.toll_read_get(p_by, v_read) || jsonb_build_object('already_logged', n_dup, 'file_attached', n_attached);
 end $$;
+revoke all on function app.toll_read_save(uuid, jsonb) from public, anon, authenticated;
 select pg_temp.copy_grants('app.toll_read_save(uuid, jsonb)'::regprocedure, 'app.toll_read_save_pre7342(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 1. read_toll_notice (connector)
@@ -126,6 +127,7 @@ begin
   values (k.id, k.user_id, case when v_confirm then p_tool else p_tool || ':preview' end, coalesce(v_args ->> 'file_name', p_tool), v_args, true, left(p_client, 64));
   return jsonb_build_object('ok', true, 'result', v_result);
 end $$;
+revoke all on function app.api_call(text, text, jsonb, text) from public, anon, authenticated;
 select pg_temp.copy_grants('app.api_call(text, text, jsonb, text)'::regprocedure, 'app.api_call_pre7342(text, text, jsonb, text)'::regprocedure);
 
 -- the key and its confirmed preview of read_toll_notice, checked again (within 5 minutes of the confirm); the agent's user
@@ -183,6 +185,7 @@ language sql immutable as $$
     when 'record_ticket_paid' then '{"call":"admin_do","name":"toll_authority_paid","target":"toll"}'::jsonb
     else app.api_action_pre7342(p_tool) end
 $$;
+revoke all on function app.api_action(text) from public, anon, authenticated;
 select pg_temp.copy_grants('app.api_action(text)'::regprocedure, 'app.api_action_pre7342(text)'::regprocedure);
 
 -- the pay To do closes once every notice it pays is paid (one To do per 407 statement, or per ticket)
