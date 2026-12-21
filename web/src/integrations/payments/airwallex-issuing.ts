@@ -28,6 +28,8 @@ export interface AirwallexIssuingApi {
   setCard(id: string, on: boolean, limitCents: number): Promise<AwxIssuedCard>;
   closeCard(id: string): Promise<AwxIssuedCard>;
   transactions(cardId: string, fromIso: string): Promise<AwxCardTxn[]>;
+  /** REQ-1237: read one page of cards, to learn whether Issuing is on and the key may use it. Changes nothing. */
+  probe(): Promise<{ cards_seen: number }>;
 }
 
 const dollars = (cents: number) => Math.round(cents) / 100;
@@ -59,6 +61,7 @@ export function airwallexIssuingApi(c: AirwallexCredentials, f: typeof fetch = f
     setCard: (id, on, limitCents) => call('POST', `/api/v1/issuing/cards/${enc(id)}/update`, {
       card_status: on ? 'ACTIVE' : 'INACTIVE', ...(on ? { authorization_controls: { transaction_limits: limits(limitCents) } } : {}) }),
     closeCard: (id) => call('POST', `/api/v1/issuing/cards/${enc(id)}/update`, { card_status: 'CLOSED' }),
+    async probe() { return { cards_seen: list<unknown>(await call('GET', '/api/v1/issuing/cards', undefined, { page_num: 0, page_size: 1 })).items.length }; },
     async transactions(cardId, fromIso) {
       const out: AwxCardTxn[] = [];
       for (let page = 0; page < 10; page++) {
@@ -95,6 +98,7 @@ export function fakeIssuingApi(): AirwallexIssuingApi & { cards: Map<string, { s
       return { card_id: id, card_status: c.status };
     },
     async closeCard(id) { const c = cards.get(id); if (!c) throw Object.assign(new Error('not found'), { status: 404 }); c.status = 'CLOSED'; return { card_id: id, card_status: 'CLOSED' }; },
+    async probe() { return { cards_seen: cards.size }; },
     async transactions(cardId) { return txns.filter((t) => t.card_id === cardId); }
   };
 }
