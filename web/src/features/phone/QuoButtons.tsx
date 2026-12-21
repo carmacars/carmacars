@@ -65,7 +65,7 @@ async function post(action: string, p: Record<string, unknown>, timeoutMs = 25_0
 const newKey = () => { try { return crypto.randomUUID(); } catch { return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`; } };
 
 const Phone = () => <svg viewBox="0 0 20 20" aria-hidden="true" className="qb-ic"><path d="M6.6 2.5 4.4 3.1c-.8.2-1.3 1-1.2 1.8.6 6.1 5.7 11.2 11.8 11.8.8.1 1.6-.4 1.8-1.2l.6-2.2-3.4-1.5-1.5 1.6a9 9 0 0 1-4.6-4.6l1.6-1.5z" /></svg>;
-const Bubble = () => <svg viewBox="0 0 20 20" aria-hidden="true" className="qb-ic"><path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z" /></svg>;
+const QuoButtonsBubble = () => <svg viewBox="0 0 20 20" aria-hidden="true" className="qb-ic"><path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z" /></svg>;
 
 export interface ContactProps {
   phone: string | null | undefined; name?: string | null; booking?: string | null;
@@ -125,9 +125,9 @@ function MaskedButtons({ phone, name, booking, look = 'buttons', inbox, only, te
     <span className={`qb qb--${look}${className ? ` ${className}` : ''}`} data-testid={`${testId}-masked`}>
       <span className="qb-masked" title="Hidden for Sales: call or text from here">{shown ?? (look === 'link' ? m : null)}</span>
       {only !== 'text' && <button type="button" className={look === 'buttons' ? `${btnClass} qb-btn` : 'qb-icon'} onClick={onCall} aria-label={`Call ${who}`} data-testid={`${testId}-call`}><Phone />{look === 'buttons' ? (children ?? 'Call') : null}</button>}
-      {only !== 'call' && <button type="button" className={look === 'buttons' ? 'btn btn--quiet btn--sm qb-btn qb-btn--text' : 'qb-icon'} onClick={() => setSheet('text')} aria-label={`Text ${who}`} data-testid={`${testId}-text`}><Bubble />{look === 'buttons' ? 'Text' : null}</button>}
+      {only !== 'call' && <button type="button" className={look === 'buttons' ? 'btn btn--quiet btn--sm qb-btn qb-btn--text' : 'qb-icon'} onClick={() => setSheet('text')} aria-label={`Text ${who}`} data-testid={`${testId}-text`}><QuoButtonsBubble />{look === 'buttons' ? 'Text' : null}</button>}
       {cfg?.can_reveal && !shown && <button type="button" className="btn btn--quiet btn--sm" onClick={() => void reveal()} data-testid={`${testId}-reveal`}>Reveal</button>}
-      {sheet === 'text' && <Composer n={m} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} ref_={{ lead, renter }} name={name} />}
+      {sheet === 'text' && <QuoButtonsComposer n={m} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} ref_={{ lead, renter }} name={name} />}
       {sheet === 'call' && <TwilioSheet who={who} state={call.st} again={call.start} onClose={() => setSheet(null)} testId={testId} />}
     </span>
   );
@@ -227,12 +227,12 @@ function PlainButtons({ phone, name, booking, look = 'buttons', inbox, only, tes
       ? <a className="link" href={telHref(n)} onClick={onCall} title={`Call ${who}${quo ? ' in Quo' : ''}`} data-testid={testId}>{children ?? prettyNumber(n)}</a>
       : <a className={`${btnClass} qb-btn`} href={telHref(n)} onClick={onCall} data-testid={`${testId}-call`}><Phone />{children ?? 'Call'}</a>;
   const text = only === 'call' ? null : look === 'buttons'
-    ? <a className="btn btn--quiet btn--sm qb-btn qb-btn--text" href={smsHref(n)} onClick={onText} data-testid={`${testId}-text`}><Bubble />Text</a>
-    : <a className="qb-icon" href={smsHref(n)} onClick={onText} aria-label={`Text ${who}`} title={`Text ${prettyNumber(n)}`} data-testid={`${testId}-text`}><Bubble /></a>;
+    ? <a className="btn btn--quiet btn--sm qb-btn qb-btn--text" href={smsHref(n)} onClick={onText} data-testid={`${testId}-text`}><QuoButtonsBubble />Text</a>
+    : <a className="qb-icon" href={smsHref(n)} onClick={onText} aria-label={`Text ${who}`} title={`Text ${prettyNumber(n)}`} data-testid={`${testId}-text`}><QuoButtonsBubble /></a>;
   return (
     <span className={`qb qb--${look}${className ? ` ${className}` : ''}`}>
       {call}{text}
-      {sheet === 'text' && <Composer n={n} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} />}
+      {sheet === 'text' && <QuoButtonsComposer n={n} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} />}
       {sheet === 'call' && <CallSheet n={n} who={who} why={cfg?.twilio_why ?? null} onClose={() => setSheet(null)} testId={testId} />}
       {sheet === 'twilio' && <TwilioSheet n={n} who={who} state={tw.st} again={tw.start} onClose={() => setSheet(null)} testId={testId} />}
     </span>
@@ -261,7 +261,7 @@ function Sheet({ title, onClose, children, testId }: { title: string; onClose: (
   );
 }
 
-function Composer({ n, who, booking, from, inbox, onClose, testId, ref_ = {}, name }: { n: string; who: string; booking?: string | null; from: string | null; inbox?: string | null; onClose: () => void; testId: string; ref_?: Ref; name?: string | null }) {
+function QuoButtonsComposer({ n, who, booking, from, inbox, onClose, testId, ref_ = {}, name }: { n: string; who: string; booking?: string | null; from: string | null; inbox?: string | null; onClose: () => void; testId: string; ref_?: Ref; name?: string | null }) {
   const [body, setBody] = useState('');
   const [state, setState] = useState<{ busy?: boolean; err?: string; sent?: string | null; note?: string }>({});
   // r27b: one key for this text, sent with every try: the database sends it once however often Send is pressed

@@ -1,5 +1,5 @@
 import { pageMeta } from '@/features/seo/meta';
-import { More, PageHeader } from '@/features/portal/Chrome';
+import { More, ChromePageHeader } from '@/features/portal/Chrome';
 import { ownerMonthToDate, requireOwner } from '@/server/owner/data';
 import { FleetLeaseCard } from '@/features/owner/FleetLeaseCard';
 import { MONEY, LEDGER } from '@/features/app-words/owner-money';
@@ -26,7 +26,7 @@ export default async function OwnerMoney({ searchParams }: { searchParams: Promi
   const mtd = await ownerMonthToDate(user);
   return (
     <>
-      <PageHeader title={MONEY.title} />
+      <ChromePageHeader title={MONEY.title} />
       <PayoutWaiting steps={payoutWaitingOn(home)} />
       {home.fleet_lease && <FleetLeaseCard lease={home.fleet_lease} />}
       <OwnerMoneyView home={home} mtd={mtd} links={OWNER_LINKS} base="/owner/money" show={showOf(sp)} nofees={nofees}>

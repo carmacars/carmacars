@@ -22,7 +22,7 @@ import { googleWalletReady, walletReady } from '@/server/wallet';
 import { InfoReply } from '@/features/portal/InfoReply';
 import { Messages, type Msg } from '@/features/portal/Messages';
 import { rpc } from '@/lib/db/repo';
-import { Withdraw } from '@/features/portal/Withdraw';
+import { PortalWithdraw } from '@/features/portal/Withdraw';
 import { RequestNotes } from '@/features/portal/RequestNotes';
 import type { RequestNote } from '@/server/actions/portal';
 import { ChangeRequestActions } from '@/features/portal/SelfService';
@@ -272,7 +272,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'cancel')} icon="x" title="Cancel booking" note="See what you get back first" />}
               {['closed', 'returned', 'cancelled', 'expired', 'declined'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
             </QuickActions>
-            {['requested', 'pending_payment'].includes(b.status) && <div><Withdraw number={b.booking_number} /></div>}
+            {['requested', 'pending_payment'].includes(b.status) && <div><PortalWithdraw number={b.booking_number} /></div>}
           </PortalCard>
 
           {reqNotes && <PortalCard id="pt-request-notes" title="Notes to our team" testId="renter-request-notes">

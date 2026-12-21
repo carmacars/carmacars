@@ -23,7 +23,7 @@ const NO_HST_KINDS = new Set(['insurance_fee', 'first_month_insurance', 'last_mo
 export const lineNoHst = (kind: string | undefined, description: string) =>
   NO_HST_KINDS.has(kind ?? '') || (['custom', 'adjustment'].includes(kind ?? 'custom') && /insurance fee|registration|plates|taxes and plates/i.test(description));
 
-export function InvoiceEditor({ draft, cars, applicationId, hstBps, paths = [], kinds = true, stay = false, insuranceHst = false }: {
+export function OwnerBillingInvoiceEditor({ draft, cars, applicationId, hstBps, paths = [], kinds = true, stay = false, insuranceHst = false }: {
   draft?: { id: string; vehicle_id: string; kind: string; title: string | null; notes: string | null; due_on: string | null; lines: DraftLine[] };
   cars: Array<{ id: string; name: string }>; applicationId?: string; hstBps: number; paths?: string[]; kinds?: boolean; stay?: boolean; insuranceHst?: boolean;
 }) {

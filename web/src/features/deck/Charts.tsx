@@ -13,7 +13,7 @@ function niceMax(v: number): number {
 export interface Series { name: string; color: string; dash?: boolean; values: number[] }
 
 /** A line chart over months: x from 0 to n, y in cents from a floor (the amount invested) up. */
-export function LineChart({ series, labels, title, lockupMonths, floor = 0, height = 260 }: {
+export function DeckLineChart({ series, labels, title, lockupMonths, floor = 0, height = 260 }: {
   series: Series[]; labels: string[]; title: string; lockupMonths?: number; floor?: number; height?: number;
 }) {
   const W = 760, H = height, L = 58, R = 16, T = 14, B = 34;
@@ -38,7 +38,7 @@ export function LineChart({ series, labels, title, lockupMonths, floor = 0, heig
 }
 
 /** Grouped bars: one group per label, one bar per series. */
-export function BarChart({ groups, series, title, height = 240 }: { groups: string[]; series: Series[]; title: string; height?: number }) {
+export function DeckBarChart({ groups, series, title, height = 240 }: { groups: string[]; series: Series[]; title: string; height?: number }) {
   const W = 760, H = height, L = 58, R = 10, T = 18, B = 30;
   const top = niceMax(Math.max(1, ...series.flatMap((s) => s.values)));
   const gw = (W - L - R) / groups.length;

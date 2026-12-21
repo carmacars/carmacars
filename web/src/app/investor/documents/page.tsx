@@ -1,5 +1,5 @@
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { requireInvestor } from '@/server/door';
 import { SignList, signCount } from '@/features/manual/SignPages';
 import { PortalTabs } from '@/features/portal-nav/PortalTabs';
@@ -21,7 +21,7 @@ export default async function InvestorDocuments({ searchParams }: { searchParams
   const toSign = await signCount(user.id).catch(() => 0);
   return (
     <div className="stack">
-      <PageHeader title={DOCS.title} />
+      <ChromePageHeader title={DOCS.title} />
       <PortalTabs label={DOCS.title} tabs={INVESTOR_DOCUMENT_TABS} current={tab.key} counts={{ sign: toSign }} />
       {tab.key === 'sign' ? <SignList userId={user.id} base="/investor/sign" embedded /> : tab.key === 'files' ? <FilesTab userId={user.id} /> : tab.key === 'library' ? <LibraryTab userId={user.id} /> : <StatementsTab userId={user.id} />}
     </div>

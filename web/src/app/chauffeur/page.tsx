@@ -3,7 +3,7 @@ import { CHAUFFEUR as W } from '@/features/site-pages/pages-b';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { AnswerBlock } from '@/components/AnswerBlock';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import type { ChauffeurServices } from '@/features/chauffeur/schema';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
@@ -43,7 +43,7 @@ export default async function Chauffeur() {
   return (
     <div className="p-chauffeur" data-page="chauffeur">
       <JsonLd graph={[breadcrumbLd(trail, '/chauffeur'), ld]} />
-      <PageHead trail={trail} h1={W.h1} lead={fill(W.lead, t)} />
+      <SitePageHead trail={trail} h1={W.h1} lead={fill(W.lead, t)} />
       {c.vehicles.length > 0 && (() => {
         const low = Math.min(...c.vehicles.map((v) => v.rate_3plus_cents));
         return <AnswerBlock lead={W.answer(s.brand_name, s.city, money(low), c.min_hours, s.phone_display)}

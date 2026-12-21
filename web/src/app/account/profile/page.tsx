@@ -1,5 +1,5 @@
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { requireUser } from '@/server/portal/data';
 import { PortalTabs } from '@/features/portal-nav/PortalTabs';
 import { tabOf } from '@/features/portal-nav/tabs';
@@ -17,7 +17,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const tab = tabOf(RENTER_ACCOUNT_TABS, sp.tab);
   return (
     <>
-      <PageHeader title="Account" purpose={tab.key === 'notifications' ? 'Messages from CarmaCars, and which optional emails you get.' : 'Your details, sign-in, card on file and drivers.'} />
+      <ChromePageHeader title="Account" purpose={tab.key === 'notifications' ? 'Messages from CarmaCars, and which optional emails you get.' : 'Your details, sign-in, card on file and drivers.'} />
       <PortalTabs label="Account" tabs={RENTER_ACCOUNT_TABS} current={tab.key} />
       {tab.key === 'notifications' ? <NotificationsTab user={user} /> : <ProfileTab user={user} />}
     </>

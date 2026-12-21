@@ -36,7 +36,7 @@ const SOURCE: Record<string, string> = { manual: 'logged by hand', offer: 'offer
 const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 const dropWords = (n: number) => (n === 1 ? 'one tier' : `${n} tiers`);
 
-function Bar({ value, max, label, testId }: { value: number; max: number; label: string; testId?: string }) {
+function RemoteDutiesBar({ value, max, label, testId }: { value: number; max: number; label: string; testId?: string }) {
   const pct = max > 0 ? Math.min(100, Math.round((100 * value) / max)) : 100;
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)} className="va-duty-bar" data-testid={testId}>
@@ -72,7 +72,7 @@ export function RemoteDuties({ d, own, touchAction }: { d: SalesDuties; own: boo
 
       <div className="stack" data-testid="remote-touches">
         <p className="small"><b>{d.touches_month} of {s.min_touches} touches this month.</b> {s.drop_tiers > 0 ? `Under ${s.min_touches} when the month ends, its rate is ${dropWords(s.drop_tiers)} lower.` : 'No minimum this month.'}</p>
-        <Bar value={d.touches_month ?? 0} max={s.min_touches} label={`Touches this month: ${d.touches_month} of ${s.min_touches}`} testId="remote-touches-bar" />
+        <RemoteDutiesBar value={d.touches_month ?? 0} max={s.min_touches} label={`Touches this month: ${d.touches_month} of ${s.min_touches}`} testId="remote-touches-bar" />
       </div>
 
       <h3 className="va-duty-h">Today&apos;s checklist</h3>

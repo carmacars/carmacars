@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { DOCS, govFormKind, kindWord, madeOn, missingList, screenFormStatus, witnessIntro } from '@/features/app-words/owner-docs';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { day } from '@/features/owner/Blocks';
 import { ownerDocuments, ownerForms, requireOwner } from '@/server/owner/data';
 import { rpc } from '@/lib/db/repo';
@@ -31,7 +31,7 @@ export default async function OwnerDocuments() {
   const pending = home.kind !== 'partner' && home.vehicles.some((v) => v.onboarding_status === 'intake');
   return (
     <>
-      <PageHeader title={DOCS.title} purpose={DOCS.purpose} />
+      <ChromePageHeader title={DOCS.title} purpose={DOCS.purpose} />
       <div className="pt-split">
         <div className="stack-lg">
         {home.kind === 'partner' && (

@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { redirect } from 'next/navigation';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { pageMeta } from '@/features/seo/meta';
 import { pendingView } from '@/server/capture';
 import { realUser } from '@/server/portal/data';
@@ -26,7 +26,7 @@ export default async function MyRequest() {
   if (!v) {
     return (
       <div className="p-contact">
-        <PageHead trail={trail} h1={MYREQ.emptyH1} lead={MYREQ.emptyLead} />
+        <SitePageHead trail={trail} h1={MYREQ.emptyH1} lead={MYREQ.emptyLead} />
         <section className="section"><div className="wrap stack"><p><Link className="btn btn--primary" href="/cars">{MYREQ.find}</Link> <Link className="btn" href="/sign-in">{MYREQ.signIn}</Link></p></div></section>
       </div>
     );
@@ -34,7 +34,7 @@ export default async function MyRequest() {
   const first = (v.name || '').split(' ')[0] || 'there';
   return (
     <div className="p-contact">
-      <PageHead trail={trail} h1={MYREQ.hi(first)} lead={MYREQ.lead} />
+      <SitePageHead trail={trail} h1={MYREQ.hi(first)} lead={MYREQ.lead} />
       <section className="section">
         <div className="wrap stack-lg" data-testid="my-request">
           <div className="alert" role="note"><span className="alert__title">Email not confirmed yet</span>

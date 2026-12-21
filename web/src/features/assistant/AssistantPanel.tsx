@@ -100,7 +100,7 @@ export function AssistantPanel({ portal, greeting, openSignal = 0, trigger = tru
             </div>)}
           {items.map((i) => (i.from === 'me'
             ? <p key={i.id} className="as-me" data-testid="assistant-me">{i.text}</p>
-            : <Card key={i.id} item={i} onDecide={decideCard} onPick={send} busy={busy} />))}
+            : <AssistantPanelCard key={i.id} item={i} onDecide={decideCard} onPick={send} busy={busy} />))}
           {busy && <p className="small muted as-wait" data-testid="assistant-busy">Working</p>}
           <div ref={end} />
         </div>
@@ -126,7 +126,7 @@ function describe(o?: Out): string {
   }
 }
 
-function Card({ item, onDecide, onPick, busy }: { item: Item; onDecide: (i: Item, c: boolean) => void; onPick: (t: string) => void; busy: boolean }) {
+function AssistantPanelCard({ item, onDecide, onPick, busy }: { item: Item; onDecide: (i: Item, c: boolean) => void; onPick: (t: string) => void; busy: boolean }) {
   const o = item.out!;
   const [copied, setCopied] = useState(false);
   switch (o.type) {

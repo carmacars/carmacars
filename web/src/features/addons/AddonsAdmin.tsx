@@ -129,7 +129,7 @@ function Editor({ a, data, onDone }: { a: AddonRow | null; data: AddonsData; onD
   );
 }
 
-function Photo({ a }: { a: AddonRow }) {
+function AddonsAdminPhoto({ a }: { a: AddonRow }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
@@ -170,7 +170,7 @@ export function AddonsAdmin({ data }: { data: AddonsData }) {
           </tr>))}</tbody>
       </table></div>
       {data.may_edit && open && open !== 'new' && (() => { const a = data.addons.find((x) => x.id === open)!; return (
-        <section className="pt-card ad-card stack"><h2 className="d4">{a.name}</h2><Editor key={a.id} a={a} data={data} onDone={() => setOpen(null)} /><Photo a={a} /></section>); })()}
+        <section className="pt-card ad-card stack"><h2 className="d4">{a.name}</h2><Editor key={a.id} a={a} data={data} onDone={() => setOpen(null)} /><AddonsAdminPhoto a={a} /></section>); })()}
       {data.may_edit && (open === 'new'
         ? <section className="pt-card ad-card stack"><h2 className="d4">Add an add-on</h2><Editor a={null} data={data} onDone={() => setOpen(null)} /></section>
         : <p><button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen('new')} data-testid="addon-new">Add an add-on</button></p>)}

@@ -1,5 +1,5 @@
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { when } from '@/features/agreement/model';
 import Link from '@/components/Link';
 import { myBookings, myDocuments, requireUser } from '@/server/portal/data';
@@ -17,7 +17,7 @@ export default async function Documents() {
   const reports = trips.filter((b) => ['on_rent', 'returned', 'closed'].includes(b.status));
   return (
     <>
-      <PageHeader title="Your documents" purpose="Your rental agreements, receipts, statements and the photos you uploaded." />
+      <ChromePageHeader title="Your documents" purpose="Your rental agreements, receipts, statements and the photos you uploaded." />
       {reports.length > 0 && (
         <section className="pt-card" aria-labelledby="pt-reports" data-testid="photo-reports">
           <h2 className="d4" id="pt-reports">Photo reports</h2>

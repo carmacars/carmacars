@@ -77,7 +77,7 @@ const day = (iso?: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:
 const FIELDS: Array<[keyof T, string, 'money' | 'pct']> = [['insurance_fee_cents', 'Insurance Fee a month ($)', 'money'], ['tracker_fee_cents', 'Tracker Fee a month ($)', 'money'],
   ['revenue_share_bps', 'Management fee (Revenue Share, %)', 'pct'], ['install_fee_cents', 'Install Fee ($)', 'money'], ['first_last_cents', 'First and last month amount ($)', 'money']];
 
-function TermsForm({ base, scope, ownerId, vehicleId, today, paths, signed, testId }: { base: T; scope: 'owner' | 'car'; ownerId: string; vehicleId?: string; today: string; paths: string[]; signed?: boolean; testId: string }) {
+function TermsPanelTermsForm({ base, scope, ownerId, vehicleId, today, paths, signed, testId }: { base: T; scope: 'owner' | 'car'; ownerId: string; vehicleId?: string; today: string; paths: string[]; signed?: boolean; testId: string }) {
   const router = useRouter();
   const a = useAct<{ saved: string | null; needs_resign: boolean; message?: string; note?: string }>();
   const uid = `tf-${useId().replace(/[^\w-]/g, '')}`;
@@ -141,7 +141,7 @@ export function TermsPanel({ data, ownerId, today }: { data: TermsData; ownerId:
     <div className="stack-lg" data-testid="terms-panel">
       <section className="pt-card stack" aria-labelledby="tp-owner"><h2 className="d4" id="tp-owner">The owner&apos;s terms (default for their cars)</h2>
         <p className="small">{cur ? `In force from ${day(cur.effective_from)}${cur.effective_to ? ` to ${day(cur.effective_to)}` : ''}.` : 'Nothing negotiated: the standard grid applies.'}{data.standard ? ` Standard grid: ${money(data.standard.insurance_fee_cents)} insurance, ${money(data.standard.tracker_fee_cents)} tracker, ${pctOf(data.standard.revenue_share_bps)}% share.` : ''}</p>
-        <TermsForm base={cur ?? { insurance_fee_cents: null, tracker_fee_cents: null, revenue_share_bps: null, install_fee_cents: null, first_last_cents: null }} scope="owner" ownerId={ownerId} today={today} paths={paths} testId="terms-owner-form" />
+        <TermsPanelTermsForm base={cur ?? { insurance_fee_cents: null, tracker_fee_cents: null, revenue_share_bps: null, install_fee_cents: null, first_last_cents: null }} scope="owner" ownerId={ownerId} today={today} paths={paths} testId="terms-owner-form" />
         {data.owner.rows.length > 0 && <ul className="ad-list small">{data.owner.rows.map((r) => <li key={r.id}><span>From {day(r.effective_from)}{r.effective_to ? ` to ${day(r.effective_to)}` : ''}</span>
           <span>{[r.insurance_fee_cents !== null && `${money(r.insurance_fee_cents)} insurance`, r.tracker_fee_cents !== null && `${money(r.tracker_fee_cents)} tracker`, r.revenue_share_bps !== null && `${pctOf(r.revenue_share_bps)}% share`,
             r.install_fee_cents !== null && `${money(r.install_fee_cents)} install`, r.first_last_cents !== null && `${money(r.first_last_cents, { cents: true })} first and last`].filter(Boolean).join(', ') || 'grid'}{r.note ? ` · ${r.note}` : ''}</span></li>)}</ul>}

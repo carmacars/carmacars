@@ -6,7 +6,7 @@ import { Act } from '@/features/admin/Act';
 import { LiveWait } from '@/features/admin/shell/LiveWait';
 import { opensToYou, type ClaimInfo } from '@/features/offers/claim';
 import { CarLine, Chip, Tile, TileBand, Who } from './parts';
-import { Countdown } from './Countdown';
+import { DueCountdown } from './DueCountdown';
 import { expiredForLong, money, when, type Car } from './model';
 import { waitWords } from '@/lib/wait-words';
 import { torontoInputOf } from '@/lib/dates';
@@ -112,10 +112,10 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
         {requested ? <>
           <span className="bn-k">Waiting</span>
           <b className="rq__wait"><LiveWait key={`${r.id}-${r.waiting_minutes}`} minutes={r.waiting_minutes} target={target} /></b>
-          <span className="rq__promise">Promise <Countdown to={promise} at={at} left="left" over="over" testId={`rq-promise-${r.booking_number}`} /></span>
+          <span className="rq__promise">Promise <DueCountdown to={promise} at={at} left="left" over="over" testId={`rq-promise-${r.booking_number}`} /></span>
         </> : r.status === 'offered' && r.offer_expires_at ? <>
           <span className="bn-k">Offer expires</span><b className="rq__wait">{when(r.offer_expires_at, at)}</b>
-          <span className="rq__promise"><Countdown to={r.offer_expires_at} at={at} left="left" over="ago" /></span>
+          <span className="rq__promise"><DueCountdown to={r.offer_expires_at} at={at} left="left" over="ago" /></span>
         </> : <>
           <span className="bn-k">{r.status === 'pending_payment' ? 'Accepted' : 'Waited'}</span><b className="rq__wait">{waitWords(r.waiting_minutes)}</b>
         </>}

@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { AnswerBlock } from '@/components/AnswerBlock';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import type { ChauffeurServices } from '@/features/chauffeur/schema';
@@ -58,7 +58,7 @@ export async function ChauffeurOwnerPage({ spec }: { spec: PageSpec }) {
   return (
     <div className={`p-landing ${spec.kind === 'chauffeur' ? 'p-chauffeur' : 'p-owners'}`} data-page={`${spec.kind}-family`}>
       <JsonLd graph={[breadcrumbLd(spec.trail, spec.path), ld, howTo, faqLd(faq), { '@type': 'WebPage', '@id': `${url}#page`, url, name: F(spec.h1), about: { '@id': `${siteUrl()}/#business` } }]} />
-      <PageHead trail={spec.trail} h1={F(spec.h1)} lead={lead} />
+      <SitePageHead trail={spec.trail} h1={F(spec.h1)} lead={lead} />
       <AnswerBlock lead={lead} rows={rows} />
       <section className="section--tight" aria-labelledby="h-more"><div className="wrap stack">
         {spec.sections.map((x, i) => <div key={x.h} className="stack"><h2 className="d2" id={i === 0 ? 'h-more' : undefined}>{F(x.h)}</h2><p className="measure">{F(x.p)}</p></div>)}

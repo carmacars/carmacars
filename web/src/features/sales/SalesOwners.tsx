@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { $ } from '@/features/admin/ui';
-import { AskCommission, CopyLink, InviteOwner } from './SalesOwnersClient';
+import { AskCommission, InviteOwner } from './SalesOwnersClient';
+import { CopyLink } from '@/features/portal/CopyLink';
 
 // Owners you bring in (migration 0340), on My sales for Sales staff: invite an owner (their own link, or the form that sends
 // it) or start the application for them; the pipeline (invited, applied, approved, car live, first paid rental); and for
@@ -43,7 +44,7 @@ export function SalesOwners({ data, link }: { data: SalesOwnersData; link: strin
       <div className="so-actions">
         <InviteOwner />
         <Link prefetch={false} className="btn btn--sm btn--ghost" href="/staff/owners/add-car" data-testid="so-start">Start an application</Link>
-        <CopyLink url={link} />
+        <CopyLink url={link} label="Copy my owner link" done="Link copied" testId="so-copy-link" title={link} resetMs={2500} />
       </div>
       {rows.length ? (
         <ul className="so-list" data-testid="so-list">
