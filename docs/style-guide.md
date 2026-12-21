@@ -8,6 +8,10 @@ The owner: "make all the buttons on the portals ... have the same style, like th
 styling stuff on the bookings page but it doesnt match the requests page. make sure design styling is coherent across every
 portal and every page and every staff member."
 
+## One owner, adaptive layouts (REQ-1234, Dec 2026)
+
+One UI concern has one component. Before you add a component, look in `web/src/components`, `components/ui`, `components/portal-ui` and `features/admin/ui.tsx`; import it, or add the variant there as a prop. `npm run lint` (`web/tests/lint/component-rules.mjs`) fails a component name defined in a second file, and a fixed `width` or `min-width` of 320px or more without a `max-width`. Use `max-width`, `min()`, `clamp()`, `%` or a grid; a table that scrolls in its own box carries `adaptive-allow: reason`. The baseline (`component-rules.baseline.json`) only shrinks: merge a pair, then run `node tests/lint/component-rules.mjs --update`.
+
 ## Density (REQ-1036, Dec 12 2026)
 
 The owner: "The fleet tracker page is just way too chaotic ... make sure that you never build stuff that's overly

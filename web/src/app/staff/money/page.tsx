@@ -5,7 +5,7 @@ import { tabOf } from '@/features/admin/hubs';
 import { PaymentsView } from '@/features/money/PaymentsView';
 import { ledgerFilters, torontoToday, type Ledger } from '@/features/money/ledger';
 import { ToHandle } from './ToHandle';
-import { Reconciliation } from './Reconciliation';
+import { Reconciliation } from '@/features/money/Reconciliation';
 import { Deposits, Payments, Refunds } from './Lists';
 import { PartnerInvoices } from '@/features/partner-invoices/PartnerInvoices';
 import { ProfitExtras } from '@/features/profit-extras/ProfitExtras';
@@ -52,6 +52,6 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   // r29 (0581): kickbacks and repair costs for the business, by owner and by car
   if (tab === 'kickbacks') return <ProfitExtras userId={ctx.user.id} aal={ctx.aal} level="business" sp={Object.fromEntries(['from', 'to'].map((k) => [k, one(k)]))} base="/staff/money?tab=kickbacks" carLink={(v) => `/staff/vehicles/${v}`} />;
   if (tab === 'partners') return <PartnerInvoices userId={ctx.user.id} aal={ctx.aal} base="/staff/money?tab=partners" sp={Object.fromEntries(['invoice', 'claim', 'partner'].map((k) => [k, one(k)]))} />;
-  if (tab === 'reconciliation') return <Reconciliation ctx={ctx} sp={{ month: one('month') }} />;
+  if (tab === 'reconciliation') return <Reconciliation read={ctx.read} userId={ctx.user.id} aal={ctx.aal} month={one('month')} base="/staff/money" footer="Anything still unmatched at the closing check goes to an Admin." />;
   return <ToHandle ctx={ctx} />;
 }

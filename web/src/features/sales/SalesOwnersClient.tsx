@@ -67,16 +67,6 @@ export function InviteOwner() {
   );
 }
 
-export function CopyLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button type="button" className="btn btn--sm btn--ghost" data-testid="so-copy-link" title={url}
-      onClick={() => { void navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }); }}>
-      {copied ? 'Link copied' : 'Copy my owner link'}
-    </button>
-  );
-}
-
 const money = (c: number | null | undefined) => (c ? (c / 100).toFixed(2).replace(/\.00$/, '') : '');
 const pct = (b: number | null | undefined) => (b ? String(b / 100) : '');
 

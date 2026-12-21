@@ -7,7 +7,7 @@ import { tabOf } from '@/features/portal-nav/tabs';
 import { OWNER_ACCOUNT_TABS } from '@/features/owner/menu';
 import { ProfileTab } from './ProfileTab';
 import { BankingTab } from './BankingTab';
-import { NotificationsTab } from './NotificationsTab';
+import { OwnerNotificationsTab as NotificationsTab } from './NotificationsTab';
 import { ACCOUNT } from '@/features/app-words/owner-account';
 
 export const dynamic = 'force-dynamic';

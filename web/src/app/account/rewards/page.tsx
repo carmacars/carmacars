@@ -6,7 +6,8 @@ import { rpc } from '@/lib/db/repo';
 import { requireUser } from '@/server/portal/data';
 import { money } from '@/lib/format';
 import { ladderView, tierRank, type RewardsState, type TierPerk } from '@/features/rewards/types';
-import { CancelCode, CopyLink, GoogleClaim, PerkHint, Redeem, TierUpOnce } from '@/features/rewards/RewardsClient';
+import { CopyLink } from '@/features/portal/CopyLink';
+import { CancelCode, GoogleClaim, PerkHint, Redeem, TierUpOnce } from '@/features/rewards/RewardsClient';
 import { Milestones } from '@/components/portal-ui/Milestones';
 import { RewardsGame } from '@/features/rewards/RewardsGame';
 import { MyDiscounts } from '@/features/rewards/MyDiscounts';
@@ -113,7 +114,7 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
               <li key={a.code}><b>{a.label}</b>: {a.code === 'rental' ? `${a.points} point${a.points === 1 ? '' : 's'} a dollar` : `${a.points} points`} <span className="small muted">({a.limit})</span>{a.detail && <span className="small muted"> {a.detail}</span>}</li>))}</ul>
             <h3 className="d4">Refer a friend</h3>
             <p className="small">Share your link. When a friend books with it and completes their first rental, you both get points.</p>
-            <p className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}><code data-testid="rewards-referral" data-guide="rewards-referral" style={{ overflowWrap: 'anywhere' }}>{r.referral_url}</code><CopyLink url={r.referral_url} /></p>
+            <p className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}><code data-testid="rewards-referral" data-guide="rewards-referral" style={{ overflowWrap: 'anywhere' }}>{r.referral_url}</code><CopyLink url={r.referral_url} label="Copy my link" done="Copied" /></p>
             {r.socials.length > 0 && <>
               <h3 className="d4">Follow us</h3>
               <p className="small muted">The points come when you open our page from here. We cannot see who follows, so this is on your word.</p>
