@@ -481,21 +481,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: handshake from the db container (read only; timings only)
+      - name: ipv4 connect times (read only; timings only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          docker exec supabase-db sh -c 'getent ahosts carmacars.ca | awk "{print \$1}" | sort -u; cat /etc/resolv.conf | grep -v "^#"; which curl' 2>&1 | head
-          echo "== host"
-          getent ahosts carmacars.ca | awk '{print $1}' | sort -u
-          for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "host %{http_code} conn=%{time_connect} tls=%{time_appconnect} total=%{time_total} ip=%{remote_ip}\n" -m 20 https://carmacars.ca/api/health; done
-          echo "== from the docker network (a throwaway curl container on supabase_default)"
-          docker run --rm --network supabase_default curlimages/curl:8.11.1 sh -c 'for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -w "net %{http_code} conn=%{time_connect} tls=%{time_appconnect} total=%{time_total} ip=%{remote_ip}\n" -m 20 https://carmacars.ca/api/health; done; for i in 1 2 3; do curl -4 -s -o /dev/null -w "net4 %{http_code} tls=%{time_appconnect} ip=%{remote_ip}\n" -m 20 https://carmacars.ca/; done' 2>&1 | tail -12
-          echo "== conntrack / nat"
-          cat /proc/sys/net/netfilter/nf_conntrack_count /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null
-          ss -s | head -3
+          t() { curl -s -o /dev/null -w "$1 conn=%{time_connect} ip=%{remote_ip}\n" -m 25 "${@:2}"; }
+          for i in 1 2 3 4 5 6 7 8; do t host4-cf -4 https://carmacars.ca/api/health; done
+          for i in 1 2 3 4 5; do t host4-gh -4 https://api.github.com/; done
+          docker run --rm --network supabase_default curlimages/curl:8.11.1 sh -c 'for h in https://api.github.com/ https://www.google.com/ https://cloudflare.com/ https://carmacars.ca/api/health; do for i in 1 2 3 4 5; do curl -s -o /dev/null -w "net $h conn=%{time_connect}\n" -m 25 $h; done; done' 2>&1 | tail -20
+          echo "== nat / sysctl"
+          sysctl net.ipv4.tcp_tw_reuse net.ipv4.ip_local_port_range net.netfilter.nf_conntrack_tcp_timeout_time_wait 2>/dev/null
+          iptables -t nat -S POSTROUTING 2>/dev/null | head -8
+          nstat -az TcpExtTCPSynRetrans TcpRetransSegs TcpExtListenDrops 2>/dev/null | tail -4
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
