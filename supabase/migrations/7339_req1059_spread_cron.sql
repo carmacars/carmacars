@@ -32,5 +32,6 @@ begin
 end $$;
 revoke all on function app.spread_cron_schedules() from public;
 revoke all on function app.cron_spread(text, text) from public;
+grant execute on function app.spread_cron_schedules(), app.cron_spread(text, text) to service_role;
 
 select app.spread_cron_schedules();
