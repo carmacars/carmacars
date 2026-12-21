@@ -18550,5 +18550,20 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7344')"
     ]
+  },
+  {
+    "id": "REQ-1270",
+    "title": "No offer or booking on a car that is still out",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 21 2026 23:40 UTC (Abbas: \"Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.\")",
+    "owner_quote": "\"Are the agents sending offers at this point? Or how did this person get an offer? I'm kind of confused because his car is literally on a booking with Chantal.\" CC-10023 (2018 Yukon XL) was marked returned on Dec 15 on the renter's own report while she still had the car; CC-10952 then got an offer for Jan 1 to 4.",
+    "rule": "One shared database check (app.car_out_blocker, read by app.vehicle_is_available and app.vehicle_blocker) refuses every offer, approval, car change, confirmation and booking on a car that is on rent past its return time, or marked returned with no person having seen it back (return_checks), for any window ending in the future, until a person extends the rental or marks the Fleet To do \"Is the car really back?\" done. A renter's own return report no longer completes a trip by itself (program setting self_return_auto_complete, off). A booking closed from a message opens a return check. A returned booking whose renter then writes or calls as if she still has the car opens one (hourly job). A rental on rent 2 days with no renter signature raises a Fleet To do (hourly job). Agents keep sending offers; they go through the same check.",
+    "done_when": "an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.",
+    "proof": "supabase/migrations/7360_req1270_car_still_out_guard.sql",
+    "test": "supabase/tests/99_overdue_returns.sql (section 9)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7360')"
+    ]
   }
 ]

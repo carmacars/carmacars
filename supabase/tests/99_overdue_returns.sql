@@ -144,3 +144,22 @@ select test.eq('budgets: Cloudflare first (what it sent today plus what is left 
   (select ((b ->> 'cf_budget')::int = (b ->> 'cf_used')::int + (b ->> 'cf_left')::int)::text || ':' || (b ->> 'resend_budget') from (select public.server_email_budgets() b) x),
   (select 'true:' || s.notify_resend_daily_budget from app.settings() s));
 select test.ok('budgets: the next midnight is ahead', (public.server_email_budgets() ->> 'midnight')::timestamptz > now());
+
+-- ---------------------------------------------------------------- 9. a car still out takes no new offer or booking (7360, REQ-1270)
+select test.mk_vehicle('ORX', 'or_o');
+select test.mk_vehicle('ORY', 'or_o');
+select test.mk_booking('OR-3', 'ORX', 'or_r', test.or_t(- interval '3 days'), test.or_t(- interval '3 hours'), 'on_rent');
+update bookings set odometer_out_km = 30000 where id = test.id('booking:OR-3');
+select test.ok('still out: a rental past its return time blocks later dates', not app.vehicle_is_available(test.id('vehicle:ORX'), now() + interval '10 days', now() + interval '12 days'));
+select test.ok('still out: and the refusal names it', app.vehicle_blocker(test.id('vehicle:ORX'), now() + interval '10 days', now() + interval '12 days') like 'OR-3 is still out%');
+select test.ok('still out: the booking itself can be extended', app.vehicle_is_available(test.id('vehicle:ORX'), now() + interval '1 day', now() + interval '2 days', test.id('booking:OR-3')));
+select test.eq('self report: odometer, fuel and a photo do not complete the trip by themselves',
+  public.server_return_claim_submit(test.or_tok('OR-3'), jsonb_build_object('odometer_km', 30500, 'fuel_pct', 50, 'photos', jsonb_build_array(test.or_photo('OR-3'))), null) ->> 'status', 'pending');
+select test.eq('self report: the booking is still on rent', (select status::text from bookings where booking_number = 'OR-3'), 'on_rent');
+select test.ok('self report: the car stays refused', not app.vehicle_is_available(test.id('vehicle:ORX'), now() + interval '10 days', now() + interval '12 days'));
+select test.mk_booking('OR-4', 'ORY', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 day'), 'returned');
+select app.return_check_open(test.id('booking:OR-4'), 'message_evidence', 'or: closed on a message');
+select test.ok('unconfirmed return: the car takes nothing', not app.vehicle_is_available(test.id('vehicle:ORY'), now() + interval '10 days', now() + interval '12 days'));
+select test.eq('unconfirmed return: a Fleet To do asks a person', (select count(*) from tasks where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed' and status = 'open')::integer, 1);
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('or_admin') where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed';
+select test.ok('unconfirmed return: a person marks it done and the car is free again', app.vehicle_is_available(test.id('vehicle:ORY'), now() + interval '10 days', now() + interval '12 days'));
