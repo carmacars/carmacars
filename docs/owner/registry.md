@@ -7,9 +7,21 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
-## Next free (Dec 21 2026 21:30Z, this thread's claim)
-- REQ: 1233 (unchanged; REQ-1191 keeps its number)
-- Migration: 7343 (7342 REQ-1191 roadside help Live Activity, thread 2y5y6j)
+## Next free (Dec 21 2026 22:00Z, 2y5y6j claim)
+- REQ: 1258 (unchanged)
+- Migration: 7348 (7347 2y5y6j REQ-1191 roadside help + push-to-start; moved from 7342 which zvypsa holds)
+
+## Next free (Dec 21 2026 21:10Z, release thread: collisions resolved)
+- REQ: 1258 (1229 stays uhma6p agents on social; li80px stale winners renumbers to REQ-1257; 1256 07invv; 1233-1255 a9vtm5)
+- Migration: 7347 (7339 uhma6p REQ-1229 social agents; 7340 li80px stale winners (REQ-1257); 7342-7343 zvypsa; 7344 07invv REQ-1256; 7345-7346 zero-errors REQ-1059: 7339 spread cron renumbers to 7345, 7340 uptime retry to 7346; 7341 unused)
+
+## Next free (Dec 21 2026 21:40Z, zvypsa renumber)
+- REQ: 1256 (unchanged)
+- Migration: 7344 (7342-7343 zvypsa REQ-1230/1231/1232: 7342 flow, 7343 guides/academy. zvypsa gives up 7340-7341 so li80px keeps 7340_req1229_stale_winners.sql; 7341 stays unused)
+
+## Next free (Dec 21 2026 20:45Z, a9vtm5 claim)
+- REQ: 1256 (1233-1255 a9vtm5: Abbas's Dec 16 02:06Z, 07:04Z, 08:00Z and 15:24Z asks that were held for the reset and never recorded)
+- Migration: 7342 (unchanged). NOTE: 7340 is used twice, by zvypsa REQ-1230 and by li80px REQ-1229 (7340_req1229_stale_winners.sql); one must renumber.
 
 ## Next free (Dec 21 2026 20:55Z, zvypsa claim)
 - REQ: 1233 (1230 zvypsa 407 statements downloaded and attached by the finance agent; 1231 zvypsa ticket checks run on their own; 1232 zvypsa pay 407 and ticket balances with the saved card, dispute a ticket that matches no booking)

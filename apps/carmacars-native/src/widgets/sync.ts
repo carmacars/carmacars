@@ -8,6 +8,7 @@ import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
 import Work, { type WorkProps } from './work';
 import Call from './call';
+import * as ExpoWidgets from 'expo-widgets';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
 // glance (web server/mobile/glance.ts) when it opens, comes back to the front, or the account changes, and hands the first
@@ -120,6 +121,10 @@ export function useWidgetSync() {
     };
     void run(true);
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void run(false); });
-    return () => { gone = true; sub.remove(); };
+    // REQ-1191 push-to-start (iOS 17.2): the phone's token, so the server can start the trip or work activity with the app closed
+    const add = (ExpoWidgets as unknown as { addPushToStartTokenListener?: (l: (e: { activityPushToStartToken: string }) => void) => { remove(): void } }).addPushToStartTokenListener;
+    let start: { remove(): void } | null = null;
+    try { start = add ? add((e) => { if (who && e.activityPushToStartToken) void api.call('live.start', { body: { token: e.activityPushToStartToken } }).catch(() => undefined); }) : null; } catch { /* iOS before 17.2, or Android */ }
+    return () => { gone = true; sub.remove(); start?.remove(); };
   }, [api, ready, who, preview]);
 }
