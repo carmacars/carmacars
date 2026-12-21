@@ -65,6 +65,9 @@ export function onlyPortal(r: Roles, portal: string): Roles {
   if (portal === 'account' && r.renter) return { ...none, renter: true };
   return r;
 }
+/** REQ-1253: an account that holds several portals must pick one (Choose a portal) before the app shows any: true when it
+ *  holds more than one and none (or one it no longer holds) is picked on this phone. `held` = the keys of its portals. */
+export const mustChoosePortal = (held: string[], picked: string | null): boolean => held.length > 1 && !(picked !== null && held.includes(picked));
 /** Where the app opens for this person. */
 export const homeTab = (r: Roles | null): Tab => tabsFor(r)[0]!;
 /** The site's portal for the long tail (the Admin portal, staff pages the app does not have). The investor portal is in the app. */

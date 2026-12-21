@@ -501,3 +501,19 @@ test('REQ-1061 (Dec 20): a refusal names the field Airwallex points to, so a fai
   assert.match(airwallexRefusal(400, { message: 'Invalid', details: [{ source: 'x' }] }).message, /^Invalid \[\{"source":"x"\}\]$/);
   assert.equal(airwallexRefusal(400, { message: 'Invalid', details: 'account 123456789 refused' }).message, 'Invalid account *** refused', 'no bank number in the reason');
 });
+
+test('REQ-1237 (Dec 21): airwallex_account says why attempts did not pay and whether Issuing answers', async () => {
+  const { notPaidView, accountView } = await import('../../features/api-access/airwallex-inspect.ts');
+  const open = (id: string, attempt?: { status?: string; failure_code?: string }) => ({ id, status: 'REQUIRES_PAYMENT_METHOD', amount: 10, currency: 'CAD', ...(attempt ? { latest_payment_attempt: attempt } : {}) }) as AwxIntent;
+  const n = notPaidView([open('a'), open('b'), open('c', { status: 'FAILED', failure_code: 'issuer_declined' }), { ...open('d'), status: 'SUCCEEDED' } as AwxIntent]);
+  assert.deepEqual(n, { 'no card tried (left the form)': 2, 'failed: issuer_declined': 1 });
+  const v = accountView(true, null, 'prod', true, [], 0, [], undefined, { enabled: false, error: 'Forbidden' });
+  assert.equal(v.issuing?.enabled, false);
+  assert.match(v.issuing!.note, /key lacks the Issuing permission/);
+  assert.equal(accountView(true, null, 'prod', true, [], 0, []).issuing, null);
+  // the probe reads one page of cards and a refusal comes back as the error
+  const f = (async (url: string) => url.endsWith('/authentication/login') ? new Response(JSON.stringify({ token: 't', expires_at: '2026-12-04T16:00:00Z' }), { status: 201 })
+    : new Response(JSON.stringify({ code: 'forbidden', message: 'No permission' }), { status: 403 })) as unknown as typeof fetch;
+  await assert.rejects(airwallexIssuingApi({ clientId: 'x', apiKey: 'y', env: 'demo' }, f, () => T0).probe(), /No permission/);
+  assert.deepEqual(await fakeIssuingApi().probe(), { cards_seen: 0 });
+});
