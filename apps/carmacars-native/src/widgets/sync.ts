@@ -3,9 +3,11 @@ import { AppState } from 'react-native';
 import { useApp } from '@/app-state';
 import { liveProps, type GlanceView } from '@/shared';
 import Glance from './glance';
-import { glanceProps } from './props';
+import { callProps, glanceProps, type CallLive } from './props';
+import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
 import Work, { type WorkProps } from './work';
+import Call from './call';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
 // glance (web server/mobile/glance.ts) when it opens, comes back to the front, or the account changes, and hands the first
@@ -64,7 +66,40 @@ async function showTrip(p: TripProps | null, url: string | null, send: SendToken
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
 
+type LiveC = { getId(): string; update(p: CallLive): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
+type FactoryC = { start(p: CallLive, url?: string): LiveC; getInstances(): LiveC[] };
+/** REQ-1191: the call timer: shown while the staff phone rings or is on a call, ended when it is not. Local to the phone. */
+async function showCall(p: CallLive | null) {
+  const f = Call as unknown as FactoryC | null;
+  if (!f) return;
+  try {
+    const all = f.getInstances();
+    if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
+    const [first, ...rest] = all;
+    await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
+    if (first) await first.update(p); else f.start(p, 'carmacars://staff');
+  } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
+}
+
+/** Follows the staff phone (sphone/voice.ts) with the call timer activity. */
+function useCallActivity() {
+  useEffect(() => {
+    let last = '';
+    const run = () => {
+      const s = voiceState();
+      const p = callProps(s.phase, s.since, Date.now());
+      const key = p ? `${p.title}|${p.connected}` : '';
+      if (key === last) return;
+      last = key;
+      void showCall(p);
+    };
+    run();
+    return subscribeVoice(run);
+  }, []);
+}
+
 export function useWidgetSync() {
+  useCallActivity();
   const { api, ready, me, preview } = useApp();
   const last = useRef(0);
   const who = me?.user.id ?? null;

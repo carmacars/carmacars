@@ -26,6 +26,18 @@ test('work activity: staff next job, owner car out', () => {
   assert.equal(glanceView({ ...base, roles: { ...base.roles, owner: true }, carsOut: [] }).work, null);
 });
 
+// REQ-1191: roadside help: a renter's open accident or breakdown shows its report clock; overdue shows no clock; nothing names a person or a place
+test('roadside help activity: the report clock, then overdue, only for a renter', () => {
+  const r = { ...base, roles: { ...base.roles, renter: true } };
+  const w = glanceView({ ...r, incident: { number: 'IN-1007', kind: 'breakdown', due_at: '2026-12-19T15:00:00Z' } }).work;
+  assert.deepEqual(w, { kind: 'help', title: 'Breakdown IN-1007', detail: 'Report and photos due', until: '2026-12-19T15:00:00Z', path: '/account/incident' });
+  const late = glanceView({ ...r, incident: { number: 'IN-1008', kind: 'accident', due_at: '2026-12-18T10:00:00Z' } }).work;
+  assert.equal(late?.title, 'Accident IN-1008');
+  assert.equal(late?.until, null);
+  assert.equal(late?.detail, 'Report overdue');
+  assert.equal(glanceView({ ...base, incident: { number: 'IN-1', kind: 'accident', due_at: '2026-12-19T15:00:00Z' } }).work, null, 'not a renter: no activity');
+});
+
 // REQ-1191: the APNs push for a Live Activity (live-push.ts)
 {
 const view = (over: Partial<GlanceView>): GlanceView => ({ at: '2026-12-18T15:00:00Z', cards: [], trip: null, work: null, ...over });

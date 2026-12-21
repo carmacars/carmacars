@@ -118,3 +118,12 @@ select public.server_live_activity_done((select id from live_activity_tokens lim
 select test.eq('after a send it waits 5 minutes', jsonb_array_length(public.server_live_activity_due(10)), 0);
 select public.server_live_activity_done((select id from live_activity_tokens limit 1), 'end', true);
 select test.eq('a refused token is dropped', (select count(*) from live_activity_tokens), 0::bigint);
+
+-- the roadside help Live Activity (7342, REQ-1191): the renter's open accident or breakdown with its report still owed
+select test.eq('no incident: nothing to show', public.server_renter_open_incident(test.id('w351_renter')), null::jsonb);
+insert into incidents (id, kind, vehicle_id, booking_id, renter_report_due_at) values (test.id('inc:w351'), 'breakdown', test.id('vehicle:w351V'), test.id('booking:W351-1'), now() + interval '40 hours');
+select test.eq('an open breakdown with its report owed shows its number and deadline',
+  public.server_renter_open_incident(test.id('w351_renter')) ->> 'number', (select incident_number from incidents where id = test.id('inc:w351')));
+select test.ok('and nothing else of it', not (public.server_renter_open_incident(test.id('w351_renter')) ?| array['place', 'description', 'other_party']));
+update incidents set renter_report_received_at = now() where id = test.id('inc:w351');
+select test.eq('once the report is in, it is gone', public.server_renter_open_incident(test.id('w351_renter')), null::jsonb);

@@ -13154,7 +13154,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/glance/model.test.ts
 - Live check: code apps/carmacars-native/src/widgets/work.ios.tsx has "work"
 - Live check: owner on an iPhone with the build after 1.0.26 (with the App Group and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
-- Not built: a roadside request activity and a call timer activity (there is no roadside request state or call state the server could update an activity from yet), and starting an activity by push.
+- Dec 21: roadside help activity (a renter's open accident or breakdown with its report clock; migration 7342 server_renter_open_incident, glance.ts, model.ts workOf kind help, work.ios.tsx) and the call timer activity (apps/carmacars-native/src/widgets/call.ios.tsx, callProps in props.ts, useCallActivity in sync.ts, from the staff phone state in sphone/voice.ts) are built.
+- Test (Dec 21): web/src/features/glance/model.test.ts (roadside help), apps/carmacars-native/src/widgets/call-props.test.ts, supabase/tests/99_req351_wallet.sql (7342)
+- Not built: starting an activity by push (push-to-start), which needs iOS 17.2 and a different token flow.
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
 - Status: in progress
