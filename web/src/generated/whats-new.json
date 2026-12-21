@@ -407,10 +407,13 @@
      "A long rental shows the rental charge for all its days and what your statements carried so far",
      "A rental whose pickup was not recorded shows as out, not available",
      "Signed copies show the CarmaCars countersignature in its place; corrected copies are filed and you are told",
-     "Your car page lists the monthly check-in visits of long rentals: the date, the kilometres, the tire tread and the car's condition as we found it"
+     "Your car page lists the monthly check-in visits of long rentals: the date, the kilometres, the tire tread and the car's condition as we found it",
+     "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "Published cars that had no seat count (sedans, coupes, exotics, 2-row SUVs) now show one (REQ-426).",
      "When the days an insurer covers change, the per-day fees on the next invoice version follow them",
+     "Cars on the road from before Dec 12 show insurer confirmed; one licence alert per booking and one live-chat alert per chat burst (restored after a Dec 14 revert)",
      "Insurance replacement requests from the website arrive as a customer service To do to call the insurer, with no price sent to the renter",
      "Settings > Search > AI answers: record which AI engines named CarmaCars for 30 accident questions, and see the share by week, and which AI bots read the site",
      "Insurance replacements: change the car driven without changing what the insurer authorized; the owner of the car driven is paid",
@@ -971,8 +974,75 @@
    "seq": 0,
    "summary": "What went live on December 19, 2026.",
    "sections": {
+    "staff": [
+     "The \"Add bank account\" action on your To do or Today screen in the app is visible again.",
+     "Field staff in the app have one tab bar: Today, Camera, Shifts, My pay and More. Training and Sales are in More.",
+     "The Alerts page opens on Unread; every alert, seen or not, stays under All alerts.",
+     "A missed-call or message To do closes by itself once someone called or texted the customer back, and To do's of a finished booking close.",
+     "Every To do type now closes by itself after a time, except money, disputes, documents and live rentals, which a person closes.",
+     "A chat that keeps writing alerts you once, then again after 10 quiet minutes.",
+     "Unmatched e-Transfers no longer drop off the list when a To do is closed by mistake.",
+     "The Speak instead of typing button is also in the staff app, under every long text box.",
+     "A job starting within two days that has nobody on it now comes to you directly, with a notice. Open it and acknowledge it.",
+     "If you were suspended for inactivity, your access is back. Job alerts now always reach you",
+     "A lesson you already passed no longer stops you on a page"
+    ],
+    "admins": [
+     "Deploys no longer interrupt page loads while the web server reloads.",
+     "Cars on the road from before Dec 12 show insurer confirmed, and their insurance To do's are gone.",
+     "One licence alert per booking and one live-chat alert per chat burst.",
+     "A \"Check out CC-x\" To do for rentals nobody checked out; rentals whose car went out again complete by themselves so the owner's statement can include them.",
+     "An unmatched e-Transfer comes back as an Overdue e-Transfer To do if its To do was closed without a decision.",
+     "Invoices to partners and to anyone show a live preview of the invoice beside the form. Use Up and Down to reorder lines.",
+     "The Airwallex payment finder says why a payment matches no booking and what to do next.",
+     "A card dispute's evidence pack has Send to Airwallex: it sends the IDs, photos and rental facts to Airwallex on the dispute and marks the pack submitted.",
+     "When the Airwallex wallet is short, staff payouts and the oldest approved payouts that fit now go out; the rest wait for a top-up.",
+     "An agent that hands back a To do now writes its note on that To do instead of opening a new one.",
+     "Staff suspended for inactivity are unlocked; field jobs and shifts now count as activity"
+    ],
+    "renters": [
+     "Long text boxes have a Speak instead of typing button: say your answer and the words appear in the box."
+    ],
+    "owners": [
+     "Long text boxes have a Speak instead of typing button: say your answer and the words appear in the box."
+    ],
     "partners": [
      "The car field in Block days and Insurance policy now has a search box when you have many cars."
+    ]
+   }
+  },
+  "u20261220": {
+   "date": "2026-12-20",
+   "seq": 0,
+   "summary": "What went live on December 20, 2026.",
+   "sections": {
+    "admins": [
+     "Agent hand-backs: one To do per conversation, closed after 2 days.",
+     "The Sales agent answers a lead that left only an email by email, and can mark a lead contacted or closed.",
+     "Fewer \"Website error\" To dos from public pages that failed just after the background jobs started.",
+     "A payout that was approved but can no longer be sent now raises an urgent To do: cancel it on Owner money, Payouts, and build the run again.",
+     "A payout Airwallex refuses names the missing field in its reason.",
+     "Agents send at most one unanswered text a day to a person, and none while texts are paused.",
+     "When Quo runs out of credits, Site health shows \"Texts: Quo account\" failing and you get an alert at once",
+     "Texts that waited too long are no longer sent late; texts a person wrote go by email instead",
+     "Published cars that had no seat count now show one; Audit log action seats_fix_7331 lists each car.",
+     "3-row SUVs listed with 5 seats now show their real seat count; Audit log action seats_fix_7330 lists each change."
+    ],
+    "renters": [
+     "The public trackers page links to sign in or create an account to see your tracker and earn points."
+    ],
+    "staff": [
+     "Expired offers can also be reopened by the assistant tools, with the same checks as the Reopen offer button: the car must still be free and the renter gets the usual offer email and text."
+    ]
+   }
+  },
+  "u20261221": {
+   "date": "2026-12-21",
+   "seq": 0,
+   "summary": "What went live on December 21, 2026.",
+   "sections": {
+    "admins": [
+     "Owner payouts that Airwallex refused for a missing field now go through on the next run."
     ]
    }
   }
