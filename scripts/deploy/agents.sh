@@ -36,12 +36,12 @@ install_agents() {
   if [ -n "$k" ]; then
     printf 'CARMA_ANTHROPIC_KEY=%s\n' "$k" | vps_ssh "umask 077 && cat > $t/anthropic.env"
   fi
-  # REQ-1217/1232: the browser's secret values (the 407 ETR sign-in; the company card for the issuers that keep no saved card),
+  # REQ-1217/1230: the browser's secret values (the 407 ETR sign-in; no card: agent paying waits for hard limits in code),
   # over stdin into a root-only file, moved to the state folder below. The agent types only the names; the browser fills in
   # the values, which the model never sees. Written only when the 407 sign-in is set (a run without secrets keeps the file).
   if [ -n "${CARMA_407_USER:-}" ] && [ -n "${CARMA_407_PASSWORD:-}" ]; then
     local sec="" n v q
-    for n in CARMA_407_USER CARMA_407_PASSWORD CARMA_CARD_NUMBER CARMA_CARD_EXPIRY CARMA_CARD_CVC CARMA_CARD_NAME CARMA_CARD_POSTAL; do
+    for n in CARMA_407_USER CARMA_407_PASSWORD; do
       v="${!n:-}"; v="${v//[$'\r\n']/}"
       # dotenv quoting (Playwright --secrets): single quotes keep # and spaces as they are; a value with a single quote in double quotes
       if [[ "$v" == *"'"* ]]; then q='"'; else q="'"; fi

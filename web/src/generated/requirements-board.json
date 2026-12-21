@@ -10985,8 +10985,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 21 2026 20:30 UTC (Abbas)",
-  "done_when": "on the live site the open 407 pay To do is paid by the Finance agent with the company card and recorded, and an unmatched ticket on a car not on rent is filed as a dispute, both without a person.",
-  "reason": "migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (record_ticket_paid, ticket_pay_close, ticket_dispute_grounds no booking, ticket_regrade); web/src/features/api-access/tools.ts; office-agent/briefs/finance.md, common.md",
+  "done_when": "on the live site an unmatched ticket on a car not on rent is filed as a dispute without a person, and (stage 2) a pay To do is paid by the Finance agent within the hard limits and recorded, with every refusal tested.",
+  "reason": "migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (record_ticket_paid, ticket_pay_close, ticket_dispute_grounds no booking, ticket_regrade, job_recover_charges); web/src/features/api-access/tools.ts; office-agent/briefs/finance.md",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1232 block)"
  },
  {

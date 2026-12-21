@@ -35,12 +35,6 @@ jobs:
       # REQ-1217: the 407 ETR sign-in for the finance agent's browser (pasted by the owner; used by name, never shown to the model)
       CARMA_407_USER: ${{ secrets.CARMA_407_USER }}
       CARMA_407_PASSWORD: ${{ secrets.CARMA_407_PASSWORD }}
-      # REQ-1232: the company card, typed by name by the finance agent's browser where an issuer keeps no saved card
-      CARMA_CARD_NUMBER: ${{ secrets.CARMA_CARD_NUMBER }}
-      CARMA_CARD_EXPIRY: ${{ secrets.CARMA_CARD_EXPIRY }}
-      CARMA_CARD_CVC: ${{ secrets.CARMA_CARD_CVC }}
-      CARMA_CARD_NAME: ${{ secrets.CARMA_CARD_NAME }}
-      CARMA_CARD_POSTAL: ${{ secrets.CARMA_CARD_POSTAL }}
       ACTION: ${{ inputs.action }}
     steps:
       - uses: actions/checkout@v4

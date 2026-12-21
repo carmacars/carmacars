@@ -205,7 +205,8 @@ select test.eq('pay: record_ticket_paid is the Paid the authority door', app.api
 select app.record_toll_authority_payment(test.id('rt7:g4'), test.id('rt7_fin'), 'CONF-1');
 select test.eq('pay: the pay To do of the notice is done once it is recorded as paid',
   (select string_agg(status, ',') from tasks where dedupe_key = 'ticket_pay:' || test.id('rt7:g4')), 'done');
-select test.ok('pay: the pay steps go to the Finance agent with the card names, never a number', app.agent_finance_steps('ticket_pay') like '%CARMA_CARD_NUMBER%record_ticket_paid%');
+select test.ok('pay: the agent is never given a pay To do or a card (paying waits for hard limits in code)', app.agent_finance_steps('ticket_pay') not like '%CARD%'
+  and not exists (select 1 from pg_trigger g where g.tgname = 'tasks_agent_finance' and pg_get_triggerdef(g.oid) like '%ticket_pay%'));
 -- REQ-1230/1232 (7342): the connector: read_toll_notice is previewed then confirmed (the web layer then reads the bytes); a notice
 -- already paid is refused, so the agent never pays it twice
 create table test.rt7_ps as select id, api_access_enabled e, api_calls_per_minute n from program_settings;
@@ -221,6 +222,15 @@ select test.eq('connector: read_toll_notice previews, then its confirm hands the
   'true/toll_file');
 select test.eq('connector: a notice already recorded as paid is refused (never paid twice)',
   app.api_call(test.rt7_h('cc_live_rt7_key'), 'record_ticket_paid', jsonb_build_object('id', test.id('rt7:g4'), 'reference', 'CONF-2'), 'test') ->> 'status', '409');
+-- REQ-1232: an agent key may never record a payment (agent paying waits for hard limits in code)
+select test.mk_user('rt7_ag', 'va', 'finance');
+insert into api_keys (user_id, kind, name, prefix, key_hash, scopes, created_by)
+select test.id('rt7_ag'), kind, 'Finance agent', 'cc_live_rt7a', test.rt7_h('cc_live_rt7_agent'), scopes, test.id('rt7_adm') from api_keys where key_hash = test.rt7_h('cc_live_rt7_key');
+create table test.rt7_ar as select role, user_id from agent_roles where role = 'finance';
+update agent_roles set user_id = test.id('rt7_ag') where role = 'finance';
+select test.eq('connector: the Finance agent cannot record a payment',
+  app.api_call(test.rt7_h('cc_live_rt7_agent'), 'record_ticket_paid', jsonb_build_object('id', test.id('rt7:g1'), 'reference', 'AG-1'), 'test') ->> 'status', '403');
+update agent_roles a set user_id = r.user_id from test.rt7_ar r where r.role = a.role;
 update program_settings p set api_access_enabled = r.e, api_calls_per_minute = r.n from test.rt7_ps r where r.id = p.id;
 -- REQ-1232 (7342): a ticket no booking matches is disputed after its first hour (a person may tie it meanwhile); a 407 trip is not
 insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, created_at)

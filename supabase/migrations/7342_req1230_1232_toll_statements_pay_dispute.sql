@@ -1,5 +1,6 @@
 -- 7342 (REQ-1230, REQ-1231, REQ-1232; Abbas Dec 21 2026): the finance agent downloads the 407 statements and checks the ticket
--- places by itself, pays the issuers with the company card saved in their accounts, and disputes a ticket no booking matches.
+-- places by itself, and disputes a ticket no booking matches. Paying by the agent waits for hard limits in code (next train):
+-- the pay To dos stay with a person, who records the payment (record_ticket_paid on the connector, or Paid the authority).
 -- Live Dec 18 to 21: 33 renter 407 tolls waited for a copy of the statement, the sweep To do of Dec 18 was never done, and every
 -- finance agent run that needed the browser failed (the runner side is fixed in office-agent/agent.mjs).
 --   1. read_toll_notice (connector): the agent's downloaded statement or notice, read as the Read a notice screen reads it (the web
@@ -9,8 +10,7 @@
 --      a statement read twice never stops the automatic confirm and the hourly job then charges the renter. Same on the screen.
 --   3. record_ticket_paid (connector) = "Paid the authority"; the pay To do closes by itself once every notice of it is paid.
 --   4. A ticket no booking matches (unmatched an hour after it was logged) has grounds: it is disputed (REQ-1232).
---   5. The pay To dos go to the finance agent: pay with the card saved in the issuer's account (or typed by name from the
---      browser's secrets), the exact amount, at most $1,000 a To do; anything else is handed back.
+--   5. The finance agent gets the sweep, the disputes and the failed charges (its browser now starts); never the pay To dos.
 -- No applied migration is edited.
 set local check_function_bodies = off;
 
@@ -88,7 +88,11 @@ declare
   v_result jsonb;
   v_confirm boolean := coalesce((a ->> 'confirm')::boolean, false);
 begin
-  -- REQ-1232: never record (or pay) a notice twice: the preview already says it was paid
+  -- REQ-1232: an agent never records a payment (agent paying waits for hard limits in code); a person records it
+  if p_tool = 'record_ticket_paid' and exists (select 1 from api_keys k join agent_roles ar on ar.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null) then
+    return jsonb_build_object('ok', false, 'status', 403, 'error', 'This tool is not allowed for an agent: a person pays the issuer and records it in Admin.');
+  end if;
+  -- never record (or pay) a notice twice: the preview already says it was paid
   if p_tool = 'record_ticket_paid' and exists (select 1 from toll_tickets t where t.id::text = a ->> 'id' and t.paid_by_company_at is not null) then
     return jsonb_build_object('ok', false, 'status', 409, 'error', 'This notice is already recorded as paid to the issuer: do not pay it again.');
   end if;
@@ -229,19 +233,15 @@ $n$  for t in select * from toll_tickets where dispute_stage = 'not_disputed' an
   return n;
 end$n$);
 
--- the hourly job does not open a pay To do for a ticket no booking matches (it goes to dispute after its first hour), and the
--- pay To do names the Finance agent's card payment
+-- the hourly job does not open a pay To do for a ticket no booking matches (it goes to dispute after its first hour)
 select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
 $o$and tt.matched_to not in ('owner_outside_program', 'turo_only')
               group by 1$o$,
 $n$and tt.matched_to not in ('owner_outside_program', 'turo_only')
                 and not (tt.kind <> 'toll_invoice' and tt.matched_to = 'unmatched' and tt.status = 'logged')
               group by 1$n$);
-select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
-$o$Pay it on the issuer''s page (a card is never typed by an agent), then press$o$,
-$n$The Finance agent pays it on the issuer''s page with the company card (REQ-1232); a person may pay it instead. Then press$n$);
 
--- ================================================================ 5. the pay To dos go to the finance agent
+-- ================================================================ 5. the finance agent's work (the browser now starts)
 create or replace function app.agent_finance_steps(p_type text) returns text
 language sql immutable as $$
   select case p_type
@@ -249,20 +249,14 @@ language sql immutable as $$
       'Do the deposit check sweep now. 1. 407 ETR: open the 407 account link of the sweep (Money > Deposit reviews). To sign in, type the names CARMA_407_USER and CARMA_407_PASSWORD exactly as written (the browser fills in the real values). If it asks for a code, or the names are not set up, hand back with "407 sign-in needed". Download every statement or trip file newer than the last one read (CSV if offered, else PDF), then call read_toll_notice with file = the downloaded file''s name (preview, then confirm): the site attaches it to the trips already logged and reads the new ones; the hourly job charges the renters. 2. Every ticket place on the sweep: open its link, look up each plate (the company RIN is on the sweep page) and record found or nothing for that place. A ticket found: download or screenshot it and read_toll_notice it. 3. When every place is checked, finish with complete_todo and say what you found.'
     when 'ticket_dispute' then
       'This notice has grounds to dispute (the To do says which; "No booking matches" means the car was not on a rental then). Call list_tolls with the notice number and follow flow.links: file the dispute on the issuer''s page with true facts only, then dispute_ticket stage filed with the grounds and the issuer''s reference. If the issuer page is not in the links or asks for a password, hand back.'
-    when 'ticket_pay' then
-      'Pay the issuer with the company card (REQ-1232). 1. list_tolls the notices of this To do; pay only notices at not_disputed, never one in dispute. 2. Open the issuer''s page from flow.links. 407 ETR: sign in by the names CARMA_407_USER and CARMA_407_PASSWORD and pay with the card saved on the account. A place with no saved card: type the names CARMA_CARD_NUMBER, CARMA_CARD_EXPIRY, CARMA_CARD_CVC, CARMA_CARD_NAME and CARMA_CARD_POSTAL (the browser fills in the values; never type a number yourself). 3. Pay exactly the amount of these notices, at most $1,000 for this To do. If the page asks for a different amount, more than $1,000, a code, or no saved card and no card names work: pay nothing and hand back with what the page shows. 4. After the page shows the payment done, record_ticket_paid for each notice with the confirmation number; the To do closes by itself. Never pay twice: if list_tolls shows a notice already paid, or the issuer''s payment history already shows this payment, skip it and record_ticket_paid with that payment''s number.'
     else
       'A charge did not go through by itself. Read the reason, look at the booking (get_booking, fee_evidence, list_tolls). A missing copy of the 407 statement: download it from the 407 account (sign in by the names CARMA_407_USER and CARMA_407_PASSWORD) and read_toll_notice it with file = its name. Otherwise fix it with your tools if you can, or hand back with the reason and what a person must do. Never tell a renter an amount yourself: the system emails them.'
   end
 $$;
-drop trigger tasks_agent_finance on tasks;
-create trigger tasks_agent_finance after insert on tasks for each row
-  when ((new.queue = 'finance' and new.task_type in ('deposit_review_sweep', 'ticket_dispute', 'recover_charge_failed', 'recover_charge_review')) or new.task_type = 'ticket_pay')
-  execute function app.agent_finance_todo();
 
--- the open work of today goes to the agent once: the sweep, the pay To dos, the failed charges, the disputes
+-- the open work of today goes to the agent once: the sweep, the failed charges, the disputes
 select app.agent_enqueue('finance', 'todo', k.id::text, k.title, app.agent_finance_steps(k.task_type) || E'\n\nThe To do (' || k.id || '): ' || coalesce(k.detail, ''), null, 2)
   from tasks k
  where k.status in ('open', 'in_progress', 'waiting')
-   and k.task_type in ('deposit_review_sweep', 'ticket_pay', 'recover_charge_failed', 'ticket_dispute');
+   and k.task_type in ('deposit_review_sweep', 'recover_charge_failed', 'ticket_dispute');
 select app.ticket_regrade(now());
