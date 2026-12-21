@@ -6,5 +6,8 @@ carries owner and partner names, so no owner page may use CarPicker (guard test 
 
 Test: web/src/features/partner/supply.test.ts. No migration.
 
+## Guides
+No guide change: the field keeps its name and place; it only gains a search box.
+
 ## For partners
 - The car field in Block days and Insurance policy now has a search box when you have many cars.
