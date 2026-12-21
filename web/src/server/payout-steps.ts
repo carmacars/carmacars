@@ -14,6 +14,18 @@ const province = (p: string | null | undefined): string | null => {
   return PROVINCES[t.toLowerCase()] ?? null;
 };
 
+/** REQ-1061 (Dec 21 live): Airwallex refused every owner beneficiary with "This field is required" on bank_details.bank_name
+ *  (the Canada page does not list it, the account asks for it). The name comes from the institution number (Payments Canada);
+ *  an institution not listed still sends a name, so no payout waits on this table. */
+const CA_BANKS: Record<string, string> = {
+  '001': 'Bank of Montreal', '002': 'Bank of Nova Scotia', '003': 'Royal Bank of Canada', '004': 'Toronto-Dominion Bank',
+  '006': 'National Bank of Canada', '010': 'Canadian Imperial Bank of Commerce', '016': 'HSBC Bank Canada', '030': 'Canadian Western Bank',
+  '039': 'Laurentian Bank of Canada', '219': 'ATB Financial', '260': 'Citibank Canada', '320': "President's Choice Financial",
+  '540': 'Manulife Bank of Canada', '612': 'Home Trust Company', '614': 'Tangerine Bank', '618': 'B2B Bank', '623': 'Equitable Bank',
+  '815': 'Desjardins', '828': 'Central 1 Credit Union', '837': 'Meridian Credit Union'
+};
+export const caBankName = (institution: string): string => CA_BANKS[(institution ?? '').trim()] ?? `Canadian financial institution ${(institution ?? '').trim()}`;
+
 /** The beneficiary for one verified Canadian bank account (Local EFT). The address goes only when it is complete. */
 export function beneficiaryBody(c: PayoutClaim, accountNumber: string): Record<string, unknown> {
   const p = c.payee;
@@ -32,6 +44,7 @@ export function beneficiaryBody(c: PayoutClaim, accountNumber: string): Record<s
       ...(address ? { address } : {}),
       bank_details: {
         account_currency: 'CAD', account_name: c.bank.account_holder.trim(), account_number: digits, bank_country_code: 'CA', local_clearing_system: 'EFT',
+        bank_name: caBankName(c.bank.institution_no),
         account_routing_type1: 'institution_number', account_routing_value1: c.bank.institution_no,
         account_routing_type2: 'transit_number', account_routing_value2: c.bank.transit_no
       }
