@@ -7,6 +7,10 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 21 2026 22:00Z, release thread, be2ath claim)
+- REQ: 1268 (1264-1267 be2ath insurers (PR 54), renumbered from 1258-1261; REQ-1236 stays a9vtm5's record)
+- Migration: 7365 (7362-7364 be2ath, renumbered from 7347-7349). Full current claims: 7339 uhma6p; 7340 li80px; 7342-7343 zvypsa; 7344 07invv; 7345-7346 zero-errors; 7347 2y5y6j; 7348-7350 17u08z; 7351-7352 staff menus; 7353 5sbtcc; 7354-7357 and 7361 kzndfv; 7358-7360 e18vui; 7362-7364 be2ath
+
 ## Next free (Dec 21 2026 21:55Z, release thread, kzndfv claim)
 - REQ: 1264 (1263 kzndfv live payout chart)
 - Migration: 7362 (kzndfv holds 7354-7357 and 7361; 7358-7360 stay with e18vui)
