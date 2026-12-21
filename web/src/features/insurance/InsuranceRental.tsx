@@ -26,7 +26,7 @@ export interface InsRental {
     approved_cents: number | null; negotiating_at: string | null; negotiation_note: string | null; written_off_cents: number; written_off_reason: string | null; edited: boolean;
     working: Working; current: Snapshot; aging_days: number | null };
   from_booking: Working;
-  /** 7348 (REQ-1241): the invoice number as typed on the booking; the Match invoice numbers button sets the invoice's number to it */
+  /** 7363 (REQ-1241): the invoice number as typed on the booking; the Match invoice numbers button sets the invoice's number to it */
   booking_invoice_number?: string | null;
   versions: Array<{ id: string; version: number; kind: 'estimate' | 'invoice'; snapshot: Snapshot; emailed_to: string | null; sent_at: string; sent_by: string | null;
     /** 5204 (REQ-136): each email of the version and how it went; the bounce and the claims email it went to again */

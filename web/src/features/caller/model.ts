@@ -14,7 +14,7 @@ export interface CallerRenter {
 export interface LiveCall {
   id: string; thread_id: string; number: string; display: string; at: string; answered_at: string | null; ended_at: string | null; missed: boolean; live: boolean;
   kind: 'staff' | 'renter' | 'owner' | 'lead' | 'insurer' | 'unknown'; who: string; lead_id: string | null; owner_id: string | null; renter: CallerRenter | null;
-  /** 7347 (REQ-1259): the insurance company (and adjuster) on the phone, with its active claims, the rates it authorized before and its profile entries */
+  /** 7362 (REQ-1265): the insurance company (and adjuster) on the phone, with its active claims, the rates it authorized before and its profile entries */
   insurer?: InsurerCard | null;
   /** r35 (0970): fleet when the call is about a pickup, a return, a delivery or a car on rent (it rings for Fleet first) */
   lane?: 'fleet' | 'cs';
@@ -217,7 +217,7 @@ export function faqSearch(faq: HelpFaq[], q: string, max = 5): HelpFaq[] {
   }).filter((x) => x.hit).sort((a, b) => b.inTitle - a.inTitle || a.i - b.i).slice(0, max).map((x) => x.f);
 }
 
-// ---------------------------------------------------------------- an insurance company on the phone (7347, REQ-1259)
+// ---------------------------------------------------------------- an insurance company on the phone (7362, REQ-1265)
 /** The claim's page in the person's portal. */
 export function claimHref(portal: Portal, n: string): string {
   return `${portal === 'admin' ? '/admin' : '/staff'}/insurance-replacements/${encodeURIComponent(n)}`;

@@ -109,7 +109,7 @@
 .rn-remove { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; color: inherit; }
 .rn--compact .rn-list li { font-size: 0.9rem; }
 
-/* An insurance company on the phone (7347): its active claims, a note box on each, the rates it authorized before */
+/* An insurance company on the phone (7362): its active claims, a note box on each, the rates it authorized before */
 .ic-claims { display: grid; gap: 6px; }
 .ic-claim-list, .ic-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ic-claim { border: 1px solid var(--line); border-radius: var(--ui-r-card); padding: var(--s-2) var(--s-3); display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }

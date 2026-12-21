@@ -8,7 +8,7 @@ import { Card, PageHead, Table, t } from '@/features/admin/ui';
 // customer. The database decides (app.comms_link); a booking chosen also takes the conversation's calls and texts.
 export interface UnmatchedThread extends Record<string, unknown> { id: string; number: string; name: string | null; last_at: string; last_direction: string | null; preview: string | null; calls: number; texts: number; insurer?: InsurerRentals | null }
 export interface UnmatchedEmail extends Record<string, unknown> { id: string; from: string; name: string | null; to: string | null; subject: string | null; preview: string | null; received_at: string; insurer?: InsurerRentals | null }
-/** 7348 (REQ-1235): an email or conversation from an insurer's address or phone, with that company's active rentals */
+/** 7363 (REQ-1235): an email or conversation from an insurer's address or phone, with that company's active rentals */
 export interface InsurerRentals { id: string; name: string; adjuster: string | null; rentals: Array<{ booking_number: string; claim_number: string | null; renter: string; car: string | null; stage: string; mine: boolean }> }
 export interface Unmatched { days: number; threads: UnmatchedThread[]; emails: UnmatchedEmail[] }
 

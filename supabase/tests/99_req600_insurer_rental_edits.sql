@@ -236,66 +236,66 @@ select test.eq('REQ-1171: Switch to insurance replacement starts from what the r
 select test.ok('REQ-1171: the helpers are not open to visitors', not has_function_privilege('anon', 'app.booking_is_insurer_request(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'app.insurer_request_clean(jsonb)', 'execute'));
 
--- ================================================================ REQ-1258 to 1259 (7347): insurance companies are contacts, with their claims, profile and rates
+-- ================================================================ REQ-1264 to 1259 (7362): insurance companies are contacts, with their claims, profile and rates
 select test.mk_user('rq6_fleet', 'va', 'fleet');
 create function test.rq6ins() returns uuid language sql stable as $$ select (test.rq6v('ins') #>> '{}')::uuid $$;
 update insurers set claims_phone = '(905) 555-0188', billing_phone = '+19055550189' where id = test.rq6ins();
 insert into insurer_adjusters (insurer_id, name, email, phone) values (test.rq6ins(), 'Jane Rq6', 'jane.rq6@example.test', '(416) 555-0377 ext. 22');
-select test.eq('REQ-1258: an adjuster''s phone (extension dropped) finds the adjuster and the company', app.insurer_for_number('+14165550377') ->> 'label', 'Jane Rq6 (Rq6 Example Mutual)');
-select test.eq('REQ-1258: the company''s claims line finds the company', app.insurer_for_number('(905) 555-0188') ->> 'label', 'Rq6 Example Mutual');
-select test.ok('REQ-1258: a number of nobody finds nothing', app.insurer_for_number('+14165550100') is null);
-select test.ok('REQ-1258: Quo is given the company (claims and billing line) and the adjuster with the company',
+select test.eq('REQ-1264: an adjuster''s phone (extension dropped) finds the adjuster and the company', app.insurer_for_number('+14165550377') ->> 'label', 'Jane Rq6 (Rq6 Example Mutual)');
+select test.eq('REQ-1264: the company''s claims line finds the company', app.insurer_for_number('(905) 555-0188') ->> 'label', 'Rq6 Example Mutual');
+select test.ok('REQ-1264: a number of nobody finds nothing', app.insurer_for_number('+14165550100') is null);
+select test.ok('REQ-1264: Quo is given the company (claims and billing line) and the adjuster with the company',
   exists (select 1 from app.quo_people_v q where q.n = '+19055550188' and q.kind = 'insurer' and q.name = 'Rq6 Example Mutual' and q.company = 'Rq6 Example Mutual')
   and exists (select 1 from app.quo_people_v q where q.n = '+19055550189' and q.kind = 'insurer')
   and exists (select 1 from app.quo_people_v q where q.n = '+14165550377' and q.kind = 'insurer_adjuster' and q.name = 'Jane Rq6 (Rq6 Example Mutual)' and q.company = 'Rq6 Example Mutual'));
-select test.ok('REQ-1258: the three numbers are marked for the Quo sync', (select count(*) = 3 from quo_contacts where number in ('+19055550188', '+19055550189', '+14165550377') and dirty_at is not null));
-select test.ok('REQ-1258: a call from the adjuster is a thread of the adjuster, named as the company shows it',
+select test.ok('REQ-1264: the three numbers are marked for the Quo sync', (select count(*) = 3 from quo_contacts where number in ('+19055550188', '+19055550189', '+14165550377') and dirty_at is not null));
+select test.ok('REQ-1264: a call from the adjuster is a thread of the adjuster, named as the company shows it',
   (select t.insurer_id = test.rq6ins() and t.adjuster_id is not null and t.name = 'Jane Rq6 (Rq6 Example Mutual)' from app.phone_thread_for('+14165550377') t));
 insert into phone_activity (thread_id, kind, direction, started_at) select id, 'call', 'in', now() from phone_threads where number = '+14165550377';
-select test.eq('REQ-1260: the call is on the insurer''s profile at once', (select body from insurer_contact_log where insurer_id = test.rq6ins() and kind = 'call'), 'Call from them, on now');
+select test.eq('REQ-1266: the call is on the insurer''s profile at once', (select body from insurer_contact_log where insurer_id = test.rq6ins() and kind = 'call'), 'Call from them, on now');
 update phone_activity set answered_at = now(), ended_at = now(), duration_seconds = 125 where thread_id = (select id from phone_threads where number = '+14165550377');
-select test.eq('REQ-1260: the same entry gets the length of the call when it ends', (select (count(*), max(body))::text from insurer_contact_log where insurer_id = test.rq6ins() and kind = 'call'), '(1,"Call from them, 2 min 05 s")');
-select test.ok('REQ-1260: the insurer and the adjuster have a last contact', (select i.last_contact_at is not null and a.last_contact_at is not null from insurers i, insurer_adjusters a where i.id = test.rq6ins() and a.insurer_id = i.id and a.email = 'jane.rq6@example.test'));
+select test.eq('REQ-1266: the same entry gets the length of the call when it ends', (select (count(*), max(body))::text from insurer_contact_log where insurer_id = test.rq6ins() and kind = 'call'), '(1,"Call from them, 2 min 05 s")');
+select test.ok('REQ-1266: the insurer and the adjuster have a last contact', (select i.last_contact_at is not null and a.last_contact_at is not null from insurers i, insurer_adjusters a where i.id = test.rq6ins() and a.insurer_id = i.id and a.email = 'jane.rq6@example.test'));
 insert into inbound_emails (message_id, from_address, subject, body) values ('rq6-insurer-mail-1', 'Jane.Rq6@Example.Test', 'Claim RQ6-1 update', 'The rate is approved.');
 select test.ok('REQ-1235: an email from the adjuster is tied to the insurer and the adjuster, and logged on the profile',
   (select e.insurer_id = test.rq6ins() and e.adjuster_id is not null from inbound_emails e where e.message_id = 'rq6-insurer-mail-1')
   and exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'email' and l.body = 'Email from them: Claim RQ6-1 update'));
-select test.ok('REQ-1260: an authorization recorded on a rental is on the profile with no one typing it',
+select test.ok('REQ-1266: an authorization recorded on a rental is on the profile with no one typing it',
   exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'authorization' and l.auto and l.body like 'Authorized $%a day on CC-%'));
-select test.ok('REQ-1261: the rates authorized before are kept by class, for the company and for the adjuster',
+select test.ok('REQ-1267: the rates authorized before are kept by class, for the company and for the adjuster',
   jsonb_array_length(app.insurer_rate_history(test.rq6ins(), null)) >= 1
   and (select (e ->> 'last_rate_cents')::bigint > 0 from jsonb_array_elements(app.insurer_rate_history(test.rq6ins(), null)) e limit 1));
 update bookings set insurer_adjuster_id = (select id from insurer_adjusters where email = 'jane.rq6@example.test') where id = (test.rq6b('past')).id;
-select test.ok('REQ-1261: the adjuster''s own rental shows in the adjuster''s rates', jsonb_array_length(app.insurer_rate_history(test.rq6ins(), (select id from insurer_adjusters where email = 'jane.rq6@example.test'))) >= 1);
-select test.ok('REQ-1259: the card lists the active claims with the adjuster''s own first, and each one''s authorized rate',
+select test.ok('REQ-1267: the adjuster''s own rental shows in the adjuster''s rates', jsonb_array_length(app.insurer_rate_history(test.rq6ins(), (select id from insurer_adjusters where email = 'jane.rq6@example.test'))) >= 1);
+select test.ok('REQ-1265: the card lists the active claims with the adjuster''s own first, and each one''s authorized rate',
   (select (c -> 'claims' -> 0 ->> 'mine')::boolean and jsonb_array_length(c -> 'claims') >= 2 and (c -> 'claims' -> 0 ->> 'authorized_daily_rate_cents')::bigint = 5000
           and c #>> '{adjuster,name}' = 'Jane Rq6' and c #>> '{insurer,name}' = 'Rq6 Example Mutual'
      from (select app.insurer_call_card(test.id('rq6_admin'), test.rq6ins(), (select id from insurer_adjusters where email = 'jane.rq6@example.test')) as c) x));
-select test.ok('REQ-1259: the pop-up lists the call as an insurance call with its card, for an Admin and for customer service',
+select test.ok('REQ-1265: the pop-up lists the call as an insurance call with its card, for an Admin and for customer service',
   (select bool_and(e ->> 'kind' = 'insurer' and e ->> 'who' = 'Jane Rq6 (Rq6 Example Mutual)' and jsonb_array_length(e #> '{insurer,claims}') >= 2)
      from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377'));
 update phone_activity set sent_by = test.id('rq6_cs') where thread_id = (select id from phone_threads where number = '+14165550377');
-select test.ok('REQ-1259: customer service sees it too, when the call is theirs (own calls only, REQ-933)', (select count(*) >= 1 from jsonb_array_elements(app.caller_live(test.id('rq6_cs'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' = 'insurer'));
-select test.ok('REQ-1259: Fleet, who does not work insurance replacements, gets no insurer card', (select count(*) = 0 from jsonb_array_elements(app.caller_live(test.id('rq6_fleet'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' = 'insurer'));
+select test.ok('REQ-1265: customer service sees it too, when the call is theirs (own calls only, REQ-933)', (select count(*) >= 1 from jsonb_array_elements(app.caller_live(test.id('rq6_cs'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' = 'insurer'));
+select test.ok('REQ-1265: Fleet, who does not work insurance replacements, gets no insurer card', (select count(*) = 0 from jsonb_array_elements(app.caller_live(test.id('rq6_fleet'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' = 'insurer'));
 -- notes from the call
 select app.door(test.id('rq6_cs'), 'aal2', 'va_do', 'insurer_note_add', jsonb_build_object('body', 'Adjuster will confirm the extension tomorrow', 'booking_number', (test.rq6b('past')).booking_number));
-select test.ok('REQ-1259: a note typed on a claim is on the rental''s notes and on the insurer''s profile',
+select test.ok('REQ-1265: a note typed on a claim is on the rental''s notes and on the insurer''s profile',
   exists (select 1 from insurer_rental_notes n where n.booking_id = (test.rq6b('past')).id and n.body = 'Adjuster will confirm the extension tomorrow')
   and exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'note' and not l.auto and l.body = (test.rq6b('past')).booking_number || ': Adjuster will confirm the extension tomorrow'));
 select app.door(test.id('rq6_cs'), 'aal2', 'va_do', 'insurer_note_add', jsonb_build_object('body', 'Prefers email after 4 pm', 'adjuster_id', (select id from insurer_adjusters where email = 'jane.rq6@example.test')));
-select test.ok('REQ-1259: a note on the adjuster is on the insurer''s profile, with the adjuster',
+select test.ok('REQ-1265: a note on the adjuster is on the insurer''s profile, with the adjuster',
   exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'note' and l.body = 'Prefers email after 4 pm' and l.adjuster_id is not null and l.created_by = test.id('rq6_cs')));
-select test.throws('REQ-1259: a note needs words', $$select app.insurer_note_add(test.id('rq6_cs'), '{"body": " ", "insurer_id": "00000000-0000-0000-0000-000000000000"}'::jsonb)$$, '%Write the note%');
-select test.throws('REQ-1259: Fleet cannot write insurer notes', $$select app.insurer_note_add(test.id('rq6_fleet'), jsonb_build_object('body', 'x', 'insurer_id', test.rq6ins()))$$, '%Insurance replacements are for%');
-select test.ok('REQ-1260: the insurer page reads the profile timeline and each adjuster''s rates',
+select test.throws('REQ-1265: a note needs words', $$select app.insurer_note_add(test.id('rq6_cs'), '{"body": " ", "insurer_id": "00000000-0000-0000-0000-000000000000"}'::jsonb)$$, '%Write the note%');
+select test.throws('REQ-1265: Fleet cannot write insurer notes', $$select app.insurer_note_add(test.id('rq6_fleet'), jsonb_build_object('body', 'x', 'insurer_id', test.rq6ins()))$$, '%Insurance replacements are for%');
+select test.ok('REQ-1266: the insurer page reads the profile timeline and each adjuster''s rates',
   (select jsonb_array_length(x -> 'contact_log') >= 4 and jsonb_array_length(x -> 'adjuster_rates') >= 1 and x -> 'last_contact_at' is not null
      from (select app.insurer_billing(test.id('rq6_admin'), jsonb_build_object('insurer', test.rq6ins())) as x) y));
-select test.ok('REQ-1258: the new functions are for the server only',
+select test.ok('REQ-1264: the new functions are for the server only',
   not has_function_privilege('authenticated', 'app.insurer_call_card(uuid, uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.insurer_for_number(text)', 'execute')
   and not has_function_privilege('authenticated', 'app.insurer_note_add(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_log_contact(uuid, uuid, uuid, text, text, uuid, boolean, uuid, timestamptz)', 'execute'));
-select test.ok('REQ-1260: the profile table is Admin-only behind row-level security', (select relrowsecurity from pg_class where oid = 'public.insurer_contact_log'::regclass));
+select test.ok('REQ-1266: the profile table is Admin-only behind row-level security', (select relrowsecurity from pg_class where oid = 'public.insurer_contact_log'::regclass));
 
--- ================================================================ REQ-1241 and REQ-1235 (7348)
+-- ================================================================ REQ-1241 and REQ-1235 (7363)
 select test.ok('REQ-1241: the rental read carries no typed number until one is typed', (app.insurer_rental_json(test.id('rq6_admin'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) -> 'booking_invoice_number') = 'null'::jsonb);
 select app.door(test.id('rq6_fin'), 'aal2', 'ops_do', 'insurer_invoice_number_sync', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'invoice_number', ' CA-2026-0042 '));
 select test.eq('REQ-1241: Match invoice numbers sets the invoice number to the one typed on the booking, and keeps it on the booking',

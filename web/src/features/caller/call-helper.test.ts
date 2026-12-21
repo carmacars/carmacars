@@ -137,7 +137,7 @@ test('the helper is wired: its read goes through the phone route, the Admin page
   assert.match(pop, /addEventListener\('pointerdown'/);
 });
 
-// 7347 (REQ-1258 to 1259): an insurance company on the phone
+// 7362 (REQ-1264 to 1259): an insurance company on the phone
 const claim = (over: Partial<InsurerClaim> = {}): InsurerClaim => ({ booking_number: 'CC-10900', claim_number: 'C-77', renter: 'Rae Example', car: '2024 Kia Sorento', plate: null,
   pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-10T15:00:00Z', stage: 'on_rent', adjuster: 'Jane Doe', mine: false, claim_status: null, claim_status_at: null, claim_status_note: null,
   authorized_daily_rate_cents: 7500, authorized_days: 10, invoice_number: null, balance_cents: null, last_note: null, ...over });

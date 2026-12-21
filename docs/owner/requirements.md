@@ -23,7 +23,7 @@ Turns read: 0-1771 (earlier audit), 3378-3484, 3558-3577 and 3578-3777 (ninth pa
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
-Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the unread ranges are now read. Turns 3485-3523, 3973-4114, 4447-4583 and 4981-5096 were read with read_conversation; the rest, when its hourly budget ran out, through the claude.ai chat API in Chrome by message index: #4260-#4593 (turns 4115-4446), #4734-#5133 (turns 4581-4980), #5243-#5638 (turns 5090-5519) and #7233-#7497 (Nov 29 14:39 to Dec 2 14:20; turns 6993-7072 by read_conversation). Owner messages from Dec 2 14:22 to Dec 4 01:17 are in the Dec 4 re-read section (REQ-543 to REQ-615). All turns of chat 583ba2e3 to Dec 4 are now read. Not read or not proven: turns 4572-4574 (between the two A2 passes, likely assistant), even turns 4986-4998 (assumed assistant, not opened), message indexes #7349-#7352 and #7355-#7356 (edited or branched, absent from the main branch); 3524-3557 still lack a full REQ-text dedupe. Not seen: the owner's Dec 1 PDF (blindspot-invoice-INS-5002.pdf) and the screenshots inside two renters' Quo chats (REQ-671, see the audit files). Eight reel and TikTok links are listed in REQ-599 and still have to be watched.
+Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the unread ranges are now read. Turns 3485-3523, 3973-4114, 4447-4583 and 4981-5096 were read with read_conversation; the rest, when its hourly budget ran out, through the claude.ai chat API in Chrome by message index: #4260-#4593 (turns 4115-4446), #4734-#5133 (turns 4581-4980), #5243-#5638 (turns 5090-5519) and #7233-#7497 (Nov 29 14:39 to Dec 2 14:20; turns 6993-7072 by read_conversation). Owner messages from Dec 2 14:22 to Dec 4 01:17 are in the Dec 4 re-read section (REQ-543 to REQ-615). All turns of chat 583ba2e3 to Dec 4 are now read. Not read or not proven: turns 4572-4574 (between the two A2 passes, likely assistant), even turns 4986-4998 (assumed assistant, not opened), message indexes #7364-#7352 and #7355-#7356 (edited or branched, absent from the main branch); 3524-3557 still lack a full REQ-text dedupe. Not seen: the owner's Dec 1 PDF (blindspot-invoice-INS-5002.pdf) and the screenshots inside two renters' Quo chats (REQ-671, see the audit files). Eight reel and TikTok links are listed in REQ-599 and still have to be watched.
 
 ## 1. Photos
 
@@ -13347,42 +13347,42 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
 
-### REQ-1258 Every insurance company and adjuster is a saved contact under the company's name (Dec 21 2026)
+### REQ-1264 Every insurance company and adjuster is a saved contact under the company's name (Dec 21 2026)
 - Status: in progress
 - Asked: Dec 21 2026 20:34 UTC (Abbas: "every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. ... This is all stuff I've mentioned before, and I don't like that I'm repeating it. Please make sure that anything else I've said before also gets done.")
 - Owner: "every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact"
 - Rule: each insurer's claims and billing phone is a Quo contact named as the company ("Intact Insurance", company field the same); each adjuster's phone is a contact named "Jane Doe (Intact Insurance)". They follow every edit (new insurer, new adjuster, a changed phone, a renamed company) through the Quo contact sync, and the site's call and text threads carry the same name and the insurer id. A phone typed with an extension ("416 555 0100 x123") is the number without the extension.
-- Proof: supabase/migrations/7347_req1258_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts
-- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1258 lines)
+- Proof: supabase/migrations/7362_req1264_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1264 lines)
 - Done when: on the live site a call or text from an adjuster's or insurer's number shows the company (and adjuster) as the caller's name in the call log, and Admin > Settings > Quo contacts lists the insurer and adjuster numbers as synced.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7347')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7362')
 
-### REQ-1259 The Call helper opens an insurer's active claims on every insurance call, with notes (Dec 21 2026)
+### REQ-1265 The Call helper opens an insurer's active claims on every insurance call, with notes (Dec 21 2026)
 - Status: in progress
 - Asked: Dec 21 2026 20:34 UTC (Abbas)
 - Owner: "you should be opening the call helper every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on"
 - Rule: a call with an insurer's or adjuster's number opens the caller pop-up as an insurance call: the company and adjuster, the Call helper, and the company's active claims (every insurance replacement not paid or written off), the adjuster's own first, each with its booking and claim number, renter, car, dates, where it stands (the claim status or the stage), the rate authorized, what is owed and the last note, a link to the claim and a note box on it. A note is written to the rental's notes (REQ-859) and the insurer's profile. Admin, Finance, customer service and sales (the people who work insurance replacements) see it.
-- Proof: supabase/migrations/7347_req1258_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts
-- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); web/src/features/caller/call-helper.test.ts
+- Proof: supabase/migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1265 lines); web/src/features/caller/call-helper.test.ts
 - Done when: a live call from an adjuster's number shows that adjuster's active claims with a note box on each, and a note typed there is on the rental.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_call_card')
 
-### REQ-1260 Insurance companies and adjusters keep their own profile up to date, like leads (Dec 21 2026)
+### REQ-1266 Insurance companies and adjusters keep their own profile up to date, like leads (Dec 21 2026)
 - Status: in progress
 - Asked: Dec 21 2026 20:34 UTC (Abbas)
 - Owner: "You should also be treating them kind of like how you treat leads, in the sense that you update notes and stuff about profiles and stuff automatically with each insurance company."
 - Rule: each insurer has a profile timeline (insurer_contact_log) the site writes by itself: every call, text and email with the company or an adjuster (with the length of the call), every rate authorized, every approval and payment of its invoices, and every note staff write on one of its claims or on the company. Each insurer and adjuster has a last-contact time. The Admin insurer page shows the timeline and an Add a note button; an insurer's email carries the insurer and adjuster (REQ-1235). Nobody types the automatic entries.
-- Proof: supabase/migrations/7347_req1258_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes)
-- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1260 lines)
+- Proof: supabase/migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1266 lines)
 - Done when: after a live call with an adjuster, the insurer's page lists the call, and an authorization recorded on a rental appears there with no one typing it.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'insurer_contact_log')
 
-### REQ-1261 The rates each insurer and adjuster approved before are kept and shown (Dec 21 2026)
+### REQ-1267 The rates each insurer and adjuster approved before are kept and shown (Dec 21 2026)
 - Status: in progress
 - Asked: Dec 21 2026 20:34 UTC (Abbas)
 - Owner: "And you should be keeping data for the approved rates previously with each insurance company and adjuster."
 - Rule: every rate an insurer authorized (REQ-975's authorization lines) is kept with its insurer, adjuster, class and vehicle. The call pop-up shows, by class, the last, lowest and highest daily rate this adjuster authorized and the same for the company; the Admin insurer page shows each adjuster's rates by class beside the authorizations by class and vehicle (REQ-1207).
-- Proof: supabase/migrations/7347_req1258_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster)
-- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1261 lines)
+- Proof: supabase/migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)
 - Done when: an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rate_history')

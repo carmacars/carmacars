@@ -1,4 +1,4 @@
--- 7347 (REQ-1258 to 1259, REQ-1235): insurance companies and their adjusters are treated like leads.
+-- 7362 (REQ-1264 to 1259, REQ-1235): insurance companies and their adjusters are treated like leads.
 -- Abbas, Dec 21: "every single insurance company should be saved as a contact as that company, so that when we're looking through
 -- our calls, we can see which company to call very easily ... you should be opening the call helper every time we're on the phone
 -- with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on ... treating
@@ -36,9 +36,9 @@ create index if not exists inbound_emails_insurer_idx on inbound_emails (insurer
 create index if not exists inbound_emails_adjuster_idx on inbound_emails (adjuster_id) where adjuster_id is not null;
 alter table insurers add column if not exists last_contact_at timestamptz;
 alter table insurer_adjusters add column if not exists last_contact_at timestamptz;
-comment on column phone_threads.insurer_id is 'REQ-1258 (7347): the insurance company whose phone this number is (an adjuster''s, or the claims or billing line). Set by app.phone_thread_for.';
-comment on column inbound_emails.insurer_id is 'REQ-1235 (7347): the insurer the email came from (its adjuster''s address, or its claims or billing address). Set when the email is stored.';
-comment on column insurers.last_contact_at is 'REQ-1259 (7347): the last call, text or email with this insurer, written by the insurer_contact_log triggers.';
+comment on column phone_threads.insurer_id is 'REQ-1264 (7362): the insurance company whose phone this number is (an adjuster''s, or the claims or billing line). Set by app.phone_thread_for.';
+comment on column inbound_emails.insurer_id is 'REQ-1235 (7362): the insurer the email came from (its adjuster''s address, or its claims or billing address). Set when the email is stored.';
+comment on column insurers.last_contact_at is 'REQ-1265 (7362): the last call, text or email with this insurer, written by the insurer_contact_log triggers.';
 
 -- ================================================================ 2. who owns a number
 -- "416-555-0100 x123" is the number 416-555-0100: the extension is dropped
@@ -122,7 +122,7 @@ create or replace view app.quo_people_v as
   union all
   select app.insurer_phone_e164(a.phone), 3, 'insurer_adjuster', a.id, a.name || ' (' || i.name || ')', a.email::text, i.name, 'Insurance adjuster', a.updated_at
     from insurer_adjusters a join insurers i on i.id = a.insurer_id where a.phone is not null and a.name is not null and a.is_active and i.is_active;
-comment on view app.quo_people_v is 'Quo contacts (0190, 7347): every person on the site with a phone number, as Quo should know them, insurance companies and their adjusters included; rank 1 (staff) is the strongest.';
+comment on view app.quo_people_v is 'Quo contacts (0190, 7362): every person on the site with a phone number, as Quo should know them, insurance companies and their adjusters included; rank 1 (staff) is the strongest.';
 
 create function app.insurer_quo_touch() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -146,11 +146,11 @@ create trigger insurer_adjuster_quo_touch after insert or delete or update of na
   for each row execute function app.insurer_quo_touch();
 
 -- ================================================================ 4. a thread knows its insurer
-alter function app.phone_thread_for(text) rename to phone_thread_for_pre7347;
+alter function app.phone_thread_for(text) rename to phone_thread_for_pre7362;
 create function app.phone_thread_for(p_number text) returns phone_threads
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  t phone_threads := app.phone_thread_for_pre7347(p_number);
+  t phone_threads := app.phone_thread_for_pre7362(p_number);
   j jsonb := app.insurer_for_number(t.number);
 begin
   if t.insurer_id is distinct from (j ->> 'insurer_id')::uuid or t.adjuster_id is distinct from (j ->> 'adjuster_id')::uuid then
@@ -160,8 +160,8 @@ begin
   end if;
   return t;
 end $$;
-select pg_temp.copy_grants('app.phone_thread_for(text)'::regprocedure, 'app.phone_thread_for_pre7347(text)'::regprocedure);
-revoke all on function app.phone_thread_for_pre7347(text) from public, anon, authenticated;
+select pg_temp.copy_grants('app.phone_thread_for(text)'::regprocedure, 'app.phone_thread_for_pre7362(text)'::regprocedure);
+revoke all on function app.phone_thread_for_pre7362(text) from public, anon, authenticated;
 
 -- an insurer or adjuster added or given a phone: its threads follow
 create function app.insurer_threads_resync() returns trigger
@@ -195,7 +195,7 @@ create index insurer_contact_log_insurer_idx on insurer_contact_log (insurer_id,
 create index insurer_contact_log_adjuster_idx on insurer_contact_log (adjuster_id) where adjuster_id is not null;
 create index insurer_contact_log_booking_idx on insurer_contact_log (booking_id) where booking_id is not null;
 create index insurer_contact_log_created_by_idx on insurer_contact_log (created_by) where created_by is not null;
-comment on table insurer_contact_log is 'REQ-1260 (7347): an insurance company''s profile timeline. Calls, texts and emails with them, rates authorized, approvals, payments and notes, written by triggers (auto) or by staff (notes). Read through app.insurer_call_card and app.insurer_billing.';
+comment on table insurer_contact_log is 'REQ-1266 (7362): an insurance company''s profile timeline. Calls, texts and emails with them, rates authorized, approvals, payments and notes, written by triggers (auto) or by staff (notes). Read through app.insurer_call_card and app.insurer_billing.';
 alter table insurer_contact_log enable row level security;
 create policy admin_all on insurer_contact_log for all to authenticated using (app.is_admin()) with check (app.is_admin());
 create trigger audit_insurer_contact_log after insert or update or delete on insurer_contact_log for each row execute function app.audit_row();
@@ -329,7 +329,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 
 -- ================================================================ 7. what the call pop-up shows for an insurer
--- the active claims of an insurer: every insurer rental not paid or written off, the adjuster's own first (REQ-1259, REQ-1235)
+-- the active claims of an insurer: every insurer rental not paid or written off, the adjuster's own first (REQ-1265, REQ-1235)
 create function app.insurer_active_claims(p_by uuid, p_insurer uuid, p_adjuster uuid, p_limit integer default 30) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(jsonb_agg(q.j order by q.mine desc, q.pickup_at desc), '[]'::jsonb)
@@ -371,11 +371,11 @@ begin
 end $$;
 
 -- the pop-up read: an insurer's call is kind "insurer" with its card (the claims, the rates before, the profile entries)
-alter function app.caller_live(uuid, jsonb) rename to caller_live_pre7347;
+alter function app.caller_live(uuid, jsonb) rename to caller_live_pre7362;
 create function app.caller_live(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  r jsonb := app.caller_live_pre7347(p_by, p);
+  r jsonb := app.caller_live_pre7362(p_by, p);
 begin
   if not app.insurer_rentals_may(p_by) then return r; end if;
   return r || jsonb_build_object('calls', coalesce((
@@ -385,8 +385,8 @@ begin
       from jsonb_array_elements(coalesce(r -> 'calls', '[]'::jsonb)) with ordinality x(c, o)
       left join phone_threads t on t.id = (c ->> 'thread_id')::uuid), '[]'::jsonb));
 end $$;
-select pg_temp.copy_grants('app.caller_live(uuid, jsonb)'::regprocedure, 'app.caller_live_pre7347(uuid, jsonb)'::regprocedure);
-revoke all on function app.caller_live_pre7347(uuid, jsonb) from public, anon, authenticated;
+select pg_temp.copy_grants('app.caller_live(uuid, jsonb)'::regprocedure, 'app.caller_live_pre7362(uuid, jsonb)'::regprocedure);
+revoke all on function app.caller_live_pre7362(uuid, jsonb) from public, anon, authenticated;
 
 -- ================================================================ 8. a note from the call: on a claim (the rental's notes) or on the insurer's profile
 -- p: body, booking_number (a claim) or insurer_id / adjuster_id (the profile), call_id (the call it was written during)
@@ -435,11 +435,11 @@ select pg_temp.door_add($b$  if p_call in ('admin_do', 'va_do', 'ops_do') and p_
 $b$);
 
 -- ================================================================ 9. the insurer page: the profile timeline and the rates by adjuster
-alter function app.insurer_billing(uuid, jsonb) rename to insurer_billing_pre7347;
+alter function app.insurer_billing(uuid, jsonb) rename to insurer_billing_pre7362;
 create function app.insurer_billing(p_by uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  x jsonb := app.insurer_billing_pre7347(p_by, p);
+  x jsonb := app.insurer_billing_pre7362(p_by, p);
   v_ins uuid := (x #>> '{insurer,id}')::uuid;
 begin
   return x || jsonb_build_object(
@@ -453,8 +453,8 @@ begin
       from insurer_adjusters a where a.insurer_id = v_ins and a.is_active), '[]'::jsonb),
     'last_contact_at', (select i.last_contact_at from insurers i where i.id = v_ins));
 end $$;
-select pg_temp.copy_grants('app.insurer_billing(uuid, jsonb)'::regprocedure, 'app.insurer_billing_pre7347(uuid, jsonb)'::regprocedure);
-revoke all on function app.insurer_billing_pre7347(uuid, jsonb) from public, anon, authenticated;
+select pg_temp.copy_grants('app.insurer_billing(uuid, jsonb)'::regprocedure, 'app.insurer_billing_pre7362(uuid, jsonb)'::regprocedure);
+revoke all on function app.insurer_billing_pre7362(uuid, jsonb) from public, anon, authenticated;
 
 -- ================================================================ 10. the server's own functions
 do $$

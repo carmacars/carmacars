@@ -1,10 +1,10 @@
--- 7348 (REQ-1241, REQ-1235): two asks of Abbas's Dec 16 02:06 UTC message, held until the usage reset.
+-- 7363 (REQ-1241, REQ-1235): two asks of Abbas's Dec 16 02:06 UTC message, held until the usage reset.
 --   REQ-1241: "add in a button on the insurance replacement portal to match the invoice numbers, like to reflect the invoice
 --   numbers that you type into the booking itself." The booking keeps the invoice number as typed (bookings.insurer_invoice_number);
 --   app.insurer_invoice_number_sync sets the insurer invoice's number to it (or saves a number typed on the button first), refuses a
 --   number another invoice has, and logs the change on the rental.
 --   REQ-1235: "inbound emails and calls from insurance need to open up insurance replacement rentals that are with that company so we
---   can sort those out." The calls open them in the pop-up (7347); the Unmatched list shows each email and each unmatched call from an
+--   can sort those out." The calls open them in the pop-up (7362); the Unmatched list shows each email and each unmatched call from an
 --   insurer or adjuster with that company's active rentals, a link to each and a one-tap Tie to it.
 -- No applied migration is edited: functions are wrapped, and the door gains a branch in place (no new wrapper: stack frames).
 set local check_function_bodies = off;
@@ -21,7 +21,7 @@ end $$;
 
 -- ================================================================ REQ-1241
 alter table bookings add column if not exists insurer_invoice_number text check (insurer_invoice_number is null or char_length(insurer_invoice_number) between 1 and 40);
-comment on column bookings.insurer_invoice_number is 'REQ-1241 (7348): the invoice number as typed on the booking. The Match invoice numbers button sets the insurer invoice''s number to it.';
+comment on column bookings.insurer_invoice_number is 'REQ-1241 (7363): the invoice number as typed on the booking. The Match invoice numbers button sets the insurer invoice''s number to it.';
 
 create function app.insurer_invoice_number_sync(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -52,16 +52,16 @@ begin
 end $$;
 
 -- the rental's read carries the number as typed on the booking
-alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre7348;
+alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre7363;
 create function app.insurer_rental_json(p_user uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  x jsonb := app.insurer_rental_json_pre7348(p_user, p);
+  x jsonb := app.insurer_rental_json_pre7363(p_user, p);
 begin
   return x || jsonb_build_object('booking_invoice_number', (select b.insurer_invoice_number from bookings b where b.id = (x #>> '{booking,id}')::uuid));
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre7348(uuid, jsonb)'::regprocedure);
-revoke all on function app.insurer_rental_json_pre7348(uuid, jsonb) from public, anon, authenticated;
+select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre7363(uuid, jsonb)'::regprocedure);
+revoke all on function app.insurer_rental_json_pre7363(uuid, jsonb) from public, anon, authenticated;
 
 -- the door gains a branch in place
 create function pg_temp.door_add(p_branch text) returns void
@@ -80,11 +80,11 @@ $b$);
 
 -- ================================================================ REQ-1235
 -- the Unmatched list: an email or a conversation from an insurer's address or phone comes with that company's active rentals
-alter function app.comms_unmatched(uuid, jsonb) rename to comms_unmatched_pre7348;
+alter function app.comms_unmatched(uuid, jsonb) rename to comms_unmatched_pre7363;
 create function app.comms_unmatched(p_by uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  x jsonb := app.comms_unmatched_pre7348(p_by, p);
+  x jsonb := app.comms_unmatched_pre7363(p_by, p);
 begin
   if not (x ? 'threads') or not app.insurer_rentals_may(p_by) then return x; end if;
   return x || jsonb_build_object(
@@ -93,8 +93,8 @@ begin
     'emails', coalesce((select jsonb_agg(case when m.insurer_id is not null then e || jsonb_build_object('insurer', app.insurer_unmatched_card(p_by, m.insurer_id, m.adjuster_id)) else e end order by o)
                            from jsonb_array_elements(x -> 'emails') with ordinality a(e, o) left join inbound_emails m on m.id = (e ->> 'id')::uuid), '[]'::jsonb));
 end $$;
-select pg_temp.copy_grants('app.comms_unmatched(uuid, jsonb)'::regprocedure, 'app.comms_unmatched_pre7348(uuid, jsonb)'::regprocedure);
-revoke all on function app.comms_unmatched_pre7348(uuid, jsonb) from public, anon, authenticated;
+select pg_temp.copy_grants('app.comms_unmatched(uuid, jsonb)'::regprocedure, 'app.comms_unmatched_pre7363(uuid, jsonb)'::regprocedure);
+revoke all on function app.comms_unmatched_pre7363(uuid, jsonb) from public, anon, authenticated;
 
 create function app.insurer_unmatched_card(p_by uuid, p_insurer uuid, p_adjuster uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
