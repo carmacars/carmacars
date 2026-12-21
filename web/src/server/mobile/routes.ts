@@ -417,6 +417,11 @@ export const HANDLERS: Handlers = {
     try { await rpc('server_live_activity_register', { p_user: me(c).id, p_kind: c.body.kind, p_activity: c.body.activity, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
     catch { return fail('invalid', 'The activity could not be registered.', 400); }
   },
+  // REQ-1191: the phone's push-to-start token
+  'live.start': async (c) => {
+    try { await rpc('server_live_activity_start_register', { p_user: me(c).id, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
+    catch { return fail('invalid', 'The phone could not be registered.', 400); }
+  },
   'tracker.join': async (c) => {
     try { return ok((await rpc('server_tracker_customer_join', { p_user: me(c).id, p_serial: c.body.serial, p_imei6: c.body.imei6, p_label: c.body.label ?? undefined, p_ref: c.body.referral ?? undefined }, SR)) as unknown as { device_id: string }); }
     catch (e) { return fail('not_found', e instanceof Error && /No tracker matches/.test(e.message) ? 'No tracker matches those numbers. Check the serial number and the last 6 digits of the IMEI on the box.' : 'The tracker could not be added.', 404); }
