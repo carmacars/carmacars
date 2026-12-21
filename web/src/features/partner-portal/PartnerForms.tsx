@@ -9,7 +9,7 @@ import { Turnstile } from '@/features/forms/Turnstile';
 import { useForm } from '@/features/forms/useForm';
 import { partnerInviteSchema, type ActionResult } from '@/features/forms/schemas';
 import { useAct } from '@/features/portal/useAct';
-import { claimPartnerInvite, partnerBlock, partnerCarAdd, partnerCarsImport, partnerPolicy, partnerPrice, partnerPriceWithdraw, partnerUnblock } from '@/server/actions/partner-portal';
+import { claimPartnerInvite, partnerAgreementFile, partnerAvailability, partnerBlock, partnerCarAdd, partnerCarsImport, partnerFileRemove, partnerPolicy, partnerPrice, partnerPriceWithdraw, partnerUnblock, partnerVinList } from '@/server/actions/partner-portal';
 import { PARTNER_PORTAL } from './rules';
 
 // REQ-989 (6433): the partner portal's forms. One file for the web; the app has its own screens on the same routes.
@@ -155,4 +155,64 @@ export function PolicyForm({ cars }: { cars: Array<{ id: string; name: string }>
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Sending' : 'Send the policy'}</button></div>
     </form>
   );
+}
+
+export const AVAILABILITY_WAYS: Array<[string, string, string]> = [
+  ['calendar', 'An online calendar', 'Send us the calendar link'],
+  ['spreadsheet', 'A spreadsheet', 'Send us the sheet link'],
+  ['fleet_software', 'Fleet or rental software', 'Name the software'],
+  ['phone', 'We keep it in our heads: call or text us', 'The number to call or text'],
+  ['email', 'We answer by email', 'The email to ask'],
+  ['none', 'We do not track it', '']];
+export const availabilityWords = (m: string | null | undefined) => AVAILABILITY_WAYS.find((w) => w[0] === m)?.[1] ?? 'Not told yet';
+
+/** REQ-1236: one way to keep track of availability, and where to find it. */
+export function AvailabilityWayForm({ method, detail }: { method: string | null; detail: string | null }) {
+  const [state, act, pending] = useActionState(partnerAvailability, null);
+  const [m, setM] = useState(method ?? 'calendar');
+  const hint = AVAILABILITY_WAYS.find((w) => w[0] === m)?.[2] ?? '';
+  return (
+    <form className="stack" action={act} data-testid="partner-availability-way">
+      <Alert r={state} />
+      {state?.ok && <p className="alert alert--success" role="status"><span>Saved.</span></p>}
+      <Field id="pw-method" label="How do you keep track of which cars are free?"><select className="select" id="pw-method" name="method" value={m} onChange={(e) => setM(e.target.value)}>
+        {AVAILABILITY_WAYS.map((w) => <option key={w[0]} value={w[0]}>{w[1]}</option>)}</select></Field>
+      {m !== 'none' && input('pw-detail', 'detail', hint, { dv: detail ?? '', optional: m === 'phone' || m === 'email' })}
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save'}</button></div>
+    </form>
+  );
+}
+
+/** REQ-1236: a rental agreement file. */
+export function AgreementFileForm() {
+  const [state, act, pending] = useActionState(partnerAgreementFile, null);
+  return (
+    <form className="stack" action={act} data-testid="partner-agreement-file">
+      <Alert r={state} />
+      {state?.ok && <p className="alert alert--success" role="status"><span>Sent. Thank you.</span></p>}
+      {input('pa-title', 'title', 'Name of the agreement', { optional: true })}
+      <Field id="pa-file" label="File (PDF, JPEG or PNG)"><input className="input" id="pa-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" /></Field>
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Sending' : 'Send the agreement'}</button></div>
+    </form>
+  );
+}
+
+/** REQ-1236: the VIN list, pasted or as a CSV or text file. A new list replaces the old one. */
+export function VinListForm() {
+  const [state, act, pending] = useActionState(partnerVinList, null);
+  return (
+    <form className="stack" action={act} data-testid="partner-vin-list">
+      <Alert r={state} />
+      {state?.ok && <p className="alert alert--success" role="status"><span>Saved. This is now your list.</span></p>}
+      <Field id="pv-vins" label="VINs, one for each car" optional><textarea className="textarea" id="pv-vins" name="vins" rows={4} /></Field>
+      <Field id="pv-file" label="Or a CSV or text file" optional><input className="input" id="pv-file" name="file" type="file" accept=".csv,.txt,text/csv,text/plain" /></Field>
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save the list'}</button></div>
+    </form>
+  );
+}
+
+export function FileRemoveButton({ id }: { id: string }) {
+  const router = useRouter();
+  const { pending, res, run } = useAct();
+  return <span className="row"><Alert r={res} /><button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => run(() => partnerFileRemove(id), (r) => r.ok && router.refresh())}>Remove</button></span>;
 }

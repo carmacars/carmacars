@@ -12,7 +12,7 @@ import { viewAs } from '@/server/view-as';
 import { PackageSignForm } from '@/features/signing/PackageSignForm';
 import { partnerSignBooking } from '@/server/actions/partner-portal';
 import { PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
-import { BlockForm, PolicyForm, PriceForm, UnblockButton } from '@/features/partner-portal/PartnerForms';
+import { AgreementFileForm, AvailabilityWayForm, availabilityWords, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Partner desk', path: '/owner/partner', noindex: true, description: 'Your cars and prices, availability, rules, insurance and agreements.' });
@@ -27,12 +27,14 @@ export type PartnerDesk = {
   requests: Array<{ id: string; vehicle: string; base_cents: number; status: string; decision_note: string | null; created_at: string }>;
   blocks: Array<{ id: string; vehicle: string; starts_at: string; ends_at: string | null; note: string | null; mine: boolean }>;
   rules: PartnerRules | null; policies: Policy[]; agreements: Agreement[];
+  files: Array<{ id: string; kind: 'agreement' | 'vin_list'; title: string | null; document_id: string | null; vin_count: number; matched: number | null; created_at: string }>;
+  availability_method: { method: string | null; detail: string | null; updated_at: string | null } | null;
 };
 
 const T = PARTNER_PORTAL.tabs;
 const TABS: PageTab[] = [
   { key: 'cars', href: '/owner/partner', label: T.cars }, { key: 'availability', href: '/owner/partner?tab=availability', label: T.availability },
-  { key: 'agreements', href: '/owner/partner?tab=agreements', label: T.agreements }, { key: 'rules', href: '/owner/partner?tab=rules', label: T.rules }
+  { key: 'agreements', href: '/owner/partner?tab=agreements', label: T.agreements }, { key: 'files', href: '/owner/partner?tab=files', label: T.files }, { key: 'rules', href: '/owner/partner?tab=rules', label: T.rules }
 ];
 const STATE: Record<string, string> = { current: 'Current', expiring: 'Ends soon', expired: 'Ended' };
 
@@ -102,6 +104,22 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
               </>}
             </article>
           ))}
+        </section>
+      )}
+
+      {tab.key === 'files' && (
+        <section className="stack" data-testid="partner-files">
+          <section className="pt-card stack-sm"><h2 className="d4">How you keep track of availability</h2>
+            {!viewing ? <AvailabilityWayForm method={d.availability_method?.method ?? null} detail={d.availability_method?.detail ?? null} />
+              : <p>{availabilityWords(d.availability_method?.method)}</p>}</section>
+          <section className="pt-card stack-sm"><h2 className="d4">Your VIN list</h2>
+            {d.files.filter((f) => f.kind === 'vin_list').map((f) => (
+              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VINs, sent {whenTo(f.created_at)}. {f.matched ?? 0} are cars on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+            {!viewing && <VinListForm />}</section>
+          <section className="pt-card stack-sm"><h2 className="d4">Your rental agreements</h2>
+            {d.files.filter((f) => f.kind === 'agreement').map((f) => (
+              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.title ?? 'Rental agreement'}, sent {whenTo(f.created_at)}{f.document_id && <> · <Link prefetch={false} className="link" href={`/owner/documents/${f.document_id}`}>Open</Link></>}</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+            {!viewing && <AgreementFileForm />}</section>
         </section>
       )}
 

@@ -9,7 +9,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 21 2026 22:05Z, be2ath claim)
 - REQ: 1268 (1264-1267 be2ath: insurers as contacts, call helper, profile log, rate history; 1235 and 1241 stay on a9vtm5 and are built here too)
-- Migration: 7366 (7362-7364 be2ath insurers like leads, invoice number match, guides; 7365 reserved for REQ-1236 partner uploads)
+- Migration: 7366 (7362-7364 be2ath insurers like leads, invoice number match, guides; 7365 REQ-1236 partner files and availability)
 
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)
