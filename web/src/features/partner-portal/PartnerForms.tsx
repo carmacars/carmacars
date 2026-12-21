@@ -3,6 +3,7 @@ import { useActionState, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { Field } from '@/features/forms/Field';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 import { DateInput } from '@/components/DateInput';
 import { VinScan } from '@/features/vin/VinScan';
 import { Turnstile } from '@/features/forms/Turnstile';
@@ -118,7 +119,7 @@ export function BlockForm({ cars }: { cars: Array<{ id: string; name: string }> 
   return (
     <form className="stack-sm" onSubmit={(ev) => { ev.preventDefault(); run(() => partnerBlock(v), (r) => { if (r.ok) { setV({ ...v, starts_on: '', ends_on: '', note: '' }); router.refresh(); } }); }} data-testid="partner-block-form">
       <Alert r={res} />
-      <Field id="pb-car" label="Car"><select className="select" id="pb-car" value={v.vehicle_id} onChange={(e) => setV({ ...v, vehicle_id: e.target.value })}>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <CarPicker id="pb-car" label="Car" cars={cars.map((c) => ({ id: c.id, label: c.name }))} value={v.vehicle_id} onChange={(id) => setV({ ...v, vehicle_id: id })} placeholder="Choose the car" required />
       <div className="field-row">
         <Field id="pb-from" label="First day"><DateInput type="date" className="input" id="pb-from" value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} /></Field>
         <Field id="pb-to" label="Last day"><DateInput type="date" className="input" id="pb-to" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} /></Field>
@@ -143,7 +144,7 @@ export function PolicyForm({ cars }: { cars: Array<{ id: string; name: string }>
     <form className="stack" action={act} data-testid="partner-policy-form">
       <Alert r={state} />
       {state?.ok && <p className="alert alert--success" role="status"><span>Sent. We verify it and tell you.</span></p>}
-      <Field id="po-car" label="Covers"><select className="select" id="po-car" name="vehicle_id" defaultValue=""><option value="">Every car of mine</option>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <CarPicker id="po-car" label="Covers" name="vehicle_id" cars={cars.map((c) => ({ id: c.id, label: c.name }))} placeholder="Every car of mine" />
       <div className="field-row">{input('po-ins', 'insurer', 'Insurer')}{input('po-num', 'policy_number', 'Policy number')}</div>
       {input('po-holder', 'holder', 'Policy holder')}
       <div className="field-row">{input('po-from', 'starts_on', 'Starts', { type: 'date', optional: true })}{input('po-to', 'ends_on', 'Ends', { type: 'date' })}</div>

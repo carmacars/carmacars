@@ -15029,11 +15029,12 @@
     "owner_quote": "\"The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car.\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "every car picker has filter and search.",
-    "proof": "components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker",
+    "proof": "components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index)",
     "test": "web/src/features/partner/supply.test.ts",
     "live_checks": [
       "code web/src/components/FilterSelect.tsx has \"search\"",
-      "code web/src/features/expenses/ExpenseCapture.tsx has \"CarPicker\""
+      "code web/src/features/expenses/ExpenseCapture.tsx has \"CarPicker\"",
+      "code web/src/features/partner-portal/PartnerForms.tsx has \"<CarPicker \""
     ]
   },
   {

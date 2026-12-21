@@ -11113,7 +11113,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
 - Status: in progress
-- Proof: components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker
+- Proof: components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index)
 - Test: web/src/features/partner/supply.test.ts
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
@@ -11121,6 +11121,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every car picker has filter and search.
 - Live check: code web/src/components/FilterSelect.tsx has "search"
 - Live check: code web/src/features/expenses/ExpenseCapture.tsx has "CarPicker"
+- Live check: code web/src/features/partner-portal/PartnerForms.tsx has "<CarPicker "
 
 ## REQ-912 Search shows owners and everything (Dec 9 2026)
 - Status: done
