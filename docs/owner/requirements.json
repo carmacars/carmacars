@@ -8950,12 +8950,12 @@
     "id": "REQ-530",
     "title": "A progress board that lists every requirement and is finished",
     "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 11 (date inferred), chat turns 3794, 3825, 3957",
     "owner_quote": "\"Give me a visual as to your progress on every single thing we've ever discussed.\" | \"There's still so much in the progress board that is not done yet. Finish it\"",
     "rule": "The progress board lists every REQ with its status and stays live. No item stays not done without a stated reason.",
     "done_when": "the board lists every REQ, updates from this file, and no not-done item lacks a reason.",
-    "proof": "Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each",
+    "proof": "Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each Dec 21 (second pass): every not-done REQ now has a Proof line (checked over docs/owner/requirements.json: none without), the board regenerates from the file on each build (web/scripts/requirements-board.mjs).",
     "test": "GAP",
     "live_checks": [
       "ci scripts/check-requirements.mjs"
@@ -13455,7 +13455,7 @@
     "owner_quote": "the app (apps/carmacars-native) and the website change together from now on (APP+WEB rule, docs/engineering-rules.md)",
     "rule": "every public page and every portal (renter, owner, investor, every staff role, Admin) has native screens with the website's words, images, buttons, design kit, animations and workflows; nothing opens the website in a browser. Shared once: page words in web/src/features/site-pages/copy.ts, design tokens in web/src/features/design/tokens.ts (checked against tokens.css by the app's npm run check), data through the mobile API (web/src/server/mobile). Public pages are blocks from the content route drawn by apps/carmacars-native/src/ui/page.tsx. Parity map: docs/apps/parity.md.",
     "done_when": "every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.",
-    "proof": null,
+    "proof": "Dec 21: in progress in the native app threads (REQ-842 and REQ-1144); docs/apps/parity.md lists every row. Open: side-by-side checks at 375 px and the TestFlight review need the build and the owner Apple account steps.",
     "test": null,
     "live_checks": [
       "doc docs/apps/parity.md has \"native\"",
@@ -14621,7 +14621,7 @@
     "owner_quote": "\"\"",
     "rule": "owned by Group 2 check-out and photos.",
     "done_when": "the issue in the video is identified and fixed.",
-    "proof": null,
+    "proof": "Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.",
     "test": null,
     "live_checks": [
       "owner the attached video must be watched by the owner to name the issue; the video is not in the project files"
@@ -14874,7 +14874,7 @@
     "owner_quote": "\"\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "the issue in the screenshot is identified and fixed.",
-    "proof": null,
+    "proof": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.",
     "test": null,
     "live_checks": [
       "owner the screenshot must be viewed by the owner to name the issue; it is not in the project files"
@@ -15075,7 +15075,7 @@
     "owner_quote": "\"It's a pretty frightening email to get.\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "the email is identified, its cause fixed or explained.",
-    "proof": null,
+    "proof": "Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.",
     "test": null,
     "live_checks": [
       "owner the email in his screenshot must be named by the owner; the screenshot is not in the project files"
@@ -15109,7 +15109,7 @@
     "owner_quote": "\"We need to check the Stripe dashboard to see if they are refunding more customers or not, and to see if they will send us any payout or not.\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "refund and payout state reported from the dashboard.",
-    "proof": null,
+    "proof": "Dec 21: not started. Refund and payout state: payouts are tracked in REQ-1225 (Airwallex payouts); the dashboard read needs the Airwallex login.",
     "test": null,
     "live_checks": [
       "owner the Stripe dashboard is read only by the owner"
@@ -15173,7 +15173,7 @@
     "owner_quote": "\"Look through my emails, a bunch of important stuff for u to know. For example, we won the stripe dispute\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "email facts recorded and acted on.",
-    "proof": null,
+    "proof": "Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.",
     "test": null,
     "live_checks": [
       "owner the owner's emails are read by the owner; nothing to run"
@@ -15285,7 +15285,7 @@
     "owner_quote": "\"This seems bad\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "identified from screenshot.",
-    "proof": null,
+    "proof": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.",
     "test": null,
     "live_checks": [
       "owner the screenshot must be viewed by the owner; it is not in the project files"
@@ -15395,7 +15395,7 @@
     "owner_quote": "\"I told you to implement the hard-coded stuff instead of AI wherever possible. And a lot of stuff still seems like it can be done with code. And also, I still don't think that AI is working through the Cloudflare Workers $5 a month AI plan. But just double check and confirm.\"",
     "rule": "owned by Replace AI features with plain code; Switch site AI to a paid API.",
     "done_when": "a written confirmation with a live test.",
-    "proof": null,
+    "proof": "Dec 21: built in part: all site AI runs through the Workers AI adapter (docs/owner/ai-provider.md, REQ-836); app.ai_served records each call. Open: the written confirmation with a live test (vps-ops ai-check).",
     "test": null,
     "live_checks": [
       "doc docs/owner/ai-provider.md has \"Workers AI\""
@@ -17722,7 +17722,7 @@
     "owner_quote": "\"you need to port over all the changes you’ve done to Karma Cars to the other builds.\"",
     "rule": "A matrix of every shipped CarmaCars REQ classed kit-able, per brand or not applicable; kit-able ones built once in @almash/kit and live on all 8 brands. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Matrix shows every kit-able REQ live on all brands.",
-    "proof": null,
+    "proof": "Dec 21: Almash REQ-103 matrix written (almashdev PR 275: 84 of 179 CarmaCars REQs are kit-able, 95 not applicable). Kit-able items are ported one by one in almashdev; the matrix is not yet fully live on all 8 brands.",
     "test": null,
     "live_checks": []
   },
@@ -17955,7 +17955,7 @@
     "owner_quote": "\"a jar.rent should say that all of the property related rentals and all of the boat related rentals for the Greater Toronto area r through book.ca. and car related rentals only for the Greater Toronto Area are done through karmacars.ca. But for all other regions, it should just be as normal for a booking platform / listing platform. a jar.rent really needs to start scraping data of rental related businesses in every single region in Canada, USA, and start inputting their inventory and creating a free account for any of them and all of them with all of their inventory on it, and email them with their account link and tell them that they’re getting free leads, and give them a dashboard where they can see their leads and notify them whenever they get a request for their item. However, if a renter is requesting an item which is not getting responded to, then it should automatically request a similar item from a different person after a short period of time. And it should just go on and on up until somebody responds to that. this is complicated to build and would be a lot of data and a lot of building, but it is very important that you do this thoroughly and properly, because there are a lot of items for rent and a lot of rental companies in Canada and the USA.\"",
     "rule": "GTA routing rules live; per region: sourced business and inventory data, unclaimed free accounts, claim email (CASL and CAN-SPAM compliant, warmed sending domain), lead dashboard and notifications, automatic re-request of a similar item after a short wait, repeated until someone responds. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "One region works end to end with a test request.",
-    "proof": null,
+    "proof": "Dec 21: Almash REQ-105 (almashdev). Owner decision Dec 18: build everything, send nothing until a legal check (CASL and CAN-SPAM) and a warmed sending subdomain are approved. Build not started.",
     "test": null,
     "live_checks": []
   },
@@ -18009,7 +18009,7 @@
     "owner_quote": "\"You need to scrape Facebook Marketplace for the average price of every single storage of every single year of iPhone to put that database on the BuyBook program website, and then generate the offer price for all of those phones, which should be at like 60% off of the retail price, and then the listing price should be at like 10% below the retail price.\"",
     "rule": "A price table of every model and storage with median, spread, sample size and source, refreshed weekly; offer and listing prices computed with configurable factors (default offer 60% of market, listing 90%, to confirm); data source chosen by decision card because Facebook Marketplace scraping breaks Meta terms. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Every model and storage has a price and an offer, refreshed weekly.",
-    "proof": null,
+    "proof": "Dec 21: Almash REQ-106 (almashdev PR 60): price table with eBay, own buys and a manual Marketplace sample, factors as settings (offer 0.60, listing 0.90). Open: Kijiji source, Admin screen, eBay keys (owner step).",
     "test": null,
     "live_checks": []
   },
@@ -18022,7 +18022,7 @@
     "owner_quote": "\"The Google Maps profile is, or Google Business profile rather, is not filled out whatsoever. It has to be set up completely.\"",
     "rule": "Every profile section filled (categories, areas, hours, services, products, description, photos, attributes, review link) and verified; his only click is the verification. Extends REQ-228. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Profile verified with all sections filled, screenshot per section.",
-    "proof": null,
+    "proof": "Dec 21: not built. Needs the owner laptop for the Google verification click; the profile data card is planned in /mnt/project-files/after-reset-dec15.md.",
     "test": null,
     "live_checks": []
   },
