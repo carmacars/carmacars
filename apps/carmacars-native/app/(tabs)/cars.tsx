@@ -11,6 +11,7 @@ import { Appear, Busy, Button, Check, Chip, Failed, Notice, Wrap } from '@/ui/ki
 import { CarCard } from '@/ui/book/CarCard';
 import { Chevron, Choice, DateRange, Sheet, TimeSelect } from '@/ui/book/parts';
 import { useCarList } from '@/ui/book/lists';
+import { PullActions } from '@/ui/screen/pull-actions';
 import { useLayout } from '@/ui/layout';
 
 // Cars (/cars): the fleet with the website's dates, sorts and filters (features/fleet: the same filter rule and words),
@@ -131,8 +132,9 @@ export default function Cars() {
   );
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="explore">
-      <FlatList key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
-        data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={foot} onRefresh={fleet.reload} refreshing={fleet.refreshing}
+      <PullActions onRefresh={fleet.reload} refreshing={fleet.refreshing} testID="explore-pull" padded={false} list={(pl) => (
+      <FlatList {...pl} key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
+        data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={foot}
         contentContainerStyle={{ paddingBottom: space.xxl }}
         ListEmptyComponent={loading ? undefined : (
           <View style={s.empty}>
@@ -146,7 +148,7 @@ export default function Cars() {
           <View style={lay.cols > 1 ? { flex: 1 / lay.cols, marginBottom: space.lg } : { paddingHorizontal: space.lg }}>
             <CarCard c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
               price={item.a ? money(item.a.rental_charge_cents) : undefined} unit={item.a ? W.card.days(item.a.billable_days) : undefined} />
-          </View>)} />
+          </View>)} />)}>{null}</PullActions>
 
       <Sheet open={sheet === 'dates'} onClose={() => setSheet('')} title={W.when}
         footer={<Button label={W.done} onPress={() => setSheet('')} style={{ marginTop: space.md }} testID="fleet-dates-done" />}>

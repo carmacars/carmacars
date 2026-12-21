@@ -13510,30 +13510,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the game is live on CarmaCars and on each live Almash brand.
 
 ### REQ-1251 App: pull to refresh on every page, smooth
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the app, the refresh thing isn't working on every page and it's not as smooth anymore"
 - Rule: every app list and page refreshes on pull with the branded animation (REQ-845).
-- Proof: none yet
-- Test: GAP
+- Proof: apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/owner/guide.tsx; built, not yet live
+- Test: GAP: the tap test on a device (scripts/tap-test.mjs) pulls every screen
 - Done when: a tap test pulls every app screen.
 
 ### REQ-1252 App: the cutout drive-off never moves the whole image
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the app, the car drive off from the cutout sometimes has the entire image move and then if u go back and then click it again, the cutoff moves. That needs to be fixed"
 - Rule: the drive-off moves only the cutout and resets on return.
-- Proof: none yet
-- Test: GAP
+- Proof: apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); built, not yet live
+- Test: GAP: tap a card, go back, tap again on a device
 - Done when: going back and tapping again leaves the cutout in place.
 
 ### REQ-1253 App: Admin Cars and Bookings redesigned, the real role signed in, rewards and games on, map, full parity
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the app, the admin car tab and bookings tab look like shit, fix that. Also it seems to always be logged into admin. That's not right. And also all the portals that should have rewards should be able to play the games without their rewards pages. I'm fact it says rewards are turned off for now when they should be turned on. Also I don't see the map anywhere, that should definitely be there. Every single feature of the website needs to be on the app too."
 - Rule: the app opens in the signed-in person's own role; Admin Cars and Bookings follow the kit; rewards on with games in every rewards portal; the map is in the app; a parity list of web features is all ticked.
-- Proof: none yet
-- Test: GAP
+- Proof: apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the game plays when rewards are paused or off), docs/apps/parity.md (one row left, by design); built, not yet live
+- Test: src/logic/app.test.ts (REQ-1253); GAP: look at Admin Cars and Bookings on a device
 - Done when: the parity list has no open row and a non-Admin account opens its own portal.
 
 ### REQ-1254 One central lead dashboard for every lead source
