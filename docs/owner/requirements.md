@@ -13346,3 +13346,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts
 - Done when: on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
+
+### REQ-1229 Open staff bug reports BR-500, BR-501 (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 20:25 UTC (Abbas: "There's also new bug reports.")
+- Owner: "There's also new bug reports." BR-501 (Darren P): "Email is the only contact method because owner lead did not provide phone number. But does not let me email because i didn't call first."
+- Rule: BR-501: a lead or request with no phone number to call is not held to "call first": Sales may email it at once. BR-500: the lead page showed a blank content area in Darren's Chrome 116 (a 2023 build); he is asked to update Chrome, as for BR-479.
+- Proof: supabase/migrations/7339_req1229_email_without_phone.sql
+- Test: supabase/tests/99_offer_claims.sql (7339)
+- Done when: Sales can email an owner lead that has only an email, without a call first.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7339')
