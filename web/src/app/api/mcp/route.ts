@@ -18,6 +18,9 @@ import { signConnectorFiles } from '@/server/connector-files';
 import { sendForSigning } from '@/server/company-documents';
 import { COMPANY_DOC_CONNECTOR_MAX_BYTES } from '@/features/company-documents/model';
 import { isPdf } from '@/lib/file-sniff';
+import { NOTICE_MAX_BYTES, csvSave, csvSetup, noticeFileKind, textSave, type TollSave } from '@/features/tolls/read-file';
+import { pickProfile, readText, type Profile } from '@/features/tolls/parse';
+import { pdfLines } from '@/features/tolls/pdf-lines';
 import { sha256Hex as bytesSha } from '@/server/links';
 
 // The CarmaCars MCP server (release 28, B3; migration 0562): Claude's connector for the owners. Streamable HTTP
@@ -124,6 +127,8 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (run?.run === 'claim_file') r = await claimFile(hash, name, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // REQ-1018 (6520): a confirmed vendor invoice's file, stored here (never on a car or an owner), then sorted to its car and owner
       if (run?.run === 'vendor_invoice') r = await vendorFile(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
+      // REQ-1230 (7342): a confirmed toll notice or statement file (the finance agent's 407 download): stored, read here, then saved for Finance
+      if (run?.run === 'toll_file') r = await tollFile(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // r50 (5060): a company document's PDF (stored here, then recorded), or a text to sign rendered and sent to its signers
       if (run?.run === 'company_doc') r = await companyDoc(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       if (run?.run === 'company_doc_send' && run.actor) r = await companyDocSend(run.actor, run.params as Record<string, unknown>);
@@ -213,6 +218,49 @@ async function vendorFile(hash: string, args: Record<string, unknown> | undefine
   try {
     await st.put('documents', path, bytes, kind.mime);
     const out = await rpc('server_api_vendor_invoice_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await bytesSha(bytes), p_client: client } as never, SR);
+    return { ok: true, result: out };
+  } catch (e) {
+    await st.remove('documents', path).catch(() => undefined);
+    return { ok: false, status: 400, error: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'The file was not stored' };
+  }
+}
+
+/** REQ-1230: a notice or statement file from read_toll_notice. Stored privately, read as the Read a notice screen reads it (a
+ *  CSV with the issuer's saved columns, a PDF from its text), then saved with the database (server_api_toll_file_record), which
+ *  attaches the file to every notice already logged without one and leaves the new lines for the automatic confirm. A scan or a
+ *  photo is stored and saved with no lines: a person reads it on the screen. */
+async function tollFile(hash: string, args: Record<string, unknown> | undefined, p: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
+  const b64 = typeof args?.file_base64 === 'string' ? args.file_base64 : '';
+  if (!b64 || (await sha256Hex(b64)) !== p.file_sha256) return { ok: false, status: 400, error: 'The file differs from the preview: preview again' };
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(b64.replace(/^data:[a-z]+\/[a-z.+-]+;base64,/, '')), (c) => c.charCodeAt(0)); } catch { return { ok: false, status: 400, error: 'file_base64 is not base64' }; }
+  const name = String(args?.file_name ?? 'statement');
+  const kind = noticeFileKind(bytes, name);
+  if (!kind) return { ok: false, status: 400, error: 'That file is not a PDF, JPEG, PNG or CSV (a CSV needs a .csv file_name)' };
+  if (bytes.length > NOTICE_MAX_BYTES) return { ok: false, status: 400, error: 'The file must be under 15 MB' };
+  const ctx = await rpc('server_api_toll_file_context' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? '') } as never, SR) as unknown as { profiles: Profile[]; plates: string[]; transponders: string[]; settings: { max_pages: number } };
+  let save: TollSave | null = null;
+  try {
+    if (kind.kind === 'csv') save = csvSave(csvSetup(new TextDecoder().decode(bytes), ctx.profiles), ctx.plates);
+    else if (kind.kind === 'pdf') {
+      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, verbosity: 0 }).promise;
+      const t = await pdfLines(doc, ctx.settings.max_pages || 40);
+      if (t.chars >= 80) {
+        const profiles = ctx.profiles.filter((x) => x.source === 'pdf_text');
+        const profile = pickProfile(t.lines.map((l) => l.text).join('\n'), profiles);
+        const r = readText(t.lines, profile, { plates: ctx.plates, transponders: ctx.transponders });
+        if (r.lines.length) save = textSave(r, profile, t.pages);
+      }
+    }
+  } catch (e) { save = { method: 'manual', kind: 'toll_invoice', problems: [`Not read by itself: ${e instanceof Error ? e.message : 'unreadable'}`], lines: [] }; }
+  save ??= { method: 'manual', kind: 'toll_invoice', problems: ['Not read by itself (a scan, a photo, or no lines found): read it on the Read a notice screen'], lines: [] };
+  const path = `tolls/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${kind.ext}`;
+  const st = await storage();
+  try {
+    await st.put('documents', path, bytes, kind.mime);
+    const out = await rpc('server_api_toll_file_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await bytesSha(bytes),
+      p_title: name.slice(0, 200), p_save: { ...save, file_name: name.slice(0, 200), mime_type: kind.mime }, p_client: client } as never, SR);
     return { ok: true, result: out };
   } catch (e) {
     await st.remove('documents', path).catch(() => undefined);

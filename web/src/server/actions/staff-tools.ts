@@ -4,6 +4,7 @@ import type { ActionResult } from '@/features/forms/schemas';
 import { door } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { imageSniff } from '@/lib/file-sniff';
+import { NOTICE_MAX_BYTES, noticeFileKind } from '@/features/tolls/read-file';
 import { fail, me } from './common';
 
 // The staff tools of migration 0042 (toll reading, plate covering, official forms) through the staff door's ops
@@ -53,7 +54,7 @@ export async function staffDo<T = Record<string, unknown>>(action: string, p: Re
   } catch (e) { return fail(e); }
 }
 
-const MAX = 15_000_000;
+const MAX = NOTICE_MAX_BYTES;
 /** A notice or statement (PDF, JPEG, PNG or CSV) into the private documents bucket, filed for Finance. */
 export async function uploadNotice(form: FormData): Promise<R<{ id: string }>> {
   try {
@@ -62,11 +63,9 @@ export async function uploadNotice(form: FormData): Promise<R<{ id: string }>> {
     if (!(file instanceof File) || file.size === 0) return { ok: false, code: 'invalid', message: 'Choose a file.' };
     if (file.size > MAX) return { ok: false, code: 'invalid', message: 'The file must be under 15 MB.' };
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const pdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
-    const { jpg, png } = imageSniff(bytes);
-    const csv = !pdf && !jpg && !png && /\.csv$/i.test(file.name) && !bytes.slice(0, 2048).some((b) => b === 0);
-    if (!pdf && !jpg && !png && !csv) return { ok: false, code: 'invalid', message: 'Use a PDF, JPEG, PNG or CSV file.' };
-    const [type, ext] = pdf ? ['application/pdf', 'pdf'] : jpg ? ['image/jpeg', 'jpg'] : png ? ['image/png', 'png'] : ['text/csv', 'csv'];
+    const k = noticeFileKind(bytes, file.name);
+    if (!k) return { ok: false, code: 'invalid', message: 'Use a PDF, JPEG, PNG or CSV file.' };
+    const [type, ext] = [k.mime, k.ext];
     const key = `tolls/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${ext}`;
     const { storage } = await import('@/integrations/storage');
     await (await storage()).put('documents', key, bytes, type!);

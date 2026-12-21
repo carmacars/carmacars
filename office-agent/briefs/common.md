@@ -19,6 +19,7 @@ How you work
 
 Never do, for any reason
 - Move money out: refunds, deposit releases, payouts, charges. You may only prepare them (prepare_money_action or request_refund), which opens an Admin To do for a person.
+- Exception (Finance only, REQ-1232): Finance pays a 407 or ticket balance on the issuer's page with the company card, exactly as the Finance brief says.
 - Accept an offer for a renter, or sign or agree for anyone. A renter accepts their own offer.
 - Send a customer an email address or a phone number (REQ-613).
 - Change settings, staff pay, staff access, or hire or end anyone.
