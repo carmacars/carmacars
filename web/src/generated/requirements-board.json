@@ -10988,5 +10988,25 @@
   "done_when": "on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.",
   "reason": "migrations/7335_req1227_reopen_offer_connector.sql; web/src/features/api-access/tools.ts (reopen_offer)",
   "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1258",
+  "title": "Ontario staff are paid as employees: CPP, EI, income tax and vacation pay (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:05 and 21:09 UTC (Abbas)",
+  "done_when": "on the live site the November payouts of the employees are for the net pay, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.",
+  "reason": "migrations/7349_req1258_employee_pay_deductions.sql (payroll_tax_rates, app.payroll_formula, field_pay_line_figures, payroll_lines_refresh, payroll_upkeep); web/src/features/payroll/Payroll.tsx; web/src/features/documents/pdf.ts payStatement",
+  "test": "supabase/tests/99_r35c_payroll.sql (section 8); web/src/features/field-pay/model.test.ts"
+ },
+ {
+  "id": "REQ-1259",
+  "title": "Every Boshi cheque credits its sourcer 10% of the subtotal, by itself (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:05 and 21:09 UTC (Abbas)",
+  "done_when": "on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.",
+  "reason": "migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines)"
  }
 ]

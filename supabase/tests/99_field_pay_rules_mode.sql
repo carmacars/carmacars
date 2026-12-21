@@ -32,8 +32,8 @@ select test.mk_vehicle('FPV', 'fp_own');
 select test.mk_renter('fp_ren');
 
 -- ================================================================ 1. settings and the period
-select test.eq('settings: CA$18.00 an hour, overtime off, vacation pay off, a 16 hour shift at most',
-  (select format('%s %s %s %s', field_default_hourly_cents, field_overtime_on, field_vacation_pay_bps, field_shift_max_hours) from program_settings order by effective_from desc limit 1), '1800 f 0 16');
+select test.eq('settings: CA$18.00 an hour, overtime off, vacation pay 4% (REQ-1258), a 16 hour shift at most',
+  (select format('%s %s %s %s', field_default_hourly_cents, field_overtime_on, field_vacation_pay_bps, field_shift_max_hours) from program_settings order by effective_from desc limit 1), '1800 f 400 16');
 select test.ok('settings: the anchor is a Sunday before today (the most recent one when the migration ran)',
   (select field_pay_anchor is not null and field_pay_anchor <= current_date and extract(dow from field_pay_anchor) = 0 from program_settings order by effective_from desc limit 1)); -- date-safe: the pay anchor is a Sunday on or before the settings date, not a due date
 select test.eq('period (REQ-1008): the calendar month; the last day of a month ends it',
@@ -136,11 +136,11 @@ select test.throws('read: field staff do not read the pay run', $$select test.fp
 select test.throws('read: Finance does not either', $$select test.fp_read('fp_fin', 'field_pay')$$, 'Fleet or an Admin');
 insert into test.fp select 'run', test.fp_do('fp_admin', 'field_pay_run_start', jsonb_build_object('date', test.fp_prev() + 5));
 select test.eq('pay run: a draft for the whole period with a line for each person with hours or commissions',
-  (test.fpv('run') ->> 'status') || '/' || (select count(*) from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid and staff_id in (select id from users where full_name like 'Fp %')) || '/' || (select sum(gross_cents) from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid and staff_id in (select id from users where full_name like 'Fp %')), 'draft/3/119900');
+  (test.fpv('run') ->> 'status') || '/' || (select count(*) from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid and staff_id in (select id from users where full_name like 'Fp %')) || '/' || (select sum(gross_cents) from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid and staff_id in (select id from users where full_name like 'Fp %')), 'draft/3/124696');
 select test.eq('pay run: starting it again gives the same run', test.fp_do('fp_admin', 'field_pay_run_start', jsonb_build_object('date', test.fp_prev())) ->> 'run_id', test.fpv('run') ->> 'run_id');
-select test.eq('pay run: Ann 8.5 hours at 18.00 plus the commission; Bob 5.5 hours at 20.00; Cy 50 hours at 18.00',
+select test.eq('pay run: Ann 8.5 hours at 18.00 plus the commission; Bob 5.5 hours at 20.00; Cy 50 hours at 18.00; each with 4% vacation pay',
   (select string_agg(u.full_name || ':' || l.wage_cents || ':' || l.commission_cents || ':' || l.gross_cents, ',' order by u.full_name) from field_pay_lines l join users u on u.id = l.staff_id where l.run_id = (test.fpv('run') ->> 'run_id')::uuid and u.full_name like 'Fp %'),
-  'Fp Ann:15300:3600:18900,Fp Bob:11000:0:11000,Fp Cy:90000:0:90000');
+  'Fp Ann:15300:3600:19656,Fp Bob:11000:0:11440,Fp Cy:90000:0:93600');
 insert into test.fp select 'cur', test.fp_do('fp_admin', 'field_pay_run_start', jsonb_build_object('date', app.today()));
 select test.throws('approve: not before the period has ended', format($$select test.fp_do('fp_admin', 'field_pay_run_approve', %L)$$, jsonb_build_object('run_id', test.fpv('cur') ->> 'run_id')), 'approve it after that day');
 select test.fp_do('fp_admin', 'field_pay_run_void', jsonb_build_object('run_id', test.fpv('cur') ->> 'run_id', 'reason', 'Started by mistake'));
@@ -160,7 +160,7 @@ select test.throws('approving twice', format($$select test.fp_do('fp_admin', 'fi
 -- the statement
 select test.eq('statement: the facts: the person, the period, hours, amounts, the commission line',
   (select (f #>> '{person,name}') || '/' || (f ->> 'minutes_total') || '/' || (f ->> 'wage_cents') || '/' || (f ->> 'commission_cents') || '/' || (f ->> 'gross_cents') || '/' || jsonb_array_length(f -> 'shifts') || '/' || (f #>> '{commissions,0,booking}') || '/' || (f ->> 'final')
-     from (select app.pdf_facts('pay_statement', (select id::text from field_pay_lines where staff_id = test.id('fp_ann') and run_id = (test.fpv('run') ->> 'run_id')::uuid)) f) x), 'Fp Ann/510/15300/3600/18900/1/FP-1/true');
+     from (select app.pdf_facts('pay_statement', (select id::text from field_pay_lines where staff_id = test.id('fp_ann') and run_id = (test.fpv('run') ->> 'run_id')::uuid)) f) x), 'Fp Ann/510/15300/3600/19656/1/FP-1/true');
 select test.eq('statement: who may download: the person, an Admin, Finance; not another field staff member, not customer service',
   (select string_agg(app.file_access(test.id(u), 'pay_statement', (select id::text from field_pay_lines where staff_id = test.id('fp_ann') and run_id = (test.fpv('run') ->> 'run_id')::uuid))::text, ',' order by u)
      from unnest(array['fp_admin', 'fp_ann', 'fp_bob', 'fp_cs', 'fp_fin']) u), 'true,true,false,false,true');
@@ -187,10 +187,10 @@ select test.eq('the run is paid when every line is', (select status from field_p
 select test.eq('payment: audit entries for the run, its approval and each payment', (select count(*) from audit_log where action in ('field_pay_run_start', 'field_pay_run_approve', 'field_pay_line_paid') and entity_id in (select id::text from field_pay_runs where id = (test.fpv('run') ->> 'run_id')::uuid union select id::text from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid and staff_id in (select id from users where full_name like 'Fp %'))), 5::bigint);
 -- the email
 select test.eq('email: one pay statement email for each payment, to the person', (select count(*) from app_events where code = 'staff_pay_statement' and entity_id in (select id from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid and staff_id in (select id from users where full_name like 'Fp %'))), 3::bigint);
-select test.eq('email: the figures; the recipient is the staff member',
+select test.eq('email: the net pay (EI only taken off $196.56) and six rows; the recipient is the staff member',
   (select (x ->> 'gross_total') || '/' || (x ->> 'period_label' = app.fp_period_label(test.fp_prev())) || '/' || (x ->> 'payout_method') || '/' || (x ->> 'payout_reference') || '/' || jsonb_array_length(x -> 'pay_lines') || '/' || (x ->> 'hours_url') || '/' || (select r.email from app.notification_recipients(e, (select c from notification_catalogue c where c.code = 'staff_pay_statement')) r)
      from app_events e cross join lateral app.notification_payload('staff_pay_statement', e, '{}') x where e.code = 'staff_pay_statement' and e.entity_id = (select id from field_pay_lines where staff_id = test.id('fp_ann') and run_id = (test.fpv('run') ->> 'run_id')::uuid)),
-  '$189.00/true/e-Transfer/CAFP1234/2/https://carmacars.ca/staff/field/hours/fp_ann@example.test');
+  '$193.36/true/e-Transfer/CAFP1234/6/https://carmacars.ca/staff/field/hours/fp_ann@example.test');
 select test.fp_do('fp_admin', 'field_pay_line_email', jsonb_build_object('line_id', (select id from field_pay_lines where staff_id = test.id('fp_ann') and run_id = (test.fpv('run') ->> 'run_id')::uuid)));
 select test.eq('email: Send again makes another', (select count(*) from app_events where code = 'staff_pay_statement' and entity_id in (select id from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid and staff_id in (select id from users where full_name like 'Fp %'))), 4::bigint);
 select test.eq('email: it is in the catalogue as a staff email for field staff', (select audience || '/' || category from notification_catalogue where code = 'staff_pay_statement'), 'staff_field/transactional');

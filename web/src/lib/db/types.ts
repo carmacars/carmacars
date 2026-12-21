@@ -11126,6 +11126,18 @@ export type Database = {
           academy_held_at: string | null;
           reimbursement_cents: number;
           reimbursement_ids: string[];
+          employee: boolean;
+          tax_year: number | null;
+          taxable_cents: number;
+          cpp_cents: number;
+          cpp2_cents: number;
+          ei_cents: number;
+          fed_tax_cents: number;
+          on_tax_cents: number;
+          deductions_cents: number;
+          net_cents: number;
+          employer_cpp_cents: number;
+          employer_ei_cents: number;
         };
         Insert: {
           id?: string;
@@ -11164,6 +11176,18 @@ export type Database = {
           academy_held_at?: string | null;
           reimbursement_cents?: number;
           reimbursement_ids?: string[];
+          employee?: boolean;
+          tax_year?: number | null;
+          taxable_cents?: number;
+          cpp_cents?: number;
+          cpp2_cents?: number;
+          ei_cents?: number;
+          fed_tax_cents?: number;
+          on_tax_cents?: number;
+          deductions_cents?: number;
+          net_cents?: number;
+          employer_cpp_cents?: number;
+          employer_ei_cents?: number;
         };
         Update: {
           id?: string;
@@ -11202,6 +11226,18 @@ export type Database = {
           academy_held_at?: string | null;
           reimbursement_cents?: number;
           reimbursement_ids?: string[];
+          employee?: boolean;
+          tax_year?: number | null;
+          taxable_cents?: number;
+          cpp_cents?: number;
+          cpp2_cents?: number;
+          ei_cents?: number;
+          fed_tax_cents?: number;
+          on_tax_cents?: number;
+          deductions_cents?: number;
+          net_cents?: number;
+          employer_cpp_cents?: number;
+          employer_ei_cents?: number;
         };
         Relationships: [];
       };
@@ -23694,6 +23730,24 @@ export type Database = {
           awx_attempts?: number;
           partner_notice?: string | null;
           merged_into_statement_id?: string | null;
+        };
+        Relationships: [];
+      };
+      payroll_tax_rates: {
+        Row: {
+          tax_year: number;
+          rates: Json;
+          source: string;
+        };
+        Insert: {
+          tax_year: number;
+          rates: Json;
+          source: string;
+        };
+        Update: {
+          tax_year?: number;
+          rates?: Json;
+          source?: string;
         };
         Relationships: [];
       };

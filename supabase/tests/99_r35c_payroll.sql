@@ -51,7 +51,7 @@ select test.eq('Finance started the run: a draft', (select v ->> 'status' from p
 select test.eq('the lines: four salaried people in USD, the field person in CAD with 8 hours',
   (select string_agg(coalesce(u.email, '') || ':' || l.currency || ':' || l.gross_cents, ' ' order by u.email) from field_pay_lines l join users u on u.id = l.staff_id
     where l.run_id = (select (v ->> 'run_id')::uuid from prx_run) and u.email like 'prx\_%'),
-  format('prx_ann@example.test:CAD:%s prx_cs@example.test:USD:123400 prx_fin@example.test:USD:345600 prx_fleet@example.test:USD:234500 prx_new@example.test:USD:%s', 8 * app.fp_rate(test.id('prx_ann')),
+  format('prx_ann@example.test:CAD:%s prx_cs@example.test:USD:123400 prx_fin@example.test:USD:345600 prx_fleet@example.test:USD:234500 prx_new@example.test:USD:%s', round(8 * app.fp_rate(test.id('prx_ann')) * 1.04)::bigint,
          round(123400 * (test.prx_len() - 7)::numeric / test.prx_len())::bigint));
 select test.eq('the clocked hours are on the salaried line, for the record', (select clock_minutes from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run)), 600);
 select test.throws('an adjustment needs its reason', format($$select test.prx_do('prx_fin', 'payroll_adjust', %L)$$, jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run), 'staff', test.id('prx_cs'), 'amount_cents', 2500)), 'reason');
@@ -184,6 +184,86 @@ select test.eq('a VA with the Field function and field shifts is paid hours (no 
 select test.ok('while working, the academy holds their pay', app.academy_pay_hold(test.id('prx_left')) is not null);
 select app.staff_access_end(test.id('prx_left'), test.prx_prev() + 20);
 select test.ok('once they left, nothing is held for the academy', app.academy_pay_hold(test.id('prx_left')) is null);
+
+-- ================================================================ 8. REQ-1258 (7349): employees are paid net of CPP, EI and income tax, with 4% vacation pay
+-- the CRA's own monthly tables (T4032-ON 2026, claim code 1): $1,998 and $3,992 a month, federal $51.40 and $309.55, Ontario $47.80 and $170.65
+select test.ok('the formula gives the CRA table''s tax, to the rounding of its pay ranges',
+  (select bool_and(abs((f ->> 'fed')::bigint - x.fed) <= 10 and abs((f ->> 'on')::bigint - x.prov) <= 10 and (f ->> 'cpp')::bigint = x.cpp and (f ->> 'ei')::bigint = x.ei)
+     from (values (1998.00, 5140, 4780, 10153, 3257), (4005.00, 31120, 17065, 22094, 6528)) x(pay, fed, prov, cpp, ei)
+     cross join lateral app.payroll_formula((select rates from payroll_tax_rates where tax_year = 2026), x.pay, 0, 0, 0, 0) f));
+select test.eq('at the yearly ceilings: the rest of CPP and EI only, then CPP2',
+  (select format('%s|%s|%s', f ->> 'cpp', f ->> 'ei', f ->> 'cpp2') from app.payroll_formula((select rates from payroll_tax_rates where tax_year = 2026), 8000, 70000, 4100, 0, 1100) f), '13045|2307|13600');
+select test.eq('no pay, no deductions; under the CPP exemption: EI only',
+  (select format('%s|%s', app.payroll_formula(rates, 0, 0, 0, 0, 0) ->> 'ei', app.payroll_formula(rates, 290, 0, 0, 0, 0) - 'ei') from payroll_tax_rates where tax_year = 2026),
+  '0|{"on": 0, "cpp": 0, "fed": 0, "cpp2": 0}');
+create temp table prx_al as select l.* from field_pay_lines l where l.run_id = (select (v ->> 'run_id')::uuid from prx_run) and l.staff_id = test.id('prx_ann');
+select test.ok('an employee''s line: vacation pay in the gross, EI taken off, the net is the rest, the employer''s share kept',
+  (select employee and vacation_cents = round(wage_cents * 0.04) and gross_cents = wage_cents + vacation_cents and ei_cents > 0 and net_cents = gross_cents - deductions_cents
+          and employer_ei_cents = round(ei_cents * 1.4) and employer_cpp_cents = cpp_cents + cpp2_cents from prx_al));
+select test.eq('overseas office staff stay contractors: nothing taken off', (select format('%s|%s|%s', bool_or(employee), sum(deductions_cents), bool_and(net_cents = gross_cents)) from field_pay_lines
+  where run_id = (select (v ->> 'run_id')::uuid from prx_run) and staff_id in (test.id('prx_cs'), test.id('prx_fleet'), test.id('prx_fin'))), 'f|0|t');
+select test.eq('a reimbursement is never taxed (February: only a reimbursement)', (select format('%s|%s|%s', taxable_cents, deductions_cents, net_cents) from field_pay_lines
+  where staff_id = test.id('prx_ann') and run_id = (select (v ->> 'run_id')::uuid from prx_feb)), '0|0|4200');
+select test.eq('the paid line is a company expense: wages, vacation pay and the employer''s share',
+  (select e.amount_cents from company_expenses e where e.category = 'staff' and e.staff_user_id = test.id('prx_ann') and e.description like 'Payroll ' || (select statement_number from prx_al) || ':%'),
+  (select gross_cents + employer_cpp_cents + employer_ei_cents from prx_al));
+select test.ok('the pay statement email: the amount paid is the net, with the deductions listed',
+  (select x ->> 'gross_total' = app.fmt_money(l.net_cents) and x -> 'pay_lines' @> '[{"what": "EI"}]' and x -> 'pay_lines' @> jsonb_build_array(jsonb_build_object('what', 'Net pay', 'amount', app.fmt_money(l.net_cents)))
+     from prx_al l join app_events e on e.code = 'staff_pay_statement' and e.entity_id = l.id cross join lateral app.notification_payload('staff_pay_statement', e, '{}') x limit 1));
+select test.ok('the PDF facts and the Payroll page carry net and deductions',
+  (select (f ->> 'net_cents')::bigint = l.net_cents and (f #>> '{deductions,ei_cents}')::bigint = l.ei_cents from prx_al l cross join lateral app.pdf_facts('pay_statement', l.id::text) f)
+  and (select (t ->> 'cra_cents')::bigint > 0 and (t ->> 'net_cents')::bigint < (t ->> 'gross_cents')::bigint
+         from jsonb_array_elements(test.prx_read('prx_admin', 'payroll', jsonb_build_object('date', test.prx_prev())) -> 'totals') t where t ->> 'currency' = 'CAD'));
+-- an approved line nobody has sent: the payout is the net, a changed line is built again, a claimed one is left alone
+select test.mk_user('prx_unsent', 'field');
+insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
+values (test.id('prx_unsent'), 'bank_transfer', 'Prx Unsent', '003', '54321', 'v1.gggg.hhhh', '8765', true);
+insert into field_pay_lines (run_id, staff_id, rate_cents, wage_cents, gross_cents, currency, statement_number)
+values ((select (v ->> 'run_id')::uuid from prx_mar), test.id('prx_unsent'), 2000, 200000, 200000, 'CAD', 'PS-PRX-1');
+select app.payout_run_build(test.id('prx_admin'));
+select app.payroll_release_held();
+create temp table prx_q as select q.* from payouts q where q.staff_user_id = test.id('prx_unsent');
+select test.ok('the payout is the net pay and is approved by itself (automatic pay stays on)',
+  (select q.amount_cents = l.net_cents and l.net_cents < 200000 and l.gross_cents = 208000 and q.call_approved_at is not null from prx_q q join field_pay_lines l on l.id = q.field_pay_line_id));
+update field_pay_lines set wage_cents = 100000 where staff_id = test.id('prx_unsent');
+update payout_sources set amount_cents = amount_cents - 100 where payout_id = (select id from prx_q);  -- as on the live run of November: the parts do not add up to the payout
+select app.payroll_lines_refresh(true);
+select app.payroll_release_held();
+select test.eq('a line that changed is built again: the old payout cancelled, a new one for the new net, approved by itself',
+  (select string_agg(q.status || ':' || (q.amount_cents = l.net_cents), ',' order by q.created_at, q.status desc) from payouts q join field_pay_lines l on l.id = q.field_pay_line_id where q.staff_user_id = test.id('prx_unsent')),
+  'cancelled:false,approved:true');
+select test.eq('built again with nothing changed: the same payout stays', (select app.payroll_lines_refresh(true) > 0 and (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')) = 2), true);
+-- a commission that changed after the run was approved: never sent, taken off the line until it is approved again
+insert into staff_commissions (id, booking_id, staff_id, kind, month, base_cents, rate_bps, amount_cents, status, approved_at, approved_by, referral_partner_id)
+select test.id('prx_com'), (select id from bookings limit 1), test.id('prx_unsent'), 'partner_sourced', date_trunc('month', app.today())::date, 50000, 1000, 5000, 'approved', now(), test.id('prx_admin'),
+  (select id from referral_partners limit 1);
+select app.payroll_lines_refresh(true);
+select app.payroll_release_held();
+select test.eq('a commission approved since joins the unsent line', (select commission_cents from field_pay_lines where staff_id = test.id('prx_unsent')), 5000::bigint);
+update staff_commissions set status = 'pending_approval', amount_cents = 6000 where id = test.id('prx_com');
+select test.ok('a changed commission stops the transfer',
+  (select public.server_payout_claim(q.id) ->> 'reason' like '%commission on the pay line changed%' from payouts q where q.staff_user_id = test.id('prx_unsent') and q.status = 'approved'));
+select app.payroll_release_held();
+select test.eq('and comes off the line; the rest is paid by itself', (select format('%s|%s|%s', l.commission_cents, cardinality(l.commission_ids), q.amount_cents = l.net_cents)
+  from field_pay_lines l join payouts q on q.field_pay_line_id = l.id and q.status = 'approved' where l.staff_id = test.id('prx_unsent')), '0|0|t');
+update payouts set awx_request_id = 'cc_payout_prx' where staff_user_id = test.id('prx_unsent') and status = 'approved';
+select app.payroll_lines_refresh(true);
+select test.eq('a payout Airwallex already has is never touched', (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')), 4::bigint);
+-- the CRA calendar
+update staff_profiles set ended_on = app.today() - 3 where user_id = test.id('prx_unsent');
+update field_pay_lines set paid_on = (date_trunc('month', app.today()) - interval '1 day')::date where id = (select id from prx_al);
+select app.payroll_upkeep(app.today());
+select app.payroll_upkeep(app.today());
+select test.eq('the Admins get one To do each: open the CRA account, remit last month, a Record of Employment for the one who left',
+  (select string_agg(t.task_type || ':' || t.queue, ',' order by t.task_type) from tasks t
+    where t.dedupe_key in ('payroll_cra_account', 'payroll_cra_remit:' || (date_trunc('month', app.today()) - interval '1 month')::date, 'payroll_roe:' || test.id('prx_unsent') || ':' || (app.today() - 3))),
+  'payroll_cra_account:admin,payroll_cra_remit:admin,payroll_roe:admin');
+select test.mk_user('prx_shop', 'va', 'sales');
+update staff_profiles set functions = array['sales'], sales_work_mode = 'in_person' where user_id = test.id('prx_shop');
+select app.payroll_upkeep(app.today());
+select test.eq('in-person Sales staff are employees too: asked for their SIN on Profile; remote Sales are not employees',
+  (select format('%s|%s|%s', app.pays_as_employee(test.id('prx_shop')), t.assigned_to = test.id('prx_shop'), t.detail like 'Profile > Pay details%') from tasks t where t.dedupe_key = 'field_pay_details:' || test.id('prx_shop'))
+  || '|' || app.pays_as_employee(test.id('prx_nosign')), 't|t|t|false');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
