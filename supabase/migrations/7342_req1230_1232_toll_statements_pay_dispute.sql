@@ -89,7 +89,7 @@ declare
   v_confirm boolean := coalesce((a ->> 'confirm')::boolean, false);
 begin
   -- REQ-1232: an agent never records a payment (agent paying waits for hard limits in code); a person records it
-  if p_tool = 'record_ticket_paid' and exists (select 1 from api_keys k join agent_roles ar on ar.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null) then
+  if p_tool = 'record_ticket_paid' and exists (select 1 from api_keys ak join agent_roles ar on ar.user_id = ak.user_id where ak.key_hash = p_hash and ak.revoked_at is null) then
     return jsonb_build_object('ok', false, 'status', 403, 'error', 'This tool is not allowed for an agent: a person pays the issuer and records it in Admin.');
   end if;
   -- never record (or pay) a notice twice: the preview already says it was paid
