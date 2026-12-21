@@ -9,7 +9,7 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 21 2026 09:10Z, s04vnw claim)
 - REQ: unchanged
-- Migration: 7340 (7339 s04vnw REQ-1059 scheduled jobs spread over the first minutes of their period; 7331-7338 seen in train4z33)
+- Migration: 7341 (7339 s04vnw REQ-1059 scheduled jobs spread over the first minutes of their period; 7340 s04vnw REQ-1059 site check retries a stalled connect; 7331-7338 seen in train4z33)
 
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)

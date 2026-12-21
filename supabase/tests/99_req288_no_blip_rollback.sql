@@ -79,4 +79,11 @@ select test.ok('7339: a five-minute job starts at minute 1 to 4 of its period',
   and app.cron_spread('carmacars-a', '* * * * *') = '* * * * *' and app.cron_spread('carmacars-a', '7 * * * *') = '7 * * * *'
   and app.cron_spread('carmacars-a', '2-59/5 * * * *') = '2-59/5 * * * *'
   and app.spread_cron_schedules() = 0);
+-- REQ-1059 (7340): only a stalled connect (handshake 5 s or more) is asked again, and only once
+select test.ok('7340: the site check asks again only after a stalled connect, once',
+  app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', false)
+  and not app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', true)
+  and not app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 80.1 ms', false)
+  and not app.uptime_should_retry(false, null, false)
+  and position('uptime_should_retry' in pg_get_functiondef('app.job_uptime(timestamptz)'::regprocedure)) > 0);
 drop schema cron cascade;
