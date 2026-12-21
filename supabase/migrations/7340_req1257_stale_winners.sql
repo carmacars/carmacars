@@ -6,7 +6,7 @@ alter table app.gsc_rewrite_queue drop constraint if exists gsc_rewrite_queue_re
 alter table app.gsc_rewrite_queue add constraint gsc_rewrite_queue_reason_check check (reason in ('position', 'low_ctr', 'stale'));
 
 create or replace function app.gsc_rewrite_enqueue(p jsonb, p_now timestamptz default now()) returns integer
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   ps program_settings := app.settings(app.local_date(p_now));
   v_day date := app.local_date(p_now);
