@@ -669,12 +669,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Staff-peak load test (reads only)
         run: |
+          # Dec 21 rule: the full load (confirm LOAD) runs only between 03:00 and 05:00 Toronto time; it cost visitors 18 server errors in business hours
+          h=$(TZ=America/Toronto date +%H); { [ "$h" = 03 ] || [ "$h" = 04 ]; } || { echo "::error::the full load test runs only 03:00 to 05:00 Toronto time (now $h:xx); no load test runs in business hours"; exit 1; }
           source scripts/deploy/vps.sh
           aid=$(vps_ssh "sudo docker exec supabase-db psql -U supabase_admin -d postgres -XAtc \"select r.user_id from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1\"" < /dev/null)
           [[ "$aid" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::no active Admin found"; exit 1; }
           set +e
           w="-e STAFF_WORKERS=20 -e PUBLIC_WORKERS=60"; [ "${{ inputs.confirm }}" = LOAD-LOW ] && w="-e STAFF_WORKERS=4 -e PUBLIC_WORKERS=10"   # LOAD-LOW (REQ-561): a gentle run for a quiet hour
-          vps_ssh "sudo docker exec -i -e ADMIN_ID=$aid $w carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
+          vps_ssh "sudo docker exec -i -e NODE_OPTIONS=--max-old-space-size=160 -e ADMIN_ID=$aid $w carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
           rc=${PIPESTATUS[0]}
           echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
           exit $rc
