@@ -1,4 +1,4 @@
--- 7360 (REQ-1270, Abbas Dec 21: a car still out with its renter (CC-10023, overdue since Dec 15) got an offer for Jan 1 to 4
+-- 7366 (REQ-1268, Abbas Dec 21: a car still out with its renter (CC-10023, overdue since Dec 15) got an offer for Jan 1 to 4
 -- and an agent told the new renter "The car is free on those dates"). Two faults:
 --   1. The site marked CC-10023 returned on the renter's own say-so: the one-tap "I returned it" report completes the trip at
 --      once when it carries an odometer, a fuel level and any photo (0545 handover_complete_enough), and the nightly
@@ -33,7 +33,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7360: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7366: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -51,15 +51,15 @@ create index return_checks_open_idx on return_checks (vehicle_id) where cleared_
 alter table return_checks enable row level security;
 create policy admin_all on return_checks for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on return_checks from public, anon;
-comment on table return_checks is 'REQ-1270 (7360): a booking marked returned with no person having seen the car (the renter''s own report, a message, or the renter writing later as if she still has it). While open, the car takes no new offer or booking.';
+comment on table return_checks is 'REQ-1268 (7366): a booking marked returned with no person having seen the car (the renter''s own report, a message, or the renter writing later as if she still has it). While open, the car takes no new offer or booking.';
 create trigger audit_return_checks after insert or update or delete on return_checks for each row execute function app.audit_row();
 
 alter table program_settings add column if not exists self_return_auto_complete boolean not null default false;
-comment on column program_settings.self_return_auto_complete is 'REQ-1270 (7360): true lets the renter''s own return report (odometer, fuel, a photo) complete the trip at once; false (default) leaves it for staff to confirm.';
+comment on column program_settings.self_return_auto_complete is 'REQ-1268 (7366): true lets the renter''s own return report (odometer, fuel, a photo) complete the trip at once; false (default) leaves it for staff to confirm.';
 
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note) values
   ('return_unconfirmed', 'fleet', 'Is the car really back?', 'high', 'opening_minutes', 120,
-   'REQ-1270: a booking was marked returned on the renter''s word or a message, or the renter wrote or called after as if she still has the car. Look at the car (tracker, photos, ask the renter). Mark this done only when you have seen it is back: until then the car takes no new offer. If it is still out, undo the return on the booking.', 'person', 'A live rental: only a person who has seen the car closes it')
+   'REQ-1268: a booking was marked returned on the renter''s word or a message, or the renter wrote or called after as if she still has the car. Look at the car (tracker, photos, ask the renter). Mark this done only when you have seen it is back: until then the car takes no new offer. If it is still out, undo the return on the booking.', 'person', 'A live rental: only a person who has seen the car closes it')
 on conflict (task_type) do update set queue = excluded.queue, title = excluded.title, priority = excluded.priority,
   due_kind = excluded.due_kind, due_amount = excluded.due_amount, description = excluded.description,
   auto_close = excluded.auto_close, auto_close_note = excluded.auto_close_note;
@@ -108,7 +108,7 @@ $$;
 revoke all on function app.car_out_blocker(uuid, uuid) from public, anon, authenticated;
 grant execute on function app.car_out_blocker(uuid, uuid) to service_role;
 
-alter function app.vehicle_is_available(uuid, timestamptz, timestamptz, uuid) rename to vehicle_is_available_pre7360;
+alter function app.vehicle_is_available(uuid, timestamptz, timestamptz, uuid) rename to vehicle_is_available_pre7366;
 create function app.vehicle_is_available(p_vehicle uuid, p_from timestamptz, p_to timestamptz, p_ignore_booking uuid default null) returns boolean
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
@@ -117,21 +117,21 @@ begin
      and app.car_out_blocker(p_vehicle, p_ignore_booking) is not null then
     return false;
   end if;
-  return app.vehicle_is_available_pre7360(p_vehicle, p_from, p_to, p_ignore_booking);
+  return app.vehicle_is_available_pre7366(p_vehicle, p_from, p_to, p_ignore_booking);
 end $$;
-select pg_temp.copy_grants('app.vehicle_is_available(uuid, timestamptz, timestamptz, uuid)'::regprocedure, 'app.vehicle_is_available_pre7360(uuid, timestamptz, timestamptz, uuid)'::regprocedure);
-revoke all on function app.vehicle_is_available_pre7360(uuid, timestamptz, timestamptz, uuid) from public, anon, authenticated;
+select pg_temp.copy_grants('app.vehicle_is_available(uuid, timestamptz, timestamptz, uuid)'::regprocedure, 'app.vehicle_is_available_pre7366(uuid, timestamptz, timestamptz, uuid)'::regprocedure);
+revoke all on function app.vehicle_is_available_pre7366(uuid, timestamptz, timestamptz, uuid) from public, anon, authenticated;
 
-alter function app.vehicle_blocker(uuid, timestamptz, timestamptz, uuid) rename to vehicle_blocker_pre7360;
+alter function app.vehicle_blocker(uuid, timestamptz, timestamptz, uuid) rename to vehicle_blocker_pre7366;
 create function app.vehicle_blocker(p_vehicle uuid, p_from timestamptz, p_to timestamptz, p_ignore_booking uuid default null) returns text
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare v text := app.vehicle_blocker_pre7360(p_vehicle, p_from, p_to, p_ignore_booking);
+declare v text := app.vehicle_blocker_pre7366(p_vehicle, p_from, p_to, p_ignore_booking);
 begin
   if v is null and p_to is not null and p_to > now() then return app.car_out_blocker(p_vehicle, p_ignore_booking); end if;
   return v;
 end $$;
-select pg_temp.copy_grants('app.vehicle_blocker(uuid, timestamptz, timestamptz, uuid)'::regprocedure, 'app.vehicle_blocker_pre7360(uuid, timestamptz, timestamptz, uuid)'::regprocedure);
-revoke all on function app.vehicle_blocker_pre7360(uuid, timestamptz, timestamptz, uuid) from public, anon, authenticated;
+select pg_temp.copy_grants('app.vehicle_blocker(uuid, timestamptz, timestamptz, uuid)'::regprocedure, 'app.vehicle_blocker_pre7366(uuid, timestamptz, timestamptz, uuid)'::regprocedure);
+revoke all on function app.vehicle_blocker_pre7366(uuid, timestamptz, timestamptz, uuid) from public, anon, authenticated;
 
 -- ================================================================ 3. a renter's own report is not proof
 select pg_temp.patch_fn('public.server_return_claim_submit_pre0910(uuid, jsonb, uuid)'::regprocedure,
@@ -140,10 +140,10 @@ select pg_temp.patch_fn('public.server_return_claim_submit_pre0910(uuid, jsonb, 
      or not coalesce((app.settings()).self_return_auto_complete, false) then return v; end if;$n$);
 
 -- ================================================================ 4. a return on a message needs a person too
-alter function app.close_returned_one(uuid, timestamptz) rename to close_returned_one_pre7360;
+alter function app.close_returned_one(uuid, timestamptz) rename to close_returned_one_pre7366;
 create function app.close_returned_one(p_booking uuid, p_now timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare r jsonb := app.close_returned_one_pre7360(p_booking, p_now);
+declare r jsonb := app.close_returned_one_pre7366(p_booking, p_now);
 begin
   if r ->> 'result' = 'closed' then
     perform app.return_check_open(p_booking, 'message_evidence',
@@ -151,8 +151,8 @@ begin
   end if;
   return r;
 end $$;
-select pg_temp.copy_grants('app.close_returned_one(uuid, timestamptz)'::regprocedure, 'app.close_returned_one_pre7360(uuid, timestamptz)'::regprocedure);
-revoke all on function app.close_returned_one_pre7360(uuid, timestamptz) from public, anon, authenticated;
+select pg_temp.copy_grants('app.close_returned_one(uuid, timestamptz)'::regprocedure, 'app.close_returned_one_pre7366(uuid, timestamptz)'::regprocedure);
+revoke all on function app.close_returned_one_pre7366(uuid, timestamptz) from public, anon, authenticated;
 
 -- ================================================================ 5. the renter writes as if she still has the car
 create function app.job_return_recheck(p_now timestamptz default now()) returns integer
@@ -205,7 +205,7 @@ end $$;
 -- reopened eight times, and no To do ever named it. An on-rent booking whose renter has not signed after 2 days gets a Fleet To do.
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note) values
   ('rental_out_unsigned', 'fleet', 'The car is out and the renter has not signed', 'high', 'opening_minutes', 240,
-   'REQ-1270: a rental has been on rent for 2 days or more and the renter has not signed the agreement. Call the renter, resend the signing link, or end the rental.', 'person', 'A live rental: only a person closes it')
+   'REQ-1268: a rental has been on rent for 2 days or more and the renter has not signed the agreement. Call the renter, resend the signing link, or end the rental.', 'person', 'A live rental: only a person closes it')
 on conflict (task_type) do update set queue = excluded.queue, title = excluded.title, priority = excluded.priority,
   due_kind = excluded.due_kind, due_amount = excluded.due_amount, description = excluded.description,
   auto_close = excluded.auto_close, auto_close_note = excluded.auto_close_note;
@@ -217,8 +217,8 @@ begin
   for r in
     select b.id, b.booking_number, b.vehicle_id, b.renter_id, coalesce(b.handed_over_at, b.pickup_at) as out_at
       from bookings b
-     where b.status = 'on_rent' and b.booking_type <> 'owner' and b.insurer_adjuster_id is null and b.insurer_rate_id is null
-       and not coalesce(b.is_placeholder, false) and coalesce(b.handed_over_at, b.pickup_at) < p_now - interval '2 days'
+     where b.status = 'on_rent' and b.booking_type <> 'owner' and b.bill_to = 'renter' and b.insurer_id is null
+       and b.insurer_adjuster_id is null and b.insurer_rate_id is null and not coalesce(b.is_placeholder, false) and coalesce(b.handed_over_at, b.pickup_at) < p_now - interval '2 days'
        and not exists (select 1 from rental_agreements a where a.booking_id = b.id and a.status in ('signed', 'completed') and a.renter_signed_at is not null)
      order by 5 limit 100
   loop
@@ -239,5 +239,47 @@ begin
     perform cron.schedule('carmacars-unsigned-out', '37 * * * *', $q$select app.job_unsigned_out()$q$);
   end if;
 end $$;
+
+-- ================================================================ 7. "Please sign by ." and the silent re-issue
+-- (a) The ready email read "Please sign by ." because the date was an empty text, which coalesce keeps. An empty date now falls
+--     back to the pickup, or to "today" for a rental already out.
+select pg_temp.patch_fn('app.ntf_payload_base(text, app_events, jsonb)'::regprocedure,
+  $o$else coalesce(v ->> 'offer_expires_at', app.fmt_at(b.pickup_at)) end,$o$,
+  $n$else coalesce(nullif(btrim(v ->> 'offer_expires_at'), ''), case when b.pickup_at < now() then 'today' else app.fmt_at(b.pickup_at) end) end,$n$);
+
+-- (b) A rental added by staff (or after the trip) that gets a new agreement version (the old one voided) sent the renter nothing:
+--     only the first open path emitted the ready email. CC-10023 was voided and reopened 8 times with two emails in 7 weeks.
+--     Now a re-issued agreement emails its renter the new link, at most once a day for the booking.
+alter function app.open_rental_agreement(uuid, uuid, text, text, text, text) rename to open_rental_agreement_pre7366;
+create function app.open_rental_agreement(p_booking uuid, p_by uuid, p_template_version text, p_document_sha256 text, p_storage_path text, p_storage_bucket text default 'agreements') returns uuid
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  b bookings;
+  v_prev uuid;
+  v_id uuid;
+  s record;
+begin
+  select * into b from bookings where id = p_booking;
+  select a.id into v_prev from rental_agreements a where a.booking_id = p_booking and a.status = 'open' limit 1;
+  v_id := app.open_rental_agreement_pre7366(p_booking, p_by, p_template_version, p_document_sha256, p_storage_path, p_storage_bucket);
+  if b.id is not null and (app.booking_added_live(b) or app.booking_after_trip(b)) and v_id is distinct from v_prev
+     and exists (select 1 from rental_agreements x where x.booking_id = p_booking and x.id <> v_id)
+     and not exists (select 1 from app_events e where e.code = 'renter_agreement_ready' and e.payload ->> 'booking_id' = p_booking::text
+                      and e.created_at > now() - interval '1 day') then
+    for s in select g.id, g.signer_name, g.signer_email, g.user_id from rental_agreement_signers g
+              where g.agreement_id = v_id and g.signer_role = 'renter' and nullif(btrim(coalesce(g.signer_email, '')), '') is not null
+    loop
+      perform app.emit_event('renter_agreement_ready', 'rental_agreement', v_id,
+        jsonb_build_object('booking_id', p_booking, 'booking_number', b.booking_number,
+                           'agreement_number', (select a.agreement_number from rental_agreements a where a.id = v_id), 'signer_id', s.id,
+                           'signer_role', 'renter', 'signer_name', s.signer_name, 'signer_email', s.signer_email,
+                           'signer_user_id', s.user_id, 'reissued', true),
+        'renter_agreement_ready:' || v_id || ':' || s.id);
+    end loop;
+  end if;
+  return v_id;
+end $$;
+select pg_temp.copy_grants('app.open_rental_agreement(uuid, uuid, text, text, text, text)'::regprocedure, 'app.open_rental_agreement_pre7366(uuid, uuid, text, text, text, text)'::regprocedure);
+revoke all on function app.open_rental_agreement_pre7366(uuid, uuid, text, text, text, text) from public, anon, authenticated;
 
 select set_config('app.settings_gen', gen_random_uuid()::text, true);

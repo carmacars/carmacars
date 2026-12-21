@@ -1,4 +1,4 @@
-# No offer on a car that is still out (REQ-1270, Dec 21)
+# No offer on a car that is still out (REQ-1268, Dec 21)
 
 CC-10023 (a Yukon XL) was marked returned on Dec 15 while the renter still had it. The next request for it got an offer for Jan 1 to 4 and an agent told the new renter the car was free.
 
@@ -6,7 +6,7 @@ CC-10023 (a Yukon XL) was marked returned on Dec 15 while the renter still had i
 - A renter's own "I returned it" report no longer completes the trip by itself. It waits for staff Confirm on the existing To do (setting self_return_auto_complete turns the old behaviour back on).
 - A booking closed from a message, and a returned booking whose renter then writes or calls as if she still has the car, raise a Fleet To do "Is the car really back?". Marking it done frees the car.
 - A rental out for 2 days with no renter signature raises a Fleet To do.
-- Migration 7360.
+- Migration 7366.
 
 ## For admins
 - Offers, approvals and bookings on an overdue or unconfirmed-return car are refused with the booking that blocks it

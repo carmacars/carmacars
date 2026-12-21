@@ -145,7 +145,7 @@ select test.eq('budgets: Cloudflare first (what it sent today plus what is left 
   (select 'true:' || s.notify_resend_daily_budget from app.settings() s));
 select test.ok('budgets: the next midnight is ahead', (public.server_email_budgets() ->> 'midnight')::timestamptz > now());
 
--- ---------------------------------------------------------------- 9. a car still out takes no new offer or booking (7360, REQ-1270)
+-- ---------------------------------------------------------------- 9. a car still out takes no new offer or booking (7366, REQ-1268)
 select test.mk_vehicle('ORX', 'or_o');
 select test.mk_vehicle('ORY', 'or_o');
 select test.mk_booking('OR-3', 'ORX', 'or_r', test.or_t(- interval '3 days'), test.or_t(- interval '3 hours'), 'on_rent');
@@ -163,3 +163,9 @@ select test.ok('unconfirmed return: the car takes nothing', not app.vehicle_is_a
 select test.eq('unconfirmed return: a Fleet To do asks a person', (select count(*) from tasks where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed' and status = 'open')::integer, 1);
 update tasks set status = 'done', completed_at = now(), completed_by = test.id('or_admin') where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed';
 select test.ok('unconfirmed return: a person marks it done and the car is free again', app.vehicle_is_available(test.id('vehicle:ORY'), now() + interval '10 days', now() + interval '12 days'));
+select test.ok('still out: the booking write that extends the overdue rental itself passes its own check',
+  app.vehicle_free_locked(test.id('vehicle:ORX'), now() - interval '3 hours', now() + interval '2 days', test.id('booking:OR-3')));
+select app.emit_event('renter_agreement_ready', 'rental_agreement', test.id('booking:OR-3'),
+  jsonb_build_object('booking_id', test.id('booking:OR-3'), 'signer_role', 'renter', 'offer_expires_at', ''), 'or-sign-by');
+select test.ok('sign by: the ready email never reads "Please sign by ."',
+  coalesce(nullif((select app.notification_payload('renter_agreement_ready', e, '{}'::jsonb) ->> 'sign_by' from app_events e where e.dedupe_key = 'or-sign-by'), ''), '') <> '');
