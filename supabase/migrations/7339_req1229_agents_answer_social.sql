@@ -40,6 +40,7 @@ begin
   return new;
 end $$;
 revoke all on function app.tg_contact_social_outbox() from public, anon, authenticated;
+grant execute on function app.tg_contact_social_outbox() to service_role;
 create trigger social_outbox_a1_contact before insert on social_outbox for each row execute function app.tg_contact_social_outbox();
 
 -- the auto reply row behind a social To do (s:<To do id>)
