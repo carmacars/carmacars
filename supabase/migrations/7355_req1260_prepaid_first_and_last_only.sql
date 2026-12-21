@@ -51,11 +51,15 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   i owner_invoices;
   p vehicle_prepaids;
+  q vehicle_prepaids;
   t vehicle_fee_history;
+  ins owner_invoice_lines;
   v_batch date;
   v_end date;
   v_fee bigint;
+  v_here bigint;
   v_want bigint := 0;
+  v_open bigint;
 begin
   select * into i from owner_invoices where id = p_invoice for update;
   if i.id is null or i.kind <> 'monthly' or i.status in ('void', 'paid', 'processing', 'retry_processing') then return null; end if;
@@ -63,40 +67,60 @@ begin
   if v_batch is null then return null; end if;
   v_end := app.vehicle_fee_end(i.vehicle_id);
   select * into p from vehicle_prepaids where vehicle_id = i.vehicle_id and kind = 'first_month_insurance';
-  -- a month after the first one, before the exit month: the full Insurance Fee, never by the day
-  if i.period_month > v_batch and (v_end is null or i.period_month < date_trunc('month', v_end)::date) then
+  -- the batch month and every month after it, before the exit month: the full Insurance Fee from the 15th, never by the day
+  if i.period_month >= v_batch and (v_end is null or i.period_month < date_trunc('month', v_end)::date) then
     t := app.vehicle_terms(i.vehicle_id, greatest(i.period_month + 14, (select enrollment_date from vehicles where id = i.vehicle_id)));
     if t.id is not null then
       update owner_invoice_lines
-         set amount_cents = t.insurance_fee_cents, hst_cents = 0,
+         set amount_cents = t.insurance_fee_cents, hst_cents = case when hst_applies and amount_cents <> 0 then round(hst_cents::numeric * t.insurance_fee_cents / amount_cents)::bigint else 0 end,
              description = format('Insurance Fee, %s (a full month from the 15th)', to_char(i.period_month, 'FMMonth YYYY'))
        where owner_invoice_id = i.id and kind = 'insurance_fee' and amount_cents <> t.insurance_fee_cents;
-      update owner_invoices set days_billed = days_in_month where id = i.id and days_billed is distinct from days_in_month;
+      if i.period_month > v_batch then
+        update owner_invoices set days_billed = days_in_month where id = i.id and days_billed is distinct from days_in_month;
+      end if;
+    end if;
+  end if;
+  select * into ins from owner_invoice_lines where owner_invoice_id = i.id and kind = 'insurance_fee' order by amount_cents desc limit 1;
+  select coalesce(sum(amount_cents), 0) into v_fee from owner_invoice_lines where owner_invoice_id = i.id and kind = 'insurance_fee';
+  v_here := (select coalesce(-sum(l.amount_cents), 0) from owner_invoice_lines l
+              where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.vehicle_prepaid_id = p.id);
+  -- the batch month: the prepaid first month pays it, up to what is left of it
+  if i.period_month <= v_batch and p.id is not null then
+    v_want := greatest(least(v_fee, p.amount_cents - p.refunded_cents - p.applied_cents + v_here), 0);
+  end if;
+  if v_here <> v_want
+     or exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit'
+                  and l.vehicle_prepaid_id is null and l.description like 'First month:%') then
+    update vehicle_prepaids x set applied_cents = x.applied_cents + l.amount_cents
+      from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.vehicle_prepaid_id = p.id and x.id = p.id;
+    delete from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.vehicle_prepaid_id = p.id;
+    if v_want > 0 then
+      insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents, vehicle_prepaid_id)
+      values (i.id, 'prepaid_credit', format('Prepaid first month''s Insurance Fee applied (the batch of %s)', to_char(v_batch + 14, 'FMMonth FMDD')),
+              -v_want, coalesce(ins.hst_applies, false),
+              case when coalesce(ins.hst_applies, false) and ins.amount_cents <> 0 then -round(ins.hst_cents::numeric * v_want / ins.amount_cents)::bigint else 0 end, p.id);
+      update vehicle_prepaids set applied_cents = applied_cents + v_want where id = p.id;
     end if;
   end if;
   -- a batch month before the start month has no invoice of its own: the prepaid first month is spent on it all the same
-  if i.period_month > v_batch and p.id is not null and p.applied_cents = 0
+  -- (after this invoice's own first-month credit is taken off, so the base run's day count never hides it)
+  if i.period_month > v_batch and p.id is not null
+     and (select applied_cents from vehicle_prepaids where id = p.id) = 0
      and not exists (select 1 from owner_invoices x where x.vehicle_id = i.vehicle_id and x.kind = 'monthly' and x.period_month = v_batch and x.status <> 'void') then
     update vehicle_prepaids set applied_cents = least(amount_cents - refunded_cents, coalesce(t.insurance_fee_cents, amount_cents)) where id = p.id;
-    select * into p from vehicle_prepaids where id = p.id;
   end if;
-  select coalesce(sum(amount_cents), 0) into v_fee from owner_invoice_lines where owner_invoice_id = i.id and kind = 'insurance_fee';
-  if i.period_month <= v_batch and p.id is not null then v_want := v_fee; end if;
-  if (select coalesce(-sum(l.amount_cents), 0) from owner_invoice_lines l
-       where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.vehicle_prepaid_id = p.id) = v_want
-     and not exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit'
-                       and l.vehicle_prepaid_id is null and l.description like 'First month:%') then
-    return v_want;
-  end if;
-  update vehicle_prepaids x set applied_cents = x.applied_cents + l.amount_cents
-    from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.vehicle_prepaid_id = p.id and x.id = p.id;
-  delete from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.vehicle_prepaid_id = p.id;
-  if v_want > 0 then
-    insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents, vehicle_prepaid_id)
-    values (i.id, 'prepaid_credit', format('Prepaid first month''s Insurance Fee applied (the batch of %s)', to_char(v_batch + 14, 'FMMonth FMDD')),
-            -v_want, false, 0, p.id);
-    -- the prepaid first month pays the whole first month, even when it was billed for more than one month's fee by mistake
-    update vehicle_prepaids set applied_cents = least(amount_cents - refunded_cents, applied_cents + v_want) where id = p.id;
+  -- the exit month: only the prepaid last month pays it (never what is left of the first month)
+  if v_end is not null and i.period_month = date_trunc('month', v_end)::date then
+    select * into q from vehicle_prepaids where vehicle_id = i.vehicle_id and kind = 'last_month_insurance';
+    v_open := v_fee + (select coalesce(sum(amount_cents), 0) from owner_invoice_lines where owner_invoice_id = i.id and kind = 'prepaid_credit');
+    if q.id is not null and v_open > 0 and q.remaining_cents > 0
+       and not exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.vehicle_prepaid_id = q.id) then
+      insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents, vehicle_prepaid_id)
+      values (i.id, 'prepaid_credit', 'Prepaid last month''s Insurance Fee applied', -least(v_open, q.remaining_cents), coalesce(ins.hst_applies, false),
+              case when coalesce(ins.hst_applies, false) and ins.amount_cents <> 0 then -round(ins.hst_cents::numeric * least(v_open, q.remaining_cents) / ins.amount_cents)::bigint else 0 end, q.id);
+      update vehicle_prepaids set applied_cents = applied_cents + least(v_open, q.remaining_cents) where id = q.id;
+      update vehicle_prepaids set refund_due_since = v_end where id = q.id and remaining_cents > 0;
+    end if;
   end if;
   return v_want;
 end $$;

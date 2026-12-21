@@ -122,7 +122,7 @@ begin
             'waiting_on', to_jsonb(app.owner_payout_blockers(o.id))) as x
             from owners o
             left join lateral (select s.* from owner_statements s where s.owner_id = o.id and s.statement_month = v_month and s.status <> 'void'
-                                order by s.created_at desc limit 1) st on true
+                                order by s.built_at desc nulls last, s.id desc limit 1) st on true
             left join lateral (select q.* from payouts q where q.owner_statement_id = st.id order by q.created_at desc limit 1) p on true
            where not coalesce(o.is_test, false) and (o.status in ('active', 'in_default') or st.id is not null)) z;
   if to_regprocedure('app.staff_payout_rows()') is not null then
@@ -167,11 +167,18 @@ revoke all on function app.payout_run_approve(uuid) from public, anon, authentic
 grant execute on function app.payout_run_approve(uuid) to service_role;
 
 -- ================================================================ the door
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre7357;
-create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
+-- The door chain is at Postgres' stack limit (one more layer breaks 60_usage_guard_assistant), so the top layer (6730) is
+-- replaced in place: its own branch is kept word for word and it still ends in door_pre6730.
+create or replace function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v jsonb;
 begin
+  if (p_call = 'ops_read' and p_name = 'catchup_tagged') or (p_call = 'ops_do' and p_name = 'catchup_report_set') then
+    if coalesce(p, '{}'::jsonb) ? '_va' then perform set_config('app.va_active', coalesce(p ->> '_va', ''), true); end if;
+    perform app.door_begin(p_user, p_aal);
+    return case p_name when 'catchup_tagged' then app.catchup_tagged(p_user) else app.catchup_report_set(p_user, coalesce(p, '{}'::jsonb) - '_va') end;
+  end if;
+  -- 7357 (REQ-1263): the payout run
   if p_call in ('admin_read', 'va_read') and p_name = 'payout_run_chart' then
     perform app.door_begin(p_user, p_aal);
     return app.payout_run_chart(p_user, nullif(p ->> 'month', '')::date);
@@ -187,9 +194,8 @@ begin
     execute 'select app.staff_expense_settle($1, $2, $3)' into v using p_user, (p ->> 'id')::uuid, (p ->> 'corrected')::boolean;
     return v;
   end if;
-  return app.door_pre7357(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6730(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre7357(uuid, text, text, text, jsonb)'::regprocedure);
 
 -- nothing is sent until Abbas approves the chart (a fresh database starts without the hold)
 update program_settings set payouts_held_at = now()

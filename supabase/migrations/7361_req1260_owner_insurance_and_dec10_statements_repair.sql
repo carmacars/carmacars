@@ -53,7 +53,9 @@ begin
       'reason', 'One bill a month (REQ-1261): December is billed on INV-1431'));
   end loop;
 
-  -- 2. the first-month rule on every open monthly invoice of the period
+  -- 2. the first-month rule on every open monthly invoice of the period (an issued invoice's lines are locked by 0873's guard:
+  --    this one-time correction lets them through, as 0873 and 0874 did, and nothing else)
+  perform set_config('app.owner_line_correction', 'on', true);
   for r in select i.id, i.invoice_number from owner_invoices i join vehicles v on v.id = i.vehicle_id
             where i.kind = 'monthly' and i.status not in ('void', 'paid', 'processing', 'retry_processing')
               and i.period_month between date '2026-09-01' and date '2026-12-01' and not v.is_shareholder_owned
@@ -66,6 +68,7 @@ begin
       v_skipped := v_skipped || r.invoice_number || ' (' || sqlerrm || ') ';
     end;
   end loop;
+  perform set_config('app.owner_line_correction', '', true);
   if v_skipped <> '' then raise notice '7361: left as they are: %', v_skipped; end if;
   update vehicle_prepaids p
      set applied_cents = least(p.amount_cents - p.refunded_cents,
