@@ -3,7 +3,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { academyUser } from '@/server/academy';
 import { door } from '@/server/door';
 import { STEP_TITLE, agreementWaiting, currentStep, profileHref, stepAction, stepWords, type StepAction, type Welcome } from '@/features/academy/gate';
-import { SignNow } from '@/features/staff-onboarding/SignNow';
+import { StaffOnboardingSignNow } from '@/features/staff-onboarding/SignNow';
 import { Act } from '@/features/admin/Act';
 import { TaskDone } from './TaskDone';
 import { WhatsAppConfirm } from '@/features/staff-onboarding/WhatsAppConfirm';
@@ -93,7 +93,7 @@ export default async function StaffWelcome() {
 function StepButton({ a, step, primary, testId }: { a: StepAction; step: string; primary?: boolean; testId: string }) {
   const cls = `btn btn--lg btn--block ${primary ? 'btn--primary' : 'btn--ghost'}`;
   if (a.kind === 'link') return <p><Link prefetch={false} className={cls} href={a.href} data-testid={testId}>{a.label}</Link></p>;
-  if (a.kind === 'sign_now') return <SignNow label={a.label} primary={primary} testId={testId} />;
+  if (a.kind === 'sign_now') return <StaffOnboardingSignNow label={a.label} primary={primary} testId={testId} />;
   if (a.kind === 'here') return testId === 'welcome-next' ? <p><a className={cls} href={`#step-${step}`} data-testid={testId}>{a.label}</a></p> : null;
   if (a.kind === 'wait') return testId === 'welcome-next' ? <p className="ad-b" data-testid={testId}>{a.label}</p> : null;
   return null;

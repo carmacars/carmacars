@@ -67,3 +67,15 @@ test('REQ-911: the staff car fields use the shared car picker', () => {
     assert.doesNotMatch(s, /cars\??\.map\(\(c\) => <option /, f);
   }
 });
+
+// REQ-911: the partner portal reads no staff car index, so its car pickers must still search by the label.
+test('a car picker with no index still filters by its label, and the partner forms use it', async () => {
+  const mine = [{ id: 'x', label: '2019 Honda Civic, ABCD123' }, { id: 'y', label: '2021 Kia Rio, ZZZZ999' }];
+  assert.deepEqual(filterCars(mine, new Map(), 'civic', '').map((c) => c.id), ['x']);
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['src/features/partner-portal/PartnerForms.tsx']) {
+    const s = readFileSync(f, 'utf8');
+    assert.match(s, /<CarPicker /, f);
+    assert.doesNotMatch(s, /<select[^>]*id="(pb-car|po-car)"/, f);
+  }
+});

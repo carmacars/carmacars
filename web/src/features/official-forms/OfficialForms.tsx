@@ -22,7 +22,7 @@ const TRANSFORM: Record<string, string> = { upper: 'CAPITALS', lower: 'lower cas
   'date:YYYY-MM-DD': 'Date 2026-10-14', 'date:DD/MM/YYYY': 'Date 14/10/2026', 'date:MM/DD/YYYY': 'Date 10/14/2026', 'date:YYYY': 'Year only', 'date:MM': 'Month only', 'date:DD': 'Day only' };
 const spec = (s: Spec | string | undefined): Spec => (typeof s === 'string' ? { source: s } : s ?? {});
 
-function Upload({ code }: { code: string }) {
+function OfficialFormsUpload({ code }: { code: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -145,7 +145,7 @@ export function OfficialForms({ d, path = '/admin/settings/forms' }: { d: FormsD
             {official && t!.kind === 'overlay' && <p className="small" data-testid={`form-overlay-${f.form_code}`}>A laid-out copy of an Adobe form, no longer used: owners get the data sheet until the publisher&apos;s PDF is stored (the forms-fetch workflow).</p>}
             {official && t!.notes && <p className="small muted">{t!.notes}</p>}
             {official && !t!.verified && t!.kind !== 'overlay' && t!.field_names.length > 0 && <FormReview code={f.form_code} templateId={t!.id} fieldMap={t!.field_map} vehicles={d.vehicles} />}
-            {d.can_upload !== false && <Upload code={f.form_code} />}
+            {d.can_upload !== false && <OfficialFormsUpload code={f.form_code} />}
             {official && t!.field_names.length > 0 && <FieldsPanel startOpen={!t!.verified}><Mapping key={t!.id} code={f.form_code} t={t!} d={d} history={f.history ?? []} path={path} /></FieldsPanel>}
           </section>);
       })}

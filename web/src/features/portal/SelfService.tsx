@@ -38,7 +38,7 @@ function DateTime({ id, label, date, time, onDate, onTime, min }: { id: string; 
 }
 
 interface Line { label?: string; description?: string; amount_cents: number }
-function Lines({ lines, hst, total, totalLabel }: { lines: Line[]; hst: number; total: number; totalLabel: string }) {
+function SelfServiceLines({ lines, hst, total, totalLabel }: { lines: Line[]; hst: number; total: number; totalLabel: string }) {
   return (
     <dl className="pt-dl pt-dl--money" data-testid="preview-lines">
       {lines.map((l, i) => <div key={i}><dt>{l.description ?? l.label}</dt><dd>{money(l.amount_cents, { cents: true })}</dd></div>)}
@@ -82,7 +82,7 @@ export function ExtendForm({ number, returnDate, returnTime, approved, hasCard =
       {p && p.ok !== false && <>
         {p.per_day_cents ? <p className="small" data-testid="extend-same-rate"><b>{money(p.per_day_cents, { cents: true })} a day</b>, the price a day of your booking with its fees and HST included{p.added_whole_days ? `: ${p.added_whole_days} added ${p.added_whole_days === 1 ? 'day' : 'days'}` : ''}{p.added_part_hours ? `${p.added_whole_days ? ' and' : ':'} ${p.added_part_hours} ${p.added_part_hours === 1 ? 'hour' : 'hours'} at the hourly rate, never more than a day` : ''}. Total to pay: <b>{money(p.total_cents, { cents: true })}</b>, HST included.</p>
           : p.same_rate ? <p className="small muted" data-testid="extend-same-rate">Same rate as the booked period.</p> : null}
-        <Lines lines={p.lines ?? []} hst={p.hst_cents} total={p.total_cents} totalLabel={`To pay for ${p.new_days} days in total`} />
+        <SelfServiceLines lines={p.lines ?? []} hst={p.hst_cents} total={p.total_cents} totalLabel={`To pay for ${p.new_days} days in total`} />
         <div className="field"><label className="label" htmlFor="pt-ext-note">Note (optional)</label><textarea className="textarea" id="pt-ext-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
         {req.res && !req.res.ok && <p className="alert alert--error" role="alert"><span>{req.res.message}</span></p>}
         <button className="btn btn--primary" type="button" disabled={req.pending} onClick={() => req.run(() => requestExtension(number, torontoInstant(date, time), note), (r) => { if (r.ok) router.refresh(); })}>{req.pending ? 'Sending' : 'Request extension'}</button>

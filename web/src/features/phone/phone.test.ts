@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { isLate, parseQuoEvent, signQuo, signQuoLegacy, transcriptText, verifyQuoSignature, EVENTS } from './webhook.ts';
 import { SAMPLES, OUR, THEM } from './samples.ts';
 import { ensureWebhook, listNumbers, sendText, QuoError } from './quo-api.ts';
+import { sendSocialOutbox, type SocialRow } from '../../server/social-outbox-send.ts';
 
 // Quo (migration 0085): signatures, the sample payloads of Quo's documentation and the API client.
 const SECRET = 'whsec_' + Buffer.from('a test signing secret of 32 bytes!').toString('base64');
@@ -124,4 +125,50 @@ test('a delivery more than 30 minutes after the event is late (no AI auto-reply 
   assert.equal(isLate('2026-12-02T10:00:00Z', now), true);
   assert.equal(isLate(null, now), false);
   assert.equal(isLate('not a time', now), false);
+});
+
+// REQ-1229: an agent's answer on WhatsApp, Instagram or Messenger goes out through Meta, and every row is recorded
+const socialRows: SocialRow[] = [
+  { id: 'a', channel: 'whatsapp', to: '14165550100', body: 'Yes, the Civic is free.' },
+  { id: 'b', channel: 'instagram', to: 'ig-1', body: 'Send us your dates.' },
+];
+
+test('each row is sent with the right token and its result recorded', async () => {
+  const done: unknown[][] = [];
+  const sent: Record<string, unknown>[] = [];
+  const r = await sendSocialOutbox({
+    claim: async () => socialRows,
+    cfg: async () => ({ graph_version: 'v21.0', page_token: 'pt', whatsapp_phone_id: 'pid' }),
+    done: async (...a) => { done.push(a); },
+    send: async (o) => { sent.push(o); return o.channel === 'whatsapp' ? { ok: true } : { ok: false, error: 'Meta 400: window closed' }; },
+    whatsappToken: 'wt',
+  });
+  assert.deepEqual(r, { sent: 1, failed: 1 });
+  const [wa, ig] = sent as [Record<string, unknown>, Record<string, unknown>];
+  assert.equal(wa.whatsappToken, 'wt');
+  assert.equal(wa.whatsappPhoneId, 'pid');
+  assert.equal(wa.to, '14165550100');
+  assert.equal(ig.pageToken, 'pt');
+  assert.deepEqual(done, [['a', true, null], ['b', false, 'Meta 400: window closed']]);
+});
+
+test('Meta not set up: nothing is sent and every row is recorded as failed', async () => {
+  const done: unknown[][] = [];
+  let calls = 0;
+  const r = await sendSocialOutbox({
+    claim: async () => socialRows, cfg: async () => null,
+    done: async (...a) => { done.push(a); },
+    send: async () => { calls++; return { ok: true }; },
+    whatsappToken: null,
+  });
+  assert.equal(calls, 0);
+  assert.deepEqual(r, { sent: 0, failed: 2 });
+  assert.deepEqual(done.map((d) => d[2]), ['Meta is not set up', 'Meta is not set up']);
+});
+
+test('an empty queue reads no settings', async () => {
+  let cfgCalls = 0;
+  const r = await sendSocialOutbox({ claim: async () => [], cfg: async () => { cfgCalls++; return null; }, done: async () => {}, send: async () => ({ ok: true }), whatsappToken: null });
+  assert.deepEqual(r, { sent: 0, failed: 0 });
+  assert.equal(cfgCalls, 0);
 });

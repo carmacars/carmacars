@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { ROLE as W } from '@/features/site-pages/pages-b';
 import { notFound } from 'next/navigation';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { employmentWords, jobPostingLd } from '@/features/careers/model';
@@ -36,7 +36,7 @@ export default async function Role({ params, searchParams }: { params: Promise<{
     <div className="p-careers">
       <JsonLd graph={[breadcrumbLd(trail, `/careers/${r.slug}`), jobPostingLd(r, base, { name: s.business?.name || s.brand_name, logo: s.logo.light ? (/^https?:/.test(photoUrl(s.logo.light)) ? photoUrl(s.logo.light) : base + photoUrl(s.logo.light)) : null,
         street: s.business?.street ?? null, city: s.business?.city ?? s.city, region: s.business?.region ?? 'ON', postal: s.business?.postal_code ?? null })]} />
-      <PageHead trail={trail} h1={r.title} lead={r.summary} />
+      <SitePageHead trail={trail} h1={r.title} lead={r.summary} />
       <section className="section" aria-labelledby="cr-role">
         <div className="wrap grid">
           <div className="c-4 stack">
@@ -74,7 +74,7 @@ function RoleFilled({ c }: { c: NonNullable<Awaited<ReturnType<typeof closedRole
   const trail: Trail = [['Home', '/'], ['Careers', '/careers'], [c.short_title]];
   return (
     <div className="p-careers">
-      <PageHead trail={trail} h1={c.title} lead={W.filledLead} />
+      <SitePageHead trail={trail} h1={c.title} lead={W.filledLead} />
       <section className="section" aria-labelledby="cr-filled">
         <div className="wrap cr-narrow stack-lg" data-testid="role-filled">
           {c.sales ? <>

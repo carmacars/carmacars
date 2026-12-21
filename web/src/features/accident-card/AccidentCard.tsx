@@ -1,4 +1,4 @@
-import qrcode from 'qrcode-generator';
+import { Qr } from '@/components/Qr';
 import Link from '@/components/Link';
 import '@/features/incident-cards/incident-cards.css';
 import { reportPath } from '@/features/incident-cards/model';
@@ -7,10 +7,6 @@ import { accidentSteps, coverageBlock, type AccidentCardData } from './model';
 // The renter's accident card of one booking (release 35, migration 0910): the r34 card's steps and the coverage this
 // booking uses (their own policy, their card coverage, or the Protection Plan), never the fleet policy. The same card on the
 // renter's booking page, its printable page and the staff booking page; printed on Letter paper at the card's size.
-function Qr({ text }: { text: string }) {
-  const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
-  return <div className="ic-qr" role="img" aria-label="QR code: report it in the app" dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 3, margin: 1, scalable: true }) }} />;
-}
 
 export function AccidentCard({ d, site }: { d: AccidentCardData; site: string }) {
   const c = coverageBlock(d.coverage);
@@ -26,7 +22,7 @@ export function AccidentCard({ d, site }: { d: AccidentCardData; site: string })
         <section className="ic-steps">
           <h2>After an accident</h2>
           <ol>{accidentSteps(d).map((s) => <li key={s}>{s}</li>)}</ol>
-          <div className="ic-report"><Qr text={`${site}${reportPath}`} /><span>Scan to report it in the app<br /><small>{site.replace(/^https?:\/\//, '')}{reportPath}</small></span></div>
+          <div className="ic-report"><Qr text={`${site}${reportPath}`} label="QR code: report it in the app" /><span>Scan to report it in the app<br /><small>{site.replace(/^https?:\/\//, '')}{reportPath}</small></span></div>
         </section>
         <section className="ic-slip" aria-label="Your coverage" data-testid="accident-card-coverage">
           <h2>{c.title}</h2>

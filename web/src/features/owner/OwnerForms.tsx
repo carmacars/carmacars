@@ -1,4 +1,5 @@
 'use client';
+import { ProblemMsg } from '@/components/ui/Alerts';
 import { useState } from 'react';
 import { AddressFields } from '@/features/forms/AddressFields';
 import { useRouter } from 'next/navigation';
@@ -23,7 +24,6 @@ function Input({ id, label, value, set, err, hint, info, ...props }: { id: strin
 }
 // the browser's clock is the owner's: a datetime-local value becomes an instant here, not on the server
 const iso = (s: string) => { const d = new Date(s); return s && !isNaN(d.getTime()) ? d.toISOString() : ''; };
-const Problem = ({ a }: { a: { res: { ok: true } | { ok: false; message: string; fieldErrors?: Record<string, string> } | null } }) => (a.res && !a.res.ok && !a.res.fieldErrors ? <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p> : null);
 
 /** REQ-172 (5322): the exit terms in force (Program settings), from ops_read owner_buyouts. */
 export interface ExitTerms { exit_notice_months: number; free_retransfer_months: number; buyout_premium_bps: number;
@@ -50,7 +50,7 @@ export function ExitNoticeForm({ vehicleId, terms }: { vehicleId: string; terms:
       <Input id="ow-exit-reason" label="Reason (optional)" value={reason} set={setReason} />
       <Input id="ow-exit-to" label="Return the registration to" value={to} set={setTo} hint="Leave empty for you. Or a person's name and address." />
       <div className={`field${a.err('confirm') ? ' has-error' : ''}`}><label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} aria-describedby="ow-exit-c-err" /><span>I give {noticeText(terms)}&apos; notice to take this vehicle out of the program. My other vehicles are not affected.</span></label><p className="error" role="alert" id="ow-exit-c-err">{a.err('confirm') ?? ''}</p></div>
-      <Problem a={a} />
+      <ProblemMsg res={a.res} hideWithFieldErrors />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>Notice received. Exit Date {a.res.data.exit_date}.</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Sending' : 'Give notice'}</button>
     </form>
@@ -76,7 +76,7 @@ export function BuyoutForm({ vehicleId, terms }: { vehicleId: string; terms: Exi
     <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => requestBuyout(vehicleId, note, ok), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Ask us to buy this car">
       <Input id="ow-buy-note" label="Anything we should know (optional)" value={note} set={setNote} maxLength={500} />
       <div className={`field${a.err('confirm') ? ' has-error' : ''}`}><label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} aria-describedby="ow-buy-c-err" /><span>I offer to sell this car to CarmaCars for its Canadian Black Book value plus {pct}, with {noticeText(terms)}&apos; notice. The car keeps earning until then.</span></label><p className="error" role="alert" id="ow-buy-c-err">{a.err('confirm') ?? ''}</p></div>
-      <Problem a={a} />
+      <ProblemMsg res={a.res} hideWithFieldErrors />
       <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}>
         <button className="btn btn--primary" type="submit" disabled={a.pending} data-testid="buyout-send">{a.pending ? 'Sending' : 'Send the request'}</button>
         <button className="btn btn--quiet" type="button" onClick={() => setOpen(false)}>Cancel</button>
@@ -93,7 +93,7 @@ export function OwnerPlateForm({ vehicleId }: { vehicleId: string }) {
   return (
     <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => addOwnerPlate(vehicleId, plate), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Add the plate" data-testid="owner-plate-form">
       <Input id="ow-plate" label="Plate" value={plate} set={(x) => setPlate(x.toUpperCase())} err={a.err('plate')} hint="As on the ownership permit, for example ABCD 123." autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={10} />
-      <Problem a={a} />
+      <ProblemMsg res={a.res} hideWithFieldErrors />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>Plate {a.res.data.plate} added. Thank you.</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending} aria-busy={a.pending || undefined} data-testid="owner-plate-save">{a.pending ? 'Adding' : 'Add the plate'}</button>
     </form>
@@ -122,7 +122,7 @@ export function PayoutForm() {
         </>
       ) : <Input id="ow-po-email" label={PAYOUT_FORM.email} value={p.e_transfer_email ?? ''} set={set('e_transfer_email')} err={a.err('e_transfer_email')} type="email" autoComplete="email" />}
       <p className="small muted">{PAYOUT_FORM.security}</p>
-      <Problem a={a} />
+      <ProblemMsg res={a.res} hideWithFieldErrors />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span className="alert__title">{PAYOUT_FORM.receivedTitle}</span><span>{PAYOUT_FORM.received}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? PAYOUT_FORM.saving : PAYOUT_FORM.submit}</button>
     </form>
@@ -141,7 +141,7 @@ export function OwnerProfileForm({ initial }: { initial: OwnerProfileInput }) {
       <AddressFields idp="ow-pr" value={v as unknown as Record<string, unknown>} onChange={(p) => setV((x) => ({ ...x, ...p }))} keys={{ street: 'address_line1', unit: 'address_line2', city: 'city', province: 'province', postal_code: 'postal_code' }}
         errors={{ address_line1: a.err('address_line1'), city: a.err('city'), province: a.err('province'), postal_code: a.err('postal_code') }} />
       {f('hst_number', OWNER_PROFILE.hst, { placeholder: OWNER_PROFILE.hstPlaceholder, info: 'hst_number' })}
-      <Problem a={a} />
+      <ProblemMsg res={a.res} hideWithFieldErrors />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>{OWNER_PROFILE.saved}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? OWNER_PROFILE.saving : OWNER_PROFILE.save}</button>
     </form>
@@ -181,7 +181,7 @@ export function OwnBookingForm({ vehicles, initial }: { vehicles: Array<{ id: st
         <span>I am responsible for this booking: the deductible ($2,500) and any damage, tickets, tolls and fees during it are billed to me{who === 'other' ? ', even though someone else drives' : ''}.</span></label>
       {a.err('ack') && <p className="error" role="alert">{a.err('ack')}</p>}
       <p className="small muted">No price and no deposit. A renter&apos;s confirmed booking comes first. 30 days at most. {who === 'other' ? 'You and the driver each sign the rental agreement before pickup.' : 'You sign the rental agreement before pickup.'}</p>
-      <Problem a={a} />
+      <ProblemMsg res={a.res} hideWithFieldErrors />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span className="alert__title">Requested</span><span>{a.res.data.bookingNumber ? <>Booking {a.res.data.bookingNumber}. Follow it in <Link href="/account">your trips</Link>.</> : 'We confirm it shortly.'}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Sending' : 'Book my car'}</button>
     </form>

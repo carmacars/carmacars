@@ -582,6 +582,33 @@ create table test.ag1217_lc as select app.api_call(test.ag1217_h('ag1217-sales')
   'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_lp)), 'test') j;
 select test.eq('7333: the reply by email is sent', (select j #>> '{result,result,by}' from test.ag1217_lc), 'email');
 select test.eq('7333: the lead gets one email reply', (select count(*)::int || '/' || min(payload ->> 'to') from app_events where code = 'sales_lead_reply' and payload ->> 'to' = 'lia.mail@example.test'), '1/lia.mail@example.test');
+-- 7339: an agent answers a WhatsApp message the auto reply handed to staff: queued for Meta, the To do closes
+insert into tasks (id, queue, task_type, title) values (test.id('ag1229_task'), 'cs', 'auto_reply_handoff', 'Answer Whatsapp: ag1229');
+insert into auto_replies (channel, sender, question, status, task_id) values ('whatsapp', '14165551229', 'Is the Civic free on Saturday?', 'handoff', test.id('ag1229_task'));
+select test.eq('7339: message_thread reads the WhatsApp message behind the To do',
+  (select (j #>> '{result,reply_by}') || '/' || (j #>> '{result,items,0,body}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', jsonb_build_object('convo', 's:' || test.id('ag1229_task')), 'test') j) x),
+  'whatsapp/Is the Civic free on Saturday?');
+select test.eq('7339: an email address in the answer is refused (REQ-613)',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Write to x@example.test'), 'test') ->> 'ok', 'false');
+create table test.ag1229_p as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Yes, the Civic is free on Saturday.'), 'test') j;
+select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Yes, the Civic is free on Saturday.',
+  'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1229_p)), 'test');
+select test.eq('7339: the answer waits for Meta and the To do is done',
+  (select count(*)::text from social_outbox where to_sender = '14165551229' and channel = 'whatsapp' and status = 'queued') || '/' || (select status from tasks where id = test.id('ag1229_task')), '1/done');
+select test.eq('7339: the phone job is due while an answer waits', app.server_jobs_due() ->> 'phone', 'true');
+select test.eq('7339: the Worker claims it', jsonb_array_length(public.server_social_outbox_claim(4)), 1);
+select public.server_social_outbox_done(id, false, 'Meta 400: test') from social_outbox where to_sender = '14165551229';
+update social_outbox set attempts = 3 where to_sender = '14165551229';
+select public.server_social_outbox_claim(4);
+select test.eq('7339: a row tried 3 times is not claimed again', (select status from social_outbox where to_sender = '14165551229'), 'queued');
+update social_outbox set status = 'sending', attempts = 3 where to_sender = '14165551229';
+select public.server_social_outbox_done(id, false, 'Meta 400: test') from social_outbox where to_sender = '14165551229';
+select test.ok('7339: after 3 refusals it fails and a cs To do says so', (select status from social_outbox where to_sender = '14165551229') = 'failed'
+  and exists (select 1 from tasks where task_type = 'social_send_failed' and queue = 'cs' and status = 'open'));
+update auto_replies set created_at = now() - interval '25 hours' where sender = '14165551229';  -- date-safe: past Meta's 24 hours window
+update tasks set status = 'open', completed_at = null where id = test.id('ag1229_task');
+select test.eq('7339: past 24 hours it is refused (hand back)',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Sorry for the wait.'), 'test') ->> 'ok', 'false');
 select test.ok('sweep: an answered conversation is not waiting any more',
   not exists (select 1 from app.msg_summary('c:' || test.id('ag1217_chat'), null) s where s.first_in_after is not null));
 

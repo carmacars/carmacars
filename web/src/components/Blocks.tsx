@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import type { Trail } from '@/features/seo/meta';
 import { Crumbs } from './Crumbs';
 
-export function PageHead({ trail, h1, lead }: { trail: Trail; h1: string; lead: string }) {
+export function SitePageHead({ trail, h1, lead }: { trail: Trail; h1: string; lead: string }) {
   return <section className="page-head on-dark"><div className="wrap"><Crumbs trail={trail} /><h1 className="d1">{h1}</h1><p className="lead muted">{lead}</p></div></section>;
 }
 

@@ -6,7 +6,7 @@ import './coverage-examples.css';
 
 const RED = 'var(--red-600, #c8102e)';
 
-function Mark({ cx, cy, rx, ry, n }: { cx: number; cy: number; rx: number; ry: number; n: number }) {
+function CoverageExamplesMark({ cx, cy, rx, ry, n }: { cx: number; cy: number; rx: number; ry: number; n: number }) {
   return (
     <g>
       <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke={RED} strokeWidth="3" strokeDasharray="7 4" />
@@ -42,10 +42,10 @@ export function PinkSlipExample() {
       <text x="250" y="195" fontSize="13" fill="#2b0f18">2020 Sample Sedan</text>
       <text x="24" y="240" fontSize="10" fill="#7a4152">Illustration only. Not a real policy.</text>
       <Watermark x={220} y={170} rotate={-14} />
-      <Mark cx={95} cy={142} rx={82} ry={22} n={1} />
-      <Mark cx={322} cy={142} rx={82} ry={22} n={2} />
-      <Mark cx={110} cy={189} rx={98} ry={22} n={3} />
-      <Mark cx={104} cy={95} rx={90} ry={20} n={4} />
+      <CoverageExamplesMark cx={95} cy={142} rx={82} ry={22} n={1} />
+      <CoverageExamplesMark cx={322} cy={142} rx={82} ry={22} n={2} />
+      <CoverageExamplesMark cx={110} cy={189} rx={98} ry={22} n={3} />
+      <CoverageExamplesMark cx={104} cy={95} rx={90} ry={20} n={4} />
     </svg>
   );
 }
@@ -71,11 +71,11 @@ export function EndorsementExample() {
       <text x="24" y="252" fontSize="12" fill="#444">OPCF 44R  Family Protection Coverage</text>
       <text x="24" y="300" fontSize="10" fill="#666">Illustration only. Not a real policy.</text>
       <Watermark x={220} y={210} rotate={-14} />
-      <Mark cx={208} cy={222} rx={198} ry={18} n={1} />
-      <Mark cx={95} cy={91} rx={82} ry={18} n={2} />
-      <Mark cx={322} cy={91} rx={82} ry={18} n={3} />
-      <Mark cx={110} cy={135} rx={98} ry={18} n={4} />
-      <Mark cx={100} cy={29} rx={86} ry={16} n={5} />
+      <CoverageExamplesMark cx={208} cy={222} rx={198} ry={18} n={1} />
+      <CoverageExamplesMark cx={95} cy={91} rx={82} ry={18} n={2} />
+      <CoverageExamplesMark cx={322} cy={91} rx={82} ry={18} n={3} />
+      <CoverageExamplesMark cx={110} cy={135} rx={98} ry={18} n={4} />
+      <CoverageExamplesMark cx={100} cy={29} rx={86} ry={16} n={5} />
     </svg>
   );
 }

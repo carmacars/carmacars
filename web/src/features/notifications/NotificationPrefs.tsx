@@ -17,7 +17,7 @@ function Lock() {
   return <svg className="rw-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 9V6.5a4.5 4.5 0 019 0V9M4 9h12v8H4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>;
 }
 
-function Row({ t, s, busy, onSwitch, idp }: { t: PrefType; s: PrefState; busy: Set<string>; onSwitch: (t: PrefType, c: Channel, on: boolean) => void; idp: string }) {
+function NotificationPrefsRow({ t, s, busy, onSwitch, idp }: { t: PrefType; s: PrefState; busy: Set<string>; onSwitch: (t: PrefType, c: Channel, on: boolean) => void; idp: string }) {
   return (
     <li className="rw-pref" data-testid={`${idp}-type-${t.code}`} data-locked={t.locked || undefined}>
       <div className="rw-pref__what">
@@ -128,7 +128,7 @@ export function NotificationPrefs({ initial, save, idp = 'np' }: { initial: Pref
           <div className="rw-prefs__head"><h3 className="d4">{g.name}</h3>
             <p className="rw-prefs__cols" aria-hidden="true">{CHANNELS.map((c) => <span key={c.key}>{c.label}</span>)}</p></div>
           <ul className="rw-preflist" data-dim={s.profile.all_off || undefined}>
-            {g.types.map((t) => <Row key={t.code} t={t} s={s} busy={busy} idp={idp} onSwitch={(x, c, on) => send({ type: x.code, channel: c, on }, switchKey(x.code, c))} />)}
+            {g.types.map((t) => <NotificationPrefsRow key={t.code} t={t} s={s} busy={busy} idp={idp} onSwitch={(x, c, on) => send({ type: x.code, channel: c, on }, switchKey(x.code, c))} />)}
           </ul>
         </section>
       ))}
@@ -138,7 +138,7 @@ export function NotificationPrefs({ initial, save, idp = 'np' }: { initial: Pref
         <section key={g.name} className="pt-card stack rw-prefs__lockedcard" aria-label={g.name} data-testid={`${idp}-locked`}>
           <h3 className="d4">{W.alwaysOn}</h3>
           <p className="small muted">{W.lockedNote(s.portal === 'renter' ? W.lockedRenter : s.staff ? W.lockedStaff : '')}</p>
-          <ul className="rw-preflist">{g.types.map((t) => <Row key={t.code} t={t} s={s} busy={busy} idp={idp} onSwitch={() => undefined} />)}</ul>
+          <ul className="rw-preflist">{g.types.map((t) => <NotificationPrefsRow key={t.code} t={t} s={s} busy={busy} idp={idp} onSwitch={() => undefined} />)}</ul>
         </section>
       ))}
     </div>

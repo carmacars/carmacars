@@ -181,7 +181,7 @@ function PayPanel({ c, data, paths, onClose }: { c: CarTermsRow; data: CarTermsD
   );
 }
 
-function Row({ c, data, paths }: { c: CarTermsRow; data: CarTermsData; paths: string[] }) {
+function CarTermsRow({ c, data, paths }: { c: CarTermsRow; data: CarTermsData; paths: string[] }) {
   const router = useRouter();
   const a = useAct<CarTermsPlan>();
   const uid = `ct-${useId().replace(/[^\w-]/g, '')}`;
@@ -316,7 +316,7 @@ export function CarTermsTable({ data, paths, title = 'Cars and terms', testId = 
           <table className="ad-table ad-table--dense ad-table--cards ct-table">
             <thead><tr><th scope="col">Car</th><th scope="col" className="num">Insurance a month</th><th scope="col" className="num">Tracker a month</th><th scope="col" className="num">Management fee</th>
               <th scope="col" className="num">Install Fee</th><th scope="col">Mode</th><th scope="col">Since</th><th scope="col"><span className="vh">Actions</span></th></tr></thead>
-            <tbody>{cars.map((c) => <Fragment key={c.vehicle_id}><Row c={c} data={data} paths={paths} /></Fragment>)}</tbody>
+            <tbody>{cars.map((c) => <Fragment key={c.vehicle_id}><CarTermsRow c={c} data={data} paths={paths} /></Fragment>)}</tbody>
           </table>
         </div>
       ) : <p className="pt-empty muted">No cars yet.</p>}

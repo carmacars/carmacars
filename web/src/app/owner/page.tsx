@@ -3,7 +3,7 @@ import { VisitorPulse } from '@/features/pulse/VisitorPulse';
 import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
-import { CarPhoto, day, InvoiceRows, VehicleCard } from '@/features/owner/Blocks';
+import { BlocksCarPhoto, day, InvoiceRows, VehicleCard } from '@/features/owner/Blocks';
 import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 import { ownerMonthToDate, ownerView, requireOwner } from '@/server/owner/data';
 import { carsOutLine, earnedThisMonth } from '@/features/owner/now';
@@ -16,7 +16,7 @@ import { amountText, carThisMonth, payoutWaitingOn, nextPayout, upcoming, viewOf
 import { OwnerMonths } from '@/features/owner/OwnerMonths';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
-import { More, PageHeader } from '@/features/portal/Chrome';
+import { More, ChromePageHeader } from '@/features/portal/Chrome';
 import { ATTENTION, HOME, ownerNextStep } from '@/features/app-words/owner-cars';
 import { OnboardingChecklist } from '@/features/onboarding/OnboardingChecklist';
 import { onboardingData } from '@/server/onboarding';
@@ -100,7 +100,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
     return (
       <>
         {banners}
-        <PageHeader kicker={kicker} title={HOME.hello(home.owner.first_name)} />
+        <ChromePageHeader kicker={kicker} title={HOME.hello(home.owner.first_name)} />
         {appTask && <ApplicationTask t={appTask} />}
         {guided ? <OwnerPathCard status={sign} /> : partner ? <div className="pt-empty" data-testid="partner-no-cars"><p className="d4">{HOME.partnerNoCars[0]}</p><p className="muted">{HOME.partnerNoCars[1]}</p>{partner.agreement_status !== 'signed' && <Link prefetch={false} className="btn btn--primary" href="/owner/partner-agreement">{HOME.partnerSign}</Link>}</div>
           : <section className="pt-card pt-card--next" aria-labelledby="ow-first-car" data-testid="owner-first-car"><p className="pt-kicker">Next step</p><h2 className="d3" id="ow-first-car">{HOME.firstCar[0]}</h2>
@@ -148,7 +148,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
             {shown.map((v, i) => (
               <li key={v.vehicle_id} className="ow-hero-car">
                 <Link prefetch={false} href={`/owner/vehicles/${v.vehicle_id}`} className="ow-hero-car__link">
-                  <CarPhoto photo={photo[v.vehicle_id]} name={v.name} eager={i === 0} />
+                  <BlocksCarPhoto photo={photo[v.vehicle_id]} name={v.name} eager={i === 0} />
                   <span className="ow-hero-car__shade" aria-hidden="true" />
                   <span className={`pu-pill pu-pill--${live[v.vehicle_id]?.tone ?? 'muted'}`}>{live[v.vehicle_id]?.label}</span>
                   <span className="ow-hero-car__name">{v.name}<small>{plateMissing(v.plate) ? HOME.plateToCome : v.plate}</small></span>

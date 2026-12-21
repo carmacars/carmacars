@@ -1,12 +1,13 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { Tabs } from '@/features/admin/ui';
 import { rpc } from '@/lib/db/repo';
 import { requireUser } from '@/server/portal/data';
 import { money } from '@/lib/format';
 import { ladderView, tierRank, type RewardsState, type TierPerk } from '@/features/rewards/types';
-import { CancelCode, CopyLink, GoogleClaim, PerkHint, Redeem, TierUpOnce } from '@/features/rewards/RewardsClient';
+import { CopyLink } from '@/features/portal/CopyLink';
+import { CancelCode, GoogleClaim, PerkHint, Redeem, TierUpOnce } from '@/features/rewards/RewardsClient';
 import { Milestones } from '@/components/portal-ui/Milestones';
 import { RewardsGame } from '@/features/rewards/RewardsGame';
 import { MyDiscounts } from '@/features/rewards/MyDiscounts';
@@ -38,13 +39,13 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
     // r40 (2423): every discount code the renter holds
     rpc('server_my_discounts' as never, { p_user: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as SavedDiscount[]).catch(() => [] as SavedDiscount[])]);
   if (!r.enabled || !r.renter) {
-    return <><PageHeader title="Rewards" purpose="Points on every rental." /><section className="pt-card"><p>{r.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</p></section></>;
+    return <><ChromePageHeader title="Rewards" purpose="Points on every rental." /><section className="pt-card"><p>{r.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</p></section></>;
   }
   const l = r.ladder ?? null;
   const lv = l ? ladderView(l) : null;
   return (
     <>
-      <PageHeader title="Rewards" purpose="Points on every rental, off your next rental charge." testId="rewards-head"
+      <ChromePageHeader title="Rewards" purpose="Points on every rental, off your next rental charge." testId="rewards-head"
         action={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/account/gift-cards" data-testid="rewards-gift-cards">Gift cards</Link>} />
       <Tabs label="Rewards" current={`/account/rewards?tab=${tab}`} items={[['/account/rewards?tab=points', 'Points'], ['/account/rewards?tab=earn', 'Earn'], ['/account/rewards?tab=history', 'History']]} />
       {tab === 'points' && <div className="pt-split">
@@ -113,7 +114,7 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
               <li key={a.code}><b>{a.label}</b>: {a.code === 'rental' ? `${a.points} point${a.points === 1 ? '' : 's'} a dollar` : `${a.points} points`} <span className="small muted">({a.limit})</span>{a.detail && <span className="small muted"> {a.detail}</span>}</li>))}</ul>
             <h3 className="d4">Refer a friend</h3>
             <p className="small">Share your link. When a friend books with it and completes their first rental, you both get points.</p>
-            <p className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}><code data-testid="rewards-referral" data-guide="rewards-referral" style={{ overflowWrap: 'anywhere' }}>{r.referral_url}</code><CopyLink url={r.referral_url} /></p>
+            <p className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}><code data-testid="rewards-referral" data-guide="rewards-referral" style={{ overflowWrap: 'anywhere' }}>{r.referral_url}</code><CopyLink url={r.referral_url} label="Copy my link" done="Copied" /></p>
             {r.socials.length > 0 && <>
               <h3 className="d4">Follow us</h3>
               <p className="small muted">The points come when you open our page from here. We cannot see who follows, so this is on your word.</p>

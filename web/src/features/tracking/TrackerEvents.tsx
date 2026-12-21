@@ -35,7 +35,7 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
   const R = [staff ? '/staff/fleet/map' : '/admin/vehicles/tracking'];
   const base = staff ? '/staff' : '/admin';
   if (!d) return <Card title="Tracker events" id="events" testId="tracker-events"><p className="alert alert--error" role="alert"><span>The tracker events could not be read. Reload the page.</span></p></Card>;
-  if (part === 'setup') return <Setup d={d} R={R} />;
+  if (part === 'setup') return <TrackerEventsSetup d={d} R={R} />;
   const open = d.flags.filter((f) => f.status === 'open');
   const bookingLink = (n: string | null) => (n ? <Link prefetch={false} className="link" href={`${base}/bookings/${encodeURIComponent(n)}`}>{n}</Link> : <span className="muted">No rental</span>);
   return (
@@ -97,7 +97,7 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
 }
 
 /** Admin's Setup tab: the pound lots, then the event settings and charges folded. */
-function Setup({ d, R }: { d: Data; R: string[] }) {
+function TrackerEventsSetup({ d, R }: { d: Data; R: string[] }) {
   const lotFields = (l?: PoundLot): Field[] => LOT_FIELDS(d, l);
   const noPin = d.lots.filter((l) => l.is_active && l.latitude == null).length;
   return (

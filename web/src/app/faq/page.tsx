@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { FAQ_SEARCH, HEADS, CRUMB } from '@/features/site-pages/copy';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { Faq } from '@/components/Faq';
 import { FaqFilter } from '@/components/FaqFilter';
 import { JsonLd } from '@/components/JsonLd';
@@ -27,7 +27,7 @@ export default async function FaqPage() {
   return (
     <div className="p-faq">
       <JsonLd graph={[breadcrumbLd(trail, '/faq'), faqLd(groups.flatMap((g) => g.items))]} />
-      <PageHead trail={trail} h1={HEADS.faq.h1} lead={HEADS.faq.lead} />
+      <SitePageHead trail={trail} h1={HEADS.faq.h1} lead={HEADS.faq.lead} />
       <section className="section">
         <div className="wrap grid">
           <aside className="c-4"><div className="how__sticky stack-lg">

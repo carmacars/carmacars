@@ -26,14 +26,14 @@ export function ShiftWeek({ items, now, week }: { items: CalItem[]; now: number;
         {days.map((d) => <article key={d.day} id={`d-${d.day}`} className={`sp-day${d.today ? ' is-today' : ''}`} data-testid="week-day" aria-labelledby={`h-${d.day}`}>
           <h3 id={`h-${d.day}`}>{WEEKDAYS[d.dow - 1]} {dayNum(d.day)}<small>{d.today ? 'Today' : month(d.day)}</small></h3>
           {d.items.length === 0 && <p className="sp-empty">Nothing on this day.</p>}
-          {d.items.map((x) => <Item key={`${x.kind}-${x.id}`} x={x as CalItem} now={now} />)}
+          {d.items.map((x) => <ShiftWeekItem key={`${x.kind}-${x.id}`} x={x as CalItem} now={now} />)}
         </article>)}
       </div>
     </section>
   );
 }
 
-function Item({ x, now }: { x: CalItem; now: number }) {
+function ShiftWeekItem({ x, now }: { x: CalItem; now: number }) {
   const time = `${clockText(x.starts_at)} to ${clockText(x.ends_at)}`;
   const jobs = jobsText(x.jobs);
   if (x.kind === 'mine') return <div className="sp-item is-mine" data-testid="week-mine">

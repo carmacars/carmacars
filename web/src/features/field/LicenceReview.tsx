@@ -19,7 +19,7 @@ const KIND: Record<string, string> = { licence_front: 'Licence, front', licence_
 const CHECKS = ['Each flagged line below: fix it or reject with the reason', 'No sign of alteration; the photo is of the driver', 'The selfie’s face matches the licence photo'];
 const day = (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso)) : '');
 
-function Reject({ kind, pending, onReject }: { kind: string; pending: boolean; onReject: (reason: string) => void }) {
+function LicenceReviewReject({ kind, pending, onReject }: { kind: string; pending: boolean; onReject: (reason: string) => void }) {
   const [reason, setReason] = useState('');
   const id = useId().replace(/[^\w-]/g, '');
   return (
@@ -45,7 +45,7 @@ function Shot({ u, pending, reject }: { u: DocUpload; pending: boolean; reject: 
       {/* r48 (3071): a decided image opens again with View (logged); after the 90-day purge, the day it was removed */}
       {(u.status !== 'submitted' || u.purged_at) && <DocView upload={u.id} call="field_read" label={KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} purgedAt={u.purged_at} testId={`licence-${u.kind}-view`} />}
       {u.status === 'rejected' && u.reject_reason && <p className="small muted">Rejected: {u.reject_reason}</p>}
-      {u.status === 'submitted' && !u.purged_at && <Reject kind={u.kind} pending={pending} onReject={reject} />}
+      {u.status === 'submitted' && !u.purged_at && <LicenceReviewReject kind={u.kind} pending={pending} onReject={reject} />}
     </div>
   );
 }

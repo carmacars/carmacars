@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { HEADS, CRUMB } from '@/features/site-pages/copy';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { employmentWords } from '@/features/careers/model';
@@ -19,7 +19,7 @@ export default async function Careers() {
   return (
     <div className="p-careers">
       <JsonLd graph={[breadcrumbLd(trail, '/careers')]} />
-      <PageHead trail={trail} h1={HEADS.careers.h1} lead={HEADS.careers.lead} />
+      <SitePageHead trail={trail} h1={HEADS.careers.h1} lead={HEADS.careers.lead} />
       <section className="section" aria-labelledby="cr-open">
         <div className="wrap grid">
           <div className="c-4 stack"><h2 className="d2" id="cr-open">Open roles</h2><p className="muted">{HEADS.careers.pick}</p></div>

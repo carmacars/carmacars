@@ -17,7 +17,7 @@ import './etransfer-pay.css';
 // one tap. Cash at pickup stays where the booking takes cash. Phone first: nothing squeezes at 375px.
 const fmt = (c: number) => money(Number(c ?? 0), { cents: true });
 
-function Copy({ text, label }: { text: string; label: string }) {
+function EtransferPayCopy({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
     <button type="button" className="btn btn--quiet btn--sm etp-copy" aria-label={`Copy ${label}`} data-testid={`etp-copy-${label.replace(/\W+/g, '-').toLowerCase()}`}
@@ -77,12 +77,12 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
               <li><b>Upload the screenshot</b> of the confirmation below.</li>
             </ol>
             <dl className="pt-dl etp__dl" data-testid="etp-facts">
-              <div><dt>Send to</dt><dd><span className="etp__val" data-testid="etp-email">{email || 'Call us for the e-Transfer email'}</span>{email && <Copy text={email} label="email" />}</dd></div>
-              <div><dt>Message</dt><dd><span className="etp__val" data-testid="etp-message">{s.booking_number}</span><Copy text={s.booking_number} label="booking number" /></dd></div>
-              {parts.rental > 0 && <div><dt>Rental</dt><dd><span className="etp__val num" data-testid="etp-rental">{fmt(parts.rental)}</span><Copy text={(parts.rental / 100).toFixed(2)} label="rental amount" /></dd></div>}
-              {parts.deposit > 0 && <div><dt>Deposit</dt><dd><span className="etp__val num" data-testid="etp-deposit">{fmt(parts.deposit)}</span><Copy text={(parts.deposit / 100).toFixed(2)} label="deposit amount" /></dd></div>}
+              <div><dt>Send to</dt><dd><span className="etp__val" data-testid="etp-email">{email || 'Call us for the e-Transfer email'}</span>{email && <EtransferPayCopy text={email} label="email" />}</dd></div>
+              <div><dt>Message</dt><dd><span className="etp__val" data-testid="etp-message">{s.booking_number}</span><EtransferPayCopy text={s.booking_number} label="booking number" /></dd></div>
+              {parts.rental > 0 && <div><dt>Rental</dt><dd><span className="etp__val num" data-testid="etp-rental">{fmt(parts.rental)}</span><EtransferPayCopy text={(parts.rental / 100).toFixed(2)} label="rental amount" /></dd></div>}
+              {parts.deposit > 0 && <div><dt>Deposit</dt><dd><span className="etp__val num" data-testid="etp-deposit">{fmt(parts.deposit)}</span><EtransferPayCopy text={(parts.deposit / 100).toFixed(2)} label="deposit amount" /></dd></div>}
               {tip > 0 && <div><dt>Your tip</dt><dd><span className="etp__val num" data-testid="etp-tip">{fmt(tip)}</span></dd></div>}
-              {(both || tip > 0) && <div className="etp__total"><dt>Total</dt><dd><b className="etp__val num" data-testid="etp-total">{fmt(parts.total + tip)}</b><Copy text={((parts.total + tip) / 100).toFixed(2)} label="total" /></dd></div>}
+              {(both || tip > 0) && <div className="etp__total"><dt>Total</dt><dd><b className="etp__val num" data-testid="etp-total">{fmt(parts.total + tip)}</b><EtransferPayCopy text={((parts.total + tip) / 100).toFixed(2)} label="total" /></dd></div>}
             </dl>
             {s.card?.direct_deposit && <details className="small" data-testid="etp-direct-deposit"><summary className="link">Or pay by direct deposit (bank transfer)</summary>
               <dl className="pt-dl etp__dl">
@@ -90,7 +90,7 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
                 {s.card.direct_deposit.bank && <div><dt>Bank</dt><dd>{s.card.direct_deposit.bank}</dd></div>}
                 <div><dt>Institution</dt><dd className="num">{s.card.direct_deposit.institution}</dd></div>
                 <div><dt>Transit</dt><dd className="num">{s.card.direct_deposit.transit}</dd></div>
-                <div><dt>Account</dt><dd><span className="etp__val num">{s.card.direct_deposit.account}</span><Copy text={s.card.direct_deposit.account} label="account number" /></dd></div>
+                <div><dt>Account</dt><dd><span className="etp__val num">{s.card.direct_deposit.account}</span><EtransferPayCopy text={s.card.direct_deposit.account} label="account number" /></dd></div>
                 <div><dt>Reference</dt><dd>{s.booking_number}</dd></div>
               </dl></details>}
             {parts.deposit > 0 && <p className="small" data-testid="etp-deposit-note">The deposit is refundable: we send it back to you by e-Transfer after the trip, less anything owed.{s.deposit_card_cents > 0 && parts.deposit !== s.deposit_card_cents ? ` By e-Transfer it is ${fmt(parts.deposit)} (the card hold would be ${fmt(s.deposit_card_cents)}).` : ''} You can also pay it in cash at pickup instead.</p>}

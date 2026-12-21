@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { CARD_COVERAGE as W } from '@/features/site-pages/pages-b';
 import { ServicePromo } from '@/features/services/ServicePromo';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import { Affiliate } from '@/features/coverage/Affiliate';
@@ -32,7 +32,7 @@ export default async function CardCoverage() {
   return (
     <div className="p-req p-cards">
       <JsonLd graph={[breadcrumbLd(trail, PATH), faqLd(faq)]} />
-      <PageHead trail={trail} h1={W.h1} lead={W.lead} />
+      <SitePageHead trail={trail} h1={W.h1} lead={W.lead} />
       <section className="section" aria-labelledby="cc-first">
         <div className="wrap grid">
           <div className="c-4 stack"><h2 className="d2" id="cc-first">{W.firstH}</h2></div>
