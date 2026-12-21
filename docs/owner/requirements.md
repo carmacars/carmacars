@@ -12964,6 +12964,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Need to make sure all businesses are thoroughly set up on the ChatGPT Business Hub, as well as all Karma Cars and Almash. (with an Instagram reel https://www.instagram.com/reel/Dfp3VXuCBUS/ that could not be opened by Claude; REQ-182 is the earlier ask)"
 - Rule: Every business (CarmaCars and each Almash brand with a public site) has a claimed, complete, verified ChatGPT business listing with matching name, address, hours, phone, site and services. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: All listings verified; one laptop-click list names any click left.
+- Live check: owner open each business's ChatGPT business listing sign-in on the laptop and verify the listing (Claude lists the click at the exact place)
 
 ### REQ-1171 Insurance replacement choice when booking, no price shown
 - Status: done
@@ -13064,6 +13065,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Desk current, comparison posted, decision card answered.
+- Live check: owner answer the decision card that compares forwarders (Desk current, comparison posted)
 
 ### REQ-1182 Submit and index on Brave, Bing and other engines and AI sources
 - Status: in progress
@@ -13081,6 +13083,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "All the miscellaneous admin tasks, like submitting to indexing pages and creating ChatGPT business profiles and Google business profiles and creating emails, notifications, text, aliases, and other marketing stuff. I feel like it’s only been done for Karma Cars and not all the Almash builds. It should be done for everything."
 - Rule: A brand-setup matrix (8 brands by every admin task) with no empty cell that applies; missing items done to the last click. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Matrix complete; click list on one page.
+- Live check: owner do the laptop clicks on the one-page list (indexing, Google and ChatGPT business profiles, aliases) per Almash brand
 
 ### REQ-1184 Submit the app to the App Store
 - Status: in progress
@@ -13173,6 +13176,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "book.ca and ajar.rent need to have all of the vehicles from caramacars.ca via an API or something, and they have to say that all of the car-related bookings on those platforms are from karmacars.ca."
 - Rule: A public read-only fleet API and a kit module render the cars on both sites with Booked through CarmaCars.ca and a ref link, canonical to carmacars.ca. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Both sites list the cars and the click lands on the right car page with the ref tag.
+- Live check: page /api/public/fleet?ref=boook has "?ref=boook"
+- Live check: page /api/public/fleet?ref=ajar has "?ref=ajar"
+- Live check: code web/src/features/fleet-api/map.ts has "ref="
 
 ### REQ-1194 Ajar region rules, rental business scraping, free accounts, lead re-routing
 - Status: not started
@@ -13188,6 +13194,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself."
 - Rule: The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.
+- Live check: code CLAUDE.md has "## Process rules (Abbas Dec 15 2026"
+- Live check: code scripts/preflight.sh has "check-release-notes"
 
 ### REQ-1196 TikTok: should we do this? If so implement it
 - Status: not started
@@ -13196,6 +13204,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
 - Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Decision recorded here and, if yes, built.
+- Live check: owner open the TikTok link (blocked from the sandbox) so the yes or no is recorded here
 
 ### REQ-1197 Site looks like AI: think first, then tell him
 - Status: done

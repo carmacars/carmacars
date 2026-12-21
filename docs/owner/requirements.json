@@ -17632,7 +17632,9 @@
     "done_when": "All listings verified; one laptop-click list names any click left.",
     "proof": "Dec 19: not built. Needs the owner laptop (ChatGPT business listing sign-in) and the reel Dfp3VXuCBUS opened in Chrome; no listing exists yet. Plan in /mnt/project-files/after-reset-dec15.md.",
     "test": null,
-    "live_checks": []
+    "live_checks": [
+      "owner open each business's ChatGPT business listing sign-in on the laptop and verify the listing (Claude lists the click at the exact place)"
+    ]
   },
   {
     "id": "REQ-1171",
@@ -17782,7 +17784,9 @@
     "done_when": "Desk current, comparison posted, decision card answered.",
     "proof": "Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.",
     "test": null,
-    "live_checks": []
+    "live_checks": [
+      "owner answer the decision card that compares forwarders (Desk current, comparison posted)"
+    ]
   },
   {
     "id": "REQ-1182",
@@ -17808,7 +17812,9 @@
     "done_when": "Matrix complete; click list on one page.",
     "proof": "Dec 19: not built. The brand-setup matrix (docs/owner/brand-setup-matrix.md) is not written; Almash threads own the per-brand cells. Plan in /mnt/project-files/after-reset-dec15.md.",
     "test": null,
-    "live_checks": []
+    "live_checks": [
+      "owner do the laptop clicks on the one-page list (indexing, Google and ChatGPT business profiles, aliases) per Almash brand"
+    ]
   },
   {
     "id": "REQ-1184",
@@ -17945,7 +17951,11 @@
     "done_when": "Both sites list the cars and the click lands on the right car page with the ref tag.",
     "proof": "Public fleet API /api/public/fleet?ref=boook|ajar (web/src/app/api/public/fleet/route.ts, REQ-1193 commits a2446e8c8, c6075cd7c) is on train 4z18. The Boook and Ajar /cars-for-rent pages that list it are merged in almashdev (Boook PR 89, Ajar PR 84, kit fleet-source 0.33.0). Open: live click-through check that the ref tag lands on the car page.",
     "test": null,
-    "live_checks": []
+    "live_checks": [
+      "page /api/public/fleet?ref=boook has \"?ref=boook\"",
+      "page /api/public/fleet?ref=ajar has \"?ref=ajar\"",
+      "code web/src/features/fleet-api/map.ts has \"ref=\""
+    ]
   },
   {
     "id": "REQ-1194",
@@ -17971,7 +17981,10 @@
     "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
     "proof": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).",
     "test": null,
-    "live_checks": []
+    "live_checks": [
+      "code CLAUDE.md has \"## Process rules (Abbas Dec 15 2026\"",
+      "code scripts/preflight.sh has \"check-release-notes\""
+    ]
   },
   {
     "id": "REQ-1196",
@@ -17984,7 +17997,9 @@
     "done_when": "Decision recorded here and, if yes, built.",
     "proof": "Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.",
     "test": null,
-    "live_checks": []
+    "live_checks": [
+      "owner open the TikTok link (blocked from the sandbox) so the yes or no is recorded here"
+    ]
   },
   {
     "id": "REQ-1197",
