@@ -37,6 +37,8 @@ create table live_activity_starts (
 create unique index live_activity_starts_token on live_activity_starts (push_token);
 create index live_activity_starts_user on live_activity_starts (user_id);
 alter table live_activity_starts enable row level security;
+create policy admin_all on live_activity_starts for select to authenticated using (app.is_admin());
+create trigger audit_live_activity_starts after insert or update or delete on live_activity_starts for each row execute function app.audit_row();
 revoke all on live_activity_starts from public, anon, authenticated;
 comment on table live_activity_starts is 'REQ-1191 (7347): push-to-start tokens of phones (a device secret: service role only). trip_hash and work_hash are the shown state of the last start, so one state is started once.';
 
