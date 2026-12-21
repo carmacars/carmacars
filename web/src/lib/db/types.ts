@@ -33123,6 +33123,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      social_outbox: {
+        Row: {
+          id: string;
+          channel: string;
+          to_sender: string;
+          body: string;
+          status: string;
+          last_error: string | null;
+          attempts: number;
+          task_id: string | null;
+          sent_by: string | null;
+          locked_at: string | null;
+          sent_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          channel: string;
+          to_sender: string;
+          body: string;
+          status?: string;
+          last_error?: string | null;
+          attempts?: number;
+          task_id?: string | null;
+          sent_by?: string | null;
+          locked_at?: string | null;
+          sent_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          channel?: string;
+          to_sender?: string;
+          body?: string;
+          status?: string;
+          last_error?: string | null;
+          attempts?: number;
+          task_id?: string | null;
+          sent_by?: string | null;
+          locked_at?: string | null;
+          sent_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       social_post_log: {
         Row: {
           id: number;
@@ -43706,6 +43751,8 @@ export type Database = {
       server_site_selfqa: { Args: { p: Json }; Returns: Json };
       server_social_calendar_put: { Args: { p: Json }; Returns: number };
       server_social_drafts_put: { Args: { p: Json }; Returns: number };
+      server_social_outbox_claim: { Args: { p_limit?: number }; Returns: Json };
+      server_social_outbox_done: { Args: { p_id: string; p_ok: boolean; p_error?: string }; Returns: undefined };
       server_social_published: { Args: { p: Json }; Returns: Json };
       server_social_queue_claim: { Args: never; Returns: Json };
       server_social_queue_claim_pre3263: { Args: never; Returns: Json };
