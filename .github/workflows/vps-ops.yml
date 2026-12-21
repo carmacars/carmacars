@@ -481,25 +481,35 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: busy errors by place in the five-minute tick (read only; counts only)
+      - name: midnight timeout (read only; job names, durations and function names only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -X <<'SQL' 2>&1 | head -n 120
-          \echo == busy server errors, 30 days, by minute mod 5 and 10 s of the minute
-          select (extract(minute from created_at)::int % 5) m5, (extract(second from created_at)::int / 10) * 10 s10, count(*)
-            from client_errors where kind = 'server' and message ~ 'gave up: the database is busy' and created_at > now() - interval '30 days'
-           group by 1, 2 order by 1, 2;
-          \echo == same, by day (count, how many at m5=0 within 20 s)
-          select created_at::date d, count(*) n, count(*) filter (where extract(minute from created_at)::int % 5 = 0 and extract(second from created_at) < 20) at_tick
-            from client_errors where kind = 'server' and message ~ 'gave up: the database is busy' and created_at > now() - interval '30 days'
-           group by 1 order by 1;
-          \echo == the same for every server error, 7 days
-          select (extract(minute from created_at)::int % 5) m5, (extract(second from created_at)::int / 10) * 10 s10, count(*)
-            from client_errors where kind = 'server' and created_at > now() - interval '7 days' group by 1, 2 order by 1, 2;
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 120; }
+          Q <<'SQL'
+          \echo == cron runs overlapping 23:59:50 to 00:00:10
+          select j.jobname, j.schedule, to_char(d.start_time, 'HH24:MI:SS') st, round(extract(epoch from coalesce(d.end_time, now()) - d.start_time)::numeric, 1) secs, d.status
+            from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+           where d.start_time <= '2026-12-21 00:00:06+00' and coalesce(d.end_time, now()) >= '2026-12-20 23:59:58+00'
+           order by secs desc limit 30;
+          \echo == busy/timeout server errors 14 days by hour of day UTC (minute 0 only)
+          select extract(hour from created_at)::int h, count(*) from client_errors where kind = 'server' and created_at > now() - interval '14 days'
+             and extract(minute from created_at) = 0 and extract(second from created_at) < 30 group by 1 order by 2 desc limit 8;
+          \echo == #418 hints, 48 h (page and hints line only)
+          select left(path, 30) path, left(split_part(stack, E'\n', 1), 170) hints, ua ~ 'Chrome' chrome, count(*) from client_errors
+           where created_at > now() - interval '48 hours' and message ~ '#418' group by 1,2,3 order by 4 desc limit 6;
           SQL
+          echo "== db log 23:59:55-00:00:12 (time, level, duration, quoted function names)"
+          docker logs --since 12h --timestamps supabase-db 2>&1 | grep -E "^2026-12-(20T23:59:5[5-9]|21T00:00:(0[0-9]|1[0-2]))" | while IFS= read -r l; do
+            t=$(echo "$l" | cut -c12-19)
+            lv=$(echo "$l" | grep -oE "(LOG|ERROR|WARNING|FATAL|STATEMENT|DETAIL|CONTEXT):" | head -1)
+            d=$(echo "$l" | grep -oE "duration: [0-9.]+ ms" | head -1)
+            w=$(echo "$l" | grep -oiE "statement timeout|lock timeout|checkpoint (starting|complete)|autovacuum|deadlock" | head -1)
+            f=$(echo "$l" | grep -oE '"?(app|public|cron)"?\."?[a-z_0-9]+' | tr -d '"' | sort -u | head -4 | tr '\n' ' ')
+            echo "$t $lv $d $w $f"
+          done | grep -vE "^[0-9:]+ LOG: +$" | head -n 60
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
