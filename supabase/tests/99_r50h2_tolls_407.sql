@@ -187,13 +187,13 @@ select test.eq('job: a notice with no document is not charged; Finance gets a To
   'true/renter/1');
 -- REQ-1230 (7342): the statement the agent downloaded is read again: the notice already logged gets the file, the read is done by
 -- itself (nothing new on it), and the next hourly run charges the renter
-insert into test.rt7 select 'doc3', (app.toll_read_document(test.id('rt7_fin'), jsonb_build_object('storage_path', 'tolls/2026/rt7-g4.pdf', 'mime_type', 'application/pdf', 'title', 'PN-G-4.pdf')) ->> 'id')::uuid;
+insert into test.rt7 select 'doc5', (app.toll_read_document(test.id('rt7_fin'), jsonb_build_object('storage_path', 'tolls/2026/rt7-g4.pdf', 'mime_type', 'application/pdf', 'title', 'PN-G-4.pdf')) ->> 'id')::uuid;
 create table test.rt7_r3 as select app.toll_read_save(test.id('rt7_fin'), jsonb_build_object(
-  'method', 'pdf_text', 'document_id', test.rt7('doc3'), 'file_name', 'PN-G-4.pdf', 'mime_type', 'application/pdf', 'authority', 'City of Toronto', 'kind', 'parking',
+  'method', 'pdf_text', 'document_id', test.rt7('doc5'), 'file_name', 'PN-G-4.pdf', 'mime_type', 'application/pdf', 'authority', 'City of Toronto', 'kind', 'parking',
   'lines', jsonb_build_array(jsonb_build_object('notice_number', 'PN-G-4', 'plate', (select plate from vehicles where id = test.id('vehicle:RT7A')),
      'occurred_at', '2026-11-05T17:30:00', 'amount_cents', 1500, 'confidence', 95)))) as r;
 select test.eq('read again: the logged notice gets the file, its line is left out as already logged, the read is confirmed',
-  (select (document_id = test.rt7('doc3'))::text from toll_tickets where id = test.id('rt7:g4')) || '/' ||
+  (select (document_id = test.rt7('doc5'))::text from toll_tickets where id = test.id('rt7:g4')) || '/' ||
   (select l.status || ':' || (l.toll_ticket_id = test.id('rt7:g4')) || ':' || l.result_reason from toll_notice_read_lines l where l.read_id = ((select r from test.rt7_r3) ->> 'id')::uuid) || '/' ||
   (select status from toll_notice_reads where id = ((select r from test.rt7_r3) ->> 'id')::uuid) || '/' || ((select r from test.rt7_r3) ->> 'file_attached'),
   'true/excluded:true:Already logged: this file is now attached to it/confirmed/1');
@@ -225,13 +225,13 @@ update program_settings p set api_access_enabled = r.e, api_calls_per_minute = r
 -- REQ-1232 (7342): a ticket no booking matches is disputed after its first hour (a person may tie it meanwhile); a 407 trip is not
 insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, created_at)
 values (test.id('rt7:u1'), 'parking', 'City of Toronto', 'PN-U-1', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
-        '2026-11-12 15:00 America/Toronto', 4000, test.rt7('doc3'), now() - interval '2 hours'),
+        '2026-11-12 15:00 America/Toronto', 4000, test.rt7('doc5'), now() - interval '2 hours'),
        (test.id('rt7:u2'), 'parking', 'City of Toronto', 'PN-U-2', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
-        '2026-11-12 16:00 America/Toronto', 4000, test.rt7('doc3'), now());
+        '2026-11-12 16:00 America/Toronto', 4000, test.rt7('doc5'), now());
 -- a near-edge match waiting for a person is not "no booking": never disputed with that claim
 insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, created_at, match_evidence)
 values (test.id('rt7:u3'), 'parking', 'City of Toronto', 'PN-U-3', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
-        '2026-11-12 17:00 America/Toronto', 4000, test.rt7('doc3'), now() - interval '2 hours', '{"decision": "review"}');
+        '2026-11-12 17:00 America/Toronto', 4000, test.rt7('doc5'), now() - interval '2 hours', '{"decision": "review"}');
 select app.run_toll_match(test.id('rt7:u1'));
 select app.run_toll_match(test.id('rt7:u2'));
 create table test.rt7_job4 as select app.job_recover_charges('2026-11-20 14:00 America/Toronto'::timestamptz) as r;
