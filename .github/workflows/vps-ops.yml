@@ -481,24 +481,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: cron schedules and minute checks (read only; code and schedules only)
+      - name: home page uptime (read only; status, timings and counts only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -X -A -F ' | ' <<'SQL' 2>&1 | head -n 250
-          \echo == schedules (count by schedule)
-          select schedule, count(*) from cron.job where active group by 1 order by 2 desc;
-          \echo == functions whose code reads the clock minute or hour (any function, not only jobs)
-          select p.oid::regprocedure, (select string_agg(distinct m[1], ' ; ') from regexp_matches(p.prosrc, '((extract|date_part)\s*\(\s*''?(minute|hour)[^;]{0,70})', 'gi') m)
-            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname in ('app', 'public') and p.prosrc ~* '(extract|date_part)\s*\(\s*''?minute' order by 1;
-          \echo == jobs: name, schedule, command
-          select jobname, schedule, left(regexp_replace(command, '\s+', ' ', 'g'), 70) from cron.job where active order by schedule, jobname;
-          \echo == pg_cron settings
-          select name, setting from pg_settings where name like 'cron.%';
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 120; }
+          Q <<'SQL'
+          \d uptime_results
+          select * from uptime_results r where r.created_at > now() - interval '40 minutes' order by r.created_at desc limit 40;
           SQL
+          echo "== from the server itself"
+          for i in 1 2 3; do curl -s -o /dev/null -w "home via caddy %{http_code} %{time_total}s\n" -m 30 -H 'Host: carmacars.ca' -k https://127.0.0.1/ ; done
+          docker exec carmacars-web sh -c 'for i in 1 2; do wget -q -O /dev/null -T 30 -S http://127.0.0.1:3000/ 2>&1 | head -1; done' 2>&1 | head
+          uptime; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | head -12
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
