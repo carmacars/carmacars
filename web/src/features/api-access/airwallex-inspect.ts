@@ -82,14 +82,28 @@ export function walletView(b: AwxBalance[]) {
 /** The CAD cents that can be sent now (null when the wallet has no CAD line). */
 export const cadAvailableCents = (b: AwxBalance[]): number | null => { const c = b.find((x) => String(x.currency).toUpperCase() === 'CAD'); return c ? cents(c.available_amount) : null; };
 
+/** REQ-1237: why the day's card attempts did not pay. Per open attempt: what Airwallex last saw (declined with its code, or
+ *  nothing tried: the person left the form). Counts only, no card data. */
+export function notPaidView(last: AwxIntent[]) {
+  const out: Record<string, number> = {};
+  for (const i of last.filter((x) => statusOf(x.status) === 'requires_payment_method')) {
+    const a = i.latest_payment_attempt;
+    const why = !a ? 'no card tried (left the form)' : `${String(a.status ?? 'FAILED').toLowerCase()}${a.failure_code ? `: ${a.failure_code}` : ''}`;
+    out[why] = (out[why] ?? 0) + 1;
+  }
+  return out;
+}
+
 /** airwallex_account: whether the key works, the webhook secret is set, and the last day's payments. */
-export function accountView(ok: boolean, error: string | null, env: string, webhook: boolean, last: AwxIntent[], disputes: number | null, settlements: AwxSettlement[], wallet: { balances: AwxBalance[] | null; error: string | null } = { balances: null, error: null }) {
+export function accountView(ok: boolean, error: string | null, env: string, webhook: boolean, last: AwxIntent[], disputes: number | null, settlements: AwxSettlement[], wallet: { balances: AwxBalance[] | null; error: string | null } = { balances: null, error: null }, issuing: { enabled: boolean; error: string | null } | null = null) {
   const by = (s: string) => last.filter((i) => statusOf(i.status) === s);
   const sum = (xs: AwxIntent[]) => xs.reduce((t, i) => t + cents(i.amount), 0);
   return {
     processor: 'airwallex', connected: ok, error, environment: env, webhook_secret_set: webhook,
     last_24_hours: { succeeded: by('succeeded').length, succeeded_cents: sum(by('succeeded')), held: by('requires_capture').length, held_cents: sum(by('requires_capture')),
       open_or_failed: by('requires_payment_method').length, cancelled: by('canceled').length },
+    not_paid: notPaidView(last),
+    issuing: issuing ? { ...issuing, note: issuing.enabled ? 'Airwallex Issuing answers: the staff expense cards can be issued.' : 'Airwallex Issuing does not answer: it is not enabled on the account or the key lacks the Issuing permission, so no staff card can be issued yet.' } : null,
     wallet: wallet.balances ? walletView(wallet.balances) : null,
     wallet_error: wallet.error,
     open_disputes: disputes,

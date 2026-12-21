@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Canvas, Image as SkImage, Mask, useImage } from '@shopify/react-native-skia';
 import { useApp } from '@/app-state';
@@ -54,23 +55,41 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
     if (!photoCache.has(c.slug)) photoCache.set(c.slug, api.call('book.photos', { params: { slug: c.slug } }).then((r) => (r.ok ? r.data : [])));
     void photoCache.get(c.slug)!.then((list) => setSlides((s) => [...s.slice(0, 1), ...list.slice(0, n - 1)]));
   };
+  // REQ-1252 (Abbas, Dec 16: "the car drive off from the cutout sometimes has the entire image move ... if u go back and then click it again, the cutoff moves"):
+  // only the cutout ever moves. Never the whole photo (a card with no cutout, or one that is not loaded in time, just opens),
+  // and the drive is put back at once whenever the screen is left or comes back, so a second tap starts from the same place.
+  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const reset = useCallback(() => {
+    timers.current.forEach(clearTimeout); timers.current = [];
+    drive.stopAnimation(); drive.setValue(0); busy.current = false; setCut(false);
+  }, [drive]);
+  useFocusEffect(useCallback(() => { reset(); return reset; }, [reset]));
+  useEffect(() => { if (c.cover?.matte) void Image.prefetch([img(c.cover.url), img(c.cover.matte.url), img(c.cover.matte.plate)]).catch(() => undefined); }, [c.cover?.url, c.cover?.matte]);
   const open = () => {
     if (busy.current) return;
-    if (reduce || !c.cover || c.cover.sample || c.cover.placeholder) { onOpen(); return; }
+    if (reduce || !c.cover || c.cover.sample || c.cover.placeholder || !c.cover.matte) { onOpen(); return; }
     busy.current = true;
     const dir = c.cover.facing === 'right' ? 1 : -1;
-    setCut(cutReady.current);
-    // the car page opens when the drive-off has finished (DRIVE_NAV_MS is the fallback if the end never reports)
     let opened = false;
     const go = () => { if (opened) return; opened = true; onOpen(); };
-    // the site's keyframes (tokens CAR_DRIVE): the roll back to 18% on cubic-bezier(0.3, 0, 0.4, 1), then away on (0.6, 0, 0.9, 0.5)
-    setDir(dir);
-    Animated.sequence([
-      Animated.timing(drive, { toValue: D.at, duration: DRIVE_MS * D.at, easing: Easing.bezier(0.3, 0, 0.4, 1), useNativeDriver: true }),
-      Animated.timing(drive, { toValue: 1, duration: DRIVE_MS * (1 - D.at), easing: Easing.bezier(0.6, 0, 0.9, 0.5), useNativeDriver: true })
-    ]).start(go);
-    setTimeout(go, DRIVE_NAV_MS);
-    setTimeout(() => { drive.setValue(0); busy.current = false; setCut(false); }, DRIVE_RESET_MS);
+    const start = () => {
+      setCut(true); setDir(dir);
+      // the site's keyframes (tokens CAR_DRIVE): the roll back to 18% on cubic-bezier(0.3, 0, 0.4, 1), then away on (0.6, 0, 0.9, 0.5)
+      Animated.sequence([
+        Animated.timing(drive, { toValue: D.at, duration: DRIVE_MS * D.at, easing: Easing.bezier(0.3, 0, 0.4, 1), useNativeDriver: true }),
+        Animated.timing(drive, { toValue: 1, duration: DRIVE_MS * (1 - D.at), easing: Easing.bezier(0.6, 0, 0.9, 0.5), useNativeDriver: true })
+      ]).start(go);
+      timers.current.push(setTimeout(go, DRIVE_NAV_MS));
+      timers.current.push(setTimeout(reset, DRIVE_RESET_MS));
+    };
+    // the cutout may still be decoding on the first tap: wait for it a moment, then open without moving anything
+    let waited = 0;
+    const wait = () => {
+      if (cutReady.current) { start(); return; }
+      if (waited >= 400) { reset(); go(); return; }
+      waited += 40; timers.current.push(setTimeout(wait, 40));
+    };
+    wait();
   };
   const sink = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
   const name = `${c.make} ${c.model}`;
@@ -79,10 +98,8 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const specs = row ? specList.slice(0, 3) : specList;
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   // dir 1: the car faces right and drives right (the site's --dir is the other sign)
-  const w = width || 400; const h = w * (row ? 3 / 4 : 2 / 3);
+  const w = width || 400;
   const tx = drive.interpolate({ inputRange: [0, D.at, 1], outputRange: [0, -dir * D.back * w, dir * D.out * w] });
-  const ty = drive.interpolate({ inputRange: [0, D.at, 1], outputRange: [0, D.dip * h, -D.lift * h] });
-  const rot = drive.interpolate({ inputRange: [0, D.at, 0.4, 1], outputRange: ['0deg', `${-dir * D.squat[0]}deg`, `${-dir * D.squat[1]}deg`, `${-dir * D.squat[2]}deg`] });
 
   return (
     <Appear delay={Math.min(index, 6) * 40}>
@@ -94,9 +111,9 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
               accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
               renderItem={({ item, index: i }) => (
                 <Pressable onPress={open} onPressIn={() => { setArmed(true); sink(0.985); }} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
-                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 && !cut ? [{ translateX: tx }, { translateY: ty }, { rotate: rot }] : [] }}>
+                  <View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2 }}>
                     <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-                  </Animated.View>
+                  </View>
                 </Pressable>
               )} />
           ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}
