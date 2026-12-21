@@ -18,7 +18,7 @@ create table social_outbox (
   last_error  text check (length(last_error) <= 300),
   attempts    integer not null default 0,
   task_id     uuid,
-  sent_by     uuid references users (id) on delete set null,
+  sent_by     uuid references users (id),
   locked_at   timestamptz,
   sent_at     timestamptz,
   created_at  timestamptz not null default now()
@@ -26,8 +26,9 @@ create table social_outbox (
 comment on table social_outbox is '7339 (REQ-1229): answers on WhatsApp, Instagram and Messenger waiting for the Worker to send them through Meta.';
 create index social_outbox_due on social_outbox (status, created_at);
 alter table social_outbox enable row level security;
-create policy admin_read on social_outbox for select to authenticated using (app.is_admin());
 revoke all on social_outbox from public, anon, authenticated;
+grant select, insert, update, delete on social_outbox to service_role;
+create policy admin_all on social_outbox for all to authenticated using (app.is_admin()) with check (app.is_admin());
 create trigger audit_social_outbox after insert or update or delete on social_outbox for each row execute function app.audit_row();
 
 -- the auto reply row behind a social To do (s:<To do id>)
