@@ -29,6 +29,7 @@ end $$;
 alter table owner_statements add column held_at timestamptz;
 alter table program_settings add column payouts_held_at timestamptz, add column payouts_held_by uuid references users (id);
 create index program_settings_payouts_held_by_idx on program_settings (payouts_held_by);
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 -- ================================================================ 2. the hold
 alter function app.build_owner_statement(uuid, date, uuid) rename to build_owner_statement_pre7357;
