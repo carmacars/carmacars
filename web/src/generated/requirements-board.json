@@ -10993,11 +10993,11 @@
   "id": "REQ-1233",
   "title": "The call popup: no Edit button, the caller's name opens their profile, booking numbers show",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; migrations/7351_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)",
+  "test": "web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)"
  },
  {
   "id": "REQ-1234",
@@ -11043,31 +11043,31 @@
   "id": "REQ-1238",
   "title": "A staff member's Academy progress was reset: fix it",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the bug report is closed with the person's progress restored and a test guards the cause.",
-  "reason": "",
-  "test": ""
+  "reason": "Cause and fix are BR-493 (Dec 15, the same report): migrations/7290_req1216_academy_passed_required.sql and 7321_req1226_staff_access_alerts.sql (a section passed in the 14 days before an assignment is never required again; open rows that match are closed)",
+  "test": "supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines); supabase/tests/08_booking_app.sql"
  },
  {
   "id": "REQ-1239",
   "title": "Field staff can upload receipts from the menu's + button",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site a field person opens Menu, +, Upload a receipt.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo)",
+  "test": "web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt)"
  },
  {
   "id": "REQ-1240",
   "title": "Staff with two portals see one combined menu",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a field plus sales test account sees one menu with both sets of links.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/top-bar/links.ts staffTop (one combined bar), web/src/features/access/roles.ts oneStaffRole + Access.tsx (no second Field work portal in the switcher), app/staff/field/layout.tsx (no second tab bar for an office holder), app/staff/layout.tsx (rail names every ...",
+  "test": "web/src/features/access/roles.test.ts (REQ-1240)"
  },
  {
   "id": "REQ-1241",
@@ -11083,31 +11083,31 @@
   "id": "REQ-1242",
   "title": "Last request step: offer Book instantly for a complete profile (optional)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the note shows on the live request flow and skipping still sends the request.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*",
+  "test": "none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts"
  },
  {
   "id": "REQ-1243",
   "title": "An accepted booking's daily rate is editable like a fee; cars can be typed in",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), migrations/7351 (booking_staff_edit takes daily_rate_cents)",
+  "test": "supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block)"
  },
  {
   "id": "REQ-1244",
   "title": "Car swaps on one booking: several cars in sequence, one deposit, all shown clearly",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a booking with three swaps shows the timeline, one deposit, and each owner's days.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), migrations/7351 (ops_read booking_cars over app.booking_segments)",
+  "test": "supabase/tests/99_req293_car_swap_price.sql (REQ-1244 block); web/src/features/booking-page/car-change.test.ts (REQ-1244)"
  },
  {
   "id": "REQ-1245",
