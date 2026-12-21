@@ -8,8 +8,8 @@ taken off and held, with every payout, until an Admin approves the run on the ne
 and staff payout read live from the statements and invoices. The payout run builds itself every morning.
 
 ## Guides
-- Admin guide, "A shareholder's own car": the payout waits only on a bank account, and the new Payout bank account card.
-- Admin guide, "Owner money": the new This run tab and Approve this run.
+- `admin/owners-and-onboarding`, "A shareholder's own car": the payout waits only on a bank account, and the new Payout bank account card.
+- `admin/owner-money`, "Owner money": the new This run tab and Approve this run.
 
 ## For admins
 - Money > Owner money > This run: every owner and staff payout of the month in one table, with invoices taken off and balances carried; Approve this run sends them.

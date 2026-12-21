@@ -131,7 +131,7 @@ grant execute on function app.owner_invoice_first_month(uuid) to service_role;
 
 -- ================================================================ 2b. the fee check (0601) knows the rule, so it raises no false alarm
 create or replace function app.owner_fee_audit(p_month date default null) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   v_month date := app.month_start(coalesce(p_month, app.today()));
   v_last date := (app.month_start(coalesce(p_month, app.today())) + interval '1 month - 1 day')::date;

@@ -262,9 +262,10 @@ select test.eq('I an issued upfront invoice (not paid) funds the prepaid first a
   'first_month_insurance:30000 last_month_insurance:30000');
 select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-10-01');
 select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-11-01');
-select test.eq('I October (1 day) and November use the prepaid first month: $0 then $300 - $290.32 = $9.68',
+-- REQ-1260 (7355): Oct 31 is the batch of Oct 15; the prepaid first month pays October and November is a full month
+select test.eq('I October (the batch of Oct 15) is paid by the prepaid first month; November is a full $300',
   (select string_agg(to_char(i.period_month, 'MM') || ':' || (select sum(l.amount_cents) from owner_invoice_lines l where l.owner_invoice_id = i.id), ' ' order by i.period_month)
-     from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.status <> 'void'), '10:0 11:968');
+     from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.status <> 'void'), '10:0 11:30000');
 select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-12-01');
 select test.eq('I December is the plain monthly Insurance Fee', (select sum(l.amount_cents) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
   where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.period_month = date '2026-12-01'), 30000::numeric);
