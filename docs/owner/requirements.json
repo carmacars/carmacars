@@ -18246,5 +18246,18 @@
     "proof": "supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section O)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1263",
+    "title": "One live payout chart, held until Abbas approves it (Dec 21 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)",
+    "owner_quote": "\"Make sure outstanding invoices are put against payouts and make sure to make a chart that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances\" and \"I need you to send the actual numbers yourself from the website. Like, give me some synced stuff.\"",
+    "rule": "Admin Owner money > This run lists every owner (shareholders and $0 owners too) and every staff payout of the run, read live from statements, invoices and payouts with no typed numbers: earned, unpaid before, each invoice taken off (with the month it covers), carried to next, to pay, status; staff gross, deductions, net. The page total equals the sum of the payouts the run sends. While the run is held, nothing is sent until an Admin presses Approve this run. Figures sent to Abbas are only figures this page shows.",
+    "done_when": "the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.",
+    "proof": "supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)",
+    "live_checks": []
   }
 ]

@@ -676,5 +676,20 @@ select test.ok('O a voided past month is not made again by the run',
 update owners set is_shareholder = true where id = test.id('owner:zrm_ins');
 select test.eq('O a shareholder owner''s payout waits only on a bank account', app.owner_payout_blockers(test.id('owner:zrm_ins')), array['bank']);
 update owners set is_shareholder = false where id = test.id('owner:zrm_ins');
+-- O the payout run chart (REQ-1263, 7357): a held statement sends nothing; Approve this run makes the payouts, and the
+-- chart's total is exactly what they add up to
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, held_at)
+values (test.id('st:zrm_run'), 'ST-ZRMRUN', test.id('owner:zrm_ins'), date '2027-05-01', date '2027-06-10', 'draft', 41500, 41500, now());
+update program_settings set payouts_held_at = now() where id = (app.settings()).id;
+select test.eq('O a held run sends nothing to Airwallex', jsonb_array_length(app.server_payouts_due() -> 'send'), 0);
+select test.eq('O the held statement shows as held on the chart',
+  (select x ->> 'statement_status' from jsonb_array_elements(app.payout_run_chart(test.id('zrm_admin'), date '2027-05-01') -> 'owners') x
+    where x ->> 'statement_number' = 'ST-ZRMRUN'), 'held');
+select app.payout_run_approve(test.id('zrm_admin'));
+select test.eq('O the chart total equals the sum of the payouts the run made',
+  (select (c ->> 'owners_cents')::bigint from app.payout_run_chart(test.id('zrm_admin'), date '2027-05-01') c),
+  (select coalesce(sum(p.amount_cents), 0)::bigint from payouts p join owner_statements s on s.id = p.owner_statement_id
+    where s.statement_month = date '2027-05-01' and p.status not in ('cancelled', 'failed', 'merged')));
+select test.ok('O approving the run lifts the hold', (app.settings()).payouts_held_at is null);
 -- the cutoff above moves with the day of the month: put it back so no later file reads it (Dec 18: it left 4 and broke 99_r35g)
 update program_settings set statement_cutoff_day = 7 where id = (app.settings()).id;

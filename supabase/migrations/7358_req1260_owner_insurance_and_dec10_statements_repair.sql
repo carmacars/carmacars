@@ -1,7 +1,7 @@
--- 7357 (REQ-1260, REQ-1261, REQ-1061; Abbas Dec 21 2026: "Make sure outstanding invoices are put against payouts" (21:12 UTC),
+-- 7358 (REQ-1260, REQ-1261, REQ-1061; Abbas Dec 21 2026: "Make sure outstanding invoices are put against payouts" (21:12 UTC),
 -- "Include the dec15 insurance amount into this dec10 payout btw since nobody paid it" (21:12), "No the 2.5 is up front to
 -- cover first 1 and last 1.5. Each month, he owes a full month" (21:22), "just build the run urself and do the deductions
--- properly" (21:09)). One-time repair on the live data, after 7355 (the rule) and 7356 (shareholders). Read on the live
+-- properly" (21:09)). One-time repair on the live data, after 7355 (the rule), 7356 (shareholders) and 7357 (the chart and the hold). Read on the live
 -- database Dec 21: no owner chose pay first, no bank debit is in flight, no November owner payout was sent.
 --  0. First months decided Dec 21 (coordinator's chart to Abbas): Rajinder's Outlander and Sala's Elantra start in October
 --     (their September rentals were kept off the statements); Max's RAV4 first and last month INV-1180 ($700) is issued.
@@ -15,10 +15,10 @@
 --     it) is made, at the car's one-month fee if the run still cannot; every draft month with money on it is issued quietly.
 --  4. The open invoices of the owners whose Dec 10 statement is reissued are collected from the payout (bank debit is not
 --     running), and each of those statements is reissued: the payout that failed is cancelled, the statement is built again
---     with every open invoice billed up to Dec 21 taken off it (Abbas: the Dec 15 insurance goes on this payout) and
---     approved, which makes its payout. job_statements_finalize releases it once the owner has nothing left to do; the
---     payouts job sends it. Karan's CC-10008 share and referral catch-up are in his rebuilt statement.
--- SCHEMA_MARKER 7357. No applied migration is edited.
+--     with every open invoice billed up to Dec 21 taken off it (Abbas: the Dec 15 insurance goes on this payout) and held:
+--     a draft no owner sees, shown on Owner money > This run, approved only when an Admin approves the run (7357). Every
+--     other November draft is held the same way. Karan's CC-10008 share and referral catch-up are in his rebuilt statement.
+-- SCHEMA_MARKER 7358. No applied migration is edited.
 
 do $$
 declare
@@ -32,7 +32,7 @@ declare
 begin
   -- a fresh database (CI) has none of these: nothing to repair
   if v_admin is null or not exists (select 1 from owner_statements where statement_number = any (v_statements) and status = 'approved') then
-    raise notice '7357: no Dec 10 statements to repair here';
+    raise notice '7358: no Dec 10 statements to repair here';
     return;
   end if;
 
@@ -66,7 +66,7 @@ begin
       v_skipped := v_skipped || r.invoice_number || ' (' || sqlerrm || ') ';
     end;
   end loop;
-  if v_skipped <> '' then raise notice '7357: left as they are: %', v_skipped; end if;
+  if v_skipped <> '' then raise notice '7358: left as they are: %', v_skipped; end if;
   update vehicle_prepaids p
      set applied_cents = least(p.amount_cents - p.refunded_cents,
            coalesce((select max(l.amount_cents) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
@@ -87,7 +87,7 @@ begin
       v_id := app.generate_owner_invoice(r.id, r.m, v_admin);
     exception when others then
       -- the run cannot make it while the car's terms wait for a signature: the month is billed at the car's Insurance Fee
-      raise notice '7357: % for car % made by hand (%)', r.m, r.id, sqlerrm;
+      raise notice '7358: % for car % made by hand (%)', r.m, r.id, sqlerrm;
       insert into owner_invoices (owner_id, vehicle_id, kind, period_month, days_billed, days_in_month, billing_date, status, created_by)
       select v.owner_id, v.id, 'monthly', r.m, app.days_in_month(r.m), app.days_in_month(r.m), app.today(), 'draft', v_admin from vehicles v where v.id = r.id
       returning id into v_id;
@@ -118,12 +118,14 @@ begin
       delete from owner_statement_lines where owner_statement_id = v_new and line_type = 'invoice_owing';
       update owner_statements set payout_date = date '2026-12-21' where id = v_new;
       perform app.owner_statement_take_owed(v_new);
-      update owner_statements set payout_date = date '2026-12-10' where id = v_new;
-      perform app.approve_owner_statement(v_new, v_admin);
-      raise notice '7357: % reissued as %, payout %', r.statement_number,
+      update owner_statements set payout_date = date '2026-12-10', held_at = now() where id = v_new;
+      raise notice '7358: % reissued as %, payout %', r.statement_number,
         (select statement_number from owner_statements where id = v_new), (select payout_cents from owner_statements where id = v_new);
     exception when others then
-      raise notice '7357: % not reissued: %', r.statement_number, sqlerrm;
+      raise notice '7358: % not reissued: %', r.statement_number, sqlerrm;
     end;
   end loop;
+  -- every other draft of the month waits for the same approval (Abbas ST-1033, Celeste, Francis)
+  update owner_statements set held_at = now()
+   where status = 'draft' and held_at is null and statement_month = date '2026-11-01' and coalesce(statement_number, '') not like 'MTD-%';
 end $$;
