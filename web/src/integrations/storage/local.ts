@@ -32,7 +32,8 @@ export function localStorageAdapter(publicBase: string, secret: string): Storage
       await writeFile(p, body);
     },
     async get(bucket, key) {
-      try { return new Uint8Array(await readFile(localPath(bucket, key))); } catch { return null; }
+      // null only for a file that is not there: any other read error is thrown, as the other stores do
+      try { return new Uint8Array(await readFile(localPath(bucket, key))); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw e; }
     },
     async remove(bucket, key) {
       await rm(localPath(bucket, key), { force: true });

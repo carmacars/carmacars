@@ -136,7 +136,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
   </>);
 }
 
-// 0234: the figures of a group of bookings: days, the average rate, each charge to the insurer, the share, billed and owed
+// 0234: the figures of a group of bookings: days, the average rate, each charge to the insurer, the share, billed, paid (REQ-577) and owed
 function sumCols<T extends Sum>(fees: Array<{ code: string; label: string }>) {
   return [
     { key: 'bookings', label: 'Bookings', num: true }, { key: 'days', label: 'Days', num: true },
@@ -146,5 +146,6 @@ function sumCols<T extends Sum>(fees: Array<{ code: string; label: string }>) {
     { key: 'hst_cents', label: 'HST', num: true, render: (c: T) => $(c.hst_cents) },
     { key: 'share_cents', label: 'Insurer total', num: true, render: (c: T) => $(c.share_cents) },
     { key: 'billed_cents', label: 'Billed', num: true, render: (c: T) => $(c.billed_cents) },
+    { key: 'paid_cents', label: 'Paid', num: true, render: (c: T) => $(c.paid_cents ?? 0) },
     { key: 'outstanding_cents', label: 'Outstanding', num: true, render: (c: T) => $(c.outstanding_cents) }];
 }

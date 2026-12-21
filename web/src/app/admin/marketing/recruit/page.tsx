@@ -5,6 +5,7 @@ import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { Badge, PageHead, Search, Table, d } from '@/features/admin/ui';
 import { CONTACT_KINDS, LEAD_STATUS, LISTING_SITES, type ConsentState } from '@/features/ads/recruit';
+import { RecruitCampaigns, type CampaignPreview, type CampaignRow } from '@/features/ads/RecruitCampaigns';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner recruitment', path: '/admin/marketing/recruit', noindex: true, description: 'Prospective owners from classified ads, their consent under the anti-spam law, calls and messages.' });
@@ -20,9 +21,11 @@ const state = (s: ConsentState) => s.allowed ? <Badge s="published">Allowed</Bad
 export default async function Recruit({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ read }, sp] = await Promise.all([page('/admin/marketing/recruit'), searchParams]);
   const status = sp.status ?? 'open';
-  const r = await read<{ enabled: boolean; rows: Lead[]; counts: { all: number; open: number; do_not_contact: number } }>('recruit_leads', { status: status === 'all' ? '' : status, q: sp.q });
+  const [r, email, text, campaigns] = await Promise.all([read<{ enabled: boolean; rows: Lead[]; counts: { all: number; open: number; do_not_contact: number } }>('recruit_leads', { status: status === 'all' ? '' : status, q: sp.q }),
+    // REQ-340 (5843): campaigns under the consent log
+    read<CampaignPreview>('recruit_campaign_preview', { channel: 'email' }), read<CampaignPreview>('recruit_campaign_preview', { channel: 'text' }), read<CampaignRow[]>('recruit_campaigns')]);
   return (<>
-    <PageHead kicker="Marketing" title="Owner recruitment" purpose="Prospective owners from classified ads. Phone them first; email or text only with consent in the log.">
+    <PageHead kicker="Sales and marketing" title="Owner recruitment" purpose="Prospective owners from classified ads. Phone them first; email or text only with consent in the log.">
       <Act action="recruit_lead_save" label="Add a lead" variant="primary" testId="rc-add" go="/admin/marketing/recruit/{id}" done="Added."
         fields={[{ name: 'listing_url', label: 'The classified ad\'s address (https://...)', type: 'text', wide: true },
           { name: 'contact_kind', label: 'Who is selling', type: 'select', options: CONTACT_KINDS, value: 'private_seller', required: true },
@@ -36,6 +39,7 @@ export default async function Recruit({ searchParams }: { searchParams: Promise<
       <ListFilters id="admin-marketing-recruit-status" base="/admin/marketing/recruit" sp={sp} chips={{ name: 'status', label: 'Status', value: status, options: [['open', `Open (${r.counts.open})`], ['contacted', 'Contacted'], ['qualified', 'Interested'], ['do_not_contact', `Do not contact (${r.counts.do_not_contact})`], ['all', `All (${r.counts.all})`]] }} />
       <Search action="/admin/marketing/recruit" value={sp.q} placeholder="Search name, phone, car" />
     </div>
+    <RecruitCampaigns email={email} text={text} rows={campaigns ?? []} />
     <Table<Lead> testId="rc-leads" rows={r.rows} rowKey={(x) => x.id} empty="No recruitment lead yet. Add one from a classified ad." cols={[
       { key: 'name', label: 'Lead', render: (x) => <Link prefetch={false} className="link" href={`/admin/marketing/recruit/${x.id}`} data-testid="rc-lead-link">{x.business_name ?? x.name ?? x.phone ?? x.email}</Link> },
       { key: 'contact_kind', label: 'Who', render: (x) => word(CONTACT_KINDS, x.contact_kind) },

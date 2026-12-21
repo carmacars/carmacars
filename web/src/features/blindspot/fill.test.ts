@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFArray, PDFDict, PDFDocument, PDFName } from 'pdf-lib';
-import { COVERS, PAGE_H, SIG, SIGNED_ON, ageOn, dollars, fuelText, layout, mailingLine, mailingStreet, signedDay, type BlindSpotFacts } from './layout.ts';
+import { COVERS, PAGE_H, SIG, SIGNED_ON, ageOn, dollars, fuelText, EDITABLE_BOXES, layout, mailingLine, mailingStreet, signedDay, type BlindSpotFacts } from './layout.ts';
 import { richFacts } from '../agreement/rich-fixture.ts';
 import type { AgreementExtra, Line } from '../agreement/extra.ts';
 import { fillBlindSpot, scriptWidth, winAnsi } from './fill.ts';
@@ -407,6 +407,19 @@ test('0544: the per-hour late charge, km and fuel out and in from the booking, t
   assert.equal(by('claim'), 'CLM-TYPED-1', 'the typed value replaces the N/A');
   assert.equal(by('claim-na'), undefined);
   assert.equal(by('3'), 'Jordan S. Renter');
+});
+
+test('REQ-201 (BR-7): a winter tire charge is typed into box 44, its rate to the left, where the booking has none', () => {
+  const f = sampleFacts({ mailing: MAILING, hst_number: null });
+  f.extra.overrides = { '44-amount': '$120.00', '44-rate': '$20.00', '43-rate': '$5.00' };
+  const l = layout(f);
+  const by = (b: string) => l.texts.find((t) => t.box === b);
+  assert.equal(by('44-amount')?.text, '$120.00');
+  assert.equal(by('44-amount-na'), undefined, 'the N/A is replaced');
+  assert.equal(by('44-rate')?.text, '$20.00');
+  assert.equal(by('44-amount')?.align, 'right', 'in the amount column, right aligned');
+  assert.equal(by('43-rate')?.text, '$5.00');
+  for (const b of ['44-amount', '44-rate', '42-amount', 'cdw-amount', '43-amount', '45-amount', '46-amount', '47-amount']) assert.ok(EDITABLE_BOXES.some(([k]) => k === b), `${b} is editable`);
 });
 
 test('0544: the totals add up to the booking ledger (49 + 50 + 52 + 53 + 54 = 55 = every line with its HST)', () => {

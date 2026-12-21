@@ -1,0 +1,52 @@
+// REQ-143 (Nov 28): the top bar of Admin and staff shows the most used pages as their own buttons, beside Alerts and
+// Account. REQ-145: Insurance is one of them for Admin and for the staff functions that may open it
+// (server/portal-access.ts STAFF_ONLY.insurance: finance, cs). Pure: TopLinks and the unit tests read it.
+
+export type TopIcon = 'todo' | 'bookings' | 'insurance' | 'visitors' | 'requests' | 'jobs' | 'map' | 'checks' | 'money' | 'owners' | 'sales' | 'shifts' | 'pay';
+/** A top bar button. `count`: the key of the number shown on it (the frame's counts). */
+export interface TopLink { href: string; label: string; icon: TopIcon; count?: string }
+
+/** At most four buttons beside Alerts and Account: the bar fits a 375px phone on one row. */
+export const TOP_MAX = 4;
+
+export const ADMIN_TOP: TopLink[] = [
+  { href: '/admin', label: 'To do', icon: 'todo' },
+  { href: '/admin/bookings', label: 'Bookings', icon: 'bookings' },
+  { href: '/admin/insurance-replacements', label: 'Insurance', icon: 'insurance' },
+  { href: '/admin/visitors', label: 'Visitors', icon: 'visitors', count: '/admin/visitors' }
+];
+
+const TODO: TopLink = { href: '/staff', label: 'To do', icon: 'todo', count: '/staff' };
+const INSURANCE: TopLink = { href: '/staff/insurance-replacements', label: 'Insurance', icon: 'insurance' };
+const VISITORS: TopLink = { href: '/staff/visitors', label: 'Visitors', icon: 'visitors', count: '/staff/visitors' };
+const REQUESTS: TopLink = { href: '/staff/requests', label: 'Requests', icon: 'requests' };
+
+/** Each staff function's most used pages (its menu group's first links, features/staff/nav.ts). */
+export const STAFF_TOP: Record<'cs' | 'sales' | 'fleet' | 'finance' | 'field', TopLink[]> = {
+  cs: [TODO, REQUESTS, INSURANCE, VISITORS],
+  sales: [TODO, REQUESTS, VISITORS, { href: '/staff/my-sales', label: 'My sales', icon: 'sales' }],
+  fleet: [TODO, { href: '/staff/fleet', label: 'Jobs', icon: 'jobs' }, { href: '/staff/fleet/map', label: 'Map', icon: 'map' }, { href: '/staff/checks', label: 'Checks', icon: 'checks' }],
+  finance: [TODO, { href: '/staff/money', label: 'Money', icon: 'money' }, INSURANCE, { href: '/staff/owner-money?tab=invoices', label: 'Owners', icon: 'owners' }],
+  field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
+};
+
+/** The buttons of a staff member: those of the function the screens work in (the role switcher's), else the first held.
+ *  A person who also holds customer service or finance keeps Insurance (REQ-145) in place of the last button. */
+export function staffTop(current: string | null | undefined, held: readonly string[]): TopLink[] {
+  const fn = (current && current in STAFF_TOP ? current : held.find((f) => f in STAFF_TOP)) as keyof typeof STAFF_TOP | undefined;
+  if (!fn) return [];
+  const links = STAFF_TOP[fn];
+  if (fn === 'field' || links.includes(INSURANCE) || !held.some((f) => f === 'cs' || f === 'finance')) return links;
+  return [...links.slice(0, TOP_MAX - 1), INSURANCE];
+}
+
+/** The button current on this page: the longest address the page is on or under ('/admin' and '/staff' only exactly). */
+export function topCurrent(links: TopLink[], path: string): TopLink | null {
+  let best: TopLink | null = null;
+  for (const l of links) {
+    const p = l.href.split('?')[0]!;
+    const hit = p === '/admin' || p === '/staff' || p === '/staff/field' ? path === p : path === p || path.startsWith(`${p}/`);
+    if (hit && (!best || p.length > best.href.split('?')[0]!.length)) best = l;
+  }
+  return best;
+}

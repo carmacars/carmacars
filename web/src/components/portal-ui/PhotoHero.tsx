@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { CarImage } from '@/components/Picture';
 import type { Photo } from '@/lib/types';
+import { CAR_OUTLINE_SVG } from '@/lib/car-placeholder';
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ');
 
 /** A car's photo, or a clean branded placeholder when there is none (never a broken image). */
@@ -9,11 +10,7 @@ export function CarPhoto({ photo, alt, eager = false, sizes = '100vw', className
   if (photo) return <div className={cx('pu-photo', className)}><CarImage p={photo} alt={alt} eager={eager} sizes={sizes} /></div>;
   return (
     <div className={cx('pu-photo pu-photo--empty', className)} role="img" aria-label={alt}>
-      <svg viewBox="0 0 320 120" aria-hidden="true" focusable="false">
-        <path d="M30 86h260M52 86c0-14 10-22 24-24l38-6 28-20c6-4 12-6 20-6h46c10 0 18 4 24 10l20 18 28 4c12 2 20 10 20 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="96" cy="88" r="13" fill="none" stroke="currentColor" strokeWidth="2.2" /><circle cx="236" cy="88" r="13" fill="none" stroke="currentColor" strokeWidth="2.2" />
-        <path d="M150 56h86" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
+      <span className="pu-photo__outline" dangerouslySetInnerHTML={{ __html: CAR_OUTLINE_SVG }} />
     </div>
   );
 }

@@ -157,7 +157,7 @@ def build():
               blurb='Signing out, email links, two-step sign-in and the wrong account.')
     g.task('Good habits')
     g.table([
-        ['Sign out on shared computers', f'{B("Sign out")} is at the top of every page. It signs you out on this device only.'],
+        ['Sign out on shared computers', f'{B("Sign out")} is in the {B("Menu")} at the top of every page. It signs you out on this device only.'],
         ['Email links work once', 'Invitation and password links work for 24 hours, once. Never forward them.'],
         ['Two-step sign-in', 'With it on, a password alone cannot open your portal. Set it up under Profile and notices.'],
         ['We never ask for your password', 'CarmaCars never asks for your password or a sign-in code by email or phone.'],

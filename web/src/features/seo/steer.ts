@@ -30,3 +30,14 @@ export function pickSimilar<T extends Steerable>(ranked: T[], n: number, key: st
   const k = pageHash(key) % rest.length;
   return [first!, ...rest.slice(k), ...rest.slice(0, k)].slice(0, n);
 }
+
+/** REQ-211: the cars with far more requests than the fleet average (more than `factor` times the mean over the cars
+ *  counted), for `popularIds`. A car with no requests counts as zero; under `minTotal` requests nothing is popular, so
+ *  one request in a quiet week steers nothing. General: it names no car. Feed it counts per vehicle id. */
+export function popularByDemand(counts: Readonly<Record<string, number>>, factor = 3, minTotal = 5): string[] {
+  const ids = Object.keys(counts);
+  const total = ids.reduce((a, id) => a + (counts[id] ?? 0), 0);
+  if (!ids.length || total < minTotal) return [];
+  const line = (total / ids.length) * factor;
+  return ids.filter((id) => (counts[id] ?? 0) > line).sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0));
+}

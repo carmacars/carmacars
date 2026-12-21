@@ -1,27 +1,20 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { collectBalance, runSettlement } from '@/server/deposit-guard';
+import { fail, me } from './common';
 
 // The Settle screen of the deposit guard (migration 0155), through the door: the settlement (the database decides and
 // refuses with the reason, shown as written), Keep the whole deposit (damage), a damage charge. The money steps the
 // database decided run at Stripe at once (server/deposit-guard.ts); the deposit job retries what did not go through.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 interface Settled { booking_id: string; status: string; applied_cents: number; held_back_cents: number; released_cents: number; charged_to_card_cents: number;
   server_actions?: Array<{ action: string; payment_id: string }>; balance_open_cents?: number; proposed?: unknown }
 export interface SettleResult { status: string; applied_cents: number; held_back_cents: number; released_cents: number; charged_to_card_cents: number;
   money: Array<{ action: string; ok: boolean; error?: string }>; balance: { action: string; open_cents: number } | null }
 
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const refresh = (paths: string[]) => { for (const x of [...paths, '/admin/bookings', '/staff/bookings']) revalidatePath(x); };
 
 /** Settle the deposit: { booking, hold_back_cents, hold_back_reason, hold_back_until, release_now, override_reason } */

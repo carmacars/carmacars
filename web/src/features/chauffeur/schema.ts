@@ -18,7 +18,6 @@ export const chauffeurSchema = z.object({
   email,
   phone: z.string().trim().refine((v) => v.replace(/\D/g, '').length >= 10, 'Enter a phone number with area code.').refine((v) => v.length <= 30, 'That number is too long.')
 });
-export type ChauffeurInput = z.infer<typeof chauffeurSchema>;
 
 export interface ChauffeurVehicle {
   id: string; name: string; slug: string; kind: 'chauffeur_only' | 'chauffeur_rental'; passengers: number; active: boolean; sort_order: number;

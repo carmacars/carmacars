@@ -80,17 +80,17 @@
 .gd-fig--desk { width: 100%; max-width: 60rem; }
 .gd-imgwrap { position: relative; line-height: 0; }
 .gd-imgwrap img { display: block; width: 100%; height: auto; }
-.gd-browser { border: 1px solid var(--grey-300); border-radius: 8px; overflow: hidden; background: var(--white); box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.35); }
-.gd-bar { height: 1.6rem; background: #EDEDED; border-bottom: 1px solid var(--k-border); display: flex; align-items: center; gap: 0.35rem; padding: 0 0.6rem; }
+.gd-browser { border: 1px solid var(--grey-300); border-radius: var(--r-2); overflow: hidden; background: var(--white); box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.35); }
+.gd-bar { height: 1.6rem; background: var(--grey-100); border-bottom: 1px solid var(--k-border); display: flex; align-items: center; gap: 0.35rem; padding: 0 0.6rem; }
 .gd-bar i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--grey-300); flex: none; }
 .gd-bar i:first-child { background: var(--red-600); }
-.gd-addr { margin-left: 0.6rem; flex: 1; min-width: 0; background: var(--white); border-radius: 0.6rem; height: 1rem; font: 500 0.625rem/1rem var(--font-text); color: var(--grey-600); padding: 0 0.6rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.gd-phone { border: 0.5rem solid var(--grey-950); border-top-width: 1rem; border-bottom-width: 0.85rem; border-radius: 1.6rem; overflow: hidden; background: #111; box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.6); }
-.gd-phone .gd-imgwrap { border-radius: 4px; overflow: hidden; }
+.gd-addr { margin-left: 0.6rem; flex: 1; min-width: 0; background: var(--white); border-radius: var(--ui-r-tile); height: 1rem; font: 500 0.625rem/1rem var(--font-text); color: var(--grey-600); padding: 0 0.6rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gd-phone { border: 0.5rem solid var(--grey-950); border-top-width: 1rem; border-bottom-width: 0.85rem; border-radius: var(--ui-r-card); overflow: hidden; background: var(--grey-950); box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.6); }
+.gd-phone .gd-imgwrap { border-radius: var(--r-1); overflow: hidden; }
 .gd-fig figcaption { font-size: var(--fs-xs); color: var(--text-2); margin-top: var(--s-2); line-height: 1.4; }
 .gd-pin { position: absolute; width: 1.55rem; height: 1.55rem; margin: -0.775rem 0 0 -0.775rem; border-radius: 50%; background: var(--red-600); color: var(--white);
   font: 800 0.8rem/1.4rem var(--font-display); text-align: center; border: 2px solid var(--white); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
-.gd-hl { position: absolute; border: 3px solid var(--red-600); border-radius: 6px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75); }
+.gd-hl { position: absolute; border: 3px solid var(--red-600); border-radius: var(--r-2); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75); }
 .gd-figblock { display: grid; }
 
 /* boxes, tables, stages, phone grids */
@@ -144,14 +144,14 @@
 /* ------------------------------------------------------------------ print: the layout of the PDF guides */
 @media print {
   @page { size: letter; margin: 0.6in 0.65in 0.75in; }
-  html, body, .pt, .pt__body, .ad, .ad__frame, .ad__main, .fd, main, .gd, .gd-body, .gd-sec { background: #fff !important; }
+  html, body, .pt, .pt__body, .ad, .ad__frame, .ad__main, .fd, main, .gd, .gd-body, .gd-sec { background: var(--white) !important; }
   body { font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .site-header, .site-footer, .skip, .pt__top, .ad__rail, .fd__top, .fd__frame > nav, .portal-switch, .cookie-banner, .gd-noprint, .gd-banner,
   .view-as-banner, [data-view-as-banner] { display: none !important; }
   .ad__frame, .gd { display: block !important; }
   .wrap, .container, .ad__main, .pt__body, .fd__frame { max-width: none !important; padding: 0 !important; margin: 0 !important; }
   .gd-hidden { display: revert !important; }
-  .gd-cover { display: flex; flex-direction: column; justify-content: space-between; height: 9.4in; break-after: page; background: #000 !important; color: #fff; padding: 0.55in; margin: -0.1in 0 0; }
+  .gd-cover { display: flex; flex-direction: column; justify-content: space-between; height: 9.4in; break-after: page; background: var(--black) !important; color: var(--white); padding: 0.55in; margin: -0.1in 0 0; }
   .gd-cover .gd-wm { font: 800 24pt/1 var(--font-display); letter-spacing: -0.045em; }
   .gd-cover .gd-wm img { height: 30pt; width: auto; display: block; }
   .gd-cover h1 { font: 800 50pt/0.95 var(--font-display); letter-spacing: -0.045em; margin: 0 0 18pt; }

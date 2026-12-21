@@ -70,3 +70,15 @@ export function signPaySteps(s: SignPay): Array<{ label: string; state: 'done' |
   if (s.pay_after) out.push({ label: 'Pay', state: s.step === 'pay' ? 'now' : s.step === 'none' ? 'done' : 'next' });
   return out;
 }
+
+/** REQ-294: the payment box (the card form, or the e-Transfer box when cards are off) shows for every renter on Sign and
+ *  pay, whatever is still missing. What is missing never takes the box's place: it is a notice above it ("details": the
+ *  agreement's blanks; "email": a receipt email is needed; "unconfirmed": the account is not confirmed). The database
+ *  still refuses a payment that may not go through, with its own words, shown under the box. */
+export type PayNotice = 'details' | 'email' | 'unconfirmed';
+export function payBoxPlan(i: { detailsMissing: number; gate: { ok: boolean; reason?: string } | null }): { box: true; notices: PayNotice[] } {
+  const notices: PayNotice[] = [];
+  if (i.detailsMissing > 0) notices.push('details');
+  if (i.gate && !i.gate.ok) notices.push(i.gate.reason === 'email_needed' ? 'email' : 'unconfirmed');
+  return { box: true, notices };
+}

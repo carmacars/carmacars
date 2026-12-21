@@ -1,0 +1,35 @@
+CarmaCars  |  Owner program
+
+========================================
+
+[Your call]
+{{reminder_lead}}
+
+Hi {{first_name}}, a quick reminder of your call with CarmaCars.
+
+When: {{meeting_when}}
+
+{{#if is_video}}
+It is a video call in your browser. Open the page a minute early and press Join, then allow the camera and the microphone.
+{{else}}
+It is a phone call: we call you at the number you gave us.
+{{/if}}
+
+Open your call page:
+{{meeting_url}}
+
+Something came up? Move or cancel the call on the same page.
+
+----------------------------------------
+
+Help: reply to this email or call {{support_phone}}. We reply {{reply_time}}, day or night.
+
+You are receiving this because you have an owner account with CarmaCars. Notices about your vehicles, fees and payouts are always sent.
+
+Questions: {{contact_email}} or {{support_phone}}. {{opening_hours}}. We reply {{reply_time}}.
+
+CarmaCars
+{{#if company_address}}{{company_address}}
+{{/if}}https://carmacars.ca/
+{{#if instagram_url}}Instagram: {{instagram_url}}
+{{/if}}{{#if tiktok_url}}TikTok: {{tiktok_url}}{{/if}}

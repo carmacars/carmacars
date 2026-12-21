@@ -68,7 +68,7 @@ create function test.r48_stroke(p_session uuid) returns text language plpgsql as
 declare
   p text := 'esign/' || p_session || '/signature-' || gen_random_uuid() || '.png';
 begin
-  perform public.server_esign_step(p_session, 'signature', jsonb_build_object('method', 'drawn', 'path', p), '203.0.113.9', 'test');
+  perform public.server_esign_step(p_session, 'signature', jsonb_build_object('method', 'drawn', 'path', p, 'full_name', (select signer_name from esign_sessions where id = p_session)), '203.0.113.9', 'test');
   return p;
 end $$;
 create function test.r48_open(p text) returns void language plpgsql as $$
@@ -131,6 +131,8 @@ select test.eq('saved: the signing page offers the saved signature, the saved in
   (select (j ->> 'saved_signature') || '/' || (j ->> 'saved_initials') || '/' || (j ->> 'initials') from public.server_esign_saved((select v::uuid from r48_x where k = 'sb')) j), 'true/true/RR');
 select test.eq('saved: one tap initials every key term',
   (select jsonb_array_length(j -> 'initials') = jsonb_array_length(j -> 'required_initials') from public.server_esign_use_saved((select v::uuid from r48_x where k = 'sb'), 'initials', '203.0.113.9', 'test') j), true);
+-- 5420 (REQ-186): the full name is typed in its own field before signing
+select public.server_esign_step((select v::uuid from r48_x where k = 'sb'), 'full_name', jsonb_build_object('full_name', (select signer_name from esign_sessions where id = (select v::uuid from r48_x where k = 'sb'))));
 select test.eq('saved: one tap puts the signature in the session: ready to sign',
   (select (j ->> 'signature') || '/' || (j ->> 'ready') from public.server_esign_use_saved((select v::uuid from r48_x where k = 'sb'), 'signature', '203.0.113.9', 'test') j), 'drawn/true');
 select test.eq('saved: the steps are in the trail, marked saved',

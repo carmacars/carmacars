@@ -51,6 +51,26 @@ export function incomingMessages(body: unknown): Incoming[] {
   return out;
 }
 
+/** REQ-524: the WhatsApp calls people started, from one delivery (field "calls": one event "connect" when the call rings us).
+ *  A call we started (direction BUSINESS_INITIATED) or the end of a call is left out. */
+export interface IncomingCall { id: string; from: string; to: string | null }
+export function incomingCalls(body: unknown): IncomingCall[] {
+  const b = obj(body), out: IncomingCall[] = [];
+  if (str(b.object) !== 'whatsapp_business_account') return out;
+  for (const e of arr(b.entry).map(obj)) {
+    for (const c of arr(e.changes).map(obj)) {
+      const v = obj(c.value);
+      const to = str(obj(v.metadata).phone_number_id);
+      for (const k of arr(v.calls).map(obj)) {
+        const id = str(k.id), from = str(k.from), event = str(k.event), dir = str(k.direction);
+        if (!id || !from || (event ?? 'connect').toLowerCase() !== 'connect' || (dir && dir.toUpperCase() === 'BUSINESS_INITIATED')) continue;
+        out.push({ id, from, to });
+      }
+    }
+  }
+  return out;
+}
+
 const GRAPH = 'https://graph.facebook.com';
 /** An answer back on the channel it came from. */
 export async function sendMetaReply(o: { channel: MetaChannel; to: string; text: string; version: string; pageToken?: string | null; whatsappToken?: string | null; whatsappPhoneId?: string | null },

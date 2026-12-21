@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { staffDo } from '@/server/actions/staff-tools';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
-export function BlindSpotBoxesForm({ booking, boxes, refresh }: { booking: string; boxes: Array<{ box: string; label: string; value: string; typed: boolean }>; refresh: string[] }) {
+export function BlindSpotBoxesForm({ booking, boxes, log = [], refresh }: { booking: string; boxes: Array<{ box: string; label: string; value: string; typed: boolean; original?: string | null }>; log?: Array<{ box: string; from: string | null; to: string | null; by: string | null; at: string }>; refresh: string[] }) {
   const router = useRouter();
   const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(boxes.map((b) => [b.box, b.value])));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -14,7 +14,7 @@ export function BlindSpotBoxesForm({ booking, boxes, refresh }: { booking: strin
   const Wrap = (tool ? 'div' : 'details') as 'div';
   const changed = boxes.filter((b) => (v[b.box] ?? '') !== b.value);
   const save = () => start(async () => {
-    const r = await staffDo<{ saved: number; written_back: string[] }>('blindspot_boxes_save', { booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])) }, refresh);
+    const r = await staffDo<{ saved: number; written_back: string[] }>('blindspot_boxes_save', { booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])), originals: Object.fromEntries(changed.filter((b) => !b.typed).map((b) => [b.box, b.value])) }, refresh);
     setMsg(r.ok ? { ok: true, text: `Saved ${r.data.saved} box${r.data.saved === 1 ? '' : 'es'}${r.data.written_back.length ? `; also on the booking: ${r.data.written_back.join(', ')}` : ''}. Open the preview to check it.` } : { ok: false, text: r.message });
     if (r.ok) router.refresh();
   });
@@ -27,9 +27,12 @@ export function BlindSpotBoxesForm({ booking, boxes, refresh }: { booking: strin
           <div className="field ad-field" key={b.box}>
             <label className="label" htmlFor={`bsb-${b.box}`}>{b.label}{b.typed ? ' (typed)' : ''}</label>
             <input className="input" id={`bsb-${b.box}`} maxLength={200} value={v[b.box] ?? ''} onChange={(e) => setV((s) => ({ ...s, [b.box]: e.target.value }))} data-testid={`bsb-${b.box}`} />
+            {b.typed && b.original != null ? <p className="small muted" data-testid={`bsb-orig-${b.box}`}>Original: {b.original || 'empty'}</p> : null}
           </div>
         ))}
       </div>
+      {log.length > 0 && <details data-testid="bsb-log"><summary className="link small">Edit log ({log.length})</summary>
+        <ul className="ad-list">{log.map((l, k) => <li key={k}><span>{boxes.find((b) => b.box === l.box)?.label ?? l.box}: {l.from ?? 'not typed'} to {l.to ?? 'cleared'}</span><span className="small muted">{l.by ?? ''} {new Date(l.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</span></li>)}</ul></details>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="row">
         <><button className="btn btn--primary btn--sm" type="button" disabled={pending || !changed.length} onClick={save} data-testid="bsb-save" aria-describedby="why-blindspotboxesform-34">{pending ? 'Saving' : 'Save the corrections'}</button><WhyDisabled id="why-blindspotboxesform-34" why={((!changed.length)) ? 'Correct at least one box first' : null} /></>

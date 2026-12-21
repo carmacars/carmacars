@@ -1,22 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import type { CarMaintenance } from '@/features/maintenance/model';
 import { imageSniff } from '@/lib/file-sniff';
+import { fail, me } from './common';
 
 // The maintenance tracker's actions (migration 0089), through the door's ops calls: the same for an Admin, Fleet and
 // Finance. The database checks the person and the rule; its refusal is shown as written.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 function refresh(vehicleId?: string) {
   for (const p of ['/admin/maintenance', '/staff/maintenance', '/admin', '/staff']) revalidatePath(p);

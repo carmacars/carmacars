@@ -20,17 +20,16 @@ export { plateMask };
 export const R45_SPEC = 'r45.1';
 /** The preset recorded on a photo made to this standard. */
 export const R45_PRESET = 'gemini_r45';
-/** How many times one photo is made before it is flagged (the first try and two more). */
-export const R45_TRIES = 3;
 
 export interface StandardAngle { shot: string; label: string; exterior: boolean; view: string }
 /** The standard set every car shows, in the order the site shows them: the front three-quarter first, the other outside
  *  views, then the inside. The shot codes are listing_shot_types'. */
+// REQ-144 (5270): in the sample photos' order, the side profile first (lib/photo-order.ts ranks them the same way).
 export const STANDARD_ANGLES: readonly StandardAngle[] = [
-  { shot: 'front_left', label: 'Front three-quarter', exterior: true, view: 'front three-quarter view from the driver side (the front and the left side of the car both visible, the car turned about 35 degrees from the camera)' },
-  { shot: 'front', label: 'Front', exterior: true, view: 'straight front view, the camera level with the headlights, the whole front of the car square to the camera' },
   { shot: 'left', label: 'Side profile', exterior: true, view: 'full side profile from the driver side, the camera level with the door handles, both wheels fully visible' },
+  { shot: 'front_left', label: 'Front three-quarter', exterior: true, view: 'front three-quarter view from the driver side (the front and the left side of the car both visible, the car turned about 35 degrees from the camera)' },
   { shot: 'rear_left', label: 'Rear three-quarter', exterior: true, view: 'rear three-quarter view from the driver side (the back and the left side of the car both visible)' },
+  { shot: 'front', label: 'Front', exterior: true, view: 'straight front view, the camera level with the headlights, the whole front of the car square to the camera' },
   { shot: 'rear', label: 'Rear', exterior: true, view: 'straight rear view, the camera level with the tail lights, the whole back of the car square to the camera' },
   { shot: 'dashboard', label: 'Dashboard', exterior: false, view: 'the dashboard seen from between the front seats: the steering wheel, the instrument cluster, the centre screen and the console' },
   { shot: 'front_seats', label: 'Front seats', exterior: false, view: 'both front seats seen through the open driver door or from the rear seats' },
@@ -177,13 +176,6 @@ export const CHECK_SCHEMA = {
 
 export type CheckReason = 'original_background' | 'warped' | 'wrong_colour' | 'wrong_model' | 'parts_changed' | 'text_elsewhere' | 'plate_readable' | 'blurry' | 'clutter'
   | 'wrong_view' | 'edges_not_dark' | 'no_answer' | 'plate_off_car' | 'plate_patch' | 'plate_oversized';
-export const REASON_TEXT: Record<CheckReason, string> = {
-  original_background: 'the original background is still there', warped: 'the car looks warped', wrong_colour: 'the colour changed', wrong_model: 'it is not the same model',
-  parts_changed: 'parts were added or are missing', text_elsewhere: 'there is text on the photo', plate_readable: 'the plate can still be read', blurry: 'the photo is blurred',
-  clutter: 'the interior is cluttered', wrong_view: 'it shows the wrong view', edges_not_dark: 'the edges are not the showroom', no_answer: 'the check did not answer',
-  plate_off_car: 'something like a plate was found off the car', plate_patch: 'there is a blur or box where the car has no plate',
-  plate_oversized: 'the plate cover is much larger than the plate'
-};
 /** Where a plate can be on a car in a listing photo: low in the frame and no wider than a plate (r44's plate zone). A box
  *  elsewhere is text off the car: refused, never blurred into place. */
 export const R45_PLATE_ZONE = { minCentreY: 0.4, maxWidth: 0.26 } as const;

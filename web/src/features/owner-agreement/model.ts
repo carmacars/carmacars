@@ -284,7 +284,7 @@ function flatEnrollment(f: OwnerAgreementFacts, signed?: SignedBy): Block[] {
       ['No fees (4.3)', 'No revenue split, no Insurance, Tracker or Install Fee.'],
       ['Own use (7)', 'Free under a Rental Agreement when the Vehicle is not booked.'],
       ['Damage (8)', 'Repaired through the claim at approved shops.'],
-      ['Leaving (10)', 'No minimum term. 30 days\' notice either way.']
+      ['Leaving (10)', 'No minimum term. 2 months\' notice from the Owner, 30 days\' from CarmaCars.']
     ] },
     { t: 'h2', text: 'The Agreement' },
     ...markdown(FLAT_ARTICLES, {}),

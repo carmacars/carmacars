@@ -10,6 +10,7 @@ import { rpc } from '@/lib/db/repo';
 import { NotificationPrefs } from '@/features/notifications/NotificationPrefs';
 import { savePartnerNotifyPref } from '@/server/actions/notify-prefs';
 import type { PrefState } from '@/features/notifications/prefs';
+import { PartnerBank, type PartnerBankView } from '@/features/referral/PartnerBank';
 
 // A referral partner's own page (migration 0164): the link only they hold. Their referrals by the customer's first name and the
 // month, what is waiting and what was paid. No sign-in, no customer details beyond that, never indexed. The r27 portals
@@ -28,6 +29,8 @@ export default async function PartnerPortal({ params }: { params: Promise<{ id: 
   const invoices = ((await rpc('server_partner_invoices_of' as never, { p_partner: id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null)) as unknown as Array<{ invoice_number: string; state: string; issued_on: string; due_on: string | null; claim_number: string | null; total_cents: number; balance_cents: number; view_token: string }> | null) ?? [];
   // r48 (3260): what CarmaCars sends this partner and how (invoices and payment notices are always sent)
   const np = (await rpc('server_partner_notify_prefs' as never, { p_partner: id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null)) as unknown as PrefState | null;
+  // REQ-793 (6060): where we pay the partner's commissions (last 4 digits only)
+  const bank = ((await rpc('server_partner_bank_of' as never, { p_partner: id } as never, { role: 'service_role', skipViewAs: true }).catch(() => null)) as unknown as PartnerBankView | null) ?? { current: null, pending: null };
   const t = d.totals;
   return (
     <div className="wrap rp" data-testid="partner-portal">
@@ -67,7 +70,7 @@ export default async function PartnerPortal({ params }: { params: Promise<{ id: 
       </section>}
       <section className="stack" aria-labelledby="pp-rows">
         <h2 className="d3" id="pp-rows">Your referrals</h2>
-        {d.rows.length === 0 ? <p className="pt-empty muted" style={{ borderRadius: 14, border: '1px dashed var(--grey-300)', padding: 'var(--s-4)' }}>No referrals yet. Your first one shows here as soon as a customer sends a request with your link or code.</p> : (
+        {d.rows.length === 0 ? <p className="pt-empty muted" style={{ borderRadius: 'var(--ui-r-tile)', border: '1px dashed var(--grey-300)', padding: 'var(--s-4)' }}>No referrals yet. Your first one shows here as soon as a customer sends a request with your link or code.</p> : (
           <ul className="rp__rows" data-testid="portal-rows">{d.rows.map((r, i) => (
             <li key={i} className="rp__row">
               <b>{r.first_name || 'Customer'}</b>
@@ -78,6 +81,7 @@ export default async function PartnerPortal({ params }: { params: Promise<{ id: 
         )}
         <p className="small muted">A referral shows the customer&apos;s first name and the month of the rental, nothing more. A rental that is cancelled, refunded or charged back earns nothing; a fee already paid for one comes off the next payment.</p>
       </section>
+      <PartnerBank id={id} k={key} view={bank} />
       {np && <section className="stack" aria-labelledby="pp-np" data-testid="portal-notifications">
         <h2 className="d3" id="pp-np">Notifications</h2>
         <NotificationPrefs initial={np} idp="np-partner" save={savePartnerNotifyPref.bind(null, id, key)} />

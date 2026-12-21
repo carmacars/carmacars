@@ -41,7 +41,7 @@ select test.eq('unlock: audited with who, for whom and why',
   (select count(*) from audit_log where action = 'lead_phone_unlock' and actor_user_id = test.id('zp_admin') and entity_id = test.id('lead:zp1')::text
      and after ->> 'to' = test.id('zp_sales')::text and after ->> 'reason' = 'Calling from the counter')::int, 1);
 select test.eq('unlock: the salesperson gets an alert that opens the lead, with no number in it',
-  (select count(*) || '/' || max(e.payload ->> 'path_staff') || '/' || max(e.payload ->> 'assigned_to') || '/' || (position('555' in max(e.payload::text)) = 0)::text
+  (select count(*) || '/' || max(e.payload ->> 'path_staff') || '/' || max(e.payload ->> 'assigned_to') || '/' || (position(right(regexp_replace((select phone from leads where id = test.id('lead:zp1')), '\D', '', 'g'), 7) in max(e.payload::text)) = 0)::text
      from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'rule' = 'lead_phone_shown' and e.entity_id = test.id('lead:zp1')),
   '1/' || '/staff/sales-leads/' || test.id('lead:zp1') || '/' || test.id('zp_sales') || '/true');
 select test.eq('Admin lead views: lead_phone_state gives the row facts of the leads asked for',

@@ -88,7 +88,7 @@ const rankOf = (p: AdPhoto & { is_cover?: boolean }) => (p.is_cover ? -1 : (() =
 /** The ten best photos in posting order: the cover first, then the shots buyers look for, never a sample. */
 export function bestPhotos(photos: Array<AdPhoto & { is_cover?: boolean }>, max = 10): AdPhoto[] {
   const real = photos.filter((p) => p && p.path && !p.sample);
-  // r43: the first photo is the exterior front three-quarter (the database orders the list that way; this keeps it so for any list)
+  // r43, REQ-144 (5270): the first photo is the car's cover, the side profile (the database orders the list that way; this keeps it so for any list)
   const first = primaryPhoto(real);
   return real.map((p, i) => ({ p, i, r: p === first ? -2 : rankOf(p) })).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, max).map((x) => x.p);
 }

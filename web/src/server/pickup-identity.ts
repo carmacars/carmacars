@@ -4,6 +4,8 @@ import { visionModel } from '@/integrations/vision';
 import { storage } from '@/integrations/storage';
 import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, type LicenceFields } from '@/features/licence/aamva';
 import { decodeImage, readPdf417, shrink, smallJpegDataUrl, type Rgba } from '@/features/licence/barcode';
+import { ocrRead } from '@/integrations/ocr';
+import { ontarioLicenceFromOcr } from '@/features/ocr/read';
 import { faceAnswer } from '@/features/pickup-identity/model';
 
 // The reading behind the pickup identity check (3293). The licence shown at the pickup is read here, on the server: the
@@ -30,6 +32,10 @@ export async function readShown(front: Uint8Array | null, back: Uint8Array | nul
     const text = b ? readPdf417(b) : null;
     const coded = text ? parseAamva(text) : null;
     if (coded) return { name: nameOf(coded), number: coded.licence_number, expiry: coded.expires_on };
+    // REQ-835: the server's OCR first (Ontario's number rule must hold), then the model
+    const o = front ? await ocrRead(front) : null;
+    const ocr = o ? ontarioLicenceFromOcr(o.text) : null;
+    if (ocr) return { name: nameOf(ocr), number: ocr.licence_number, expiry: ocr.expires_on };
     const img = front ? decodeImage(front) : null;
     const use = img ? await models() : null;
     if (!img || !use) return null;

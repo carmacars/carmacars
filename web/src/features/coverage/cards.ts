@@ -101,3 +101,14 @@ export function searchCards(rows: CardRow[], q: string, limit = 12): CardRow[] {
   return live.filter((c) => { const hay = norm(`${c.issuer} ${c.card} ${c.network ?? ''}`); return words.every((w) => hay.includes(w)); }).slice(0, limit);
 }
 export const cardName = (c: Pick<CardRow, 'issuer' | 'card'>) => `${c.issuer} ${c.card}`;
+
+/** What a card's check says in plain words: the limit it covers, the car's value against it, and the days. Shown to the renter
+ *  right after they pick the card (REQ-761). Empty when the check has no card behind it. */
+export function coverageLimitLines(c: { card_id: string | null; max_msrp_cents: number | null; max_days: number | null; vehicle_value_cents: number | null; rental_days: number }): string[] {
+  if (!c.card_id) return [];
+  const lines: string[] = [];
+  lines.push(c.max_msrp_cents ? `This card covers cars worth up to ${dollars(c.max_msrp_cents)} (MSRP).` : 'This card does not state a value limit.');
+  if (c.vehicle_value_cents) lines.push(`This car is worth about ${dollars(c.vehicle_value_cents)}.`);
+  lines.push(c.max_days ? `It covers rentals of up to ${c.max_days} days. Yours is ${c.rental_days} ${c.rental_days === 1 ? 'day' : 'days'}.` : `The card does not state a day limit. Your rental is ${c.rental_days} ${c.rental_days === 1 ? 'day' : 'days'}.`);
+  return lines;
+}

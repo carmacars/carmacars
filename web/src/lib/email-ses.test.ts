@@ -119,6 +119,16 @@ test('email route (2600): booking and system email SES then Resend; marketing Re
   assert.deepEqual(emailProviderOrder({ ...on, category: 'marketing' }), ['resend']);
 });
 
+// REQ-147 (Nov 28: "the emails still have not switched over to Amazon SES"; Program settings email_ses_enabled on,
+// email_ses_daily_max 5000, email_ses_marketing off; Resend's day at 102 of 100): Resend's used day never holds back the
+// booking, payment, account, staff or owner email SES may send; only marketing waits for Resend.
+test('REQ-147: with Resend\'s day used, every email but marketing still goes through SES first', () => {
+  const owner = { sesConfigured: true, sesEnabled: true, sesLeft: 5000, sesResting: false, sesMarketing: false, cfOn: false, cfLeft: 0, resendLeft: 0 };
+  for (const category of ['transactional', 'staff', 'digest', 'account']) assert.deepEqual(emailProviderOrder({ ...owner, category }), ['ses']);
+  assert.deepEqual(emailProviderOrder({ ...owner, category: 'marketing' }), []);
+  assert.deepEqual(emailProviderOrder({ ...owner, resendLeft: 100, category: 'transactional' }), ['ses', 'resend']);
+});
+
 // r50 infra: postgres.js sends a JS string bound to `${x}::jsonb` as a JSON string, so the function got the scalar
 // "{\"seen\":true}" and took its failure branch (ses_seen_at never set, SES never tried: 0 sends). Every JSON argument of
 // an Edge Function goes as ::text::jsonb, as calendar-sync and owner-debit do.

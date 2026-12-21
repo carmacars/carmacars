@@ -43,3 +43,31 @@ export function payCents(typed: string): number | null {
 }
 
 export const STEP_WORDS: Record<StepState, string> = { done: 'Done', waiting: 'Waiting', todo: 'To do' };
+
+/** REQ-639 (hiring page): one person's steps in one order: approve, staff agreement, WhatsApp, status. `approval` is the row of the
+ *  Admin's approvals list for this person (null when nobody waits for the Admin). The first item that needs the Admin carries `next`,
+ *  which the screen shows as the one primary button. Pure: the screen and the unit tests share it. */
+export type ChecklistNext = 'approve' | 'whatsapp' | 'agreement' | 'pay';
+export interface ChecklistItem { key: 'approve' | 'agreement' | 'whatsapp' | 'status'; label: string; state: StepState; detail: string; next?: ChecklistNext }
+export function onboardingChecklist(steps: HireStep[], approval: { step?: string } | null): { items: ChecklistItem[]; next: ChecklistNext | null } {
+  const by = (k: HireStep['key']) => steps.find((x) => x.key === k);
+  const ag = by('agreement');
+  const pay = by('pay');
+  const agDone = !ag || ag.state === 'done';
+  const items: ChecklistItem[] = [
+    approval && approval.step !== 'whatsapp'
+      ? { key: 'approve', label: 'Approve their onboarding', state: 'todo', detail: 'Everything is ready: approve and their portal opens.', next: 'approve' }
+      : { key: 'approve', label: 'Approve their onboarding', state: approval ? 'waiting' : agDone ? 'done' : 'waiting', detail: approval ? 'Held only by the WhatsApp step below.' : agDone ? 'Nobody is waiting for your approval.' : 'Opens once the staff agreement is signed.' },
+    ag
+      ? { key: 'agreement', label: 'Staff agreement', state: ag.state, detail: ag.detail, ...(ag.state === 'todo' ? { next: 'agreement' as const } : {}) }
+      : { key: 'agreement', label: 'Staff agreement', state: 'done', detail: 'Nothing to sign.' },
+    approval && approval.step === 'whatsapp'
+      ? { key: 'whatsapp', label: 'WhatsApp groups', state: 'todo', detail: 'Not confirmed yet: confirm they joined and approve in one press.', next: 'whatsapp' }
+      : { key: 'whatsapp', label: 'WhatsApp groups', state: approval ? 'done' : 'waiting', detail: approval ? 'Confirmed.' : 'Asked of them after the agreement and the academy.' },
+    { key: 'status', label: 'Status', state: steps.length > 0 && steps.every((x) => x.state === 'done') ? 'done' : 'waiting',
+      detail: steps.filter((x) => x.state !== 'done').map((x) => x.label).join(', ') || 'Every step is done.',
+      ...(pay && pay.verify && pay.payout_id ? { next: 'pay' as const } : {}) }
+  ];
+  const first = items.find((i) => i.next);
+  return { items, next: first?.next ?? null };
+}

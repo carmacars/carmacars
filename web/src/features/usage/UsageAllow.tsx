@@ -48,8 +48,8 @@ export function UsageAllow({ s, testId = 'usage-allow' }: { s: ServiceState; tes
         <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); decide('allow'); }}>
           <fieldset className="ad-fieldset">
             <legend className="small"><b>Allow paid usage until</b></legend>
-            {s.period === 'day' && <label className="row small"><input type="radio" name={`${idp}-until`} checked={until === 'day'} onChange={() => setUntil('day')} data-testid={`${testId}-day`} /> the end of today</label>}
-            <label className="row small"><input type="radio" name={`${idp}-until`} checked={until === 'month'} onChange={() => setUntil('month')} data-testid={`${testId}-month`} /> the end of this month</label>
+            {s.period === 'day' && <label className="radio small"><input type="radio" name={`${idp}-until`} checked={until === 'day'} onChange={() => setUntil('day')} data-testid={`${testId}-day`} /> the end of today</label>}
+            <label className="radio small"><input type="radio" name={`${idp}-until`} checked={until === 'month'} onChange={() => setUntil('month')} data-testid={`${testId}-month`} /> the end of this month</label>
           </fieldset>
           <div className="field">
             <label className="field__label" htmlFor={`${idp}-cap`}>Up to (US dollars, the most it may cost)</label>

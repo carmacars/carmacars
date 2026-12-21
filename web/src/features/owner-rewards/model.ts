@@ -4,13 +4,15 @@ export type KitKind = 'merch_kit' | 'merch_kit_premium';
 export interface Milestone { kind: KitKind; name: string; months: number; reached: boolean; months_left: number;
   request: { id: string; status: 'requested' | 'shipped'; requested_at: string; shipped_at: string | null; tracking: string | null; city: string | null } | null }
 export interface OwnerAddress { name: string | null; line1: string | null; line2: string | null; city: string | null; province: string | null; postal_code: string | null; phone: string | null }
+/** An owner the owner referred (5250, REQ-153: counts is false for a referral made before the cutoff). */
+export interface Referred { name: string; live_at: string | null; credited: boolean; counts?: boolean; active?: boolean }
 export interface OwnerRewards {
   on: boolean; why?: string; since?: string | null; months?: number; has_renter?: boolean;
   fleet?: { bps: number; code: string | null; car_down_now: boolean; cars: Array<{ vehicle_id: string; name: string; status: string; down: boolean }> };
   upgrade?: { id: string; status: 'requested' | 'approved' | 'declined' | 'cancelled' | 'shipped'; created_at: string; decision_note: string | null; code: string | null; amount_cents: number | null; valid_until: string | null } | null;
   friends?: { bps: number; kickback_bps: number; code: string; link: string; rentals: number; earned_cents: number;
     recent: Array<{ booking_number: string; at: string; status: string; kickback_cents: number | null }> };
-  refer_owner?: { cents: number; live_days: number; link: string; referred: Array<{ name: string; live_at: string | null; credited: boolean }> };
+  refer_owner?: { cents: number; live_days: number; live_words?: string; from?: string; link: string; referred: Referred[] };
   milestones?: Milestone[];
   address?: OwnerAddress;
   birthday?: { cents: number; known: boolean; code: { code: string; valid_until: string | null; status: string } | null };
@@ -44,6 +46,19 @@ export function addressProblem(a: { name: string; line1: string; city: string; p
   if (!a.city.trim()) return 'Enter the city.';
   if (!/^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/.test(a.postal_code.trim()) && !/^\d{5}(-\d{4})?$/.test(a.postal_code.trim())) return 'Enter the postal code, for example M5V 1A1.';
   return null;
+}
+/** The wait in words, as the database says it (app.owner_refer_live_words): 180 days is 6 months. */
+export function referLiveWords(days: number): string {
+  if (days >= 60 && days % 30 === 0) return `${days / 30} months`;
+  return days === 1 ? '1 day' : `${days} days`;
+}
+/** Where a referred owner stands (5250, REQ-153): credited, too early to count, gone, or waiting for the 6 months. */
+export function referLine(x: Referred, words: string, from: string | undefined): string {
+  if (x.credited) return 'Credit added';
+  if (x.counts === false) return from ? `Referred before ${fmtDay(from)}: no credit` : 'Referred before the referral credit started: no credit';
+  if (x.active === false) return 'No longer with CarmaCars: no credit';
+  if (!x.live_at) return 'Car not live yet';
+  return `Car live since ${fmtDay(x.live_at)}. The credit comes once they have been with us ${words}.`;
 }
 /** The owner's first line on the tab. */
 export function headline(r: OwnerRewards): string {

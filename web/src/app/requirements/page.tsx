@@ -6,6 +6,9 @@ import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { fill, getFacts, getFleet, getSettings, getTokens, listItems } from '@/lib/site';
 
+/** REQ-487: the same words as the FAQ answer (migration 5803) */
+const FOREIGN_LICENCE = 'The main driver must hold an Ontario licence. A driver with a licence from another province or country can rent with us as an additional driver, when the main driver holds an Ontario licence. Each additional driver is verified and signs the agreement.';
+
 export const revalidate = 3600;
 const trail: Trail = [['Home', '/'], ['Requirements and coverage']];
 type Row = { label: string; text: string };
@@ -28,7 +31,8 @@ export default async function Requirements() {
     ['Fuel', 'Less fuel than at pickup', 'Pump price + {{fuelPct}}, + {{fuelFee}}'], ['Recharging', 'Less charge than at pickup', '{{evPer}} per 10% of battery, + {{fuelFee}}'],
     ['Cleaning', 'More than a standard clean', '{{clean}}; {{cleanHeavy}} if heavy'], ['Pet cleaning', 'Hair, odour or soiling', '{{pet}}'], ['Smoking', 'Evidence of smoking or vaping', '{{smoke}}'],
     ['Lost key or fob', 'Each one', 'Replacement cost + {{keyFee}}'], ['Tolls', 'Each toll invoice, on top of the toll', '{{tollFee}}'],
-    ['Tickets, fines, towing, impound', 'Each item, on top of its amount', '{{ticketFee}}'], ['Declined payment', 'Once per declined charge', '{{declined}}']
+    ['Tickets, fines, towing, impound', 'Each item, on top of its amount', '{{ticketFee}}'], ['Declined payment', 'Once per declined charge', '{{declined}}'],
+    ['Damage administration', 'A claim on our fleet policy', '{{adminClaim}}'], ['Damage administration', 'Damage billed at cost, under the deductible', '{{adminOther}}']
   ];
   return (
     <div className="p-req">
@@ -44,6 +48,7 @@ export default async function Requirements() {
             <table className="spec"><tbody>
               {rows.slice(0, 3).map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td>{F(r.text)}</td></tr>)}
               <tr><th scope="row">Identity check</th><td>Before pickup, each driver sends a photo of their licence, front and back, and a selfie holding it. If we cannot verify a driver, we refund what you paid.</td></tr>
+              <tr><th scope="row">Licence from outside Ontario</th><td>{FOREIGN_LICENCE}</td></tr>
               <tr><th scope="row">Additional drivers</th><td>{F('{{addDrvPct}} of the car’s daily rate, a day, for each one, with no maximum. Each one meets the same rules, is verified, and signs the agreement.')}</td></tr>
               <tr><th scope="row">At pickup</th><td>Your original licence and the physical card you paid with. We hand the car only to the renter, in person.</td></tr>
             </tbody></table>
@@ -68,7 +73,7 @@ export default async function Requirements() {
             <div className="alert alert--ok"><span className="alert__title">Included in every rate</span><span>Third-party liability coverage at the minimum limits Ontario law requires, and basic 24-hour roadside assistance for mechanical breakdown{tel ? <>: call {tel}</> : ''}. Liability coverage does not cover damage to the rental car or your belongings.</span></div>
             <div className="table-scroll" tabIndex={0} role="region" aria-label="Coverage options compared">
               <table className="data cov-table"><thead><tr><th scope="col">Option</th><th scope="col">What it is</th><th scope="col">What we need from you</th><th scope="col">What we check</th></tr></thead><tbody>
-                <tr><th scope="row">1. OPCF 27</th><td>Rental vehicle coverage on your own active auto policy</td><td>The policy page or an insurer letter showing OPCF 27</td><td>It is active to your return date and covers this car and every driver</td></tr>
+                <tr><th scope="row"><Link className="link" href="/car-rental/opcf-27">1. OPCF 27</Link></th><td>Rental vehicle coverage on your own active auto policy</td><td>The policy page or an insurer letter showing OPCF 27</td><td>It is active to your return date and covers this car and every driver</td></tr>
                 <tr><th scope="row">2. Credit card</th><td>Rental car coverage that comes with your credit card. <Link className="link" href="/credit-card-rental-coverage">Which cards include it</Link></td><td>The card’s benefits certificate</td><td>The same card pays for the rental, and the benefit covers this class of car and the length of the trip</td></tr>
                 <tr><th scope="row">3. Protection Plan</th><td>The {s.brand_name} Protection Plan, added to your booking. A third-party provider supplies it on its own terms</td><td>Payment for it. We send the provider’s terms before you buy.</td><td>We activate it and confirm. Priced in your offer, by car and driver age.</td></tr>
               </tbody></table>

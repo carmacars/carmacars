@@ -3,7 +3,8 @@
 .ac-player { border: 1px solid var(--k-border); border-radius: var(--ui-r-tile); overflow: hidden; background: var(--surface); outline-offset: 2px; }
 .ac-player:focus-visible { outline: 2px solid var(--red-600); }
 .ac-stage { position: relative; aspect-ratio: 16 / 9; background: var(--grey-950); color: var(--white); overflow: hidden; display: grid; }
-.ac-stage::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(circle at 30% 30%, rgb(200 16 46 / .35), transparent 45%), radial-gradient(circle at 75% 70%, rgb(255 255 255 / .08), transparent 40%); }
+.ac-stage::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(circle at 30% 30%, rgb(208 17 27 / .35), transparent 45%), radial-gradient(circle at 75% 70%, rgb(255 255 255 / .08), transparent 40%); }
+.ac-logo { position: absolute; inset-block-start: clamp(.5rem, 2vw, 1rem); inset-inline-end: clamp(.6rem, 2.5vw, 1.25rem); inline-size: clamp(72px, 14vw, 120px); block-size: auto; z-index: 1; opacity: .95; }
 .ac-cover, .ac-scene { position: relative; padding: clamp(.8rem, 4vw, 2rem); display: flex; flex-direction: column; justify-content: center; gap: .5rem; min-inline-size: 0; }
 .ac-cover__kicker, .ac-scene__kicker { font: 600 var(--fs-2xs)/1.2 var(--font-text, inherit); letter-spacing: .14em; text-transform: uppercase; color: var(--red-400); margin: 0; }
 .ac-cover__title, .ac-scene__big { font: 700 clamp(1.2rem, 4.5vw, 2.4rem)/1.1 var(--font-display, inherit); margin: 0; }
@@ -31,16 +32,18 @@
 .ac-speed { display: inline-flex; gap: .3rem; align-items: center; }
 .ac-speed .select { min-inline-size: 0; inline-size: auto; }
 .ac-lesson { display: grid; gap: .5rem; }
-.ac-quiz fieldset { border: 1px solid var(--k-border); border-radius: var(--r-2); padding: .7rem .9rem; margin: 0; }
-.ac-quiz legend { font-weight: 600; padding-inline: .3rem; }
-.ac-quiz .check { display: flex; gap: .5rem; align-items: flex-start; padding-block: .2rem; }
-.ac-quiz .is-right { color: var(--ui-ok); }
-.ac-quiz .is-wrong { color: var(--red-700); }
+/* REQ-151: each question is a .ui-group, each answer an .option (styles/core.css); only the feedback lines are coloured here */
+.ac-quiz p.is-right { color: var(--ui-ok); }
+.ac-quiz p.is-wrong { color: var(--red-700); }
 .ac-sections { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .ac-sections li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; border: 1px solid var(--k-border); border-radius: var(--r-2); padding: .6rem .8rem; }
 .ac-badge { font-size: var(--fs-2xs); font-weight: 600; padding: .1rem .5rem; border-radius: var(--ui-r-pill); background: var(--grey-100); color: var(--text); }
 .ac-badge--ok { background: color-mix(in oklch, var(--ui-ok) 14%, var(--white)); color: color-mix(in oklch, var(--ui-ok) 72%, black); }
 .ac-badge--locked { background: var(--grey-200); color: var(--grey-800); }
+/* 5170: a section of the basics (opens the portal) */
+.ac-badge--core { background: var(--white); border: 1px solid var(--grey-300); margin-inline: .4rem; white-space: nowrap; }
+/* 5171: sections to pass before continuing an area */
+.ac-required { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
 /* 2990: a guide screenshot in a scene, with its line and the link to the guide page */
 .ac-shot { margin: 0; display: grid; gap: .4rem; min-block-size: 0; }
 .ac-shot__img { display: block; inline-size: 100%; max-block-size: clamp(7rem, 32vw, 19rem); object-fit: contain; object-position: left top; border-radius: var(--r-2); background: var(--white); }
@@ -102,3 +105,19 @@
 @media (prefers-reduced-motion: reduce) { .ac-vis, .ac-dd__pair, .ac-ic li { animation: none; } }
 /* 4200: the funny wrong answer, named after it is picked */
 .ac-quiz .is-joke { color: var(--text); }
+/* R50 hotfix 2 (5070): the one fix after a first check below the pass mark: the wrong questions stand out */
+.ac-quiz .ac-fix { border-color: var(--red-700); border-inline-start-width: 4px; }
+
+/* R51 (5199, REQ-130): the quiz answered on the page by the person: no selecting or copying the questions */
+.ac-guarded legend, .ac-guarded label { -webkit-user-select: none; user-select: none; }
+.ac-honest { margin: 0; }
+
+/* REQ-155 (5261): a staff member's sections for Admin, one line each, the tries on tap */
+.ac-sections { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.ac-sections > li { border-block-end: 1px solid var(--line); padding-block: var(--s-2); min-inline-size: 0; }
+.ac-sections summary { cursor: pointer; overflow-wrap: anywhere; }
+.ac-open-early { padding-block-start: var(--s-2); }
+.ac-tries { padding-block-start: var(--s-2); padding-inline-start: var(--s-3); }
+.ac-wrong { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: var(--s-2); overflow-wrap: anywhere; }
+.ac-tries .is-wrong { color: var(--red-700); }
+.ac-tries .is-right { color: var(--text); font-weight: 600; }

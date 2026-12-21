@@ -1,7 +1,7 @@
 {
   "id": "staff-onboarding",
   "title": "Your first days",
-  "summary": "Your agreement, the WhatsApp groups, the academy, then your first shift.",
+  "summary": "Your agreement, the WhatsApp groups, the academy, then your first jobs.",
   "who": [
     "cs",
     "sales",
@@ -18,7 +18,7 @@
     {
       "id": "welcome",
       "target": "staff-welcome",
-      "text": "What to do before your first shift, in order.",
+      "text": "What to do before you start work, in order.",
       "on": "/staff/welcome",
       "href": "/staff/welcome"
     },

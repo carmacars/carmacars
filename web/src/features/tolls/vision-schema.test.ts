@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { normalizePlateBoxes, normalizeTollVision } from './vision-schema.ts';
-import { jsonFrom } from '../../integrations/vision/workers-ai.ts';
+import { jsonFrom } from '../../integrations/ai/json.ts';
 
 test('a vision answer for a parking notice becomes one checked line', () => {
   const v = normalizeTollVision({ issuer: 'City of Toronto', kind: 'parking', notice_number: 'PN 1', due_date: 'Nov 1, 2026', total: '50.00',

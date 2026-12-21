@@ -30,7 +30,7 @@
 .option.pa__opt:has(input:checked) { box-shadow: none; border-color: var(--grey-200); }
 .pa__opt .option__title { grid-column: 1; grid-row: 1; }
 .pa__opt .option__body { grid-column: 1; grid-row: 2; font-size: var(--fs-xs); }
-.option.pa__opt input[type="checkbox"] { grid-column: 2; grid-row: 1 / span 2; position: relative; width: 44px; height: 26px; border-radius: 999px; border: 0; background: var(--grey-300); display: block; transition: background var(--t-1); }
+.option.pa__opt input[type="checkbox"] { grid-column: 2; grid-row: 1 / span 2; position: relative; width: 44px; height: 26px; border-radius: var(--ui-r-pill); border: 0; background: var(--grey-300); display: block; transition: background var(--t-1); }
 .option.pa__opt input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); transform: none; transition: transform var(--t-1) var(--ease); }
 .option.pa__opt input[type="checkbox"]:checked { background: var(--red-600); }
 .option.pa__opt input[type="checkbox"]:checked::after { transform: translateX(18px); }
@@ -60,6 +60,15 @@
   .pa-prompt__actions { grid-column: auto; flex-wrap: nowrap; }
   .pa-prompt__actions .btn--primary { flex: none; }
 }
+
+/* REQ-670: the invitation takes over the screen until alerts are on */
+.pa-prompt--full { position: fixed; inset: 0; z-index: 2000; margin: 0; border: 0; border-radius: 0; padding: var(--s-5) var(--s-4);
+  grid-template-columns: 1fr; align-content: center; justify-items: center; text-align: center; overflow-y: auto; }
+.pa-prompt--full .pa-prompt__icon { width: 4rem; height: 4rem; align-self: center; }
+.pa-prompt--full .pa-prompt__text { max-width: 30rem; gap: var(--s-2); }
+.pa-prompt--full .pa-prompt__title { font-size: 1.5rem; }
+.pa-prompt--full .pa-prompt__actions { grid-column: auto; flex-wrap: wrap; justify-content: center; }
+.pa-prompt--full .pa-prompt__actions .btn { min-height: 44px; }
 
 /* 0466: a different choice of topics on this device only */
 .pa__own { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; }

@@ -1,22 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { renderGuide } from '@/features/guides/markdown';
 import { GUIDE_PATH, isGuidePortal } from '@/server/guides';
+import { fail, me } from './common';
 
 // The guides of migration 0044: the reader's banner, and Admin > Settings > Guides (save a draft, order, publish,
 // images, the stored PDF). Every Admin action goes through the staff door; the database checks the Admin again.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const refresh = (portal: string) => {
   revalidatePath('/admin/settings/guides');
   revalidatePath(`/admin/settings/guides/${portal}`);

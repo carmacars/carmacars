@@ -1,4 +1,5 @@
 'use client';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { fieldAct } from '@/server/actions/field';
@@ -49,7 +50,7 @@ export function FieldReport({ vehicles }: { vehicles: Array<{ id: string; name: 
           <button type="button" className={`btn ${hurt === false ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={hurt === false} onClick={() => setHurt(false)}>No</button></div></fieldset>}
       <label className="field"><span className="label">Details</span><textarea className="textarea" value={details} onChange={(e) => setDetails(e.target.value)} minLength={10} maxLength={2000} data-testid="report-details" /></label>
       <div className="stack"><p className="small">{photos.length} photo(s){what === 'new_damage' ? '; at least one for damage' : ''}.</p>
-        <label className="btn btn--ghost fd-wide">{sending ? 'Sending' : 'Take a photo'}<input className="vh" type="file" accept="image/*" capture="environment" multiple onChange={(e) => { void add(e.target.files); e.target.value = ''; }} data-testid="report-photo" /></label></div>
+        <label className="btn btn--ghost fd-wide">{sending ? 'Sending' : 'Take a photo'}<input className="vh" type="file" accept={PHOTO_ACCEPT} multiple onChange={(e) => { void add(e.target.files); e.target.value = ''; }} data-testid="report-photo" /></label></div>
       {msg && !msg.ok && <p className="alert alert--error" role="alert"><span>{msg.text}</span></p>}
       <><button className="btn btn--primary fd-wide" type="submit" disabled={pending || sending || !what || details.trim().length < 10} data-testid="report-send" aria-describedby="why-fieldreport-53">{pending ? 'Sending' : 'Send the report'}</button><WhyDisabled id="why-fieldreport-53" why={((!what) || (details.trim().length < 10)) ? (!what) ? 'Choose what happened first' : 'Fill in the details first (10 characters or more)' : null} /></>
     </form>

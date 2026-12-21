@@ -7,7 +7,7 @@ D="$(mktemp -d)"; trap 'rm -rf "$D"' EXIT
 dir() { echo "{\"name\":\"$1\",\"id\":null,\"metadata\":null}"; }
 file() { echo "{\"name\":\"$1\",\"id\":\"x-$1\",\"created_at\":\"$2\",\"metadata\":{\"size\":$3}}"; }
 # root: three verify runs (1, 2 and 5 days old by their newest file), guides, forms, and something else
-echo "[$(dir 39000000001),$(dir 39000000002),$(dir 39000000003),$(dir guides),$(dir forms),$(file README.txt 2026-01-01T00:00:00Z 10)]" > "$D/root.json"
+echo "[$(dir 39000000001),$(dir 39000000002),$(dir 39000000003),$(dir guides),$(dir forms),$(dir photos),$(dir documents),$(dir agreements),$(dir backups),$(file README.txt 2026-01-01T00:00:00Z 10)]" > "$D/root.json"
 echo "[$(file report.json 2026-10-20T12:00:00Z 1000),$(file home.png 2026-10-20T12:00:01Z 2000000)]" > "$D/39000000001_.json"
 echo "[$(file report.json 2026-10-16T12:00:00Z 1000),$(file home.png 2026-10-19T00:30:00Z 3000000)]" > "$D/39000000002_.json"
 echo "[$(file report.json 2026-10-15T12:00:00Z 1000)]" > "$D/39000000003_.json"
@@ -42,3 +42,12 @@ if [ "$out" = "$want" ]; then echo "prune-reports: plan as expected"; else echo 
 # the paths it would delete are the files, never the folder or another prefix
 PRUNE=1 bash "$HERE/prune-reports.sh" --listing-dir "$D" 2>/dev/null && { echo "PRUNE=1 with offline listings must refuse"; exit 1; }
 echo "prune-reports: PRUNE=1 refused offline"
+# REQ-115: photos, documents, signed agreements and backups are never in the plan, and a folder outside the three kinds is refused
+case "$out" in *photos*|*documents*|*agreements*|*backups*|*README*) echo "prune-reports: a protected folder is in the plan"; exit 1 ;; esac
+echo "prune-reports: protected folders left alone"
+echo "[$(dir 39000000009)]" > "$D/root.json"
+echo "[$(file a.png 2020-01-01T00:00:00Z 1)]" > "$D/39000000009_.json"
+SAFE_RE='^([0-9]+|guides/[0-9-]+|forms/[0-9]+)/$'
+for ok in 39000000009/ guides/2026-10-14/ forms/100/; do [[ "$ok" =~ $SAFE_RE ]] || { echo "safe folder $ok refused"; exit 1; }; done
+for bad in photos/ documents/x/ agreements/ backups/nightly/ guides/ ../; do [[ "$bad" =~ $SAFE_RE ]] && { echo "unsafe folder $bad allowed"; exit 1; }; done
+echo "prune-reports: only test reports and guide screenshots can be removed"

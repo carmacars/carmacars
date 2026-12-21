@@ -17,7 +17,7 @@ export const WARM_GAP_MS = 150;
 
 /** 0124: the site's own pages and the hubs crawlers open first (/faq answered a cold crawler in 7.7 s after a deploy) */
 export const WARM_SITE = ['/car-rental', '/faq', '/how-it-works', '/requirements', '/delivery', '/guides', '/makes', '/places', '/detailing',
-  '/body-shop', '/chauffeur', '/list-your-car', '/contact', '/terms', '/privacy', '/cancellation-policy'];
+  '/body-shop', '/accident-help', '/chauffeur', '/list-your-car', '/contact', '/terms', '/privacy', '/cancellation-policy'];
 /** Home, the fleet page, the site's own pages and hubs (0124), then each car page of the fleet (in the fleet's order:
  *  featured first), without repeats. */
 export function warmPaths(rows: ReadonlyArray<{ slug?: unknown }>, max = WARM_MAX): string[] {

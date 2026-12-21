@@ -42,7 +42,7 @@ env:
 jobs:
   load:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,6 +53,8 @@ jobs:
           PARTS: ${{ inputs.parts || 'gtfs osm parking specs wikidata' }}
           CSV_URL: ${{ inputs.csv_url || '' }}
           KIND: ${{ inputs.csv_kind || 'specs' }}
+          MAX_TARGETS: ${{ vars.SEO_DATA_TARGETS || 12000 }}
+          LOAD_MINUTES: 40
         run: |
           set -euo pipefail
           sb="$GITHUB_WORKSPACE/scripts/deploy/sb.sh"
@@ -60,7 +62,7 @@ jobs:
           for part in $PARTS; do
             case "$part" in
               specs|wikidata)
-                [ -s "$RUNNER_TEMP/targets.json" ] || "$sb" sql "select app.server_seo_data_targets(${{ vars.SEO_DATA_TARGETS || 400 }}) t" | jq '.[0].t' > "$RUNNER_TEMP/targets.json"
+                [ -s "$RUNNER_TEMP/targets.json" ] || "$sb" sql "select app.server_seo_data_targets(${{ vars.SEO_DATA_TARGETS || 12000 }}) t" | jq '.[0].t' > "$RUNNER_TEMP/targets.json"
                 OUT="$OUT" TARGETS="$RUNNER_TEMP/targets.json" node --experimental-strip-types --no-warnings web/scripts/seo-data.mjs "$part" || echo "::warning title=seo-data::$part failed" ;;
               gtfs|osm|parking|csv)
                 OUT="$OUT" node --experimental-strip-types --no-warnings web/scripts/seo-data.mjs "$part" || echo "::warning title=seo-data::$part failed" ;;

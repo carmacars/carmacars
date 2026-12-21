@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
+import { StudioMove } from './StudioMove';
 
 // Release 48 (3030): a car's studio set (photo standard r48.2) beside the photos it was made from. One row per standard angle:
 // the view Gemini made (marked AI-generated) and the car's own photos of that angle. Make one angle again, take a made view
@@ -88,6 +89,8 @@ export function StudioSet({ vehicle }: { vehicle: string }) {
                     onClick={() => act({ shot: a.shot, action: 'redo' }, `${a.label}: being made again.`)}>Make again</button>
                   {g?.path && !g.hidden && g.public ? <button className="btn btn--quiet btn--sm" type="button" disabled={pending} data-testid={`studio-hide-${a.shot}`}
                     onClick={() => act({ shot: a.shot, action: 'hide' }, `${a.label}: taken off the site.`)}>Take off the site</button> : null}
+                  {/* REQ-445 (5811): the car moved and sized by hand, drawn again on our server */}
+                  {g?.path ? <StudioMove photo={g.id} label={a.label} onDone={(text, ok) => { setMsg({ ok, text }); if (ok) load(); }} /> : null}
                   {g?.path && (g.hidden || !g.public) ? <button className="btn btn--quiet btn--sm" type="button" disabled={pending} data-testid={`studio-show-${a.shot}`}
                     onClick={() => act({ shot: a.shot, action: 'show' }, `${a.label}: on the site.`)}>Put on the site</button> : null}
                 </td>

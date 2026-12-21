@@ -29,13 +29,17 @@ export async function POST(req: Request) {
   const asked = String(form?.get('shot') ?? '');
   if (!/^[0-9a-f-]{36}$/.test(intake) || !/^[a-z][a-z0-9_]{1,40}$/.test(asked)) return NextResponse.json({ ok: false, message: 'Unknown photo.' }, { status: 400 });
   if (!(file instanceof Blob) || file.size === 0 || file.size > MAX) return NextResponse.json({ ok: false, message: 'The photo must be under 15 MB.' }, { status: 400 });
-  let cap: { vehicle_id: string; may_upload: boolean; shots?: Array<{ code: string; photos: unknown[] }> };
+  let cap: { vehicle_id: string; may_upload: boolean; photo_count?: number; max_photos?: number; shots?: Array<{ code: string; photos: unknown[] }> };
   try {
     cap = await door<typeof cap>(user.id, 'ops_read', 'listing_capture', { intake }, aal);
   } catch {
     return NextResponse.json({ ok: false, message: 'You cannot add photos to this listing.' }, { status: 403 });
   }
   if (!cap.may_upload) return NextResponse.json({ ok: false, message: 'This listing no longer takes photos.' }, { status: 409 });
+  // REQ-249 (5810): "Add photos" is always one more photo, so at the most it is refused before the file is stored (a retake of a
+  // shot replaces its photo and is checked by the database, which refuses one more; the file is then deleted below)
+  if (asked === 'auto' && cap.max_photos && (cap.photo_count ?? 0) >= cap.max_photos)
+    return NextResponse.json({ ok: false, message: `This car has ${cap.max_photos} photos, the most a car takes. Remove a photo before you add another.` }, { status: 409 });
   const bytes = new Uint8Array(await file.arrayBuffer());
   const { jpg, png } = imageSniff(bytes);
   if (!jpg && !png) return NextResponse.json({ ok: false, message: 'That file is not a photo (JPEG or PNG).' }, { status: 400 });

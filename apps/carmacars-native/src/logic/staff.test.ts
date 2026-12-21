@@ -71,10 +71,10 @@ test('tabs: one app for every role, each person sees what their account holds', 
   assert.deepEqual(tabsFor(null), ['explore', 'profile']);
   assert.deepEqual(tabsFor(roles({ renter: true })), ['explore', 'trips', 'profile']);
   assert.deepEqual(tabsFor(roles()), ['explore', 'trips', 'profile']);
-  assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['field', 'explore', 'profile']);
-  assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true })), ['leads', 'explore', 'profile']);
+  assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['field', 'inbox', 'explore', 'profile']);
+  assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true })), ['inbox', 'leads', 'explore', 'profile']);
   assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'explore', 'trips', 'profile']);
-  assert.deepEqual(tabsFor(roles({ field: true, staff: true, va_functions: ['sales'] })), ['field', 'leads', 'explore', 'profile']);
+  assert.deepEqual(tabsFor(roles({ field: true, staff: true, va_functions: ['sales'] })), ['field', 'inbox', 'leads', 'explore', 'profile']);
   assert.equal(homeTab(roles({ field: true, staff: true })), 'field');
   assert.equal(homeTab(roles({ renter: true })), 'explore');
 });

@@ -1,12 +1,11 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { payments, provider, type Intent } from '@/integrations/payments';
-import { holdWindowDays } from '@/integrations/payments/provider';
 import { isPayToken, payTokenHash } from '@/server/pay-token';
 import { CARD_NOT_CREDIT, holdAmountMessage, holdAmountStep, payCardStep } from '@/server/pay-card';
 
-// A card request staff started (0129): its facts by the link's token, and what Stripe reports for it, read again from
-// Stripe (the pay page's action and the webhook both end here; the database makes the second call a repeat).
+// A card request staff started (0129): its facts by the link's token, and what the processor reports for it, read again from
+// the processor (the pay page's action and the webhook both end here; the database makes the second call a repeat).
 const SR = { role: 'service_role' as const };
 
 export interface PayLinkFacts { id: string; kind: 'charge' | 'hold' | 'setup'; covers: string; amount_cents: number; reason: string | null; status: string; expires_at: string;
@@ -23,18 +22,11 @@ export async function markPayLinkOpened(token: string): Promise<void> {
   await rpc('server_payreq_opened', { p_token_sha256: await payTokenHash(token) }, SR).catch(() => undefined);
 }
 
-/** r42: Program settings, Extended deposit holds: a deposit hold asks Stripe for up to about 30 days, if available. */
+/** r42: Program settings, Extended deposit holds: a deposit hold asks the processor for up to about 30 days, if available
+ *  (Airwallex: a pre_auth). */
 export async function extendedHolds(): Promise<boolean> {
-  // r50: only Stripe has extended authorizations; a Helcim preauth lasts 7 days
-  if (provider() === 'helcim' || provider() === 'off') return false;
+  if (provider() === 'off') return false;
   return Boolean(await rpc('server_deposit_extended_holds' as never, {} as never, SR).catch(() => false));
-}
-
-/** r50: the deposit of this booking is charged and refunded at release, not held: the processor's hold (Helcim: 7 days)
- *  is shorter than the rental (helcim.ts holdPlan, the same rule the adapter applies). */
-export async function depositChargedInstead(bookingId: string): Promise<boolean> {
-  if (provider() !== 'helcim') return false;
-  return (await rpc('server_helcim_hold_plan' as never, { p_booking: bookingId, p_window_days: holdWindowDays('helcim') } as never, SR).catch(() => 'hold')) === 'charge';
 }
 
 export async function settlePayreq(id: string, intentId: string, kind: PayLinkFacts['kind'], placed?: Intent | null): Promise<{ ok: boolean; reason?: string; message?: string }> {

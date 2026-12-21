@@ -3,7 +3,7 @@ import { waitingWords, type ApprovalRow } from './model';
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 
-// Onboarding step 4 (1154): the staff members who confirmed the WhatsApp groups and wait for an Admin or a Fleet VA to approve.
+// Onboarding step 4 (1154): the staff members who confirmed the WhatsApp groups and wait for an Admin or a Fleet team member to approve.
 // Approve opens their portal; Reject (with the reason, shown on their Welcome) keeps them held until they ask again. Shared by
 // Admin > Settings > Staff onboarding and the Fleet portal's Field jobs page.
 export function OnboardingApprovals({ rows, refresh, admin }: { rows: ApprovalRow[]; refresh: string[]; admin?: boolean }) {
@@ -11,7 +11,7 @@ export function OnboardingApprovals({ rows, refresh, admin }: { rows: ApprovalRo
   const others = rows.filter((r) => !r.self);
   return (
     <div className="stack" id="onboarding-approvals" data-testid="onboarding-approvals">
-      <p className="small">{rows.filter((r) => r.step !== 'whatsapp').length} waiting for approval (academy passed, agreement signed, WhatsApp groups confirmed); {rows.filter((r) => r.step === 'whatsapp').length} waiting only on the WhatsApp groups. Each row says what is missing. Their portal opens once approved.</p>
+      <p className="small"><b>{rows.filter((r) => r.step !== 'whatsapp').length}</b> ready for your approval{rows.some((r) => r.step === 'whatsapp') ? `, ${rows.filter((r) => r.step === 'whatsapp').length} waiting only on the WhatsApp groups` : ''}.</p>
       {admin && others.filter((r) => r.step !== 'whatsapp').length > 1 && <div><Act ops action="staff_onboarding_approve_all" label={`Approve all ${others.filter((r) => r.step !== 'whatsapp').length}`} variant="primary" refresh={refresh} done="Approved."
         confirm={`Approve the onboarding of ${others.filter((r) => r.step !== 'whatsapp').map((r) => r.name).join(', ')}?`} testId="onboarding-approve-all" /></div>}
       <ul className="mr-list">{rows.map((r) => (
@@ -28,6 +28,7 @@ export function OnboardingApprovals({ rows, refresh, admin }: { rows: ApprovalRo
               fields={[{ name: 'reason', label: 'Reason (they see it on Welcome)', required: true, placeholder: 'For example: join the Sales group with your work number' }]} testId={`onboarding-reject-${r.user_id}`} />
           </span>}
         </li>))}</ul>
+      <p className="small muted">Ready means the academy is passed, the agreement signed and the WhatsApp groups confirmed. Each row says what is missing. Their portal opens once approved.</p>
     </div>
   );
 }

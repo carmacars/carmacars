@@ -14,7 +14,7 @@
 .call-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .call-tile.is-screen video { object-fit: contain; }
 .call-tile__face { font-family: var(--font-display); font-size: clamp(1.25rem, 6vw, 2.25rem); letter-spacing: .04em; }
-.call-tile__name { position: absolute; left: var(--s-2); bottom: var(--s-2); max-width: calc(100% - var(--s-4)); padding: 2px var(--s-2); border-radius: var(--r-1, 6px);
+.call-tile__name { position: absolute; left: var(--s-2); bottom: var(--s-2); max-width: calc(100% - var(--s-4)); padding: 2px var(--s-2); border-radius: var(--r-1);
   background: rgb(0 0 0 / 0.6); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .call-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; }
 .call-bar .btn { min-height: 44px; flex: 1 1 auto; }
@@ -22,7 +22,7 @@
 @media (max-width: 40rem) { .call-bar__share { display: none; } }
 .call-side { display: grid; gap: var(--s-3); min-width: 0; border: 1px solid var(--k-border); border-radius: var(--r-2); padding: var(--s-3); background: var(--white); }
 .call-tabs { display: flex; flex-wrap: wrap; gap: var(--s-1); border-bottom: 1px solid var(--line); padding-bottom: var(--s-2); }
-.call-tabs button { min-height: 44px; padding: 0 var(--s-3); border: 1px solid transparent; border-radius: var(--r-1, 6px); background: none; color: var(--text-2); font: inherit;
+.call-tabs button { min-height: 44px; padding: 0 var(--s-3); border: 1px solid transparent; border-radius: var(--r-1); background: none; color: var(--text-2); font: inherit;
   font-size: var(--fs-sm); cursor: pointer; touch-action: manipulation; transition: background-color var(--t-1) var(--ease-out), color var(--t-1) var(--ease-out), scale var(--t-1) var(--ease-out); }
 .call-tabs button[aria-selected='true'] { color: var(--text); border-color: var(--line); background: var(--grey-50); font-weight: 600; }
 .call-tabs button:focus-visible { background: var(--grey-100); }

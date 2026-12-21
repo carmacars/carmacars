@@ -12,7 +12,7 @@ export const metadata = pageMeta({ title: 'Marketing', path: '/staff/marketing',
 // Sales > Marketing (migration 0510; docs/runbooks/marketplace.md): the Marketplace tool for each salesperson's own Facebook
 // profile, with no ad or copy posted twice across the team.
 export default async function StaffMarketing({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ read, roles, user, aal }, sp] = await Promise.all([vaPage('/staff/marketing', ['sales']), searchParams]);
+  const [{ read, roles, user, aal }, sp] = await Promise.all([vaPage('/staff/marketing', ['sales', 'growth']), searchParams]);
   const [data, events] = await Promise.all([read<MarketingData>('mp_team'), read<EventRow[]>('seo_events').catch(() => [] as EventRow[])]);
   const path = roles.sales_work_mode === 'in_person' ? 'sales_in_person' : 'sales_remote';
   return <>
@@ -22,6 +22,9 @@ export default async function StaffMarketing({ searchParams }: { searchParams: P
     <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/seo" data-testid="staff-seo-link">SEO: clicks from Google, queries and indexing</Link></p>
     {/* r41 (2520): the email campaigns, read only */}
     <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/emails" data-testid="staff-marketing-emails-link">Email campaigns: the audience, the weekly email and the new car emails</Link></p>
+    {/* REQ-669 (5823): the promo calendar, read only; REQ-665 (5825): the backlink asks of the week */}
+    <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/promos" data-testid="staff-promos-link">Promo calendar: the holiday, sale and event promos</Link></p>
+    <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/presence" data-testid="staff-presence-link">Web presence: this week&apos;s backlink asks</Link></p>
     {/* release 36: the event pages, the same list as Admin > Marketing > Event pages */}
     <EventsAdmin rows={events} refresh={['/staff/marketing']} />
     {/* r48 (3263): the month of social posts, approved here before anything is published */}

@@ -68,7 +68,7 @@ export function AssumptionsForm({ inputs, base, updated }: { inputs: Inputs; bas
   return (
     <form className="im-form" onSubmit={(e) => { e.preventDefault(); save(); }} data-testid="model-assumptions">
       {GROUPS.map((g) => (
-        <fieldset key={g.title}>
+        <fieldset key={g.title} className="ui-group">
           <legend>{g.title}</legend>
           <div className="im-fields">
             {g.fields.map((f) => (

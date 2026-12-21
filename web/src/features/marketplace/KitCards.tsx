@@ -9,6 +9,7 @@ import { replies } from './replies';
 import { CopyValue } from './CopyValue';
 import { MissingAngles } from '@/features/listing/MissingAngle';
 import { ShortVideo } from '@/features/social/ShortVideo';
+import { SocialPictures } from '@/features/social/SocialPictures';
 
 // One car's Marketplace kit as cards (migration 0410; the copy variants of 0510): the fields in the vehicle form's order,
 // the description, the tracked link, the photos in order with the ZIP, and the inbox replies. Admin's Marketplace page shows
@@ -66,6 +67,7 @@ export function KitCards({ c, k, rules, phone, aside, action, options, zipHref, 
     <Card title="Missing angles" testId="mp-angles"><MissingAngles vehicle={c.vehicle_id} /></Card>
     {/* r36b (2210): the 9:16 short video of the car, made in the browser and saved for download and the scheduler */}
     <Card title="Short video" testId="mp-video"><ShortVideo vehicle={c.vehicle_id} /></Card>
+    <Card title="Social pictures" testId="mp-pictures"><SocialPictures vehicle={c.vehicle_id} /></Card>
   </>);
 }
 

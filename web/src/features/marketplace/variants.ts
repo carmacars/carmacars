@@ -55,10 +55,16 @@ export function variantDescription(base: string, title: string, n: number, link:
   return [`${title}.`, NOT_FOR_SALE, ...body.flatMap((b) => ['', ...b]), '', ...tail].join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** Variant n's photos: its own cover (the n-th best photo), then the rest in the kit's order. */
-export function variantPhotos(photos: AdPhoto[], n: number): AdPhoto[] {
+/** Variant n's photos: its own cover (the n-th best photo), then the rest in the kit's order. taken: the covers of the
+ * car's other live or claimed listings. When the n-th photo is one of them (a listing claimed before the photo order or the
+ * photos changed, as 5270 re-sorted them for REQ-144), the cover is the next photo that is free, never variant 1's (the
+ * first). app.mp_claim refuses a cover that is already live for the car. */
+export function variantPhotos(photos: AdPhoto[], n: number, taken: ReadonlySet<string> = new Set()): AdPhoto[] {
   if (n <= 1 || photos.length < 2) return photos;
-  const k = (n - 1) % photos.length;
+  const start = (n - 1) % photos.length;
+  let k = start;
+  for (let i = 0; i < photos.length - 1 && taken.has(photos[k]!.path); i++) k = k + 1 < photos.length ? k + 1 : 1;
+  if (taken.has(photos[k]!.path)) k = start;
   return [photos[k]!, ...photos.filter((_, j) => j !== k)];
 }
 
@@ -73,11 +79,11 @@ export const variantLink = (link: string, n: number): string => {
 };
 
 /** The kit of variant n (1: the kit itself). */
-export function variantKit(k: Kit, c: Pick<CarFacts, 'year' | 'make' | 'model'>, n: number): Kit & { variant: number; cover: string } {
+export function variantKit(k: Kit, c: Pick<CarFacts, 'year' | 'make' | 'model'>, n: number, taken?: ReadonlySet<string>): Kit & { variant: number; cover: string } {
   if (n <= 1) return { ...k, variant: 1, cover: k.photos[0]?.path ?? '' };
   const title = variantTitle(c, k.price, n);
   const link = variantLink(k.link, n);
-  const photos = variantPhotos(k.photos, n);
+  const photos = variantPhotos(k.photos, n, taken);
   return {
     ...k, variant: n, title, link, photos, cover: photos[0]?.path ?? '',
     description: variantDescription(k.description.replace(k.link, link), title, n, link),

@@ -1,0 +1,73 @@
+// REQ-793: the Airwallex payout steps and the payouts API client against a faked Airwallex: no network, no key.
+//   node --test --experimental-strip-types src/server/payout-steps.test.ts   (npm run test:unit)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { beneficiaryBody, refusalIsFinal, transferBody, type PayoutClaim } from './payout-steps.ts';
+import { airwallexPayoutsApi, fakePayoutsApi } from '../integrations/payments/airwallex-payouts.ts';
+
+const claim = (over: Partial<PayoutClaim> = {}): PayoutClaim => ({
+  ok: true, payout_id: 'p1', request_id: 'cc_payout_abc', recover: false, amount_cents: 123456, reason: 'wages_salary', reference: 'CARMACARS PAYOUT ABC',
+  bank: { account_table: 'staff_payout_accounts', id: 'a1', account_holder: 'Jo Example', institution_no: '004', transit_no: '12345', account_no: 'v1.x.y', account_last4: '6789', beneficiary_id: null },
+  payee: { name: 'Jo Example', company: false, first_name: 'Jo', last_name: 'Example' }, ...over
+});
+
+test('beneficiary: a Canadian Local EFT bank account, person or company', () => {
+  const b = beneficiaryBody(claim(), '1234 56789') as { beneficiary: Record<string, unknown>; transfer_methods: string[] };
+  assert.deepEqual(b.transfer_methods, ['LOCAL']);
+  assert.equal(b.beneficiary.entity_type, 'PERSONAL');
+  assert.equal(b.beneficiary.first_name, 'Jo');
+  assert.equal(b.beneficiary.last_name, 'Example');
+  assert.equal(b.beneficiary.address, undefined, 'no address unless complete');
+  assert.deepEqual(b.beneficiary.bank_details, { account_currency: 'CAD', account_name: 'Jo Example', account_number: '123456789', bank_country_code: 'CA', local_clearing_system: 'EFT',
+    account_routing_type1: 'institution_number', account_routing_value1: '004', account_routing_type2: 'transit_number', account_routing_value2: '12345' });
+  const c = beneficiaryBody(claim({ payee: { name: 'Example Collision Ltd', company: true, street: '1 Main St', city: 'Mississauga', province: 'Ontario', postal_code: 'l5b 1a1' } }), '1234567') as { beneficiary: Record<string, unknown> };
+  assert.equal(c.beneficiary.entity_type, 'COMPANY');
+  assert.equal(c.beneficiary.company_name, 'Example Collision Ltd');
+  assert.deepEqual(c.beneficiary.address, { street_address: '1 Main St', city: 'Mississauga', state: 'ON', postcode: 'L5B1A1', country_code: 'CA' });
+  assert.throws(() => beneficiaryBody(claim(), '12345'), /7 to 21 digits/);
+});
+
+test('transfer: the payout\'s own request id, dollars, CAD local', () => {
+  assert.deepEqual(transferBody(claim(), 'ben1'), { request_id: 'cc_payout_abc', beneficiary_id: 'ben1', transfer_amount: '1234.56', transfer_currency: 'CAD', source_currency: 'CAD',
+    transfer_method: 'LOCAL', reason: 'wages_salary', reference: 'CARMACARS PAYOUT ABC' });
+  assert.throws(() => transferBody(claim({ amount_cents: 0 }), 'b'), /No amount/);
+  assert.throws(() => transferBody(claim({ amount_cents: 10.5 }), 'b'), /No amount/);
+});
+
+test('a refusal is final only when the request itself is wrong', () => {
+  assert.equal(refusalIsFinal({ status: 400, code: 'validation_failed' }), true);
+  assert.equal(refusalIsFinal({ status: 400, code: 'request_id_duplicate' }), false, 'a duplicate is looked up, never failed');
+  for (const s of [401, 403, 404, 409, 429, 500, 503, 0]) assert.equal(refusalIsFinal({ status: s }), false, String(s));
+  assert.equal(refusalIsFinal(new Error('fetch failed')), false);
+});
+
+test('the fake Airwallex refuses a second transfer with the same request id', async () => {
+  const f = fakePayoutsApi();
+  const ben = await f.createBeneficiary({ beneficiary: { bank_details: { account_number: '123456789' } } });
+  const t = await f.createTransfer({ request_id: 'r1', beneficiary_id: ben.id, transfer_amount: '10.00', reference: 'x' });
+  await assert.rejects(f.createTransfer({ request_id: 'r1', beneficiary_id: ben.id, transfer_amount: '10.00', reference: 'x' }), /request_id_duplicate/);
+  assert.equal((await f.transferByRequest('r1'))?.id, t.id);
+  assert.equal((await f.transfer(t.id)).status, 'PAID');
+  assert.equal(f.transfers.size, 1);
+});
+
+test('the payouts client: paths, bearer, the request id lookup', async () => {
+  const calls: Array<{ url: string; method: string; body?: string; auth?: string }> = [];
+  const fetchFake = (async (url: string, init: RequestInit) => {
+    calls.push({ url, method: String(init.method), body: init.body as string | undefined, auth: (init.headers as Record<string, string>).authorization });
+    if (url.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 'tok', expires_at: new Date(Date.now() + 1800_000).toISOString() }), { status: 201 });
+    if (url.endsWith('/beneficiaries/create')) return new Response(JSON.stringify({ id: 'ben9' }), { status: 201 });
+    if (url.endsWith('/transfers/create')) return new Response(JSON.stringify({ id: 'tr9', request_id: 'r9', status: 'PROCESSING' }), { status: 201 });
+    if (url.includes('/transfers?')) return new Response(JSON.stringify({ items: [{ id: 'tr9', request_id: 'r9', status: 'PAID' }] }), { status: 200 });
+    return new Response(JSON.stringify({ id: 'tr9', status: 'PAID' }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const a = airwallexPayoutsApi({ clientId: 'c', apiKey: 'k', env: 'demo' }, fetchFake);
+  assert.equal((await a.createBeneficiary({})).id, 'ben9');
+  assert.equal((await a.createTransfer({ request_id: 'r9' })).status, 'PROCESSING');
+  assert.equal((await a.transferByRequest('r9'))?.status, 'PAID');
+  assert.equal((await a.transfer('tr9')).status, 'PAID');
+  assert.ok(calls[0]!.url.startsWith('https://api.sandbox.airwallex.com/api/v1/authentication/login'));
+  assert.deepEqual(calls.slice(1).map((c) => `${c.method} ${c.url.replace('https://api.sandbox.airwallex.com', '')}`),
+    ['POST /api/v1/beneficiaries/create', 'POST /api/v1/transfers/create', 'GET /api/v1/transfers?request_id=r9', 'GET /api/v1/transfers/tr9']);
+  assert.ok(calls.slice(1).every((c) => c.auth === 'Bearer tok'), 'one sign-in, reused');
+});

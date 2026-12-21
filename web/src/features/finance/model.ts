@@ -49,9 +49,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** "Nov 2026" */
 export const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 
-/** Free cash: what is in the bank and on its way from Stripe, less the money held for others (deposits taken as cash,
- *  owner payouts due, refunds owed and HST owed for the quarter). */
-export function freeCash(d: Dashboard, stripe: { available_cents: number; pending_cents: number; in_transit_cents: number } | null): number {
-  const s = stripe ? stripe.available_cents + stripe.pending_cents + stripe.in_transit_cents : 0;
-  return d.bank.total_cad_cents + s - d.deposits.cash_cents - d.money_out.owner_payouts.due_cents - d.money_out.refunds.owed_cents - Math.max(0, d.hst.owed_cents);
+/** Free cash: what is in the bank, less the money held for others (deposits taken as cash, owner payouts due, refunds owed
+ *  and HST owed for the quarter). */
+export function freeCash(d: Dashboard): number {
+  return d.bank.total_cad_cents - d.deposits.cash_cents - d.money_out.owner_payouts.due_cents - d.money_out.refunds.owed_cents - Math.max(0, d.hst.owed_cents);
 }

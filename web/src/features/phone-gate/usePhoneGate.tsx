@@ -57,10 +57,10 @@ export function useGatePassed(): boolean {
 }
 
 export function usePhoneGate(rules: GateRules | null | undefined) {
-  const [open, setOpen] = useState<{ kind: GateKind; go: () => void } | null>(null);
+  const [open, setOpen] = useState<{ kind: GateKind; go: () => void; cancel?: () => void } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const busy = useRef(false);
-  const ask = useCallback(async (kind: GateKind, go: () => void) => {
+  const ask = useCallback(async (kind: GateKind, go: () => void, cancel?: () => void) => {
     if (!gateOn(rules, kind) || hasPass()) { go(); return; }
     if (busy.current) return;
     busy.current = true;
@@ -69,7 +69,7 @@ export function usePhoneGate(rules: GateRules | null | undefined) {
       const { phoneGateStatus } = await import('@/server/actions/phone-gate');
       const st = await phoneGateStatus().catch(() => null);
       if (st?.ok && st.data.pass) { remember(st.data.phone); go(); return; }
-      setOpen({ kind, go });
+      setOpen({ kind, go, cancel });
       count('shown', kind);
     } finally { busy.current = false; }
   }, [rules]);
@@ -78,7 +78,7 @@ export function usePhoneGate(rules: GateRules | null | undefined) {
   const dialog = open && rules ? (
     <PhoneGateDialog kind={open.kind} rules={rules}
       onDone={(phone) => { const go = open.go; remember(phone); setOpen(null); back(); go(); }}
-      onClose={() => { count('closed', open.kind); setOpen(null); back(); }} />
+      onClose={() => { count('closed', open.kind); const c = open.cancel; setOpen(null); back(); c?.(); }} />
   ) : null;
   return { ask, dialog };
 }

@@ -247,6 +247,7 @@ select test.ok('the counts for Admin', (select jsonb_typeof(app.sales_academy_co
 select test.mk_user('fe_new_sales', 'va', 'sales');
 update staff_profiles set functions = '{sales}', onboarding_exempt = false, agreement_waived_at = now() where user_id = test.id('fe_new_sales'); -- 3198: the agreement comes first
 update staff_profiles set created_at = now() - interval '3 days' where user_id = test.id('fe_new_sales');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 insert into academy_enrollments (user_id, path_code, enrolled_at) values (test.id('fe_new_sales'), 'sales_remote', now() - interval '3 days') on conflict do nothing;
 update academy_enrollments set enrolled_at = now() - interval '3 days' where user_id = test.id('fe_new_sales');
 create temp table fe_gate as select id, academy_gate g from program_settings;
@@ -381,6 +382,7 @@ select test.ok('Send reminder brings a dismissed warning back at once', exists (
 select test.suite('99 r48 FE: agreement first, updated documents, install fee');
 select test.mk_user('fe_neo', 'va', 'cs');
 update staff_profiles set onboarding_exempt = false, functions = '{cs}' where user_id = test.id('fe_neo');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 create temp table fe_gate2 as select id, academy_gate g, staff_agreement_gate a from program_settings;
 update program_settings set academy_gate = true, staff_agreement_gate = true;
 insert into academy_enrollments (user_id, path_code, enrolled_at, lock_from) values (test.id('fe_neo'), 'cs', now() - interval '1 day', now() - interval '1 day') on conflict do nothing;

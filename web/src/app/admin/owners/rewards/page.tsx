@@ -3,14 +3,14 @@ import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, d, Kv, PageHead, t, Table, Tiles } from '@/features/admin/ui';
-import { pct } from '@/features/owner-rewards/model';
+import { fmtDay, pct, referLiveWords } from '@/features/owner-rewards/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner rewards', path: '/admin/owners/rewards', noindex: true, description: 'Merch kits to ship, upgrades to approve, credits, and what owner rewards cost.' });
 
 type R = Record<string, unknown>;
 type Data = {
-  settings: { enabled: boolean; fleet_bps: number; ff_bps: number; kickback_bps: number; refer_cents: number; refer_live_days: number; merch_months: number; merch_premium_months: number;
+  settings: { enabled: boolean; fleet_bps: number; ff_bps: number; kickback_bps: number; refer_cents: number; refer_live_days: number; refer_live_words?: string; refer_from?: string; merch_months: number; merch_premium_months: number;
     merch_cost_cents: number; merch_premium_cost_cents: number; birthday_cents: number; upgrade_default_cents: number };
   requests: Array<{ id: string; kind: string; status: string; owner_id: string; owner: string; created_at: string; car: string | null; note: string | null; size: string | null; ship_to: string | null; phone: string | null;
     shipped_at: string | null; tracking: string | null; decision_note: string | null; cost_cents: number | null; default_cost_cents: number }>;
@@ -55,7 +55,7 @@ export default async function OwnerRewardsAdmin() {
     <Card title="The program" testId="orw-settings" aside={s.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>}>
       <Kv rows={[['Fleet discount while their car is out', `${pct(s.fleet_bps)} off another car (never exotic or partner cars)`],
         ['Friends and family', `${pct(s.ff_bps)} off a friend's first rental; the owner earns the ${pct(s.kickback_bps)} kickback`],
-        ['Refer an owner', `${$(s.refer_cents)} credit once the new car has been live ${s.refer_live_days} days`],
+        ['Refer an owner', `${$(s.refer_cents)} credit once the owner they referred has been active with us ${s.refer_live_words ?? referLiveWords(s.refer_live_days)} with a car live${s.refer_from ? `. For referrals from ${fmtDay(s.refer_from)} on; earlier referrals earn no credit` : ''}`],
         ['Merch kits', `${s.merch_months} months: merch kit. ${s.merch_premium_months} months: premium kit. Redeemed by the owner's button, never automatic`],
         ['Birthday', `${$(s.birthday_cents)} rental credit`], ['Also', 'Priority support and early access to new programs']]} />
       <p className="small muted">A credit is a line on the owner&apos;s statement and an expense in the books (Owner rewards and credits, account 5310). The management fee and the statements are otherwise unchanged. Change any number under <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program settings &gt; Owner rewards</Link>.</p>

@@ -9,6 +9,9 @@ export const MSG_MAX = 300;
 export const MIN_HAPPENED = 30;
 export const MAX_SHOT_BYTES = 5 * 1024 * 1024;
 export const MAX_SHOTS = 6;
+// REQ-745: the spoken report (a voice clip, kept with the report so an Admin can listen, and read by the server's own speech model)
+export const MAX_VOICE_BYTES = 10 * 1024 * 1024;
+export const MAX_VOICE_SECONDS = 300;
 export const SEVERITIES = [['blocks_work', 'Blocks my work'], ['annoying', 'Annoying'], ['cosmetic', 'Cosmetic']] as const;
 export type Severity = (typeof SEVERITIES)[number][0];
 
@@ -99,6 +102,17 @@ export function imageKind(b: Uint8Array): { ext: 'png' | 'jpg' | 'webp'; mime: s
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { ext: 'png', mime: 'image/png' };
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: 'jpg', mime: 'image/jpeg' };
   if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return { ext: 'webp', mime: 'image/webp' };
+  return null;
+}
+
+/** The kind of an audio clip by its first bytes (WebM, Ogg, MP4/M4A, WAV or MP3), or null. */
+export function audioKind(b: Uint8Array): { ext: 'webm' | 'ogg' | 'm4a' | 'wav' | 'mp3'; mime: string } | null {
+  const at = (i: number, s: string) => [...s].every((c, j) => b[i + j] === c.charCodeAt(0));
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { ext: 'webm', mime: 'audio/webm' };
+  if (at(0, 'OggS')) return { ext: 'ogg', mime: 'audio/ogg' };
+  if (at(4, 'ftyp')) return { ext: 'm4a', mime: 'audio/mp4' };
+  if (at(0, 'RIFF') && at(8, 'WAVE')) return { ext: 'wav', mime: 'audio/wav' };
+  if (at(0, 'ID3') || (b[0] === 0xff && ((b[1] ?? 0) & 0xe0) === 0xe0)) return { ext: 'mp3', mime: 'audio/mpeg' };
   return null;
 }
 
