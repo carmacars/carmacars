@@ -44,8 +44,9 @@ declare
   n_dup integer := 0;
 begin
   -- a statement held from charging (5147: a credit left out, a total that does not add up) attaches nothing: a person checks it
+  -- a read with no file (typed or read from a photo by hand) keeps "Already logged" for a person, as before
   select charge_hold into v_hold from toll_notice_reads where id = v_read;
-  if cardinality(coalesce(v_hold, '{}')) > 0 then return r; end if;
+  if v_doc is null or cardinality(coalesce(v_hold, '{}')) > 0 then return r; end if;
   with d as (
     select distinct on (l.id) l.id as lid, t.id as tid, t.document_id
       from toll_notice_read_lines l join toll_notice_reads x on x.id = l.read_id
@@ -55,9 +56,9 @@ begin
                            or (app.norm_plate(l.plate) is not null and app.norm_plate(t.plate) = app.norm_plate(l.plate) and t.occurred_at = l.occurred_at))
      where l.read_id = v_read and l.status <> 'excluded'
      order by l.id, t.created_at),
-  att as (update toll_tickets t set document_id = v_doc from d where v_doc is not null and t.id = d.tid and t.document_id is null returning t.id),
+  att as (update toll_tickets t set document_id = v_doc from d where t.id = d.tid and t.document_id is null returning t.id),
   ex as (update toll_notice_read_lines l set status = 'excluded', toll_ticket_id = d.tid, problems = '{}',
-                result_reason = case when v_doc is not null and d.document_id is null then 'Already logged: this file is now attached to it' else 'Already logged' end
+                result_reason = case when d.document_id is null then 'Already logged: this file is now attached to it' else 'Already logged' end
            from d where l.id = d.lid returning l.id)
   select (select count(*) from att), (select count(*) from ex) into n_attached, n_dup;
   if n_dup = 0 then return r; end if;
