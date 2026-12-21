@@ -11218,5 +11218,15 @@
   "done_when": "a test request for a partner car posts car and dates to its group.",
   "reason": "",
   "test": ""
+ },
+ {
+  "id": "REQ-1256",
+  "title": "Open staff bug reports BR-500, BR-501 (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:25 UTC (Abbas: \"There's also new bug reports.\")",
+  "done_when": "Sales can email an owner lead that has only an email, without a call first.",
+  "reason": "migrations/7344_req1256_email_without_phone.sql",
+  "test": "supabase/tests/99_offer_claims.sql (7344)"
  }
 ]
