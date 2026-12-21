@@ -21,11 +21,9 @@ export function LeadDashboard({ d, base, sp, settingsHref }: { d: LeadDashboardD
       <Filters base={base} name="range" value={d.range} sp={sp} options={RANGES} />
       <Tiles items={[
         { k: `Captured, ${word.toLowerCase()}`, v: t.captured, sub: `${t.seen} game plays` },
-        { k: 'Followed up', v: t.followed, sub: `${share(t.followed, t.captured)} of captured` },
         { k: 'Booking requests', v: t.requested, sub: `${share(t.requested, t.captured)} of captured` },
         { k: 'Bookings', v: t.booked, sub: `${share(t.booked, t.requested)} of requests` },
-        { k: 'Revenue', v: $(t.revenue_cents), sub: 'rental charge after discounts, confirmed bookings' },
-        { k: 'Discounts given', v: $(t.discount_cents), sub: 'on those bookings' }]} />
+        { k: 'Revenue', v: $(t.revenue_cents), sub: `after ${$(t.discount_cents)} of discounts` }]} />
       <Card title={`Captures and bookings, ${word.toLowerCase()}`}>
         <LineChart testId="lead-dashboard-chart" title={`Game plays, captures, booking requests and bookings, ${word.toLowerCase()}`} labels={labels} fmt={(v) => String(Math.round(v))} height={220}
           series={[{ key: 'seen', label: 'Game plays', values: d.series.map((p) => p.seen), tone: 'dash' }, { key: 'captured', label: 'Captured', values: d.series.map((p) => p.captured), tone: 'accent', fill: true },
@@ -41,7 +39,7 @@ export function LeadDashboard({ d, base, sp, settingsHref }: { d: LeadDashboardD
           { key: 'booked', label: 'Bookings', num: true },
           { key: 'revenue_cents', label: 'Revenue', num: true, render: (x) => $(Number(x.revenue_cents)) },
           { key: 'discount_cents', label: 'Discounts', num: true, render: (x) => $(Number(x.discount_cents)) }]} />
-        <p className="small muted">Captured is a name, email or phone left with us. Requests and bookings are counted when the same email or phone sends a booking request within 60 days (a game code or a referral code is matched exactly). A lead is counted once.</p>
+        <p className="small muted">Requests and bookings match on the same email or phone within 60 days. A game or referral code matches exactly. A lead counts once.</p>
       </Card>
       <details data-testid="lead-dashboard-games"><summary className="link">Discount games, game by game and prize by prize</summary>
         <div className="ad-cols ad-cols--2">
