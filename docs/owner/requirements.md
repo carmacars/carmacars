@@ -13354,7 +13354,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 21 2026 21:34 UTC): "Always count it from the 15th so if it's between months then round it back usually. So for example, starting on 20th means ur on the batch from 5 days before"
 - Rule: insurance months run from the 15th to the 14th. A car joins the batch of the 15th on or before its start day (a start on the 20th counts from the 15th five days earlier). The upfront money pays that first batch month and the last month or months only; every 15th after it is a full month's bill, never a part month.
 - Rule (earlier wording): the upfront (first and last month) money pays the car's first month and its last month or months only. It never lowers a month in between: each of those months is charged in full. Karan's 2.5 months = first 1 + last 1.5. Applies to every owner, past months included (November and December 2026 corrected).
-- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); 7357 (Dec 10 statements repair)
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql; supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); 7357 (Dec 10 statements repair)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O)
 - Done when: every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.
 
@@ -13363,7 +13363,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
 - Owner: "Why are some people being billed for insurance on the 12th and 15th? It's either the first month with a car so first and month contributed to that month or it's a rollover from insurance not being paid from the previous month."
 - Rule: a car gets one insurance bill a month. Another bill in the same month is valid only as the car's first month or as a rollover of an unpaid earlier month, and it says which month it covers. Duplicates are voided and the job that made them is fixed.
-- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); 7357 (INV-1222 voided)
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql; supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (a voided past month is not remade); 7357 (INV-1222 voided)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O)
 - Done when: no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.
 
