@@ -7,6 +7,7 @@ import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
 import { MAX_PHOTO_BYTES } from '@/features/returns/claim';
 import { airwallexOnly, payments } from '@/integrations/payments';
+import { issuingApi } from '@/server/staff-cards';
 import { accountView as airwallexAccountView, findAirwallexPayments, payoutOf, untiedWillDo, type AirwallexKnown, type PlanAnswer } from '@/features/api-access/airwallex-inspect';
 import { verifiedOf, notCad, notCadWhy } from '@/server/airwallex-untied';
 import { settleIntentEvent } from '@/server/intent-events';
@@ -407,7 +408,8 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       const settled = ok.ok ? (await a.api.settlements({ from_settled_at: new Date(now.getTime() - 30 * 86_400_000).toISOString().slice(0, 10), to_settled_at: now.toISOString().slice(0, 10), status: 'SETTLED', page_size: 10 }).catch(() => ({ items: [] }))).items : [];
       const wallet = { balances: null as Awaited<ReturnType<typeof a.api.balances>> | null, error: null as string | null };
       if (ok.ok) await a.api.balances().then((b) => { wallet.balances = b; }).catch((e: unknown) => { wallet.error = e instanceof Error ? e.message.slice(0, 200) : 'error'; });
-      return { ok: true, result: airwallexAccountView(ok.ok, ok.error, a.env, !!env().AIRWALLEX_WEBHOOK_SECRET, day, disputes, settled, wallet) };
+      const issuing = ok.ok ? await issuingApi()?.probe().then(() => ({ enabled: true, error: null as string | null })).catch((e: unknown) => ({ enabled: false, error: e instanceof Error ? e.message.slice(0, 200) : 'error' })) ?? null : null;
+      return { ok: true, result: airwallexAccountView(ok.ok, ok.error, a.env, !!env().AIRWALLEX_WEBHOOK_SECRET, day, disputes, settled, wallet, issuing) };
     }
     if (run === 'airwallex_find') {
       const known = async (ids: string[]) => (await rpc('server_airwallex_known' as never, { p_ids: ids } as never, SR)) as unknown as AirwallexKnown;

@@ -1,12 +1,13 @@
 import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { MARK_SVG, PAGE_ENTER } from '@/shared';
 import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
+import { reloadAllLoaded } from '@/app-state';
+import { PullActions } from '@/ui/screen/pull-actions';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
 // a soft shadow, bordered chips black when chosen, status badges as words; REQ-844). Every control is at least 48 high,
@@ -79,23 +80,24 @@ export const GroupedProvider = GroupedCtx.Provider;
 export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
 
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID, grouped = false }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string; grouped?: boolean }) {
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const jump = useRef({ scrollTo: (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }) }).current;
+  const scrollApi = useRef<((y: number) => void) | null>(null);
+  const jump = useRef({ scrollTo: (y: number) => scrollApi.current?.(y) }).current;
   // REQ-853: on an iPad or a spanned dual screen a padded screen sits in the website's page frame (centred, --maxw wide,
   // --gutter at the sides), never a phone screen stretched across the glass
   const l = useLayout();
   const view = useViewport();
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
+  // REQ-1251 (Abbas, Dec 16: "the refresh thing isn't working on every page"): every screen takes the branded pull-down
+  // (screen/pull-actions.tsx). A screen with no reload of its own reloads every read now on screen.
+  const [pulled, setPulled] = useState(false);
+  const own = !!onRefresh;
+  const refresh = own ? onRefresh : () => { setPulled(true); reloadAllLoaded(); setTimeout(() => setPulled(false), 900); };
   return (
-    <GroupedCtx.Provider value={grouped}>
-    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID}>
-      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" onScroll={view.onScroll} scrollEventThrottle={100}
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
-        <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider></view.Provider>
-      </ScrollView>
-      {footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : null}
-    </SafeAreaView>
-    </GroupedCtx.Provider>
+    <PullActions onRefresh={refresh} refreshing={own ? refreshing : pulled} testID={testID} grouped={grouped} scrollApi={scrollApi} onScrollTick={view.onScroll}
+      contentStyle={padded ? (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad) : undefined} padded={padded}
+      rawFooter footer={footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : undefined}>
+      <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider></view.Provider>
+    </PullActions>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PullActions } from '@/ui/screen/pull-actions';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
@@ -48,8 +49,8 @@ export default function OwnerGuide() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="guide">
       {title}
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={g.refreshing} onRefresh={g.reload} tintColor={color.red} colors={[color.red]} />}>
+      <PullActions onRefresh={g.reload} refreshing={g.refreshing} testID="guide-pull" padded={false} list={(pl) => (
+      <ScrollView ref={scroll} {...pl} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Appear style={{ marginBottom: space.md }}>
           <Text style={[type.eyebrow, { color: color.red }]}>{W.kicker}</Text>
           <Text accessibilityRole="header" style={type.h1}>{guide.title}</Text>
@@ -123,7 +124,7 @@ export default function OwnerGuide() {
             </View>
           ))}
         </>)}
-      </ScrollView>
+      </ScrollView>)}>{null}</PullActions>
     </SafeAreaView>
   );
 }
