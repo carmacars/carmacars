@@ -9,7 +9,7 @@ export interface CallerRequest { kind: 'booking' | 'change' | 'question' | 'task
 export interface CallerRenter {
   id: string; name: string; identity_status: string; is_blocked: boolean;
   booking: { number: string; status: string; car: string | null; pickup_at: string; return_at: string; active: boolean } | null;
-  /** 7347 (REQ-1233): every open booking of the renter, then the latest (at most 6), each a link */
+  /** 7351 (REQ-1233): every open booking of the renter, then the latest (at most 6), each a link */
   bookings?: Array<{ number: string; status: string; car: string | null; pickup_at: string; return_at: string }>;
   balance: CallerBalance; deposit: CallerDeposit | null; requests: CallerRequest[]; notes: CallerNote[]; notes_count: number;
 }

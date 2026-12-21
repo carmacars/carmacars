@@ -68,7 +68,7 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
     if (f.pickup_at !== local(x.now.pickup_at)) changes.pickup_at = at(f.pickup_at).toISOString();
     if (f.return_at !== local(x.now.return_at)) changes.return_at = at(f.return_at).toISOString();
     if (f.vehicle_id !== x.now.vehicle_id) changes.vehicle_id = f.vehicle_id;
-    // REQ-1243: the daily rate is editable like a fee; the rental charge follows (7347). One of the two, not both.
+    // REQ-1243: the daily rate is editable like a fee; the rental charge follows (7351). One of the two, not both.
     if (cents(f.daily) !== null && cents(f.rental) !== null) return { error: 'Type the daily rate or the rental charge for the whole trip, not both.' };
     if (cents(f.daily) !== null) changes.daily_rate_cents = cents(f.daily);
     if (cents(f.rental) !== null) changes.rental_charge_cents = cents(f.rental);

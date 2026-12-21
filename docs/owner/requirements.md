@@ -13352,7 +13352,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "the edit button is unnecessary there, its not an action that the average person will be clicking and it wont be clicked often at all. and We're unable to click the renter's name to open up the renter profile, and booking numbers and stuff don't pop up there. Please fix that."
 - Rule: the On the phone now popup (Call helper) has no Edit button; the caller's name links to their renter or lead profile; their booking numbers show with links.
-- Proof: web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; supabase/migrations/7347_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)
+- Proof: web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; supabase/migrations/7351_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)
 - Test: web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)
 - Done when: on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.
 
@@ -13442,7 +13442,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When looking at a booking that's already with a customer and already accepted, and you're trying to change the daily rate, it doesn't allow you to change it on a daily rate. It only lets you change the total rental charge. This used to be editable, and now it's not. So just make sure that daily rates are editable the same way that fees are, even when a booking is with a customer already. and be able to manually input cars"
 - Rule: on an accepted or confirmed booking Admin edits the daily rate (total follows), the same way as fees; a car not in the fleet can be typed in by hand.
-- Proof: web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), supabase/migrations/7347 (booking_staff_edit takes daily_rate_cents)
+- Proof: web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), supabase/migrations/7351 (booking_staff_edit takes daily_rate_cents)
 - Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block)
 - Done when: a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.
 
@@ -13451,7 +13451,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "There still isn't a smooth workflow for car swaps or car changes for bookings that have multiple cars assigned with them. So for example, if somebody has a car and then they're switching into a different car with the same deposit applied to it, then switching again and switching again, this should all be reflected very easily."
 - Rule: a booking shows its cars as a timeline (car, from, to); Swap car adds the next one with the same deposit; money and owner shares split by days per car.
-- Proof: web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), supabase/migrations/7347 (ops_read booking_cars over app.booking_segments)
+- Proof: web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), supabase/migrations/7351 (ops_read booking_cars over app.booking_segments)
 - Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1244 block); web/src/features/booking-page/car-change.test.ts (REQ-1244)
 - Done when: a booking with three swaps shows the timeline, one deposit, and each owner's days.
 

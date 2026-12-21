@@ -1,4 +1,4 @@
-// REQ-1244: the shapes of the booking_cars read (7347) and the words under the timeline. No imports, so the unit tests run it as is.
+// REQ-1244: the shapes of the booking_cars read (7351) and the words under the timeline. No imports, so the unit tests run it as is.
 export interface CarSegment { seq: number; vehicle_id: string; car: string; plate?: string; from: string; to: string; days: number; is_last: boolean; current: boolean; rental_cents: number; owner?: string; mode?: string; reason?: string }
 export interface BookingCarsData { booking: string; status: string; cars: number; segments: CarSegment[]; deposit_cents: number; deposit: string; billable_days: number; rental_cents: number }
 

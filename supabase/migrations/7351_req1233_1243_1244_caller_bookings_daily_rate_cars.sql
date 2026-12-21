@@ -1,4 +1,4 @@
--- 7347 (REQ-1233, REQ-1243, REQ-1244; Abbas, Dec 16 2026 02:06 UTC, built Dec 21).
+-- 7351 (REQ-1233, REQ-1243, REQ-1244; Abbas, Dec 16 2026 02:06 UTC, built Dec 21).
 --   1. REQ-1233: the caller pop-up lists the caller's bookings, not only the active or next one: app.caller_renter gets
 --      "bookings" (the open ones first, then the latest, at most 6) so each number links to its booking.
 --   2. REQ-1243: "daily rates are editable the same way that fees are, even when a booking is with a customer already".
@@ -46,7 +46,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 
 -- ================================================================ 2. the daily rate of a booking in an edit (REQ-1243)
-alter function app.booking_staff_edit(uuid, jsonb) rename to booking_staff_edit_pre7347;
+alter function app.booking_staff_edit(uuid, jsonb) rename to booking_staff_edit_pre7351;
 create function app.booking_staff_edit(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -59,7 +59,7 @@ declare
   r jsonb;
 begin
   if jsonb_typeof(c) <> 'object' or not (c ? 'daily_rate_cents') then
-    return app.booking_staff_edit_pre7347(p_by, p);
+    return app.booking_staff_edit_pre7351(p_by, p);
   end if;
   v_daily := nullif(c ->> 'daily_rate_cents', '')::bigint;
   if v_daily is null or v_daily < 0 then raise exception 'The daily rate is 0 or more' using errcode = '22023'; end if;
@@ -72,7 +72,7 @@ begin
   v_to := coalesce(nullif(c ->> 'return_at', '')::timestamptz, b.return_at);
   if v_to <= v_from then raise exception 'The return must be after the pickup: check both dates and times' using errcode = '22023'; end if;
   v_days := case when v_from <> b.pickup_at or v_to <> b.return_at then public.calc_billable_days(v_from, v_to) else b.billable_days end;
-  r := app.booking_staff_edit_pre7347(p_by, jsonb_set(p, '{changes}', (c - 'daily_rate_cents') || jsonb_build_object('rental_charge_cents', round(v_daily * greatest(v_days, 1))::bigint)));
+  r := app.booking_staff_edit_pre7351(p_by, jsonb_set(p, '{changes}', (c - 'daily_rate_cents') || jsonb_build_object('rental_charge_cents', round(v_daily * greatest(v_days, 1))::bigint)));
   -- the rates stored on a confirmed booking are fixed by a trigger (0011); this edit is the one way to change the daily rate (the
   -- same flag as a change of car, 0910, for this booking only)
   perform set_config('app.car_change', b.id::text, true);
@@ -80,7 +80,7 @@ begin
   perform set_config('app.car_change', '', true);
   return r;
 end $$;
-select pg_temp.copy_grants('app.booking_staff_edit(uuid, jsonb)'::regprocedure, 'app.booking_staff_edit_pre7347(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.booking_staff_edit(uuid, jsonb)'::regprocedure, 'app.booking_staff_edit_pre7351(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 3. the cars of a booking (REQ-1244)
 create function app.booking_cars_view(p_by uuid, p jsonb) returns jsonb
@@ -120,7 +120,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7347: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7351: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 

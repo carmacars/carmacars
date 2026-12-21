@@ -110,7 +110,7 @@ select test.eq('Edit booking: on car 1, rental, plan and total unchanged', ((tes
   'true/' || (test.sw('b1') ->> 'rental') || '/' || (test.sw('b1') ->> 'plan') || '/' || (test.sw('b1') ->> 'total'));
 
 -- ================================================================ 6. REQ-1243 the daily rate of a confirmed booking is edited like a fee; REQ-1244 the cars of a booking as a timeline
--- 7347: Edit the booking takes the daily rate; the rental charge follows (the booked days), and typing both is refused
+-- 7351: Edit the booking takes the daily rate; the rental charge follows (the booked days), and typing both is refused
 select test.throws('the daily rate and the whole-trip rental charge together', format($$select app.door(%L, 'aal2', 'ops_do', 'booking_staff_edit', jsonb_build_object('booking', %L, 'changes', jsonb_build_object('daily_rate_cents', 20000, 'rental_charge_cents', 100), 'reason', 'Both'))$$,
   test.id('sw293_cs'), (test.swb()).booking_number), 'not both');
 select app.door(test.id('sw293_cs'), 'aal2', 'ops_do', 'booking_staff_edit', jsonb_build_object('booking', (test.swb()).booking_number, 'changes', jsonb_build_object('daily_rate_cents', 20000), 'reason', 'Daily rate agreed'));
@@ -130,7 +130,7 @@ select test.ok('an Admin sees each car''s owner, customer service does not', (se
   and not exists (select 1 from jsonb_array_elements(app.door(test.id('sw293_cs'), 'aal2', 'ops_read', 'booking_cars', jsonb_build_object('booking', (test.swb()).booking_number)) -> 'segments') s where s ? 'owner'));
 delete from booking_vehicle_swaps where booking_id = (test.swb()).id;
 update bookings set vehicle_id = test.swcar('car1') where id = (test.swb()).id;
--- REQ-1233 (7347): the caller pop-up's renter lists the bookings with their numbers
+-- REQ-1233 (7351): the caller pop-up's renter lists the bookings with their numbers
 select test.ok('the caller''s bookings list the number', exists (select 1 from jsonb_array_elements(app.caller_renter((test.swb()).renter_id) -> 'bookings') x where x ->> 'number' = (test.swb()).booking_number));
 
 -- ================================================================ cleanup
