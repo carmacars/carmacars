@@ -7,6 +7,58 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 21 2026 21:50Z, 3u4k81 claim)
+- REQ: 1258 (unchanged; 1233, 1238-1244 are built on 3u4k81: Abbas's Dec 16 02:06Z asks)
+- Migration: 7349 (7347 3u4k81 REQ-1233/1243/1244: caller bookings, daily rate edit, booking_cars read; 7348 3u4k81 their guides)
+
+## Next free (Dec 21 2026 21:10Z, release thread: collisions resolved)
+- REQ: 1258 (1229 stays uhma6p agents on social; li80px stale winners renumbers to REQ-1257; 1256 07invv; 1233-1255 a9vtm5)
+- Migration: 7347 (7339 uhma6p REQ-1229 social agents; 7340 li80px stale winners (REQ-1257); 7342-7343 zvypsa; 7344 07invv REQ-1256; 7345-7346 zero-errors REQ-1059: 7339 spread cron renumbers to 7345, 7340 uptime retry to 7346; 7341 unused)
+
+## Next free (Dec 21 2026 21:40Z, zvypsa renumber)
+- REQ: 1256 (unchanged)
+- Migration: 7344 (7342-7343 zvypsa REQ-1230/1231/1232: 7342 flow, 7343 guides/academy. zvypsa gives up 7340-7341 so li80px keeps 7340_req1229_stale_winners.sql; 7341 stays unused)
+
+## Next free (Dec 21 2026 20:45Z, a9vtm5 claim)
+- REQ: 1256 (1233-1255 a9vtm5: Abbas's Dec 16 02:06Z, 07:04Z, 08:00Z and 15:24Z asks that were held for the reset and never recorded)
+- Migration: 7342 (unchanged). NOTE: 7340 is used twice, by zvypsa REQ-1230 and by li80px REQ-1229 (7340_req1229_stale_winners.sql); one must renumber.
+
+## Next free (Dec 21 2026 20:55Z, zvypsa claim)
+- REQ: 1233 (1230 zvypsa 407 statements downloaded and attached by the finance agent; 1231 zvypsa ticket checks run on their own; 1232 zvypsa pay 407 and ticket balances with the saved card, dispute a ticket that matches no booking)
+- Migration: 7342 (7340-7341 zvypsa: 7340 flow, 7341 guides/academy)
+
+## Next free (Dec 21 2026 20:50Z, uhma6p claim)
+- REQ: 1230 (1229 uhma6p: agents answer on WhatsApp, Instagram and Messenger)
+- Migration: 7340 (7339 uhma6p REQ-1229)
+
+## Next free (Dec 20 2026 16:00Z, uhma6p claim)
+- REQ: 1229 (unchanged)
+- Migration: 7339 (7338 uhma6p REQ-1228/1217 agents: one unanswered text per person a day, none while Quo is paused)
+
+## Next free (Dec 20 2026 16:05Z, 3jgfya claim)
+- REQ: 1229 (1228 3jgfya: texts stuck while Quo is out of credits; stale texts dropped, cause named, alert in minutes)
+- Migration: 7338 (7336-7337 3jgfya REQ-1228)
+
+## Next free (Dec 20 2026 14:50Z, 4n4xle claim)
+- REQ: 1228 (1227 4n4xle: connector reopen_offer for expired offers)
+- Migration: 7336 (7335 4n4xle REQ-1227 reopen_offer connector tool)
+
+## Next free (Dec 20 2026 08:55Z, uhma6p claim)
+- REQ: 1227 (unchanged)
+- Migration: 7334 (7333 uhma6p REQ-1217 agents answer email-only leads by email)
+
+## Next free (Dec 20 2026 08:25Z, release thread)
+- REQ: 1227 (unchanged)
+- Migration: 7333 (7316 kzndfv payout claim alert: live in 4z25; 7330 live in 4z25; 7331 live in 4z26; 7332 in 4z27)
+
+## Next free (Dec 20 2026 05:50Z, uhma6p claim)
+- REQ: 1227 (unchanged)
+- Migration: 7333 (7332 uhma6p REQ-1022/1217 agent hand-backs: one per subject, close after 2 days)
+
+## Next free (Dec 20 2026 05:35Z, a9vtm5 claim)
+- REQ: 1227 (unchanged)
+- Migration: 7332 (7331 a9vtm5 REQ-426 seat table for the 63 published cars with no seats)
+
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)
 - Migration: 7331 (7324 is taken by 2y5y6j REQ-1059; 7325-7329 left free for unrecorded claims; 7330 a9vtm5 REQ-426 3-row SUVs listed under 7 seats get the seat table value)

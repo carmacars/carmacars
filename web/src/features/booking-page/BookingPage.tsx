@@ -14,6 +14,7 @@ import { InsurerClaimEdit, type AdjusterOpt } from '@/features/insurers/InsurerC
 import { StaffDocUpload } from '@/features/admin/StaffDocUpload';
 import { Act } from '@/features/admin/Act';
 import { CarChange } from './CarChange';
+import { BookingCars, type BookingCarsData } from './BookingCars';
 import type { CarOptions } from './car-change';
 import { DepositSettle } from '@/features/admin/DepositSettle';
 import { depositChip, depositPendingLine, depositStatus, type DepositPending } from '@/features/money/deposit-words';
@@ -234,6 +235,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     on('history') ? ops<ActivityPage>('renter_activity', { booking: b.booking_number, ...readParams(activityQuery(sp)) }, true).catch(none(null)) : null,
     // Email the renter or the adjuster, with the booking's conversation and emails (0187)
     on('messages') ? ops<Conversation>('booking_conversation', { booking: b.booking_number }, true).catch(none(null)) : null]);
+  // REQ-1244: the cars of the booking as a timeline (every car it had, the days of each, the one deposit)
+  const carsOf = on('overview') && !on('review') && notOwner && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) ? await ops<BookingCarsData>('booking_cars', { booking: b.id }).catch(none(null)) : null;
   // r45 (2861): a confirmed booking's versions, each with Restore this version (where the viewer may change bookings)
   const versions = on('overview') && editForm ? await ops<VersionsData>('booking_versions', { booking: b.booking_number }, true).catch(none(null)) : null;
   // r35 (0890): card coverage or the Protection Plan, on an offer or an active booking
@@ -382,7 +385,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.admin && ['confirmed', 'pending_payment'].includes(b.status) && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
         {/* REQ-293: keep the same price (the default) or adjust it, with the new total previewed */}
         {carOpts && !carOpts.refusal && <CarChange booking={b.id} refresh={refresh} />}
-        {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap vehicle" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
+        {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap car" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
         {can.admin && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && b.bill_to !== 'renter' && <Act action="draft_insurer_invoice" payload={P} label="Draft insurer invoice" refresh={['/admin/insurer-invoices']} />}
         {can.admin && b.status === 'returned' && <Act action="issue_booking_statement" payload={P} label="Issue final statement" confirm="Issue the Check-out statement from the assessed lines and settle the deposit plan." refresh={refresh} />}
         {can.scheduleJob && ['confirmed', 'on_rent'].includes(b.status) && <Act action="field_job_create" payload={{ ...P, vehicle: b.vehicle_id }} label="Schedule a field job" variant="primary" testId="schedule-job" fields={[
@@ -522,6 +525,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {(on('overview') || on('review')) && renterForm && <More summary={duplicates?.length ? `Renter details: ${duplicates.length} possible duplicate${duplicates.length > 1 ? 's' : ''}` : 'Renter details'} open={!!duplicates?.length} testId="renter-fold"><div className="stack"><RenterEdit x={renterForm} />{duplicates && <RenterMerge renterId={renterForm.renter_id} name={renterForm.now.full_name ?? 'this renter'} rows={duplicates} />}</div></More>}
       {on('overview') && !on('review') && (
         <div className="ad-cols ad-cols--2">
+          {carsOf && carsOf.segments.length > 0 && <Card title={carsOf.cars > 1 ? `Cars on this booking (${carsOf.cars})` : 'Car on this booking'} testId="booking-cars-card"
+            aside={can.admin && b.status === 'on_rent' ? <span className="small">Swap car is in the actions above</span> : undefined}><BookingCars d={carsOf} vehicleBase={can.carLink ? `${portal}/vehicles` : null} showMoney={moneyStaff} /></Card>}
           {b.vehicle_id && <Card title="Where the car is" testId="booking-car-location"><CarLocation d={loc} at={locAt} mapHref={can.admin ? '/admin/vehicles/tracking' : '/staff/fleet/map'} /></Card>}
           {/* REQ-818: the car, dates, places, days and bill-to are in the summary at the top; readiness is the
               "From sale to pickup" tracker. This card keeps only what is not shown elsewhere. */}

@@ -30,9 +30,24 @@ export const STAFF_TOP: Record<'cs' | 'sales' | 'fleet' | 'finance' | 'field', T
   field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
 };
 
-/** The buttons of a staff member: those of the function the screens work in (the role switcher's), else the first held.
- *  A person who also holds customer service or finance keeps Insurance (REQ-145) in place of the last button. */
+/** At most six buttons for a person who holds two or more staff functions (a desktop bar has room; a phone keeps the first two). */
+export const TOP_MAX_COMBINED = 6;
+
+/** The buttons of a staff member. One function: its own buttons (a person who also holds customer service or finance keeps
+ *  Insurance, REQ-145, in place of the last one). REQ-1240 (Abbas Dec 16: "it's still not combining the menus ... it should
+ *  just show one combined one"): two or more functions, one bar: To do once, then each function's first two buttons in turn
+ *  (office functions as held, field work last), the same page never twice. `current` only picks the single-function bar. */
 export function staffTop(current: string | null | undefined, held: readonly string[]): TopLink[] {
+  const fns = held.filter((f, i) => f in STAFF_TOP && held.indexOf(f) === i) as Array<keyof typeof STAFF_TOP>;
+  if (fns.length > 1) {
+    const ordered = [...fns.filter((f) => f !== 'field'), ...fns.filter((f) => f === 'field')];
+    const out: TopLink[] = [];
+    const add = (l: TopLink) => { if (out.length < TOP_MAX_COMBINED && !out.some((o) => o.href === l.href)) out.push(l); };
+    if (ordered.some((f) => f !== 'field')) add(TODO);
+    for (const f of ordered) STAFF_TOP[f].filter((l) => l !== TODO).slice(0, 2).forEach(add);
+    for (const f of ordered) STAFF_TOP[f].forEach(add);
+    return out;
+  }
   const fn = (current && current in STAFF_TOP ? current : held.find((f) => f in STAFF_TOP)) as keyof typeof STAFF_TOP | undefined;
   if (!fn) return [];
   const links = STAFF_TOP[fn];
@@ -76,6 +91,8 @@ export const STAFF_CREATE: CreateLink[] = [
   { href: '/staff/company-claims?claim=new', label: 'New claim', fns: 'finance fleet' },
   { href: '/staff/bookings/new', label: 'Add a rental', fns: 'cs fleet finance sales' },
   { href: '/staff/field/rentals/new', label: 'Add a rental', fns: 'field' },
+  // REQ-1239: the field portal's Add > Money spent form (the receipt photo, REQ-977's receipt flow), from the + menu
+  { href: '/staff/field?add=money', label: 'Upload a receipt', fns: 'field' },
   { href: '/staff/messages?new=1', label: 'New message', fns: 'cs fleet finance sales growth field' }
 ];
 /** A staff member's Create items: those of the functions held, one per label (office Add a rental before the field one). */

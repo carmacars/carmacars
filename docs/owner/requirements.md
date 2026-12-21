@@ -13348,12 +13348,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
 
 ### REQ-1233 The call popup: no Edit button, the caller's name opens their profile, booking numbers show
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "the edit button is unnecessary there, its not an action that the average person will be clicking and it wont be clicked often at all. and We're unable to click the renter's name to open up the renter profile, and booking numbers and stuff don't pop up there. Please fix that."
 - Rule: the On the phone now popup (Call helper) has no Edit button; the caller's name links to their renter or lead profile; their booking numbers show with links.
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; supabase/migrations/7347_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)
+- Test: web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)
 - Done when: on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.
 
 ### REQ-1234 Every UI component has one owner and an adaptive layout, guarded by lint rules
@@ -13393,30 +13393,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.
 
 ### REQ-1238 A staff member's Academy progress was reset: fix it
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "A staff member put in a bug issue about the Academy being reset for them. Please fix that ASAP."
 - Rule: Academy progress is never lost; the affected person's passed sections are restored (see REQ-1216, REQ-1226).
-- Proof: none yet
-- Test: GAP
+- Proof: Cause and fix are BR-493 (Dec 15, the same report): supabase/migrations/7290_req1216_academy_passed_required.sql and 7321_req1226_staff_access_alerts.sql (a section passed in the 14 days before an assignment is never required again; open rows that match are closed)
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines); supabase/tests/08_booking_app.sql
 - Done when: the bug report is closed with the person's progress restored and a test guards the cause.
 
 ### REQ-1239 Field staff can upload receipts from the menu's + button
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "The menu, then plus button for field staff is not showing a way for them to upload receipts. Please fix that ASAP as well."
 - Rule: the field portal's New (+) menu has Upload a receipt, using the shared receipt flow (REQ-977).
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo)
+- Test: web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt)
 - Done when: on the live site a field person opens Menu, +, Upload a receipt.
 
 ### REQ-1240 Staff with two portals see one combined menu
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When an employee has access to two different portals, for example, like field staff and sales, it's still not combining the menus like it should. Instead, it's kind of showing like two different sets of portals when it should just show one combined one."
 - Rule: a person with two staff functions gets one menu with the union of their links, no duplicates, no portal switcher.
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/top-bar/links.ts staffTop (one combined bar), web/src/features/access/roles.ts oneStaffRole + Access.tsx (no second Field work portal in the switcher), app/staff/field/layout.tsx (no second tab bar for an office holder), app/staff/layout.tsx (rail names every function)
+- Test: web/src/features/access/roles.test.ts (REQ-1240)
 - Done when: a field plus sales test account sees one menu with both sets of links.
 
 ### REQ-1241 Insurance replacements: a button syncs invoice numbers with the booking
@@ -13429,30 +13429,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an Admin presses it on a live replacement and both numbers match.
 
 ### REQ-1242 Last request step: offer Book instantly for a complete profile (optional)
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When a customer is at the final step of doing a request, make them aware that if they give all their info to complete a 100% completed profile, then they can Book instantly, on the spot, without having to wait back for an offer. Give this as an option, not a mandatory thing to do."
 - Rule: the last request step shows an optional note and button: complete your profile to Book instantly; skipping it sends the request as today.
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*
+- Test: none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts
 - Done when: the note shows on the live request flow and skipping still sends the request.
 
 ### REQ-1243 An accepted booking's daily rate is editable like a fee; cars can be typed in
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When looking at a booking that's already with a customer and already accepted, and you're trying to change the daily rate, it doesn't allow you to change it on a daily rate. It only lets you change the total rental charge. This used to be editable, and now it's not. So just make sure that daily rates are editable the same way that fees are, even when a booking is with a customer already. and be able to manually input cars"
 - Rule: on an accepted or confirmed booking Admin edits the daily rate (total follows), the same way as fees; a car not in the fleet can be typed in by hand.
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), supabase/migrations/7347 (booking_staff_edit takes daily_rate_cents)
+- Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block)
 - Done when: a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.
 
 ### REQ-1244 Car swaps on one booking: several cars in sequence, one deposit, all shown clearly
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "There still isn't a smooth workflow for car swaps or car changes for bookings that have multiple cars assigned with them. So for example, if somebody has a car and then they're switching into a different car with the same deposit applied to it, then switching again and switching again, this should all be reflected very easily."
 - Rule: a booking shows its cars as a timeline (car, from, to); Swap car adds the next one with the same deposit; money and owner shares split by days per car.
-- Proof: none yet
-- Test: GAP
+- Proof: web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), supabase/migrations/7347 (ops_read booking_cars over app.booking_segments)
+- Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1244 block); web/src/features/booking-page/car-change.test.ts (REQ-1244)
 - Done when: a booking with three swaps shows the timeline, one deposit, and each owner's days.
 
 ### REQ-1245 Lens: watching a visitor's screen, heat maps and every other part work
