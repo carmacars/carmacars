@@ -11258,6 +11258,9 @@ export type Database = {
           updated_at: string;
           prepared_by: string | null;
           prepared_at: string | null;
+          payouts_held_at: string | null;
+          payouts_released_by: string | null;
+          payouts_released_at: string | null;
         };
         Insert: {
           id?: string;
@@ -11275,6 +11278,9 @@ export type Database = {
           updated_at?: string;
           prepared_by?: string | null;
           prepared_at?: string | null;
+          payouts_held_at?: string | null;
+          payouts_released_by?: string | null;
+          payouts_released_at?: string | null;
         };
         Update: {
           id?: string;
@@ -11292,6 +11298,9 @@ export type Database = {
           updated_at?: string;
           prepared_by?: string | null;
           prepared_at?: string | null;
+          payouts_held_at?: string | null;
+          payouts_released_by?: string | null;
+          payouts_released_at?: string | null;
         };
         Relationships: [];
       };

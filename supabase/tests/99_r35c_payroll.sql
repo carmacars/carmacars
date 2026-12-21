@@ -246,9 +246,25 @@ select test.ok('a changed commission stops the transfer',
 select app.payroll_release_held();
 select test.eq('and comes off the line; the rest is paid by itself', (select format('%s|%s|%s', l.commission_cents, cardinality(l.commission_ids), q.amount_cents = l.net_cents)
   from field_pay_lines l join payouts q on q.field_pay_line_id = l.id and q.status = 'approved' where l.staff_id = test.id('prx_unsent')), '0|0|t');
-update payouts set awx_request_id = 'cc_payout_prx' where staff_user_id = test.id('prx_unsent') and status = 'approved';
+-- held until an Admin approves the payout page (Abbas Dec 21): nothing is handed to Airwallex or approved by itself, whoever approved it
+update field_pay_runs set payouts_held_at = now() where id = (select (v ->> 'run_id')::uuid from prx_mar);
+select test.eq('a held run: an approved payout is refused, and the page says it waits for an Admin',
+  (select format('%s|%s', public.server_payout_claim(q.id) ->> 'reason', r ->> 'waiting_on') from payouts q, jsonb_array_elements(app.staff_payout_rows()) r
+    where q.staff_user_id = test.id('prx_unsent') and q.status = 'approved' and r ->> 'staff_id' = test.id('prx_unsent')::text), 'Held until an Admin approves the payout page|admin_approval');
+update field_pay_lines set wage_cents = 110000, reimbursement_cents = 4200 where staff_id = test.id('prx_unsent');
 select app.payroll_lines_refresh(true);
-select test.eq('a payout Airwallex already has is never touched', (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')), 4::bigint);
+select app.payroll_release_held();
+select test.eq('built again while held: it stays waiting for approval', (select string_agg(q.status, ',') from payouts q where q.staff_user_id = test.id('prx_unsent') and q.status <> 'cancelled'), 'pending_approval');
+select test.ok('every row of the payout page: net is pay less deductions plus what is paid back, and is the payout it will send',
+  (select count(*) > 0 and bool_and((r ->> 'net_cents')::bigint = (r ->> 'pay_cents')::bigint - (r ->> 'deductions_cents')::bigint + (r ->> 'reimbursement_cents')::bigint)
+          and bool_and((r ->> 'payout_cents')::bigint = (r ->> 'net_cents')::bigint) filter (where r ->> 'staff_id' = test.id('prx_unsent')::text) from jsonb_array_elements(app.staff_payout_rows()) r));
+select test.throws('only an Admin releases staff pay', format('select app.staff_payouts_release(%L)', test.id('prx_unsent')), 'Only an Admin');
+select app.staff_payouts_release(test.id('prx_admin'));
+select test.eq('released by the Admin: approved, and the claim takes it', (select format('%s|%s', q.status, public.server_payout_claim(q.id) ->> 'ok') from payouts q where q.staff_user_id = test.id('prx_unsent') and q.status <> 'cancelled'), 'approved|true');
+select test.throws('an expense whose HST box holds the whole amount is refused (it was paid back twice)',
+  format($$insert into field_spends (staff_id, kind, spent_on, description, amount_cents, hst_cents, paid_with) select %L, 'gas', app.today(), 'Prx gas', 6000, 6000, 'own'$$, test.id('prx_unsent')), 'HST is more than 15');
+select app.payroll_lines_refresh(true);
+select test.eq('a payout Airwallex already has is never touched', (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')), 5::bigint);
 -- the CRA calendar
 update staff_profiles set ended_on = app.today() - 3 where user_id = test.id('prx_unsent');
 update field_pay_lines set paid_on = (date_trunc('month', app.today()) - interval '1 day')::date where id = (select id from prx_al);

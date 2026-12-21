@@ -11235,7 +11235,7 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 21 2026 21:05 and 21:09 UTC (Abbas)",
-  "done_when": "on the live site the November payouts of the employees are for the net pay, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.",
+  "done_when": "on the live site the November payouts of the employees are for the net pay and go out only after the payout page is approved, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.",
   "reason": "migrations/7349_req1258_employee_pay_deductions.sql (payroll_tax_rates, app.payroll_formula, field_pay_line_figures, payroll_lines_refresh, payroll_upkeep); web/src/features/payroll/Payroll.tsx; web/src/features/documents/pdf.ts payStatement",
   "test": "supabase/tests/99_r35c_payroll.sql (section 8); web/src/features/field-pay/model.test.ts"
  },
