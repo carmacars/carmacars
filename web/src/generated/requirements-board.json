@@ -10988,5 +10988,235 @@
   "done_when": "on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.",
   "reason": "migrations/7335_req1227_reopen_offer_connector.sql; web/src/features/api-access/tools.ts (reopen_offer)",
   "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1233",
+  "title": "The call popup: no Edit button, the caller's name opens their profile, booking numbers show",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1234",
+  "title": "Every UI component has one owner and an adaptive layout, guarded by lint rules",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the lint rule exists in npm run lint, its baseline only shrinks, and the duplicate component count is lower than on Dec 16.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1235",
+  "title": "An insurer's emails and calls open that insurer's replacement rentals",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1236",
+  "title": "Partners upload their rental agreements and VIN list and say how they track availability",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a partner uploads both files and answers the question in the portal, and Admin sees them on the partner page.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1237",
+  "title": "Mahad's payment account provider setup is checked against ours; card payments, staff cards and expenses work",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1238",
+  "title": "A staff member's Academy progress was reset: fix it",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the bug report is closed with the person's progress restored and a test guards the cause.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1239",
+  "title": "Field staff can upload receipts from the menu's + button",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live site a field person opens Menu, +, Upload a receipt.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1240",
+  "title": "Staff with two portals see one combined menu",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a field plus sales test account sees one menu with both sets of links.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1241",
+  "title": "Insurance replacements: a button syncs invoice numbers with the booking",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "an Admin presses it on a live replacement and both numbers match.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1242",
+  "title": "Last request step: offer Book instantly for a complete profile (optional)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the note shows on the live request flow and skipping still sends the request.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1243",
+  "title": "An accepted booking's daily rate is editable like a fee; cars can be typed in",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1244",
+  "title": "Car swaps on one booking: several cars in sequence, one deposit, all shown clearly",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a booking with three swaps shows the timeline, one deposit, and each owner's days.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1245",
+  "title": "Lens: watching a visitor's screen, heat maps and every other part work",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "each Lens view is opened live and shows data, with a check for each.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1246",
+  "title": "The map's Open in visitors button works",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live map the button opens the visitor at 375 and 1440.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1247",
+  "title": "Alerts: better cards with context, back-to-back alerts from one person combined",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "five messages from one person show as one card on the live Alerts page.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1248",
+  "title": "Hot visitor alerts show the score, a colour and the reasons",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a live hot visitor alert shows score, colour and reasons.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1249",
+  "title": "Game stats by day, 7, 30, 90 days and all time, with a chart",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "each range shows on the live page.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1250",
+  "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the game is live on CarmaCars and on each live Almash brand.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1251",
+  "title": "App: pull to refresh on every page, smooth",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a tap test pulls every app screen.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1252",
+  "title": "App: the cutout drive-off never moves the whole image",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "going back and tapping again leaves the cutout in place.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1253",
+  "title": "App: Admin Cars and Bookings redesigned, the real role signed in, rewards and games on, map, full parity",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the parity list has no open row and a non-Admin account opens its own portal.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1254",
+  "title": "One central lead dashboard for every lead source",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the live dashboard shows every source and the old scattered pages link to it.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1255",
+  "title": "Partner car requests post to that partner's WhatsApp group by themselves",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a test request for a partner car posts car and dates to its group.",
+  "reason": "",
+  "test": ""
  }
 ]
