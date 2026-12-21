@@ -5293,10 +5293,10 @@
   "id": "REQ-530",
   "title": "A progress board that lists every requirement and is finished",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 11 (date inferred), chat turns 3794, 3825, 3957",
   "done_when": "the board lists every REQ, updates from this file, and no not-done item lacks a reason.",
-  "reason": "Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each",
+  "reason": "",
   "test": ""
  },
  {
@@ -7966,7 +7966,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 08:06 to 08:17 UTC. Abbas: \"The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has.\" \"And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows.\" On a WebView shell: \"No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps.\" \"It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after.\" \"We already made the website amazing so just mimic it page by page, every text and word and image and button.\" \"All animations and ui and ux and functionalities and portals and everything should be in the app builds too.\"",
   "done_when": "every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.",
-  "reason": "",
+  "reason": "Dec 21: in progress in the native app threads (REQ-842 and REQ-1144); docs/apps/parity.md lists every row. Open: side-by-side checks at 375 px and the TestFlight review need the build and the owner Apple account steps.",
   "test": ""
  },
  {
@@ -8123,10 +8123,10 @@
   "id": "REQ-989",
   "title": "Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 31); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.",
-  "reason": "migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and compan...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)"
  },
  {
@@ -8423,10 +8423,10 @@
   "id": "REQ-999",
   "title": "Every call, text and email tied to its booking (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 21:54 UTC",
   "done_when": "the 6394 train is live, an email to rent@ shows on its booking's comms, the Unmatched list opens for an Admin and for customer service, and the 30-day backfill has run in rent@'s Apps Script.",
-  "reason": "migrations/6394_req999_comms_to_bookings.sql (inbound_emails: every email to the inboxes kept, card and ID numbers taken out, tied by a CC number in it or the sender's email; comms_reviewed; app.comms_link ties a phone conversation or an email to a booking, renter or ...",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-999 section: tied by booking number and by sender, kept once, card numbers removed, unmatched list, staff only, tie a number, move a text, tie an email, not a customer needs a reason, comms_list); web/src/lib/platform/inbound-email.test.ts (store first, e-Transfer notice stops there, store down is a 502)"
  },
  {
@@ -8666,7 +8666,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 20:59 UTC",
   "done_when": "the issue in the video is identified and fixed.",
-  "reason": "",
+  "reason": "Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.",
   "test": ""
  },
  {
@@ -8826,7 +8826,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 21:33 UTC",
   "done_when": "the issue in the screenshot is identified and fixed.",
-  "reason": "",
+  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.",
   "test": ""
  },
  {
@@ -8956,7 +8956,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 15:39 UTC",
   "done_when": "the email is identified, its cause fixed or explained.",
-  "reason": "",
+  "reason": "Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.",
   "test": ""
  },
  {
@@ -8976,7 +8976,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 16:35 UTC",
   "done_when": "refund and payout state reported from the dashboard.",
-  "reason": "",
+  "reason": "Dec 21: not started. Refund and payout state: payouts are tracked in REQ-1225 (payment account provider payouts); the dashboard read needs the payment account provider login.",
   "test": ""
  },
  {
@@ -9016,7 +9016,7 @@
   "status": "not started",
   "asked": "Dec 8 2026 19:04 UTC",
   "done_when": "email facts recorded and acted on.",
-  "reason": "",
+  "reason": "Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.",
   "test": ""
  },
  {
@@ -9086,7 +9086,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 14:41 UTC",
   "done_when": "identified from screenshot.",
-  "reason": "",
+  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.",
   "test": ""
  },
  {
@@ -9156,7 +9156,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 21:15 UTC",
   "done_when": "a written confirmation with a live test.",
-  "reason": "",
+  "reason": "Dec 21: built in part: all site AI runs through the hosted AI adapter (docs/owner/ai-provider.md, REQ-836); app.ai_served records each call. Open: the written confirmation with a live test (vps-ops ai-check).",
   "test": ""
  },
  {
@@ -10646,7 +10646,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Matrix shows every kit-able REQ live on all brands.",
-  "reason": "",
+  "reason": "Dec 21: Almash REQ-103 matrix written (almashdev PR 275: 84 of 179 CarmaCars REQs are kit-able, 95 not applicable). Kit-able items are ported one by one in almashdev; the matrix is not yet fully live on all 8 brands.",
   "test": ""
  },
  {
@@ -10816,7 +10816,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "One region works end to end with a test request.",
-  "reason": "",
+  "reason": "Dec 21: Almash REQ-105 (almashdev). Owner decision Dec 18: build everything, send nothing until a legal check (CASL and CAN-SPAM) and a warmed sending subdomain are approved. Build not started.",
   "test": ""
  },
  {
@@ -10856,7 +10856,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Every model and storage has a price and an offer, refreshed weekly.",
-  "reason": "",
+  "reason": "Dec 21: Almash REQ-106 (almashdev PR 60): price table with eBay, own buys and a manual Marketplace sample, factors as settings (offer 0.60, listing 0.90). Open: Kijiji source, Admin screen, eBay keys (owner step).",
   "test": ""
  },
  {
@@ -10866,7 +10866,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Profile verified with all sections filled, screenshot per section.",
-  "reason": "",
+  "reason": "Dec 21: not built. Needs the owner laptop for the search engine verification click; the profile data card is planned in /mnt/project-files/after-reset-dec15.md.",
   "test": ""
  },
  {
