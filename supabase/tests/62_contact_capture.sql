@@ -235,4 +235,27 @@ select test.eq('the privacy policy has the row for forms you start and its reten
 select test.ok('the server calls are the service role''s only', not has_function_privilege('anon', 'public.server_capture_contact(jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_capture_contact(jsonb)', 'execute') and has_function_privilege('service_role', 'public.server_capture_contact(jsonb)', 'execute'));
 select test.ok('the tables are not readable by visitors', not has_table_privilege('anon', 'contact_captures', 'select') and not has_table_privilege('authenticated', 'capture_sessions', 'select'));
+
+-- ================================================================ REQ-1249 and REQ-1254: the Leads dashboard (7344), every range, every source
+create function test.ldash(p_range text) returns jsonb language sql as $$ select public.door(test.id('cap_admin'), null, 'admin_read', 'lead_dashboard', jsonb_build_object('range', p_range)) $$;
+select test.ok('the dashboard has a source for the leads captured today, and the totals add up for every range',
+  (select bool_and((d -> 'totals' ->> 'captured')::int = (select sum((x ->> 'captured')::int) from jsonb_array_elements(d -> 'sources') x)
+                   and (d -> 'totals' ->> 'captured')::int = (select sum((x ->> 'captured')::int) from jsonb_array_elements(d -> 'series') x)
+                   and (d -> 'totals' ->> 'captured')::int >= 1)
+     from (select test.ldash(r) d from unnest(array['today', '7', '30', '90', 'all']) r) q));
+select test.ok('every source: booked never above requested, requested never above captured',
+  (select bool_and((x ->> 'booked')::int <= (x ->> 'requested')::int and (x ->> 'requested')::int <= (x ->> 'captured')::int)
+     from jsonb_array_elements(test.ldash('all') -> 'sources') x));
+select test.ok('a longer range never shows fewer captures', (test.ldash('today') -> 'totals' ->> 'captured')::int <= (test.ldash('7') -> 'totals' ->> 'captured')::int
+  and (test.ldash('7') -> 'totals' ->> 'captured')::int <= (test.ldash('30') -> 'totals' ->> 'captured')::int
+  and (test.ldash('30') -> 'totals' ->> 'captured')::int <= (test.ldash('90') -> 'totals' ->> 'captured')::int
+  and (test.ldash('90') -> 'totals' ->> 'captured')::int <= (test.ldash('all') -> 'totals' ->> 'captured')::int);
+select test.eq('the buckets: hours for today, days for 7 and 90, months for all', (test.ldash('today') ->> 'unit') || '/' || (test.ldash('7') ->> 'unit') || '/' || (test.ldash('90') ->> 'unit') || '/' || (test.ldash('all') ->> 'unit'), 'hour/day/day/month');
+select test.eq('7 days is seven day buckets, a range that is not one of the five reads as 30', (jsonb_array_length(test.ldash('7') -> 'series'))::text || '/' || (test.ldash('nonsense') ->> 'range'), '7/30');
+select test.ok('the game figures agree with themselves: the games add up by game and no more claims than plays',
+  (select (g ->> 'claims')::int <= (g ->> 'plays')::int and (g ->> 'plays')::int = (select sum((x ->> 'plays')::int) from jsonb_array_elements(g -> 'by_game') x)
+          and (g ->> 'claims')::int = (select sum((x ->> 'claims')::int) from jsonb_array_elements(g -> 'by_game') x)
+     from (select test.ldash('all') -> 'games' g) q));
+select test.ok('the dashboard is for signed-in staff only', not has_function_privilege('anon', 'app.lead_dashboard(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.lead_dashboard(uuid, jsonb)', 'execute'));
+select test.ok('the cookie jar is a discount game, on by default', 'jar' = any (app.game_kinds()) and (select (game_weights ->> 'jar')::numeric from program_settings limit 1) = 1);
 update program_settings set recovery_send_from_hour = 9, recovery_send_until_hour = 21, uptime_quiet_from_hour = 23, uptime_quiet_until_hour = 7;

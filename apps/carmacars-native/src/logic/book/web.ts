@@ -19,7 +19,7 @@ export { CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, type Channel } from '../../../..
 export { ADDRESS_LIMITED } from '../../../../../web/src/features/forms/address-words.ts';
 export { MYREQ } from '../../../../../web/src/features/booking/my-request-copy.ts';
 // the discount games of the request form (0081): the rules and layouts (rules.ts) and the words (game-copy.ts)
-export { bookingIneligible, claimMemory, claimProblems, claimWait, coinFlip, cupSwaps, addSeen, deck, dieFace, handValue, isReplay, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots,
+export { bookingIneligible, claimMemory, claimProblems, claimWait, coinFlip, cupSwaps, addSeen, deck, dieFace, handValue, isReplay, JAR_MAX, JAR_MIN, jarCookies, jarRound, jarVerdict, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots,
   PUMP_TARGET, pumpCents, pumpEnd, pumpMoney, savedWords, settle, shortScale, slotStops, slotStrip, tearProgress, TORN, wheelSlices, wheelStop, wonWords,
   type CoinSide, type GameCfg, type GameKind, type GameMemory, type HandResult, type PackCard, type PrizeWord, type PumpKnots } from '../../../../../web/src/features/games/rules.ts';
 export { GAME_OFFER, GAME_WORDS, SHORT_TERMS } from '../../../../../web/src/features/games/game-copy.ts';

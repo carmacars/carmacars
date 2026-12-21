@@ -113,6 +113,34 @@ export const dieFace = (r: () => number) => 1 + Math.min(5, Math.floor(r() * 6))
 export type CoinSide = 'heads' | 'tails';
 export const coinFlip = (r: () => number): CoinSide => (r() < 0.5 ? 'heads' : 'tails');
 export const MYSTERY_BOXES = 3;
+
+/** 7343 (REQ-1250): the cookie jar. A jar holds JAR_MIN to JAR_MAX cookies; the player picks one of three guesses, one of
+ *  them right. Like the coin and the dice it is for show: whatever the guess, the prize is the one the database drew. */
+export const JAR_MIN = 24, JAR_MAX = 96;
+export interface JarRound { count: number; choices: number[] }
+/** One round: the cookies in the jar and three different guesses (one under, the right count, one over). The wrong
+ *  guesses are 12 to 40 percent off the count. */
+export function jarRound(r: () => number): JarRound {
+  const count = JAR_MIN + Math.min(JAR_MAX - JAR_MIN, Math.floor(r() * (JAR_MAX - JAR_MIN + 1)));
+  const off = () => Math.max(6, Math.round(count * (0.12 + r() * 0.28)));
+  const lo = Math.max(JAR_MIN - 8, count - off()), hi = count + off();
+  return { count, choices: [lo, count, hi] };
+}
+/** The words after the guess: spot on, within 10 percent, or not quite (every guess still wins the prize). */
+export function jarVerdict(guess: number, count: number): 'spot' | 'close' | 'off' {
+  if (guess === count) return 'spot';
+  return Math.abs(guess - count) <= Math.max(2, count * 0.1) ? 'close' : 'off';
+}
+/** Where each cookie lies in the jar (x and y in percent of the jar's inside, y 0 at the bottom, a little rotation). The
+ *  cookies fill from the bottom in rows, so the pile's height tells the count. */
+export function jarCookies(count: number, r: () => number): Array<{ x: number; y: number; turn: number }> {
+  const perRow = 9;
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / perRow), col = i % perRow;
+    const shift = row % 2 ? 0.5 : 0;
+    return { x: Math.min(94, Math.max(6, ((col + shift + 0.5) / (perRow + 0.5)) * 100 + (r() - 0.5) * 3)), y: row * 8.5 + 3 + (r() - 0.5) * 2, turn: Math.round(r() * 360) };
+  });
+}
 export const PUMP_TARGET = 10000;
 export const pumpMoney = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
 
