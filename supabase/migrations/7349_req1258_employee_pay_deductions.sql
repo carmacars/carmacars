@@ -407,6 +407,57 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    where r.status = 'approved' and l.status = 'pending' and l.currency = 'CAD' and not app.staff_is_test(l.staff_id)
 $$;
 
+-- staff money that is not in this run: what each person will be paid later, why it waits and the payday it goes on
+-- (Abbas Dec 21: "Figure out the staff payouts too", every staff payout on the sheet). Before CPP, EI and income tax, which are
+-- worked out in the run that pays it. Read from the commissions, the clocked hours and the expenses as they stand.
+create function app.staff_due_later_rows() returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with s as (select app.today() as today, app.month_start(app.today()) as month, coalesce((app.settings()).payroll_pay_day, 10) as pay_day),
+  -- the next payday: this month's until it comes, then next month's
+  day as (select s.*, case when extract(day from s.today) < s.pay_day then s.month else (s.month + interval '1 month')::date end + s.pay_day - 1 as next_pay from s),
+  items as (
+    -- commissions in no approved pay line
+    select c.staff_id, 'commission' as kind, b.booking_number as item, c.amount_cents, c.status,
+           case when c.status = 'approved' then 'Approved: paid with the next payroll'
+                when c.status = 'pending_approval' then 'Earned: waits for an Admin to approve it under Staff commissions'
+                when b.status not in ('returned', 'closed') then 'The rental has not ended (return ' || to_char(app.local_date(b.return_at), 'FMMon FMDD') || ')'
+                when app.staff_home_address_missing(c.staff_id) then 'The staff member has no home address on their profile'
+                when not (app.booking_paid_in_full(b.id) or app.insurer_paid_in_full(b.id)) then 'The rental is not paid in full'
+                when exists (select 1 from disputes d where d.booking_id = b.id and d.status in ('open', 'evidence_submitted')) then 'A payment is disputed'
+                else 'Not earned yet' end as why,
+           case when c.status in ('approved', 'pending_approval') then day.next_pay end as pay_on
+      from staff_commissions c join bookings b on b.id = c.booking_id cross join day
+     where c.status in ('accruing', 'pending_approval', 'approved') and c.amount_cents <> 0 and c.payout_id is null
+       and not (c.id = any (app.payroll_taken_commissions(null)))
+    union all
+    -- field hours of this month so far, and of last month until its run is approved: each paid on the payday of the month after
+    select h.staff_id, 'hours', to_char(h.month, 'FMMonth') || ' hours, ' || round((h.f ->> 'minutes_total')::numeric / 60, 2) || ' h',
+           (h.f ->> 'wage_cents')::bigint + (h.f ->> 'overtime_cents')::bigint, 'accruing', 'Paid with the ' || to_char(h.month, 'FMMonth') || ' payroll', (h.month + interval '1 month')::date + h.pay_day - 1
+      from (select x.staff_id, m.month, day.pay_day, app.fp_figures(x.staff_id, m.month, least(day.today, (m.month + interval '1 month')::date - 1)) as f
+              from day cross join lateral (values (day.month), ((day.month - interval '1 month')::date)) m(month)
+              cross join lateral (select distinct s.staff_id from field_shifts s where s.voided_at is null and s.ended_at is not null
+                                     and s.started_at >= (m.month + time '00:00') at time zone 'America/Toronto'
+                                     and s.started_at < ((m.month + interval '1 month')::date + time '00:00') at time zone 'America/Toronto') x
+             where not exists (select 1 from field_pay_runs p where p.status in ('approved', 'paid') and p.period_start = m.month)) h
+     where coalesce((h.f ->> 'minutes_total')::integer, 0) > 0
+    union all
+    -- their own money, approved and in no pay line
+    select r.staff_id, 'expense', r.description, r.amount_cents, r.status,
+           case r.status when 'pending' then 'Waits for Finance to approve the expense' else 'Paid back with the next payroll' end, case r.status when 'owed' then day.next_pay end
+      from staff_reimbursements r cross join day
+     where r.status in ('pending', 'owed')
+       and not exists (select 1 from field_pay_lines l join field_pay_runs p on p.id = l.run_id where r.id = any (l.reimbursement_ids) and p.status in ('approved', 'paid')))
+  select coalesce(jsonb_agg(z.x order by z.name), '[]'::jsonb)
+    from (select coalesce(u.full_name, u.email) as name,
+                 jsonb_build_object('staff_id', i.staff_id, 'name', coalesce(u.full_name, u.email), 'total_cents', sum(i.amount_cents),
+                   'due_next_cents', coalesce(sum(i.amount_cents) filter (where i.pay_on is not null), 0), 'next_pay_on', min(i.pay_on),
+                   'items', jsonb_agg(jsonb_build_object('kind', i.kind, 'item', i.item, 'amount_cents', i.amount_cents, 'status', i.status, 'why', i.why, 'pay_on', i.pay_on)
+                                      order by i.pay_on nulls last, i.kind, i.item)) as x
+            from items i join users u on u.id = i.staff_id
+           where not app.staff_is_test(i.staff_id) and not app.user_is_admin(i.staff_id)
+           group by i.staff_id, u.full_name, u.email) z
+$$;
+
 -- a bank account saved in January for December's run: the January tax year first, then the payout
 select pg_temp.patch_fn('app.payroll_release_held()'::regprocedure, $o$or v_by is null then return 0; end if;$o$,
   $n$or v_by is null then return 0; end if;
@@ -520,7 +571,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['app.pays_as_employee(uuid)', 'app.payroll_formula(jsonb, numeric, numeric, numeric, numeric, numeric)', 'app.field_pay_line_figures()', 'app.pay_line_deductions(field_pay_lines)', 'app.pay_line_commissions_ok(field_pay_lines)',
-    'app.ntf_payload_pre1702(text, app_events, jsonb)', 'app.ntf_payload_pre7349(text, app_events, jsonb)', 'app.staff_payouts_build(uuid)', 'app.payroll_lines_refresh(boolean)', 'app.staff_payouts_release(uuid)', 'app.staff_payout_rows()', 'app.field_spend_hst_guard()', 'app.spend_hst_ok(bigint, bigint)', 'app.pay_line_expense_checks(uuid[])', 'app.staff_expense_settle(uuid, uuid, boolean)',
+    'app.ntf_payload_pre1702(text, app_events, jsonb)', 'app.ntf_payload_pre7349(text, app_events, jsonb)', 'app.staff_payouts_build(uuid)', 'app.payroll_lines_refresh(boolean)', 'app.staff_payouts_release(uuid)', 'app.staff_payout_rows()', 'app.staff_due_later_rows()', 'app.field_spend_hst_guard()', 'app.spend_hst_ok(bigint, bigint)', 'app.pay_line_expense_checks(uuid[])', 'app.staff_expense_settle(uuid, uuid, boolean)',
     'app.field_pay_line_expense()', 'app.payroll_upkeep(date)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
