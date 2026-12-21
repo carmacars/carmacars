@@ -8123,10 +8123,10 @@
   "id": "REQ-989",
   "title": "Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 31); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.",
-  "reason": "migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and compan...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)"
  },
  {
@@ -8423,10 +8423,10 @@
   "id": "REQ-999",
   "title": "Every call, text and email tied to its booking (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 21:54 UTC",
   "done_when": "the 6394 train is live, an email to rent@ shows on its booking's comms, the Unmatched list opens for an Admin and for customer service, and the 30-day backfill has run in rent@'s Apps Script.",
-  "reason": "migrations/6394_req999_comms_to_bookings.sql (inbound_emails: every email to the inboxes kept, card and ID numbers taken out, tied by a CC number in it or the sender's email; comms_reviewed; app.comms_link ties a phone conversation or an email to a booking, renter or ...",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-999 section: tied by booking number and by sender, kept once, card numbers removed, unmatched list, staff only, tie a number, move a text, tie an email, not a customer needs a reason, comms_list); web/src/lib/platform/inbound-email.test.ts (store first, e-Transfer notice stops there, store down is a 502)"
  },
  {
