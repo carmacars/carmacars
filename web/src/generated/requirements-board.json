@@ -10990,6 +10990,16 @@
   "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
  },
  {
+  "id": "REQ-1229",
+  "title": "The role agents answer on text, WhatsApp, Instagram and Messenger, not only email",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:24 UTC",
+  "done_when": "after phone service is topped up an agent's text reaches a renter, and after Meta is linked an agent answers a WhatsApp, an Instagram and a Messenger message on the live site.",
+  "reason": "migrations/7339_req1229_agents_answer_social.sql; web/src/server/social-outbox.ts, social-outbox-send.ts; office-agent/briefs/common.md",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (7339 lines); web/src/features/phone/phone.test.ts (social outbox)"
+ },
+ {
   "id": "REQ-1233",
   "title": "The call popup: no Edit button, the caller's name opens their profile, booking numbers show",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

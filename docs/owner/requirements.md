@@ -13347,6 +13347,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
 
+### REQ-1229 The role agents answer on text, WhatsApp, Instagram and Messenger, not only email
+- Status: in progress
+- Asked: Dec 21 2026 20:24 UTC
+- Owner: "I see the agents have been working over email, but I don't think they're working over text. Can you please make sure that all agents that we're supposed to be working are working?" and (20:26 UTC) "Make sure the agents have access to text, WhatsApp, social media, as well as email, because it seems like right now they're only responding on email."
+- Checked: Dec 21 live: all 6 agents run; texts fail only on Quo's prepaid credits (402 since Dec 19; agents fall back to email or the portal while texts are paused, 7338); WhatsApp, Instagram and Messenger were never linked to Meta (no WhatsApp number id, no Page token, no WHATSAPP_TOKEN), and a message there only opened a staff To do that nobody, agent or person, could answer from the site.
+- Rule: a WhatsApp, Instagram or Messenger message the auto reply hands over (To do auto_reply_handoff) is answered by an agent with reply_message, convo s:<To do id>: message_thread shows what that sender wrote, the answer is queued in social_outbox and sent by the phone job through Meta (the sender's 24 hours window only, REQ-613 holds), and the To do closes. Owner steps: top up Quo credits; link WhatsApp (coexistence with the WhatsApp Business app), the Facebook Page and Instagram in Meta.
+- Proof: supabase/migrations/7339_req1229_agents_answer_social.sql; web/src/server/social-outbox.ts, social-outbox-send.ts; office-agent/briefs/common.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7339 lines); web/src/features/phone/phone.test.ts (social outbox)
+- Done when: after Quo is topped up an agent's text reaches a renter, and after Meta is linked an agent answers a WhatsApp, an Instagram and a Messenger message on the live site.
+
 ### REQ-1233 The call popup: no Edit button, the caller's name opens their profile, booking numbers show
 - Status: not started
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)

@@ -18209,6 +18209,19 @@
     ]
   },
   {
+    "id": "REQ-1229",
+    "title": "The role agents answer on text, WhatsApp, Instagram and Messenger, not only email",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 21 2026 20:24 UTC",
+    "owner_quote": "\"I see the agents have been working over email, but I don't think they're working over text. Can you please make sure that all agents that we're supposed to be working are working?\" and (20:26 UTC) \"Make sure the agents have access to text, WhatsApp, social media, as well as email, because it seems like right now they're only responding on email.\"",
+    "rule": "a WhatsApp, Instagram or Messenger message the auto reply hands over (To do auto_reply_handoff) is answered by an agent with reply_message, convo s:<To do id>: message_thread shows what that sender wrote, the answer is queued in social_outbox and sent by the phone job through Meta (the sender's 24 hours window only, REQ-613 holds), and the To do closes. Owner steps: top up Quo credits; link WhatsApp (coexistence with the WhatsApp Business app), the Facebook Page and Instagram in Meta.",
+    "done_when": "after Quo is topped up an agent's text reaches a renter, and after Meta is linked an agent answers a WhatsApp, an Instagram and a Messenger message on the live site.",
+    "proof": "supabase/migrations/7339_req1229_agents_answer_social.sql; web/src/server/social-outbox.ts, social-outbox-send.ts; office-agent/briefs/common.md",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (7339 lines); web/src/features/phone/phone.test.ts (social outbox)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1233",
     "title": "The call popup: no Edit button, the caller's name opens their profile, booking numbers show",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
