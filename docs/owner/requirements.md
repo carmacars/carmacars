@@ -13745,7 +13745,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/seo/actions-model.ts has "'stale'"
 
 ### REQ-1274 A renter waiting at pickup alerts a person until someone takes it; agents never invent a handover; trip-started and return-day messages tell the truth (Dec 22 2026)
-- Status: in progress
+- Status: done
+- Live check: sql select exists (select 1 from staff_alert_rules where rule = 'renter_waiting_at_pickup') and exists (select 1 from staff_alert_rules where rule = 'field_job_not_covered') and not (app.settings()).notify_trip_started
 - Asked: Dec 22 2026 13:01 UTC (CC-10865, the coordinator's review for Abbas, who was alerted at 13:01 UTC)
 - Owner: CC-10865: the renter waited at the Queensway from 7:00 am, called 10 times (all missed), wrote "There no one here I've been waiting for 20 minutes"; the chat agent asked which car he wanted, the agents promised "a person will reply" and at 13:01 said the car "is ready for you"; he got "You're all set, trip started" at 12:36 while still waiting, and at 12:07 "Your rental ends tomorrow at 11:30 pm" for a rental ending that night.
 - Rule: a renter with a pickup from 1 hour ahead to 3 hours past and no handover who writes they are here (text or live chat), is missed twice on calls within an hour, or contacted us and nothing is recorded 20 minutes after the pickup, raises an urgent Fleet To do and the urgent staff alert renter_waiting_at_pickup (the person on the handover job and every Admin) plus the owners' agent WhatsApp; it repeats every 10 minutes until someone takes the To do or the handover is recorded. notify_trip_started is off. The "ends tomorrow" reminder goes only when the return is on the next Toronto day. Abbas Dec 22 14:30 UTC: "Moosa doesn't have a shift today?" (the 7:00 am handover went to a field person with no shift and no Tuesday morning availability): a job given out without a shift goes only to a field person whose availability covers its weekday and part of the day, and a renter's job within 2 hours that nobody acknowledged sends the urgent alert field_job_not_covered to the person on it and every Admin every 30 minutes until acknowledged. Agents never say a car is ready, someone is coming or a handover time unless the booking or an acknowledged field job shows it, and look up a renter's booking before answering (office-agent/briefs/common.md).
@@ -13761,3 +13762,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7394_req1278_partner_api.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/partner-api.md
 - Test: supabase/tests/99_req624_listing_key_read_only.sql (section 2: scopes, only the listed fields, no leak, isolation between partners)
 - Done when: on the live site a key made for 01 Motors reads its own leads and the day-by-day availability, a key made for Sauga City Rentals never sees 01 Motors' cars or leads, and neither key can read prices, names or contact details.
+
+### REQ-1275 A pickup near with no signed agreement alerts a person until someone takes it (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 18:05 UTC (the coordinator, from the CC-10843 finding; not Abbas's words)
+- Owner: no owner instruction. CC-10843: the CLA went out on Dec 14 with no signed rental agreement (six versions opened and voided); staff unlocked the car by text at the pickup time and recorded no handover, so the handover's signing check never ran and nobody was told.
+- Rule: a confirmed renter booking (not an insurer, owner or placeholder booking) whose renter has not signed, from 2 hours before the pickup to 3 hours after and not handed over, raises an urgent Fleet To do renter_unsigned_pickup and the urgent alert of REQ-1274 (rule renter_waiting_at_pickup: the person on the handover job and every Admin), repeated every 10 minutes by the reminders job until a person takes the To do, the renter signs or the handover is recorded. The To do closes itself when the renter signs or the car is handed over.
+- Proof: supabase/migrations/7392_req1275_unsigned_agreement_near_pickup.sql
+- Test: supabase/tests/99_overdue_returns.sql (section 10, 7392)
+- Done when: on the live site a confirmed booking 2 hours from pickup with no signed agreement pushes the assigned staff member and the Admins every 10 minutes until someone takes the To do or the renter signs.
+
+### REQ-1276 The role agents last the month on $200: a daily cap and the waste cut (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 18:10 and 18:21 UTC, Abbas: "Office agents: How many days did it take them to use $135 of that monthly credit? Let them resume and raise the limit a little bit, because from my understanding is that we have $200 of free credits anyways, right?" and "Yeah, the agents have to last a month with the $200. $17 a day is way too much. Figure out where it's being wasted and fix it."
+- Found (vps-ops agent-runs, Dec 22): about 2,600 runs Dec 14 to 22, 95% handed back. 2,079 were open To dos (fleet pickup_unrecorded 526, late_return 370, admin pickup_unrecorded_admin 254, finance deposit_hold_expiring 112: none finished); one renter conversation ran 19 times; every run carried the role's academy lessons (45,000 to 71,000 characters).
+- Rule: a daily cap of $6 a Toronto day (CARMA_DAILY_USD); from 75% of it only customer service and Sales run, customer items only (priority 1 to 3); Finance keeps $1 of the day for its high items (the toll and ticket sweep, REQ-1219); with under $0.10 left nothing starts until midnight. The month: CARMA_CREDIT_USD 200, pause at 95%. No academy lessons with each run; run budget $0.25, 20 turns (Finance $1, 40: one long browser run). The sweep skips the preview-only Admin queue, To do types agents ran 5 times without finishing one, more than 20 To dos a role a day, and a conversation handed back in the last 12 hours.
+- Proof: office-agent/agent.mjs, office-agent/sdk-runner.mjs, scripts/deploy/agents.sh, supabase/migrations/7393_req1276_agent_spend_cuts.sql
+- Test: office-agent/sdk-runner.test.mjs (REQ-1276 daily cap), office-agent/agent.test.mjs (REQ-1276), supabase/tests/99_req556_manager_invite_door.sql (7393)
+- Done when: after the restart the ledger shows no Toronto day over $6 for a week, and urgent chats and leads are still answered on a day near the cap.
+
+### REQ-1277 Never trust only a renter's word on dates, prices, payments or promises (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 18:21 UTC, Abbas (on CC-10856): "Geovanni should be dec24 I think idk. Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."
+- Rule: before a date, price or payment is confirmed or changed, the booking or offer, the agreement, the payments and our own messages and calls are checked. The agents' guard refuses an offer, request change, money step, or a customer message stating a date, time or amount until the run has read the booking and our own records (payments for money). In the agents' brief, the Staff guide (Customer service) and an academy section on every staff path.
+- Proof: office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, supabase/migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)
+- Test: office-agent/agent.test.mjs (REQ-1277)
+- Limit: the guard checks that the run read a booking and our messages (an attempted read counts, and it does not check it was this customer's); a message is caught by a pattern of dates, times, amounts and payment words.
+- Done when: a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.

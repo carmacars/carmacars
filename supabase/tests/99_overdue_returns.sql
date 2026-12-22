@@ -239,6 +239,26 @@ update field_jobs set status = 'acknowledged', acknowledged_at = now() where id 
 select app.job_cover_sweep(now() + interval '62 minutes');
 select test.eq('it repeats until the job is acknowledged, then stops',
   (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered' and payload ->> 'field_job_id' = test.id('or10:job')::text), 2);
+-- 7392 (REQ-1275): the pickup is near and the renter has not signed: the same urgent alert until a person takes it or the renter signs
+select test.mk_booking('OR-13', 'ORW', 'or_w', '2027-03-05 10:00', '2027-03-06 10:00', 'confirmed');
+select app.unsigned_pickup_sweep(timestamptz '2027-03-05 07:30 America/Toronto');
+select test.eq('unsigned 2.5 hours before the pickup: no alert yet', (select count(*)::int from tasks where task_type = 'renter_unsigned_pickup' and booking_id = test.id('booking:OR-13')), 0);
+select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:31 America/Toronto');
+select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:35 America/Toronto');
+select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:42 America/Toronto');
+select test.eq('unsigned within 2 hours: an urgent Fleet To do, and the urgent alert every 10 minutes',
+  (select priority || '/' || queue || '/' || count(*) over () from tasks where task_type = 'renter_unsigned_pickup' and booking_id = test.id('booking:OR-13'))
+  || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-13')::text),
+  'urgent/fleet/1/2');
+insert into documents (id, kind, title, storage_bucket, storage_path, sha256) values (test.id('doc:or13'), 'rental_agreement', 'RA', 'agreements', 'bookings/or13/ra.pdf', repeat('2', 64));
+insert into signature_requests (id, document_id, provider, status) values (test.id('sr:or13'), test.id('doc:or13'), 'builtin', 'completed');
+insert into rental_agreements (booking_id, agreement_number, template_version, document_id, document_sha256, signature_request_id, status, countersigner_name, renter_signed_at, completed_at)
+values (test.id('booking:OR-13'), 'RA-OR-13', 'rental-test', test.id('doc:or13'), repeat('2', 64), test.id('sr:or13'), 'completed', 'Or Cs', timestamptz '2027-03-05 08:50 America/Toronto', timestamptz '2027-03-05 08:50 America/Toronto');
+select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:55 America/Toronto');
+select test.eq('the renter signed: the To do closes and the alerts stop',
+  (select status from tasks where task_type = 'renter_unsigned_pickup' and booking_id = test.id('booking:OR-13'))
+  || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-13')::text),
+  'done/2');
 -- the return reminder says "tomorrow": only when the return is on the next Toronto day (fixed dates)
 select test.mk_booking('OR-11', 'ORY', 'or_w', '2027-03-02 07:00', '2027-03-02 23:30', 'confirmed');
 select test.mk_booking('OR-12', 'ORV', 'or_w', '2027-03-02 07:00', '2027-03-03 09:00', 'confirmed');

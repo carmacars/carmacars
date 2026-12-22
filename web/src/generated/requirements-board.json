@@ -11393,10 +11393,10 @@
   "id": "REQ-1274",
   "title": "A renter waiting at pickup alerts a person until someone takes it; agents never invent a handover; trip-started and return-day messages tell the truth (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 22 2026 13:01 UTC (CC-10865, the coordinator's review for Abbas, who was alerted at 13:01 UTC)",
   "done_when": "on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's \"I'm here\" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no \"trip started\" goes before the handover, and a same-day rental gets no \"ends tomorrow\".",
-  "reason": "migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md",
+  "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)"
  },
  {
@@ -11408,5 +11408,35 @@
   "done_when": "on the live site a key made for 01 Motors reads its own leads and the day-by-day availability, a key made for Sauga City Rentals never sees 01 Motors' cars or leads, and neither key can read prices, names or contact details.",
   "reason": "migrations/7394_req1278_partner_api.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/partner-api.md",
   "test": "supabase/tests/99_req624_listing_key_read_only.sql (section 2: scopes, only the listed fields, no leak, isolation between partners)"
+ },
+ {
+  "id": "REQ-1275",
+  "title": "A pickup near with no signed agreement alerts a person until someone takes it (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 18:05 UTC (the coordinator, from the CC-10843 finding; not Abbas's words)",
+  "done_when": "on the live site a confirmed booking 2 hours from pickup with no signed agreement pushes the assigned staff member and the Admins every 10 minutes until someone takes the To do or the renter signs.",
+  "reason": "migrations/7392_req1275_unsigned_agreement_near_pickup.sql",
+  "test": "supabase/tests/99_overdue_returns.sql (section 10, 7392)"
+ },
+ {
+  "id": "REQ-1276",
+  "title": "The role agents last the month on $200: a daily cap and the waste cut (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 18:10 and 18:21 UTC, Abbas: \"Office agents: How many days did it take them to use $135 of that monthly credit? Let them resume and raise the limit a little bit, because from my understanding is that we have $200 of free credits anyways, right?\" and \"Yeah, the agents have to last a month with the $200. $17 a day is way too much. Figure out where it's being wasted and fix it.\"",
+  "done_when": "after the restart the ledger shows no Toronto day over $6 for a week, and urgent chats and leads are still answered on a day near the cap.",
+  "reason": "office-agent/agent.mjs, office-agent/sdk-runner.mjs, scripts/deploy/agents.sh, migrations/7393_req1276_agent_spend_cuts.sql",
+  "test": "office-agent/sdk-runner.test.mjs (REQ-1276 daily cap), office-agent/agent.test.mjs (REQ-1276), supabase/tests/99_req556_manager_invite_door.sql (7393)"
+ },
+ {
+  "id": "REQ-1277",
+  "title": "Never trust only a renter's word on dates, prices, payments or promises (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 18:21 UTC, Abbas (on CC-10856): \"Geovanni should be dec24 I think idk. Check the dates urself don't just trust what renters say ever. Make sure that rule is followed.\"",
+  "done_when": "a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.",
+  "reason": "office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)",
+  "test": "office-agent/agent.test.mjs (REQ-1277)"
  }
 ]
