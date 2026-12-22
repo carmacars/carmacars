@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IDEMPOTENCY_CLASH, recheckCapture, recheckDelays } from './capture-check.ts';
-import { bookingIntentKey } from './intent-key.ts';
+import { bookingIntentKey, payRefusal } from './intent-key.ts';
 
 const CLASH = 'There is currently another in-progress request using this Idempotent Key (that probably means you submitted twice, and the other request is still going through): capture:pi_x.';
 const noSleep = async () => undefined;
@@ -56,4 +56,9 @@ test('a changed amount (promo code, staff edit) is a new key', () => {
 test('a debit fee and a gift card stay in the key', () => {
   assert.notEqual(bookingIntentKey(f, 1000), bookingIntentKey({ ...f, pay_choice: 'debit', card_fee_cents: 600 }, 1000));
   assert.notEqual(bookingIntentKey(f, 1000), bookingIntentKey({ ...f, gift_applied_cents: 500 }, 1000));
+});
+
+test('REQ-1271: a payment that cannot start is logged with the processor\'s own reason, long numbers masked', () => {
+  const e = Object.assign(new Error('The request_id 1234567890 was used'), { status: 400, code: 'duplicate_request' });
+  assert.equal(payRefusal(e), 'pay refused: 400 duplicate_request: The request_id *** was used');
 });

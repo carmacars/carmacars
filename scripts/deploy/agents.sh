@@ -68,8 +68,12 @@ if [ -f $t/anthropic.env ] && grep -q '^CARMA_ANTHROPIC_KEY=.' $t/anthropic.env;
     echo "[agents] Anthropic key updated on the server"
   fi
 fi
-for kv in CARMA_SITE=https://carmacars.ca CARMA_CREDIT_USD=150; do
+for kv in CARMA_SITE=https://carmacars.ca; do
   grep -q "^\${kv%%=*}=" $APP/agents.env || { echo "\$kv" >> $APP/agents.env; changed=1; }
+done
+# REQ-1276 (Abbas Dec 22: "the agents have to last a month with the \$200"): these are set on every install, not only when absent
+for kv in CARMA_CREDIT_USD=200 CARMA_PAUSE_PERCENT=95 CARMA_DAILY_USD=6; do
+  grep -qxF "\$kv" $APP/agents.env || { { grep -v "^\${kv%%=*}=" $APP/agents.env || true; echo "\$kv"; } > $APP/agents.env.new; install -m 600 $APP/agents.env.new $APP/agents.env; rm -f $APP/agents.env.new; changed=1; }
 done
 grep -q '^CARMA_KEY_' $APP/agents.env || { APP=$APP ROLES="\$ROLES" $APP/make-keys.sh; changed=1; }
 if [ -f $t/browser-secrets.env ]; then

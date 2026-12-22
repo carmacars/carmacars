@@ -1,5 +1,6 @@
 'use client';
 import './chat.css';
+import { storedPath } from '@/lib/track/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from '@/components/Link';
 import { usePathname } from 'next/navigation';
@@ -135,7 +136,7 @@ export function ChatWidget() {
     if (!cfg.chat || conv || open || !greetingAllowed(path ?? '/') || greetAutomated()) return;
     const g = greetVisit();
     if (g.done) return;
-    const page = path ?? '/';
+    const page = storedPath(path ?? '/')!;
     let live = true;
     let t: ReturnType<typeof setTimeout> | undefined;
     const plan = (after: number) => {
@@ -188,7 +189,7 @@ export function ChatWidget() {
     setError('');
     const ctx = pageContext(path);
     const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; on_shift: boolean; messages: Msg[] }>({
-      action: 'open', vid: visitorId(), sid: sessionId(), page: path, slug: ctx.slug, greeting: opts.greeting, greeting_page: opts.greetingPage, token: opts.token ?? conv?.token, device: device() });
+      action: 'open', vid: visitorId(), sid: sessionId(), page: storedPath(path), slug: ctx.slug, greeting: opts.greeting, greeting_page: storedPath(opts.greetingPage), token: opts.token ?? conv?.token, device: device() });
     if (!r.ok) { setError(r.error === 'limited' ? CHAT.limited : CHAT.unavailable); return null; }
     store.set(r.token);
     const c: Conv = { token: r.token, number: r.number, status: r.status, has_contact: r.has_contact };
