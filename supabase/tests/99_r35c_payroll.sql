@@ -336,5 +336,27 @@ select test.eq('in-person Sales staff are employees too: asked for their SIN on 
   (select format('%s|%s|%s', app.pays_as_employee(test.id('prx_shop')), t.assigned_to = test.id('prx_shop'), t.detail like 'Profile > Pay details%') from tasks t where t.dedupe_key = 'field_pay_details:' || test.id('prx_shop'))
   || '|' || app.pays_as_employee(test.id('prx_nosign')), 't|t|t|false');
 
+-- ================================================================ 9. REQ-1269 (7372): a commission that meets the rules needs nobody
+select test.mk_user('prx_late', 'va', 'sales');
+update staff_profiles set functions = array['sales'], sales_work_mode = 'in_person', onboarding_exempt = true where user_id = test.id('prx_late');
+create temp table prx_bk as select b.id, row_number() over (order by b.booking_number) as k from bookings b
+ where b.status in ('returned', 'closed') and app.booking_paid_in_full(b.id) and not exists (select 1 from disputes d where d.booking_id = b.id) order by b.booking_number limit 2;
+insert into staff_commissions (id, booking_id, staff_id, kind, scheme, month, base_cents, rate_bps, amount_cents, status, earned_at)
+select test.id('prx_c' || k), id, test.id('prx_late'), 'commission', 'sales_tier', case k when 1 then (select period_start from field_pay_runs where id = (select (v ->> 'run_id')::uuid from prx_mar)) else app.month_start(app.today()) end,
+       50000, 1000, 5000, 'pending_approval', now() from prx_bk;
+update program_settings set payroll_auto_approve = false;
+select test.eq('automatic pay off: an Admin approves', app.commissions_auto_approve(), 0);
+update program_settings set payroll_auto_approve = true;
+select app.commissions_auto_approve();
+select test.eq('returned and paid in full: approved by the site; the month still running: not yet', (select string_agg(status, ',' order by id = test.id('prx_c2')) from staff_commissions where staff_id = test.id('prx_late')), 'approved,pending_approval');
+create temp table prx_h9 as select id, payouts_held_at from field_pay_runs;
+update field_pay_runs set payouts_held_at = now() where id = (select (v ->> 'run_id')::uuid from prx_mar);
+select app.payroll_late_commissions();
+select app.payroll_late_commissions();
+select test.eq('it joins the held run on a line of its own, once, with a payout for the net that waits', (select format('%s|%s|%s|%s', count(*), max(l.commission_cents), bool_and(q.amount_cents = l.net_cents and l.vacation_cents = 200), max(q.status))
+  from field_pay_lines l left join payouts q on q.field_pay_line_id = l.id and q.status <> 'cancelled' where l.staff_id = test.id('prx_late')), '1|5000|t|pending_approval');
+update field_pay_runs r set payouts_held_at = h.payouts_held_at from prx_h9 h where h.id = r.id and r.payouts_held_at is distinct from h.payouts_held_at;
+select test.eq('...and the site says why', (select app.commission_pay_problem(c.id) is not null from staff_commissions c where c.id = test.id('prx_c2')), true);
+
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

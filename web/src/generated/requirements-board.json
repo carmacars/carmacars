@@ -11298,5 +11298,15 @@
   "done_when": "on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.",
   "reason": "migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)"
+ },
+ {
+  "id": "REQ-1269",
+  "title": "Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 02:54 UTC (Abbas)",
+  "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
+  "reason": "migrations/7372_req1269_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions)",
+  "test": "supabase/tests/99_r35c_payroll.sql (section 9)"
  }
 ]

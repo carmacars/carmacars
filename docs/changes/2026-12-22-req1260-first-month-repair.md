@@ -5,6 +5,9 @@ voided. Two and a half months paid up front count as one first month and one and
 statements that could not be rebuilt are rebuilt, and every held statement of the run is rebuilt on the corrected bills.
 The run stays held until an Admin approves it.
 
+## Guides
+No guide change: no screen, button or path is different.
+
 ## For admins
 - Money > Owner money > This run: the October insurance bills of cars that started in October show as paid by the first month paid up front.
 - Sala's and Aditya's Dec 10 statements are rebuilt with their open invoices taken off, like the others.
