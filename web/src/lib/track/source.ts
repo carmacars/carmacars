@@ -2,7 +2,8 @@
 // page, the campaign tags and an ad click id in one first-party cookie (cc_src, 90 days). Nothing is sent anywhere by
 // itself: the server reads the cookie only when the person sends a form or a request to book, and stores it with that
 // lead or booking (src/server/source.ts), so Sales sees "ChatGPT", "Google search" or "Google Ads" and the first page.
-// No imports: the script below runs in the page's <head>, and the parser runs on the server and in the unit test.
+// The script below runs in the page's <head> on its own; the parser runs on the server and in the unit test.
+import { storedPath } from './shared.ts';
 
 export const SRC_COOKIE = 'cc_src';
 export interface Touch { ref?: string; landing?: string; at?: string; utm?: Record<string, string>; click?: { kind: string; id: string } }
@@ -56,7 +57,7 @@ export function parseSource(raw: string | undefined | null): SourceCookie | null
     if (!t || typeof t !== 'object') return null;
     const x = t as Record<string, unknown>;
     const out: Touch = {};
-    const landing = cut(x.landing, 160); if (landing && landing.startsWith('/')) out.landing = landing;
+    const landing = storedPath(cut(x.landing, 160)); if (landing && landing.startsWith('/')) out.landing = landing;
     const ref = cut(x.ref, 260); if (ref) out.ref = ref;
     const at = cut(x.at, 30); if (at && !Number.isNaN(Date.parse(at))) out.at = at;
     if (x.utm && typeof x.utm === 'object') {

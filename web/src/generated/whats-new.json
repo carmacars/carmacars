@@ -1096,6 +1096,8 @@
     "admins": [
      "\"Website crash\" To dos now name what failed instead of \"Unknown error\".",
      "Public pages keep loading when something floods the public database API.",
+     "Error logs, leads and chats show a pay, signing or review page without its private link",
+     "Visitor history shows a pay, signing or review page without its private link",
      "\"Paid later\" on Owner money > This run now shows when a commission waits for the academy.",
      "The share of an insurer's cheque is paid with the next payroll, even when the person has not finished the academy.",
      "Money > Owner money > This run: the October insurance bills of cars that started in October show as paid by the first month paid up front.",
@@ -1110,15 +1112,23 @@
      "An owner statement that fails a payout check waits alone with one To do naming what is wrong; the rest are paid without a press.",
      "A renter waiting at pickup with nobody there sends you an urgent alert every 10 minutes until someone takes the To do.",
      "A renter's job 2 hours out that nobody acknowledged alerts you every 30 minutes.",
+     "A pickup 2 hours away with no signed agreement sends you an urgent alert every 10 minutes until someone takes the To do or the renter signs.",
+     "The agents now stop at $6 a day; near that, only customer service and Sales run, on customer messages and urgent To dos.",
+     "An agent can no longer confirm a date, price or payment without reading the booking and our own messages first.",
+     "In Settings > Channel partners, 01 Motors and Sauga City Rentals now show a key with two boxes: Free and busy days, Requests on their cars. The key is shown once; you decide how each partner gets theirs.",
      "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven; each owner is paid for their own days and the insurer's invoice stays."
     ],
     "staff": [
+     "Leads and chats show a pay, signing or review page without its private link",
+     "Visitor history shows a pay, signing or review page without its private link",
      "A call saying the car was dropped off opens your urgent To do to check the car and confirm the return.",
      "Nothing changes in the screens; renters ask about debit less.",
      "Your commissions are approved by themselves once the rental is returned and paid in full, and the month has ended.",
      "You only get jobs without a shift at times your availability covers: keep it up to date.",
      "Acknowledge each job in the field app, or the alerts repeat every 30 minutes.",
      "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do.",
+     "If your handover's renter has not signed, you get an urgent alert: do not hand over or unlock the car until the agreement is signed.",
+     "Never confirm a date, price or payment on a renter's word: check the booking, the agreement, the payments and our messages first.",
      "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven."
     ],
     "renters": [

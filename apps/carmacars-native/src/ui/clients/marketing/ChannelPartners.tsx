@@ -11,12 +11,15 @@ import { Muted, MsgNotice, confirmThen, when, type Msg } from './_ui';
 // their keys (shown once, revoked at once) and every call. Admins only.
 interface ChannelState {
   enabled: boolean;
-  partners: Array<{ id: string; name: string; status: string; markup_bps: number; commission_bps: number; allowed_classes: string[]; calls_per_minute: number; calls_today: number;
+  partners: Array<{ id: string; name: string; status: string; markup_bps: number; commission_bps: number; allowed_classes: string[]; calls_per_minute: number; calls_today: number; partner_id: string | null;
     keys: Array<{ id: string; prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null }> }>;
   calls: Array<{ at: string; partner: string | null; key: string | null; call: string; ok: boolean; code: string | null }>;
 }
 const SCOPES: Array<[string, string, boolean]> = [['availability:read', 'Locations and cars', true], ['rates:read', 'Availability and prices', true],
   ['bookings:create', 'Send booking requests', false], ['bookings:cancel', 'Cancel their own requests', false]];
+// A partner company's key (7394, REQ-1278) carries these two scopes only, never a listing scope.
+const PARTNER_SCOPES: Array<[string, string, boolean]> = [['partner:availability', 'Free and busy days', true], ['partner:leads', 'Requests on their cars', true]];
+const scopesOf = (pt: { partner_id: string | null }) => (pt.partner_id ? PARTNER_SCOPES : SCOPES);
 const pct = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, '')}%`;
 
 export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => {
@@ -59,8 +62,8 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
             <Button label={pt.status === 'active' ? 'Pause' : 'Resume'} variant="outline" disabled={pending} onPress={() => void run('channel_partner_save', { ...pt, status: pt.status === 'active' ? 'paused' : 'active' }, pt.status === 'active' ? 'Paused: its keys are refused.' : 'Active again.')} />
           </Row>
           <P style={{ marginTop: space.sm }}>Markup {pct(pt.markup_bps)} · commission {pct(pt.commission_bps)} · {pt.calls_per_minute} calls a minute · classes: {pt.allowed_classes.length ? pt.allowed_classes.join(', ') : 'all'} · {pt.calls_today} calls in the last day</P>
-          {SCOPES.map(([x, label, d]) => <Check key={x} label={label} on={on(pt.id, x, d)} onChange={(v) => setScopes({ ...scopes, [pt.id]: { ...scopes[pt.id], [x]: v } })} />)}
-          <Button label="Make a key" disabled={pending} testID="channel-key-create" onPress={() => void run('channel_key_create', { partner: pt.id, scopes: SCOPES.filter(([x, , d]) => on(pt.id, x, d)).map(([x]) => x) }, 'Key made.', (d) => setKey({ partner: pt.name, key: String(d.new_key ?? '') }))} />
+          {scopesOf(pt).map(([x, label, d]) => <Check key={x} label={label} on={on(pt.id, x, d)} onChange={(v) => setScopes({ ...scopes, [pt.id]: { ...scopes[pt.id], [x]: v } })} />)}
+          <Button label="Make a key" disabled={pending} testID="channel-key-create" onPress={() => void run('channel_key_create', { partner: pt.id, scopes: scopesOf(pt).filter(([x, , d]) => on(pt.id, x, d)).map(([x]) => x) }, 'Key made.', (d) => setKey({ partner: pt.name, key: String(d.new_key ?? '') }))} />
           <Muted>A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</Muted>
           {pt.keys.map((k) => (
             <View key={k.id} style={{ marginTop: space.sm }}>
