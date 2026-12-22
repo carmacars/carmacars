@@ -6,11 +6,13 @@ import { InviteLinkMaker } from './InviteLinkMaker';
 import { PARTNER_RULE_FIELDS, POLICY_FIELDS } from './partner-portal-fields';
 import { ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
 
+const WAYS: Record<string, string> = { calendar: 'An online calendar', spreadsheet: 'A spreadsheet', fleet_software: 'Fleet or rental software', phone: 'Call or text it', email: 'Ask it by email', none: 'Does not track it' };
+const availabilityLine = (a: R | null | undefined) => (a?.method ? `${WAYS[String(a.method)] ?? String(a.method)}${a.detail ? `: ${String(a.detail)}` : ''}` : 'Not told yet');
 const ruleRows = (r: R) => ruleLines(r as PartnerRules);
 
 type R = Record<string, unknown>;
 export type PortalDetail = {
-  invites?: R[]; price_requests?: R[]; in_review?: R[]; rules?: R | null; car_rules?: R[]; policies?: R[]; blocks?: R[]; booking_agreements?: R[];
+  invites?: R[]; price_requests?: R[]; in_review?: R[]; rules?: R | null; car_rules?: R[]; policies?: R[]; blocks?: R[]; booking_agreements?: R[]; files?: R[]; availability_method?: R | null;
 };
 
 // REQ-989 (6433): what the partner sends through the partner portal, on Admin's partner page: invite links, price requests
@@ -72,6 +74,13 @@ export async function PartnerPortalCards({ userId, base, id, p, cars, purchase }
         {carOptions.length > 0 && <Act ops action="partner_requirements_save" payload={{ partner_id: id }} label="Rules for one car" refresh={refresh}
           fields={[{ name: 'vehicle_id', label: 'Car', type: 'car', options: carOptions, required: true }, ...PARTNER_RULE_FIELDS(null)]} />}
         <p className="small muted">The deposit and kilometres go on the car&apos;s rates. A driver under the minimum age cannot book.</p>
+      </Card>
+      <Card title="Files and availability" testId="partner-files">
+        <Kv rows={[['Keeps track of availability', availabilityLine(p.availability_method)]]} />
+        <Table rows={p.files ?? []} empty="No agreement or VIN list sent." cols={[{ key: 'kind', label: 'What', render: (r) => (r.kind === 'vin_list' ? 'VIN list' : String(r.title ?? 'Rental agreement')) },
+          { key: 'vin_count', label: 'VINs', num: true, render: (r) => (r.kind === 'vin_list' ? `${String(r.vin_count)} (${String(r.matched ?? 0)} on its cars)` : '') },
+          { key: 'created_at', label: 'Sent', render: (r) => t(r.created_at) },
+          { key: 'document_id', label: '', render: (r) => (r.document_id && base === '/admin' ? <Link prefetch={false} className="link" href={`${base}/documents/${String(r.document_id)}`}>Open</Link> : null) }]} />
       </Card>
       <Card title="Insurance" testId="partner-policies" aside={<Act ops action="partner_policy_save" payload={{ partner_id: id }} label="Add a policy" refresh={refresh}
           fields={[{ name: 'vehicle_id', label: 'Only for one car (empty: all its cars)', type: 'car', options: carOptions }, ...POLICY_FIELDS(null)]} />}>

@@ -126,6 +126,8 @@ const config: NextConfig = {
       { source: '/owners.html', destination: '/list-your-car', permanent: true },
       { source: '/signin.html', destination: '/sign-in', permanent: true },
       { source: '/sign-up', destination: '/create-account', permanent: true },
+      // the live FAQ links here (6551); the program's page is the rental companies one
+      { source: '/partners', destination: '/partners/rental-companies', permanent: true },
       // REQ-935: the live map's public address answered 404; its page is Admin > Today > Visitors (sign-in first)
       { source: '/live-map', destination: '/admin/visitors', permanent: false },
       // r48 (3231): the GPS tracker page of release 36 moved to /trackers, one address for the product

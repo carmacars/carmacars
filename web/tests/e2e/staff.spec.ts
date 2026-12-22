@@ -53,8 +53,8 @@ async function mkUser(sql: Sql, tag: string, role: 'admin' | 'va' | 'field' | 'r
 // `past`: the car must also be free that many days back (a test that later moves its booking into the past;
 // the exclusion constraint bookings_no_double_booking refuses the move onto another booking of the car)
 async function freeCar(sql: Sql, start: number, days: number, past = 0) {
-  const from = new Date(Date.now() + start * 86_400_000); const to = new Date(from.getTime() + days * 86_400_000);
-  const since = past > 0 ? new Date(Math.min(from.getTime(), Date.now() - past * 86_400_000)) : from;
+  const from = new Date(Date.now() + start * 86_400_000); const to = new Date(from.getTime() + days * 86_400_000); // date-safe: a free car window has to be after now, and no day count is asserted
+  const since = past > 0 ? new Date(Math.min(from.getTime(), Date.now() - past * 86_400_000)) : from; // date-safe: a free car window has to be after now, and no day count is asserted
   const rows = await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id
     where l.status = 'published' and app.vehicle_bookable(v.id) and exists (select 1 from public_vehicle_listings pv where pv.vehicle_id = v.id) and v.partner_id is null and (not v.is_sample or v.sample_bookable)
       -- handed over in these tests: a car another test took off the fleet policy (its insurer not confirmed yet) is refused at handover (0078)
@@ -154,6 +154,11 @@ test('va: customer service reviews a request from the queue and sends the offer'
   await check(page, 'va queue');
   await page.screenshot({ path: `${SHOTS}/va-queue-${info.project.name}.png`, fullPage: true });
   await page.goto('/staff/today'); await expect(page.getByTestId('digest')).toBeVisible(); await check(page, 'va today');
+  // REQ-357: a staff member's profile form opens with what was saved
+  await page.goto('/staff/profile', { waitUntil: 'networkidle' });
+  await page.getByTestId('sp-display').fill('Casey S.'); await page.getByTestId('sp-display-save').click();
+  await expect(page.getByTestId('sp-display-msg')).toBeVisible();
+  await page.reload({ waitUntil: 'networkidle' }); await expect(page.getByTestId('sp-display')).toHaveValue('Casey S.');
   await page.goto('/staff/requests'); await expect(page.getByTestId('requests')).toContainText(req.booking_number); await check(page, 'va requests');
   await page.goto('/staff'); await page.locator(`a[href^="/staff/bookings/${req.booking_number}"]`).first().click();
   await page.waitForURL(new RegExp(`/staff/bookings/${req.booking_number}`));

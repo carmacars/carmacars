@@ -113,8 +113,28 @@ select app.hiring_field_to_call(now());
 select test.eq('a field applicant who passed the AI interview is invited to the live call with the booking link',
   (select status from job_applications where id = test.id('r35m_app_field')) || '/' || exists (select 1 from app_events where code = 'applicant_invited' and payload ->> 'application_id' = test.id('r35m_app_field')::text), 'invited/true');
 
--- REQ-503 (7395): a Sales applicant who passes the AI interview is hired by itself again (the setting defaults on; 07_notifications turns it off for its own counts)
+-- REQ-503 (7395): a Sales applicant who passes the AI interview is hired by itself; one under the bar, one the owner held (a hiring_auto_hires row)
+-- and one whose old outcome waits for a person (live_call) are not
 select test.eq('REQ-503: Sales hired on a pass is the default', (select column_default from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'hiring_auto_hire_sales'), 'true');
+create temp table r503_was as select id, hiring_auto_hire_sales h, hiring_ai_auto_decide d from program_settings;
+update program_settings set hiring_auto_hire_sales = true, hiring_ai_auto_decide = true;
+insert into job_applications (id, role_id, full_name, email, phone, status, knockouts)
+select test.id('r503_' || k), (select id from hiring_roles where va_function = 'sales' and staff_kind is distinct from 'field' order by slug limit 1), 'R503 ' || k, 'r503_' || k || '@example.test', '4165550102', 'interviewed', '{}'
+  from unnest(array['pass', 'low', 'held', 'old']) k;
+insert into ai_interviews (application_id, role_id, questions, state, expires_at, interview_score, recommendation, scored_at)
+select a.id, a.role_id, '[]', 'scored', now() + interval '7 days', case when a.id = test.id('r503_low') then 70 else 85 end, 'hire', now()
+  from job_applications a where a.id in (test.id('r503_pass'), test.id('r503_low'), test.id('r503_held'), test.id('r503_old'));
+insert into hiring_auto_hires (application_id, score, mark, ok, error, done_at) values (test.id('r503_held'), 0, 80, false, 'held', now());
+insert into hiring_ai_outcomes (application_id, outcome, score, mark) values (test.id('r503_old'), 'live_call', 85, 80);
+select app.hiring_ai_auto_decide(now());
+select test.eq('REQ-503: over the bar is a hire, under it is not', (select outcome from hiring_ai_outcomes where application_id = test.id('r503_pass')) || '/' || ((select outcome from hiring_ai_outcomes where application_id = test.id('r503_low')) = 'hire'), 'hire/false');
+select test.eq('REQ-503: only the one who passed is due for the hire', (select string_agg(e ->> 'id', ',') from jsonb_array_elements(public.server_hire_auto_due(50) -> 'applications') e
+  where (e ->> 'id')::uuid in (test.id('r503_pass'), test.id('r503_low'), test.id('r503_held'), test.id('r503_old'))), test.id('r503_pass')::text);
+select app.townhall_field_slots(now());
+select test.ok('REQ-503 (7399): the Wednesday call slots stay open to a Sales applicant invited before auto-hire came on', (select bool_and(r.id = any (d.role_ids)) from hiring_roles r, interview_days d
+  where r.va_function = 'sales' and d.note = 'Field calls in the hour before the weekly townhall (1068)' and d.day = (select max(day) from interview_days where note = d.note)));
+update program_settings p set hiring_auto_hire_sales = w.h, hiring_ai_auto_decide = w.d from r503_was w where w.id = p.id;
+delete from job_applications where id in (test.id('r503_pass'), test.id('r503_low'), test.id('r503_held'), test.id('r503_old'));
 
 -- ================================================================ 5. the townhall (item 16)
 insert into visitor_sessions (id, visitor_id, started_at) select gen_random_uuid(), gen_random_uuid(), now() - interval '7 days' from generate_series(1, 3);

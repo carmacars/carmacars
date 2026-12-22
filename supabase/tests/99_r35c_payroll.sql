@@ -394,5 +394,10 @@ select test.eq('once both are fixed the next daily job pays them: hours of both 
   format('%s / %s / %s / %s', test.prx_may_line('prx_over'), test.prx_may_line('prx_open'), (select l.minutes_total from field_pay_lines l where l.staff_id = test.id('prx_open')),
     (select count(*) from tasks t where t.status = 'open' and (t.dedupe_key like 'payroll_open_shift:' || test.id('prx_open') || ':%' or t.related_id in (select l.id from field_pay_lines l where l.staff_id = test.id('prx_over'))))), 'approved|t / pending_approval|f / 240 / 0');
 
+-- REQ-1283 (7402): each person's list opens their own statement's PDF, and nobody else's
+select test.eq('a pay statement in the list opens for its person only (My pay and Pay stubs)',
+  (select format('%s|%s|%s|%s', a.id = b.id, app.file_access(test.id('prx_over'), 'pay_statement', a.id), app.file_access(test.id('prx_good'), 'pay_statement', a.id), app.pdf_facts('pay_statement', a.id, test.id('prx_over')) is not null)
+     from (select app.staff_payee_summary(test.id('prx_over')) #>> '{statements,0,id}' as id) a, (select app.my_pay_stubs(test.id('prx_over')) #>> '{stubs,0,id}' as id) b), 't|t|f|t');
+
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

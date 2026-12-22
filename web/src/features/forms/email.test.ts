@@ -26,8 +26,8 @@ test('REQ-357: confusing field labels have an (i) tip that exists', async () => 
   const bare: string[] = []; const missing: string[] = [];
   for (const f of walk('src')) {
     for (const m of readFileSync(f, 'utf8').matchAll(/<(?:Field|ApplyWizardField)\b([^>]*?)\/?>/gs)) {
-      const label = /\blabel="([^"]+)"/.exec(m[1]!)?.[1]; const info = /\binfo="([^"]+)"/.exec(m[1]!)?.[1];
-      if (label && CONFUSING.test(label) && !/\binfo=/.test(m[1]!)) bare.push(`${f}: ${label}`);
+      const label = /\blabel="([^"]+)"/.exec(m[1] ?? '')?.[1]; const info = /\binfo="([^"]+)"/.exec(m[1] ?? '')?.[1];
+      if (label && CONFUSING.test(label) && !/\binfo=/.test(m[1] ?? '')) bare.push(`${f}: ${label}`);
       if (info && !infoText(info) && info.length < 40 && !info.includes(' ')) missing.push(`${f}: ${info}`);
     }
   }
