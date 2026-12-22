@@ -587,24 +587,14 @@ jobs:
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
           E="select *, dense_rank() over (order by visitor) p from client_errors where path = '/sign-in' and message = 'Unknown error' and created_at between '2026-12-22 03:00Z' and '2026-12-22 06:00Z'"
-          echo "== crashes: time, person, browser version, webview, frames"
-          P "select to_char(created_at at time zone 'UTC', 'HH24:MI:SS'), p, substring(ua from 'Version/[0-9.]+'), substring(ua from 'CriOS|GSA|Instagram|FBAN|FBIOS|WhatsApp|CarmaCars'), ua ~ 'Safari/', visitor is null, coalesce((select string_agg(split_part(l, '/', array_length(string_to_array(l, '/'), 1)), ' < ') from unnest((string_to_array(stack, E'\n'))[1:6]) l), '') from ($E) e order by created_at"
-          echo "== what those people did (person, time, kind, path without ids)"
-          P "select distinct e.p, to_char(v.at at time zone 'UTC', 'HH24:MI:SS'), v.kind, regexp_replace(split_part(v.path, '?', 1), '[0-9a-f-]{16,}|[0-9]{3,}', 'x', 'g'), v.ms from ($E) e join visitor_sessions s on s.visitor_id::text = e.visitor join visitor_events v on v.session_id = s.id where v.at between '2026-12-22 02:00Z' and '2026-12-22 08:00Z' order by 1, 2"
-          echo "== did they sign in (person, sessions, any with an account, tied by sign in, any session after the crash)"
-          P "select e.p, count(distinct s.id), bool_or(s.user_id is not null), bool_or(s.identified_by = 'sign_in'), bool_or(s.started_at > '2026-12-22 05:02Z') from ($E) e left join visitor_sessions s on s.visitor_id::text = e.visitor group by 1"
-          echo "== every Unknown error since Nov 25 (day, path group, count, people)"
-          P "select created_at::date, regexp_replace(path, '[0-9a-f-]{16,}|[0-9]{3,}', 'x', 'g'), count(*), count(distinct visitor) from client_errors where message = 'Unknown error' group by 1, 2 order by 1 desc limit 40"
-          echo "== Non-error thrown since the new reporter"
-          P "select created_at::date, regexp_replace(path, '[0-9a-f-]{16,}|[0-9]{3,}', 'x', 'g'), left(message, 200), count(*), count(distinct visitor) from client_errors where message like 'Non-error thrown%' group by 1, 2, 3 order by 1 desc limit 20"
-          echo "== rows per day and kind"
-          P "select created_at::date, string_agg(kind || '=' || n, ' ' order by kind) from (select created_at::date created_at, kind, count(*) n from client_errors where created_at > now() - interval '10 days' group by 1, 2) x group by 1 order by 1 desc"
-          echo "== REQ-436 values"
-          P "select notify_trip_started, notify_late_auto, notify_pickup_unrecorded_minutes, notify_not_back_minutes from program_settings order by effective_from desc limit 1"
-          echo "== REQ-981 chain (function, funds prepaids, applies the first month rule)"
-          P "select p.proname, p.prosrc like '%ensure_vehicle_prepaids%', p.prosrc like '%owner_invoice_first_month%' from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname like 'generate_owner_invoice%' order by 1"
-          echo "== REQ-981 faults (first month billed without its credit; an issued upfront first month with no prepaid): yes or no"
-          P "select exists (select 1 from owner_invoices i where i.kind = 'monthly' and i.status not in ('void', 'draft') and i.period_month = app.insurance_batch_month(i.vehicle_id) and exists (select 1 from owner_invoices u join owner_invoice_lines ul on ul.owner_invoice_id = u.id and ul.kind = 'first_month_insurance' where u.vehicle_id = i.vehicle_id and u.kind = 'upfront' and u.status not in ('void', 'draft')) and exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'insurance_fee' and l.amount_cents > 0) and not exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit')), exists (select 1 from owner_invoices u join owner_invoice_lines ul on ul.owner_invoice_id = u.id and ul.kind = 'first_month_insurance' where u.kind = 'upfront' and u.status not in ('void', 'draft') and not exists (select 1 from vehicle_prepaids p where p.vehicle_id = u.vehicle_id and p.kind = 'first_month_insurance'))"
+          echo "== browser (person, system version, build, rows)"
+          P "select p, substring(ua from 'iPhone OS [0-9_]+'), substring(ua from 'Mobile/[0-9A-Z]+'), count(*) from ($E) e group by 1, 2, 3"
+          echo "== where from (person, country, region, city in a hosting town, referrer kind, landing, visit number, consent, views)"
+          P "select distinct e.p, s.country, s.region, s.city in ('Ashburn', 'Boydton', 'Des Moines', 'San Jose', 'Chicago', 'Washington', 'Phoenix', 'Quincy', 'Cupertino', 'Las Vegas', 'Atlanta', 'Dallas'), s.referrer is not null, regexp_replace(s.landing_path, '[?].*', ''), s.visit_number, s.consent, s.page_views, to_char(s.started_at, 'DD HH24:MI'), to_char(s.last_seen_at, 'DD HH24:MI') from ($E) e join visitor_sessions s on s.visitor_id::text = e.visitor"
+          echo "== other Safari 27 people on /sign-in in the last 7 days (phone people who opened it, people who then had an account)"
+          P "select count(distinct s.visitor_id), count(distinct s.visitor_id) filter (where s.user_id is not null) from visitor_sessions s join visitor_events v on v.session_id = s.id where v.path like '/sign-in%' and v.kind = 'page_view' and s.device = 'phone' and v.at > now() - interval '7 days'"
+          echo "== the same people, any other error rows (path group, message kind)"
+          P "select e.p, regexp_replace(c.path, '[0-9a-f-]{16,}|[0-9]{3,}', 'x', 'g'), c.kind, left(regexp_replace(c.message, '[0-9]{4,}', 'x', 'g'), 100), count(*) from (select distinct p, visitor from ($E) y) e join client_errors c on c.visitor = e.visitor group by 1, 2, 3, 4"
           REMOTE
 
   agent-runs:
