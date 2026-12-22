@@ -7,6 +7,10 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 22 2026 03:15Z, release thread: clash resolved, FINAL)
+- REQ: 1273 (1269 uhma6p agents read call summaries; 1270 kzndfv payouts check themselves, no manual review; 1271 b8a0q5 renter card form hotfix and debit wording; 1272 17u08z staff pay without manual review)
+- Migration: 7375 (7369 kzndfv; 7370-7371 17u08z; 7372 uhma6p REQ-1269; 7373 b8a0q5 if needed; 7374 17u08z third migration, renumbered from 7372)
+
 ## Next free (Dec 22 2026 03:05Z, release thread)
 - REQ: 1272 (1269 17u08z staff pay without manual review; 1270 b8a0q5 renter card form hotfix; 1271 b8a0q5 debit wording and licence upload checks)
 - Migration: 7374 (7370-7372 17u08z REQ-1259/1269: Darren commissions, insurer cheque share, auto-approved commissions; 7373 b8a0q5 REQ-1271 if needed)
