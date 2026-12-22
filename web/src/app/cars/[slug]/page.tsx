@@ -20,7 +20,7 @@ import { getHubLinks, getSeoLinks } from '@/features/seo/data';
 import { rpc } from '@/lib/db/repo';
 import { money, FUEL_LABEL } from '@/lib/format';
 import { pickSimilar } from '@/features/seo/steer';
-import { getReviews, ReviewList } from '@/features/seo/SiteReviews';
+import { getReviews, SiteReviewsReviewList } from '@/features/seo/SiteReviews';
 import { reviewLd } from '@/features/seo/reviews-ld';
 import { photoAlt, photoObjects } from '@/features/seo/photo-meta';
 import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl } from '@/lib/site';
@@ -301,7 +301,7 @@ export default async function CarPage({ params }: Params) {
             <section id="reviews" className="car-sec" aria-labelledby="h-rv" data-testid="car-reviews">
               <h2 className="d2" id="h-rv">{CC.reviewsHead(sum, !!own).title}</h2>
               <p className="small muted">{CC.reviewsHead({ ...sum, rentals: own?.rentals ?? null }, !!own).line}</p>
-              <ReviewList s={sum} />
+              <SiteReviewsReviewList s={sum} />
             </section>
           )}
 

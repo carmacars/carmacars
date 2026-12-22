@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ACTION_WORDS, agoWords, clock, EVENT_WORDS, GROUP_WORDS, liveDo, liveRead, STRENGTH_WORDS, type LiveCfg, type LiveData, type SessionDetail, type Signal, type Visitor } from './staff';
 import { useContact } from '@/features/live-map/contact';
 import { liveWithoutContact } from './contact';
-import { showOnMap } from '@/features/live-map/focus';
+import { OPEN_VISITOR_EVENT, showOnMap, type OpenVisitorAsk } from '@/features/live-map/focus';
 import { personPages, roleLabel } from '@/features/live-map/roles';
 import { poller } from '@/lib/poll/poll';
 
@@ -50,6 +50,29 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
   useEffect(() => { if (openId) document.getElementById(`lv-${openId}`)?.scrollIntoView({ block: 'center' }); }, [openId]);
   const [sort, setSort] = useState<'score' | 'recent'>('score');
   const [only, setOnly] = useState(false);
+  // REQ-1246: the map card's Open in Visitors button: this visit's row opens, comes to the middle and shows itself for a moment
+  const live = useRef(raw);
+  useEffect(() => { live.current = raw; }, [raw]);
+  useEffect(() => {
+    if (!inVisitors) return;
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<OpenVisitorAsk>).detail;
+      if (!d?.session_id || !live.current.now.some((v) => v.id === d.session_id)) return;
+      d.found = true;
+      setOpen(d.session_id);
+      setKind(''); setCity(''); setSource(''); setOnly(false);
+      // a filter may have hidden the row: look for it after the list is drawn again
+      setTimeout(() => {
+        const row = document.getElementById(`lv-${d.session_id}`);
+        if (!row) return;
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        row.classList.add('lv-row--flash');
+        setTimeout(() => row.classList.remove('lv-row--flash'), 2500);
+      }, 50);
+    };
+    window.addEventListener(OPEN_VISITOR_EVENT, on);
+    return () => window.removeEventListener(OPEN_VISITOR_EVENT, on);
+  }, [inVisitors]);
   const [alert, setAlert] = useState<Visitor | null>(null);
   const seen = useRef<Set<string> | null>(null);
   const refresh = useCallback(async () => {

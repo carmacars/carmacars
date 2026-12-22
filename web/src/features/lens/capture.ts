@@ -89,6 +89,9 @@ function heard(j: Reply, v: View | null) {
 
 function startLive() {
   watched = true;
+  // REQ-1245: the server drops the stored frame when a watch starts, so the first live frame always carries the page, even when the
+  // page has not changed since the last copy (an unchanged page was skipped by hash, and staff waited on "Connecting" for ever)
+  lastHash = '';
   void send({ live: true });
   liveT = setInterval(() => { if (document.visibilityState === 'visible') void send({ live: true }); }, LIVE_MS);
 }

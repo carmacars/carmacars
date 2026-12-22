@@ -1,4 +1,5 @@
 'use client';
+import { ResultMsg } from '@/components/ui/Alerts';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { seoAct } from '@/server/actions/seo';
@@ -7,7 +8,6 @@ import { seoAct } from '@/server/actions/seo';
 // and kept by every rewrite), ask for a new version, and the business listings checklist with the exact name,
 // address and phone to paste into each platform.
 type Res = { ok: boolean; text: string } | null;
-const Msg = ({ r }: { r: Res }) => (r ? <p className={`alert ${r.ok ? 'alert--ok' : 'alert--error'}`} role={r.ok ? 'status' : 'alert'}><span>{r.text}</span></p> : null);
 
 function useRun() {
   const router = useRouter();
@@ -58,7 +58,7 @@ export function PageEditor({ p }: { p: PageRow }) {
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('seo_page_save', { slug: p.slug, regenerate: true }, [p.path], 'Asked for: a new version is written within minutes. Locked fields are kept.')}>Write again</button>
         {p.locked.length > 0 && <button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => run('seo_page_save', { slug: p.slug, regenerate: true, unlock: true }, [p.path], 'Unlocked and asked for a new version.')}>Unlock all and write again</button>}
       </p>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function ArticleEditor({ a }: { a: ArticleRow }) {
         <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={save}>Save</button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('article_save', { slug: a.slug, regenerate: true, brief: v.brief }, [a.path], 'Asked for: a new version is written within minutes and published when it passes the checks.')}>Write again</button>
       </p>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }
@@ -126,7 +126,7 @@ export function BusinessListings({ nap, listings }: { nap: Array<[string, string
             </tr>);
         })}
       </tbody></table>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }

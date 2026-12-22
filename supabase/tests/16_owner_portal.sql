@@ -232,9 +232,10 @@ select s.vehicle_id, s.id, 'signed_schedule', s.insurance_fee_cents, s.tracker_f
   from vehicle_schedules s where s.vehicle_id = test.opv('v1') and s.superseded_by is null
    and not exists (select 1 from vehicle_fee_history h where h.vehicle_id = s.vehicle_id);
 select app.generate_owner_invoice(test.opv('v1'), date '2026-11-01');
-select test.eq('trackers: no Tracker Fee on the 15th while the tracker is pending (the prepaid first month pays the Insurance Fee)',
+-- REQ-1260 (7355): a start on November 1 is in the batch of October 15, which the prepaid first month paid; November is a full month
+select test.eq('trackers: no Tracker Fee on the 15th while the tracker is pending (November is the month after the first one: the Insurance Fee only)',
   (select string_agg(l.kind, ',' order by l.kind) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
-    where i.vehicle_id = test.opv('v1') and i.period_month = date '2026-11-01'), 'insurance_fee,prepaid_credit');
+    where i.vehicle_id = test.opv('v1') and i.period_month = date '2026-11-01'), 'insurance_fee');
 select public.admin_record_tracker_installed(test.opv('v1'), test.id('o16_admin'), date '2026-12-16');
 select app.generate_owner_invoice(test.opv('v1'), date '2026-12-01');
 select test.eq('trackers: installed December 16, the Tracker Fee runs from then: 16 of 31 days of $20',

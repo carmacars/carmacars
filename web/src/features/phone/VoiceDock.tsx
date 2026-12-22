@@ -98,7 +98,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
           {(['keypad', 'contacts'] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`vc-tab${tab === t ? ' is-on' : ''}`}
             onClick={() => setTab(t)} data-testid={`voice-tab-${t}`}>{t === 'keypad' ? 'Keypad' : 'Contacts'}</button>)}
         </div>
-        {tab === 'contacts' ? <Contacts /> : <form className="vc-dial" onSubmit={(e) => { e.preventDefault(); dial(); }}>
+        {tab === 'contacts' ? <VoiceDockContacts /> : <form className="vc-dial" onSubmit={(e) => { e.preventDefault(); dial(); }}>
           <label className="vh" htmlFor="vc-number">Number to call</label>
           <input id="vc-number" className="vc-num" type="tel" inputMode="tel" autoComplete="off" autoFocus value={typed} placeholder="Enter a number"
             onChange={(e) => setTyped(e.target.value.replace(/[^0-9+*#()\s.-]/g, '').slice(0, 20))} data-testid="voice-number" />
@@ -154,7 +154,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
 }
 
 /** The contacts tab: the people called last, or a search by name or number; a tap calls (Sales: by the record, masked). */
-function Contacts() {
+function VoiceDockContacts() {
   const [q, setQ] = useState('');
   const [list, setList] = useState<VoiceContact[] | null | undefined>(undefined);
   useEffect(() => {

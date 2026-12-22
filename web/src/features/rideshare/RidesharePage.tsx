@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { PrintButton } from '@/features/incident-cards/PrintButton';
+import { PrintButton } from '@/components/PrintButton';
 import { Letters } from './Letters';
 import { RideshareStaffForm } from './RideshareStaffForm';
 import type { RideshareFacts } from './model';

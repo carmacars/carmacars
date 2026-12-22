@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { GiftCardFace } from '@/features/gift-cards/GiftCardFace';
-import { PrintButton } from '@/features/gift-cards/PrintButton';
+import { PrintButton } from '@/components/PrintButton';
 import '@/features/gift-cards/gift-cards.css';
 
 // The printable gift card (migration 3600): the link in the recipient's email and on the buyer's thank-you screen. The
@@ -27,7 +27,7 @@ export default async function GiftCardPrint({ params }: { params: Promise<{ toke
           <p><b>How to use it.</b> Sign in or create your account at carmacars.ca, open Gift cards and add the code. When you sign and pay for a booking, the balance is used before your card; what is left stays on the gift card.</p>
           <p>{g.expires_at ? `This voucher ends on ${new Date(g.expires_at).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Toronto' })}.` : 'It never expires.'} It pays the rental, its fees and the HST, never the refundable deposit.</p>
         </div>
-        <div className="gc-print__actions row"><PrintButton /><Link prefetch={false} className="btn btn--ghost" href={`/account/gift-cards?code=${encodeURIComponent(g.code)}`}>Add it to my account</Link></div>
+        <div className="gc-print__actions row"><PrintButton label="Print or save as PDF" testId="gift-print-button" size="md" /><Link prefetch={false} className="btn btn--ghost" href={`/account/gift-cards?code=${encodeURIComponent(g.code)}`}>Add it to my account</Link></div>
       </div>
     </section>
   );

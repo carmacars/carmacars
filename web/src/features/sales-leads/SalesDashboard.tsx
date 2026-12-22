@@ -5,7 +5,7 @@ import { minutes, pct, type CallTeam, type Dashboard, type Figures } from './mod
 
 const PERIODS: Array<['today' | 'week' | 'month', string]> = [['today', 'Today'], ['week', 'This week'], ['month', 'This month']];
 
-function Tiles({ f, testId }: { f: Figures; testId: string }) {
+function SalesDashboardTiles({ f, testId }: { f: Figures; testId: string }) {
   const items: Array<[string, string]> = [['Leads claimed', String(f.claimed)], ['Won', String(f.won)], ['Close rate', pct(f.close_rate, f.claimed)],
     ['Contacted', pct(f.contacted_pct, f.claimed)], ['First contact in', minutes(f.first_contact_minutes)], ['Claims that ran out', String(f.expired)]];
   return <div className="sl-dash" data-testid={testId}>{items.map(([k, v]) => <div key={k} className="sl-dash__tile"><span className="small muted">{k}</span><b>{v}</b></div>)}</div>;
@@ -18,9 +18,9 @@ export function SalesDashboard({ d, base }: { d: Dashboard; base: string }) {
     <section className="va-section pu-panel" aria-labelledby="sl-dash-h" data-testid="sales-dashboard">
       <div className="va-section__head"><h2 className="va-section__title" id="sl-dash-h">My leads</h2>
         <p className="va-section__note">{d.active} claimed now of {d.max_active} · {d.open_pool} open in the pool · <Link prefetch={false} className="link" href={base}>Open the lead list</Link></p></div>
-      <h3 className="small">Today</h3><Tiles f={d.today} testId="sales-dash-today" />
+      <h3 className="small">Today</h3><SalesDashboardTiles f={d.today} testId="sales-dash-today" />
       <details><summary className="small link">This week and this month</summary>
-        {PERIODS.slice(1).map(([k, l]) => <div key={k} className="stack" style={{ gap: 'var(--s-2)', marginTop: 'var(--s-3)' }}><h3 className="small">{l}</h3><Tiles f={d[k]} testId={`sales-dash-${k}`} /></div>)}</details>
+        {PERIODS.slice(1).map(([k, l]) => <div key={k} className="stack" style={{ gap: 'var(--s-2)', marginTop: 'var(--s-3)' }}><h3 className="small">{l}</h3><SalesDashboardTiles f={d[k]} testId={`sales-dash-${k}`} /></div>)}</details>
     </section>
   );
 }

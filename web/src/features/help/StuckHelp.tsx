@@ -25,7 +25,7 @@ const store = {
 };
 const tabOf = () => { const q = new URLSearchParams(window.location.search); return q.get('tab') ?? q.get('view') ?? null; };
 
-export function StuckHelp({ portal }: { portal: HelpPortal }) {
+export function HelpStuckHelp({ portal }: { portal: HelpPortal }) {
   const pathname = usePathname();
   const [settings, setSettings] = useState<Settings | null>(() => {
     if (typeof window === 'undefined') return null;

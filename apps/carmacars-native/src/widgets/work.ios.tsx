@@ -3,17 +3,17 @@ import { activityBackgroundTint, font, foregroundStyle, lineLimit, monospacedDig
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 // REQ-1191: the work Live Activity on the lock screen and in the Dynamic Island: a staff member's next check-in or check-out
-// with a countdown to its time, or an owner's car that is out now. Started and kept up to date by the app (sync.ts) from the
+// with a countdown to its time, an owner's car that is out now, or a renter's roadside help (an open accident or breakdown with its report clock). Started and kept up to date by the app (sync.ts) from the
 // glance read; a tap opens the page. Never a person's name, a phone number or an address: a booking number and a car.
 // props.until is '' when there is no clock (an owner's car that is out).
-export type WorkProps = { kind: 'job' | 'owner'; title: string; detail: string; until: string; path: string };
+export type WorkProps = { kind: 'job' | 'owner' | 'help'; title: string; detail: string; until: string; path: string };
 
 const Work = (p: WorkProps, env: LiveActivityEnvironment) => {
   'widget';
   const RED = '#E30613';
   const clock = p.until !== '';
   const due = clock ? new Date(p.until) : new Date();
-  const icon = p.kind === 'job' ? 'checkmark.circle.fill' : 'car.fill';
+  const icon = p.kind === 'job' ? 'checkmark.circle.fill' : p.kind === 'help' ? 'exclamationmark.triangle.fill' : 'car.fill';
   const tint = env.isLuminanceReduced ? '#FFFFFF' : RED;
   return {
     banner: (

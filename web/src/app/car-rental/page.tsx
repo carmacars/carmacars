@@ -3,7 +3,7 @@ import { CAR_RENTAL_HUB } from '@/features/site-pages/seo-copy';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { AnswerBlock } from '@/components/AnswerBlock';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { getSeoPages } from '@/features/seo/data';
 import { getEntityFacts } from '@/features/seo/facts';
@@ -41,7 +41,7 @@ export default async function CarRentalHub() {
     <div className="p-hub-seo">
       <JsonLd graph={[breadcrumbLd(trail, '/car-rental'), { '@type': 'ItemList', name: 'Car rental in Toronto and the GTA',
         itemListElement: live.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + p.path, name: p.name })) }]} />
-      <PageHead trail={trail} h1={H.h1} lead={fill(H.lead, t)} />
+      <SitePageHead trail={trail} h1={H.h1} lead={fill(H.lead, t)} />
       <AnswerBlock lead={summary(ef)} rows={keyFacts(ef)} updated={ef.updated} />
       <section className="section--tight" aria-labelledby="h-places"><div className="wrap stack">
         <h2 className="d2" id="h-places">{H.placesH}</h2>

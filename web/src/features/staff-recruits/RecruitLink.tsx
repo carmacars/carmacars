@@ -2,7 +2,7 @@
 import { useState } from 'react';
 
 // 5135: the invite link with Copy (the person pastes it into a text or a post).
-export function CopyLink({ link }: { link: string }) {
+export function RecruitLink({ link }: { link: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="stack">

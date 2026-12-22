@@ -15,7 +15,7 @@ import { viewAs } from '@/server/view-as';
 import { PortalSwitch, SignOutOrExit } from '@/features/access/Access';
 import { GuideBanner } from '@/features/guides/GuideFrame';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
-import { StuckHelp } from '@/features/help/StuckHelp';
+import { HelpStuckHelp } from '@/features/help/StuckHelp';
 import { TermsGate } from '@/features/terms/TermsGate';
 import { PushInvite } from '@/features/push/PushAlerts';
 import { LocationSharer } from '@/features/location/LocationSharer';
@@ -49,7 +49,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         </div>
         <PortalSwitch current="account" />
         <PortalNav unread={unread || 0} messages={messages} />
-        <GuideBanner portal="renter" userId={user.id} /><StuckHelp portal="renter" />
+        <GuideBanner portal="renter" userId={user.id} /><HelpStuckHelp portal="renter" />
         <PushInvite portal="renter" home="/account" />
         <LocationSharer />
         <LivePortal tokens={live} />

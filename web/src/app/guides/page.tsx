@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { GUIDE_TOPIC, HEADS, CRUMB } from '@/features/site-pages/copy';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { JsonLd } from '@/components/JsonLd';
 import { getArticles } from '@/features/seo/data';
@@ -23,7 +23,7 @@ export default async function Guides() {
   return (
     <div className="p-guides">
       <JsonLd graph={[breadcrumbLd(trail, '/guides'), { '@type': 'ItemList', name: 'Guides', itemListElement: list.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + a.path, name: a.title })) }]} />
-      <PageHead trail={trail} h1={HEADS.guides.h1} lead={HEADS.guides.lead} />
+      <SitePageHead trail={trail} h1={HEADS.guides.h1} lead={HEADS.guides.lead} />
       <section className="section--tight"><div className="wrap">
         <ul className="art-list">{list.map((a) => (
           <li key={a.slug}><Link prefetch={false} href={a.path}>

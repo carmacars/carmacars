@@ -313,9 +313,11 @@ select test.eq('O1 enrollment month (15 of 30 days): the prepaid first month pay
   (select days_billed || '/' || fees_cents || '/' || hst_cents || '/' || total_cents from owner_invoices where vehicle_id = test.id('vehicle:N') and period_month = date '2026-11-01'),
   '15/1250/163/1413');
 select app.generate_owner_invoice(test.id('vehicle:N'), date '2026-12-01');
-select test.eq('O1 the unused $225 is credited to the next charge: December = $450 - $225 + $25 = $250 + HST $32.50',
+-- REQ-1260 (7355): a car starting on Nov 16 is in the batch of Nov 15; the prepaid first month pays that whole month and
+-- December is a full month (Abbas Dec 21 2026: "Each month, he owes a full month")
+select test.eq('O1 the month after the first one is a full month: December = $450 + $25 + HST',
   (select fees_cents || '/' || hst_cents || '/' || total_cents from owner_invoices where vehicle_id = test.id('vehicle:N') and period_month = date '2026-12-01'),
-  '25000/3250/28250');
+  '47500/6175/53675');
 select test.eq('O5 the prepaid last month is still held', (select remaining_cents from vehicle_prepaids where vehicle_id = test.id('vehicle:N') and kind = 'last_month_insurance'), test.money('450.00'));
 update vehicles set exit_date = date '2027-01-10' where id = test.id('vehicle:N');
 select app.generate_owner_invoice(test.id('vehicle:N'), date '2027-01-01');

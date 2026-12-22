@@ -2,7 +2,7 @@
 import './bookings-now.css';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useState } from 'react';
-import { CarLine, Tile, Time, Who, Photo } from './parts';
+import { CarLine, Tile, Time, Who, PartsPhoto } from './parts';
 import { Act, type Field } from '@/features/admin/Act';
 import { ReturnedButton } from '@/features/handover/ReturnedButton';
 import {
@@ -171,7 +171,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
   );
 }
 
-function Tick({ ok, label, state }: { ok: boolean; label: string; state?: 'wait' | 'later' }) {
+function BookingsNowTick({ ok, label, state }: { ok: boolean; label: string; state?: 'wait' | 'later' }) {
   const words = ok ? 'done' : state === 'wait' ? 'scheduled' : state === 'later' ? 'at handover' : 'missing';
   return (
     <li className={`bn-tick ${ok ? 'is-ok' : state ? 'is-wait' : 'is-no'}`} title={`${label}: ${words}`}>
@@ -188,11 +188,11 @@ function Readiness({ r }: { r: Rental }) {
   const x = r.ready!;
   return (
     <ul className="bn-ready" aria-label={`Ready for ${r.number}`}>
-      <Tick ok={x.licence} label="Licence" />
-      <Tick ok={x.agreement} label="Signed" />
-      {x.paid !== undefined && <Tick ok={x.paid} label="Paid" />}
-      <Tick ok={x.deposit === 'yes'} label="Deposit" state={x.deposit === 'scheduled' ? 'wait' : undefined} />
-      <Tick ok={x.photos} label="Photos" state={!x.photos ? 'later' : undefined} />
+      <BookingsNowTick ok={x.licence} label="Licence" />
+      <BookingsNowTick ok={x.agreement} label="Signed" />
+      {x.paid !== undefined && <BookingsNowTick ok={x.paid} label="Paid" />}
+      <BookingsNowTick ok={x.deposit === 'yes'} label="Deposit" state={x.deposit === 'scheduled' ? 'wait' : undefined} />
+      <BookingsNowTick ok={x.photos} label="Photos" state={!x.photos ? 'later' : undefined} />
     </ul>
   );
 }
@@ -250,7 +250,7 @@ function FreeTile({ c, now, base }: { c: FreeCar; now: number; base: string | nu
   const why = c.why === 'out_of_service' ? 'Out of service' : c.why === 'cleaning' ? 'Cleaning' : c.why === 'repair' ? 'Repair' : c.why === 'service' ? 'Service' : 'In the shop';
   return (
     <li className={`bn-free${shop ? ' is-shop' : ''}`} data-testid={`bn-car-${c.code ?? c.id}`}>
-      <Photo car={c} size={96} />
+      <PartsPhoto car={c} size={96} />
       <span className="bn-free__text">
         <span className="bn-carline__name">{c.name}</span>
         <span className="bn-carline__id">{[c.code, c.plate].filter(Boolean).join(' · ')}</span>

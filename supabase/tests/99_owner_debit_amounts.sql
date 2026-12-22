@@ -31,12 +31,13 @@ create temp table oda_inv as
 select test.eq('a flat-rate or no-fee plan is never invoiced a monthly fee: only the two cars with fees are',
   (select string_agg(plate_label, ',' order by plate_label) from oda_inv), 'ODAFULL,ODANOTRK,ODAPART');
 select test.eq('no tracker installed: the Insurance Fee only', (select fees_cents from oda_inv where plate_label = 'ODANOTRK'), 45000::bigint);
-select test.eq('the car enrolled on the 11th: 20 of 30 days', (select days_billed || '/' || days_in_month from oda_inv where plate_label = 'ODAPART'), '20/30');
+-- REQ-1260 (7355): a car enrolled on the 11th is in the batch of October 15, so November is a full month
+select test.eq('the car enrolled on the 11th: November is a full month (the batch of October 15)', (select days_billed || '/' || days_in_month from oda_inv where plate_label = 'ODAPART'), '30/30');
 
 -- ================================================================ the plain line
 create temp table oda_plain as select plate_label, app.owner_invoice_plain(id, false) j, app.owner_invoice_plain(id, true) s from oda_inv;
 select test.eq('the fee as the agreement words it, and its period', (select (j ->> 'fee') || ' / ' || (j ->> 'period') from oda_plain where plate_label = 'ODAPART'), 'monthly fee / November 2026');
-select test.ok('how it was worked out: prorated, 20 of 30 days', (select j ->> 'how' like 'prorated: 20 of 30 days%' from oda_plain where plate_label = 'ODAPART'));
+select test.ok('how it was worked out: a full month', (select j ->> 'how' like 'full month%' from oda_plain where plate_label = 'ODAPART'), (select j ->> 'how' from oda_plain where plate_label = 'ODAPART'));
 select test.ok('a full month says so', (select j ->> 'how' like 'full month%' from oda_plain where plate_label = 'ODAFULL'));
 select test.ok('the line names the amount, the car, the fee and the period',
   (select j ->> 'line' ilike '$%: % c 300 odapart, monthly fee, november 2026' from oda_plain where plate_label = 'ODAPART'), (select j ->> 'line' from oda_plain where plate_label = 'ODAPART'));
