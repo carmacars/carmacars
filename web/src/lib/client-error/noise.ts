@@ -18,6 +18,16 @@ export function hydrationHints(doc: HintDoc): string {
     + ` font=${doc.querySelectorAll('font').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}`;
 }
 
+/** REQ-1059 (Dec 22): an error from another window (an iframe, or a script an extension or autofill puts in the page) is not
+ *  `instanceof Error` here, though it has a name, a message and a stack. Read as the error it is, its stack says whose it is
+ *  (foreignError) and its report names it, not "Unknown error". null: not an error. */
+export function asError(e: unknown): Error | null {
+  if (e instanceof Error) return e;
+  if (typeof e !== 'object' || e === null) return null;
+  const o = e as { name?: unknown; message?: unknown; stack?: unknown };
+  return typeof o.name === 'string' && typeof o.message === 'string' && typeof o.stack === 'string' ? (e as Error) : null;
+}
+
 /** r40: an error thrown by a script that is not ours (a browser extension, a password manager or autofill, a translator):
  *  the file it came from is another origin, or its stack has frames and none of them is on this site. */
 export function foreignError(origin: string, filename: string | null | undefined, stack: string | null | undefined): boolean {
