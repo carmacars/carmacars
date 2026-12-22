@@ -586,16 +586,48 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
-          E="select *, dense_rank() over (order by visitor) p from client_errors where path = '/sign-in' and message = 'Unknown error' and created_at between '2026-12-22 03:00Z' and '2026-12-22 06:00Z'"
-          echo "== browser (person, system version, build, rows)"
-          P "select p, substring(ua from 'iPhone OS [0-9_]+'), substring(ua from 'Mobile/[0-9A-Z]+'), count(*) from ($E) e group by 1, 2, 3"
-          echo "== where from (person, country, region, city in a hosting town, referrer kind, landing, visit number, consent, views)"
-          P "select distinct e.p, s.country, s.region, s.city in ('Ashburn', 'Boydton', 'Des Moines', 'San Jose', 'Chicago', 'Washington', 'Phoenix', 'Quincy', 'Cupertino', 'Las Vegas', 'Atlanta', 'Dallas'), s.referrer is not null, regexp_replace(s.landing_path, '[?].*', ''), s.visit_number, s.consent, s.page_views, to_char(s.started_at, 'DD HH24:MI'), to_char(s.last_seen_at, 'DD HH24:MI') from ($E) e join visitor_sessions s on s.visitor_id::text = e.visitor"
-          echo "== other Safari 27 people on /sign-in in the last 7 days (phone people who opened it, people who then had an account)"
-          P "select count(distinct s.visitor_id), count(distinct s.visitor_id) filter (where s.user_id is not null) from visitor_sessions s join visitor_events v on v.session_id = s.id where v.path like '/sign-in%' and v.kind = 'page_view' and s.device = 'phone' and v.at > now() - interval '7 days'"
-          echo "== the same people, any other error rows (path group, message kind)"
-          P "select e.p, regexp_replace(c.path, '[0-9a-f-]{16,}|[0-9]{3,}', 'x', 'g'), c.kind, left(regexp_replace(c.message, '[0-9]{4,}', 'x', 'g'), 100), count(*) from (select distinct p, visitor from ($E) y) e join client_errors c on c.visitor = e.visitor group by 1, 2, 3, 4"
+          echo "== auth log by kind, 03:50Z to 05:10Z Dec 22"
+          P "select payload->>'action', count(*), min(to_char(created_at at time zone 'UTC', 'HH24:MI')), max(to_char(created_at at time zone 'UTC', 'HH24:MI')) from auth.audit_log_entries where created_at between '2026-12-22 03:50Z' and '2026-12-22 05:10Z' group by 1"
+          echo "== new signed-in sessions in the window, per 10 minutes"
+          P "select to_char(date_bin('10 minutes', created_at, '2026-12-22 00:00Z') at time zone 'UTC', 'HH24:MI'), count(*) from auth.sessions where created_at between '2026-12-22 03:50Z' and '2026-12-22 05:10Z' group by 1 order by 1"
+          echo "== phones on /sign-in in the window (people, with an account), and people signed in on a phone right after"
+          P "select count(distinct s.visitor_id), count(distinct s.visitor_id) filter (where s.user_id is not null) from visitor_sessions s join visitor_events v on v.session_id = s.id where v.path = '/sign-in' and v.kind = 'page_view' and s.device = 'phone' and v.at between '2026-12-22 03:50Z' and '2026-12-22 05:10Z'"
           REMOTE
+
+  signin-webkit:
+    # Temporary: open the live sign-in page in WebKit and name anything rejected.
+    if: inputs.action == 'signin-diag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Open the page
+        run: |
+          mkdir -p /tmp/w; cd /tmp/w; npm init -y > /dev/null; npm i playwright@latest > /dev/null 2>&1; npx playwright install --with-deps webkit > /tmp/i.log 2>&1 || tail -5 /tmp/i.log
+          cat > t.js <<'JS'
+          const { webkit, devices } = require('playwright');
+          (async () => {
+            const b = await webkit.launch(); console.log('== webkit', b.version());
+            const run = async (name, o = {}) => {
+              const c = await b.newContext({ ...devices['iPhone 14'] });
+              if (o.phone) await c.addCookies([{ name: 'cc-signin', value: 'phone', url: 'https://carmacars.ca' }]);
+              await c.addInitScript(() => { window.addEventListener('unhandledrejection', (e) => { const r = e.reason; console.log('REJ', r instanceof Error, Object.prototype.toString.call(r), r && (r.message || r.type), r && r.target && r.target.tagName, String(r && r.stack).slice(0, 200)); });
+                window.addEventListener('error', (e) => { if (e.message) console.log('ERR', e.message, e.filename); }); });
+              const p = await c.newPage(); let n = 0;
+              p.on('console', (m) => { if (/^(REJ|ERR)/.test(m.text())) { n += 1; console.log(name, m.text().slice(0, 500)); } });
+              if (o.block) await p.route(o.block, (r) => r.abort());
+              await p.route('**/api/client-error', (r) => r.abort());
+              await p.goto('https://carmacars.ca/sign-in', { waitUntil: 'load', timeout: 30000 }).catch((e) => console.log(name, e.message.slice(0, 120)));
+              await p.waitForTimeout(3000);
+              if (o.leave) { await p.reload({ waitUntil: 'commit' }).catch(() => 0); await p.waitForTimeout(300); await p.reload().catch(() => 0); await p.waitForTimeout(2500); }
+              if (o.type) { await p.fill('input[name=email]', 'nobody@example.com').catch(() => 0); await p.click('[data-testid=use-phone]').catch(() => 0); await p.waitForTimeout(4000); }
+              console.log(name, 'rejected or thrown:', n); await c.close();
+            };
+            await Promise.all([run('email'), run('phone', { phone: 1 }), run('reload', { leave: 1 }), run('switch', { type: 1 }), run('phone-reload', { phone: 1, leave: 1 })]);
+            await Promise.all([run('no-turnstile', { phone: 1, block: /challenges\.cloudflare/ }), run('no-css', { block: /\.css/ }), run('no-font', { block: /woff2/ }), run('no-cf-script', { block: /cdn-cgi|cloudflareinsights/ }), run('no-api', { block: /\/api\/|rest\/v1|_rsc/ })]);
+            await b.close();
+          })();
+          JS
+          node t.js
 
   agent-runs:
     # REQ-1276: where the agents' API credit goes. Counts only (public logs): no titles, names or message text.
