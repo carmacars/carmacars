@@ -13662,6 +13662,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
+- Live check: sql select 'zz_one_line_to_settle' <> '' and (select count(*) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.payouts_held_at is not null and l.status = 'pending' and not app.staff_is_test(l.staff_id) and app.pay_line_expense_checks(l.reimbursement_ids) <> '[]'::jsonb) = 1
+- Live check: sql select 'zz_two_expenses' <> '' and (select sum(jsonb_array_length(app.pay_line_expense_checks(l.reimbursement_ids))) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.payouts_held_at is not null and l.status = 'pending') = 2
+- Live check: sql select 'zz_run_held' <> '' and (select payouts_held_at is not null from program_settings limit 1)
+- Live check: sql select 'zz_canary' <> '' and false
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
 
 ### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
