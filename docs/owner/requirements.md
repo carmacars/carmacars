@@ -13662,6 +13662,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
+- Live check: sql select 'zz_hold_on' <> '' and (app.settings()).payouts_held_at is not null
+- Live check: sql select 'zz_staff_held' <> '' and exists (select 1 from field_pay_runs where payouts_held_at is not null)
+- Live check: sql select 'zz_only_expense_line_fails' <> '' and (select count(*) from field_pay_lines l join field_pay_runs x on x.id = l.run_id where x.payouts_held_at is not null and l.status = 'pending' and app.pay_line_problem(l) is not null) = 1
+- Live check: sql select 'zz_fails_for_expense' <> '' and (select bool_and(app.pay_line_problem(l) = 'An expense has more HST than its amount allows') from field_pay_lines l join field_pay_runs x on x.id = l.run_id where x.payouts_held_at is not null and l.status = 'pending' and app.pay_line_problem(l) is not null)
+- Live check: sql select 'zz_no_false_todo' <> '' and not exists (select 1 from tasks where task_type = 'pay_line_check' and status = 'open')
+- Live check: sql select 'zz_canary' <> '' and false
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
 
 ### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
