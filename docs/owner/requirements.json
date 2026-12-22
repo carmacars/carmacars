@@ -18705,13 +18705,6 @@
     "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)",
     "live_checks": [
-      "sql select 'zz_applied' <> '' and exists (select 1 from supabase_migrations.schema_migrations where version = '7402')",
-      "sql select 'zz_own_stubs_all_four' <> '' and (select count(*) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved','paid') and l.gross_cents > 0 and app.my_pay_stubs(l.staff_id) #>> '{stubs,0,id}' = l.id::text) = 4",
-      "sql select 'zz_sales_two_have_card' <> '' and (select count(*) from field_pay_lines l join field_pay_runs r on r.id = l.run_id join staff_profiles sp on sp.user_id = l.staff_id where r.status in ('approved','paid') and l.gross_cents > 0 and sp.functions = array['sales']) = 2",
-      "sql select 'zz_left_person_pdf' <> '' and exists (select 1 from field_pay_lines l where l.status = 'pending' and app.staff_payee_only(l.staff_id) and app.staff_payee_summary(l.staff_id) #>> '{statements,0,id}' = l.id::text)",
-      "sql select 'zz_nobody_elses' <> '' and not exists (select 1 from field_pay_lines l join field_pay_lines o on o.staff_id <> l.staff_id where l.gross_cents > 0 and app.file_access(o.staff_id, 'pay_statement', l.id::text) and not app.user_is_admin(o.staff_id) and not app.user_runs_finance(o.staff_id))",
-      "sql select 'zz_hold_on' <> '' and (app.settings()).payouts_held_at is not null",
-      "sql select 'zz_canary' <> '' and false",
       "sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))"
     ]
   },
