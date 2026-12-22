@@ -4780,15 +4780,15 @@
     "id": "REQ-284",
     "title": "Open owner questions and missed booking items go to the Rental Desk artifact",
     "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 28 21:35 (chat turn 6898) and Nov 29 04:50 (turn 6981)",
     "owner_quote": "\"For F, those questions should all be in the rental desk artifact that you've created.\" / \"build everything thats been missed and any booking shit thats been missed should go to the rental desk artifact\"",
     "rule": "every open owner question about a booking, invoice or rental, and every booking item an audit finds undone, is a row in the Rental Desk artifact with the question in its note, not only in chat.",
     "done_when": "after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.",
-    "proof": "none yet (the Rental Desk artifact holds rows for CC-10600, CC-10674, INS-drafts and AUDIT-1129 as of Nov 29)",
-    "test": "GAP (a manual step)",
+    "proof": "Replaced by Admin To dos (checked Dec 22): open booking and money questions are To dos tied to a booking (deposit_money_review, release_deposit, recover_charge_review, etransfer_match, agent_handback in list_todos). The Rental Desk artifact holds 63 rows, the last one written Dec 4. It is left as it is, nothing deleted.",
+    "test": "not a code rule: an artifact, replaced by Admin To dos",
     "live_checks": [
-      "owner supplier and desk follow-up, artifacts not code"
+      "doc docs/owner/requirements.md has \"Replaced by Admin To dos (checked Dec 22)\""
     ]
   },
   {
@@ -9292,15 +9292,15 @@
     "id": "REQ-546",
     "title": "Estimate Twilio-only cost and direct incoming calls",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 2 14:22",
     "owner_quote": "\"estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded\"",
     "rule": "Estimate monthly calls, minutes and numbers from real usage and compare Quo plus forwarding against Twilio-only with direct incoming calls. Report the numbers.",
     "done_when": "A cost comparison with real usage figures is in the queue doc and sent to the owner.",
-    "proof": "docs/finance/phone-cost-comparison.md (method and unit prices; usage counts unknown: production not read)",
+    "proof": "docs/finance/phone-cost-comparison.md section 3 (real calls and minutes, Dec 22) from the vps-ops action call-volume; open: seats and numbers on the Quo bill, numbers on the Twilio bill",
     "test": "to be added with the work",
     "live_checks": [
-      "owner run the read-only query in docs/finance/phone-cost-comparison.md section 3 on the live database, read seats and numbers on the Quo bill and minutes on the Twilio usage page, then choose Quo plus forwarding or Twilio only"
+      "owner open the Quo billing page and the Twilio numbers page on the laptop so Claude reads the seats and numbers, then choose Quo plus forwarding or Twilio only"
     ]
   },
   {
@@ -9936,12 +9936,12 @@
     "id": "REQ-584",
     "title": "Compare charge screenshots; message renters; update Rental Desk",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 3 19:00",
     "owner_quote": "\"message them on quo and tell them what they owe and why and what happened\"",
     "rule": "Compare the old and new succeeded and refunded charge lists, say which are holds returned and which are rental charges, message renters on Quo what they owe and why for real charges, update the Rental Desk, and tell the owner about unrefunded deposits. No refund or money move is made without the owner.",
     "done_when": "A written comparison, Rental Desk updated, renter messages sent, unrefunded deposits listed.",
-    "proof": "not started",
+    "proof": "Dec 22 check (Admin connector, read only): CC-10481 $217.26 and CC-10580 $289.98 still show paid because the Stripe refunds were never recorded on the bookings; no $507.24 payment found; the $1,000 e-Transfer deposit on CC-10481 is still held (deposit review open). The renter was texted Dec 4; no second text sent. His later booking CC-10843 is confirmed and its $214.53 is paid; no $1,000 card payment or hold found for its deposit Dec 8 to 17.",
     "test": "to be added with the work",
     "live_checks": [
       "owner Admin > To do: approve the prepared deposit release for CC-10481 after the renter pays the $507.24 Stripe reversed (no money moves without the owner)"

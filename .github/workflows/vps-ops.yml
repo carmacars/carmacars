@@ -47,6 +47,8 @@ name: vps-ops
 #   offer-audit          read only (REQ-1217): who created and sent the offer on recent bookings (agent role, person kind or system) and every offer tool call by an agent key.
 #   todo-pile            read only (REQ-1022): open To dos by type, queue and age, how many carry an agent note, and the 7320 dedupe state.
 #                        Counts only.
+#   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
+#                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -54,7 +56,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check, offer-audit, alert-trace]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -542,6 +544,28 @@ jobs:
           echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
           REMOTE
           echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"
+
+  call-volume:
+    # REQ-546: real call usage for the Quo plus forwarding versus Twilio-only cost comparison. Totals only (public logs).
+    if: inputs.action == 'call-volume'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Calls and minutes (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/cv.txt
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 60; }
+          echo "== calls per month (month, direction, missed, calls, minutes)"
+          P "select to_char(date_trunc('month', started_at), 'YYYY-MM'), direction, missed, count(*), round(sum(coalesce(duration_seconds, 0)) / 60.0) from phone_activity where kind = 'call' and started_at >= now() - interval '90 days' group by 1, 2, 3 order by 1, 2, 3"
+          echo "== last 90 days (calls, outside numbers, staff lines that took or made a call)"
+          P "select count(*), count(distinct thread_id), count(distinct staff_user_id) from phone_activity where kind = 'call' and started_at >= now() - interval '90 days'"
+          echo "== texts last 90 days (in, out)"
+          P "select count(*) filter (where direction = 'in'), count(*) filter (where direction = 'out') from phone_activity where kind = 'text' and started_at >= now() - interval '90 days'"
+          REMOTE
+          echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
 
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
