@@ -8663,10 +8663,10 @@
   "id": "REQ-885",
   "title": "Video attached: look and fix (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 7 2026 20:59 UTC",
   "done_when": "the issue in the video is identified and fixed.",
-  "reason": "Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.",
+  "reason": "",
   "test": ""
  },
  {
@@ -8823,10 +8823,10 @@
   "id": "REQ-901",
   "title": "Screenshot attached: look and fix (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 7 2026 21:33 UTC",
   "done_when": "the issue in the screenshot is identified and fixed.",
-  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.",
+  "reason": "",
   "test": ""
  },
  {
@@ -8956,7 +8956,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 15:39 UTC",
   "done_when": "the email is identified, its cause fixed or explained.",
-  "reason": "Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.",
+  "reason": "Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).",
   "test": ""
  },
  {
@@ -9016,7 +9016,7 @@
   "status": "not started",
   "asked": "Dec 8 2026 19:04 UTC",
   "done_when": "email facts recorded and acted on.",
-  "reason": "Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.",
+  "reason": "Dec 22: the one named fact, the card processor dispute won (CA$825.68), is recorded in REQ-037 and REQ-736 proof and memory. The other emails he meant are not identified; the inbox sweep (memory inbox-sweep) covers rent@ and info@.",
   "test": ""
  },
  {
@@ -9083,10 +9083,10 @@
   "id": "REQ-927",
   "title": "Screenshot (this seems bad) (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 7 2026 14:41 UTC",
   "done_when": "identified from screenshot.",
-  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.",
+  "reason": "",
   "test": ""
  },
  {

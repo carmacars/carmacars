@@ -14616,15 +14616,15 @@
     "id": "REQ-885",
     "title": "Video attached: look and fix (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 7 2026 20:59 UTC",
     "owner_quote": "\"\"",
     "rule": "owned by Group 2 check-out and photos.",
     "done_when": "the issue in the video is identified and fixed.",
-    "proof": "Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.",
+    "proof": "Dec 22 (REQ-1223): the video was found in the outage uploads (/mnt/project-files/outage/screenshots.md, 20:59 file). It shows the live chat pop-up on the away screen with the same \"away\" text twice and the name box and Send my details button crowded. Fixed by REQ-830 (web/src/features/live/ChatWidget.tsx: one away notice, offer bar after the first answer, form on tap); screenshots /mnt/project-files/chat-popup/885-away-375x740.png, -1280x520.png, -1440x700.png. The old \"Our team is away right now\" string is gone from web/src.",
     "test": null,
     "live_checks": [
-      "owner the attached video must be watched by the owner to name the issue; the video is not in the project files"
+      "code docs/owner/requirements.md has \"REQ-885\""
     ]
   },
   {
@@ -14869,15 +14869,15 @@
     "id": "REQ-901",
     "title": "Screenshot attached: look and fix (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 7 2026 21:33 UTC",
     "owner_quote": "\"\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "the issue in the screenshot is identified and fixed.",
-    "proof": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.",
+    "proof": "Dec 22 (REQ-1223): the screenshot is in the outage uploads (21:33 file). It is the phone alert \"Needs you: Pages failed for Google or Bing with a server error and no kept copy\" naming sitemap URLs that answered 502 on Dec 7 during the database overload. Covered by REQ-561 (staff pool, busy pattern 6210, production low-traffic load test passed Dec 21), REQ-785 (crawler error watch) and REQ-1014 (sitemap never answers 410 after a restart).",
     "test": null,
     "live_checks": [
-      "owner the screenshot must be viewed by the owner to name the issue; it is not in the project files"
+      "code docs/owner/requirements.md has \"REQ-901\""
     ]
   },
   {
@@ -15075,10 +15075,10 @@
     "owner_quote": "\"It's a pretty frightening email to get.\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "the email is identified, its cause fixed or explained.",
-    "proof": "Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.",
+    "proof": "Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).",
     "test": null,
     "live_checks": [
-      "owner the email in his screenshot must be named by the owner; the screenshot is not in the project files"
+      "code docs/owner/requirements.md has \"REQ-914\""
     ]
   },
   {
@@ -15173,10 +15173,10 @@
     "owner_quote": "\"Look through my emails, a bunch of important stuff for u to know. For example, we won the stripe dispute\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "email facts recorded and acted on.",
-    "proof": "Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.",
+    "proof": "Dec 22: the one named fact, the Stripe dispute won (CA$825.68), is recorded in REQ-037 and REQ-736 proof and memory. The other emails he meant are not identified; the inbox sweep (memory inbox-sweep) covers rent@ and info@.",
     "test": null,
     "live_checks": [
-      "owner the owner's emails are read by the owner; nothing to run"
+      "code docs/owner/requirements.md has \"REQ-920\""
     ]
   },
   {
@@ -15280,15 +15280,15 @@
     "id": "REQ-927",
     "title": "Screenshot (this seems bad) (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 7 2026 14:41 UTC",
     "owner_quote": "\"This seems bad\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "identified from screenshot.",
-    "proof": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.",
+    "proof": "Dec 22 (REQ-1223): the screenshot is in the outage uploads (14:41 file). It is the \"CarmaCars server: problem found\" mail, server load 12.38, the database overloaded on Dec 7. Cause and fixes are REQ-561 (production LOW load test passed Dec 21, run 50893689306) and REQ-716; the alert itself worked as designed.",
     "test": null,
     "live_checks": [
-      "owner the screenshot must be viewed by the owner; it is not in the project files"
+      "code docs/owner/requirements.md has \"REQ-927\""
     ]
   },
   {

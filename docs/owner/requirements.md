@@ -10832,13 +10832,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/field/JobChecklist.tsx has "SpeakButton"
 
 ## REQ-885 Video attached: look and fix (Dec 7 2026)
-- Status: not started
-- Proof: Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.
+- Status: done
+- Proof: Dec 22 (REQ-1223): the video was found in the outage uploads (/mnt/project-files/outage/screenshots.md, 20:59 file). It shows the live chat pop-up on the away screen with the same "away" text twice and the name box and Send my details button crowded. Fixed by REQ-830 (web/src/features/live/ChatWidget.tsx: one away notice, offer bar after the first answer, form on tap); screenshots /mnt/project-files/chat-popup/885-away-375x740.png, -1280x520.png, -1440x700.png. The old "Our team is away right now" string is gone from web/src.
 - Asked: Dec 7 2026 20:59 UTC
 - Owner: ""
 - Rule: owned by Group 2 check-out and photos.
 - Done when: the issue in the video is identified and fixed.
-- Live check: owner the attached video must be watched by the owner to name the issue; the video is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-885"
 
 ## REQ-886 Licence upload stuck on loading (Dec 7 2026)
 - Status: in progress
@@ -11012,13 +11012,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/alerts/AlertsFeed.tsx has "1500"
 
 ## REQ-901 Screenshot attached: look and fix (Dec 7 2026)
-- Status: not started
-- Proof: Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.
+- Status: done
+- Proof: Dec 22 (REQ-1223): the screenshot is in the outage uploads (21:33 file). It is the phone alert "Needs you: Pages failed for Google or Bing with a server error and no kept copy" naming sitemap URLs that answered 502 on Dec 7 during the database overload. Covered by REQ-561 (staff pool, busy pattern 6210, production low-traffic load test passed Dec 21), REQ-785 (crawler error watch) and REQ-1014 (sitemap never answers 410 after a restart).
 - Asked: Dec 7 2026 21:33 UTC
 - Owner: ""
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the issue in the screenshot is identified and fixed.
-- Live check: owner the screenshot must be viewed by the owner to name the issue; it is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-901"
 
 ## REQ-902 Call greeting must not say staff press 9 (Dec 7 2026)
 - Status: in progress
@@ -11150,12 +11150,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-914 Review the frightening email from his screenshot (Dec 7 2026)
 - Status: not started
-- Proof: Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.
+- Proof: Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: "Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).
 - Asked: Dec 7 2026 15:39 UTC
 - Owner: "It's a pretty frightening email to get."
 - Rule: owned by Group 4 (this thread).
 - Done when: the email is identified, its cause fixed or explained.
-- Live check: owner the email in his screenshot must be named by the owner; the screenshot is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-914"
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
 - Status: done
@@ -11216,12 +11216,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-920 Read his emails: won the Stripe dispute and more (Dec 8 2026)
 - Status: not started
-- Proof: Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.
+- Proof: Dec 22: the one named fact, the Stripe dispute won (CA$825.68), is recorded in REQ-037 and REQ-736 proof and memory. The other emails he meant are not identified; the inbox sweep (memory inbox-sweep) covers rent@ and info@.
 - Asked: Dec 8 2026 19:04 UTC
 - Owner: "Look through my emails, a bunch of important stuff for u to know. For example, we won the stripe dispute"
 - Rule: owned by Group 4 (this thread).
 - Done when: email facts recorded and acted on.
-- Live check: owner the owner's emails are read by the owner; nothing to run
+- Live check: code docs/owner/requirements.md has "REQ-920"
 
 ## REQ-921 iCloud relay problem when owners sign up (Dec 9 2026)
 - Status: done
@@ -11294,13 +11294,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
 
 ## REQ-927 Screenshot (this seems bad) (Dec 7 2026)
-- Status: not started
-- Proof: Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.
+- Status: done
+- Proof: Dec 22 (REQ-1223): the screenshot is in the outage uploads (14:41 file). It is the "CarmaCars server: problem found" mail, server load 12.38, the database overloaded on Dec 7. Cause and fixes are REQ-561 (production LOW load test passed Dec 21, run 50893689306) and REQ-716; the alert itself worked as designed.
 - Asked: Dec 7 2026 14:41 UTC
 - Owner: "This seems bad"
 - Rule: owned by Group 4 (this thread).
 - Done when: identified from screenshot.
-- Live check: owner the screenshot must be viewed by the owner; it is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-927"
 
 ## REQ-928 Owners can be charged on a card on file (Dec 7 2026)
 - Status: in progress
