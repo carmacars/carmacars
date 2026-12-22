@@ -18232,7 +18232,9 @@
     "done_when": "the lint rule exists in npm run lint, its baseline only shrinks, and the duplicate component count is lower than on Dec 16.",
     "proof": "web/tests/lint/component-rules.mjs (the owner and fixed-width rules, in npm run lint), web/tests/lint/component-rules.baseline.json; one owner now: web/src/components/PrintButton.tsx, web/src/features/portal/CopyLink.tsx, web/src/features/money/Reconciliation.tsx (56 components defined twice on Dec 16, 0 now; web/src/components/ui/Alerts.tsx, web/src/components/Qr.tsx, web/src/components/MicIcon.tsx merged; the baseline is empty and only shrinks)",
     "test": "web/tests/lint/component-rules.mjs",
-    "live_checks": []
+    "live_checks": [
+      "page /cars status 200"
+    ]
   },
   {
     "id": "REQ-1235",

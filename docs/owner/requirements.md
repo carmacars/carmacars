@@ -13364,6 +13364,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/tests/lint/component-rules.mjs (the owner and fixed-width rules, in npm run lint), web/tests/lint/component-rules.baseline.json; one owner now: web/src/components/PrintButton.tsx, web/src/features/portal/CopyLink.tsx, web/src/features/money/Reconciliation.tsx (56 components defined twice on Dec 16, 0 now; web/src/components/ui/Alerts.tsx, web/src/components/Qr.tsx, web/src/components/MicIcon.tsx merged; the baseline is empty and only shrinks)
 - Test: web/tests/lint/component-rules.mjs
 - Done when: the lint rule exists in npm run lint, its baseline only shrinks, and the duplicate component count is lower than on Dec 16.
+- Live check: page /cars status 200
 
 ### REQ-1235 An insurer's emails and calls open that insurer's replacement rentals
 - Status: not started
