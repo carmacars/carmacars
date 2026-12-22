@@ -2836,7 +2836,7 @@
   "status": "in progress",
   "asked": "Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)",
   "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
-  "reason": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked",
+  "reason": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked Dec 22: the stale card processor click (card processor is closed) is removed from the list and the items renumbered; several items st...",
   "test": ""
  },
  {
@@ -5297,7 +5297,7 @@
   "asked": "Nov 11 (date inferred), chat turns 3794, 3825, 3957",
   "done_when": "the board lists every REQ, updates from this file, and no not-done item lacks a reason.",
   "reason": "",
-  "test": ""
+  "test": "web/src/lib/req-board-reasons.test.ts"
  },
  {
   "id": "REQ-531",
