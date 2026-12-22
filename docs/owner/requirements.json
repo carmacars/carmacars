@@ -18061,7 +18061,7 @@
     "id": "REQ-1210",
     "title": "New company address: 1571 The Queensway, Unit D, Toronto",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 18 2026 10:20 UTC (Abbas)",
     "owner_quote": "\"We finally got a unit. 1571 the Queensway. In Toronto, unit D. Update address everywhere and we can finally do the Google business profile. Whatever else needs updates do it.\"",
     "rule": "the site settings, delivery origin, structured data, map pin, guides, academy, demo and sample text name 1571 The Queensway, Unit D, Toronto. Postal code M8Z 1T8 is from listings for the building: confirm unit D's code with Canada Post.",
