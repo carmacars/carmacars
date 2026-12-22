@@ -267,3 +267,21 @@ select test.throws('a person who has a card cannot ask again', $$select public.d
 update program_settings set field_cards_on = false where id is not null;
 delete from staff_cards where user_id = test.id('apo_f2');
 select test.throws('with cards switched off nobody can ask', $$select public.door(test.id('apo_f2'), 'aal2', 'field_do', 'staff_card_self', '{}')$$, '%not switched on%');
+
+-- 11. REQ-1210 (migration 7390): open field jobs still showing the old company address move to the address on file; jobs under way stay
+update program_settings set company_address = '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8' where id = (app.settings()).id;
+insert into field_jobs (id, kind, vehicle_id, assigned_to, scheduled_at, status, place, auto_place) values
+  (test.id('apo_fj_old1'), 'handover', test.id('vehicle:apo_cv'), test.id('apo_field'), now() + interval '2 hours', 'scheduled', '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2', '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2'),
+  (test.id('apo_fj_old2'), 'handover', test.id('vehicle:apo_cv'), test.id('apo_field'), now() + interval '3 hours', 'in_progress', '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2', null),
+  (test.id('apo_fj_old3'), 'handover', test.id('vehicle:apo_cv'), test.id('apo_field'), now() + interval '4 hours', 'acknowledged', '55 Airport Rd, Toronto', '55 Airport Rd, Toronto');
+update field_jobs j
+   set place = (app.settings()).company_address,
+       auto_place = case when j.auto_place like '%2967 Dundas St W%' then (app.settings()).company_address else j.auto_place end
+ where j.status in ('scheduled', 'acknowledged')
+   and j.place like '%2967 Dundas St W%'
+   and nullif(btrim((app.settings()).company_address), '') is not null
+   and (app.settings()).company_address not like '%2967 Dundas St W%';
+select test.eq('an open job at the old address moves to the new one', (select place from field_jobs where id = test.id('apo_fj_old1')), '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8');
+select test.eq('...and its auto place follows', (select auto_place from field_jobs where id = test.id('apo_fj_old1')), '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8');
+select test.eq('a job already under way keeps its place', (select place from field_jobs where id = test.id('apo_fj_old2')), '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2');
+select test.eq('a job at another place is left alone', (select place from field_jobs where id = test.id('apo_fj_old3')), '55 Airport Rd, Toronto');
