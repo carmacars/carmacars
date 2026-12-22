@@ -50,7 +50,7 @@ const label = (text) =>
 
 // ---------- HTML blocks ----------
 const H = {
-  p: (b) => section(`<p class="tx" style="margin:0;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">${inlineHtml(b.text)}</p>`, 20),
+  p: (b) => section(`<p class="tx" style="${b.pre ? 'white-space:pre-line;' : ''}margin:0;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">${inlineHtml(b.text)}</p>`, 20),
   small: (b) => section(`<p class="tx-mid" style="margin:0;font-family:${FONT};font-size:13px;line-height:21px;color:${C.mid};">${inlineHtml(b.text, C.mid)}</p>`, 20),
   h: (b) => section(`<h2 class="tx" style="margin:8px 0 0 0;font-family:${FONT};font-size:18px;line-height:24px;font-weight:700;letter-spacing:-0.2px;color:${C.ink};">${inlineHtml(b.text)}</h2>`, 12),
   rule: () => section(`<div class="rule" style="border-top:1px solid ${C.rule};font-size:0;line-height:0;height:0;">&nbsp;</div>`, 24),

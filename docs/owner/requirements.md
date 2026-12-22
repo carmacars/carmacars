@@ -13795,3 +13795,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (REQ-1277)
 - Limit: the guard checks that the run read a booking and our messages (an attempted read counts, and it does not check it was this customer's); a message is caught by a pattern of dates, times, amounts and payment words.
 - Done when: a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.
+
+### REQ-1280 Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)
+- Owner: "Fix this". Darren: "if u can fix my emails pls" ... "it routes me to send the email from my personal email" "what email should i send it from". Abbas to Darren: "Don't do that".
+- Rule: the Email button on a sales lead (website and app, Admin and staff) opens the send box on the lead and sends from CarmaCars (lead_reply, hello@carmacars.ca); the separate Quick reply button is gone. Game leads and contacts typed into forms open the person's lead to email them; the staff owner page shows the address and says to write from their lead. No mail-app link on these screens. BR-503 (Darren, Dec 22 20:24 UTC: "reply to the email directly on the site with an unlimited character limit and be notified when the lead replies. And have the lead to stay claimed by myself."): the reply takes 20,000 characters and keeps its line breaks, the first salesperson to email a lead is assigned to it, and a reply from that person alerts the salesperson who emailed them last (lead_email_replied).
+- Proof: supabase/migrations/7400_req1280_lead_reply.sql; web/src/features/sales-leads/LeadActions.tsx; apps/carmacars-native/src/ui/clients/leads/LeadActions.tsx
+- Test: web/src/features/sales-leads/model.test.ts; supabase/tests/99_r46_lead_phone_unlock.sql (7400)
+- Done when: on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.
+- Live check: code web/src/features/sales-leads/LeadActions.tsx has "REQ-1280"
+### REQ-1283 Every employee can open every pay statement, with the deductions (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 20:58 UTC, Abbas
+- Owner: "make sure that owners and employees have all of their statements."
+- Rule: every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed. The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).
+- Proof: supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
+- Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
+- Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
