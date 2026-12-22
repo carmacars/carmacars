@@ -11033,11 +11033,11 @@
   "id": "REQ-1273",
   "title": "Payouts check themselves and go out with no manual review (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)",
   "done_when": "on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7376_req1273_owner_payouts_check_themselves.sql (app.owner_statement_checks: lines_dont_add, carried_twice, fee_above_terms, invoice_taken_twice, insurance_rule; added to app.owner_statement_problems, so 6626's finalize job holds that statement alone with o...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O, 7376 lines: each check holds a statement that breaks it; a clean one passes)"
  },
  {
   "id": "REQ-1229",
