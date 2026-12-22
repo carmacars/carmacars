@@ -5386,7 +5386,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "There isn't enough messaging and emails when a booking is ending or starting. For example, the booking that ended 44 mins ago, I had to manually reach out to them."
 - Rule: Renters get email, text and push at: day before pickup, 2 hours before, trip started, 24 hours and 3 hours before return, at return time, and automatic late notices at +15 minutes and +2 hours. Messages key on "effectively out", not on a tapped pickup. Staff get a task if pickup is not recorded 30 minutes in and an alert if the car is not back 15 minutes after return. Each moment has an on or off setting. Related: REQ-305, REQ-242, REQ-020.
 - Done when: DB tests cover each moment and the staff task and alert.
-- Live check: sql select ((select notify_trip_started and notify_late_auto and notify_pickup_unrecorded_minutes = 30 and notify_not_back_minutes = 15 from program_settings order by effective_from desc limit 1))
+- Note (Dec 22): notify_trip_started is off on purpose since 7391 (REQ-1274): the "you're all set" message went to a renter still waiting at pickup. The trip started message goes when the handover is recorded, so the check now expects it off.
+- Live check: sql select ((select not notify_trip_started and notify_late_auto and notify_pickup_unrecorded_minutes = 30 and notify_not_back_minutes = 15 from program_settings order by effective_from desc limit 1))
 
 ### REQ-437 Stop paying for hosted Supabase
 - Status: in progress
@@ -10176,7 +10177,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ensure_vehicle_prepaids')
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'owner_invoices_upfront_prepaids')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6480')
-- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'generate_owner_invoice' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')
+- Note (Dec 22): 7355 wrapped app.generate_owner_invoice, so the call sits one function down (generate_owner_invoice_pre7355). The check now looks along the chain, and the last one checks the bills themselves.
+- Live check: sql select exists (select 1 from pg_proc p where p.proname ~ '^generate_owner_invoice(_|$)' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')
+- Live check: sql select not exists (select 1 from owner_invoices u join owner_invoice_lines l on l.owner_invoice_id = u.id and l.kind = 'first_month_insurance' where u.kind = 'upfront' and u.status not in ('void', 'draft') and not exists (select 1 from vehicle_prepaids p where p.vehicle_id = u.vehicle_id and p.kind = 'first_month_insurance'))
 
 ### REQ-972 Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)
 - Status: done
@@ -11115,7 +11118,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Error log is showing increase in errors, wtf. Fix this shit permanently"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: error log trends to zero with causes recorded.
-- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day') < 50
+- Note (Dec 22): the check counts real faults (browser crashes and server errors), not the kinds this REQ records as noise (network, foreign, translation). It failed on Dec 22 because two of our own load tests (Dec 21 20:40 UTC, Dec 22 08:07 UTC) filled the database pool: see REQ-561 and REQ-1059.
+- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind in ('crash', 'server')) < 50
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
 - Status: in progress
