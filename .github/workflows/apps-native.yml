@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -527,3 +527,20 @@ jobs:
           vault_set app_review_password "$PW" "App Review demo renter verify-appreview@carmacars.ca (apps-native review-account)"
           cd apps/carmacars-native
           APP_REVIEW_PASSWORD="$PW" bundle exec fastlane ios review
+
+  # REQ-1279 (Abbas Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
+  # testers' phones, from App Store Connect. Logs are public: only the version, the iOS version and the stack are printed.
+  crash-reports:
+    if: inputs.platform == 'crash-reports'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Crashes from TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node apps/carmacars-native/scripts/crash-reports.mjs
