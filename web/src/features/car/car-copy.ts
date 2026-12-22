@@ -93,7 +93,7 @@ export function need(c: CarPage, F: F, fees: { ydA: number | null; ydB: number |
   return [
     ['Age', F('{{minAge}} or older at pickup')],
     ['Licence', F('Ontario {{licence}}, valid for the whole rental')],
-    ['Card', c.no_credit_card ? 'No credit card needed: a credit or debit card in your name' : 'A credit card in your name', 'need-card'],
+    ['Card', c.no_credit_card ? 'No credit card needed: a credit or debit card in your name' : 'A credit card in your name, or a debit card with a higher deposit', 'need-card'],
     ...(c.insurance_included ? [['Insurance', 'Included: no personal auto policy needed', 'need-insurance'] as TRow] : []),
     ['Young driver fee', F(`${c.allows_18_to_20 && fees.ydA !== null ? `${money(fees.ydA)} a day for ages {{youngA}}, ` : ''}${fees.ydB !== null ? `${money(fees.ydB)} a day for ages {{youngB}}. ` : ''}No maximum.`)],
     ...(fees.addPerDay !== null ? [['Additional drivers', F(`${money(fees.addPerDay)} a day each ({{addDrvPct}} of the daily rate), no maximum. Each one meets the same rules and signs the agreement.`)] as TRow] : []),

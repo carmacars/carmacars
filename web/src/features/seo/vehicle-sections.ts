@@ -497,7 +497,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
 /** The payments we take, in a sentence (Program settings: card types and card payments). */
 export function paymentsLine(p: VsExtras['payments']): string | null {
   if (!p || !p.cards) return null;
-  return p.card_types === 'credit' ? 'Payment: the rental and the deposit hold go on a credit card; a debit or prepaid card only when we agree it for your booking.' : 'Payment: we take credit, debit and prepaid cards for the rental and the deposit hold.';
+  return p.card_types === 'credit' ? 'Payment: the rental and the deposit hold go on a credit card, or on a debit card you choose when you pay (the deposit is higher with debit).' : 'Payment: we take credit, debit and prepaid cards for the rental and the deposit hold.';
 }
 
 /** The page's sections in the owner's order: depth.ts's (cars, parking, requirements, ratings, maintenance, issues, related)
