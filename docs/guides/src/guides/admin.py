@@ -1018,15 +1018,15 @@ def build():
     g.figure(S('admin/17-statement-desktop', 0, 0, 1440, 520, pins=[(3, 1238, 118)]),
              note='An approved statement: the owner gets it by email with the PDF on the 10th, and payouts follow under Payouts.')
 
-    g.task('Staff commissions', f'{P("Money", "Staff commissions")}. Nothing is paid automatically.')
+    g.task('Staff commissions', f'{P("Money", "Staff commissions")}. The site approves a commission that meets the rules and pays it with the next payroll.')
     g.flow([('Not earned yet', 'The rental is ahead, or not paid in full'),
             ('Pending approval', 'Completed and paid in full; a Sales month once it has ended'),
-            ('Approved', 'You approved it; the staff member is told'),
+            ('Approved', 'By itself: rental returned, paid in full, no open dispute; the staff member is told'),
             ('Paid', 'You recorded the payment; the staff member is told'),
             ('Reversed', 'Cancelled, refunded or charged back; after payment it comes off the next payment')])
     g.steps([
         'By person shows each staff member\'s month (Sales: rental days of 100 and the tier), what is not earned yet, pending approval, approved and paid.',
-        f'Press {B("Approve")} on a person (everything that may be approved now) or on one commission.',
+        f'Press {B("Approve")} on a person or on one commission only when automatic pay is off (setting payroll_auto_approve).',
         f'Press {B("Record a payment")}: choose how it was paid (e-Transfer, bank transfer, Wise, cash, the monthly pay statement or another way), the reference and the date.',
         f'{B("Prices to review")} lists prices typed by hand; {B("Sourcing claims")} lists staff who say they sourced a website request; {B("Payments made")} lists each payment.',
     ])
@@ -1038,15 +1038,15 @@ def build():
     ], head=['', 'Commission'])
     g.tip('A commission that changes after an owner statement was built (a refund, or the month\'s Sales tier) goes on the owner\'s next statement as an adjustment line.')
 
-    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out on the 10th of the next month and waits for your Approve.')
+    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out, checked and paid on the 10th of the next month by itself.')
     g.flow([('Clocked in and out', 'Field staff press Clock in and Clock out; Fleet or you fix a forgotten clock-out'),
-            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; you get a To do'),
+            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; the site checks every line'),
             ('Approved', 'The figures are frozen, the period\'s hours are locked, the statements are numbered'),
             ('Paid', 'Airwallex paid their bank account, or you recorded how you paid; they get their statement by email')])
     g.steps([
         f'The tab {B("Pay run")} shows the month before (a pay period is a calendar month). {B("Earlier period")} and {B("Later period")} move between months.',
-        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made by itself, and you get an alert and the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
-        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. On the 10th the run approves itself (setting payroll_auto_approve); a line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in blocks it: fix their shift under {B("Hours")} first. {B("Withdraw")} takes an approved run back while no payment is recorded.',
+        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made, checked and approved by itself (setting payroll_auto_approve). A line that fails a check is held alone, with one To do that says why; it closes and the pay goes out once the line is right. Only when the site could not approve the run do you get the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
+        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. A line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in from that month is left out, and you get a To do: set when they finished under {B("Hours")} and their pay is added and sent by itself. {B("Withdraw")} takes an approved run back while no payment is recorded.',
         f'Press {B("Record payment")} on a line you paid by hand: choose e-Transfer, bank transfer or cash, the reference (not needed for cash) and the date. The commissions and reimbursements in the line are marked paid and the person gets their pay statement by email ({B("Send again")} repeats it). The statement\'s number opens its PDF; {B("CSV")} gives the run for your accountant.',
         f'{B("Hours")} lists everyone\'s shifts of the period. {B("Add hours")} enters a shift for someone who forgot to clock in, {B("Change")} fixes one and {B("Remove")} takes one out. Each needs a reason and is kept in a log. Fleet does the same under Field hours but sees no pay.',
         f'{B("Hourly rates")} shows each person\'s rate: CA$18.00 an hour unless you give them their own with {B("Set the rate")} (a reason is needed). A pay run keeps the rate it was started with.',
