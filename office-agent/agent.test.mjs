@@ -121,3 +121,24 @@ test('REQ-1217: the connector relay answers the handshake itself and forwards to
   const down = await handle({ jsonrpc: '2.0', id: 8, method: 'tools/call' }, { site: 'https://x.test', key: 'k1', f: async () => { throw new Error('fetch failed'); }, waits: [] });
   assert.match(down.error.message, /did not answer/);
 });
+
+test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
+  const { browserCommand } = await import('./agent.mjs');
+  const fin = browserCommand('finance', '/s', '/pw.js', () => true);
+  assert.match(fin, /--browser chromium .*--user-data-dir \/s\/browser --output-dir \/s\/downloads --secrets \/s\/browser-secrets.env$/);
+  const growth = browserCommand('growth', '/s', '/pw.js', () => true);
+  assert.doesNotMatch(growth, /secrets/, 'REQ-1232: only Finance gets the 407 sign-in and the card names');
+  assert.match(growth, /--user-data-dir \/s\/browser-growth --output-dir \/s\/downloads-growth/);
+  const { withDownload } = await import('./mcp-relay.mjs');
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(`${tmpdir()}/dl-`);
+  writeFileSync(`${dir}/statement.pdf`, '%PDF-1.4 test');
+  const m = withDownload({ method: 'tools/call', params: { name: 'read_toll_notice', arguments: { file: 'statement.pdf' } } }, dir);
+  assert.equal(Buffer.from(m.params.arguments.file_base64, 'base64').toString(), '%PDF-1.4 test');
+  assert.equal(m.params.arguments.file_name, 'statement.pdf');
+  assert.equal(m.params.arguments.file, undefined);
+  assert.throws(() => withDownload({ method: 'tools/call', params: { name: 'read_toll_notice', arguments: { file: '../agents.env' } } }, dir), /only the name/);
+  const other = { method: 'tools/call', params: { name: 'whoami', arguments: { file: 'x' } } };
+  assert.equal(withDownload(other, dir), other);
+});

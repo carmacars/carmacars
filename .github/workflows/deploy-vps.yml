@@ -313,6 +313,9 @@ jobs:
         continue-on-error: true
         env:
           CARMA_ANTHROPIC_KEY: ${{ secrets.CARMA_ANTHROPIC_KEY }}
+          # REQ-1230/1232: the browser secrets go with every deploy, so a sign-in pasted once stays on the server
+          CARMA_407_USER: ${{ secrets.CARMA_407_USER }}
+          CARMA_407_PASSWORD: ${{ secrets.CARMA_407_PASSWORD }}
           AGENTS_START: '0'
         run: scripts/deploy/agents.sh install
       - name: Remove the settings file
