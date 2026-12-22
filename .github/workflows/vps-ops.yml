@@ -476,7 +476,7 @@ jobs:
           echo "== staff alert events since 11:00Z today (code, rule, n)"
           P "select code, payload ->> 'rule', count(*) from app_events where code like 'staff_alert_%' and created_at >= date_trunc('day', now()) + interval '11 hours' group by 1, 2 order by 3 desc limit 40"
           echo "== CC-10865 staff alerts (at, code, rule)"
-          P "select e.created_at::text, e.code, e.payload ->> 'rule' from app_events e join bookings b on b.booking_number = 'CC-10865' where e.code like 'staff_alert_%' and (e.entity_id = b.id::text or e.payload ->> 'booking_id' = b.id::text or e.payload::text like '%CC-10865%') order by 1 limit 30"
+          P "select e.created_at::text, e.code, e.payload ->> 'rule' from app_events e join bookings b on b.booking_number = 'CC-10865' where e.code like 'staff_alert_%' and (e.entity_id = b.id or e.payload ->> 'booking_id' = b.id::text or e.payload::text like '%CC-10865%') order by 1 limit 30"
           echo "== push outbox since 11:00Z (status, n)"
           P "select coalesce(status, '?'), count(*) from push_outbox where created_at >= date_trunc('day', now()) + interval '11 hours' group by 1"
           echo "== push subscriptions of active staff and admins (role kind, users with one, subscriptions, refused)"

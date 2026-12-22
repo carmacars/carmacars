@@ -13742,3 +13742,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the train is live and, after the next daily Search Console sync, Admin > Marketing > SEO shows pages queued with the reason "Still gets clicks, content not changed for 180 days".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7340')
 - Live check: code web/src/features/seo/actions-model.ts has "'stale'"
+
+### REQ-1274 A renter waiting at pickup alerts a person until someone takes it; agents never invent a handover; trip-started and return-day messages tell the truth (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 13:01 UTC (CC-10865, the coordinator's review for Abbas, who was alerted at 13:01 UTC)
+- Owner: CC-10865: the renter waited at the Queensway from 7:00 am, called 10 times (all missed), wrote "There no one here I've been waiting for 20 minutes"; the chat agent asked which car he wanted, the agents promised "a person will reply" and at 13:01 said the car "is ready for you"; he got "You're all set, trip started" at 12:36 while still waiting, and at 12:07 "Your rental ends tomorrow at 11:30 pm" for a rental ending that night.
+- Rule: a renter with a pickup from 1 hour ahead to 3 hours past and no handover who writes they are here (text or live chat), is missed twice on calls within an hour, or contacted us and nothing is recorded 20 minutes after the pickup, raises an urgent Fleet To do and the urgent staff alert renter_waiting_at_pickup (the person on the handover job and every Admin) plus the owners' agent WhatsApp; it repeats every 10 minutes until someone takes the To do or the handover is recorded. notify_trip_started is off. The "ends tomorrow" reminder goes only when the return is on the next Toronto day. Agents never say a car is ready, someone is coming or a handover time unless the booking or an acknowledged field job shows it, and look up a renter's booking before answering (office-agent/briefs/common.md).
+- Proof: supabase/migrations/7382_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
+- Test: supabase/tests/99_overdue_returns.sql (section 10)
+- Done when: on the live site a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".
