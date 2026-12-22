@@ -73,6 +73,8 @@ begin
   end if;
   return new;
 end $$;
+revoke all on function app.return_check_task_done() from public, anon, authenticated;
+grant execute on function app.return_check_task_done() to service_role;
 create trigger tasks_return_check_done after update of status on tasks for each row execute function app.return_check_task_done();
 
 create function app.return_check_open(p_booking uuid, p_reason text, p_detail text) returns void
@@ -89,6 +91,9 @@ begin
     p_detail => left(p_detail, 2000), p_booking => b.id, p_vehicle => b.vehicle_id, p_renter => b.renter_id,
     p_dedupe => 'return_unconfirmed:' || b.id);
 end $$;
+
+revoke all on function app.return_check_open(uuid, text, text) from public, anon, authenticated;
+grant execute on function app.return_check_open(uuid, text, text) to service_role;
 
 -- ================================================================ 2. the one check
 create function app.car_out_blocker(p_vehicle uuid, p_ignore uuid default null) returns text
