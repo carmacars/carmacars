@@ -16,7 +16,7 @@ Send the key on every call: `Authorization: Bearer cc_chan_...` (or `X-Api-Key: 
 
 `GET /partner/availability?from=2026-12-23&to=2027-01-15[&ref=<car ref>]`
 
-`from` and `to` are dates (default: today and the next 29 days; at most 62 days apart). Each car lists the days it is not free
+`from` and `to` are dates (default: today and the next 29 days). `from` is today or later; at most 62 days in one call. Each car lists the days it is not free
 for the whole day, as date ranges (both ends included), in Toronto time. A car's `yours` is true for your own cars.
 
 ```json
@@ -27,27 +27,27 @@ for the whole day, as date ranges (both ends included), in Toronto time. A car's
 
 ## Requests on your cars
 
-`GET /partner/leads[?since=<time>][&limit=100]`
+`GET /partner/leads`
 
-The requests and bookings on your own cars, oldest first (`since` default: the last 30 days, `limit` at most 200). Send the
-`next_since` of the last answer as `since` to read only what is new.
+Every current request and booking on your own cars: all those whose return is still ahead, by pickup time. Each answer is the
+full list, so replace your copy with it. A request that is cancelled, declined or over is no longer in the list. Times carry
+their offset from UTC (`+00:00`).
 
 ```json
-{ "ok": true, "data": { "count": 1, "next_since": "2026-12-22T15:02:11+00:00", "leads": [ {
-  "lead": "l9f8e7d6c5b4a3210", "received_at": "2026-12-22T15:02:11+00:00", "status": "open",
+{ "ok": true, "data": { "count": 1, "leads": [ {
+  "lead": "l9f8e7d6c5b4a3210", "received_at": "2026-12-22T15:02:11+00:00",
   "car": { "ref": "c1a2b3c4d5e6f", "yours": true, "year": 2022, "make": "Toyota", "model": "Corolla", "trim": "LE" },
-  "pickup_at": "2026-12-26T10:00:00+00:00", "return_at": "2026-12-29T10:00:00+00:00",
+  "pickup_at": "2026-12-26T15:00:00+00:00", "return_at": "2026-12-29T15:00:00+00:00",
   "protection": "carmacars_protection_plan", "licence_type": "G" } ] } }
 ```
 
-- `status`: `open` (a request or an offer), `booked`, `closed` (cancelled, declined or expired).
 - `protection`: `own_insurance`, `credit_card`, `carmacars_protection_plan`, `included_with_car` or `not_chosen`.
 - `licence_type`: the licence class (for example `G` or `G2`), `other` or `not_given`.
 - `lead` is a code for this request only. The same request always has the same code.
 
 ## Limits and errors
 
-- 30 calls a minute unless we agree more. Over it: HTTP 429, `code: "rate"`.
+- 10 calls a minute unless we agree more. Over it: HTTP 429, `code: "rate"`.
 - Errors are `{"ok": false, "code": "...", "message": "..."}`: 401 (unknown or revoked key), 403 (scope or paused), 429
   (rate), 400 (refused request), 503 (switched off).
 - Every call is logged with your key and the outcome.

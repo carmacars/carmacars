@@ -1,7 +1,7 @@
 -- 7394 (REQ-1278): each partner company (01 Motors, Sauga City Rentals) gets its own read-only API key on the Channel API.
 --   partner:availability  which cars are free on which days (the partner's own cars and CarmaCars' cars): free or busy only
 --   partner:leads         the requests and bookings on the partner's OWN cars: car, pickup and return time, protection type,
---                         licence type, and a coarse status. Never a name, a phone, an email, an address, a price, a booking
+--                         licence type. Cancelled, declined and expired requests are left out. Never a name, a phone, an email, an address, a price, a booking
 --                         number, a plate, a VIN or a note.
 -- The keys, the partner switch, the rate limit, the revoke button and the call log are the Channel API's (2304): Admin >
 -- Settings > Channel partners. A partner key carries these two scopes only and is refused on every listing call.
@@ -28,8 +28,8 @@ comment on constraint channel_keys_scopes_check on channel_keys is '7394 (REQ-12
 
 -- the two partner companies we have today, ready for a key in Admin > Settings > Channel partners
 insert into channel_partners (name, status, calls_per_minute, partner_id)
-select pr.business_name, 'active', 30, pr.id from partners pr
- where lower(pr.business_name) like '01 motors%' or lower(pr.business_name) like '%sauga%'
+select pr.business_name, 'active', 10, pr.id from partners pr
+ where lower(pr.business_name) like '01 motors%' or lower(pr.business_name) like 'sauga city%'
 on conflict (name) do update set partner_id = coalesce(channel_partners.partner_id, excluded.partner_id);
 
 -- ================================================================ the cars a partner key may see
@@ -40,7 +40,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          (v.supply_type = 'partner' and v.partner_id = p_pt.partner_id)
     from vehicles v
    where p_pt.partner_id is not null
-     and v.status::text not in ('onboarding', 'declined', 'exited', 'exit_notice', 'total_loss')
+     and v.status::text not in ('onboarding', 'declined', 'exited', 'exit_notice', 'total_loss', 'out_of_service') and v.retired_at is null
      and not coalesce(v.is_sample, false) and not app.subject_is_test(p_vehicle => v.id)
      and ((v.supply_type = 'partner' and v.partner_id = p_pt.partner_id)
           or (v.supply_type <> 'partner' and v.management_mode <> 'turo_only'
@@ -57,65 +57,59 @@ $$;
 -- ================================================================ availability: free or busy per day, nothing else
 -- A day is busy when the car cannot take a rental for the whole of that Toronto day (a booking, a hold, the turnaround time, a
 -- block, or a car still out): the same rule the website and Admin use (app.vehicle_is_available).
+-- A car free for the whole window is asked once; only the others are asked day by day (62 days of 105 cars took 11 seconds).
 create function app.partner_api_availability(p_pt channel_partners, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  v_from date := coalesce(nullif(p ->> 'from', '')::date, (now() at time zone 'America/Toronto')::date);
+  v_today date := (now() at time zone 'America/Toronto')::date;
+  v_from date := coalesce(nullif(p ->> 'from', '')::date, v_today);
   v_to date := coalesce(nullif(p ->> 'to', '')::date, v_from + 29);
   v_ref text := nullif(left(p ->> 'ref', 40), '');
 begin
-  if v_to < v_from or v_to - v_from > 61 then raise exception 'from and to are dates, to on or after from, at most 62 days apart' using errcode = '22023'; end if;
+  if v_from < v_today or v_to < v_from or v_to - v_from > 61 then raise exception 'from is today or later, to is on or after from, at most 62 days in all' using errcode = '22023'; end if;
   return jsonb_build_object('from', v_from, 'to', v_to, 'timezone', 'America/Toronto',
     'note', 'busy lists the days the car is not free for the whole day, as from and to dates (both included).',
     'cars', coalesce((
       select jsonb_agg(app.partner_api_car_json(c.vehicle_id, c.ref, c.yours) || jsonb_build_object('busy', coalesce(b.ranges, '[]'::jsonb)) order by c.yours desc, c.ref)
         from app.partner_api_cars(p_pt) c
+        cross join lateral (select app.vehicle_is_available(c.vehicle_id, v_from::timestamp at time zone 'America/Toronto', (v_to + 1)::timestamp at time zone 'America/Toronto') all_free offset 0) w
         left join lateral (
           select jsonb_agg(jsonb_build_object('from', lo, 'to', hi) order by lo) ranges
             from (select min(d) lo, max(d) hi
                     from (select d, d - (row_number() over (order by d))::integer grp
                             from (select (g::date) d
                                     from generate_series(v_from::timestamp, v_to::timestamp, interval '1 day') g
-                                   where not app.vehicle_is_available(c.vehicle_id, g at time zone 'America/Toronto', (g + interval '1 day') at time zone 'America/Toronto')) busy) x
+                                   where not w.all_free and not app.vehicle_is_available(c.vehicle_id, g at time zone 'America/Toronto', (g + interval '1 day') at time zone 'America/Toronto')) busy) x
                    group by grp) r) b on true
        where v_ref is null or c.ref = v_ref), '[]'::jsonb));
 end $$;
 
--- ================================================================ leads: the partner's own cars only, five facts and a coarse status
-create function app.partner_api_leads(p_pt channel_partners, p jsonb) returns jsonb
-language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare
-  v_since timestamptz := coalesce(nullif(p ->> 'since', '')::timestamptz, now() - interval '30 days');
-  v_limit integer := least(greatest(coalesce(nullif(p ->> 'limit', '')::integer, 100), 1), 200);
-  v_rows jsonb;
-begin
-  select coalesce(jsonb_agg(x.j order by x.at), '[]'::jsonb) into v_rows from (
-    select b.created_at at, jsonb_build_object(
+-- ================================================================ leads: the partner's own cars only
+-- The whole current list on every call: each request or booking whose return is still ahead. One that was cancelled, moved to
+-- another car or has ended is simply no longer in it, so a partner never keeps a dead lead (a "what is new" cursor would).
+create function app.partner_api_leads(p_pt channel_partners) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select jsonb_build_object('count', count(*), 'leads', coalesce(jsonb_agg(jsonb_build_object(
       'lead', 'l' || substr(encode(sha256(convert_to(p_pt.id::text || ':' || b.id::text, 'UTF8')), 'hex'), 1, 16),
       'received_at', b.created_at,
-      'status', case when b.status::text in ('tentative', 'pending_payment') then 'open' when b.status::text in ('requested', 'offered') then 'open'
-                     when b.status::text in ('confirmed', 'on_rent', 'returned', 'closed') then 'booked' else 'closed' end,
-      'car', app.partner_api_car_json(v.id, c.ref, true),
+      'car', app.partner_api_car_json(c.vehicle_id, c.ref, true),
       'pickup_at', b.pickup_at, 'return_at', b.return_at,
       'protection', case b.coverage_option when 1 then 'own_insurance' when 2 then 'credit_card' when 3 then 'carmacars_protection_plan' when 4 then 'included_with_car' else 'not_chosen' end,
-      'licence_type', case when r.licence_class is null then 'not_given' when upper(btrim(r.licence_class)) ~ '^[A-Z0-9]{1,3}$' then upper(btrim(r.licence_class)) else 'other' end) j
-      from bookings b
-      join vehicles v on v.id = b.vehicle_id and v.supply_type = 'partner' and v.partner_id = p_pt.partner_id
-      join app.partner_api_cars(p_pt) c on c.vehicle_id = v.id
-      left join lateral (select d.licence_class from booking_drivers d where d.booking_id = b.id and d.role = 'renter' limit 1) r on true
-     where p_pt.partner_id is not null and b.booking_type::text <> 'owner' and b.created_at > v_since and not app.booking_is_test(b.id)
-     order by b.created_at limit v_limit) x;
-  return jsonb_build_object('leads', v_rows, 'count', jsonb_array_length(v_rows),
-    'next_since', coalesce(v_rows -> (jsonb_array_length(v_rows) - 1) ->> 'received_at', v_since::text),
-    'note', 'Send next_since as since to read only what is new. status: open (a request or offer), booked, closed.');
-end $$;
+      'licence_type', case when d.licence_class is null then 'not_given' when upper(btrim(d.licence_class)) ~ '^[A-Z0-9]{1,3}$' then upper(btrim(d.licence_class)) else 'other' end)
+      order by b.pickup_at, b.id), '[]'::jsonb))
+    from app.partner_api_cars(p_pt) c
+    join bookings b on b.vehicle_id = c.vehicle_id
+    left join booking_drivers d on d.booking_id = b.id and d.role = 'renter'
+   where c.yours and b.return_at > now() and b.booking_type::text <> 'owner' and not b.is_placeholder
+     and b.status::text not in ('cancelled', 'no_show', 'expired', 'declined') and not app.booking_is_test(b.id)
+$$;
 
 -- the guard: a key not linked to a partner company is refused; any unexpected database error is replaced by one plain line
 create function app.partner_api_call(p_pt channel_partners, p_call text, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
   if p_pt.partner_id is null then raise exception 'This key is not linked to a partner company' using errcode = '22023'; end if;
-  return case p_call when 'partner_availability' then app.partner_api_availability(p_pt, p) else app.partner_api_leads(p_pt, p) end;
+  return case p_call when 'partner_availability' then app.partner_api_availability(p_pt, p) else app.partner_api_leads(p_pt) end;
 exception
   when sqlstate '22023' then raise;
   when others then raise exception 'The partner API could not answer this call' using errcode = '55000';
