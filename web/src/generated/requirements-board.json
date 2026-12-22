@@ -1983,10 +1983,10 @@
   "id": "REQ-201",
   "title": "The Blind Spot rental agreement is filled in completely",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "a generated agreement for an insurer rental and for a direct rental has every listed box correct and matches the booking totals, and typing in the form updates the booking.",
-  "reason": "branch lszb3a-w12: migration 7113 (a charge typed into the Blind Spot agreement, VLF, LDW, T&LDW, PAP/PEC, Waiver Saver, winter tires, goes to the booking through booking_insurer_fees_set and booking_winter_tire_set; an amount that does not divide by the days stays on the form...",
+  "reason": "",
   "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/blindspot/fill.test.ts"
  },
  {
@@ -2713,10 +2713,10 @@
   "id": "REQ-274",
   "title": "Public pages use the same components and design as the portals",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 12 (chat turn 4384)",
   "done_when": "A check of every public page finds only the shared components and tokens, with no one-off button styles.",
-  "reason": "The guard is web/tests/lint/ui-kit-rules.mjs (REQ-151, branch lszb3a-w07): it reads every stylesheet and page of web/src, the public site included, and fails on a one-off button shape, an inline button look, a raw colour or a corner of its own. SEO pages: the REQ-815 board (fe...",
+  "reason": "",
   "test": ""
  },
  {
@@ -3543,10 +3543,10 @@
   "id": "REQ-357",
   "title": "An (i) tip on every confusing field; every form pre-filled",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 27 (chat turns 2164, 2168; date inferred)",
   "done_when": "a crawl lists every field with a help line and an (i) tip, and every form with known data opens pre-filled; a test covers the list.",
-  "reason": "Dec 22: the owner apply wizard fields HST number, Trim, Plate and Odometer gained (i) tips (info keys hst_number, trim, plate, odometer); a source check fails on any new confusing label without one. The browser flows check that a renter's request and an owner's and a staff mem...",
+  "reason": "",
   "test": "web/src/features/forms/email.test.ts (REQ-357: every Field or ApplyWizardField with a confusing label has an info key that exists); web/tests/e2e/portal.spec.ts, owner.spec.ts and staff.spec.ts (REQ-357: forms open filled in); supabase/tests/99_r45_request_profile.sql (a new account)"
  },
  {
@@ -4143,10 +4143,10 @@
   "id": "REQ-417",
   "title": "Phone number gate on photos and full availability; popup redesign; first 4 photos free",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 31 (chat turns 2614, 2616; date inferred); Nov 1 turns 2735, 2911",
   "done_when": "the box appears after the 4th photo and on full availability; the request form is not gated; screenshots at 375 and 1440 reviewed; a test covers each gate.",
-  "reason": "web/src/features/phone-gate/rules.ts (free photos, gates, texts), PhoneGateDialog.tsx:94 (What's your number, wink, sends itself), phone_gate_free_photos 4, phone_gate_request off. Branch lszb3a-w09: the cards of the search pages also stop at 4 photos (components/CarCard.tsx, ...",
+  "reason": "",
   "test": "supabase/tests/99_phone_gate.sql; web/src/features/phone-gate/rules.test.ts"
  },
  {
@@ -4176,7 +4176,7 @@
   "status": "in progress",
   "asked": "Nov 1 (chat turns 2714; date inferred)",
   "done_when": "hovering a card scrolls its photos; each listed effect works on phone and desktop with a test each.",
-  "reason": "Live: hover photo scroll (6145, web/src/lib/card-photos.ts), capped at the free photos on home, fleet and car pages (cardPhotoCap). Branch lszb3a-w09: components/CarCard.tsx caps every other card (search pages) at the phone box default of 4",
+  "reason": "Live: hover photo scroll (6145, web/src/lib/card-photos.ts), capped at the free photos on home, fleet and car pages (cardPhotoCap). Branch lszb3a-w09: components/CarCard.tsx caps every other card (search pages) at the phone box default of 4. Open: a look at the live hover from...",
   "test": ""
  },
  {
@@ -9243,20 +9243,20 @@
   "id": "REQ-976",
   "title": "Record payments on the fly, split them and match the unmatched (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 19), numbered Dec 11 2026",
   "done_when": "the finance test records a split payment, warns on overpay and duplicate, keeps a closed booking's money unmatched with a To do, matches an unmatched payment, and the browser test records a cash payment from Finance > Record a payment. Open: forwarding a receipt by email or text needs an inbound mail and MMS pipeline that does not exist yet.",
-  "reason": "migrations/6460_req976_record_payment_anywhere.sql (money_received, money_received_parts, money_in_record/match/set_aside/unmatched, warnings for overpay, duplicates and closed bookings, task payment_closed_booking), web/src/features/finance/QuickPayment.tsx, web/src/...",
+  "reason": "",
   "test": "supabase/tests/99_r49fin_finance.sql (x49m block), web/tests/e2e/finance-invoices-record.spec.ts"
  },
  {
   "id": "REQ-977",
   "title": "Receipts sorted by category with reimbursements, and the monthly sync reminder (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc, edits 20 and 27), numbered Dec 11 2026",
   "done_when": "a photo emailed to receipts@in.carmacars.ca from a staff member's own address waits under Expenses > Receipts sent in and Log it reads it like a taken photo; the finance test logs own-money receipts (pending, owed for someone else, nothing for the company card), corrects one and moves the reimbursement and claim line, lists the month, raises the sync once on its day, shows a missed month and closes it. The receipts@ rule in the hosting Email Routing is live (Dec 11). Open: the text and WhatsApp intake calls takeReceiptPhotos (check-out thread). Receipts@ mail up to 25 MB is streamed by the forwarder (size signed, body unread). Car Earnings (edit 18) belongs to the owner portal thread: the data is expense_entries.vehicle_id and company_claim_items.",
-  "reason": "migrations/6462_req977_receipts_and_month_sync.sql (categories towing, supplies, delivery and groups; expense_entries spent_by, paid_how, reimburse, booking, claim, original read; expense_log creates the reimbursement for own money; app.expense_fix; app.expense_month;...",
+  "reason": "",
   "test": "supabase/tests/99_r49fin_finance.sql (x49m receipts, receipts sent in and money sync), supabase/tests/07_notifications.sql, web/src/features/expenses/receipt-read.test.ts, web/src/lib/platform/inbound-email.test.ts, web/src/features/turo/email.test.ts"
  },
  {
