@@ -10,3 +10,41 @@ export function guardCall(role, tool, input) {
   }
   return null;
 }
+
+// REQ-1277 (Abbas Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
+// an agent never confirms or changes a date, price or payment on a renter's word alone. In one run, before such a step, it must
+// have read the booking or request, and our own side of it: our messages and calls for a date or price, the payments for money.
+const BOOKING_READS = ['get_booking', 'get_booking_invoice', 'list_bookings', 'list_requests', 'car_calendar', 'get_agreement', 'get_insurer_rental'];
+const RECORD_READS = ['message_thread', 'list_comms', 'list_chats', 'get_call_recording'];
+const PAYMENT_READS = ['get_booking_invoice', 'etransfer_receipts', 'airwallex_find_payments', 'list_payouts'];
+const DATE_PRICE_WRITES = ['create_offer', 'send_offer', 'revise_offer', 'update_request'];
+const PAYMENT_WRITES = ['prepare_money_action', 'request_refund', 'etransfer_receipt_match'];
+const MESSAGE_WRITES = ['reply_message', 'send_text'];
+/** A message that states a date, a time, a price or an amount. */
+export const STATES_FACTS = /\$\s?\d|\b\d+(\.\d+)?\s?(dollars|cad)\b|\b\d{1,2}(:\d{2})?\s?(a\.?m\.?|p\.?m\.?)(?![a-z])|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b|\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+
+/** The guard of one run: the role's own rules, plus REQ-1277, which needs to know what the run has read so far. */
+export function runGuard(role) {
+  const seen = new Set();
+  const read = (list) => list.some((t) => seen.has(t));
+  return (tool, input) => {
+    const why = guardCall(role, tool, input);
+    if (why) return why;
+    const t = String(tool ?? '').replace(/^mcp__carmacars__/, '');
+    const needs = [];
+    if (DATE_PRICE_WRITES.includes(t) || (MESSAGE_WRITES.includes(t) && STATES_FACTS.test(String(input?.body ?? '')))) {
+      if (!read(BOOKING_READS)) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
+      if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
+    }
+    if (PAYMENT_WRITES.includes(t)) {
+      if (!read(BOOKING_READS)) needs.push('the booking (get_booking)');
+      if (!read(PAYMENT_READS)) needs.push('the payments (get_booking_invoice or etransfer_receipts)');
+    }
+    seen.add(t);
+    if (needs.length) {
+      seen.delete(t);
+      return `REQ-1277: never confirm or change a date, price or payment on a renter's word. First read ${needs.join(' and ')}, then state only what our records show.`;
+    }
+    return null;
+  };
+}

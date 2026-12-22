@@ -552,6 +552,36 @@ select test.eq('7332: the older copy folds into the newer one', (select status f
               where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open' and t.detail like '%ag1217 older note%'), 'cancelled/1');
 select test.eq('7332: hand-backs expire after 2 days', app.todo_expires_after('agent_handback'), interval '2 days');
 
+-- 7393 (REQ-1276): a conversation handed back in the last 12 hours is not run again; a To do type agents never finish is
+-- not given to an agent; near the daily cap the runner gets only urgent work
+insert into chat_messages (conversation_id, sender, body, at) values
+  (test.id('ag1217_chat'), 'staff', 'ag1217 we are on it', now() - interval '19 minutes'),   -- date-safe: a new wait after our reply
+  (test.id('ag1217_chat'), 'visitor', 'ag1217 any news?', now() - interval '15 minutes');    -- date-safe: same
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+select app.agent_sweep();
+select test.ok('7393: a conversation handed back in the last 12 hours waits for its person',
+  not exists (select 1 from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued'));
+update agent_escalations set finished_at = now() - interval '13 hours' where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'handed_back';  -- date-safe: past the 12-hour hold
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at)
+select test.id('ag7393_t' || i), 'cs', 'ag7393_never', 'ag7393 never done ' || i, 'normal', null, now() - interval '2 days'  -- date-safe: older than the 20-minute wait
+  from generate_series(1, 5) i;
+insert into agent_escalations (role, source, source_ref, title, priority, status, finished_at)
+select 'cs', 'todo', test.id('ag7393_t' || i)::text, 'ag7393 run ' || i, 4, 'handed_back', now() from generate_series(1, 5) i;
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at) values
+  (test.id('ag7393_new'), 'cs', 'ag7393_never', 'ag7393 never done again', 'urgent', now() - interval '8 days', now() - interval '1 hour'),  -- date-safe: relative wait
+  (test.id('ag7393_fine'), 'cs', 'ag7393_fine', 'ag7393 can be done', 'urgent', now() - interval '8 days', now() - interval '1 hour');    -- date-safe: same
+select app.agent_sweep();
+select test.eq('7393: after 12 hours the conversation is run again; a To do type agents never finish is skipped, another is not',
+  (select count(*)::text from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')
+  || '/' || exists (select 1 from agent_escalations where source = 'todo' and source_ref = test.id('ag7393_new')::text)::text
+  || '/' || exists (select 1 from agent_escalations where source = 'todo' and source_ref = test.id('ag7393_fine')::text)::text, '1/false/true');
+update agent_escalations set priority = 4 where role = 'cs' and status = 'queued';
+select test.eq('7393: near the cap, no urgent work means no item', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 2}', 'test') ->> 'why',
+  'daily cap near: only urgent customer work');
+update agent_escalations set priority = 2 where role = 'cs' and status = 'queued' and source_ref = test.id('ag7393_fine')::text;
+select test.eq('7393: near the cap, urgent work is taken', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 2}', 'test') #>> '{item,priority}', '2');
+
 -- the connector: read the conversation, then answer it (preview sends nothing; confirm answers in the chat)
 select test.eq('message_thread reads a chat by its number',
   (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);

@@ -14,14 +14,22 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
-import { guardCall } from './guardrails.mjs';
+import { runGuard } from './guardrails.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
 const API_KEY = process.env.CARMA_ANTHROPIC_KEY ?? '';
 const MODEL = process.env.CARMA_AGENT_MODEL || DEFAULT_MODEL;
-const RUN_BUDGET = Number(process.env.CARMA_RUN_BUDGET_USD ?? 1); // one run never spends more than this
-const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1) });
+const RUN_BUDGET = Number(process.env.CARMA_RUN_BUDGET_USD ?? 0.25); // one run never spends more than this (REQ-1276: was $1)
+const MAX_TURNS = Number(process.env.CARMA_MAX_TURNS ?? 20);
+const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
+  dailyUsd: Number(process.env.CARMA_DAILY_USD ?? 6) }); // REQ-1276: about $6 a day, so $200 lasts the month
+/** REQ-1276: the roles that answer customers; near the daily cap only they run, and only urgent items (priority 1 or 2). */
+export const CUSTOMER_ROLES = ['cs', 'sales'];
+export const URGENT_PRIORITY = 2;
+// REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
+// passed the academy; the briefs carry the rules. CARMA_HANDBOOK=1 sends the lessons again.
+const HANDBOOK = process.env.CARMA_HANDBOOK === '1';
 const POLL_MS = Number(process.env.CARMA_POLL_SECONDS ?? 60) * 1000;
 const RUN_LIMIT_MS = Number(process.env.CARMA_RUN_MINUTES ?? 20) * 60_000;
 // The browser tools for roles with "browser": true. Default (REQ-1217): the Playwright MCP installed with the runner, headless, its
@@ -87,10 +95,11 @@ function prompt(item) {
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
-async function claude(opts) {
+async function claude({ role = '', ...opts }) {
   const st = LEDGER.status();
-  const r = await ask({ apiKey: API_KEY, model: MODEL, budgetUsd: Math.min(RUN_BUDGET, st.left), ...opts });
-  LEDGER.add(r.cost);
+  const r = await ask({ apiKey: API_KEY, model: MODEL, budgetUsd: Math.min(RUN_BUDGET, st.left), maxTurns: MAX_TURNS, ...opts });
+  LEDGER.add(r.cost, new Date(), role);
+  if (r.usage) log(role, `run cost $${(r.cost ?? 0).toFixed(4)}, ${r.usage.turns} turns, ${r.usage.input} tokens in, ${r.usage.output} out`);
   return r;
 }
 
@@ -119,7 +128,7 @@ async function runClaude(role, sys, text, dir) {
     allowed.push('mcp__browser');
   }
   const onInit = (servers) => { const bad = (servers ?? []).filter((s) => s.status !== 'connected'); if (bad.length) log(`${role} tool servers not connected: ${bad.map((s) => `${s.name} ${s.status}`).join(', ')}`); };
-  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: (tool, input) => guardCall(role, tool, input), cwd: dir, timeoutMs: RUN_LIMIT_MS, onInit });
+  return claude({ role, system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: runGuard(role), cwd: dir, timeoutMs: RUN_LIMIT_MS, onInit });
 }
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
@@ -153,18 +162,28 @@ async function work(role) {
     await pausedFor(role, `Agents are paused: $${st.spent.toFixed(2)} of the $${st.credit} monthly API credit is used. A person must handle this. They restart on ${st.resumes.toISOString().slice(0, 10)}, or when the Admin raises CARMA_CREDIT_USD.`);
     return false;
   }
-  const n = await site(role, 'next');
+  // REQ-1276: the daily cap. Over it nothing starts until midnight Toronto (items stay queued). Near it only urgent customer work.
+  const step = dayStep(role, st);
+  if (!step) return false;
+  const n = await site(role, 'next', step);
   if (!n.item) return false;
   log(role, 'takes', n.item.number, n.item.title);
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
-    const hb = await site(role, 'handbook').catch(() => ({ text: '' }));
+    const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
     const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item), dir);
     const res = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
   } finally { rmSync(dir, { recursive: true, force: true }); }
   return true;
+}
+
+/** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
+export function dayStep(role, st) {
+  if (st.dayOver) return null;
+  if (st.dayNear) return CUSTOMER_ROLES.includes(role) ? { max_priority: URGENT_PRIORITY } : null;
+  return {};
 }
 
 /** The academy: the quiz of each section of the role's path, answered by Claude Code from the lessons, up to three tries a section as a person has. */
@@ -181,7 +200,7 @@ async function academy(role) {
       const dir = mkdtempSync(join(tmpdir(), `academy-${role}-`));
       try {
         const text = `You are taking the CarmaCars academy quiz for the ${ROLES[role].title ?? role} role. Study the lessons, then answer every question from them.\n\nSECTION: ${sec.title}\n\n${lessons}\n\nQUESTIONS (answer with the number of the option, counted from 0):\n${qs}\n${feedback}\nEnd your answer with exactly one last line: ANSWERS {"<question id>": <option number>, ...} with every question id.`;
-        const run = await claude({ prompt: text, cwd: dir, timeoutMs: 10 * 60_000, maxTurns: 3 });
+        const run = await claude({ role, prompt: text, cwd: dir, timeoutMs: 10 * 60_000, maxTurns: 3 });
         if (run.code !== 0) { log(role, 'academy: the agent stopped:', String(run.err || run.out).slice(-300)); return false; }
         const answers = parseAnswers(run.out);
         if (!answers) { feedback = '\nYour last answer had no ANSWERS line. Give it.\n'; continue; }
@@ -216,7 +235,7 @@ async function main() {
   if (!API_KEY) { console.error('No API key: set CARMA_ANTHROPIC_KEY (office-agent/agent.env.example).'); process.exit(2); }
   if (!roles.length) { console.error('No key set: set CARMA_KEY_CS, CARMA_KEY_SALES, ... (office-agent/agent.env.example).'); process.exit(2); }
   for (const r of roles) { try { const a = await site(r, 'alive'); log(r, 'signed in as the', a.label, 'agent;', a.enabled ? 'switched on' : 'switched off', `; academy ${a.academy.passed} of ${a.academy.sections}`); } catch (e) { log(r, 'cannot sign in:', e.message); } }
-  { const st = LEDGER.status(); log(`model ${MODEL}; credit used this period $${st.spent.toFixed(2)} of $${st.credit}, pause at $${st.limit.toFixed(2)}`); }
+  { const st = LEDGER.status(); log(`model ${MODEL}; credit used this period $${st.spent.toFixed(2)} of $${st.credit}, pause at $${st.limit.toFixed(2)}; today $${st.today.toFixed(2)} of the $${st.dailyCap} daily cap`); }
   if (ACADEMY) { for (const r of roles) { try { await academy(r); } catch (e) { log(r, 'academy error:', e.message); } } return; }
   let swept = 0;
   for (;;) {

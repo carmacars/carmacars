@@ -61,7 +61,33 @@ test('the General Admin agent cannot confirm, use the browser, or leave the conn
 });
 test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
   assert.match(readFileSync(new URL('./sdk-runner.mjs', import.meta.url), 'utf8'), /PreToolUse[\s\S]*permissionDecision: 'deny'/);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: \(tool, input\) => guardCall\(role, tool, input\)/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: runGuard\(role\)/);
+});
+test('REQ-1277: no date, price or payment step on a renter\'s word: the booking and our own records are read first', async () => {
+  const { runGuard } = await import('./guardrails.mjs');
+  const g = runGuard('sales');
+  assert.match(g('mcp__carmacars__revise_offer', { offer: 'x' }) ?? '', /REQ-1277/);
+  assert.match(g('mcp__carmacars__reply_message', { body: 'Your return is Dec 25 at 4 pm, $1,520 total' }) ?? '', /REQ-1277/);
+  assert.equal(g('mcp__carmacars__reply_message', { body: 'Thanks, our team has been alerted.' }), null, 'a message with no date or price is fine');
+  g('mcp__carmacars__get_booking', {});
+  assert.match(g('mcp__carmacars__revise_offer', {}) ?? '', /message_thread/, 'the booking alone is not enough');
+  g('mcp__carmacars__message_thread', {});
+  assert.equal(g('mcp__carmacars__revise_offer', {}), null);
+  assert.equal(g('mcp__carmacars__reply_message', { body: 'Your return is Dec 24 at 4:30 pm.' }), null);
+  const f = runGuard('finance');
+  f('mcp__carmacars__get_booking', {});
+  assert.match(f('mcp__carmacars__prepare_money_action', {}) ?? '', /payments/);
+  f('mcp__carmacars__etransfer_receipts', {});
+  assert.equal(f('mcp__carmacars__prepare_money_action', {}), null);
+  assert.match(runGuard('admin')('mcp__carmacars__update_booking', { confirm: true }) ?? '', /only preview/, 'the role rules still hold');
+});
+test('REQ-1276: over the daily cap nothing starts; near it only customer roles, urgent items only', async () => {
+  const { dayStep } = await import('./agent.mjs');
+  assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
+  assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 2 });
+  assert.equal(dayStep('fleet', { dayOver: false, dayNear: true }), null);
+  assert.deepEqual(dayStep('fleet', { dayOver: false, dayNear: false }), {});
+  assert.doesNotMatch(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /const hb = await site\(role, 'handbook'\)/, 'the handbook is not sent with every run');
 });
 
 // REQ-1148 (Dec 13): the agents run on the server. Their site keys are made there: only hashes reach the database, nothing secret is

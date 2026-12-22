@@ -13761,3 +13761,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7392_req1275_unsigned_agreement_near_pickup.sql
 - Test: supabase/tests/99_overdue_returns.sql (section 10, 7392)
 - Done when: on the live site a confirmed booking 2 hours from pickup with no signed agreement pushes the assigned staff member and the Admins every 10 minutes until someone takes the To do or the renter signs.
+
+### REQ-1276 The role agents last the month on $200: a daily cap and the waste cut (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 18:10 and 18:21 UTC, Abbas: "Office agents: How many days did it take them to use $135 of that monthly credit? Let them resume and raise the limit a little bit, because from my understanding is that we have $200 of free credits anyways, right?" and "Yeah, the agents have to last a month with the $200. $17 a day is way too much. Figure out where it's being wasted and fix it."
+- Found (vps-ops agent-runs, Dec 22): about 2,600 runs Dec 14 to 22, 95% handed back. 2,079 were open To dos (fleet pickup_unrecorded 526, late_return 370, admin pickup_unrecorded_admin 254, finance deposit_hold_expiring 112: none finished); one renter conversation ran 19 times; every run carried the role's academy lessons (45,000 to 71,000 characters).
+- Rule: a daily cap of $6 a Toronto day (CARMA_DAILY_USD); from 75% of it only customer service and Sales run, urgent items only (priority 1 or 2); over it nothing starts until midnight. The month: CARMA_CREDIT_USD 200, pause at 95%. No academy lessons with each run; run budget $0.25, 20 turns. The sweep skips the preview-only Admin queue, To do types agents ran 5 times without finishing one, more than 20 To dos a role a day, and a conversation handed back in the last 12 hours.
+- Proof: office-agent/agent.mjs, office-agent/sdk-runner.mjs, scripts/deploy/agents.sh, supabase/migrations/7393_req1276_agent_spend_cuts.sql
+- Test: office-agent/sdk-runner.test.mjs (REQ-1276 daily cap), office-agent/agent.test.mjs (REQ-1276), supabase/tests/99_req556_manager_invite_door.sql (7393)
+- Done when: after the restart the ledger shows no Toronto day over $6 for a week, and urgent chats and leads are still answered on a day near the cap.
+
+### REQ-1277 Never trust only a renter's word on dates, prices, payments or promises (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 18:21 UTC, Abbas (on CC-10856): "Geovanni should be dec24 I think idk. Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."
+- Rule: before a date, price or payment is confirmed or changed, the booking or offer, the agreement, the payments and our own messages and calls are checked. The agents' guard refuses an offer, request change, money step, or a customer message stating a date, time or amount until the run has read the booking and our own records (payments for money). In the agents' brief, the Staff guide (Customer service) and an academy section on every staff path.
+- Proof: office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, supabase/migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)
+- Test: office-agent/agent.test.mjs (REQ-1277)
+- Done when: a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.
