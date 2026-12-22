@@ -268,6 +268,11 @@ select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'g
 select test.ok('lead alert to the group ends "Sent to All Sales."', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Test' and (e.payload ->> 'alert_body') = 'Score 9 Sent to All Sales.'));
 select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'one6413', 'Hot visitor: Worked', 'Score 9', jsonb_build_object('assigned_to', gen_random_uuid()));
 select test.ok('a person someone already works is not announced as a group', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Worked' and (e.payload ->> 'alert_body') = 'Score 9'));
+-- 7353 (REQ-1247, REQ-1248): a hot visitor alert carries score, reasons and city, and the feed names what an alert is about
+select test.ok('the hot visitor alert puts score, reasons and city in its event, and the score first in its words',
+  pg_get_functiondef('app.hot_visitor_alert()'::regprocedure) like '%''reasons''%' and pg_get_functiondef('app.hot_visitor_alert()'::regprocedure) like '%''Score '' || coalesce(new.score, 0)%');
+select test.ok('the Alerts feed returns entity, entity_id and data',
+  pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''entity_id'', n.entity_id%' and pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''data'', (select jsonb_strip_nulls%');
 
 -- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
 select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);

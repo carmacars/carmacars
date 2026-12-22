@@ -14,7 +14,7 @@ export async function loadMyRewards(userId: string, aal?: 'aal1' | 'aal2' | null
   return door<StaffRewards>(userId, 'ops_read', 'my_rewards', {}, aal).catch(() => null);
 }
 
-function Bar({ p, label, text, testId, complete }: { p: number; label: string; text: string; testId: string; complete?: boolean }) {
+function MyRewardsBar({ p, label, text, testId, complete }: { p: number; label: string; text: string; testId: string; complete?: boolean }) {
   return (
     <div className="ck-progress rw-bar" data-testid={testId} data-complete={complete || undefined}>
       <div className="ck-progress__bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)} aria-valuetext={text}>
@@ -24,7 +24,7 @@ function Bar({ p, label, text, testId, complete }: { p: number; label: string; t
     </div>
   );
 }
-const EarnBar = ({ p, k }: { p: Progress; k: string }) => <Bar p={fill(p.toward, p.per)} label={p.label} text={progressLine(p)} testId={`my-rewards-bar-${k}`} />;
+const EarnBar = ({ p, k }: { p: Progress; k: string }) => <MyRewardsBar p={fill(p.toward, p.per)} label={p.label} text={progressLine(p)} testId={`my-rewards-bar-${k}`} />;
 
 /** The compact card of a portal home: the headline, the nearest bar, a link to the page. Nothing for an Admin (not staff). */
 export async function MyRewardsCard({ userId, aal, href }: { userId: string; aal?: 'aal1' | 'aal2' | null; href: string }) {
@@ -36,7 +36,7 @@ export async function MyRewardsCard({ userId, aal, href }: { userId: string; aal
       <div className="rw-card__head"><div><p className="pu-eyebrow">My rewards</p><h2 className="d4" id="mrc-t">{headline(r)}</h2></div>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={href} data-testid="my-rewards-open">Open My rewards</Link></div>
       {!r.eligible ? <p className="small" data-testid="my-rewards-why">{r.why_not}</p> : <>
-        {r.sales && r.month && <Bar p={tierFill(r)} label="This month's tier" text={tierLine(r)} testId="my-rewards-card-tier" complete={!r.month.next} />}
+        {r.sales && r.month && <MyRewardsBar p={tierFill(r)} label="This month's tier" text={tierLine(r)} testId="my-rewards-card-tier" complete={!r.month.next} />}
         {p && <EarnBar p={p} k="card" />}
       </>}
     </section>
@@ -79,7 +79,7 @@ export function MyRewards({ r, refresh, bookHref = '/cars' }: { r: StaffRewards;
                 <small>{t.days > 0 ? `from ${t.days} rental days a month` : 'from day one'}{t.bonus_days ? `, plus ${days(t.bonus_days)} free` : ''}</small>
               </li>))}
           </ul>
-          <Bar p={tierFill(r)} label="This month's tier" text={tierLine(r)} testId="my-rewards-tier-bar" complete={!r.month.next} />
+          <MyRewardsBar p={tierFill(r)} label="This month's tier" text={tierLine(r)} testId="my-rewards-tier-bar" complete={!r.month.next} />
           <p className="small muted">A tier you reach lasts through the next month. The month&apos;s top seller gets {`${days(r.top_seller_days ?? 0)} free`}.</p>
         </>)}
       </section>

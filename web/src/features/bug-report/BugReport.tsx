@@ -1,4 +1,5 @@
 'use client';
+import { MicIcon } from '@/components/MicIcon';
 import './bug-report.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -17,7 +18,6 @@ import { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES, type Severity } fr
 // reporter sees its status in My bug reports.
 type Pic = { blob: Blob; url: string; auto: boolean };
 
-const MicIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="18" height="18"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
 
 export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff' | 'field'; mineHref: string }) {
   const pathname = usePathname();

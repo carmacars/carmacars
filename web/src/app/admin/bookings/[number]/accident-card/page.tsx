@@ -6,7 +6,7 @@ import { door } from '@/server/door';
 import { siteUrl } from '@/lib/site';
 import { PageHead } from '@/features/admin/ui';
 import { AccidentSheet } from '@/features/accident-card/AccidentCard';
-import { PrintButton } from '@/features/incident-cards/PrintButton';
+import { PrintButton } from '@/components/PrintButton';
 import type { AccidentCardData } from '@/features/accident-card/model';
 
 export const dynamic = 'force-dynamic';

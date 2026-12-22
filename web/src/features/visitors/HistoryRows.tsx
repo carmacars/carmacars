@@ -19,7 +19,7 @@ const thumb = (c: NonNullable<HistoryRow['cars']>[number]) => {
   return photoUrl(v?.path ?? p.path);
 };
 
-function Row({ r, open, toggle, admin }: { r: HistoryRow; open: boolean; admin: boolean; toggle: () => void }) {
+function VisitorsHistoryRows({ r, open, toggle, admin }: { r: HistoryRow; open: boolean; admin: boolean; toggle: () => void }) {
   const out = outcomeOf(r), role = roleLabel(r.roles), city = r.city ?? '', cars = r.cars ?? [], more = Math.max(0, (r.cars_n ?? r.cars_viewed) - cars.length);
   const band = bandOf(r.score);
   const [none, setNone] = useState(false);
@@ -87,7 +87,7 @@ export function HistoryRows({ rows, now, admin = true }: { rows: HistoryRow[]; n
           {days.map((g) => (
             <section key={g.day} className="vh-day" aria-label={g.heading}>
               <h3 className="vh-day__h"><span>{g.heading}</span><span className="vh-day__n">{g.rows.length} visit{g.rows.length === 1 ? '' : 's'}</span></h3>
-              <ul className="vh-list">{g.rows.map((r) => <Row key={r.id} r={r} admin={admin} open={open === r.id} toggle={() => setOpen(open === r.id ? null : r.id)} />)}</ul>
+              <ul className="vh-list">{g.rows.map((r) => <VisitorsHistoryRows key={r.id} r={r} admin={admin} open={open === r.id} toggle={() => setOpen(open === r.id ? null : r.id)} />)}</ul>
             </section>
           ))}
         </div>

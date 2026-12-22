@@ -1,4 +1,5 @@
 'use client';
+import { ProblemMsg } from '@/components/ui/Alerts';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
@@ -18,7 +19,6 @@ function F({ id, label, value, set, err, hint, ...props }: { id: string; label: 
     </div>
   );
 }
-const Problem = ({ a }: { a: { res: { ok: true } | { ok: false; message: string; fieldErrors?: Record<string, string> } | null } }) => (a.res && !a.res.ok ? <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p> : null);
 const dollars = (c: number | null | undefined) => (c === null || c === undefined ? '' : (c / 100).toFixed(2));
 
 const METHODS: Record<string, string> = { lease_existing_corporation: 'Lease, existing corporation', lease_new_owner_corporation: 'Lease, new Owner Corporation', co_registrant: 'Co-Registrant', transfer: 'Transfer', none: 'None (Turo-Only)' };
@@ -62,7 +62,7 @@ export function TermsForm({ ownerId, vehicleId, standard, mode, method, options,
       </div>
       <F id={id('special')} label="Special terms (optional)" value={t.special_terms} set={set('special_terms')} />
       {standard && <p className="small muted">Standard grid for {standard.vehicle_count ?? 1} vehicle{standard.vehicle_count === 1 ? '' : 's'}: ${dollars(standard.insurance_fee_cents)} insurance, ${dollars(standard.tracker_fee_cents)} tracker, {standard.revenue_share_bps / 100}% share, ${dollars(standard.install_fee_cents)} install.{offGrid ? ' These terms are off the grid: saving records your approval as Admin.' : ''}</p>}
-      <Problem a={a} />
+      <ProblemMsg res={a.res} />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>Terms saved.</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Saving' : current ? 'Update terms' : offGrid ? 'Approve and set terms' : 'Set terms (standard grid)'}</button>
     </form>
@@ -76,7 +76,7 @@ export function PendingTerms({ ownerId, vehicleId }: { ownerId: string; vehicleI
     <div className="row">
       <button className="btn btn--primary btn--sm" type="button" disabled={a.pending} onClick={() => a.run(() => approveVehicleTerms(ownerId, vehicleId, true), (r) => { if (r.ok) router.refresh(); })}>Approve these terms</button>
       <button className="btn btn--ghost btn--sm" type="button" disabled={a.pending} onClick={() => a.run(() => approveVehicleTerms(ownerId, vehicleId, false), (r) => { if (r.ok) router.refresh(); })}>Refuse</button>
-      <Problem a={a} />
+      <ProblemMsg res={a.res} />
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function IssueInvoices({ ownerId, count }: { ownerId: string; count: numb
     <div className="stack">
       <p className="small muted">The first and last month invoice follows your choice for each car, on the Terms tab: Send invoice now, Draft only, Already paid or No invoice. Nothing is invoiced without it.</p>
       <><button className="btn btn--ghost" type="button" disabled={a.pending || count === 0} data-testid="issue-upfront" onClick={() => a.run(() => issueUpfrontInvoices(ownerId, null), (r) => { if (r.ok) router.refresh(); })} aria-describedby="why-adminforms-92">{a.pending ? 'Applying' : count === 0 ? 'Nothing waiting' : 'Apply the choices made'}</button><WhyDisabled id="why-adminforms-92" why={((count === 0)) ? 'Nothing is waiting: a car needs an invoice choice on its Terms tab first' : null} /></>
-      <Problem a={a} />
+      <ProblemMsg res={a.res} />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>{a.res.data.count ? `${a.res.data.count} invoice${a.res.data.count === 1 ? '' : 's'} made as chosen.` : 'Nothing to make: a car without a choice is on Admin > Today.'}</span></p>}
     </div>
   );
@@ -106,7 +106,7 @@ export function SendLinkForm({ kind, email: e0 = '', name: n0 = '' }: { kind: 'i
     <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => sendOwnerLink(kind, email, name)); }} aria-label={kind === 'invite' ? 'Invite an owner' : 'Send a sign-in link'}>
       {kind === 'invite' && <F id={`${id}-n`} label="Name" value={name} set={setName} />}
       <F id={`${id}-e`} label="Email" type="email" value={email} set={setEmail} err={a.err('email')} />
-      <Problem a={a} />
+      <ProblemMsg res={a.res} />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>Sent. The link: <span className="pt-mono">{a.res.data.url}</span></span></p>}
       <button className="btn btn--ghost btn--sm" type="submit" disabled={a.pending}>{a.pending ? 'Sending' : kind === 'invite' ? 'Send invitation' : 'Send a sign-in link to the owner portal'}</button>
     </form>
@@ -122,7 +122,7 @@ export function TrackerActions({ ownerId, vehicleId, label = 'Issue tracker inst
       {canIssue && <button className="btn btn--ghost btn--sm" type="button" disabled={a.pending} data-testid={vehicleId ? `tracker-invoice-${vehicleId.slice(0, 8)}` : 'tracker-invoices-all'}
         onClick={() => a.run(() => issueTrackerInvoices(ownerId, vehicleId ? [vehicleId] : null), (r) => { if (r.ok) router.refresh(); })}>{a.pending ? 'Issuing' : label}</button>}
       {vehicleId && installed && <button className="btn btn--quiet btn--sm" type="button" disabled={b.pending} onClick={() => b.run(() => recordTrackerInstalled(ownerId ?? '', vehicleId), (r) => { if (r.ok) router.refresh(); })}>Record tracker installed today</button>}
-      <Problem a={a} /><Problem a={b} />
+      <ProblemMsg res={a.res} /><ProblemMsg res={b.res} />
       {a.res?.ok && <p className="small" role="status">{a.res.data.count} invoice{a.res.data.count === 1 ? '' : 's'} issued.</p>}
     </div>
   );

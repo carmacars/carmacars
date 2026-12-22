@@ -17,7 +17,7 @@ export function Tile({ k, href, label, n, note, urgent, current }: { k: string; 
   );
 }
 
-export function Photo({ car, size }: { car: Car; size: number }) {
+export function PartsPhoto({ car, size }: { car: Car; size: number }) {
   const p = photoPath(car.photo, size * 2);
   return p
     // eslint-disable-next-line @next/next/no-img-element -- the listing photos come pre-sized (0149's variants)
@@ -29,7 +29,7 @@ export function CarLine({ car, number, href, compact }: { car: Car; number: stri
   const id = [car.code, car.plate].filter(Boolean).join(' · ');
   return (
     <span className={`bn-carline${compact ? ' is-compact' : ''}`}>
-      {!compact && <Photo car={car} size={56} />}
+      {!compact && <PartsPhoto car={car} size={56} />}
       <span className="bn-carline__text">
         <span className="bn-carline__name">{car.name}</span>
         <span className="bn-carline__id">{id}{id && number ? ' · ' : ''}{number ? href ? <Link prefetch={false} href={href} className="bn-link">{number}</Link> : number : null}</span>

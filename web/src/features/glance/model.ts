@@ -17,7 +17,7 @@ export interface GlanceCard {
 }
 export interface GlanceTrip { number: string; car: string; label: string; until: string; path: string }
 /** REQ-1191: the second Live Activity: a staff member's next check-in or check-out (with its clock) or an owner's car that is out now */
-export interface GlanceWork { kind: 'job' | 'owner'; title: string; detail: string; until: string | null; path: string }
+export interface GlanceWork { kind: 'job' | 'owner' | 'help'; title: string; detail: string; until: string | null; path: string }
 export interface GlanceView { at: string; cards: GlanceCard[]; /** a trip whose pickup or return is within a day, or any rental in progress until its return: the Live Activity */ trip: GlanceTrip | null; work: GlanceWork | null }
 
 export interface GlanceInput {
@@ -29,6 +29,8 @@ export interface GlanceInput {
   earned: { cents: number | null; final: boolean } | null;
   /** REQ-1191: the owner's cars that are out now (names only) */
   carsOut?: string[] | null;
+  /** REQ-1191: a renter's open accident or breakdown with the written report still owed (number and deadline only) */
+  incident?: { number: string; kind: string; due_at: string } | null;
 }
 
 type Row = NonNullable<GlanceInput['handovers']>[number];
@@ -73,6 +75,12 @@ function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
   const next = rows.find((r) => Date.parse(r.at) >= now - 30 * 60_000 && Date.parse(r.at) <= now + 6 * 3600_000);
   if (next && (g.roles.staff || g.roles.admin)) {
     return { kind: 'job', title: `${next.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${next.booking_number}`, detail: `${next.vehicle}${next.late ? ' · late' : ''}`.trim(), until: next.at, path: g.roles.admin ? '/admin' : '/staff/today' };
+  }
+  // REQ-1191: roadside help: a renter with an accident or breakdown open sees the report clock until the report is in
+  if (g.roles.renter && g.incident) {
+    const due = Date.parse(g.incident.due_at);
+    const open = Number.isFinite(due) && due > now;
+    return { kind: 'help', title: `${g.incident.kind === 'breakdown' ? 'Breakdown' : 'Accident'} ${g.incident.number}`, detail: open ? 'Report and photos due' : 'Report overdue', until: open ? g.incident.due_at : null, path: '/account/incident' };
   }
   const out = g.carsOut ?? [];
   if (g.roles.owner && out.length) return { kind: 'owner', title: out.length === 1 ? 'Your car is out' : `${out.length} of your cars are out`, detail: out.slice(0, 2).join(', '), until: null, path: '/owner' };

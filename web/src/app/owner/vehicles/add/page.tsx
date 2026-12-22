@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { Back } from '@/features/portal/Blocks';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { requireOwner } from '@/server/owner/data';
 import { VinList } from '@/features/onboarding/VinList';
 
@@ -16,7 +16,7 @@ export default async function OwnerAddCars() {
   if (home.kind === 'partner') redirect('/owner/vehicles');
   return (<>
     <Back href="/owner/vehicles">Cars</Back>
-    <PageHeader title="Add cars" purpose="Several cars at once from their VINs." />
+    <ChromePageHeader title="Add cars" purpose="Several cars at once from their VINs." />
     <VinList ownerId={home.owner.id} viewer="owner" refresh={['/owner/vehicles', '/owner']} fleet={!!home.fleet_supplier} done="Open each car from Cars for its photos and next steps." />
     <p className="small"><Link prefetch={false} className="link" href="/list-your-car/apply">Add one vehicle with all its details</Link></p>
   </>);

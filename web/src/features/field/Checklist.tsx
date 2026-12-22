@@ -248,11 +248,11 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
     { id: 'person', title: 'Renter, licence and card', ok: atCarOk, need: 'Renter, licence and card', skip: !pickup || unattended, body: (
       <div className="stack">
         <p className="fd-who">{j.booking?.renter?.name}</p>
-        <Tick label="This is the renter named on the booking" on={r.renter_present === true} set={(v) => set({ renter_present: v })} testId="tick-renter" />
-        <Tick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testId="tick-licence" />
+        <ChecklistTick label="This is the renter named on the booking" on={r.renter_present === true} set={(v) => set({ renter_present: v })} testId="tick-renter" />
+        <ChecklistTick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testId="tick-licence" />
         {(j.booking?.drivers ?? []).map((d) => <p key={d.name} className="small"><b>{d.name}</b> · licence {d.licence_number ?? ''} · class {d.licence_class ?? ''} · expires {d.licence_expiry ?? ''}</p>)}
         {j.job.booking_id && <PickupIdentityStep booking={j.job.booking_id} who="staff" call="field_read" onChecked={(c) => { if (c.outcome === 'match' && c.results.face !== 'not_checked' && c.results.name === 'match') set({ licence_seen: true }); }} />}
-        {j.booking?.booking_type !== 'owner' && <Tick label={`I have seen the physical card ending in ${j.booking?.card?.last4 ?? '----'} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testId="tick-card" />}
+        {j.booking?.booking_type !== 'owner' && <ChecklistTick label={`I have seen the physical card ending in ${j.booking?.card?.last4 ?? '----'} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testId="tick-card" />}
         <details className="fd-more"><summary data-testid="person-wrong">Something is wrong</summary><div className="stack">
           <p className="small">Each of these stops the handover and tells the office at once.</p>
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => block('The person is not the renter on the booking')}>This is not the renter</button>
@@ -321,7 +321,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
       </div>) },
     { id: 'tracker', title: 'Tracker', ok: trackerOk, need: 'Tracker', skip: !pickup || later, body: (
       <div className="stack" data-testid="tracker">
-        <ul className="fd-checks"><Line ok={j.tracker.reporting}>{j.tracker.reporting ? 'Tracker in place and reporting' : j.tracker.installed ? 'Tracker not reporting' : 'No tracker installed'}</Line></ul>
+        <ul className="fd-checks"><ChecklistLine ok={j.tracker.reporting}>{j.tracker.reporting ? 'Tracker in place and reporting' : j.tracker.installed ? 'Tracker not reporting' : 'No tracker installed'}</ChecklistLine></ul>
         {!j.tracker.reporting && <>
           <p className="small">Last reading: {j.tracker.reported_at ? new Date(j.tracker.reported_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto' }) : 'none'}</p>
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()}><FdIcon name="retry" />Check again</button>
@@ -393,7 +393,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
 }
 
 // one tap ticks it; a second tap unticks. Big enough for a thumb.
-function Tick({ label, on, set, testId }: { label: string; on: boolean; set: (v: boolean) => void; testId: string }) {
+function ChecklistTick({ label, on, set, testId }: { label: string; on: boolean; set: (v: boolean) => void; testId: string }) {
   return (
     <button type="button" className={`fd-tick${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => set(!on)} data-testid={testId}>
       <span className="fd-tick__box" aria-hidden="true">{on ? <FdIcon name="check" /> : null}</span><span>{label}</span>
@@ -410,7 +410,7 @@ function strip(r: Report): Record<string, unknown> {
 const OFFLINE = 'Not sent: no connection, or the server did not answer. Your answers are kept on this phone: press again.';
 function damageSeqs(ds: Damage[]): Array<[string, number]> { return ds.filter((d) => d.is_new).map((d, i) => [d.label, 20 + i]); }
 
-function Line({ ok, children }: { ok: boolean | undefined; children: React.ReactNode }) {
+function ChecklistLine({ ok, children }: { ok: boolean | undefined; children: React.ReactNode }) {
   return <li className={`fd-line ${ok ? 'is-ok' : 'is-bad'}`}><span className="fd-line__mark" aria-hidden="true"><FdIcon name={ok ? 'check' : 'cross'} /></span><span>{children}</span><span className="vh">{ok ? 'yes' : 'no'}</span></li>;
 }
 // a ready check line with what fixes it under it (0151)
@@ -485,7 +485,7 @@ function Stepper({ label, value, set }: { label: string; value: number; set: (v:
     </div>
   );
 }
-function Upload({ q, total, shotsDone }: { q: ReturnType<typeof useUploads>; total: number; shotsDone: number }) {
+function ChecklistUpload({ q, total, shotsDone }: { q: ReturnType<typeof useUploads>; total: number; shotsDone: number }) {
   const all = shotsDone === total && !q.pending.length;
   return (
     <div className="fd-upload" aria-live="polite">
@@ -502,7 +502,7 @@ function Shots({ j, has, q, photo }: { j: FieldJob; has: (seq: number) => boolea
   const done = j.shots.filter((s) => has(s.seq)).length;
   return (
     <div className="stack">
-      <Upload q={q} total={j.shots.length} shotsDone={done} />
+      <ChecklistUpload q={q} total={j.shots.length} shotsDone={done} />
       {todo ? (
         <label className="fd-shoot">
           <span className="fd-shoot__n">Photo {done + 1} of {j.shots.length}</span>

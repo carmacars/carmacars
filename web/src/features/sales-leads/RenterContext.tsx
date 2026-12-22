@@ -5,7 +5,7 @@ import { contextLine, DEPOSIT_WORDS, owedWords, signalGroup, type LeadContext, t
 const GROUP_LABEL: Record<string, string> = { talk: 'Talked', site: 'On the site', money: 'Booked', lead: 'Lead' };
 const ROLE_LABEL: Record<string, string> = { renter: 'Renter', owner: 'Owner', partner: 'Partner', investor: 'Investor', staff: 'Staff' };
 
-function Section({ title, n, children, testId, open = false }: { title: string; n?: number; children: React.ReactNode; testId: string; open?: boolean }) {
+function RenterContextSection({ title, n, children, testId, open = false }: { title: string; n?: number; children: React.ReactNode; testId: string; open?: boolean }) {
   return (
     <details className="rc-sec" data-testid={testId} open={open}>
       <summary><b>{title}</b>{n !== undefined && <span className="muted"> ({n})</span>}</summary>
@@ -50,35 +50,35 @@ export function RenterContext({ c, portal, renterLink = true }: { c: LeadContext
       </div>
       {!c.full ? <p className="small muted" data-testid="rc-limited">{c.why_limited}</p> : <>
         {(owed || c.deposit) && <p className="small" data-testid="rc-money">{owed ? <b className="rc-red">{owed}</b> : 'Nothing owed'}{c.deposit && <> · Deposit: {DEPOSIT_WORDS[c.deposit.state] ?? c.deposit.state}{c.deposit.held_cents ? ` (${$(c.deposit.held_cents)})` : ''}</>}</p>}
-        <Section title="Bookings" n={c.bookings?.length ?? 0} testId="rc-bookings" open={!!c.bookings?.length}>
+        <RenterContextSection title="Bookings" n={c.bookings?.length ?? 0} testId="rc-bookings" open={!!c.bookings?.length}>
           {c.bookings?.length ? <ul className="rc-list">{c.bookings.map((b) => (
             <li key={b.number} className="small"><Link prefetch={false} className="link" href={`${portal}/bookings/${encodeURIComponent(b.number)}`}>{b.number}</Link> {b.upcoming && <span className="badge badge--outline">Upcoming</span>} <Badge s={b.status} /> {b.car ?? ''} · {d(b.pickup_at)} to {d(b.return_at)}{b.total_cents ? ` · ${$(b.total_cents)}` : ''}{b.open_cents ? <b className="rc-red"> · {$(b.open_cents)} open</b> : null}</li>))}</ul>
             : <None what="No bookings." />}
-        </Section>
-        <Section title="Signals" n={c.signals?.length ?? 0} testId="rc-signals-sec" open>
+        </RenterContextSection>
+        <RenterContextSection title="Signals" n={c.signals?.length ?? 0} testId="rc-signals-sec" open>
           <SignalTimeline items={c.signals ?? []} />
-        </Section>
-        <Section title="Earlier leads and requests" n={(c.leads?.filter((l) => !l.this).length ?? 0) + (c.requests?.length ?? 0) + (c.offers?.length ?? 0)} testId="rc-leads">
+        </RenterContextSection>
+        <RenterContextSection title="Earlier leads and requests" n={(c.leads?.filter((l) => !l.this).length ?? 0) + (c.requests?.length ?? 0) + (c.offers?.length ?? 0)} testId="rc-leads">
           {!!c.requests?.length && <ul className="rc-list">{c.requests.map((r, i) => <li key={i} className="small"><b>{r.label}</b>{r.booking_number ? ` · ${r.booking_number}` : ''} · {t(r.at)}</li>)}</ul>}
           {!!c.offers?.length && <ul className="rc-list" data-testid="rc-offers">{c.offers.map((o) => <li key={`${o.booking}-${o.version}`} className="small">Offer {o.booking} v{o.version}: <Badge s={o.status} /> {o.car ?? ''}{o.total_cents ? ` · ${$(o.total_cents)}` : ''}{o.sent_at ? ` · sent ${t(o.sent_at)}` : ''}{o.by ? ` by ${o.by}` : ''}</li>)}</ul>}
           {c.leads?.filter((l) => !l.this).length ? <ul className="rc-list">{c.leads.filter((l) => !l.this).map((l) => (
             <li key={l.id} className="small"><Link prefetch={false} className="link" href={`${portal}/sales-leads/${l.id}`}>{l.source}</Link> · {t(l.at)} · {l.outcome ?? (l.handled ? 'handled' : l.status)}{l.excerpt ? <span className="muted">: {l.excerpt}</span> : null}</li>))}</ul>
             : !c.requests?.length && !c.offers?.length && <None what="This is their first lead." />}
-        </Section>
-        <Section title="Messages, calls and texts" n={c.activity?.length ?? 0} testId="rc-activity">
+        </RenterContextSection>
+        <RenterContextSection title="Messages, calls and texts" n={c.activity?.length ?? 0} testId="rc-activity">
           {c.activity?.length ? <ul className="rc-list">{c.activity.map((a, i) => <li key={i} className="small"><span className="muted">{t(a.at)}</span> <b>{a.title}</b>{a.by ? ` (${a.by})` : ''}{a.body ? <>: {a.body.slice(0, 240)}</> : null}</li>)}</ul>
             : <None what="Nothing on their renter record yet; the lead's own calls and chat are above." />}
           {renterHref && <p className="small"><Link prefetch={false} className="link" href={renterHref}>Their full activity log</Link></p>}
-        </Section>
-        <Section title="Notes, reviews, incidents" n={(c.notes?.length ?? 0) + (c.reviews?.length ?? 0) + (c.incidents?.length ?? 0) + (c.staff_note ? 1 : 0)} testId="rc-notes">
+        </RenterContextSection>
+        <RenterContextSection title="Notes, reviews, incidents" n={(c.notes?.length ?? 0) + (c.reviews?.length ?? 0) + (c.incidents?.length ?? 0) + (c.staff_note ? 1 : 0)} testId="rc-notes">
           {c.staff_note && <p className="small"><b>Staff note:</b> {c.staff_note}</p>}
           {c.notes?.length ? <ul className="rc-list">{c.notes.map((n) => <li key={n.id} className="small"><span className="muted">{t(n.at)} · {n.author}</span>: {n.body}</li>)}</ul> : <None what="No notes." />}
           {!!c.reviews?.length && <ul className="rc-list" data-testid="rc-reviews">{c.reviews.map((r, i) => <li key={i} className="small">{'★'.repeat(r.rating)}<span className="vh">{r.rating} stars</span> {r.title ?? ''}{r.booking ? ` · ${r.booking}` : ''} · {d(r.at)}{r.body ? <span className="muted">: {r.body}</span> : null}</li>)}</ul>}
           {!!c.incidents?.length && <ul className="rc-list" data-testid="rc-incidents">{c.incidents.map((x) => <li key={x.number} className="small">Incident {x.number} ({x.kind}) on {x.booking}: <Badge s={x.status} />{x.claims.length ? ` · claims ${x.claims.map((k) => `${k.number} ${k.status}`).join(', ')}` : ''}</li>)}</ul>}
-        </Section>
-        <Section title="Who has handled them" n={c.handled_by?.length ?? 0} testId="rc-handled">
+        </RenterContextSection>
+        <RenterContextSection title="Who has handled them" n={c.handled_by?.length ?? 0} testId="rc-handled">
           {c.handled_by?.length ? <ul className="rc-list" data-testid="rc-helped-by">{c.handled_by.map((h) => <li key={h.id} className="small"><b>{h.name}</b>: {h.what.join(', ')}</li>)}</ul> : <None what="Nobody yet." />}
-        </Section>
+        </RenterContextSection>
       </>}
     </section>
   );

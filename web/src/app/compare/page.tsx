@@ -1,4 +1,4 @@
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { COMPARE } from '@/features/site-pages/seo-copy';
 import { CompareCars } from '@/features/car-lists/CarLists';
 import { pageMeta } from '@/features/seo/meta';
@@ -13,7 +13,7 @@ export default async function Compare() {
   const labels = Object.fromEntries(classes.map((c) => [c.code, c.label]));
   return (
     <div className="p-fleet" data-page="compare">
-      <PageHead trail={[['Home', '/'], ['Compare cars']]} h1={COMPARE.h1} lead={COMPARE.lead} />
+      <SitePageHead trail={[['Home', '/'], ['Compare cars']]} h1={COMPARE.h1} lead={COMPARE.lead} />
       <section className="section--tight"><div className="wrap"><CompareCars cars={fleet} labels={labels} /></div></section>
     </div>
   );

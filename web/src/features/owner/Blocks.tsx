@@ -18,7 +18,7 @@ export const invoicePath = (n: string) => `/owner/invoices/${encodeURIComponent(
 const WAITS: Record<string, string> = { owner: 'Waiting on you', carmacars: 'With our team', field: 'With our field team', fleet: 'With our fleet team' };
 
 /** intake: the car's terms are not approved yet; its agreements can be read, filled in, on /owner/sign (0192). */
-export function Checklist({ items: all, trackers = true, intake = false }: { items: ChecklistItem[]; trackers?: boolean; intake?: boolean }) {
+export function BlocksChecklist({ items: all, trackers = true, intake = false }: { items: ChecklistItem[]; trackers?: boolean; intake?: boolean }) {
   const items = trackers ? all : all.filter((c) => c.code !== 'tracker_install');
   const firstOpen = items.findIndex((c) => c.status === 'open');
   return (
@@ -34,7 +34,7 @@ export function Checklist({ items: all, trackers = true, intake = false }: { ite
 }
 
 /** The car's photo, or a quiet dark panel with its name when it has none yet. */
-export function CarPhoto({ photo, name, eager = false }: { photo: Photo | null | undefined; name: string; eager?: boolean }) {
+export function BlocksCarPhoto({ photo, name, eager = false }: { photo: Photo | null | undefined; name: string; eager?: boolean }) {
   return photo ? <CarImage p={photo} alt="" sizes="(min-width: 64rem) 30vw, 100vw" width={900} height={600} eager={eager} />
     : <span className="ow-photo-none" aria-hidden="true"><PuIcon name="car" /><span>{name}</span></span>;
 }
@@ -47,7 +47,7 @@ export function VehicleCard({ v, compact = false, trackers = true, photo, live, 
   return (
     <li className="pu-car ow-car" data-testid="owner-vehicle" data-guide="owner-vehicle" data-live={live?.key}>
       <div className="pu-car__media">
-        <CarPhoto photo={photo} name={v.name} />
+        <BlocksCarPhoto photo={photo} name={v.name} />
         <span className={`pu-pill pu-pill--${live?.tone ?? 'muted'} pu-car__pill`} data-testid="vehicle-live">{live?.label ?? status}</span>
       </div>
       <div className="pu-car__body">
@@ -73,7 +73,7 @@ export function VehicleCard({ v, compact = false, trackers = true, photo, live, 
             <span className="xs muted">{WAITS[v.next.waits_on] ?? v.next.waits_on}</span>
           </div>
         )}
-        {!compact && v.checklist && <Checklist items={v.checklist} trackers={trackers} intake={v.onboarding_status === 'intake'} />}
+        {!compact && v.checklist && <BlocksChecklist items={v.checklist} trackers={trackers} intake={v.onboarding_status === 'intake'} />}
         {compact && v.checklist && <p className="small pu-car__more"><Link href={`/owner/vehicles/${v.vehicle_id}`}>Every step for this vehicle</Link></p>}
       </div>
     </li>

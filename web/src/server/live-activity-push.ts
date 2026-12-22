@@ -1,6 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import { livePush } from '@/features/glance/live-push';
+import { livePush, livePushStart } from '@/features/glance/live-push';
 import type { LiveKind } from '@/features/glance/model';
 
 // REQ-1191: updates the Dynamic Island and lock screen activities while the app is closed. The app posts each activity's push
@@ -29,10 +29,13 @@ async function providerToken(): Promise<string> {
   return `${head}.${claims}.${b64url(sig)}`;
 }
 
+interface StartDue { id: string; user_id: string; token: string; trip_hash: string | null; work_hash: string | null; email: string; running: LiveKind[] }
+
 export async function runLiveActivityJob(limit = 100): Promise<Record<string, unknown>> {
   if (!liveActivityReady()) return { ok: true, skipped: 'no Apple push key' };
   const due = ((await rpc('server_live_activity_due', { p_limit: limit }, SR)) as unknown as Due[]) ?? [];
-  if (!due.length) return { ok: true, due: 0 };
+  const starts = ((await rpc('server_live_activity_start_due', { p_limit: limit }, SR)) as unknown as StartDue[]) ?? [];
+  if (!due.length && !starts.length) return { ok: true, due: 0 };
   const http2 = await import('node:http2');
   const jwt = await providerToken();
   const client = http2.connect('https://api.push.apple.com');
@@ -62,6 +65,34 @@ export async function runLiveActivityJob(limit = 100): Promise<Record<string, un
       if (status === 200) { sent += 1; if (p.hash === 'end') ended += 1; }
       if (status === 200 || drop) await rpc('server_live_activity_done', { p_id: d.id, p_hash: p.hash, p_drop: drop }, SR).catch(() => undefined);
     }
+    // REQ-1191 push-to-start: a phone with no running activity of a kind that should be showing gets it started
+    let started = 0;
+    const post = (token: string, body: string) => new Promise<number>((resolve) => {
+      const req = client.request({ ':method': 'POST', ':path': `/3/device/${token}`, authorization: `bearer ${jwt}`, 'apns-topic': TOPIC, 'apns-push-type': 'liveactivity', 'apns-priority': '10' });
+      let s = 0;
+      req.on('response', (h) => { s = Number(h[':status'] ?? 0); });
+      req.on('data', () => undefined);
+      req.on('end', () => resolve(s));
+      req.on('error', () => resolve(0));
+      req.setTimeout(10000, () => { req.close(); });
+      req.end(body);
+    });
+    for (const d of starts) {
+      if (!views.has(d.user_id)) views.set(d.user_id, await glanceFor({ id: d.user_id, email: d.email, aal: 'aal1' }).catch(() => null));
+      const v = views.get(d.user_id) ?? null;
+      let trip = d.trip_hash, work = d.work_hash, drop = false;
+      for (const kind of ['trip', 'work'] as const) {
+        if (d.running.includes(kind)) continue; // the activity is running: its own token carries the updates
+        const last = kind === 'trip' ? trip : work;
+        const p = livePushStart(kind, v, last, Math.floor(Date.now() / 1000));
+        if (p === null) continue;
+        if (p === 'clear') { if (kind === 'trip') trip = null; else work = null; continue; }
+        const status = await post(d.token, p.body);
+        if (status === 200) { started += 1; if (kind === 'trip') trip = p.hash; else work = p.hash; }
+        if (status === 410 || status === 400) drop = true;
+      }
+      await rpc('server_live_activity_start_done', { p_id: d.id, p_trip_hash: trip ?? '', p_work_hash: work ?? '', p_drop: drop }, SR).catch(() => undefined);
+    }
+    return { ok: true, due: due.length, sent, ended, starts: starts.length, started };
   } finally { client.close(); }
-  return { ok: true, due: due.length, sent, ended };
 }

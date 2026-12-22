@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { rpc } from '@/lib/db/repo';
 import { money } from '@/lib/format';
 import { requireUser } from '@/server/portal/data';
@@ -22,7 +22,7 @@ export default async function MyGiftCards({ searchParams }: { searchParams: Prom
   const g = ((await rpc('server_my_gift_cards', { p_user: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { cards: GiftCardRow[]; sent: GiftCardRow[]; balance_cents: number } | null) ?? { cards: [], sent: [], balance_cents: 0 };
   return (
     <>
-      <PageHeader title="Gift cards" purpose="Your balance is used before your card when you sign and pay. It never pays the deposit." testId="gift-head"
+      <ChromePageHeader title="Gift cards" purpose="Your balance is used before your card when you sign and pay. It never pays the deposit." testId="gift-head"
         action={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/gift-cards">Give a gift card</Link>} />
       <div className="pt-split">
         <div className="stack">

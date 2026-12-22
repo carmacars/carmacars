@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
@@ -50,7 +50,7 @@ export function PartnerLanding({ v, flatCents }: { v: Variant; flatCents: number
   return (
     <div className="p-partners">
       <JsonLd graph={[breadcrumbLd(trail, v.path), faqLd(faq)]} />
-      <PageHead trail={trail} h1={v.h1} lead={v.lead} />
+      <SitePageHead trail={trail} h1={v.h1} lead={v.lead} />
       <section className="section" aria-labelledby="pp-how">
         <div className="wrap grid">
           <div className="c-4 stack"><h2 className="d2" id="pp-how">{PARTNER_WORDS.howH}</h2><p className="muted">{PARTNER_WORDS.howLead}</p></div>

@@ -8,7 +8,7 @@ import { KIND_LABEL, METHOD_LABEL, PURPOSE_LABEL, cardLabel, friendly, ledgerFil
 import { door } from '@/server/door';
 import { PaymentsView } from '@/features/money/PaymentsView';
 import { tabOf } from '@/features/admin/hubs';
-import { Reconciliation } from './Reconciliation';
+import { Reconciliation } from '@/features/money/Reconciliation';
 import { CountdownTable } from '@/features/deposit-review/Countdowns';
 import type { Countdowns } from '@/features/deposit-review/model';
 import { TipsReport, type TipsReportData } from '@/features/money/TipsCard';
@@ -51,7 +51,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
     return <><PageHead title="Countdowns" purpose="Red within 24 hours or late, amber within 48." />
       <CountdownTable c={c} base="/admin/money?tab=countdowns" bookingBase="/admin/bookings" /></>;
   }
-  if (tab === 'reconciliation') return <Reconciliation read={read} userId={user.id} month={sp.month} />;
+  if (tab === 'reconciliation') return <Reconciliation read={read} userId={user.id} month={sp.month} base="/admin/money" purpose="Each processor payout against the payments it holds. Match what is left over to a payment." />;
   if (tab === 'refunds') {
     const { rows } = await list('refunds', { eq: sp.status ? { status: sp.status } : {}, limit: 200 });
     return (<><PageHead title="Refunds" />

@@ -5,7 +5,7 @@ import Link from '@/components/Link';
 import { clockTo, weekdayClockTo } from '@/lib/clock';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readContact, useContact, writeContact } from './contact';
-import { FOCUS_EVENT, type FocusAsk } from './focus';
+import { FOCUS_EVENT, openInVisitors, type FocusAsk } from './focus';
 import { money } from '@/lib/format';
 import { poller } from '@/lib/poll/poll';
 import { photoUrl } from '@/lib/photo';
@@ -494,7 +494,9 @@ function PinCard({ p, now, contact, onClose, tv, portal = 'admin' }: { p: Pin; n
         <p className="lm-pop__contact" data-testid="lm-detail-contact">
           {p.phone && (tv ? <span>{p.phone}</span> : <ContactButtons phone={p.phone} name={p.name ?? p.who} booking={p.booking_number} look="link" testId="lm-contact">{p.phone}</ContactButtons>)}{p.phone && p.email ? ' · ' : ''}{p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}
         </p>) : !p.anonymous && <p className="lm-pop__hint lm-quiet">Phone and email hidden. Turn on Show contact to see them.</p>}
-      {!tv && go && <p className="lm-pop__acts"><Link prefetch={false} href={go.href} data-testid="lm-detail-link">{go.label}</Link></p>}
+      {!tv && go && (
+        <p className="lm-pop__acts"><Link prefetch={false} href={go.href} data-testid="lm-detail-link"
+          onClick={(e) => { if (p.session_id && go.label === 'Open in Visitors' && openInVisitors(p.session_id)) e.preventDefault(); }}>{go.label}</Link></p>)}
       {tv && go && <p className="lm-pop__acts lm-quiet">{go.label.replace(/^Open /, 'In Admin: ')}</p>}
     </article>
   );
