@@ -3,7 +3,7 @@ import { Animated, Modal, Platform, Pressable, Share, StyleSheet, Text, View } f
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { color, font, motion, radius, space, type } from '@/theme';
-import { Appear, Button, Card, Chip, useReducedMotion, Wrap } from '@/ui/kit';
+import { Appear, Button, Card, Chip, useReducedMotion, Words, Wrap } from '@/ui/kit';
 
 // The account and link screens' own parts (REQ-844 slice 1), in the kit's design: the portal page head, a titled card,
 // the definition rows, the one-of choices, a copy button and the site's moments (paid, signed, a new tier).
@@ -79,7 +79,7 @@ export function Say({ tone, children, testID }: { tone: 'ok' | 'bad' | 'warn' | 
   return (
     <Appear>
       <View testID={testID} accessibilityRole={tone === 'bad' ? 'alert' : undefined} accessibilityLiveRegion="polite" style={{ backgroundColor: bg, borderRadius: radius.md, padding: space.md, marginBottom: space.md }}>
-        {typeof children === 'string' ? <Text style={[type.body, { color: fg }]}>{children}</Text> : children}
+        <Words style={[type.body, { color: fg }]}>{children}</Words>
       </View>
     </Appear>
   );

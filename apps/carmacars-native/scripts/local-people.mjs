@@ -1,6 +1,7 @@
 // The people the app's local checks sign in as (crash-test.mjs, sim-tour.mjs): one of each portal, in the local database only.
 import { createRequire } from 'node:module';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,7 +16,8 @@ export const PEOPLE = {
   admin: { roles: ['admin'], start: '/admin' },
   renter: { seeded: 'renter', start: '/account' },
   owner: { seeded: 'owner', start: '/owner' },
-  investor: { seeded: 'investor', start: '/investor' },
+  // an investor is a row in investors, not a role
+  investor: { roles: [], start: '/investor', make: (id) => sql`insert into investors (user_id, legal_name, investor_type, status) values (${id}, 'Crash Investor', 'individual', 'active')` },
   cs: va('cs'), sales: va('sales'), finance: va('finance'), fleet: va('fleet'),
   field: { roles: ['field'], start: '/staff/field', make: (id) => sql`insert into staff_profiles (user_id, staff_type, field_function, is_active) values (${id}, 'field', 'driver', true)` }
 };
@@ -23,8 +25,7 @@ function hashOf(pw) { const s = randomBytes(16); return `scrypt$${s.toString('ba
 const signInWith = (id, email) => sql`insert into local_auth.users (id, email, password_hash, email_confirmed_at) values (${id}, ${email}, ${hashOf(PW)}, now()) on conflict (id) do update set password_hash = excluded.password_hash`;
 const MOST = {
   renter: () => sql`select u.id, u.email from users u join renters r on r.user_id = u.id join bookings b on b.renter_id = r.id group by 1, 2 order by count(*) desc limit 1`,
-  owner: () => sql`select u.id, u.email from users u join owners o on o.user_id = u.id join vehicles v on v.owner_id = o.id group by 1, 2 order by count(*) desc limit 1`,
-  investor: () => sql`select u.id, u.email from users u join user_roles r on r.user_id = u.id and r.role = 'investor' limit 1`
+  owner: () => sql`select u.id, u.email from users u join owners o on o.user_id = u.id join vehicles v on v.owner_id = o.id group by 1, 2 order by count(*) desc limit 1`
 };
 /** a person who has data to show: the seeded one with the most (their local password is set here), else a new one */
 export async function account(who) {
@@ -44,3 +45,11 @@ export async function account(who) {
 }
 // one page of each kind is enough: ids, numbers and filter values are dropped from the address
 export const pattern = (p) => p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').replace(/\/(?:[A-Z]{2}-?)?\d[\w-]*/g, '/:n').replace(/=([^&]*)/g, '=');
+
+// the app's own screens of a portal (files under app/ with no [id] in their address): no page links to them by a site address
+const FOLDERS = { public: ['info', 'list-your-car', 'book'], renter: ['account', 'trip'], owner: ['owner', 'account'], investor: ['investor'], admin: ['settings', 'account'], field: ['field', 'settings'], sales: ['sales', 'settings'] };
+export function ownScreens(who) {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
+  return (FOLDERS[who] ?? ['settings']).flatMap((f) => readdirSync(path.join(root, f), { recursive: true }).map(String).filter((x) => x.endsWith('.tsx') && !/[[_+]/.test(x))
+    .map((x) => `app:/${f}/${x.replace(/\.tsx$/, '').replace(/\/?index$/, '')}`.replace(/\/$/, '')));
+}

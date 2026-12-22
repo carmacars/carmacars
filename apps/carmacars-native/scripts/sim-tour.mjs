@@ -10,7 +10,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { account, pattern, PEOPLE, PW, sql } from './local-people.mjs';
+import { account, ownScreens, pattern, PEOPLE, PW, sql } from './local-people.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const udid = arg('udid'); const bundle = arg('bundle', 'ca.carmacars.app'); const out = arg('out', 'build/tour'); const MAX = Number(arg('max', '60')); const PORT = 4601;
@@ -47,7 +47,7 @@ function reason(file) {
   } catch { return { raw: rest.join('\n').slice(0, 1500) }; }
 }
 for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
-  st = { who, queue: [PEOPLE[who].start, ...NATIVE], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
+  st = { who, queue: [PEOPLE[who].start, ...NATIVE, ...ownScreens(who)], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
   const email = await account(who);
   for (let starts = 0; !st.done && starts < 25; starts++) {
     const before = new Set(reports());

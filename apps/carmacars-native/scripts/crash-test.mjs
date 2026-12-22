@@ -12,7 +12,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { targetFor } from '../src/logic/links.ts';
-import { account, pattern, PEOPLE, PW, sql } from './local-people.mjs';
+import { account, ownScreens, pattern, PEOPLE, PW, sql } from './local-people.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const APP = arg('app', 'http://localhost:4600');
@@ -55,7 +55,7 @@ async function run(who) {
   const seen = new Set();
   const queue = (arg('paths', '')).split(',').filter(Boolean);
   const only = queue.length > 0;
-  if (!only) queue.push('app:/more', PEOPLE[who].start, 'app:/', 'app:/cars', 'app:/chat', 'app:/saved');
+  if (!only) queue.push('app:/more', PEOPLE[who].start, 'app:/', 'app:/cars', 'app:/chat', 'app:/saved', ...ownScreens(who));
   let n = 0;
   while (queue.length && n < MAX) {
     const p = queue.shift();
