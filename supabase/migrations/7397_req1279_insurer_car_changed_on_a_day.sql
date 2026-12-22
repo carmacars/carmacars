@@ -92,7 +92,8 @@ begin
   -- days already on an owner's approved statement stay there: the change would take them back
   if exists (select 1 from owner_statement_lines l join owner_statements st on st.id = l.owner_statement_id
               where l.booking_id = b.id and l.vehicle_id = v_old.id and l.line_type = 'rental' and st.status not in ('void', 'draft')
-              group by l.vehicle_id having sum(coalesce(l.earned_days, 0)) > app.whole_days_between(b.pickup_at, v_at)) then
+              having sum(coalesce(l.earned_days, 0)) > (select sum(g.days) from app.booking_segments(b.id) g where g.vehicle_id = v_old.id)
+                                                       - greatest(b.billable_days - app.whole_days_between(b.pickup_at, v_at), 0)) then
     raise exception 'The owner of the % was already credited for days after % on an approved statement: an Admin corrects that statement first', app.vehicle_name(v_old.id), app.fmt_at(v_at) using errcode = '23514';
   end if;
   -- the car is this renter's from that day: another rental, or a calendar block still to come, refuses it. Time between
@@ -159,6 +160,10 @@ $n$);
 select pg_temp.patch_fn('app.insurer_car_driven_set(uuid, uuid, jsonb)'::regprocedure,
 $o$  update bookings set vehicle_id = v_new.id, owner_id$o$,
 $n$  if exists (select 1 from booking_vehicle_swaps s where s.booking_id = b.id and s.swapped_at > b.pickup_at) then
+    -- a third car with no day is not clear: a recorded change is taken back only by choosing one of its cars
+    if not exists (select 1 from booking_vehicle_swaps s where s.booking_id = b.id and s.swapped_at > b.pickup_at and v_new.id in (s.from_vehicle_id, s.to_vehicle_id)) then
+      raise exception 'The renter already changed cars on this rental: give the day they got the %', app.vehicle_name(v_new.id) using errcode = '23514';
+    end if;
     if exists (select 1 from owner_statement_lines l join owner_statements st on st.id = l.owner_statement_id
                 where l.booking_id = b.id and l.vehicle_id <> v_new.id and l.line_type = 'rental' and st.status not in ('void', 'draft')) then
       raise exception 'The owner of the other car was already credited for its days on an approved statement: an Admin corrects that statement first' using errcode = '23514';
@@ -220,5 +225,15 @@ $n$app.vehicle_is_available(v_vehicle, case when v_vehicle = b.vehicle_id then a
 -- the change itself was checked by insurer_car_changed_on
 select pg_temp.patch_fn('app.booking_before_write()'::regprocedure,
 $o$     and not app.vehicle_free_locked(new.vehicle_id, new.pickup_at, new.return_at, new.id) then$o$,
-$n$     and not (new.car_since is not null and new.car_since is distinct from old.car_since)
+$n$     and not (new.car_since is not null and new.car_since is distinct from old.car_since and coalesce(current_setting('app.car_change', true), '') = new.id::text)
      and not app.vehicle_free_locked(new.vehicle_id, app.car_asked_from(new, new.pickup_at, new.return_at), new.return_at, new.id) then$n$);
+-- the other side of it: a rental of the same car that ended before the change is not held up by this one
+select pg_temp.patch_fn(f, a || '.pickup_at - v_turn < p_to', 'greatest(' || a || '.pickup_at, ' || a || '.car_since) - v_turn < p_to')
+  from (values ('app.vehicle_is_available_pre3810(uuid, timestamptz, timestamptz, uuid)'::regprocedure, 'b'),
+               ('app.vehicle_is_available_pre7366(uuid, timestamptz, timestamptz, uuid)'::regprocedure, 'b'),
+               ('app.vehicle_blocker_pre7366(uuid, timestamptz, timestamptz, uuid)'::regprocedure, 'x')) x(f, a);
+-- Swap car (now): the replacement is held from the swap
+select pg_temp.patch_fn('app.swap_vehicle(uuid, uuid, uuid, text, uuid, uuid, timestamptz)'::regprocedure,
+$o$update bookings set vehicle_id = p_to_vehicle where id$o$, $n$update bookings set vehicle_id = p_to_vehicle, car_since = greatest(p_now, pickup_at) where id$n$);
+-- only the functions above write it
+create trigger bookings_guard_car_since before update on bookings for each row execute function app.guard_admin_columns('car_since');

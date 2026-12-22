@@ -11398,5 +11398,15 @@
   "done_when": "on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's \"I'm here\" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no \"trip started\" goes before the handover, and a same-day rental gets no \"ends tomorrow\".",
   "reason": "migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md",
   "test": "supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)"
+ },
+ {
+  "id": "REQ-1279",
+  "title": "An insurance replacement on which the renter changed cars part way: each owner is credited for their own days, the insurer's billing stays (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 19:55 UTC (Abbas, with the adjuster's email; CC-10858)",
+  "done_when": "on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.",
+  "reason": "migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)"
  }
 ]
