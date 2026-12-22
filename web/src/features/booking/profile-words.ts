@@ -2,7 +2,7 @@
 // app shares it (REQ-844); profile-fill.ts fills a request from it.
 export interface ProfileDriver { full_name: string; first: string; last: string; date_of_birth: string | null; email: string | null; licence_class: string | null }
 export interface RenterProfile {
-  renter_id: string; legal_name: string; first: string; last: string; date_of_birth: string | null; email: string | null; mobile: string | null;
+  /** null: a new account that has not booked yet (7399) */ renter_id: string | null; legal_name: string; first: string; last: string; date_of_birth: string | null; email: string | null; mobile: string | null;
   notify_channel: 'email' | 'text' | 'both' | null;
   address: { line1: string; line2: string | null; city: string | null; province: string | null; postal_code: string | null; country: string | null; updated_at: string | null } | null;
   licence: { class: string | null; issuer: string | null; expiry: string | null; number?: string | null; number_end: string | null } | null;
