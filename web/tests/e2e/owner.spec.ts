@@ -260,6 +260,11 @@ test('owner billing: apply with three vehicles, terms and upfront invoices, sign
     await expect(page.locator('h1')).toBeVisible();
     await check(page, path);
   }
+  // REQ-357: an owner's profile form opens with what was saved
+  await page.goto('/owner/profile', { waitUntil: 'networkidle' });
+  await page.getByTestId('sp-display').fill('Olly O.'); await page.getByTestId('sp-display-save').click();
+  await expect(page.getByTestId('sp-display-msg')).toBeVisible();
+  await page.reload({ waitUntil: 'networkidle' }); await expect(page.getByTestId('sp-display')).toHaveValue('Olly O.');
   // the ownership permit, from the phone camera or a file
   await page.goto(`/owner/vehicles/${vehicles[0]!.id}`, { waitUntil: 'networkidle' });
   const png = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 } });

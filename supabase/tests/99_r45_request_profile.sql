@@ -42,6 +42,10 @@ select test.ok('another change (the phone) does not date the address', (select r
 -- nothing for anyone else
 select test.ok('nobody signed in: nothing', public.server_request_profile(null) is null);
 select test.ok('an account with no renter record (staff): nothing', public.server_request_profile(test.id('rpf_sales')) is null);
+-- 7399 (REQ-357): a new renter account that has not booked yet gets the name typed at sign-up, and nothing it does not have
+select public.register_account(test.id('rpf_new'), 'rpf-new@example.test', 'Nora Lee Rpfnew', null);
+select test.eq('a new account: the name and email from sign-up, no licence, no drivers', (select (v ->> 'first') || '|' || (v ->> 'last') || '|' || (v ->> 'email') || '|' || coalesce(v ->> 'licence', 'none') || '|' || jsonb_array_length(v -> 'drivers')
+  from (select public.server_request_profile(test.id('rpf_new')) v) x), 'Nora Lee|Rpfnew|rpf-new@example.test|none|0');
 select test.ok('the browser roles cannot call it', not has_function_privilege('anon', 'public.server_request_profile(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_request_profile(uuid)', 'execute') and has_function_privilege('service_role', 'public.server_request_profile(uuid)', 'execute'));
 update renters set is_blocked = true where id = test.id('renter:rpf_ann');
