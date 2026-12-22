@@ -48,11 +48,12 @@ export function cardWords(c: PickupView['card']): string {
 }
 
 /** The face comparison's answer, kept only when the model is sure enough; anything else is "unsure" and flags nothing. */
-export function faceAnswer(d: unknown): 'same' | 'different' | 'unsure' {
+/** sameFrom: how sure the model must be to say "same" (REQ-1282: the ID check, which approves on it, asks for more). */
+export function faceAnswer(d: unknown, sameFrom = 60): 'same' | 'different' | 'unsure' {
   const o = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>;
   const said = String(o.same_person ?? '').toLowerCase();
   const sure = typeof o.confidence === 'number' ? o.confidence : Number(o.confidence);
-  if (said === 'same' && sure >= 60) return 'same';
+  if (said === 'same' && sure >= sameFrom) return 'same';
   if (said === 'different' && sure >= 80) return 'different';
   return 'unsure';
 }

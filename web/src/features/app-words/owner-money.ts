@@ -447,7 +447,7 @@ export const GAME = {
   never: ' Points are never cash: they come off a rental charge only, from 500 points.'
 };
 export const GAME_TITLE: Record<string, string> = { wheel: 'Spin the wheel', scratch: 'Scratch the card', blackjack: 'Beat the dealer', cups: 'Find the ball', plinko: 'Drop the disc', pack: 'Rip the pack',
-  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box' };
+  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box', pump: 'Fill the tank', jar: 'Guess the cookies' };
 
 /** One line of a statement (the fields LineRow reads; features/owner/types.ts StatementLine). */
 interface LineIn {

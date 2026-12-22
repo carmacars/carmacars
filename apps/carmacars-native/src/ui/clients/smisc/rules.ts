@@ -145,21 +145,7 @@ export const PUMP_TARGET = 10000;
 export const pumpMoney = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
 
 // ---------------------------------------------------------------- web/src/features/rewards/game-model.ts
-export type GamePortal = 'renter' | 'owner' | 'staff';
-export interface GamePrize { key: string; short: string; label: string; points: number; note: string }
-export interface GameState { on: boolean; cap: number; played_today: number; left: number; test: boolean; has_account: boolean; balance: number | null; waiting: number; won_total: number;
-  prizes: GamePrize[]; recent: Array<{ at: string; game: string; points: number }> }
-export interface GamePlay extends GameState { id: string; game: string; prize: GamePrize; credited: boolean }
-export function gameLine(s: Pick<GameState, 'on' | 'left' | 'cap'>): string {
-  if (!s.on) return 'The games are off for now.';
-  if (s.left <= 0) return s.cap === 1 ? 'You played today\'s game. Come back tomorrow for another.' : `You played all ${s.cap} games today. Come back tomorrow.`;
-  return s.cap === 1 ? 'One game a day. Every game wins points.' : `${s.left} of ${s.cap} games left today. Every game wins points.`;
-}
-export function pointsWhere(s: Pick<GameState, 'has_account' | 'waiting' | 'test'>, portal: GamePortal): string {
-  if (s.test) return 'A test account plays, but earns no points.';
-  if (s.has_account) return 'Your points are on your CarmaCars Rewards account: use them off your next rental charge.';
-  return `${s.waiting.toLocaleString('en-CA')} points are saved for you. They move to your Rewards account by themselves when you ${portal === 'renter' ? 'send your first request' : 'rent a car with us (sign in and send a request)'}.`;
-}
+export { gameLine, pointsWhere, PRACTICE, practicePlay, type GamePlay, type GamePortal, type GameState } from '../../../../../../web/src/features/rewards/game-model.ts';
 
 // ---------------------------------------------------------------- web/src/features/coverage/cards.ts (the list's part)
 export type CoverageKind = 'primary' | 'secondary' | 'none' | 'ask';
