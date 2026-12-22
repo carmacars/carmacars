@@ -3505,9 +3505,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='guide_me_state')
 
 ### REQ-284 Open owner questions and missed booking items go to the Rental Desk artifact
-- Status: not started
-- Proof: none yet (the Rental Desk artifact holds rows for CC-10600, CC-10674, INS-drafts and AUDIT-1129 as of Nov 29)
-- Test: GAP (a manual step)
+- Status: done
+- Proof: Replaced by Admin To dos (checked Dec 22): open booking and money questions are To dos tied to a booking (deposit_money_review, release_deposit, recover_charge_review, etransfer_match, agent_handback in list_todos). The Rental Desk artifact holds 63 rows, the last one written Dec 4. It is left as it is, nothing deleted.
+- Test: not a code rule: an artifact, replaced by Admin To dos
 - Asked: Nov 28 21:35 (chat turn 6898) and Nov 29 04:50 (turn 6981)
 - Owner: "For F, those questions should all be in the rental desk artifact that you've created." / "build everything thats been missed and any booking shit thats been missed should go to the rental desk artifact"
 - Rule: every open owner question about a booking, invoice or rental, and every booking item an audit finds undone, is a row in the Rental Desk artifact with the question in its note, not only in chat.
@@ -3515,7 +3515,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 13, Dec 4 audit): "Even the ones that are expired, map them out. ... give me a list of each of the bookings that have deposits taken, and then put the phone numbers beside it" Added rule: the deposits list includes expired holds and shows the renter phone.
 - Owner (Nov 29, Dec 4 audit): "make sure to add customer concerns to rental desk if not already in there" / "make sure rental desk includes the payments that are at risk of refunds too" Added rule: customer concerns from message rounds and payments at risk of a processor refund are Rental Desk rows.
 - Done when: after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.
-- Live check: owner supplier and desk follow-up, artifacts not code
+- Live check: doc docs/owner/requirements.md has "Replaced by Admin To dos (checked Dec 22)"
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
 - Status: done
@@ -6975,14 +6975,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_line_reuse')
 
 ### REQ-546 Estimate Twilio-only cost and direct incoming calls
-- Status: not started
-- Proof: docs/finance/phone-cost-comparison.md (method and unit prices; usage counts unknown: production not read)
+- Status: in progress
+- Proof: docs/finance/phone-cost-comparison.md section 3 (real calls and minutes, Dec 22) from the vps-ops action call-volume; open: seats and numbers on the Quo bill, numbers on the Twilio bill
 - Test: to be added with the work
 - Asked: Dec 2 14:22
 - Owner: "estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded"
 - Rule: Estimate monthly calls, minutes and numbers from real usage and compare Quo plus forwarding against Twilio-only with direct incoming calls. Report the numbers.
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
-- Live check: owner run the read-only query in docs/finance/phone-cost-comparison.md section 3 on the live database, read seats and numbers on the Quo bill and minutes on the Twilio usage page, then choose Quo plus forwarding or Twilio only
+- Live check: owner open the Quo billing page and the Twilio numbers page on the laptop so Claude reads the seats and numbers, then choose Quo plus forwarding or Twilio only
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
 - Status: done
@@ -7444,8 +7444,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.lead_claim_guard(uuid,uuid)'::regprocedure) like '%Claim this lead first%'
 
 ### REQ-584 Compare charge screenshots; message renters; update Rental Desk
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: Dec 22 check (Admin connector, read only): CC-10481 $217.26 and CC-10580 $289.98 still show paid because the Stripe refunds were never recorded on the bookings; no $507.24 payment found; the $1,000 e-Transfer deposit on CC-10481 is still held (deposit review open). The renter was texted Dec 4; no second text sent. His later booking CC-10843 is confirmed and its $214.53 is paid; no $1,000 card payment or hold found for its deposit Dec 8 to 17.
 - Test: to be added with the work
 - Asked: Dec 3 19:00
 - Owner: "message them on quo and tell them what they owe and why and what happened"
@@ -12441,7 +12441,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "set this up for me by building it natively and not using whatever repo this person is advertising."
 - Rule: visitors who accepted analytics get recordings, click and scroll heat maps, rage and dead click flags, and an AI traffic channel line in Visitors > Lens (website and app). Public pages only, never what is typed, page copy masked in the browser and again on the server, no third-party service. A share of visits is recorded (setting), kept 30 days.
 - Proof: 6678_req1096_lens.sql (30 days, share setting); features/lens/capture.ts:146 startLens; Visitors > Lens (features/visitors/VisitorsPage.tsx:15); native ops/Lens.tsx
-- Test: supabase/tests/99_r35sec_security.sql
+- Test: supabase/tests/99_r35sec_security.sql; web/src/lib/track/shared.test.ts (every private-link page skipped, no token stored by Lens, the error logs, forms, games or chat)
 - Live check: code web/src/features/lens/capture.ts has "startLens"
 - Done when: 6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6678')
@@ -13676,12 +13676,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7344')
 
 ### REQ-1268 No offer or booking on a car that is still out
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 23:40 UTC (Abbas: "Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.")
 - Owner: "Are the agents sending offers at this point? Or how did this person get an offer? I'm kind of confused because his car is literally on a booking with Chantal." CC-10023 (2018 Yukon XL) was marked returned on Dec 15 on the renter's own report while she still had the car; CC-10952 then got an offer for Jan 1 to 4.
-- Rule: One shared database check (app.car_out_blocker, read by app.vehicle_is_available and app.vehicle_blocker) refuses every offer, approval, car change, confirmation and booking on a car that is on rent past its return time, or marked returned with no person having seen it back (return_checks), for any window ending in the future, until a person extends the rental or marks the Fleet To do "Is the car really back?" done. A renter's own return report no longer completes a trip by itself (program setting self_return_auto_complete, off). A booking closed from a message opens a return check. A returned booking whose renter then writes or calls as if she still has the car opens one (hourly job). A rental on rent 2 days with no renter signature raises a Fleet To do (hourly job). Agents keep sending offers; they go through the same check.
-- Proof: supabase/migrations/7366_req1268_car_still_out_guard.sql
-- Test: supabase/tests/99_overdue_returns.sql (section 9)
+- Owner (Dec 22 18:30 UTC, CC-10856): "the renter already has the car. It was when the agreements couldn't be signed, so he got the last step of signing. Don't make him sign it again." That booking raises no signature To do (7367).
+- Rule: One shared database check (app.car_out_blocker, read by app.vehicle_is_available and app.vehicle_blocker) refuses every offer, approval, car change, confirmation and booking on a car that is on rent past its return time, or marked returned with no person having seen it back (return_checks), for any window ending in the future, until a person extends the rental or marks the Fleet To do "Is the car really back?" done. A renter's own return report no longer completes a trip by itself (program setting self_return_auto_complete, off). A booking closed from a message opens a return check. A returned booking whose renter then writes or calls as if she still has the car opens one (hourly job). A rental on rent 2 days with no renter signature raises a Fleet To do once (hourly job; marked done, it does not come back). Agents keep sending offers; they go through the same check.
+- Proof: supabase/migrations/7366_req1268_car_still_out_guard.sql, 7367_req1268_unsigned_todo_once.sql (live Dec 22 in train 4z41: an offer preview on a car that is out was refused naming CC-10048; the 11:37 UTC run raised 6 unsigned To dos; no open or accepted offer is on a car on rent)
+- Test: supabase/tests/99_overdue_returns.sql (section 10)
 - Done when: an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7366')
 ### REQ-1258 Ontario staff are paid as employees: CPP, EI, income tax and vacation pay (Dec 21 2026)
@@ -13752,6 +13753,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
 - Test: supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)
 - Done when: on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".
+
+### REQ-1278 01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 18:32 UTC (Abbas)
+- Owner: "We also need to give 01 motors and Sauga city rentals their own apis so they can see our availability and so they can see our leads for their cars (without contact info or full names or pricing, simply just dates and times and cars and protection type and license type."
+- Rule: each partner company has its own key (Admin > Settings > Channel partners; shown once, revoke, calls a minute, call log) with two scopes only, partner:availability and partner:leads, refused on every listing call. Availability is free or busy per day for the partner's own cars and CarmaCars' cars, with no booking, renter or reason. Leads are the requests and bookings on the partner's OWN cars only: an opaque lead ref, received time, the car, pickup and return time, protection type and licence type. No name, phone, email, address, price, booking number, plate, VIN or note, in any field or error. A partner never sees the other partner's cars or leads. The leads answer is the whole current list (return still ahead); cancelled, declined and expired requests and internal holds are left out. "Our availability" is read as the partner's cars on our platform plus our own fleet (coordinator, Dec 22). Keys are not sent to partners: Abbas decides how each gets theirs.
+- Proof: supabase/migrations/7394_req1278_partner_api.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/partner-api.md
+- Test: supabase/tests/99_req624_listing_key_read_only.sql (section 2: scopes, only the listed fields, no leak, isolation between partners)
+- Done when: on the live site a key made for 01 Motors reads its own leads and the day-by-day availability, a key made for Sauga City Rentals never sees 01 Motors' cars or leads, and neither key can read prices, names or contact details.
 
 ### REQ-1275 A pickup near with no signed agreement alerts a person until someone takes it (Dec 22 2026)
 - Status: in progress

@@ -8,13 +8,16 @@ import { adminAct } from '@/server/actions/admin-portal';
 // their keys (shown once, revoked at once) and every call. Admins only. Separate from Settings > API access (0562).
 export interface ChannelState {
   enabled: boolean;
-  partners: Array<{ id: string; name: string; status: string; markup_bps: number; commission_bps: number; allowed_classes: string[]; calls_per_minute: number; calls_today: number;
+  partners: Array<{ id: string; name: string; status: string; markup_bps: number; commission_bps: number; allowed_classes: string[]; calls_per_minute: number; calls_today: number; partner_id: string | null;
     keys: Array<{ id: string; prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null }> }>;
   calls: Array<{ at: string; partner: string | null; key: string | null; call: string; ok: boolean; code: string | null }>;
 }
 const SCOPES: Array<[string, string, boolean]> = [['availability:read', 'Locations and cars', true], ['rates:read', 'Availability and prices', true],
   ['bookings:create', 'Send booking requests', false], ['bookings:cancel', 'Cancel their own requests', false]];
 const when = (s: string | null) => (s ? new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : 'never');
+// A partner company's key (7394, REQ-1278) carries these two scopes only, never a listing scope.
+const PARTNER_SCOPES: Array<[string, string, boolean]> = [['partner:availability', 'Free and busy days', true], ['partner:leads', 'Requests on their cars', true]];
+const scopesOf = (pt: { partner_id: string | null }) => (pt.partner_id ? PARTNER_SCOPES : SCOPES);
 const pct = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, '')}%`;
 
 export function ChannelPartners({ s }: { s: ChannelState }) {
@@ -56,8 +59,8 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
             <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => run('channel_partner_save', { ...p, status: p.status === 'active' ? 'paused' : 'active' }, p.status === 'active' ? 'Paused: its keys are refused.' : 'Active again.')}>{p.status === 'active' ? 'Pause' : 'Resume'}</button></div>
           <p className="small">Markup {pct(p.markup_bps)} · commission {pct(p.commission_bps)} · {p.calls_per_minute} calls a minute · classes: {p.allowed_classes.length ? p.allowed_classes.join(', ') : 'all'} · {p.calls_today} calls in the last day</p>
           <form className="row" style={{ flexWrap: 'wrap', gap: '0.75rem' }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
-            run('channel_key_create', { partner: p.id, scopes: SCOPES.map(([x]) => x).filter((x) => fd.get(x)) }, 'Key made.', (d) => setKey({ partner: p.name, key: String(d.new_key ?? '') })); }}>
-            {SCOPES.map(([x, label, on]) => <label key={x} className="check"><input type="checkbox" role="switch" className="switch" name={x} defaultChecked={on} /> <span>{label}</span></label>)}
+            run('channel_key_create', { partner: p.id, scopes: scopesOf(p).map(([x]) => x).filter((x) => fd.get(x)) }, 'Key made.', (d) => setKey({ partner: p.name, key: String(d.new_key ?? '') })); }}>
+            {scopesOf(p).map(([x, label, on]) => <label key={x} className="check"><input type="checkbox" role="switch" className="switch" name={x} defaultChecked={on} /> <span>{label}</span></label>)}
             <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="channel-key-create">Make a key</button>
           </form>
           <p className="small muted">A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</p>

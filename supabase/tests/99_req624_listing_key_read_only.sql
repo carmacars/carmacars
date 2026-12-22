@@ -83,3 +83,76 @@ select test.eq('a sample cover counts 0',
 select test.ok('a null row stays null', app.photo_row_cover(test.id('vehicle:cpc_car'), null) is null);
 select test.throws('a client cannot call it', format('set local role anon; select app.photo_row_cover(%L, %L)', test.id('vehicle:cpc_car'), '{}'));
 
+
+-- 99: REQ-1278 (7394): a partner company's key (01 Motors, Sauga City Rentals) reads free and busy days and the requests on its OWN
+-- cars, five facts, and nothing else. Fixtures start "r78".
+select test.mk_owner('r78_olive');
+select test.mk_vehicle('r78_a', 'r78_olive');
+select test.mk_vehicle('r78_b', 'r78_olive');
+select test.mk_vehicle('r78_f', 'r78_olive');
+insert into vehicle_listings (vehicle_id) values (test.id('vehicle:r78_f')) on conflict (vehicle_id) do nothing;
+update vehicle_listings set status = 'published', slug = 'r78-f-' || left(vehicle_id::text, 6), seats = 5 where vehicle_id = test.id('vehicle:r78_f');
+select app.partner_save(test.id('r624_admin'), jsonb_build_object('business_name', 'R1278 Sauga', 'status', 'active'));
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = '01 Motors') where id = test.id('vehicle:r78_a');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'R1278 Sauga') where id = test.id('vehicle:r78_b');
+insert into channel_partners (name, partner_id, calls_per_minute) select 'R1278 Sauga', id, 30 from partners where business_name = 'R1278 Sauga';
+select test.mk_renter('r78_rita', false);
+select test.mk_booking('R78A1', 'r78_a', 'r78_rita', '2031-03-10 10:00', '2031-03-12 10:00', 'confirmed');
+select test.mk_booking('R78A2', 'r78_a', 'r78_rita', '2031-04-02 10:00', '2031-04-04 10:00', 'requested');
+select test.mk_booking('R78B1', 'r78_b', 'r78_rita', '2031-03-20 10:00', '2031-03-22 10:00', 'requested');
+update bookings set coverage_option = 1 where booking_number = 'R78A2';
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, licence_number, licence_class, age_at_pickup, age_band)
+select b.id, test.id('driver:r78_rita'), 'renter', 'Rita Secretname', date '1990-05-05', 'X1234-SECRETLIC', 'G2', 40, '26_plus' from bookings b where b.booking_number = 'R78A2';
+update vehicles set vin = '3R78ASECRETVIN001', plate = 'R78PLATE' where id = test.id('vehicle:r78_a');
+
+-- this file makes more calls than the seeded 10 a minute; the limit has its own line below
+update channel_partners set calls_per_minute = 60 where partner_id is not null;
+create temp table r78k as
+  select 'a' who, pg_temp.adm('channel_key_create', jsonb_build_object('partner', (select id from channel_partners where partner_id = (select id from partners where business_name = '01 Motors')))) ->> 'new_key' k
+  union all select 'b', pg_temp.adm('channel_key_create', jsonb_build_object('partner', (select id from channel_partners where name = 'R1278 Sauga'))) ->> 'new_key';
+create function pg_temp.r78(p_who text, p_call text, p jsonb default '{}') returns jsonb language sql as $$ select public.channel_api((select k from r78k where who = p_who), p_call, p) $$;
+create temp table r78_win as select jsonb_build_object('from', '2031-03-08', 'to', '2031-03-14') p;
+
+select test.eq('2 a partner company key carries the two partner scopes by default', (select array_agg(x order by x) from channel_keys k, unnest(k.scopes) x where k.partner_id = (select id from channel_partners where name = 'R1278 Sauga')), array['partner:availability', 'partner:leads']);
+select test.throws('2 a key cannot mix partner and listing scopes', $$insert into channel_keys (partner_id, prefix, key_hash, scopes) select id, 'cc_chan_x', repeat('a', 64), array['partner:leads', 'rates:read'] from channel_partners where name = 'R1278 Sauga'$$, 'channel_keys_scopes_check');
+select test.eq('2 a partner key is refused on a listing call', pg_temp.r78('a', 'vehicles') ->> 'code', 'scope');
+select test.eq('2 a listing key is refused on the partner calls', (select public.channel_api(k, 'partner_leads', '{}') ->> 'code' from r624k), 'scope');
+create temp table r78_unlinked as select pg_temp.adm('channel_key_create', jsonb_build_object('partner', test.id('partner:L'), 'scopes', jsonb_build_array('partner:leads'))) ->> 'new_key' k;
+select test.eq('2 a key of a partner not linked to a company is refused', (select public.channel_api(k, 'partner_leads', '{}') ->> 'message' from r78_unlinked), 'This key is not linked to a partner company');
+
+select test.eq('2 leads: 01 Motors sees its two requests, in order, with the five facts',
+  (select string_agg((l ->> 'pickup_at')::timestamptz::date || ' ' || (l ->> 'protection') || ' ' || (l ->> 'licence_type'), ' | ' order by l ->> 'pickup_at')
+     from jsonb_array_elements(pg_temp.r78('a', 'partner_leads') -> 'data' -> 'leads') l where l -> 'car' ->> 'model' like '%r78_a'),
+  '2031-03-10 not_chosen not_given | 2031-04-02 own_insurance G2');
+select test.eq('2 a lead has these fields and no others',
+  (select string_agg(distinct k, ',' order by k) from jsonb_array_elements(pg_temp.r78('a', 'partner_leads') -> 'data' -> 'leads') l, jsonb_object_keys(l) k),
+  'car,lead,licence_type,pickup_at,protection,received_at,return_at');
+select test.eq('2 a lead car has these fields and no others',
+  (select string_agg(distinct k, ',' order by k) from jsonb_array_elements(pg_temp.r78('a', 'partner_leads') -> 'data' -> 'leads') l, jsonb_object_keys(l -> 'car') k),
+  'make,model,ref,trim,year,yours');
+select test.eq('2 nothing private in any answer: no name, licence number, booking number, VIN, plate, address, price or email',
+  (select count(*) from (select pg_temp.r78(w, c, case when c = 'partner_availability' then (select p from r78_win) else '{}' end)::text t from (values ('a'), ('b')) x(w), (values ('partner_leads'), ('partner_availability')) y(c)) z
+    where t ~* 'secretname|secretlic|R78A|R78B|3R78|plate|@|cents|price|rate|\$'), 0::bigint);
+select test.eq('2 Sauga City Rentals sees only its own request, never 01 Motors'' cars or requests',
+  (select format('%s %s', jsonb_array_length(pg_temp.r78('b', 'partner_leads') -> 'data' -> 'leads'), (pg_temp.r78('b', 'partner_leads') -> 'data' -> 'leads' -> 0 -> 'car' ->> 'model') ~ 'r78_b')), '1 t');
+select test.eq('2 availability: the own car is busy on its booking days, the other partner car is not listed, our fleet car is listed as not yours',
+  (select format('%s | %s | %s', (select c -> 'busy' from jsonb_array_elements(pg_temp.r78('a', 'partner_availability', (select p from r78_win)) -> 'data' -> 'cars') c where c ->> 'model' like '%r78_a'),
+                 (pg_temp.r78('a', 'partner_availability', (select p from r78_win)) -> 'data' -> 'cars')::text like '%r78_b%',
+                 (select c ->> 'yours' from jsonb_array_elements(pg_temp.r78('a', 'partner_availability', (select p from r78_win)) -> 'data' -> 'cars') c where c ->> 'model' like '%r78_f'))),
+  '[{"to": "2031-03-12", "from": "2031-03-10"}] | f | false');
+select test.eq('2 the other partner reads its own car free in the same days',
+  (select c -> 'busy' from jsonb_array_elements(pg_temp.r78('b', 'partner_availability', (select p from r78_win)) -> 'data' -> 'cars') c where c ->> 'model' like '%r78_b'), '[]'::jsonb);
+select test.eq('2 a window over 62 days is refused in plain words', pg_temp.r78('a', 'partner_availability', '{"from": "2031-01-01", "to": "2031-06-01"}') ->> 'message',
+  'from is today or later, to is on or after from, at most 62 days in all');
+select test.eq('2 every call is in the call log', (select count(*) > 3 from channel_calls where call in ('partner_leads', 'partner_availability')), true);
+select test.mk_booking('R78A3', 'r78_a', 'r78_rita', '2031-05-02 10:00', '2031-05-04 10:00', 'declined');
+select test.mk_booking('R78A4', 'r78_a', 'r78_rita', '2031-05-06 10:00', '2031-05-08 10:00', 'requested');
+update bookings set is_placeholder = true, placeholder_reason = 'Insurer hold', blocks_calendar = false,
+  blocks_calendar_changed_by = test.id('r624_admin'), blocks_calendar_reason = 'r78 insurer hold', placeholder_by = test.id('r624_admin'), placeholder_at = now()
+ where booking_number = 'R78A4';
+select test.eq('2 a declined request and an internal hold are not in the list', (select count(*) from jsonb_array_elements(pg_temp.r78('a', 'partner_leads') -> 'data' -> 'leads') l where l -> 'car' ->> 'model' like '%r78_a'), 2::bigint);
+select test.eq('2 past days are refused', pg_temp.r78('a', 'partner_availability', '{"from": "2026-01-01"}') ->> 'code', 'refused');
+update channel_partners set calls_per_minute = 1 where name = 'R1278 Sauga';
+select test.eq('2 a partner over its calls a minute is refused', pg_temp.r78('b', 'partner_leads') ->> 'code', 'rate');
+select pg_temp.adm('channel_key_revoke', jsonb_build_object('id', (select id from channel_keys where key_hash = encode(sha256(convert_to((select k from r78k where who = 'a'), 'UTF8')), 'hex'))));
+select test.eq('2 a revoked key is refused at once', pg_temp.r78('a', 'partner_leads') ->> 'code', 'key');

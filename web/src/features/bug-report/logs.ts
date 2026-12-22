@@ -1,6 +1,8 @@
 // Release 37 (2340): what a bug report carries from the browser, made safe to keep. Pure functions (no DOM), shared by
 // the browser's ring buffer (install.ts) and the server, which cleans everything again before it is stored.
 
+import { maskLinks, storedPath } from '../../lib/track/shared.ts';
+
 export type LogKind = 'error' | 'warn' | 'fetch' | 'crash' | 'rejection';
 export type LogEntry = { at: string; kind: LogKind; msg: string; url?: string; status?: number; method?: string; ray?: string };
 
@@ -26,7 +28,7 @@ export function stripUrl(raw: string, origin = 'https://carmacars.ca'): string {
   try { u = new URL(raw, origin); } catch { return '[bad url]'; }
   const base = new URL(origin);
   if (u.host !== base.host) return `${u.protocol}//${u.host}/…`;
-  const path = u.pathname.split('/').map((s) => (s.length >= 20 && !UUID.test(s) && /^[A-Za-z0-9_.~%-]+$/.test(s) ? ':token' : s)).join('/');
+  const path = storedPath(u.pathname)!.split('/').map((s) => (s.length >= 20 && !UUID.test(s) && /^[A-Za-z0-9_.~%-]+$/.test(s) ? ':token' : s)).join('/');
   const q = [...u.searchParams.entries()].filter(([k, v]) => SAFE_KEYS.has(k) && v.length <= 40 && /^[\w-]*$/.test(v)).map(([k, v]) => `${k}=${v}`);
   return (path || '/') + (q.length ? `?${q.join('&')}` : '');
 }
@@ -37,7 +39,7 @@ export const pagePath = (raw: string, origin?: string) => (stripUrl(raw, origin)
 /** Text with personal data and secrets masked, capped. */
 export function redact(s: unknown, max = MSG_MAX): string {
   const t = typeof s === 'string' ? s : s instanceof Error ? `${s.name}: ${s.message}` : (() => { try { return JSON.stringify(s) ?? String(s); } catch { return String(s); } })();
-  return t
+  return maskLinks(t)
     .replace(/https?:\/\/[^\s"'<>)]+/g, (m) => stripUrl(m, typeof window === 'undefined' ? undefined : window.location.origin))
     .replace(/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/g, '[jwt]')
     .replace(/\b(cc_live|sk_live|sk_test|pk_live|rk_live|whsec)_[\w]+/g, '[key]')

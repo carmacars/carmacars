@@ -6330,6 +6330,7 @@ export type Database = {
           calls_per_minute: number;
           created_by: string | null;
           created_at: string;
+          partner_id: string | null;
         };
         Insert: {
           id?: string;
@@ -6342,6 +6343,7 @@ export type Database = {
           calls_per_minute?: number;
           created_by?: string | null;
           created_at?: string;
+          partner_id?: string | null;
         };
         Update: {
           id?: string;
@@ -6354,6 +6356,7 @@ export type Database = {
           calls_per_minute?: number;
           created_by?: string | null;
           created_at?: string;
+          partner_id?: string | null;
         };
         Relationships: [];
       };
