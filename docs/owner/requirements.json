@@ -18645,16 +18645,10 @@
     "proof": "web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx",
     "test": "web/src/lib/security/csp.test.ts (policy); wording: GAP",
     "live_checks": [
-      "sql select (select coalesce(rental_pay_method,'card')='card' from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
-      "sql select (select renter_pay_choice is null from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
-      "sql select (select coalesce(deposit_pay_method,'card')='card' from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
-      "sql select not exists (select 1 from etransfer_requests q join bookings b on b.id=q.booking_id where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2' and q.status='open')",
-      "sql select not exists (select 1 from etransfer_reports r join bookings b on b.id=r.booking_id where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2' and r.status='open')",
-      "sql select (select not app.booking_any_paid(b.id) from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
-      "sql select (select b.coverage_option is distinct from 2 from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
-      "sql select (select cardinality(app.opcf27_gate(b.id))=0 from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
-      "sql select app.card_payments_on()",
-      "sql select not exists (select 1 from card_processor_state where paused_since is not null)"
+      "sql select (select b.renter_pay_choice is distinct from 'e_transfer' from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
+      "sql select (select b.renter_pay_choice is distinct from 'debit' from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
+      "sql select (select b.renter_pay_choice is distinct from 'credit' from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')",
+      "sql select (select app.renter_pay_choice_state(b.id, (select r.user_id from renters r where r.id=b.renter_id)) ->> 'may_choose' = 'true' from bookings b where md5(b.booking_number)='e08ea6cd8212f57e82e16e2092abc2a2')"
     ]
   }
 ]
