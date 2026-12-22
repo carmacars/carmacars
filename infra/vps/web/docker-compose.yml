@@ -116,6 +116,39 @@ services:
         max-size: 20m
         max-file: "5"
 
+  # REQ-561/REQ-1059 (Dec 22): the database API for the website's own calls (public pages and everything that is not a staff
+  # call), with its own pool. The stack's supabase-rest also serves the public API (browsers, anyone with the public key):
+  # 60 clients on it (the 08:06 UTC load test) held its 20 connections and 15 page renders gave up "the database is busy".
+  # Same image and settings (rest-staff.env); the site sends its calls here (DB_REST_URL) and falls back to the public API.
+  rest-web:
+    container_name: carmacars-rest-web
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    env_file:
+      - rest-staff.env
+    environment:
+      PGRST_DB_POOL: "20"
+      PGRST_DB_POOL_ACQUISITION_TIMEOUT: "10"
+      PGRST_SERVER_PORT: "3000"
+      PGRST_ADMIN_SERVER_PORT: "3001"
+      PGRST_ADMIN_SERVER_HOST: localhost
+    command: ["postgrest"]
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    expose:
+      - "3000"
+    networks:
+      - supabase
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
 volumes:
   web-copies:
   web-assets:
