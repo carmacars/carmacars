@@ -165,6 +165,14 @@ update tasks set status = 'done', completed_at = now(), completed_by = test.id('
 select test.ok('unconfirmed return: a person marks it done and the car is free again', app.vehicle_is_available(test.id('vehicle:OQY'), now() + interval '10 days', now() + interval '12 days'));
 select test.ok('still out: the booking write that extends the overdue rental itself passes its own check',
   app.vehicle_free_locked(test.id('vehicle:OQX'), now() - interval '3 hours', now() + interval '2 days', test.id('booking:OR-3')));
+select app.job_unsigned_out();
+select test.eq('out unsigned: one Fleet To do', (select count(*)::int from tasks where booking_id = test.id('booking:OR-3') and task_type = 'rental_out_unsigned' and status = 'open'), 1);
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('or_admin') where booking_id = test.id('booking:OR-3') and task_type = 'rental_out_unsigned';
+select app.job_unsigned_out();
+select test.eq('out unsigned: marked done, it does not come back', (select count(*)::int from tasks where booking_id = test.id('booking:OR-3') and task_type = 'rental_out_unsigned' and status = 'open'), 0);
+select app.raise_task(p_type => 'rental_out_unsigned', p_title => 'or: out unsigned, now back', p_booking => test.id('booking:OR-4'), p_dedupe => 'rental_out_unsigned:' || test.id('booking:OR-4'));
+select app.job_unsigned_out();
+select test.eq('out unsigned: the car is back, the To do closes itself', (select status::text from tasks where booking_id = test.id('booking:OR-4') and task_type = 'rental_out_unsigned'), 'done');
 select app.emit_event('renter_agreement_ready', 'rental_agreement', test.id('booking:OR-3'),
   jsonb_build_object('booking_id', test.id('booking:OR-3'), 'signer_role', 'renter', 'offer_expires_at', ''), 'or-sign-by');
 select test.ok('sign by: the ready email never reads "Please sign by ."',
