@@ -19,7 +19,7 @@ begin
   end if;
   -- the claim rules and the contact log are a call's or text's (it claims the lead when nobody has)
   perform app.lead_contact(p_by, jsonb_build_object('lead', l.id, 'channel', 'email', 'note', 'Replied by email'));
-  if not coalesce(app.user_is_admin(p_by), false) then
+  if coalesce(app.user_va_has(p_by, 'sales'), false) and not coalesce(app.user_is_admin(p_by), false) then
     update leads set assigned_to = p_by, updated_at = now() where id = l.id and assigned_to is null;
   end if;
   v_id := gen_random_uuid();
