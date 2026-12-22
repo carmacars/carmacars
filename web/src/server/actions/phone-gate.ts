@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { phoneLine } from '@/integrations/phone';
-import { ipKey } from '@/lib/track/shared';
+import { ipKey, storedPage } from '@/lib/track/shared';
 import type { ActionResult } from '@/features/forms/schemas';
 import { cleanCode, formatPhone } from '@/features/auth/phone';
 import { DEALS_TEXT, gateNumber, type GateKind } from '@/features/phone-gate/rules';
@@ -82,7 +82,7 @@ export async function phoneGateSave(input: { phone: string; gate: GateKind; page
   const meta = await requestMeta();
   const user = await realUser().catch(() => null);
   const r = (await rpc('server_phone_gate_save', { p: {
-    visitor_id: vid, phone: n.phone, gate: kindOf(input.gate), page: typeof input.page === 'string' ? input.page.slice(0, 300) : null,
+    visitor_id: vid, phone: n.phone, gate: kindOf(input.gate), page: storedPage(input.page) ?? null,
     ip_key: await ipKey(meta.ip, salt()).catch(() => null), marketing: input.marketing === true, marketing_text: input.marketing === true ? DEALS_TEXT : null,
     code_hash: code ? await codeHash(n.phone, vid, code) : null, unverified: input.unverified === true, signed_in: user?.id ?? null
   } as unknown as Json }, SR)) as unknown as { ok: boolean; reason?: string; phone?: string; verified?: boolean };

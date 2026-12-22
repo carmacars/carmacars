@@ -53,7 +53,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
       <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>
       <StepHeader b={b} photo={photos[b.vehicle_id] ?? null} title={early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} />
       <header className="stack">
-        <p className="lead">{early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid.'
+        <p className="lead">{early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid. You can pay with a credit or a debit card: choose debit when you pay.'
           : `Needed by ${when(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</p>
       </header>
       <p className="pt-note">You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</p>

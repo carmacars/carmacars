@@ -41,7 +41,8 @@ export default {
       ['Pickup place', '{{pickup_place}}'],
       ['Return place', '{{return_place}}'],
       ['Kilometres included', '{{km_allowance}}, then {{overage_rate}} per km'],
-      ['Security deposit', '{{deposit_amount}}, a hold on the day of pickup, separate from the total'],
+      ['Security deposit', '{{deposit_amount}} on a credit card, a hold on the day of pickup, separate from the total'],
+      ['Paying by debit', 'A debit card is welcome. Choose debit when you pay: the deposit is higher with debit.'],
     ),
     button('Review, approve and pay', '@booking_offer'),
     when('licence_missing', [

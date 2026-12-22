@@ -15,7 +15,7 @@ export interface SeoData {
   /** 2640: the site's own Search Console connection and daily sync; absent before the migration. */
   gsc?: GscCard;
 }
-export interface GscQueued { path: string; kind: 'page' | 'article'; reason: 'position' | 'low_ctr'; status: 'queued' | 'written' | 'dropped'; queued_at: string; done_at: string | null;
+export interface GscQueued { path: string; kind: 'page' | 'article'; reason: 'position' | 'low_ctr' | 'stale'; status: 'queued' | 'written' | 'dropped'; queued_at: string; done_at: string | null;
   impressions: number; ctr: number | null; position: number | null; queries: string[] }
 export interface GscCard {
   status: 'not_connected' | 'connected' | 'error'; account_email: string | null; property: string | null; connected_at: string | null;
@@ -30,6 +30,7 @@ export interface GscCard {
 }
 /** Why Search Console had a page written again, in words. */
 export function gscReason(q: Pick<GscQueued, 'reason' | 'impressions' | 'ctr' | 'position'>): string {
+  if (q.reason === 'stale') return 'Still gets clicks, content not changed for 180 days: written again from today\'s facts';
   return q.reason === 'position'
     ? `Position ${positionText(q.position) || 'not known'}, close to the first results`
     : `Shown ${num(q.impressions)} times, clicked ${ctrText({ key: '', clicks: 0, impressions: 0, ctr: q.ctr ?? 0, position: null })}`;

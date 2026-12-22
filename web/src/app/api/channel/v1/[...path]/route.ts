@@ -10,6 +10,8 @@ import { availRs, errorRs, parseAvailRq, type QuoteCar, type VehicleInfo } from 
 //   GET    /api/channel/v1/locations
 //   GET    /api/channel/v1/vehicles
 //   GET    /api/channel/v1/availability?pickup_at=&return_at=[&ref=][&lat=&lng=][&coverage=]
+//   GET    /api/channel/v1/partner/availability?from=&to=[&ref=]   a partner company's key (7394, REQ-1278): free or busy days
+//   GET    /api/channel/v1/partner/leads                             current requests on the partner's own cars: car, times, protection, licence type
 //   POST   /api/channel/v1/ota                 OTA_VehAvailRateRQ (XML) -> OTA_VehAvailRateRS
 //   POST   /api/channel/v1/bookings            a booking request (scope bookings:create)
 //   DELETE /api/channel/v1/bookings/<number>   (scope bookings:cancel; the partner's own requests only)
@@ -35,8 +37,13 @@ async function photos<T extends { photos?: unknown }>(rows: T[]): Promise<T[]> {
 const json = (r: Res) => (r.ok ? NextResponse.json({ ok: true, data: r.data }, { headers: HEAD }) : NextResponse.json({ ok: false, code: r.code, message: r.message }, { status: r.status ?? 400, headers: HEAD }));
 
 export async function GET(req: Request, { params }: Params) {
-  const [what] = (await params).path;
+  const [what, sub] = (await params).path;
   const q = new URL(req.url).searchParams;
+  if (what === 'partner' && (sub === 'availability' || sub === 'leads')) {
+    const p: Record<string, unknown> = {};
+    if (sub === 'availability') for (const k of ['from', 'to', 'ref']) if (q.get(k)) p[k] = q.get(k);
+    return json(await call(req, `partner_${sub}`, p));
+  }
   if (what === 'locations') return json(await call(req, 'locations'));
   if (what === 'vehicles') {
     const r = await call(req, 'vehicles');

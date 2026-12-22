@@ -12,6 +12,7 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ: 1258 (unchanged)
 - Migration: 7348 (7347 2y5y6j REQ-1191 roadside help + push-to-start; moved from 7342 which zvypsa holds)
 
+
 ## Next free (Dec 21 2026 21:30Z, release thread: final numbers)
 - REQ: 1260
 - Migration: 7355 (7347 2y5y6j REQ-1191; 7348-7350 17u08z REQ-1258/1259; 7351-7352 staff menus and booking screens thread; 7353 5sbtcc REQ-1245..1248 (renumbered from 7342, zvypsa holds 7342-7343); 7354 owner payout head (renumbered from 7347))
@@ -67,6 +68,15 @@ when the train merges, which is the point: the release thread resolves it before
 ## Next free (Dec 20 2026 05:35Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)
 - Migration: 7332 (7331 a9vtm5 REQ-426 seat table for the 63 published cars with no seats)
+
+## Next free (Dec 21 2026 20:55Z, li80px claim)
+- REQ: 1258 (1257 li80px: stale winners rewritten for the January 2027 core update)
+- Migration: 7347 (7340 li80px REQ-1257; 7339 is req1059 spread cron)
+
+## Next free (Dec 21 2026 21:10Z, e18vui claim)
+- REQ: unchanged (e18vui builds 1249, 1250, 1254 as recorded by a9vtm5)
+- Migration: 7361 (7358 cookie jar game kind, 7359 lead dashboard read, 7360 guides: e18vui REQ-1250/1254/1249)
+
 
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)

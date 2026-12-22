@@ -6330,6 +6330,7 @@ export type Database = {
           calls_per_minute: number;
           created_by: string | null;
           created_at: string;
+          partner_id: string | null;
         };
         Insert: {
           id?: string;
@@ -6342,6 +6343,7 @@ export type Database = {
           calls_per_minute?: number;
           created_by?: string | null;
           created_at?: string;
+          partner_id?: string | null;
         };
         Update: {
           id?: string;
@@ -6354,6 +6356,7 @@ export type Database = {
           calls_per_minute?: number;
           created_by?: string | null;
           created_at?: string;
+          partner_id?: string | null;
         };
         Relationships: [];
       };
@@ -26267,6 +26270,7 @@ export type Database = {
           recover_charges_auto: boolean;
           payouts_held_at: string | null;
           payouts_held_by: string | null;
+          self_return_auto_complete: boolean;
         };
         Insert: {
           id?: string;
@@ -27346,6 +27350,7 @@ export type Database = {
           recover_charges_auto?: boolean;
           payouts_held_at?: string | null;
           payouts_held_by?: string | null;
+          self_return_auto_complete?: boolean;
         };
         Update: {
           id?: string;
@@ -28425,6 +28430,7 @@ export type Database = {
           recover_charges_auto?: boolean;
           payouts_held_at?: string | null;
           payouts_held_by?: string | null;
+          self_return_auto_complete?: boolean;
         };
         Relationships: [];
       };
@@ -30537,6 +30543,36 @@ export type Database = {
           is_required?: boolean;
           guide?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      return_checks: {
+        Row: {
+          booking_id: string;
+          vehicle_id: string;
+          reason: string;
+          detail: string | null;
+          raised_at: string;
+          cleared_at: string | null;
+          cleared_by: string | null;
+        };
+        Insert: {
+          booking_id: string;
+          vehicle_id: string;
+          reason: string;
+          detail?: string | null;
+          raised_at?: string;
+          cleared_at?: string | null;
+          cleared_by?: string | null;
+        };
+        Update: {
+          booking_id?: string;
+          vehicle_id?: string;
+          reason?: string;
+          detail?: string | null;
+          raised_at?: string;
+          cleared_at?: string | null;
+          cleared_by?: string | null;
         };
         Relationships: [];
       };
@@ -43269,6 +43305,8 @@ export type Database = {
       server_api_oauth_register: { Args: { p_client_id: string; p_name: string; p_redirects: string[] }; Returns: Json };
       server_api_oauth_token: { Args: { p: Json }; Returns: Json };
       server_api_photo_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_width: number; p_height: number; p_client?: string }; Returns: Json };
+      server_api_toll_file_context: { Args: { p_hash: string; p_preview: string }; Returns: Json };
+      server_api_toll_file_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_mime: string; p_sha: string; p_title: string; p_save: Json; p_client?: string }; Returns: Json };
       server_api_vendor_invoice_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_mime: string; p_sha: string; p_client?: string }; Returns: Json };
       server_application_owner_reply: { Args: { p_by: string; p: Json }; Returns: Json };
       server_apply_booking_change: { Args: { p_request: string; p_by: string; p_processor?: Json; p_amount_cents?: number }; Returns: Json };

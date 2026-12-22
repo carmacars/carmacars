@@ -8,6 +8,7 @@ import { faqSearch, greetingFor, helpParts, type CallHelp, type LiveCall, type P
 // (HelperGreeting: the greeting with their own first name and the caller's), then one big button per situation with its
 // steps, and a search over the quick answers (HelperTools). The words are the Admin's (Settings > Call helper); the
 // numbers in them come from the settings, filled in by the database. Hidden with one tap, remembered in this browser.
+// REQ-1233: no Edit link here (the words are edited in Settings > Call helper, not from a live call).
 
 /** Words with their links (to the reader's own portal) and what to say out loud, in quotes, set apart. */
 function Rich({ text, portal }: { text: string; portal: Portal }) {
@@ -18,12 +19,11 @@ function Rich({ text, portal }: { text: string; portal: Portal }) {
     : <Fragment key={i}>{p.text.split(/("[^"]+")/).map((s, j) => (/^"[^"]+"$/.test(s) ? <strong key={j} className="chelp-quote">{s}</strong> : s))}</Fragment>)}</>;
 }
 
-export function HelperGreeting({ c, help, hidden, onToggle, portal }: { c: LiveCall; help: CallHelp; hidden: boolean; onToggle: () => void; portal: Portal }) {
+export function HelperGreeting({ c, help, hidden, onToggle }: { c: LiveCall; help: CallHelp; hidden: boolean; onToggle: () => void }) {
   return (
     <div className="chelp-top" data-testid="call-helper">
       <div className="chelp-bar">
         <h3 className="chelp-name">Call helper</h3>
-        {help.can_edit && portal === 'admin' && <Link prefetch={false} className="link small" href="/admin/settings/call-helper">Edit</Link>}
         <button type="button" className="chelp-toggle" aria-expanded={!hidden} onClick={onToggle} data-testid="call-helper-toggle">{hidden ? 'Show' : 'Hide'}<span className="cpop-sr"> the call helper</span></button>
       </div>
       {!hidden && <p className="chelp-say" data-testid="call-greeting"><span className="chelp-say-k">Say</span>{greetingFor(c, help)}</p>}
