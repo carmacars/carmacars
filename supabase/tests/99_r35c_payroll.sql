@@ -336,7 +336,7 @@ select test.eq('in-person Sales staff are employees too: asked for their SIN on 
   (select format('%s|%s|%s', app.pays_as_employee(test.id('prx_shop')), t.assigned_to = test.id('prx_shop'), t.detail like 'Profile > Pay details%') from tasks t where t.dedupe_key = 'field_pay_details:' || test.id('prx_shop'))
   || '|' || app.pays_as_employee(test.id('prx_nosign')), 't|t|t|false');
 
--- ================================================================ 9. REQ-1269 (7372): a commission that meets the rules needs nobody
+-- ================================================================ 9. REQ-1272 (7374): a commission that meets the rules needs nobody
 select test.mk_user('prx_late', 'va', 'sales');
 update staff_profiles set functions = array['sales'], sales_work_mode = 'in_person', onboarding_exempt = true where user_id = test.id('prx_late');
 create temp table prx_bk as select b.id, row_number() over (order by b.booking_number) as k from bookings b

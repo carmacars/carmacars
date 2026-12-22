@@ -13655,12 +13655,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
 
-### REQ-1269 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
+### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
 - Status: in progress
 - Asked: Dec 22 2026 02:54 UTC (Abbas)
 - Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well."
 - Rule: changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.
-- Proof: supabase/migrations/7372_req1269_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions)
+- Proof: supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions)
 - Test: supabase/tests/99_r35c_payroll.sql (section 9)
 - Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
 - Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)

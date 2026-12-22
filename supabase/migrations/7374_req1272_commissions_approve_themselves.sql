@@ -1,4 +1,4 @@
--- 7372 (Abbas Dec 22: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make
+-- 7374 (Abbas Dec 22: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make
 -- sure that all staff are getting paid out as well."): a commission that meets the pay rules is approved by the site.
 --   1. app.commission_pay_problem: why a commission waiting for approval is not paid yet, in words; null when every rule is met.
 --   2. app.commissions_auto_approve: approves the ones that meet them. The daily payroll job does it first, so they join the run.
@@ -7,7 +7,7 @@
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
-  if position(p_old in d) = 0 then raise exception '7372: the text to change was not found in %', p_fn; end if;
+  if position(p_old in d) = 0 then raise exception '7374: the text to change was not found in %', p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -64,7 +64,7 @@ begin
         insert into field_pay_lines (run_id, staff_id, rate_cents, commission_cents, commission_ids, gross_cents, currency, statement_number)
         values (r.id, u.staff_id, 0, u.cents, u.ids, u.cents, 'CAD', 'PS-' || nextval('field_pay_statement_seq')) returning id into v_line;
         insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-        values (app.system_admin(), 'pay_line_added', 'field_pay_lines', v_line::text, jsonb_build_object('req', 'REQ-1269', 'commissions', cardinality(u.ids)));
+        values (app.system_admin(), 'pay_line_added', 'field_pay_lines', v_line::text, jsonb_build_object('req', 'REQ-1272', 'commissions', cardinality(u.ids)));
         n := n + 1;
       end if;
     end loop;
