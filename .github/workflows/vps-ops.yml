@@ -436,6 +436,31 @@ jobs:
             console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
           } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
           JS
+          echo "== image test (a plain red square, never a person's photo): as the site asked until REQ-931's photo fix, then with thinking off"
+          docker exec -i carmacars-web node - <<'JS'
+          const zlib = require('node:zlib');
+          const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+          const part = (t, d) => { const h = Buffer.concat([Buffer.from(t), d]); const o = Buffer.alloc(12 + d.length); o.writeUInt32BE(d.length); h.copy(o, 4); o.writeUInt32BE(crc(h), 8 + d.length); return o; };
+          const n = 96, head = Buffer.alloc(13); head.writeUInt32BE(n, 0); head.writeUInt32BE(n, 4); head[8] = 8; head[9] = 2;
+          const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(n * 3).map((_, i) => (i % 3 === 0 ? 220 : 10))]);
+          const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', zlib.deflateSync(Buffer.concat(Array(n).fill(row)))), part('IEND', Buffer.alloc(0))]).toString('base64');
+          const key = process.env.AI_API_KEY, acct = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const base = (process.env.AI_API_BASE || (acct ? `https://api.cloudflare.com/client/v4/accounts/${acct}/ai/v1` : '')).replace(/\/$/, '');
+          const model = process.env.AI_VISION_MODEL || '@cf/qwen/qwen3.8-27b';
+          const schema = { type: 'object', properties: { colour: { type: 'string' }, shape: { type: 'string' } }, required: ['colour', 'shape'] };
+          (async () => {
+            for (const [name, extra] of [['as before', {}], ['thinking off', { chat_template_kwargs: { enable_thinking: false } }], ['reasoning none', { reasoning_effort: 'none' }]]) {
+              const t0 = Date.now();
+              try {
+                const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(90000),
+                  body: JSON.stringify({ model, max_tokens: 300, temperature: 0, ...extra, response_format: { type: 'json_schema', json_schema: { name: 'answer', schema } },
+                    messages: [{ role: 'system', content: 'Describe the picture. Reply with one JSON object only.' }, { role: 'user', content: [{ type: 'text', text: 'Which colour and shape is this?' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }] }] }) });
+                const j = await r.json().catch(() => null); const m = j?.choices?.[0]?.message ?? {}; const z = (v) => JSON.stringify(v ?? null).replace(/\s+/g, ' ').slice(0, 110);
+                console.log(`image test (${name}): HTTP ${r.status} in ${Date.now() - t0} ms; finish ${j?.choices?.[0]?.finish_reason}; out tokens ${j?.usage?.completion_tokens}; content ${z(m.content)}; reasoning_content ${z(m.reasoning_content ?? m.reasoning)}; errors ${z(j?.errors)}`);
+              } catch (e) { console.log(`image test (${name}): FAILED in ${Date.now() - t0} ms: ${String(e?.message || e).slice(0, 150)}`); }
+            }
+          })();
+          JS
           REMOTE
           echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
 
