@@ -3546,8 +3546,8 @@
   "status": "in progress",
   "asked": "Oct 27 (chat turns 2164, 2168; date inferred)",
   "done_when": "a crawl lists every field with a help line and an (i) tip, and every form with known data opens pre-filled; a test covers the list.",
-  "reason": "Dec 22: the owner apply wizard fields HST number, Trim, Plate and Odometer gained (i) tips (info keys hst_number, trim, plate, odometer); a source check fails on any new confusing label without one. Open: the pre-fill crawl by role. Earlier: web/src/features/info/field-help.ts...",
-  "test": "web/src/features/forms/email.test.ts (REQ-357: every Field or ApplyWizardField with a confusing label has an info key that exists); pre-fill by role is still untested"
+  "reason": "Dec 22: the owner apply wizard fields HST number, Trim, Plate and Odometer gained (i) tips (info keys hst_number, trim, plate, odometer); a source check fails on any new confusing label without one. The browser flows check that a renter's request and an owner's and a staff mem...",
+  "test": "web/src/features/forms/email.test.ts (REQ-357: every Field or ApplyWizardField with a confusing label has an info key that exists); web/tests/e2e/portal.spec.ts, owner.spec.ts and staff.spec.ts (REQ-357: forms open filled in); supabase/tests/99_r45_request_profile.sql (a new account)"
  },
  {
   "id": "REQ-358",
@@ -11020,6 +11020,46 @@
   "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
  },
  {
+  "id": "REQ-1264",
+  "title": "Every insurance company and adjuster is a saved contact under the company's name (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas: \"every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. ... This is all stuff I've mentioned before, and I don't like that I'm repeating it. Please make sure that anything else I've said before also gets done.\")",
+  "done_when": "on the live site a call or text from an adjuster's or insurer's number shows the company (and adjuster) as the caller's name in the call log, and Admin > Settings > phone service contacts lists the insurer and adjuster numbers as synced.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1264 lines)"
+ },
+ {
+  "id": "REQ-1265",
+  "title": "The Call helper opens an insurer's active claims on every insurance call, with notes (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas)",
+  "done_when": "a live call from an adjuster's number shows that adjuster's active claims with a note box on each, and a note typed there is on the rental.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1265 lines); web/src/features/caller/call-helper.test.ts"
+ },
+ {
+  "id": "REQ-1266",
+  "title": "Insurance companies and adjusters keep their own profile up to date, like leads (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas)",
+  "done_when": "after a live call with an adjuster, the insurer's page lists the call, and an authorization recorded on a rental appears there with no one typing it.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1266 lines)"
+ },
+ {
+  "id": "REQ-1267",
+  "title": "The rates each insurer and adjuster approved before are kept and shown (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas)",
+  "done_when": "an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)"
+ },
+ {
   "id": "REQ-1260",
   "title": "Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -11103,21 +11143,21 @@
   "id": "REQ-1235",
   "title": "An insurer's emails and calls open that insurer's replacement rentals",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1235 lines)"
  },
  {
   "id": "REQ-1236",
   "title": "Partners upload their rental agreements and VIN list and say how they track availability",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a partner uploads both files and answers the question in the portal, and Admin sees them on the partner page.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7365_req1236_partner_files_availability.sql; web/src/app/owner/partner/page.tsx (Files and availability); web/src/features/partners-section/PartnerPortalCards.tsx",
+  "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1236 lines)"
  },
  {
   "id": "REQ-1237",
@@ -11163,11 +11203,11 @@
   "id": "REQ-1241",
   "title": "Insurance replacements: a button syncs invoice numbers with the booking",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "an Admin presses it on a live replacement and both numbers match.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.insurer_invoice_number_sync); web/src/features/insurance/InsuranceRental.tsx (Match invoice numbers)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1241 lines)"
  },
  {
   "id": "REQ-1242",

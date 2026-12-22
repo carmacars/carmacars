@@ -10,6 +10,7 @@ import { clock } from '@/features/live/staff';
 import { phoneDo, phoneRead } from '@/features/phone/client';
 import { RenterNotes } from './RenterNotes';
 import { HelperGreeting, HelperTools } from './CallHelper';
+import { InsurerBody } from './InsurerCall';
 import {
   CALLER_LIVE_POLL_MS, CALLER_POLL_MS, KIND_WORDS, balanceWords, bookingHref, bookingStatusWords, bookingWords, callerHref, callState, callTimer, callTimerWords, callerTitle, depositWords, pruneDismissed, renterHref,
   splitCalls, visibleCalls, type CallHelp, type CallerLive, type LiveCall, type Portal
@@ -189,7 +190,7 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
         </div>
       </header>
       {help && <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} />}
-      {r ? <RenterBody c={c} portal={portal} tools={tools} /> : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} /> : tools}
+      {r ? <RenterBody c={c} portal={portal} tools={tools} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} tools={tools} /> : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} /> : tools}
     </article>
   );
 }

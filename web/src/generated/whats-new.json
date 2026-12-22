@@ -1052,6 +1052,7 @@
      "The call pop-up opens the caller's page from their name and lists their bookings.",
      "Edit the booking has a Daily rate and a way to type in a car that is not in the fleet.",
      "A booking that changed cars shows every car with its days and the one deposit; the button is Swap car.",
+     "A partner's page shows how it tracks availability, its VIN list (with how many match its cars) and its rental agreements",
      "The airwallex_account connector tool now says why card attempts did not pay and whether Issuing answers.",
      "Alerts: five messages from one person show as one card; a hot visitor shows 0 to 100, a colour and why",
      "Visitors: Open in Visitors on a map card opens that visit in the list",
@@ -1066,6 +1067,10 @@
      "Owner insurance invoices: the first month is covered by the first and last month payment, every later month is a full month.",
      "A shareholder owner's page has a Payout bank account card.",
      "The payout run builds itself every morning: no button to press.",
+     "Insurance companies and adjusters are saved contacts: the call list shows the company",
+     "The Call helper opens on an insurance call with the active claims, the rates and a note box",
+     "Bookings > Insurance, then a company: Profile and notes and Rates authorized by adjuster",
+     "Match invoice numbers on an insurance rental; Unmatched lists the insurer's rentals",
      "Offers, approvals and bookings on an overdue or unconfirmed-return car are refused with the booking that blocks it",
      "Fleet To do: \"Is the car really back?\" and \"The car is out and the renter has not signed\""
     ],
@@ -1084,7 +1089,13 @@
      "The cookie jar is one of the games a visitor can get.",
      "Payroll shows gross, deductions and net pay for each person. The CSV has the same columns for the accountant.",
      "If you work in person, enter your legal name, SIN and a void cheque on Profile before your next pay.",
+     "The Call helper opens on an insurance call with the active claims, the rates and a note box",
+     "Unmatched emails and calls from an insurer list its rentals: tie one in a tap",
+     "Match invoice numbers on an insurance rental makes the invoice number the one typed on the booking",
      "Fleet gets the two new To dos; Sales sees the refusal when an offer is blocked by a car still out"
+    ],
+    "owners": [
+     "Partner desk, Files and availability: say how you keep track of which cars are free, send your VIN list and your rental agreement"
     ]
    }
   },
@@ -1132,11 +1143,13 @@
      "If your handover's renter has not signed, you get an urgent alert: do not hand over or unlock the car until the agreement is signed.",
      "Never confirm a date, price or payment on a renter's word: check the booking, the agreement, the payments and our messages first.",
      "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven.",
-     "Your pay stubs are on Profile, under Pay details. Each one opens as a PDF with what was taken off."
+     "Your pay stubs are on Profile, under Pay details. Each one opens as a PDF with what was taken off.",
+     "Save and send by email on an invoice now says when it needs an email address."
     ],
     "renters": [
      "The offer email and the car page now say a debit card is welcome: choose debit when you pay, the deposit is higher.",
-     "A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount."
+     "A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount.",
+     "Your first request opens with the name and email from your account."
     ]
    }
   }
