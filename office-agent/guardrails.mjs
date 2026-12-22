@@ -21,7 +21,13 @@ const DATE_PRICE_WRITES = ['create_offer', 'send_offer', 'revise_offer', 'update
 const PAYMENT_WRITES = ['prepare_money_action', 'request_refund', 'etransfer_receipt_match'];
 const MESSAGE_WRITES = ['reply_message', 'send_text'];
 /** A message that states a date, a time, a price or an amount. */
-export const STATES_FACTS = /\$\s?\d|\b\d+(\.\d+)?\s?(dollars|cad)\b|\b\d{1,2}(:\d{2})?\s?(a\.?m\.?|p\.?m\.?)(?![a-z])|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b|\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+export const STATES_FACTS = new RegExp([
+  String.raw`\$\s?\d`, String.raw`\d\s?\$`, String.raw`\b\d+(\.\d+)?\s?(dollars|cad|bucks)\b`, String.raw`\b\d+(\.\d+)?\s?(a|per)\s(day|week|month|night)\b`,
+  String.raw`\b\d{1,2}(:\d{2})?\s?(a\.?m\.?|p\.?m\.?)(?![a-z])`, String.raw`\b\d{1,2}:\d{2}\b`, String.raw`\b\d{1,2}(st|nd|rd|th)\b`,
+  String.raw`\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}`, String.raw`\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)`,
+  String.raw`\b\d{4}-\d{2}-\d{2}\b`, String.raw`\b\d{1,2}/\d{1,2}\b`, String.raw`\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`,
+  String.raw`\b(paid|payment|refund|deposit|e-?transfer|received your)\b`
+].join('|'), 'i');
 
 /** The guard of one run: the role's own rules, plus REQ-1277, which needs to know what the run has read so far. */
 export function runGuard(role) {

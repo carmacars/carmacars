@@ -577,10 +577,10 @@ select test.eq('7393: after 12 hours the conversation is run again; a To do type
   || '/' || exists (select 1 from agent_escalations where source = 'todo' and source_ref = test.id('ag7393_new')::text)::text
   || '/' || exists (select 1 from agent_escalations where source = 'todo' and source_ref = test.id('ag7393_fine')::text)::text, '1/false/true');
 update agent_escalations set priority = 4 where role = 'cs' and status = 'queued';
-select test.eq('7393: near the cap, no urgent work means no item', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 2}', 'test') ->> 'why',
+select test.eq('7393: near the cap, no urgent work means no item', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 3}', 'test') ->> 'why',
   'daily cap near: only urgent customer work');
 update agent_escalations set priority = 2 where role = 'cs' and status = 'queued' and source_ref = test.id('ag7393_fine')::text;
-select test.eq('7393: near the cap, urgent work is taken', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 2}', 'test') #>> '{item,priority}', '2');
+select test.eq('7393: near the cap, urgent work is taken', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 3}', 'test') #>> '{item,priority}', '2');
 
 -- the connector: read the conversation, then answer it (preview sends nothing; confirm answers in the chat)
 select test.eq('message_thread reads a chat by its number',

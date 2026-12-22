@@ -24,9 +24,10 @@ const RUN_BUDGET = Number(process.env.CARMA_RUN_BUDGET_USD ?? 0.25); // one run 
 const MAX_TURNS = Number(process.env.CARMA_MAX_TURNS ?? 20);
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
   dailyUsd: Number(process.env.CARMA_DAILY_USD ?? 6) }); // REQ-1276: about $6 a day, so $200 lasts the month
-/** REQ-1276: the roles that answer customers; near the daily cap only they run, and only urgent items (priority 1 or 2). */
+/** REQ-1276: the roles that answer customers; near the daily cap only they run, and only customer items (priority 1 to 3: chats and
+ *  leads are 2, renters, owners and unknown numbers 3, urgent To dos 2, high To dos 3). */
 export const CUSTOMER_ROLES = ['cs', 'sales'];
-export const URGENT_PRIORITY = 2;
+export const URGENT_PRIORITY = 3;
 // REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
 // passed the academy; the briefs carry the rules. CARMA_HANDBOOK=1 sends the lessons again.
 const HANDBOOK = process.env.CARMA_HANDBOOK === '1';
@@ -191,7 +192,7 @@ async function academy(role) {
   for (let guard = 0; guard < 80; guard++) {
     const a = await site(role, 'academy');
     if (!a.section) { log(role, `academy passed: ${a.academy.passed} of ${a.academy.sections} sections`); return true; }
-    if (LEDGER.status().paused) { log(role, 'academy: paused, credit limit near'); return false; }
+    { const st = LEDGER.status(); if (st.paused || st.dayOver) { log(role, 'academy: paused, credit or daily cap near'); return false; } }
     const sec = a.section;
     const lessons = sec.lessons.map((l) => `### ${l.title}\n${l.text}`).join('\n\n');
     const qs = sec.questions.map((q, i) => `${i + 1}. [id ${q.id}] ${q.prompt}\n${q.options.map((o, k) => `   ${k}: ${o}`).join('\n')}`).join('\n');

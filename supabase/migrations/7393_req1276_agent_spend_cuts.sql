@@ -7,9 +7,9 @@
 --      - To do types that agents ran 5 or more times in the last 14 days without finishing one;
 --      - more than 20 To dos per role per Toronto day;
 --      - a conversation an agent handed back in the last 12 hours (a person owns it now; no second reply to the same customer).
---   2. The runner's step next takes max_priority: near the daily cap the runner asks only for urgent customer work
---      (priority 1 or 2: website chats, leads, urgent To dos). With nothing that urgent queued it gets no item, and the item
---      stays queued for later.
+--   2. The runner's step next takes max_priority: near the daily cap the runner asks only for customer work (priority 1 to 3:
+--      chats and leads 2, renters, owners and unknown numbers 3, urgent To dos 2, high 3). With nothing like that queued it gets
+--      no item, and the rest stays queued for later. A run cut off over 30 minutes ago is put back in the queue first.
 --   3. REQ-1277 (Abbas Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
 --      an academy section for every staff path (and the agents' paths): check the records before confirming a date, price or
 --      payment. Staff who finished every other section are not held by it (REQ-1164). The Staff guide's Customer service chapter
@@ -64,6 +64,11 @@ begin
     select r.role into v_role from api_keys k join agent_roles r on r.user_id = k.user_id
      where k.key_hash = p_hash and k.revoked_at is null;
     -- the key is checked by the step itself below; here only: is anything that urgent waiting for this role?
+    -- a run that never finished goes back in the queue, as the step itself does
+    update agent_escalations set status = case when attempts >= 3 then 'failed' else 'queued' end,
+           outcome = case when attempts >= 3 then 'The agent stopped three times before it finished.' else outcome end,
+           finished_at = case when attempts >= 3 then now() end
+     where role = v_role and status = 'running' and claimed_at < now() - interval '30 minutes';
     if v_role is not null and not exists (select 1 from agent_escalations e where e.role = v_role and e.status = 'queued' and e.priority <= v_max) then
       return jsonb_build_object('ok', true, 'item', null, 'why', 'daily cap near: only urgent customer work');
     end if;

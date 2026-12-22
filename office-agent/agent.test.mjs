@@ -69,6 +69,8 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
   assert.match(g('mcp__carmacars__revise_offer', { offer: 'x' }) ?? '', /REQ-1277/);
   assert.match(g('mcp__carmacars__reply_message', { body: 'Your return is Dec 25 at 4 pm, $1,520 total' }) ?? '', /REQ-1277/);
   assert.equal(g('mcp__carmacars__reply_message', { body: 'Thanks, our team has been alerted.' }), null, 'a message with no date or price is fine');
+  for (const body of ['Return is Dec 25th', 'Your return is the 25th', '25 Dec works', 'December 3rd at 17:00', 'The total is 150$', 'It is 45 per day', 'Your payment was received'])
+    assert.match(g('mcp__carmacars__reply_message', { body }) ?? '', /REQ-1277/, body);
   g('mcp__carmacars__get_booking', {});
   assert.match(g('mcp__carmacars__revise_offer', {}) ?? '', /message_thread/, 'the booking alone is not enough');
   g('mcp__carmacars__message_thread', {});
@@ -84,7 +86,7 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
 test('REQ-1276: over the daily cap nothing starts; near it only customer roles, urgent items only', async () => {
   const { dayStep } = await import('./agent.mjs');
   assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
-  assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 2 });
+  assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
   assert.equal(dayStep('fleet', { dayOver: false, dayNear: true }), null);
   assert.deepEqual(dayStep('fleet', { dayOver: false, dayNear: false }), {});
   assert.doesNotMatch(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /const hb = await site\(role, 'handbook'\)/, 'the handbook is not sent with every run');
