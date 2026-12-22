@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { money } from '@/lib/format';
 import { reloadIfStale } from '@/lib/client-error/recover';
+import { reportClientError } from '@/lib/client-error/report';
 import { payLinkFakeConfirm, payLinkFinish, payLinkStandardHold, payLinkStart, type PayLinkStart } from '@/server/actions/paylink';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -28,7 +29,7 @@ export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null
     let live = true;
     payLinkStart(token).then(async (r) => {
       if (!live) return;
-      if (!r.ok) { setFatal(r.message); return; }
+      if (!r.ok) { reportClientError(new Error(`pay link refused: ${r.message.slice(0, 160)}`)); setFatal(r.message); return; }
       setP(r.data);
       if (hasCardBox(r.data.provider) && mount.current) {
         const js = (await loadCardJs(r.data.provider)) as unknown as CardJs;
@@ -37,7 +38,11 @@ export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null
         elements.create('payment').mount(mount.current);
         box.current = { js, elements };
       }
-    }).catch((e) => !reloadIfStale(e) && live && setFatal('The card form did not load. Reload the page.'));
+    }).catch((e) => {
+      if (reloadIfStale(e) || !live) return;
+      reportClientError(new Error(`pay link form did not load: ${e instanceof Error ? e.message : String(e)}`));
+      setFatal('The card form did not load. Reload the page.');
+    });
     return () => { live = false; };
   }, [token, round]);
 
