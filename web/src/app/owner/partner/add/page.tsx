@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { Back } from '@/features/portal/Blocks';
 import { requireOwner } from '@/server/owner/data';
 import { viewAs } from '@/server/view-as';
@@ -19,7 +19,7 @@ export default async function PartnerAddPage() {
   return (
     <>
       <Back href="/owner/partner">Partner desk</Back>
-      <PageHeader title={PARTNER_PORTAL.addCar} purpose={PARTNER_PORTAL.addLead} testId="partner-add" />
+      <ChromePageHeader title={PARTNER_PORTAL.addCar} purpose={PARTNER_PORTAL.addLead} testId="partner-add" />
       {viewing ? <p className="small muted">Read only while you view as this partner.</p> : <div className="stack-lg" style={{ maxWidth: '48rem' }}>
         <section className="pt-card stack"><h2 className="d4">One car</h2><CarAddForm /></section>
         <section className="pt-card stack"><h2 className="d4">A spreadsheet of cars</h2><CsvImportForm /></section>

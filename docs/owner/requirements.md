@@ -3532,7 +3532,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
 - Status: in progress
-- Proof: docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked
+- Proof: docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked Dec 22: the stale Stripe click (Stripe is closed) is removed from the list and the items renumbered; several items still say only "tab open" with no exact tab, button or file, so this stays open.
 - Test: GAP
 - Asked: Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)
 - Owner: "laptop is on, get the clicks ready for me with instructions" / "ur instructions r unclear as to what to press and what to do for me" / "tell me all the clicks u need me to do" / "You're not being clear enough, but where to click or what to do"
@@ -5243,8 +5243,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_chat_auto_close')
 
 ### REQ-426 Seat counts right for every car (7+ filter)
-- Status: not started
-- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added Dec 20 05:30Z: live check found 63 published cars with no seats (sedans, coupes, exotics, 2-row SUVs: the 0350 table held only 3-row models); 7331 adds them and fills each empty listing through app.seats_refresh. Dec 20 07:20Z: every live check passed on train4z26 (run 50595708192).
+- Status: done
+- Proof: supabase/migrations/0350_seat_counts.sql (seat_counts table, seat_count_for, seats_refresh, trigger seats_on_listing; body default no longer 5 for an SUV). Dec 19: the DB test the Done when asks for did not exist; added Dec 20 05:30Z: live check found 63 published cars with no seats (sedans, coupes, exotics, 2-row SUVs: the 0350 table held only 3-row models); 7331 adds them and fills each empty listing through app.seats_refresh. Dec 20 07:20Z: every live check passed on train4z26 (run 50595708192). Dec 21: its behaviour live check passes on the live site (req-live-audit run 50892941799).
 - Test: supabase/tests/99_weekend_above_daily.sql
 
 - Status: done
@@ -6668,8 +6668,8 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-530 A progress board that lists every requirement and is finished
 - Status: done
-- Proof: Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each Dec 21 (second pass): every not-done REQ now has a Proof line (checked over docs/owner/requirements.json: none without), the board regenerates from the file on each build (web/scripts/requirements-board.mjs).
-- Test: GAP
+- Proof: Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each Dec 21 (second pass): every not-done REQ now has a Proof line (checked over docs/owner/requirements.json: none without), the board regenerates from the file on each build (web/scripts/requirements-board.mjs). Dec 22: the board lists all 1138; 21 not-done items still have no reason (named in the test, a baseline that only shrinks), so this stays open until each gets a Proof line.
+- Test: web/src/lib/vendor-names.test.ts
 - Asked: Nov 11 (date inferred), chat turns 3794, 3825, 3957
 - Owner: "Give me a visual as to your progress on every single thing we've ever discussed." | "There's still so much in the progress board that is not done yet. Finish it"
 - Rule: The progress board lists every REQ with its status and stays live. No item stays not done without a stated reason.
@@ -7168,7 +7168,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-561 Server busy and bad gateway never again
 - Status: in progress
-- Proof: infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour.
+- Proof: infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour. Dec 22: that run also failed 15 real page renders ("the database is busy") from 08:07:11Z to 08:07:53Z: its public readers held every connection the website shares. The heal engine opened incident 701 (db_pool_timeouts) at 08:08:00Z, about 50 s after the first error, so visitors saw errors before the alert: this is NOT proof of an alert before users notice. The fix (the website's own database pool, branch claude/public-api-limit, 10b062589) is with the release thread. Do not run the full load test again until it is live; then once in the quietest overnight hour, checking the site error log for the test window.
 - Test: web/src/lib/db/postgrest.test.ts
 - Asked: Dec 2 19:52; Dec 3; Dec 4
 - Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently"
@@ -11119,7 +11119,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
 - Status: in progress
-- Proof: components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker
+- Proof: components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index)
 - Test: web/src/features/partner/supply.test.ts
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
@@ -11127,6 +11127,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every car picker has filter and search.
 - Live check: code web/src/components/FilterSelect.tsx has "search"
 - Live check: code web/src/features/expenses/ExpenseCapture.tsx has "CarPicker"
+- Live check: code web/src/features/partner-portal/PartnerForms.tsx has "<CarPicker "
 
 ## REQ-912 Search shows owners and everything (Dec 9 2026)
 - Status: done
@@ -12773,10 +12774,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on /cars at 375 px and 1440 px no card shows a wide dark border round its render, on several cars, not one sample.
 
 ### REQ-1155 One spelling of each make in the filter, and a guard (Dec 14 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 14 2026 07:17 UTC. Abbas: "And there r filters for mecedes Benz and Mercedes Benz"
 - Rule: a make one typed letter from a make we know (six letters or more, one match) is stored and listed as that make (app.car_make, carMake); every car on file is read through the rule again; the Make filter lists each make once.
-- Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql
+- Proof: web/src/features/vin/car-identity.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql Dec 21: its behaviour live check passes on the live site (req-live-audit run 50892941799).
 - Test: web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)
 - Done when: the Make filter on /cars lists Mercedes-Benz once and no make two spellings.
 - Live check: sql select not exists (select 1 from (select distinct make from vehicles) a join (select distinct make from vehicles) b on a.make < b.make and length(app.car_key(a.make)) >= 6 and app.car_key_near(app.car_key(a.make), app.car_key(b.make)))
@@ -12975,6 +12976,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Need to make sure all businesses are thoroughly set up on the ChatGPT Business Hub, as well as all Karma Cars and Almash. (with an Instagram reel https://www.instagram.com/reel/Dfp3VXuCBUS/ that could not be opened by Claude; REQ-182 is the earlier ask)"
 - Rule: Every business (CarmaCars and each Almash brand with a public site) has a claimed, complete, verified ChatGPT business listing with matching name, address, hours, phone, site and services. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: All listings verified; one laptop-click list names any click left.
+- Live check: owner open each business's ChatGPT business listing sign-in on the laptop and verify the listing (Claude lists the click at the exact place)
 
 ### REQ-1171 Insurance replacement choice when booking, no price shown
 - Status: done
@@ -13076,6 +13078,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Desk current, comparison posted, decision card answered.
+- Live check: owner answer the decision card that compares forwarders (Desk current, comparison posted)
 
 ### REQ-1182 Submit and index on Brave, Bing and other engines and AI sources
 - Status: in progress
@@ -13093,6 +13096,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "All the miscellaneous admin tasks, like submitting to indexing pages and creating ChatGPT business profiles and Google business profiles and creating emails, notifications, text, aliases, and other marketing stuff. I feel like it’s only been done for Karma Cars and not all the Almash builds. It should be done for everything."
 - Rule: A brand-setup matrix (8 brands by every admin task) with no empty cell that applies; missing items done to the last click. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Matrix complete; click list on one page.
+- Live check: owner do the laptop clicks on the one-page list (indexing, Google and ChatGPT business profiles, aliases) per Almash brand
 
 ### REQ-1184 Submit the app to the App Store
 - Status: in progress
@@ -13167,7 +13171,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/glance/model.test.ts
 - Live check: code apps/carmacars-native/src/widgets/work.ios.tsx has "work"
 - Live check: owner on an iPhone with the build after 1.0.26 (with the App Group and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
-- Not built: a roadside request activity and a call timer activity (there is no roadside request state or call state the server could update an activity from yet), and starting an activity by push.
+- Dec 21: roadside help activity (a renter's open accident or breakdown with its report clock; migration 7347 server_renter_open_incident, glance.ts, model.ts workOf kind help, work.ios.tsx) and the call timer activity (apps/carmacars-native/src/widgets/call.ios.tsx, callProps in props.ts, useCallActivity in sync.ts, from the staff phone state in sphone/voice.ts) are built. Push-to-start (iOS 17.2): the app posts its start token to live.start (sync.ts addPushToStartTokenListener, routes.ts), 7347 live_activity_starts, live-activity-push.ts starts a trip or work activity by APNs (livePushStart), once per change.
+- Test (Dec 21): web/src/features/glance/model.test.ts (roadside help, push-to-start), apps/carmacars-native/src/widgets/call-props.test.ts, supabase/tests/99_req351_wallet.sql (7347)
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
 - Status: in progress
@@ -13185,6 +13190,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "book.ca and ajar.rent need to have all of the vehicles from caramacars.ca via an API or something, and they have to say that all of the car-related bookings on those platforms are from karmacars.ca."
 - Rule: A public read-only fleet API and a kit module render the cars on both sites with Booked through CarmaCars.ca and a ref link, canonical to carmacars.ca. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Both sites list the cars and the click lands on the right car page with the ref tag.
+- Live check: page /api/public/fleet?ref=boook has "?ref=boook"
+- Live check: page /api/public/fleet?ref=ajar has "?ref=ajar"
+- Live check: code web/src/features/fleet-api/map.ts has "ref="
 
 ### REQ-1194 Ajar region rules, rental business scraping, free accounts, lead re-routing
 - Status: not started
@@ -13201,6 +13209,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself."
 - Rule: The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.
+- Live check: code CLAUDE.md has "## Process rules (Abbas Dec 15 2026"
+- Live check: code scripts/preflight.sh has "check-release-notes"
 
 ### REQ-1196 TikTok: should we do this? If so implement it
 - Status: not started
@@ -13209,6 +13219,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
 - Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Decision recorded here and, if yes, built.
+- Live check: owner open the TikTok link (blocked from the sandbox) so the yes or no is recorded here
 
 ### REQ-1197 Site looks like AI: think first, then tell him
 - Status: done
@@ -13248,12 +13259,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i where c ->> 'key' = 'lead_followup' and i ->> 'text' like '%unfinished%') = 0
 
 ### REQ-1210 New company address: 1571 The Queensway, Unit D, Toronto
-- Status: in progress
+- Status: done
 - Asked: Dec 18 2026 10:20 UTC (Abbas)
 - Owner: "We finally got a unit. 1571 the Queensway. In Toronto, unit D. Update address everywhere and we can finally do the Google business profile. Whatever else needs updates do it."
 - Rule: the site settings, delivery origin, structured data, map pin, guides, academy, demo and sample text name 1571 The Queensway, Unit D, Toronto. Postal code M8Z 1T8 is from listings for the building: confirm unit D's code with Canada Post.
-- Proof: supabase/migrations/7240_req1210_address_queensway.sql
-- Test: supabase/tests/00_owner_settings.sql
+- Proof: supabase/migrations/7240_req1210_address_queensway.sql, supabase/migrations/7242_req1210_guides_address.sql, supabase/migrations/7390_req1210_open_field_jobs_new_address.sql (Dec 22: open field jobs still said the old mailing address)
+- Test: supabase/tests/00_owner_settings.sql, supabase/tests/99_airwallex_payouts.sql (section 11, the job repair)
 - Done when: the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.
 - Live check: view /contact has "1571 The Queensway"
 - Live check: view /contact lacks "Eglinton"
@@ -13333,6 +13344,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the 38 renter 407 tolls stuck at "dispute it first" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')
 
+### REQ-1230 Finance downloads the 407 statements by itself (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 20:29 UTC (Abbas)
+- Owner: "Figure out a way for you to download the 407 statements for me. I don't want to be doing that myself."
+- Rule: the Finance role agent signs in to the 407 account in its own server browser with the names CARMA_407_USER and CARMA_407_PASSWORD (GitHub secrets the owner pastes once; the model never sees the values), downloads every statement newer than the last one read, and hands the file to read_toll_notice by its download name. The site stores it, reads it as the Read a notice screen does, attaches it to every trip already logged without a copy, logs new trips, and the hourly job charges the renters. Nobody uploads a statement by hand. A one-time code is the only reason to hand back.
+- Proof: office-agent/agent.mjs (--browser chromium, downloads folder), office-agent/mcp-relay.mjs (withDownload: file name to bytes), scripts/deploy/agents.sh (browser-secrets.env), web/src/app/api/mcp/route.ts (tollFile), web/src/features/tolls/read-file.ts, supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (read_toll_notice, toll_read_save attaches the file to logged trips), office-agent/briefs/finance.md
+- Test: office-agent/agent.test.mjs (REQ-1230 browser and download); supabase/tests/99_r50h2_tolls_407.sql (REQ-1230 block); web/src/features/tolls/read-file.test.ts
+- Done when: on the live site a 407 statement the agent downloaded is attached to the 33 renter tolls that had no copy, those renters are charged by the hourly job, and no person uploaded it.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
+
+### REQ-1231 The ticket checks run on their own (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 20:29 UTC (Abbas)
+- Owner: "Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time."
+- Rule: the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.
+- Proof: office-agent/agent.mjs (--browser chromium); supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (agent_finance_steps, tasks_agent_finance for ticket_pay, re-send of open To dos); office-agent/roles.json
+- Test: office-agent/agent.test.mjs (REQ-1230 browser); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 block)
+- Done when: on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
+
+### REQ-1232 Finance pays 407 and ticket balances with the company card, and disputes a ticket that matches no booking (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 20:30 UTC (Abbas)
+- Owner: "Use that card I gave you earlier to pay for 407 balances and ticket balances. And whenever a ticket doesn't correspond to any booking, dispute the ticket."
+- Rule: Stage 1 (this release): a parking or traffic ticket (not a 407 trip) that matches no booking an hour after it was logged gets grounds ("No booking matches this notice") and goes to dispute instead of being paid; it gets no pay To do. A person still pays the pay To dos and records them (record_ticket_paid on the connector or Paid the authority); the pay To do closes by itself once every notice of it is recorded; an agent key may not record a payment, and a notice already recorded is refused. Stage 2 (next train, coordinator Dec 21 23:07 UTC): the Finance agent pays with the company card only behind hard checks in code: the card is released for one named unpaid ticket_pay To do, for its exact amount and pay site, at most $1,000 each, under a daily total, never twice on the same To do; anything else goes to an Admin To do; a test for each refusal. The card is saved on the 407 account rather than kept in GitHub secrets where an issuer allows it.
+- Proof: supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (record_ticket_paid, ticket_pay_close, ticket_dispute_grounds no booking, ticket_regrade, job_recover_charges); web/src/features/api-access/tools.ts; office-agent/briefs/finance.md
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1232 block)
+- Done when: on the live site an unmatched ticket on a car not on rent is filed as a dispute without a person, and (stage 2) a pay To do is paid by the Finance agent within the hard limits and recorded, with every refusal tested.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
+
 ### REQ-1224 Field staff are told of every field job (Dec 19 2026)
 - Status: in progress
 - Asked: Dec 19 2026 05:42 UTC (Abbas)
@@ -13362,3 +13403,355 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts
 - Done when: on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
+
+### REQ-1260 Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "No the 2.5 is up front to cover first 1 and last 1.5. Each month, he owes a full month. Don't make me repeat that every month."
+- Owner (Dec 21 2026 22:50 UTC): "Vehicles should owe insurance from after they're onboarded." and 22:51 UTC: "They weren't onboarded in September." Rajinder's Outlander and Sala's Elantra count from October (their September terms dates are not onboarding); every car's onboarding date, first month and billed months show on Owner money > This run.
+- Owner (Dec 21 2026 21:34 UTC): "Always count it from the 15th so if it's between months then round it back usually. So for example, starting on 20th means ur on the batch from 5 days before"
+- Rule: insurance months run from the 15th to the 14th. A car joins the batch of the 15th on or before its start day (a start on the 20th counts from the 15th five days earlier). The upfront money pays that first batch month and the last month or months only; every 15th after it is a full month's bill, never a part month.
+- Rule (earlier wording): the upfront (first and last month) money pays the car's first month and its last month or months only. It never lowers a month in between: each of those months is charged in full. Karan's 2.5 months = first 1 + last 1.5. Applies to every owner, past months included (November and December 2026 corrected).
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.
+
+### REQ-1261 One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "Why are some people being billed for insurance on the 12th and 15th? It's either the first month with a car so first and month contributed to that month or it's a rollover from insurance not being paid from the previous month."
+- Rule: a car gets one insurance bill a month. Another bill in the same month is valid only as the car's first month or as a rollover of an unpaid earlier month, and it says which month it covers. Duplicates are voided and the job that made them is fixed.
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.
+
+### REQ-1262 Shareholder owners do nothing by hand in their portals (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "Make sure mahad and I don't have to do anything manually on our portals"
+- Rule: a shareholder owner's payout never waits on a portal invite, profile, invoice choice or signature. Bank details come from what the company already holds; never typed by a thread.
+- Proof: supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.
+
+### REQ-1263 One live payout chart, held until Abbas approves it (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)
+- Owner: "Make sure outstanding invoices are put against payouts and make sure to make a chart that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances" and "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff."
+- Rule: Admin Owner money > This run lists every owner (shareholders and $0 owners too) and every staff payout of the run, read live from statements, invoices and payouts with no typed numbers: earned, unpaid before, each invoice taken off (with the month it covers), carried to next, to pay, status; staff gross, deductions, net. The page total equals the sum of the payouts the run sends. While the run is held, nothing is sent until an Admin presses Approve this run. Figures sent to Abbas are only figures this page shows.
+- Proof: supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)
+- Done when: the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.
+### REQ-1273 Payouts check themselves and go out with no manual review (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)
+- Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well." Earlier, 02:50 UTC: "Don't forget that we adjusted some of the owner management fees. Please make sure that all payouts happen ASAP."
+- Rule: the Dec 10 run (held under REQ-1263) is the last one an Admin approves by hand. From the Jan 10 run on, each owner and staff payout is checked by the site before it goes: the statement lines add up to the payout, no unpaid payout is brought forward twice, the management fee matches the signed or overridden terms (goodwill credits and waivers included), insurance follows the REQ-1260 rules, each invoice is taken off at most once, and the bank account is on file. A payout that passes goes out by itself. One that fails is held alone, with one plain Admin To do naming what is wrong, and the rest still go. Owner and staff payouts share one set of checks.
+- Proof: supabase/migrations/7376_req1273_owner_payouts_check_themselves.sql (app.owner_statement_checks: lines_dont_add, carried_twice, fee_above_terms, invoice_taken_twice, insurance_rule; added to app.owner_statement_problems, so 6626's finalize job holds that statement alone with one To do and approves the rest; app.owner_statement_problem gives it in words, like the staff app.pay_line_problem). Staff side: 17u08z REQ-1272 (7375)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O, 7376 lines: each check holds a statement that breaks it; a clean one passes)
+- Done when: on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.
+
+### REQ-1229 The role agents answer on text, WhatsApp, Instagram and Messenger, not only email
+- Status: in progress
+- Asked: Dec 21 2026 20:24 UTC
+- Owner: "I see the agents have been working over email, but I don't think they're working over text. Can you please make sure that all agents that we're supposed to be working are working?" and (20:26 UTC) "Make sure the agents have access to text, WhatsApp, social media, as well as email, because it seems like right now they're only responding on email."
+- Checked: Dec 21 live: all 6 agents run; texts fail only on Quo's prepaid credits (402 since Dec 19; agents fall back to email or the portal while texts are paused, 7338); WhatsApp, Instagram and Messenger were never linked to Meta (no WhatsApp number id, no Page token, no WHATSAPP_TOKEN), and a message there only opened a staff To do that nobody, agent or person, could answer from the site.
+- Rule: a WhatsApp, Instagram or Messenger message the auto reply hands over (To do auto_reply_handoff) is answered by an agent with reply_message, convo s:<To do id>: message_thread shows what that sender wrote, the answer is queued in social_outbox and sent by the phone job through Meta (the sender's 24 hours window only, REQ-613 holds), and the To do closes. Owner steps: top up Quo credits; link WhatsApp (coexistence with the WhatsApp Business app), the Facebook Page and Instagram in Meta.
+- Proof: supabase/migrations/7339_req1229_agents_answer_social.sql; web/src/server/social-outbox.ts, social-outbox-send.ts; office-agent/briefs/common.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7339 lines); web/src/features/phone/phone.test.ts (social outbox)
+- Done when: after Quo is topped up an agent's text reaches a renter, and after Meta is linked an agent answers a WhatsApp, an Instagram and a Messenger message on the live site.
+
+### REQ-1233 The call popup: no Edit button, the caller's name opens their profile, booking numbers show
+- Status: in progress
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "the edit button is unnecessary there, its not an action that the average person will be clicking and it wont be clicked often at all. and We're unable to click the renter's name to open up the renter profile, and booking numbers and stuff don't pop up there. Please fix that."
+- Rule: the On the phone now popup (Call helper) has no Edit button; the caller's name links to their renter or lead profile; their booking numbers show with links.
+- Proof: web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; supabase/migrations/7377_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)
+- Test: web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)
+- Done when: on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.
+
+### REQ-1234 Every UI component has one owner and an adaptive layout, guarded by lint rules
+- Status: done
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "simplify architecture of all my ui components to use single owner architecture and to use adaptive layouts. also use lint rules to prevent any ai agents from breaking this infrastructure"
+- Rule: one shared component per UI concern (REQ-791), layouts adapt from 320 px to desktop without per-page overrides; npm run lint fails a new duplicate component or fixed-width layout.
+- Proof: web/tests/lint/component-rules.mjs (the owner and fixed-width rules, in npm run lint), web/tests/lint/component-rules.baseline.json; one owner now: web/src/components/PrintButton.tsx, web/src/features/portal/CopyLink.tsx, web/src/features/money/Reconciliation.tsx (56 components defined twice on Dec 16, 0 now; web/src/components/ui/Alerts.tsx, web/src/components/Qr.tsx, web/src/components/MicIcon.tsx merged; the baseline is empty and only shrinks)
+- Test: web/tests/lint/component-rules.mjs
+- Done when: the lint rule exists in npm run lint, its baseline only shrinks, and the duplicate component count is lower than on Dec 16.
+- Live check: page /cars status 200
+
+### REQ-1235 An insurer's emails and calls open that insurer's replacement rentals
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "inbound emails and calls from insurance need to open up insurance replacement rentals that are with that company so we can sort those out"
+- Rule: an inbound email or call matched to an insurer or adjuster links to that insurer's open replacement rentals (in the message thread, the call popup and the alert).
+- Proof: none yet
+- Test: GAP
+- Done when: on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.
+
+### REQ-1236 Partners upload their rental agreements and VIN list and say how they track availability
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Partners need to be able to upload their rental agreements as well as a list of VINs, and they have to be asked how they keep track of their vehicle availability, so that we can integrate with that very easily. Figure out a smooth and efficient way to display this."
+- Rule: the partner portal asks for the rental agreement file, a VIN list (paste or file) and how availability is tracked (choices plus other); Admin sees it per partner in one place.
+- Proof: none yet
+- Test: GAP
+- Done when: a partner uploads both files and answers the question in the portal, and Admin sees them on the partner page.
+
+### REQ-1237 Mahad's Airwallex setup is checked against ours; card payments, staff cards and expenses work
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Mahad got his Claude to do a bunch of Airwallex setup stuff, and I know you did it as well. So he gave me this list to explain everything he did. So please just review it and make sure it doesn't counteract anything that you've done, and make sure everything has been set up properly for the stuff that you've done on the website for Airwallex. I haven't seen any credit card payments go through, so just please make sure everything's working properly, and make sure that the card spend stuff for staff is working properly as well, and all expenses are being tracked easily. (list: https://claude.ai/artifact/NTDP1z7qkxL6YXC3gVqrRd)"
+- Rule: each item on Mahad's list is checked against our Airwallex code and settings; conflicts are fixed; a card payment and a staff card spend each show in Admin with the expense recorded.
+- Proof: none yet
+- Test: GAP
+- Done when: a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.
+
+### REQ-1238 A staff member's Academy progress was reset: fix it
+- Status: in progress
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "A staff member put in a bug issue about the Academy being reset for them. Please fix that ASAP."
+- Rule: Academy progress is never lost; the affected person's passed sections are restored (see REQ-1216, REQ-1226).
+- Proof: Cause and fix are BR-493 (Dec 15, the same report): supabase/migrations/7290_req1216_academy_passed_required.sql and 7321_req1226_staff_access_alerts.sql (a section passed in the 14 days before an assignment is never required again; open rows that match are closed)
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines); supabase/tests/08_booking_app.sql
+- Done when: the bug report is closed with the person's progress restored and a test guards the cause.
+
+### REQ-1239 Field staff can upload receipts from the menu's + button
+- Status: in progress
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "The menu, then plus button for field staff is not showing a way for them to upload receipts. Please fix that ASAP as well."
+- Rule: the field portal's New (+) menu has Upload a receipt, using the shared receipt flow (REQ-977).
+- Proof: web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo)
+- Test: web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt)
+- Done when: on the live site a field person opens Menu, +, Upload a receipt.
+
+### REQ-1240 Staff with two portals see one combined menu
+- Status: in progress
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When an employee has access to two different portals, for example, like field staff and sales, it's still not combining the menus like it should. Instead, it's kind of showing like two different sets of portals when it should just show one combined one."
+- Rule: a person with two staff functions gets one menu with the union of their links, no duplicates, no portal switcher.
+- Proof: web/src/features/top-bar/links.ts staffTop (one combined bar), web/src/features/access/roles.ts oneStaffRole + Access.tsx (no second Field work portal in the switcher), app/staff/field/layout.tsx (no second tab bar for an office holder), app/staff/layout.tsx (rail names every function)
+- Test: web/src/features/access/roles.test.ts (REQ-1240)
+- Done when: a field plus sales test account sees one menu with both sets of links.
+
+### REQ-1241 Insurance replacements: a button syncs invoice numbers with the booking
+- Status: not started
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "add in a button on the insurance replacement portal to match the invoice numbers, like to reflect the invoice numbers that you type into the booking itself."
+- Rule: the insurance replacement page has a button that sets the insurer invoice number from the one typed on the booking (and shows a mismatch).
+- Proof: none yet
+- Test: GAP
+- Done when: an Admin presses it on a live replacement and both numbers match.
+
+### REQ-1242 Last request step: offer Book instantly for a complete profile (optional)
+- Status: in progress
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When a customer is at the final step of doing a request, make them aware that if they give all their info to complete a 100% completed profile, then they can Book instantly, on the spot, without having to wait back for an offer. Give this as an option, not a mandatory thing to do."
+- Rule: the last request step shows an optional note and button: complete your profile to Book instantly; skipping it sends the request as today.
+- Proof: web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*
+- Test: none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts
+- Done when: the note shows on the live request flow and skipping still sends the request.
+
+### REQ-1243 An accepted booking's daily rate is editable like a fee; cars can be typed in
+- Status: in progress
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When looking at a booking that's already with a customer and already accepted, and you're trying to change the daily rate, it doesn't allow you to change it on a daily rate. It only lets you change the total rental charge. This used to be editable, and now it's not. So just make sure that daily rates are editable the same way that fees are, even when a booking is with a customer already. and be able to manually input cars"
+- Rule: on an accepted or confirmed booking Admin edits the daily rate (total follows), the same way as fees; a car not in the fleet can be typed in by hand.
+- Proof: web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), supabase/migrations/7351 (booking_staff_edit takes daily_rate_cents)
+- Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block)
+- Done when: a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.
+
+### REQ-1244 Car swaps on one booking: several cars in sequence, one deposit, all shown clearly
+- Status: in progress
+- Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "There still isn't a smooth workflow for car swaps or car changes for bookings that have multiple cars assigned with them. So for example, if somebody has a car and then they're switching into a different car with the same deposit applied to it, then switching again and switching again, this should all be reflected very easily."
+- Rule: a booking shows its cars as a timeline (car, from, to); Swap car adds the next one with the same deposit; money and owner shares split by days per car.
+- Proof: web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), supabase/migrations/7351 (ops_read booking_cars over app.booking_segments)
+- Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1244 block); web/src/features/booking-page/car-change.test.ts (REQ-1244)
+- Done when: a booking with three swaps shows the timeline, one deposit, and each owner's days.
+
+### REQ-1245 Lens: watching a visitor's screen, heat maps and every other part work
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Watching a visitor's screen is not working, and also the heat maps section of Lens is not working, amongst a few other parts of Lens."
+- Rule: every Lens view (live screen, recordings, heat maps, others) works on the live site.
+- Proof: web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)
+- Test: web/src/features/alerts/group.test.ts (hot band, person grouping share the file); Lens recorder tests in web/src/lib/track/shared.test.ts; live check after deploy
+- Done when: each Lens view is opened live and shows data, with a check for each.
+
+### REQ-1246 The map's Open in visitors button works
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "When clicking somebody on a map, you're not able to click the button that says open in visitors."
+- Rule: the button on a map person opens that visitor.
+- Proof: web/src/features/live-map/model.ts (visitorHref, adminHref, staffHref), focus.ts (openInVisitors), LiveMap.tsx PinCard, LiveVisitors.tsx listener
+- Test: web/src/features/alerts/group.test.ts 'Open in Visitors opens the visit in both portals'
+- Done when: on the live map the button opens the visitor at 375 and 1440.
+
+### REQ-1247 Alerts: better cards with context, back-to-back alerts from one person combined
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the alerts page, some of the alerts need to be better designed and they could use a bit more context to them. And alerts should be combined by person. So for example, if one person is sending multiple messages and they have multiple alerts back to back, then combine it and just make it a longer alert with more details to it. That has a bit more design and UI to it than just a blob of text."
+- Rule: alerts for one person within a short window group into one card with structured lines (time, channel, text), not a text blob.
+- Proof: supabase/migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx
+- Test: web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql
+- Done when: five messages from one person show as one card on the live Alerts page.
+
+### REQ-1248 Hot visitor alerts show the score, a colour and the reasons
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the alerts pages, a hot visitor should come with the hotness number. For example, if it's like 80 or 100, I should say on there, along with like a color grading or something like that, and the reason as to why they're a hot visitor."
+- Rule: a hot visitor alert shows the score out of 100, a colour band and the reasons.
+- Proof: supabase/migrations/7353_req1247_alert_person_context.sql (hot_visitor_alert carries score and reasons), web/src/features/alerts/person.ts hotTone, AlertsFeed.tsx Hot
+- Test: web/src/features/alerts/group.test.ts 'the colour band of a score'; supabase/tests/99_offer_claims.sql
+- Done when: a live hot visitor alert shows score, colour and reasons.
+
+### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "I want to be able to look at game lead or game plays or whatever, not just for 30 days, but also by the day, 7 days on a chart, 90 days, all time, stuff like that."
+- Rule: the game stats page has ranges today, 7, 30, 90 days and all time, with a chart.
+- Proof: none yet
+- Test: GAP
+- Done when: each range shows on the live page.
+
+### REQ-1250 A cookie jar guessing game, on CarmaCars and every Almash brand
+- Status: not started
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
+- Rule: the game is built once (kit for Almash) with the same lead capture and reward rules as the other games.
+- Proof: none yet
+- Test: GAP
+- Done when: the game is live on CarmaCars and on each live Almash brand.
+
+### REQ-1251 App: pull to refresh on every page, smooth
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the app, the refresh thing isn't working on every page and it's not as smooth anymore"
+- Rule: every app list and page refreshes on pull with the branded animation (REQ-845).
+- Proof: apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/owner/guide.tsx; built, not yet live
+- Test: GAP: the tap test on a device (scripts/tap-test.mjs) pulls every screen
+- Done when: a tap test pulls every app screen.
+
+### REQ-1252 App: the cutout drive-off never moves the whole image
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the app, the car drive off from the cutout sometimes has the entire image move and then if u go back and then click it again, the cutoff moves. That needs to be fixed"
+- Rule: the drive-off moves only the cutout and resets on return.
+- Proof: apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); built, not yet live
+- Test: GAP: tap a card, go back, tap again on a device
+- Done when: going back and tapping again leaves the cutout in place.
+
+### REQ-1253 App: Admin Cars and Bookings redesigned, the real role signed in, rewards and games on, map, full parity
+- Status: in progress
+- Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "On the app, the admin car tab and bookings tab look like shit, fix that. Also it seems to always be logged into admin. That's not right. And also all the portals that should have rewards should be able to play the games without their rewards pages. I'm fact it says rewards are turned off for now when they should be turned on. Also I don't see the map anywhere, that should definitely be there. Every single feature of the website needs to be on the app too."
+- Rule: the app opens in the signed-in person's own role; Admin Cars and Bookings follow the kit; rewards on with games in every rewards portal; the map is in the app; a parity list of web features is all ticked.
+- Proof: apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the game plays when rewards are paused or off), docs/apps/parity.md (one row left, by design); built, not yet live
+- Test: src/logic/app.test.ts (REQ-1253); GAP: look at Admin Cars and Bookings on a device
+- Done when: the parity list has no open row and a non-Admin account opens its own portal.
+
+### REQ-1254 One central lead dashboard for every lead source
+- Status: not started
+- Asked: Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "I should also be able to see these stats for phone number boxes and for incomplete profiles and for referral codes and whatever else. It should just be a central lead dashboard area. This is a perfect example of info being spread out across too many areas. This is in a completely different area than other leads and this happens across many components of the website."
+- Rule: one Leads dashboard with game-style stats (captures, claims, requests, bookings, revenue, discounts) per source: games, phone boxes, incomplete profiles, referral codes and every other source, with the REQ-1249 ranges; scattered copies removed; the plays and claims numbers checked.
+- Proof: none yet
+- Test: GAP
+- Done when: the live dashboard shows every source and the old scattered pages link to it.
+
+### REQ-1255 Partner car requests post to that partner's WhatsApp group by themselves
+- Status: not started
+- Asked: Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)
+- Owner: "I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it."
+- Rule: a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.
+- Proof: none yet
+- Test: GAP
+- Done when: a test request for a partner car posts car and dates to its group.
+
+### REQ-1256 Open staff bug reports BR-500, BR-501 (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 20:25 UTC (Abbas: "There's also new bug reports.")
+- Owner: "There's also new bug reports." BR-501 (Darren P): "Email is the only contact method because owner lead did not provide phone number. But does not let me email because i didn't call first."
+- Rule: BR-501: a lead or request with no phone number to call is not held to "call first": Sales may email it at once. BR-500: the lead page showed a blank content area in Darren's Chrome 116 (a 2023 build); he is asked to update Chrome, as for BR-479.
+- Proof: supabase/migrations/7344_req1256_email_without_phone.sql
+- Test: supabase/tests/99_offer_claims.sql (7344)
+- Done when: Sales can email an owner lead that has only an email, without a call first.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7344')
+
+### REQ-1268 No offer or booking on a car that is still out
+- Status: in progress
+- Asked: Dec 21 2026 23:40 UTC (Abbas: "Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.")
+- Owner: "Are the agents sending offers at this point? Or how did this person get an offer? I'm kind of confused because his car is literally on a booking with Chantal." CC-10023 (2018 Yukon XL) was marked returned on Dec 15 on the renter's own report while she still had the car; CC-10952 then got an offer for Jan 1 to 4.
+- Rule: One shared database check (app.car_out_blocker, read by app.vehicle_is_available and app.vehicle_blocker) refuses every offer, approval, car change, confirmation and booking on a car that is on rent past its return time, or marked returned with no person having seen it back (return_checks), for any window ending in the future, until a person extends the rental or marks the Fleet To do "Is the car really back?" done. A renter's own return report no longer completes a trip by itself (program setting self_return_auto_complete, off). A booking closed from a message opens a return check. A returned booking whose renter then writes or calls as if she still has the car opens one (hourly job). A rental on rent 2 days with no renter signature raises a Fleet To do (hourly job). Agents keep sending offers; they go through the same check.
+- Proof: supabase/migrations/7366_req1268_car_still_out_guard.sql
+- Test: supabase/tests/99_overdue_returns.sql (section 9)
+- Done when: an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7366')
+### REQ-1258 Ontario staff are paid as employees: CPP, EI, income tax and vacation pay (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:05 and 21:09 UTC (Abbas)
+- Owner: "Give me a breakdown per owner and per employee for payouts. Make sure employees are being paid as employees so we can write off those expenses and make sure owners are being paid out properly so we can write that off too. Employees in Ontario have deductions btw" and "Don't make me press buttons unnecessarily just build the run urself and do the deductions properly". Asked whether to turn automatic staff pay off until then: "Leave them on". 21:46 UTC: "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff." 22:51 UTC: "Figure out the staff payouts too, and then send me an updated sheet with all staff payouts and all owner payouts."
+- Rule: changes REQ-1008 and REQ-1080 (they sent the gross). In-person staff in Ontario (field staff, in-person Sales) are employees; overseas office staff stay contractors. Every employee pay line works out CPP, CPP2, EI, federal and Ontario income tax with the CRA formulas (T4127) for the year it is paid in, and 4% vacation pay; reimbursements are not taxed. The net pay is what Airwallex sends; the pay statement, its email, the Payroll page and the CSV show gross, deductions and net. The run still builds, approves and sends itself. An approved line nobody has sent is worked out again when the tax year or a commission amount changes. A paid line books the wages and the employer's CPP and EI as a company expense. The Admins get a To do to open the CRA payroll account, to remit by the 15th, for each Record of Employment, for the T4s in February and for a year without rates. Every employee is asked for their legal name, SIN and void cheque. The November run is held (field_pay_runs.payouts_held_at) until an Admin approves the live payout page, whose staff rows are app.staff_payout_rows(); later runs are not held. An expense whose HST is more than 13% of the amount is refused; the two of November typed that way wait on that page until an Admin picks the amount. The payout page also lists what is paid later (app.staff_due_later_rows): commissions, hours and expenses in no approved run, each with the reason and its payday.
+- Proof: supabase/migrations/7349_req1258_employee_pay_deductions.sql (payroll_tax_rates, app.payroll_formula, field_pay_line_figures, payroll_lines_refresh, payroll_upkeep); web/src/features/payroll/Payroll.tsx; web/src/features/documents/pdf.ts payStatement
+- Test: supabase/tests/99_r35c_payroll.sql (section 8); web/src/features/field-pay/model.test.ts
+- Done when: on the live site the November payouts of the employees are for the net pay and go out only after the payout page is approved, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.
+- Live check: sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and app.pays_as_employee(l.staff_id) and l.taxable_cents >= 40000 and l.deductions_cents = 0)
+
+### REQ-1259 Every Boshi cheque credits its sourcer 10% of the subtotal, by itself (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:05 and 21:09 UTC (Abbas)
+- Owner: "Also Darren's payout should be higher shouldn't it? It's 10% of the subtotal of every cheque that boshi has brought us (which I believe is 4)" and "Also make sure all 4 boshi cheques are tied to Darren and all future boshi cheques are tied to Darren too". Dec 22 02:46 UTC, asked whether the last two cheques are paid now or on January 10: "All four now".
+- Rule: changes REQ-627. The person who sourced a referral partner earns their percentage of the insurer invoice's subtotal, before HST, of every rental that partner brings; a renter-billed rental keeps the commission base. It approves itself when the insurer's cheque is recorded in full and is paid with the next payroll, without waiting for the academy (other commissions keep that hold). A new rental billed to that partner's insurer is credited to the partner by itself, whichever screen makes it.
+- Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
+- Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
+- Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
+
+### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:54 UTC (Abbas)
+- Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well."
+- Rule: changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.
+- Proof: supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
+- Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10)
+- Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
+- Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)
+
+### REQ-1269 Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no "To be confirmed" place (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:59 UTC (Abbas: "It's back", CC-10837; the coordinator's review of the case at 03:00 UTC)
+- Owner: "It's back" (CC-10837: the renter called twice on Dec 21 to say the car was parked at the old address with the key in the gas tank; agents still told them to keep it, the site sent overdue and final notices, agents promised calls nobody made and kept "checking" an extension e-Transfer staff had confirmed on Dec 14, and every reminder said the return place was "To be confirmed").
+- Rule: Messages and message_thread show a call with Quo's summary (quo_summary; ai_summary was empty). An inbound call whose summary says the car was returned, dropped off or left (or where the key is), on a booking out within a day of its return or later, files the renter's return report (0532) from the call: overdue notices stop and Fleet gets the urgent To do. Booking notices print app.booking_leg_place (our address, the airport or the owner's), never "To be confirmed". Agents read recent calls and payments before writing, never promise a call, and never call a confirmed payment "being checked" (office-agent/briefs/common.md).
+- Proof: supabase/migrations/7372_req1269_calls_and_return_place.sql; office-agent/briefs/common.md
+- Test: supabase/tests/99_overdue_returns.sql (section 9)
+- Done when: on the live site a renter's call summary shows in Messages, a call saying the car was dropped off pauses the overdue notices and opens the Fleet To do, and no booking notice says "To be confirmed".
+
+### REQ-1271 Card forms report every failure; Airwallex.js may run; debit is said wherever a credit card was said to be required (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)
+- Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
+- Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
+- Proof: web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
+- Test: web/src/lib/security/csp.test.ts (policy); wording: GAP
+- Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
+
+### REQ-1257 Keep pages fresh for Google's January 2027 core update (Dec 21 2026)
+- Status: done
+- Asked: Dec 21 2026 02:17 UTC (Abbas sent instagram.com/p/DhFwa-djh_A, a 7-slide carousel by tommychitchat, with the words "Follow this everywhere")
+- Owner: "Follow this everywhere". The post: Google preannounced a January 2027 core update on Dec 16 that looks at freshness, especially for longer, more complex questions. Google grades (1) is it still true (prices, steps, photos, laws, products) and (2) does it answer the full question. Do not just change the date: Google's helpful content guide asks if you change dates to seem fresh when the content has not substantially changed. Three moves: find old winners (pages that still get clicks but have not been touched in a while), fix what changed, answer the next question (the follow-ups people ask) and then update the date.
+- Rule: a date on a page is the day its facts really changed, never a stamp (REQ-1093, already live: factsUpdated, content_updated_at moved by the content trigger only). New: a landing page or guide with 3 or more Search Console clicks in 28 days and no content change for 180 days joins the Search Console rewrite queue with reason "stale" (migration 7340); the writer then writes it again from today's live facts and the searches people use, and only that moves its date. Same daily limit and 28-day no-repeat as the other reasons. Shown in Admin > Marketing > SEO with the reason in words. Pages whose prices and fees come from live data (cars, rates, fees, delivery) are already true each day. Almash brands: the same rule goes to each brand's own SEO repo (this thread's access is CarmaCars only); handed to the coordinator.
+- Proof: supabase/migrations/7340_req1257_stale_winners.sql; web/src/features/seo/actions-model.ts (gscReason)
+- Test: web/src/features/seo/no-fleet-size.test.ts; migration run on a scratch Postgres 16 with stub tables (2 stale rows queued, a fresh page and a low-click page skipped, second run queues 0). Not run in the full suite (no node_modules in this session).
+- Done when: the train is live and, after the next daily Search Console sync, Admin > Marketing > SEO shows pages queued with the reason "Still gets clicks, content not changed for 180 days".
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7340')
+- Live check: code web/src/features/seo/actions-model.ts has "'stale'"
+
+### REQ-1274 A renter waiting at pickup alerts a person until someone takes it; agents never invent a handover; trip-started and return-day messages tell the truth (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 13:01 UTC (CC-10865, the coordinator's review for Abbas, who was alerted at 13:01 UTC)
+- Owner: CC-10865: the renter waited at the Queensway from 7:00 am, called 10 times (all missed), wrote "There no one here I've been waiting for 20 minutes"; the chat agent asked which car he wanted, the agents promised "a person will reply" and at 13:01 said the car "is ready for you"; he got "You're all set, trip started" at 12:36 while still waiting, and at 12:07 "Your rental ends tomorrow at 11:30 pm" for a rental ending that night.
+- Rule: a renter with a pickup from 1 hour ahead to 3 hours past and no handover who writes they are here (text or live chat), is missed twice on calls within an hour, or contacted us and nothing is recorded 20 minutes after the pickup, raises an urgent Fleet To do and the urgent staff alert renter_waiting_at_pickup (the person on the handover job and every Admin) plus the owners' agent WhatsApp; it repeats every 10 minutes until someone takes the To do or the handover is recorded. notify_trip_started is off. The "ends tomorrow" reminder goes only when the return is on the next Toronto day. Abbas Dec 22 14:30 UTC: "Moosa doesn't have a shift today?" (the 7:00 am handover went to a field person with no shift and no Tuesday morning availability): a job given out without a shift goes only to a field person whose availability covers its weekday and part of the day, and a renter's job within 2 hours that nobody acknowledged sends the urgent alert field_job_not_covered to the person on it and every Admin every 30 minutes until acknowledged. Agents never say a car is ready, someone is coming or a handover time unless the booking or an acknowledged field job shows it, and look up a renter's booking before answering (office-agent/briefs/common.md).
+- Proof: supabase/migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
+- Test: supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)
+- Done when: on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".

@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, type Trail } from '@/features/seo/meta';
 import { block } from '@/lib/site';
@@ -12,7 +12,7 @@ export async function LegalPage({ path, h1, lead, body }: { path: string; h1: st
   return (
     <div className="p-legal">
       <JsonLd graph={[breadcrumbLd(trail, path)]} />
-      <PageHead trail={trail} h1={h1} lead={lead} />
+      <SitePageHead trail={trail} h1={h1} lead={lead} />
       <section className="section">
         <div className="wrap grid">
           <aside className="c-4"><div className="how__sticky stack-lg">

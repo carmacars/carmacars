@@ -4,7 +4,8 @@ import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { staffDo, staffRead, uploadNotice } from '@/server/actions/staff-tools';
 import { useDoor } from '@/features/admin/door';
-import { CSV_TARGETS, autoMap, csvLines, headerRow, parseCsv, pickProfile, readText, type Kind, type Profile, type ReadLine, type Rules } from './parse';
+import { CSV_TARGETS, pickProfile, readText, type Kind, type Profile, type ReadLine, type Rules } from './parse';
+import { csvSave, csvSetup, textSave, type TollSave } from './read-file';
 import { normalizeTollVision } from './vision-schema';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -14,8 +15,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // the file on the next screen. Nothing is imported until a person confirms.
 type Ctx = { profiles: Profile[]; plates: string[]; transponders: string[]; settings: { min_confidence: number; auto_charge: boolean; max_pages: number; vision: boolean };
   vision: { allowed?: boolean; used: number; limit: number } };
-type Save = { method: 'csv' | 'pdf_text' | 'vision' | 'manual'; profile_id?: string | null; authority?: string | null; kind: Kind; statement_number?: string | null; account_number?: string | null;
-  statement_date?: string | null; due_on?: string | null; total_cents?: number | null; page_count?: number | null; model?: string | null; neurons?: number; problems: string[]; hold?: string[]; lines: ReadLine[] };
+type Save = TollSave;
 
 export function TollReader({ base }: { base: '/admin' | '/staff' }) {
   const router = useRouter();
@@ -96,15 +96,9 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
     try {
       const isCsv = /\.csv$/i.test(file.name) || file.type === 'text/csv';
       if (isCsv) {
-        const rows = parseCsv(await file.text());
-        // 5140: the header is the row that names the columns (a 407 ETR download has the account's details above it)
-        const found = headerRow(rows);
-        const header = found < 0 ? 0 : found;
-        if (rows.length - header < 2) throw new Error('The CSV file has no rows under its header.');
-        const sig = rows[header]!.map((h) => h.trim().toLowerCase()).join('|');
-        const saved = ctx.profiles.find((p) => p.source === 'csv' && p.header_signature === sig) ?? null;
-        const map: Record<string, string> = saved?.mapping ? { ...saved.mapping } : autoMap(rows[header]!);
-        setCsv({ rows, header, map, profile: saved, operator: saved?.operator ?? '407 ETR', kind: 'toll_invoice', order: (saved?.date_format as Rules['date_order']) ?? 'auto' });
+        const c = csvSetup(await file.text(), ctx.profiles);
+        const saved = c.profile;
+        setCsv(c);
         say(saved ? `The saved column mapping for ${saved.operator} was applied: check it, then read the rows` : 'Match each column, then read the rows');
         setBusy(false);
         return;
@@ -125,9 +119,7 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
           say(`The PDF has text: reading it with the profile "${profile?.name ?? 'none'}"`);
           const r = readText(t.lines, profile, { plates: ctx.plates, transponders: ctx.transponders });
           if (r.lines.length) {
-            await save(doc.data.id, { method: 'pdf_text', profile_id: profile?.id ?? null, authority: r.authority, kind: r.kind, statement_number: r.statement_number, account_number: r.account_number,
-              statement_date: r.statement_date, due_on: r.due_on, total_cents: r.total_cents, page_count: t.pages,
-              problems: [...r.problems, ...r.statement_fees.map((f) => `Not a trip, left out: ${f.text}`)], hold: r.hold, lines: r.lines });
+            await save(doc.data.id, textSave(r, profile, t.pages));
             return;
           }
           say('No lines were found in the text: trying the vision model');
@@ -151,9 +143,7 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
       const up = new FormData(); up.set('file', file); up.set('title', file.name);
       const doc = await uploadNotice(up);
       if (!doc.ok) throw new Error(doc.message);
-      const r = csvLines(csv.rows, csv.map, { kind: csv.kind, authority: csv.operator, dateOrder: csv.order, plates: ctx.plates, amountUnit: csv.profile?.amount_unit, header: csv.header });
-      if (!r.lines.length) throw new Error('No row with a date and a charge was found: check the columns.');
-      await save(doc.data.id, { method: 'csv', profile_id: csv.profile?.id ?? null, authority: csv.operator, kind: csv.kind, problems: r.problems, hold: r.hold, lines: r.lines });
+      await save(doc.data.id, csvSave(csv, ctx.plates));
     } catch (e) { setErr(e instanceof Error ? e.message : 'The file could not be read.'); setBusy(false); }
   }
 

@@ -1,4 +1,7 @@
 import { useRouter } from 'expo-router';
+import { portalsFor } from '@/logic/auth/shared-auth';
+import { onlyPortal } from '@/logic/roles';
+import { useChosenPortal } from '@/ui/auth/portal-choice';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { useState } from 'react';
@@ -72,21 +75,28 @@ function PreviewGroup() {
 export default function More() {
   const { open, me, preview } = useApp();
   const router = useRouter();
-  const admin = !!me?.roles.admin;
+  // REQ-1253: the roles of the portal this account picked (an Admin who picked Owner sees the owner's More, not the Admin menu)
+  const picked = useChosenPortal(me?.user.id);
+  const roles = me ? (picked ? onlyPortal(me.roles, picked) : me.roles) : null;
+  const several = !!me && !preview && portalsFor(me.roles).length > 1;
+  const admin = !!roles?.admin;
   // REQ-1039: staff More = the Help rows (Alerts, Profile, Academy, Assistant, Guide me, Report a bug, Townhall); their
   // hubs are the tabs (the website's rail drew here as floating buttons and repeated them)
-  const staff = !admin && !!(me?.roles.va || me?.roles.field);
+  const staff = !admin && !!(roles?.va || roles?.field);
   const work = admin || staff;
   return (
     <>
     <Screen padded={false} testID="more">
       <View style={[{ padding: space.lg }, work && { backgroundColor: GROUPED }]}>
       {admin && !preview ? <PreviewGroup /> : null}
+      {/* REQ-1253 (Abbas, Dec 16: "I don't see the map anywhere"): the maps are one tap from More */}
+      {admin ? <Group title="Maps" items={[['Live map', '/admin/live-map'], ['Car tracking', '/admin/vehicles/tracking'], ['Visitors', '/admin/visitors']]} open={open} testPrefix="more-" /> : null}
       {admin ? adminGroups().map(([title, items]) => <Group key={title} title={title} items={items} open={open} testPrefix="more-" />) : null}
       {/* the portal's tools (the website's header buttons): the assistant, Guide me, Report a bug, Alerts */}
       {work ? <FrameTools title={(nodes) => <View style={s.group}><Text accessibilityRole="header" style={s.groupH}>Help</Text><View style={[s.box, s.boxPad]}>{nodes}</View></View>} /> : null}
       {GROUPS.filter(([title]) => title === 'Policies' || !work).map(([title, items]) => <Group key={title} title={title} items={items} open={open} testPrefix="more-" />)}
       <View style={s.box}>
+        {several ? <Pressable accessibilityRole="link" onPress={() => router.push('/auth/choose-portal' as never)} style={[s.row, s.sepB]} testID="more-switch-portal"><Text style={s.rowT}>Switch portal</Text><Icon name="next" size={18} tint={QUIET} /></Pressable> : null}
         <Pressable accessibilityRole="link" onPress={() => router.push('/profile' as never)} style={s.row}><Text style={s.rowT}>Account and settings</Text><Icon name="next" size={18} tint={QUIET} /></Pressable>
       </View>
       </View>
@@ -104,6 +114,7 @@ const s = StyleSheet.create({
   box: { backgroundColor: color.white, borderRadius: 12, overflow: 'hidden' },
   boxPad: { paddingHorizontal: space.md },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space.md, gap: space.sm },
+  sepB: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#C6C6C8' },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#C6C6C8' },
   rowT: { fontFamily: font.text, fontSize: 17, color: color.ink, flex: 1 },
   rowH: { fontFamily: font.text, fontSize: 13, color: '#6E6E73', marginTop: 1 },

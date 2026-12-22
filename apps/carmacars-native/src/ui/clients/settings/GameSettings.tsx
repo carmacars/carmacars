@@ -10,7 +10,7 @@ interface Basis { source: 'bookings' | 'rates'; bookings: number; charge_cents: 
 type Kind = 'percent' | 'amount' | 'days' | 'replay';
 type Row = { kind: Kind; value: string; min_days: string; cap: string; weight: string };
 const GAMES: Array<[string, string]> = [['wheel', 'Spin the wheel'], ['scratch', 'Scratch to reveal'], ['blackjack', 'Quick blackjack'], ['cups', 'Cup shuffle'], ['plinko', 'Plinko'], ['pack', 'Card pack'],
-  ['coin', 'Coin flip'], ['dice', 'Dice roll'], ['slots', 'Slot machine'], ['drop', 'Prize drop'], ['mystery', 'Mystery box'], ['pump', 'Gas pump (skill: wins only on $100.00)']];
+  ['coin', 'Coin flip'], ['dice', 'Dice roll'], ['slots', 'Slot machine'], ['drop', 'Prize drop'], ['mystery', 'Mystery box'], ['pump', 'Gas pump (skill: wins only on $100.00)'], ['jar', 'Cookie jar']];
 const dollars = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // the website's prizeCost and expectedCost (features/games/rules.ts)
 function prizeCost(p: Prize, basis: { charge_cents: number; days: number }, defaultCap: number | null): number {

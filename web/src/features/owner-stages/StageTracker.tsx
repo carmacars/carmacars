@@ -35,7 +35,7 @@ function StaffAction({ t, a, base, refresh, viewer }: { t: Track; a: StageAction
   return href ? <Link prefetch={false} className="btn btn--primary btn--sm" href={href} data-testid="os-staff-cta">{a.label}</Link> : <span className="small">{a.label}</span>;
 }
 
-function Car({ t, d, base, refresh, agent }: { t: Track; d: Stages; base: '/admin' | '/staff' | '/owner'; refresh: string[]; agent: string }) {
+function StageTrackerCar({ t, d, base, refresh, agent }: { t: Track; d: Stages; base: '/admin' | '/staff' | '/owner'; refresh: string[]; agent: string }) {
   const c = t.current;
   const staffBase = base === '/owner' ? '/staff' : base;
   const a = c ? actionFor(c, d.viewer) : null;
@@ -99,7 +99,7 @@ export function StageTracker({ data, only, base, refresh, title = 'Onboarding st
       <div className="pt-card__head"><h2 className="d4" id="os-h">{title}</h2></div>
       <p className="small muted">{data.viewer === 'owner' ? 'Each car, step by step: the one thing to do now, what to bring and how long it takes.'
         : `Each car's step, whose turn it is and the one next action. A step waiting ${data.stall_days} days alerts the Admins and the salesperson.`}</p>
-      {cars.map((t) => <Car key={t.vehicle_id} t={t} d={data} base={base} refresh={refresh} agent={data.agent ?? 'CarmaCars'} />)}
+      {cars.map((t) => <StageTrackerCar key={t.vehicle_id} t={t} d={data} base={base} refresh={refresh} agent={data.agent ?? 'CarmaCars'} />)}
     </section>
   );
 }

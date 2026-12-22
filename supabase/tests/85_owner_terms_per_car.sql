@@ -175,12 +175,12 @@ select test.eq('document: the owner downloads their own notice, another owner no
 -- car CTB: a lower Insurance Fee from the 15th of next month: next month is billed per day at each rate
 select test.ct_do('ct_admin', jsonb_build_object('vehicle_id', test.id('vehicle:CTB'), 'insurance_fee_cents', 30000, 'lower_from', (date_trunc('month', app.today() + 31)::date + 14)));
 select app.generate_owner_invoice(test.id('vehicle:CTB'), date_trunc('month', app.today() + 31)::date);
-select test.eq('billing: a month whose Insurance Fee changes on the 15th: 14 days at $450, the rest at $300',
+-- REQ-1260 (7355): insurance months run from the 15th, so the month whose fee changes on the 15th is a full month at the new fee
+select test.eq('billing: a month whose Insurance Fee changes on the 15th is a full month from the 15th at the new $300',
   (select l.amount_cents from owner_invoices i join owner_invoice_lines l on l.owner_invoice_id = i.id
-    where i.vehicle_id = test.id('vehicle:CTB') and i.period_month = date_trunc('month', app.today() + 31)::date and l.kind = 'insurance_fee'),
-  public.calc_prorated_fee(45000, 14, app.days_in_month(date_trunc('month', app.today() + 31)::date)) + public.calc_prorated_fee(30000, app.days_in_month(date_trunc('month', app.today() + 31)::date) - 14, app.days_in_month(date_trunc('month', app.today() + 31)::date)));
+    where i.vehicle_id = test.id('vehicle:CTB') and i.period_month = date_trunc('month', app.today() + 31)::date and l.kind = 'insurance_fee'), 30000::bigint);
 select test.eq('billing: the invoice line says how it was counted',
-  (select l.description like '%14 days at $450.00%days at $300.00%' from owner_invoices i join owner_invoice_lines l on l.owner_invoice_id = i.id
+  (select l.description like '%a full month from the 15th%' from owner_invoices i join owner_invoice_lines l on l.owner_invoice_id = i.id
     where i.vehicle_id = test.id('vehicle:CTB') and i.period_month = date_trunc('month', app.today() + 31)::date and l.kind = 'insurance_fee'), true);
 select app.generate_owner_invoice(test.id('vehicle:CTB'), date_trunc('month', app.today() + 62)::date);
 select test.eq('billing: the month after, one rate: the whole month at $300',

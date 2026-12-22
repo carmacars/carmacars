@@ -12,7 +12,7 @@ import { LocationSettings } from '@/features/location/LocationSettings';
 import { OWNER_PROFILE as W } from '@/features/app-words/owner-account';
 
 // Account > Profile: your contact details and the details your agreements and registry forms use.
-export async function ProfileTab({ home, user }: OwnerCtx) {
+export async function AccountProfileTab({ home, user }: OwnerCtx) {
   const [si, nc, sp] = await Promise.all([signInState(user.id), notifyReach(user.id), selfProfile(user.id)]);
   const o = home.owner;
   return (

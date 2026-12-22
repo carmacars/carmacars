@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { insuranceFaxInfo, insuranceFaxMarked } from '@/server/actions/insurance';
 import { faxCover, FAX_SENDER, FREE_FAX_SITE } from './fax-helper';
 
-function Copy({ label, value, testId }: { label: string; value: string; testId: string }) {
+function FaxVersionCopy({ label, value, testId }: { label: string; value: string; testId: string }) {
   const [done, setDone] = useState(false);
   return (
     <span className="ins-actions">
@@ -44,9 +44,9 @@ export function FaxVersion({ booking, version, invoiceId, invoiceNumber, claim, 
           </span>
           <span className="stack" data-testid="ins-fax-free">
             <span className="small">Send it free by hand: open <a className="link" href={FREE_FAX_SITE.url} target="_blank" rel="noopener noreferrer" data-testid="ins-fax-site">{FREE_FAX_SITE.name}</a> (a few pages a day, free), paste each field, attach the PDF, then press Mark faxed.</span>
-            <Copy label="To (fax number)" value={to.trim()} testId="ins-fax-copy-number" />
-            <Copy label="From (name)" value={FAX_SENDER} testId="ins-fax-copy-sender" />
-            <Copy label="Cover text" value={faxCover({ kind, invoiceNumber, version, claim })} testId="ins-fax-copy-cover" />
+            <FaxVersionCopy label="To (fax number)" value={to.trim()} testId="ins-fax-copy-number" />
+            <FaxVersionCopy label="From (name)" value={FAX_SENDER} testId="ins-fax-copy-sender" />
+            <FaxVersionCopy label="Cover text" value={faxCover({ kind, invoiceNumber, version, claim })} testId="ins-fax-copy-cover" />
             <a className="btn btn--ghost btn--sm" href={`/files/insurer_invoice/${invoiceId}:v${version}?download=1`} data-testid="ins-fax-pdf">Download the PDF to attach</a>
             <button type="button" className="btn btn--primary btn--sm" aria-describedby="fax-why" disabled={pending || !to.trim()} onClick={mark} data-testid="ins-fax-mark">{pending ? 'Saving' : 'Mark faxed'}</button><WhyDisabled id="fax-why" why={!to.trim() && 'Type the fax number first.'} />
           </span>

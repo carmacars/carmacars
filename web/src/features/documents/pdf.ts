@@ -227,8 +227,8 @@ function termsNotice(f: F): Block[] {
 
 const clock = (v: unknown) => (v ? new Date(String(v)).toLocaleTimeString('en-CA', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: false }) : '');
 
-// A field staff member's pay statement (0165): the hours worked in the two-week period, the amounts, the commissions paid with
-// them and how it was paid. Vacation pay and statutory deductions are not computed here (docs/changes/2026-10-25-field-pay-class-rules-mode.md).
+// A staff member's pay statement (0165, monthly since 6503): the hours of the period, the amounts, the commissions paid with them, and
+// for an employee (7349, REQ-1258) the vacation pay, CPP, EI and income tax taken off, the net pay, and how it was paid.
 function payStatement(f: F): Block[] {
   const p = (f.person ?? {}) as Row;
   const blocks = header(f, [['Staff member', s(p.name)], ...(s(p.address) ? [['Address', s(p.address)] as [string, string]] : [])],
@@ -236,18 +236,24 @@ function payStatement(f: F): Block[] {
      ...(f.status === 'paid' ? [['How it was paid', `${s(f.method) === 'e_transfer' ? 'e-Transfer' : s(f.method) === 'bank_transfer' ? 'Bank transfer' : label(f.method)}${f.reference ? `, reference ${s(f.reference)}` : ''}`] as [string, string]] : [])]);
   const reg = n(f.minutes_regular);
   const ot = n(f.minutes_overtime);
-  // 1503: a salaried office staff member's stub (monthly x 12 / 26), bonuses and deductions, and the line's currency
+  // 1503: a salaried office staff member's stub, bonuses and deductions, and the line's currency
   const cur = s(f.currency) === 'USD' ? 'USD' : 'CAD';
   const money = (x: unknown) => `${cur === 'USD' ? 'US' : ''}${dollars(x)}`;
   const salaried = n(f.salary_cents) > 0 || f.monthly_salary_cents !== null && f.monthly_salary_cents !== undefined;
   const rows: string[][] = [];
-  if (salaried) rows.push([`Salary for the two weeks: ${money(f.monthly_salary_cents)} a month x 12 / 26${n(f.salary_days) && n(f.salary_days) < 14 ? `, ${n(f.salary_days)} of 14 days` : ''}`, money(f.salary_cents)]);
+  if (salaried) rows.push([`Salary: ${money(f.monthly_salary_cents)} a month${n(f.salary_cents) < n(f.monthly_salary_cents) && n(f.salary_days) ? `, ${n(f.salary_days)} days worked` : ''}`, money(f.salary_cents)]);
   if (!salaried || n(f.wage_cents) > 0) rows.push([`Hours: ${hoursText(reg)} at ${money(f.rate_cents)} an hour`, money(f.wage_cents)]);
   if (ot > 0) rows.push([`Overtime: ${hoursText(ot)} at ${pct(f.overtime_bps)} of the hourly rate`, money(f.overtime_cents)]);
   if (n(f.commission_cents) !== 0) rows.push(['Commissions and referral fees (listed below)', money(f.commission_cents)]);
   if (n(f.vacation_cents) > 0) rows.push([`Vacation pay, ${pct(f.vacation_pay_bps)}`, money(f.vacation_cents)]);
   for (const a of ((f.adjustments ?? []) as Row[])) rows.push([`${n(a.amount_cents) < 0 ? 'Deduction' : 'Bonus'}: ${s(a.reason)}`, money(a.amount_cents)]);
-  rows.push([`**Total paid${cur === 'USD' ? ' (US dollars)' : ''}**`, `**${money(f.gross_cents)}**`]);
+  if (n(f.reimbursement_cents) > 0) rows.push(['Reimbursements (not taxed)', money(f.reimbursement_cents)]);
+  const off = (f.deductions ?? null) as Row | null;
+  if (off) {
+    rows.push(['**Gross pay**', `**${money(f.gross_cents)}**`]);
+    rows.push(['CPP', money(-n(off.cpp_cents))], ['EI', money(-n(off.ei_cents))], ['Income tax (federal and Ontario)', money(-n(off.tax_cents))]);
+  }
+  rows.push([`**${off ? 'Net pay' : 'Total paid'}${cur === 'USD' ? ' (US dollars)' : ''}**`, `**${money(f.net_cents ?? f.gross_cents)}**`]);
   blocks.push({ t: 'table', head: ['This pay', 'Amount'], rows });
   const shifts = (f.shifts ?? []) as Row[];
   blocks.push({ t: 'h2', text: `Hours worked: ${hoursText(f.minutes_total)}${salaried ? ' (clocked, for the record)' : ''}` });
@@ -257,7 +263,7 @@ function payStatement(f: F): Block[] {
     blocks.push({ t: 'h2', text: 'Commissions and referral fees' });
     blocks.push({ t: 'table', head: ['Booking', 'Month', 'Kind', 'Amount'], rows: cs.map((c) => [s(c.booking), month(c.month), c.kind === 'commission' ? 'Commission' : label(c.kind), dollars(c.amount_cents)]) });
   }
-  blocks.push({ t: 'p', text: 'Amounts are before any deduction: this statement does not show income tax, CPP or EI, which are not worked out here. Questions: ' + f.company.email + '.' });
+  blocks.push({ t: 'p', text: `${off ? 'CPP, EI and income tax are taken off and sent to the Canada Revenue Agency. ' : ''}Questions: ${f.company.email}.` });
   return blocks;
 }
 

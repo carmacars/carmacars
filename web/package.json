@@ -14,7 +14,7 @@
     "build:worker": "node scripts/guide-assets.mjs && node scripts/whats-new.mjs && node scripts/requirements-board.mjs && next build --webpack",
     "build:node": "node scripts/guide-assets.mjs && node scripts/whats-new.mjs && node scripts/requirements-board.mjs && HOSTING_TARGET=node next build",
     "start:node": "node scripts/vps-server.mjs",
-    "lint": "eslint --max-warnings=0 . && node tests/lint/design-rules.mjs && node tests/lint/density-rules.mjs && node tests/lint/ui-kit-rules.mjs",
+    "lint": "eslint --max-warnings=0 . && node tests/lint/design-rules.mjs && node tests/lint/density-rules.mjs && node tests/lint/ui-kit-rules.mjs && node tests/lint/component-rules.mjs",
     "typecheck": "tsc --noEmit",
     "db:up": "bash scripts/local-db.sh up",
     "db:reset": "bash scripts/local-db.sh reset",
@@ -36,7 +36,8 @@
     "check:seo": "node tests/lint/seo-audit.mjs",
     "check:emails": "node tests/lint/emails-db.mjs",
     "check:design": "node tests/lint/design-rules.mjs",
-    "check:density": "node tests/lint/density-rules.mjs"
+    "check:density": "node tests/lint/density-rules.mjs",
+    "check:components": "node tests/lint/component-rules.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

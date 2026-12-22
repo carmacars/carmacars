@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { PortalTabs } from '@/features/portal-nav/PortalTabs';
 import { tabOf, type PageTab } from '@/features/portal-nav/tabs';
 import { rpc } from '@/lib/db/repo';
@@ -48,7 +48,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
   const toSign = d.agreements.filter((a) => a.can_sign).length;
   return (
     <>
-      <PageHeader kicker={`Partner portal · ${d.partner.partner_number}`} title={PARTNER_PORTAL.title} purpose={PARTNER_PORTAL.lead}
+      <ChromePageHeader kicker={`Partner portal · ${d.partner.partner_number}`} title={PARTNER_PORTAL.title} purpose={PARTNER_PORTAL.lead}
         action={<Link prefetch={false} className="btn btn--primary btn--sm" href="/owner/partner/add" data-testid="partner-add-car">{PARTNER_PORTAL.addCar}</Link>} testId="partner-desk" />
       <PortalTabs label="Partner desk" tabs={TABS} current={tab.key} counts={{ agreements: toSign }} />
 

@@ -235,3 +235,24 @@ select test.eq('REQ-1171: Switch to insurance replacement starts from what the r
   ('RQ6-REQ', 'adj@example.test', 'no', 'RQ6 Mutual')::text);
 select test.ok('REQ-1171: the helpers are not open to visitors', not has_function_privilege('anon', 'app.booking_is_insurer_request(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'app.insurer_request_clean(jsonb)', 'execute'));
+
+-- ================================================================ REQ-1259 (7348): every cheque of a sourced partner's insurer credits the sourcer by itself
+select test.mk_user('rq6_seller', 'va', 'sales');
+update staff_profiles set onboarding_exempt = true where user_id = test.id('rq6_seller');
+insert into referral_partners (id, kind, business_name, referral_code, rate_kind, rate_bps, insurer_id, sourced_by, sourced_by_bps, commission_hst)
+select test.id('partner:rq6'), 'body_shop', 'Rq6 Example Garage', 'RQ6GARAGE', 'percent', 6000, (test.rq6v('ins') #>> '{}')::uuid, test.id('rq6_seller'), 1000, false;
+insert into test.rq6 select 'chq', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-CHQ', 'referral_partner', '',
+  'pickup_at', date_trunc('hour', now()) - interval '20 days', 'return_at', date_trunc('hour', now()) - interval '6 days',
+  'car', jsonb_build_object('year', 2025, 'make', 'Toyota', 'model', 'Camry'), 'daily_rate_cents', 5000)));
+create function test.rq6c() returns staff_commissions language sql stable security definer as $$ select * from staff_commissions where booking_id = (test.rq6b('chq')).id and kind = 'partner_sourced' order by created_at desc limit 1 $$;
+select test.eq('REQ-1259: a rental billed to that insurer is the partner''s, although nobody picked them', (test.rq6b('chq')).referral_partner_id, test.id('partner:rq6'));
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('chq') ->> 'booking_number', 'lines', '[{"description": "Replacement rental", "quantity": 14, "rate_cents": 5000}, {"description": "Delivery", "quantity": 1, "rate_cents": 8000}]'::jsonb));
+select app.insurer_invoice_send(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('chq') ->> 'booking_number', 'email', false));
+-- the car is back (its return report is another suite's subject)
+set session_replication_role = replica;
+update bookings set status = 'returned', checked_in_at = return_at where id = (test.rq6b('chq')).id;
+set session_replication_role = default;
+select app.referral_partner_sync((test.rq6b('chq')).id);
+select test.eq('REQ-1259: before the cheque the share waits, already on the invoice subtotal ($780.00)', ((test.rq6c()).status, (test.rq6c()).base_cents, (test.rq6c()).amount_cents)::text, '(accruing,78000,7800)');
+select app.insurer_rental_update(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('chq') ->> 'booking_number', 'cheque_arrived_on', app.today()));
+select test.eq('REQ-1259: the cheque in full: 10% of the subtotal before HST, approved with no button', ((test.rq6c()).status, (test.rq6c()).staff_id = test.id('rq6_seller'), (test.rq6c()).amount_cents)::text, '(approved,t,7800)');

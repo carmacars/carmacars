@@ -8,7 +8,7 @@ import type { OwnerRequest } from './SalesOwners';
 // form opens in a dialog and says what happened in a line under the button.
 type Res = { ok: true; data: unknown } | { ok: false; message: string; fieldErrors?: Record<string, string> } | null;
 
-function Dialog({ open, title, idp, close, children }: { open: boolean; title: string; idp: string; close: () => void; children: React.ReactNode }) {
+function SalesOwnersClientDialog({ open, title, idp, close, children }: { open: boolean; title: string; idp: string; close: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const el = ref.current; if (!el) return; if (open && !el.open) el.showModal(); if (!open && el.open) el.close(); }, [open]);
   return (
@@ -19,7 +19,7 @@ function Dialog({ open, title, idp, close, children }: { open: boolean; title: s
   );
 }
 
-function Field({ id, label, err, hint, children }: { id: string; label: string; err?: string; hint?: string; children: React.ReactNode }) {
+function SalesOwnersClientField({ id, label, err, hint, children }: { id: string; label: string; err?: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className={`field${err ? ' has-error' : ''}`}>
       <label className="label" htmlFor={id}>{label}</label>{children}
@@ -47,13 +47,13 @@ export function InviteOwner() {
     <>
       <button type="button" className="btn btn--sm btn--primary" aria-haspopup="dialog" onClick={() => { setRes(null); setDone(null); setOpen(true); }} data-testid="so-invite-open">Invite an owner</button>
       {done && <span className="small so-done" role="status" data-testid="so-invite-done">{done}</span>}
-      <Dialog open={open} title="Invite an owner" idp={idp} close={() => setOpen(false)}>
+      <SalesOwnersClientDialog open={open} title="Invite an owner" idp={idp} close={() => setOpen(false)}>
         <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); send(); }} data-testid="so-invite-form">
           <p className="small muted">They get an email with your link to apply. The application is credited to you.</p>
           <div className="ad-fields">
-            <Field id={`${idp}-n`} label="Owner's name" err={err('name')}><input className="input" id={`${idp}-n`} autoComplete="off" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="so-invite-name" aria-describedby={`${idp}-n-e`} /></Field>
-            <Field id={`${idp}-e`} label="Email" err={err('email')}><input className="input" id={`${idp}-e`} type="email" inputMode="email" autoComplete="off" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="so-invite-email" aria-describedby={`${idp}-e-e`} /></Field>
-            <Field id={`${idp}-p`} label="Phone (optional)"><input className="input" id={`${idp}-p`} type="tel" inputMode="tel" autoComplete="off" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} data-testid="so-invite-phone" /></Field>
+            <SalesOwnersClientField id={`${idp}-n`} label="Owner's name" err={err('name')}><input className="input" id={`${idp}-n`} autoComplete="off" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="so-invite-name" aria-describedby={`${idp}-n-e`} /></SalesOwnersClientField>
+            <SalesOwnersClientField id={`${idp}-e`} label="Email" err={err('email')}><input className="input" id={`${idp}-e`} type="email" inputMode="email" autoComplete="off" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="so-invite-email" aria-describedby={`${idp}-e-e`} /></SalesOwnersClientField>
+            <SalesOwnersClientField id={`${idp}-p`} label="Phone (optional)"><input className="input" id={`${idp}-p`} type="tel" inputMode="tel" autoComplete="off" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} data-testid="so-invite-phone" /></SalesOwnersClientField>
           </div>
           <label className={`check${err('asked') ? ' has-error' : ''}`} htmlFor={`${idp}-a`}><input type="checkbox" role="switch" className="switch" id={`${idp}-a`} checked={v.asked} onChange={(e) => setV({ ...v, asked: e.target.checked })} data-testid="so-invite-asked" />
             <span>The owner asked me to send it</span></label>
@@ -62,18 +62,8 @@ export function InviteOwner() {
           <div className="row"><button className="btn btn--sm btn--primary" type="submit" disabled={pending} data-testid="so-invite-send">{pending ? 'Sending' : 'Send the invitation'}</button>
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>
-      </Dialog>
+      </SalesOwnersClientDialog>
     </>
-  );
-}
-
-export function CopyLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button type="button" className="btn btn--sm btn--ghost" data-testid="so-copy-link" title={url}
-      onClick={() => { void navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }); }}>
-      {copied ? 'Link copied' : 'Copy my owner link'}
-    </button>
   );
 }
 
@@ -104,7 +94,7 @@ export function AskCommission({ ownerId, ownerName, current }: { ownerId: string
   return (
     <>
       <button type="button" className="btn btn--sm btn--ghost" aria-haspopup="dialog" onClick={() => { setRes(null); setOpen(true); }} data-testid={`so-ask-${ownerId}`}>{current ? 'Change my request' : 'Ask for a commission'}</button>
-      <Dialog open={open} title={`Commission for ${ownerName}`} idp={idp} close={() => setOpen(false)}>
+      <SalesOwnersClientDialog open={open} title={`Commission for ${ownerName}`} idp={idp} close={() => setOpen(false)}>
         <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); send(); }} data-testid="so-ask-form">
           <fieldset className="so-kind"><legend className="label">What you ask for</legend>
             <label className="check" htmlFor={`${idp}-f`}><input type="radio" id={`${idp}-f`} name={`${idp}-k`} checked={kind === 'flat'} onChange={() => setKind('flat')} data-testid="so-ask-flat" /><span>A flat amount</span></label>
@@ -112,22 +102,22 @@ export function AskCommission({ ownerId, ownerName, current }: { ownerId: string
           </fieldset>
           <div className="ad-fields">
             {kind === 'flat' ? (
-              <Field id={`${idp}-a`} label="Amount (CA$)" hint="Paid once, at the owner's first paid rental."><input className="input" id={`${idp}-a`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="so-ask-amount" aria-describedby={`${idp}-a-h`} /></Field>
+              <SalesOwnersClientField id={`${idp}-a`} label="Amount (CA$)" hint="Paid once, at the owner's first paid rental."><input className="input" id={`${idp}-a`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="so-ask-amount" aria-describedby={`${idp}-a-h`} /></SalesOwnersClientField>
             ) : (<>
-              <Field id={`${idp}-r`} label="Percent (%)"><input className="input" id={`${idp}-r`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} data-testid="so-ask-rate" /></Field>
-              <Field id={`${idp}-b`} label="Of"><select className="select" id={`${idp}-b`} value={base} onChange={(e) => setBase(e.target.value)} data-testid="so-ask-base">
-                <option value="company_share">The company&apos;s share of their cars&apos; rentals</option><option value="car_revenue">Their cars&apos; rental revenue</option></select></Field>
-              <Field id={`${idp}-d`} label="For how long"><select className="select" id={`${idp}-d`} value={duration} onChange={(e) => setDuration(e.target.value as 'months' | 'while')} data-testid="so-ask-duration">
-                <option value="months">A number of months</option><option value="while">As long as the car is with us</option></select></Field>
-              {duration === 'months' && <Field id={`${idp}-m`} label="Months"><input className="input" id={`${idp}-m`} inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} data-testid="so-ask-months" /></Field>}
+              <SalesOwnersClientField id={`${idp}-r`} label="Percent (%)"><input className="input" id={`${idp}-r`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} data-testid="so-ask-rate" /></SalesOwnersClientField>
+              <SalesOwnersClientField id={`${idp}-b`} label="Of"><select className="select" id={`${idp}-b`} value={base} onChange={(e) => setBase(e.target.value)} data-testid="so-ask-base">
+                <option value="company_share">The company&apos;s share of their cars&apos; rentals</option><option value="car_revenue">Their cars&apos; rental revenue</option></select></SalesOwnersClientField>
+              <SalesOwnersClientField id={`${idp}-d`} label="For how long"><select className="select" id={`${idp}-d`} value={duration} onChange={(e) => setDuration(e.target.value as 'months' | 'while')} data-testid="so-ask-duration">
+                <option value="months">A number of months</option><option value="while">As long as the car is with us</option></select></SalesOwnersClientField>
+              {duration === 'months' && <SalesOwnersClientField id={`${idp}-m`} label="Months"><input className="input" id={`${idp}-m`} inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} data-testid="so-ask-months" /></SalesOwnersClientField>}
             </>)}
           </div>
-          <Field id={`${idp}-o`} label="Note for the Admin (optional)"><textarea className="input ad-textarea" rows={2} maxLength={1000} id={`${idp}-o`} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <SalesOwnersClientField id={`${idp}-o`} label="Note for the Admin (optional)"><textarea className="input ad-textarea" rows={2} maxLength={1000} id={`${idp}-o`} value={note} onChange={(e) => setNote(e.target.value)} /></SalesOwnersClientField>
           {res && !res.ok && <p className="alert alert--error" role="alert" data-testid="so-ask-error"><span>{res.message}</span></p>}
           <div className="row"><button className="btn btn--sm btn--primary" type="submit" disabled={pending} data-testid="so-ask-send">{pending ? 'Sending' : current ? 'Update my request' : 'Send to an Admin'}</button>
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>
-      </Dialog>
+      </SalesOwnersClientDialog>
     </>
   );
 }

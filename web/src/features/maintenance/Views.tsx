@@ -11,7 +11,7 @@ import './maintenance.css';
 
 // The maintenance tracker's screens (migration 0089): the fleet overview (Admin and Fleet), the car's Maintenance tab
 // (Admin's car page and Fleet's car view) and the parts they share. Every change goes through the door's ops calls.
-export function StatusBadge({ s, children }: { s: Status; children?: ReactNode }) {
+export function ViewsStatusBadge({ s, children }: { s: Status; children?: ReactNode }) {
   return <span className={`ad-b ${STATUS_TONE[s]}`} data-status={s}>{children ?? STATUS_LABEL[s]}</span>;
 }
 
@@ -62,15 +62,15 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
                 <Link prefetch={false} className="link mt-car__name" href={carHref(c.vehicle_id)}>{c.name}</Link>
                 <span className="small muted"> {[c.plate, c.fleet_number, c.owner_name].filter(Boolean).join(' · ')}</span>
               </div>
-              <StatusBadge s={c.worst}>{c.worst === 'overdue' ? `${c.overdue} overdue` : c.worst === 'due_soon' ? `${c.due_soon} due soon` : c.worst === 'unknown' ? 'Record the last service' : 'All OK'}</StatusBadge>
+              <ViewsStatusBadge s={c.worst}>{c.worst === 'overdue' ? `${c.overdue} overdue` : c.worst === 'due_soon' ? `${c.due_soon} due soon` : c.worst === 'unknown' ? 'Record the last service' : 'All OK'}</ViewsStatusBadge>
             </div>
             <p className="small mt-car__next">{c.next && c.next.status !== 'ok' ? <><b>{c.next.label}</b>: {c.next.detail}{c.next.due_on ? ` (${dueWords(c.next.due_on, data.today)})` : ''}</>
               : c.next ? <>Next: <b>{c.next.label}</b>{c.next.due_on ? `, ${dueWords(c.next.due_on, data.today)}` : ''}</> : c.unknown ? `${c.unknown} items with no record yet` : 'Nothing due'}</p>
             <p className="small muted">{[c.current_km ? kmText(c.current_km) : 'Odometer unknown', c.km_per_day ? `${Math.round(c.km_per_day)} km a day` : '', c.tires ? `${SEASON_LABEL[c.tires.season]} tires${c.tires.tread_mm ? ` ${c.tires.tread_mm} mm` : ''}` : 'Tires not on file',
               c.last_service_on ? `last service ${d(c.last_service_on)}` : ''].filter(Boolean).join(' · ')}</p>
             {(c.chips ?? []).some((x) => x.status === 'overdue' || x.status === 'due_soon') || c.unknown > 0 ? <ul className="mt-chips" aria-label={`Service items of ${c.name}`}>{(c.chips ?? []).filter((x) => x.status === 'overdue' || x.status === 'due_soon').map((x) => (
-              <li key={x.code}><StatusBadge s={x.status}>{chipText(x)}</StatusBadge></li>))}
-              {c.unknown > 0 && <li><StatusBadge s="unknown">{c.unknown} with no record yet</StatusBadge></li>}</ul> : null}
+              <li key={x.code}><ViewsStatusBadge s={x.status}>{chipText(x)}</ViewsStatusBadge></li>))}
+              {c.unknown > 0 && <li><ViewsStatusBadge s="unknown">{c.unknown} with no record yet</ViewsStatusBadge></li>}</ul> : null}
             <div className="ad-actions"><RecordService vehicleId={c.vehicle_id} variant={c.worst === 'overdue' || c.worst === 'due_soon' || c.worst === 'unknown' ? 'primary' : 'ghost'}
               label={c.worst === 'unknown' ? 'Record the last service' : 'Record a service'} testId={`record-${c.vehicle_id}`} autoOpen={auto === c.vehicle_id}
               only={c.worst === 'unknown' ? (c.chips ?? []).filter((x) => x.status === 'unknown' && !['tires', 'seasonal_swap'].includes(x.code)).map((x) => x.code) : undefined} />
@@ -101,7 +101,7 @@ export function CarMaintenancePanel({ m, base, autoRecord = false }: { m: CarMai
             { name: 'km', label: 'Odometer (km)', type: 'number', required: true, min: 1 }, { name: 'confirmed', label: 'Lower than the last reading: I checked it', type: 'bool' }]} done="Saved." /></div>
         <Table<Item & Record<string, unknown>> testId="maint-item-table" rows={items as Array<Item & Record<string, unknown>>} rowKey={(r) => r.code} caption="Service items" cols={[
           { key: 'label', label: 'Item', render: (r) => <span>{r.label}{r.rule_source !== 'default' ? <span className="small muted"> ({r.rule_source === 'car' ? 'this car' : 'class'} interval)</span> : null}</span> },
-          { key: 'status', label: 'Status', render: (r) => <span data-testid={`status-${r.code}`} data-status={r.status}><StatusBadge s={r.status} /></span> },
+          { key: 'status', label: 'Status', render: (r) => <span data-testid={`status-${r.code}`} data-status={r.status}><ViewsStatusBadge s={r.status} /></span> },
           { key: 'last', label: 'Last done', render: (r) => r.last_done_on ? `${d(r.last_done_on)}${r.last_done_km ? `, ${kmText(r.last_done_km)}` : ''}` : <span className="muted">none</span> },
           { key: 'next', label: 'Next due', render: (r) => <span data-testid={`next-${r.code}`}>{nextDue(r) || <span className="muted">none</span>}</span> },
           { key: 'detail', label: 'Detail', className: 'wrap', render: (r) => <span className="small">{r.detail}{r.projected_due_on && r.next_due_km ? ` · at the current pace about ${d(r.projected_due_on)}` : ''}</span> },

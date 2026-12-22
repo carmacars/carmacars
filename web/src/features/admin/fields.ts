@@ -374,7 +374,7 @@ const LABELS: Record<string, string> = {
   // field pay (0165)
   field_pay_anchor: 'Field pay: not used since pay became monthly (REQ-1008)', payroll_pay_day: 'Payroll: the day of the month last month\'s pay is worked out and put up for approval', payroll_auto_approve: 'Payroll: the monthly run approves itself on the pay day and Airwallex pays it (REQ-1080)', payroll_approval_sends: 'Payroll: approving it also sends Airwallex payouts to verified bank accounts', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
   field_overtime_on: 'Field pay: pay overtime', field_overtime_weekly_hours: 'Field pay: overtime starts after this many hours in a week', field_overtime_bps: 'Field pay: overtime is paid at this share of the hourly rate',
-  field_vacation_pay_bps: 'Field pay: vacation pay added to each pay statement (0 is off)', field_shift_max_hours: 'Field pay: the longest shift (hours)',
+  field_vacation_pay_bps: 'Field pay: vacation pay added to each pay statement (employees: never under 4%)', field_shift_max_hours: 'Field pay: the longest shift (hours)',
   licence_auto_approve: 'Approve automatically when every check passes', licence_primary_ontario: 'Primary driver must hold an Ontario licence',
   ai_vision_enabled: 'Vision model on', ai_vision_model: 'Vision model', ai_vision_fallback_model: 'Vision model if the first is not available', ai_vision_daily_neurons: 'Vision model: neurons a day',
   esign_code_required: 'E-signing: ask for a one-time code by text or email first', esign_strict: 'E-signing: sign only after reading, initialling, consenting and drawing the signature',
@@ -420,7 +420,7 @@ const HINTS: Record<string, string> = {
   field_default_hourly_cents: '$18.00 by default. A person\'s own rate is set in Money, Field pay, Hourly rates; a pay run uses the rate when it was started.',
   field_overtime_on: 'Off by default: every hour is paid at the hourly rate. On: hours past the weekly line are paid at the share below. A week is seven days of the pay period, from its first day.',
   field_overtime_weekly_hours: '44 in Ontario. Only used when overtime is on.', field_overtime_bps: '150% is one and a half times (Ontario). Only used when overtime is on.',
-  field_vacation_pay_bps: 'Off (0) by default. Ontario\'s 4% vacation pay is added to wages, overtime and commissions when set to 4. Income tax, CPP and EI are never worked out here: ask your accountant.',
+  field_vacation_pay_bps: 'Added to wages, overtime and commissions. Employees always get at least Ontario\'s 4%. CPP, EI and income tax are worked out by themselves on each pay.',
   field_shift_max_hours: '16 by default. A shift left running longer must be fixed by Fleet or an Admin; one that long cannot be entered either.',
   owner_revenue_visibility: 'For new bookings (0156). Right away by default. "After the return" or "when the statement is approved": the owner sees the booking as Booked with its dates, without the amounts, until then. Staff change it on each booking (Add a rental, an offer, the booking page). The statement includes a hidden booking at its true amounts, except an insurance replacement hidden while "Hide only insurance replacements" is on and any booking that does not block the calendar: those are not part of the owner\'s revenue (2480).',
   max_rental_days: 'A booking longer than one period is cut into monthly periods: each gets its own rental agreement (and Blind Spot agreement) to sign and its own invoice. 365 by default.',

@@ -218,7 +218,13 @@ test('REQ-1059: calls go to the server\'s own PostgREST past Caddy; staff calls 
   assert.equal(directRest('public', true, env), undefined);
   assert.equal(directRest('public', false, {}), undefined);
   const sh = readFileSync(new URL('../../../../scripts/deploy/web-vps-remote.sh', import.meta.url), 'utf8');
-  assert.match(sh, /DB_REST_URL='http:\/\/supabase-rest:3000'/);
+  assert.match(sh, /own='http:\/\/supabase-rest:3000'/);
+  // REQ-1059 (Dec 22): the site's calls get their own pool (carmacars-rest-web), so clients of the public API cannot hold its
+  // connections (the 08:06 UTC load test cost 15 page renders); supabase-rest when it is not ready
+  assert.match(sh, /dcw up -d rest-web[^\n]*pg_ready carmacars-rest-web; then own='http:\/\/carmacars-rest-web:3000'/);
+  assert.match(sh, /printf "DB_REST_URL='%s'\\n" "\$1"/);
+  const compose = readFileSync(new URL('../../../../infra/vps/web/docker-compose.yml', import.meta.url), 'utf8');
+  assert.match(compose, /rest-web:\n\s+container_name: carmacars-rest-web\n\s+image: postgrest\/postgrest:v14\.18/);
   // only a JWT bearer goes direct (PostgREST checks it itself, no Kong); a server not reached goes to the public API in the same try
   const sb = readFileSync(new URL('./supabase.ts', import.meta.url), 'utf8');
   assert.match(sb, /bearer\?\.startsWith\('eyJ'\) \? directRest/);

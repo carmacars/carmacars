@@ -6,12 +6,13 @@ import { tabOf } from '@/features/admin/hubs';
 import { $, Badge, PageHead, Table, Tiles, d } from '@/features/admin/ui';
 import { PayoutBoard, type PayoutBoardData } from '@/features/payouts/PayoutBoard';
 import { OwnerTermsList, type OwnerTermsData } from '@/features/owner-billing/OwnerTermsList';
+import { PayoutRunChart, type PayoutRunData } from '@/features/payouts/PayoutRunChart';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner money', path: '/staff/owner-money', noindex: true, description: 'Owner invoices, owner statements and payouts.' });
 
 type R = Record<string, unknown>;
-const TABS = ['invoices', 'statements', 'payouts', 'terms'] as const;
+const TABS = ['invoices', 'statements', 'run', 'payouts', 'terms'] as const;
 const INV: Array<[string, string]> = [['', 'All'], ['open', 'Open'], ['partly_paid', 'Partly paid'], ['failed', 'Failed'], ['in_arrears', 'In arrears']];
 const ST: Array<[string, string]> = [['', 'All'], ['draft', 'Draft'], ['approved', 'Approved'], ['paid', 'Paid'], ['void', 'Void']];
 
@@ -24,6 +25,7 @@ export default async function StaffOwnerMoney({ searchParams }: { searchParams: 
   // REQ-793: every payout and where it is at Airwallex, read only (approving stays Admin's, in the Admin call)
   // REQ-482, REQ-449, REQ-448 (7111): every owner's terms, one row per car, read only
   if (tab === 'terms') return <OwnerTermsList data={await read<OwnerTermsData>('owner_terms_list')} />;
+  if (tab === 'run') return <PayoutRunChart data={await read<PayoutRunData>('payout_run_chart')} admin={false} statementHref={() => '/staff/owner-money?tab=statements'} />;
   if (tab === 'payouts') return <PayoutBoard data={await read<PayoutBoardData>('payouts_board', { status: sp.status ?? '' })} base="/staff/owner-money?tab=payouts" sp={sp} admin={false} />;
   if (tab === 'statements') {
     const status = ST.some(([k]) => k === sp.status) ? sp.status ?? '' : '';

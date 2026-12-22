@@ -5,7 +5,7 @@ import { money, pct } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { Back, Dl } from '@/features/portal/Blocks';
 import { Tabs } from '@/features/admin/ui';
-import { CarPhoto, day, InvoiceRows, OwnerBookingRow } from '@/features/owner/Blocks';
+import { BlocksCarPhoto, day, InvoiceRows, OwnerBookingRow } from '@/features/owner/Blocks';
 import { BuyoutForm, ExitNoticeForm, OwnerPlateForm, type ExitTerms } from '@/features/owner/OwnerForms';
 import { buyoutStatus, type BuyoutRow } from '@/features/owner/buyout';
 import { plateMissing } from '@/features/vehicles/plate';
@@ -89,7 +89,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
     <>
       <Back href="/owner/vehicles">Cars</Back>
       <header className="ow-car-hero" data-testid="vehicle-hero">
-        <div className="ow-car-hero__media"><CarPhoto photo={view.photo[id]} name={v.name} eager /><span className={`pu-pill pu-pill--${live.tone}`} data-testid="vehicle-live">{live.label}</span></div>
+        <div className="ow-car-hero__media"><BlocksCarPhoto photo={view.photo[id]} name={v.name} eager /><span className={`pu-pill pu-pill--${live.tone}`} data-testid="vehicle-live">{live.label}</span></div>
         <div className="ow-car-hero__text">
           <p className="pt-kicker">{plateMissing(v.plate) ? 'Plate to come' : v.plate} · {MODE_LABEL[v.management_mode] ?? v.management_mode}</p><h1 className="d2">{v.name}</h1>
           <p><span className="badge badge--outline">{v.onboarding_status && v.onboarding_status !== 'enrolled' ? ONBOARDING_STATUS[v.onboarding_status] : v.status.replace(/_/g, ' ')}</span></p>

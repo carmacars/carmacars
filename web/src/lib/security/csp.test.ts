@@ -43,3 +43,9 @@ test('the policy lets the page show its own blob: PDF in a frame', () => {
   const p = Object.fromEntries(cspHeader('n').split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k!, v]; }));
   assert.ok(p['frame-src']!.includes('blob:'));
 });
+
+test('Dec 22 2026: Airwallex.js may log, run its device risk check and load the Apple Pay script', () => {
+  const p = Object.fromEntries(cspHeader('n').split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k!, v]; }));
+  for (const o of ['https://o11y.airwallex.com', 'https://bluewhale.airwallex.com']) assert.ok(p['connect-src']!.includes(o), o);
+  assert.ok(p['script-src']!.includes('https://applepay.cdn-apple.com'));
+});

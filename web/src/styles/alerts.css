@@ -65,3 +65,29 @@
 .option.pa__opt.ar__switch { border: 0; padding-bottom: 0; }
 .ar__tier .input { max-width: 9rem; min-height: 40px; }
 @media (min-width: 640px) { .ar__row { grid-template-columns: minmax(0, 1fr) 9rem; align-items: center; } }
+
+/* REQ-1247: alerts about one person back to back, one card with a line each (time, kind, text) */
+.al__n { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+.al__lines { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: grid; gap: var(--s-1); border-left: 2px solid var(--grey-200); }
+.al__lines li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0 var(--s-2); padding-left: var(--s-2); font-size: var(--fs-sm); }
+.al__lines time { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.al__lines .al__kind { grid-column: 2; font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.al__lines .al__text { grid-column: 2; overflow-wrap: break-word; color: var(--text); }
+.al__lines time { grid-row: 1 / span 2; }
+.al__lines li.is-unread .al__text { font-weight: 600; }
+
+/* REQ-1248: a hot visitor: the score out of 100, its colour band and the reasons */
+.al__hot { --tone: var(--grey-500); display: grid; gap: var(--s-1); margin: var(--s-1) 0; }
+.al__hot--cold { --tone: var(--grey-500); }
+.al__hot--warm { --tone: var(--black); }
+.al__hot--hot { --tone: var(--red-600); }
+.al__hot--blazing { --tone: var(--red-700); }
+.al__score { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-1); }
+.al__score b { font-size: var(--fs-d4); font-variant-numeric: tabular-nums; color: var(--tone); }
+.al__of { font-size: var(--fs-xs); color: var(--text-2); }
+.al__band { padding: 0 var(--s-2); border-radius: var(--ui-r-pill); background: var(--tone); color: var(--white); font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.al__meter { flex: 1 1 100%; height: 6px; border-radius: var(--ui-r-pill); background: var(--grey-200); overflow: hidden; }
+.al__meter > span { display: block; height: 100%; background: var(--tone); }
+.al__reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.al__reasons li { padding: 2px var(--s-2); border: 1px solid var(--grey-300); border-radius: var(--ui-r-pill); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.al__reasons b { color: var(--tone); }

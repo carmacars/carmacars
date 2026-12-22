@@ -16,7 +16,7 @@ type Shift = { id: string; started_at: string; ended_at: string | null; note: st
   jobs: Array<{ id: string; kind: string; booking_number: string | null; vehicle: string | null }> | null };
 type Hours = { period: { start: string; end: string; label: string; pay_day_note: string };
   so_far: { hours: string; minutes: number; rate_cents: number; wage_cents: number; overtime_cents: number; commission_cents: number; vacation_cents: number; gross_cents: number };
-  recent: Shift[]; statements: Array<{ id: string; period_label: string; statement_number: string | null; hours: string; gross_cents: number; status: string; paid_on: string | null; method: string | null }> };
+  recent: Shift[]; statements: Array<{ id: string; period_label: string; statement_number: string | null; hours: string; gross_cents: number; net_cents: number; status: string; paid_on: string | null; method: string | null }> };
 
 const day = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString('en-CA', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' });
@@ -39,13 +39,13 @@ export default async function MyPay() {
       <section className="fd-card" aria-labelledby="hrs-so" data-testid="hours-so-far">
         <h2 className="fd-section-h" id="hrs-so">This pay period so far</h2>
         <p className="fp-big">{hoursText(s.minutes)}</p>
-        <p className="small">At {dollarsText(s.rate_cents)} an hour: {dollarsText(s.wage_cents)}{s.overtime_cents > 0 ? `, overtime ${dollarsText(s.overtime_cents)}` : ''}{s.commission_cents > 0 ? `, commissions approved so far ${dollarsText(s.commission_cents)}` : ''}{s.vacation_cents > 0 ? `, vacation pay ${dollarsText(s.vacation_cents)}` : ''}. Total {dollarsText(s.gross_cents)} before any deduction.</p>
+        <p className="small">At {dollarsText(s.rate_cents)} an hour: {dollarsText(s.wage_cents)}{s.overtime_cents > 0 ? `, overtime ${dollarsText(s.overtime_cents)}` : ''}{s.commission_cents > 0 ? `, commissions approved so far ${dollarsText(s.commission_cents)}` : ''}{s.vacation_cents > 0 ? `, vacation pay ${dollarsText(s.vacation_cents)}` : ''}. Total {dollarsText(s.gross_cents)} before CPP, EI and income tax.</p>
         <p className="small muted">{h.period.pay_day_note}.</p>
       </section>
       <section className="fd-card" aria-labelledby="hrs-st"><h2 className="fd-section-h" id="hrs-st">Pay statements</h2>
         {h.statements.length ? <ul className="fd-shots" data-testid="pay-statements" data-guide="pay-statements">{h.statements.map((x) => (
           <li key={x.id}><span>{x.period_label} · {x.hours}</span>
-            <span>{dollarsText(x.gross_cents)}, {x.status === 'paid' ? `paid ${x.paid_on ? day(x.paid_on) : ''}${x.method ? ` by ${methodWords(x.method)}` : ''}` : 'to be paid'} · <a className="link" href={`/files/pay_statement/${x.id}`} data-testid={`statement-${x.id}`}>PDF</a></span></li>))}</ul>
+            <span>{dollarsText(x.net_cents)} net, {x.status === 'paid' ? `paid ${x.paid_on ? day(x.paid_on) : ''}${x.method ? ` by ${methodWords(x.method)}` : ''}` : 'to be paid'} · <a className="link" href={`/files/pay_statement/${x.id}`} data-testid={`statement-${x.id}`}>PDF</a></span></li>))}</ul>
           : <p className="small muted">Your first statement appears once an Admin approves the pay run for a finished period.</p>}
       </section>
       <section className="fd-card" aria-labelledby="hrs-recent"><h2 className="fd-section-h" id="hrs-recent">Recent hours</h2>

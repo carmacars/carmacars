@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { rpc } from '@/lib/db/repo';
 import { ladderView, type RewardsState } from '@/features/rewards/types';
-import { CopyLink } from '@/features/rewards/RewardsClient';
+import { CopyLink } from '@/features/portal/CopyLink';
 import { stampsOf } from './stamps';
 import { walletReady } from '@/server/wallet';
 import { googleWalletReady } from '@/server/google-wallet';
@@ -44,7 +44,7 @@ export async function LoyaltyCard({ userId, trips = 0 }: { userId: string; trips
       {next && <p className="loyalty__nudge" data-testid="loyalty-season">{next.name} weekend, {day(next.from)} to {day(next.to)}: {pct ? `${pct} off when you book direct.` : 'book direct and earn points.'}</p>}
       <div className="loyalty__refer">
         <p className="small"><b>Refer a friend.</b> You both earn points on their first rental.</p>
-        <p className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}><code style={{ overflowWrap: 'anywhere' }}>{r.referral_url}</code><CopyLink url={r.referral_url} /></p>
+        <p className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}><code style={{ overflowWrap: 'anywhere' }}>{r.referral_url}</code><CopyLink url={r.referral_url} label="Copy my link" done="Copied" /></p>
       </div>
     </section>
   );

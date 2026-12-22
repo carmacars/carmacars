@@ -199,7 +199,7 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
         </div>
         <section className="ft-list" aria-label="Cars" data-testid="ft-cars">
           <h2 className="lm-h">Cars <span>{cars.length}</span></h2>
-          {chosen && <CarCard c={chosen} now={now} bookingHref={bookingHref} onClose={() => { setSel(null); setTrail(null); }} />}
+          {chosen && <FleetTrackingCarCard c={chosen} now={now} bookingHref={bookingHref} onClose={() => { setSel(null); setTrail(null); }} />}
           <ul>
             {cars.map((c) => {
               const s = stateOf(c, now), src = imgOf(c.photo, 96);
@@ -227,7 +227,7 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
   );
 }
 
-function CarCard({ c, now, bookingHref, onClose }: { c: TrackedCar; now: number; bookingHref: (n: string) => string; onClose: () => void }) {
+function FleetTrackingCarCard({ c, now, bookingHref, onClose }: { c: TrackedCar; now: number; bookingHref: (n: string) => string; onClose: () => void }) {
   const p = c.pos, rows: Array<[string, string]> = [];
   if (p) {
     rows.push(['Last report', ago(p.at, now) === 'now' ? 'just now' : `${ago(p.at, now)} ago`]);
