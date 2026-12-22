@@ -180,6 +180,45 @@ select test.throws('REQ-1206: a car another rental holds on the calendar is refu
 select test.ok('REQ-1206: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_car_driven_set(uuid, uuid, jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'app.insurer_authorized_vehicle_set(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.insurer_vehicle_name(bookings)', 'execute'));
 
+-- REQ-1279 (7397): the renter changed cars part way; each owner is credited for their own days, the insurer's side stays
+insert into test.rq6 select k, jsonb_build_object('vehicle_id', v.id) from (select v.id, row_number() over (order by v.id) as n from vehicles v
+  where v.supply_type = 'program_owner' and v.status = 'available' and v.retired_at is null and v.owner_id is not null and not v.is_shareholder_owned and not coalesce(v.is_sample, false)
+    and not exists (select 1 from bookings b where b.vehicle_id = v.id) and not exists (select 1 from vehicle_calendar_blocks c where c.vehicle_id = v.id)) v
+  join (values (1, 'car1'), (2, 'car2')) x(n, k) on x.n = v.n;
+insert into test.rq6 select 'two', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-TWO',
+  'vehicle_id', test.rq6v('car1') ->> 'vehicle_id', 'authorized_vehicle', '2023 Audi Q7', 'daily_rate_cents', 8799,
+  'pickup_at', date_trunc('hour', now()) - interval '12 days', 'return_at', date_trunc('hour', now()) + interval '8 days')));
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'from_booking', true));
+-- the second car's earlier rental: it ended the day before the change, still confirmed because its pickup and return were never recorded
+insert into test.rq6 select 'before', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-BEFORE',
+  'vehicle_id', test.rq6v('car2') ->> 'vehicle_id', 'pickup_at', date_trunc('hour', now()) - interval '7 days', 'return_at', date_trunc('hour', now()) - interval '6 days')));
+set session_replication_role = replica; update bookings set status = 'confirmed' where id = (test.rq6b('before')).id; set session_replication_role = origin;
+insert into test.rq6 select 'two_was', jsonb_build_object('lines', (test.rq6i('two')).lines, 'rate', (test.rq6b('two')).insurer_authorized_daily_rate_cents, 'charge', (test.rq6b('two')).rental_charge_cents);
+create function test.rq6two(p jsonb) returns jsonb language sql as $$
+  select app.door(test.id('rq6_cs'), 'aal2', 'ops_do', 'insurer_rental_update', jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'vehicle_id', test.rq6v('car2') ->> 'vehicle_id') || p) $$;
+select test.throws('REQ-1279: not from before the pickup', $$select test.rq6two(jsonb_build_object('driven_from', now() - interval '13 days'))$$, '%between the pickup%');
+select test.throws('REQ-1279: not ahead of time', $$select test.rq6two(jsonb_build_object('driven_from', now() + interval '1 day'))$$, '%once it happened%');
+select test.throws('REQ-1279: not a day on which the other rental still had the car', $$select test.rq6two(jsonb_build_object('driven_from', date_trunc('hour', now()) - interval '6 days 12 hours'))$$, '%taken on these dates%');
+select test.throws('REQ-1279: a day needs its car', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'driven_from', '2026-01-01'))$$, '%goes with vehicle_id%');
+select test.rq6two(jsonb_build_object('driven_from', app.local_date((test.rq6b('two')).pickup_at) + 7));
+select test.eq('REQ-1279: 7 days to the first car, 13 to the second, on the booking and in the owners'' split', (select (j #>> '{cars_driven,0,days}', j #>> '{cars_driven,1,days}',
+    (select string_agg(s.segment_days::text, ',' order by s.segment_starts_at) from booking_splits s where s.booking_id = (test.rq6b('two')).id),
+    (select sum(s.rental_charge_cents) from booking_splits s where s.booking_id = (test.rq6b('two')).id) = (test.rq6v('two_was') ->> 'charge')::bigint)::text
+  from app.insurer_rental_json(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number')) j), '(7,13,"7,13",t)');
+select test.eq('REQ-1279: the vehicle authorized, the rate, the invoice and what its PDF names stay', ((test.rq6b('two')).insurer_authorized_vehicle, app.pdf_facts('insurer_invoice', (test.rq6i('two')).id::text) ->> 'vehicle',
+  (test.rq6i('two')).lines = test.rq6v('two_was') -> 'lines', (test.rq6b('two')).insurer_authorized_daily_rate_cents = (test.rq6v('two_was') ->> 'rate')::bigint)::text, '("2023 Audi Q7","2023 Audi Q7",t,t)');
+select test.eq('REQ-1279: the second car is out, the first is free', (select string_agg(v.status::text, ',' order by v.status::text) || ',' || bool_and((v.status = 'on_rent') = (v.id::text = test.rq6v('car2') ->> 'vehicle_id')) from vehicles v
+  where v.id::text in (test.rq6v('car1') ->> 'vehicle_id', test.rq6v('car2') ->> 'vehicle_id')), 'available,on_rent,true');
+select test.throws('REQ-1279: the car stays held from the change on', $$update bookings set return_at = return_at + interval '3 days', original_return_at = original_return_at + interval '3 days' where id = (test.rq6b('before')).id$$, '%not available for these dates%');
+select app.insurer_rental_extend(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'return_at', (test.rq6b('two')).return_at + interval '1 day'));
+select test.eq('REQ-1279: an extension is not stopped by a rental that ended before the change, and its day is the second car''s',
+  (select string_agg(s.days::text, ',' order by s.seq) from app.booking_segments((test.rq6b('two')).id) s), '7,14');
+select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car1') ->> 'vehicle_id'));
+select test.eq('REQ-1279: without a day it is one car since pickup again: the change is taken back', (select (b.vehicle_id::text = test.rq6v('car1') ->> 'vehicle_id', b.car_since is null,
+    (select string_agg(s.segment_days::text, ',') from booking_splits s where s.booking_id = b.id), b.insurer_authorized_vehicle)::text from bookings b where b.id = (test.rq6b('two')).id), '(t,t,21,"2023 Audi Q7")');
+select test.ok('REQ-1279: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_car_changed_on(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'app.insurer_car_offer_clash(uuid, uuid, timestamptz)', 'execute'));
+
 -- REQ-1206 (7303): fewer days covered moves the per-day fee lines with the rental line; a one-off line stays
 insert into test.rq6 select 'pd', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-PD',
   'car', jsonb_build_object('year', 2023, 'make', 'Audi', 'model', 'Q7'), 'daily_rate_cents', 8799,

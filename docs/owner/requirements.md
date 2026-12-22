@@ -13751,3 +13751,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
 - Test: supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)
 - Done when: on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".
+
+### REQ-1279 An insurance replacement on which the renter changed cars part way: each owner is credited for their own days, the insurer's billing stays (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 19:55 UTC (Abbas, with the adjuster's email; CC-10858)
+- Owner: "I don't think this run tool was updated correctly. The customer actually had the Outlander first until the 15th, and then on the 15th they were given the 2020 CLA 250 that belongs to me, but insurance was billed for a Q7, so make sure to leave it that it was billed for the Q7, but the car that was actually given to the renter are the two cars that I just told you."
+- Rule: Change the car driven takes the day the renter got the car. The rental keeps its first car until that day and has the second from it: the days, the owners' split, statements and tolls follow each car. The vehicle authorized, the rate and the invoice never change with it. No day means one car since pickup and takes a recorded change back. A rental of the second car that ended before the change is not an overlap. Extends REQ-1206.
+- Proof: supabase/migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)
+- Done when: on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')
