@@ -12441,7 +12441,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "set this up for me by building it natively and not using whatever repo this person is advertising."
 - Rule: visitors who accepted analytics get recordings, click and scroll heat maps, rage and dead click flags, and an AI traffic channel line in Visitors > Lens (website and app). Public pages only, never what is typed, page copy masked in the browser and again on the server, no third-party service. A share of visits is recorded (setting), kept 30 days.
 - Proof: 6678_req1096_lens.sql (30 days, share setting); features/lens/capture.ts:146 startLens; Visitors > Lens (features/visitors/VisitorsPage.tsx:15); native ops/Lens.tsx
-- Test: supabase/tests/99_r35sec_security.sql
+- Test: supabase/tests/99_r35sec_security.sql; web/src/lib/track/shared.test.ts (every private-link page skipped, no token stored)
 - Live check: code web/src/features/lens/capture.ts has "startLens"
 - Done when: 6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6678')

@@ -10077,7 +10077,7 @@
   "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
   "done_when": "6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.",
   "reason": "",
-  "test": "supabase/tests/99_r35sec_security.sql"
+  "test": "supabase/tests/99_r35sec_security.sql; web/src/lib/track/shared.test.ts (every private-link page skipped, no token stored)"
  },
  {
   "id": "REQ-1097",

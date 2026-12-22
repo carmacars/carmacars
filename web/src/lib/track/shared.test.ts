@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanBeacon, cleanBeat, isBeat, within } from './shared.ts';
+import { readdirSync } from 'node:fs';
+import { cleanBeacon, cleanBeat, isBeat, storedPath, within } from './shared.ts';
 import { cleanLens, createRage, lensSkip, maskText, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
 import { toView } from '../../features/live-map/model.ts';
 
@@ -89,6 +90,32 @@ test('REQ-1096 Lens never records booking flows, portals or a signed-in person\'
   assert.equal(signedInCookie('cc_cookie_choice=analytics; theme=dark'), false);
 });
 
+
+// REQ-1096: a page opened by a private link is never recorded, and its token is never stored. Read from the app's own routes, so a
+// new page fails here until it is skipped (lensSkip) or named public.
+const PUBLIC = /^\/(|about|airport-car-rental|body-shop|buy|cancellation-policy|car-rental|cars|chauffeur|compare|credit-card-rental-coverage|deals|delivery|detailing|events|faq|guides|how-it-works|makes|partners\/(body-shops|rental-companies|tow-trucks)|place-data|places|privacy|rent|rent-vs-own|rental-software|services|terms|trackers|turo-problems)(\/|$)/;
+test('REQ-1096 no private-link page can be recorded by Lens, and no link token is stored', () => {
+  const pages: string[] = [];
+  const walk = (dir: URL, at: string) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      if (f.isDirectory()) walk(new URL(`${encodeURIComponent(f.name)}/`, dir), /^[(@]/.test(f.name) ? at : `${at}/${f.name}`);
+      else if (/^page\.tsx?$/.test(f.name)) pages.push(at || '/');
+    }
+  };
+  walk(new URL('../../app/', import.meta.url), '');
+  const tokened = pages.filter((p) => /\[(token|key)\]/.test(p));
+  assert.ok(pages.length > 300 && tokened.length >= 14, `${pages.length} pages, ${tokened.length} private`);
+  for (const p of pages) {
+    const real = p.replace('[lang]', 'fr').replace(/\[(token|key)\]/g, 'SECRET').replace(/\[+[^\]]*\]+/g, 'x1');
+    if (/SECRET/.test(real)) {
+      for (const q of [real, `/fr${real}`]) { assert.equal(lensSkip(q), true, `Lens records ${q}`); assert.ok(!storedPath(q)!.includes('SECRET'), `the token of ${q} is stored`); }
+    } else if (!lensSkip(real)) assert.ok(PUBLIC.test(real.replace(/^\/fr(?=\/|$)/, '') || '/'), `${p} is recorded by Lens: skip it in lens/model.ts, or name it public here`);
+  }
+  const ids = { sid: '11111111-1111-4111-8111-111111111111', vid: '22222222-2222-4222-8222-222222222222' };
+  assert.ok(!JSON.stringify([cleanBeacon({ ...ids, landing: '/pay/SECRET', events: [{ k: 'page_view', path: '/sign/agreement/SECRET?t=SECRET' }] }, null), cleanBeat({ ...ids, beat: 1, path: '/review/SECRET' })]).includes('SECRET'));
+  assert.equal(storedPath('/cars/toyota-corolla'), '/cars/toyota-corolla');
+  assert.ok(!/SECRET/.test(sanitizeCopy('<p><a title="a > b" class="x" href="https://carmacars.ca/pay/SECRET">Pay</a></p>')));
+});
 
 // REQ-1090: a person on rent sits where the rented car is (its tracker), else where the visit or home city puts them
 test('an on-rent pin takes the tracker position of its car', () => {
