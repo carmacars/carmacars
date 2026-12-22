@@ -13357,7 +13357,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.
 
 ### REQ-1234 Every UI component has one owner and an adaptive layout, guarded by lint rules
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "simplify architecture of all my ui components to use single owner architecture and to use adaptive layouts. also use lint rules to prevent any ai agents from breaking this infrastructure"
 - Rule: one shared component per UI concern (REQ-791), layouts adapt from 320 px to desktop without per-page overrides; npm run lint fails a new duplicate component or fixed-width layout.
