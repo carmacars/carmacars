@@ -7,7 +7,7 @@ import { playMoment } from '@/features/motion/moment';
 import { GAME_LOAD } from '@/features/games/load';
 import type { GameProps } from '@/features/games/GamePopup';
 import { rewardsGamePlay } from '@/server/actions/rewards-game';
-import { gameLine, pointsWhere, type GamePlay, type GamePortal, type GameState } from './game-model';
+import { gameLine, pointsWhere, PRACTICE, practicePlay, type GamePlay, type GamePortal, type GameState } from './game-model';
 import { GAME, GAME_TITLE } from '@/features/app-words/owner-money';
 
 // r50 hotfix 2 (5151): the game card in Rewards. Play asks the database for a play (the day's cap, the prize drawn
@@ -17,7 +17,7 @@ import { GAME, GAME_TITLE } from '@/features/app-words/owner-money';
 const LAZY = Object.fromEntries(Object.entries(GAME_LOAD).map(([k, f]) => [k, lazy(f)])) as Record<string, ComponentType<GameProps>>;
 const TITLE = GAME_TITLE;
 
-export function RewardsGameClient({ portal, initial }: { portal: GamePortal; initial: GameState }) {
+export function RewardsGameClient({ portal, initial, practice = false }: { portal: GamePortal; initial: GameState; /** an Admin's read only preview (REQ-1253) */ practice?: boolean }) {
   const [s, setS] = useState<GameState>(initial);
   const [play, setPlay] = useState<GamePlay | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -29,6 +29,7 @@ export function RewardsGameClient({ portal, initial }: { portal: GamePortal; ini
 
   const go = () => start(async () => {
     setError(null);
+    if (practice) { setRevealed(false); setPlay(practicePlay(s, Object.keys(LAZY))); return; }
     const r = await rewardsGamePlay(portal);
     if (!r.ok) { setError(r.message); return; }
     setRevealed(false);
@@ -39,7 +40,7 @@ export function RewardsGameClient({ portal, initial }: { portal: GamePortal; ini
     if (play) setS(play);
     if (motionOK()) playMoment('tier');
   };
-  const disabled = !s.on || s.left <= 0;
+  const disabled = !s.on || (!practice && s.left <= 0);
   return (
     <section className="pt-card stack rg" aria-labelledby="rg-h" data-testid="rewards-game" data-guide="rewards-game" data-portal={portal}>
       <div className="rg__head">
@@ -62,7 +63,7 @@ export function RewardsGameClient({ portal, initial }: { portal: GamePortal; ini
       {play && revealed && (
         <div className="rg__won" role="status" data-testid="rewards-game-won">
           <p className="d3">{GAME.won(play.prize.points.toLocaleString('en-CA'))}</p>
-          <p className="small">{play.credited ? GAME.added : pointsWhere(play, portal)}</p>
+          <p className="small">{practice ? PRACTICE.won : play.credited ? GAME.added : pointsWhere(play, portal)}</p>
         </div>
       )}
       {(!play || revealed) && (
@@ -70,10 +71,10 @@ export function RewardsGameClient({ portal, initial }: { portal: GamePortal; ini
           <button type="button" className="btn btn--primary" onClick={go} disabled={disabled || busy} aria-busy={busy || undefined} aria-describedby="why-rewards-game" data-testid="rewards-game-play">
             {s.played_today > 0 && s.left > 0 ? GAME.again : GAME.now}
           </button>
-          <WhyDisabled id="why-rewards-game" why={!s.on ? GAME.off : s.left <= 0 ? GAME.tomorrow : null} />
+          <WhyDisabled id="why-rewards-game" why={!s.on ? GAME.off : disabled ? GAME.tomorrow : null} />
         </div>
       )}
-      <p className="small muted" data-testid="rewards-game-line">{gameLine(s)}</p>
+      <p className="small muted" data-testid="rewards-game-line">{practice && s.on ? PRACTICE.line : gameLine(s)}</p>
       {error && <p className="alert alert--warn" role="alert" data-testid="rewards-game-error"><span>{error}</span></p>}
       <p className="xs muted">{pointsWhere(s, portal)}{GAME.never}</p>
     </section>
