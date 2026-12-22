@@ -4367,6 +4367,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='reward_ledger_post_trip' and tgenabled='O' and not tgisinternal)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rewards_refund_reverse')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7102')
 
 ## Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7102')
@@ -5538,6 +5539,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='fleet_insurance_policies')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')
 - Checked: Dec 19 sweep (REQ-1223): per-car insurance is shown in Admin and owner terms; no behaviour check yet.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7111')
 
 ### REQ-450 The fleet-lease owner's portal is ready: agreements signed in the portal, VIN entry, pre-filled forms
 - Status: done
@@ -10390,7 +10392,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6746 is live and CC-10293's rate adjustment shows in Aditya's December statement.
 - Live check: code supabase/migrations/6746_req1135_extension_is_rental.sql has "REQ-1135"
 - Checked: Dec 19 sweep (REQ-1223): waits for the December statements (Jan 8-10).
-
+- Live check: sql select exists (select 1 from booking_line_items i join bookings b on b.id = i.booking_id where b.booking_number = 'CC-10293' and i.voided_at is null and i.revenue_class::text = 'owner_revenue' and i.description ~* 'extra day|extension|rate adjust')
+- Live check: sql select exists (select 1 from owner_statement_lines l join owner_statements o on o.id = l.owner_statement_id join bookings b on b.id = l.booking_id where b.booking_number = 'CC-10293' and o.voided_at is null and o.period_ends_on > date '2026-11-30' and l.owner_revenue_cents > 0)
 
 ### REQ-1127 No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)
 - Status: in progress
@@ -10545,6 +10548,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/7315_req1011_send_time_do_not_email.sql has "REQ-1011"
 - Live check: sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.sent_at > timestamptz '2026-12-21 00:00+00')
 - Checked: Dec 19 sweep (REQ-1223): live: exactly one renter review email went out after Dec 13 on a do_not_email booking (queued before the flag, or before 6397). 7315 closes it; done after 7315 is live and the check above stays green.
+- Live check: sql select exists (select 1 from app_events where payload ? '_silent' and code ~ 'payment' and created_at > timestamptz '2026-12-12 00:00+00')
+- Live check: sql select not exists (select 1 from notification_outbox o join app_events e on e.id = o.event_id where e.payload ? '_silent' and o.audience::text in ('renter', 'owner', 'insurer') and o.status::text in ('sent', 'queued', 'sending'))
 
 ## REQ-999 Every call, text and email tied to its booking (Dec 11 2026)
 - Status: done
@@ -11641,6 +11646,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6432')
 - Live check: sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7032')
+- Live check: sql select exists (select 1 from booking_files where uploaded_role::text = 'renter') and exists (select 1 from booking_files where uploaded_role::text <> 'renter')
+- Live check: sql select exists (select 1 from booking_file_views)
 
 ## REQ-990 Team section names (Mahad edit 21, Dec 11 2026)
 - Status: in progress
@@ -11859,6 +11866,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6548')
 - Live check: sql select not exists (select 1 from leads l where lower(btrim(l.name)) in ('parth', 'google workspace alerts') and l.status in ('new', 'contacted', 'qualified'))
 - Checked Dec 14: the live audit found the junk leads ("parth", "Google Workspace Alerts") still new, contacted or qualified on production; update_lead (6548) is live. Data step: an Admin closes each with update_lead status spam, a reason and a note.
+- Live check: sql select exists (select 1 from leads l where lower(btrim(l.name)) = 'google workspace alerts' and l.status::text not in ('new', 'contacted', 'qualified')) and exists (select 1 from leads l where lower(btrim(l.name)) = 'parth' and l.status::text not in ('new', 'contacted', 'qualified'))
+
 ### REQ-1017 Rotate home page cars and lead with edited photos (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 00:10 UTC
@@ -12381,7 +12390,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (the check itself is the guard; run it against a train base)
 - Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
 - Live check: code supabase/migrations/6647_req1069_guides_sweep.sql has "REQ-1069"
-
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6647')
 
 ### REQ-1095 Live chat answers the common questions at once, in plain code
 - Status: done
@@ -12429,6 +12438,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/drive-import/image-size.test.ts (embed, idempotent, no two files of one car match), supabase/tests/99_r48_plates_present.sql (photo_file_meta, due and mark)
 - Done when: 6692 is live and a stored photo and a cutout of one car each show different XMP and EXIF, and photo_meta_done fills until every stored file is marked.
 - Live check: code supabase/migrations/6691_req1098_photo_file_meta.sql has "REQ-1098"
+- Live check: sql select jsonb_array_length(app.photo_meta_due(500)) < 20
+- Live check: sql select (select count(*) from photo_meta_done) > 100
 
 ### REQ-1089 One editor once per page: Winter tire fee showed twice on the booking Money tab
 - Status: done

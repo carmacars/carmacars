@@ -5924,7 +5924,8 @@
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='reward_accounts')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')",
       "sql select exists (select 1 from pg_trigger where tgname='reward_ledger_post_trip' and tgenabled='O' and not tgisinternal)",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rewards_refund_reverse')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rewards_refund_reverse')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7102')"
     ]
   },
   {
@@ -7521,7 +7522,8 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='owner_calc_insurance_fee')",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='fleet_insurance_policies')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7111')"
     ]
   },
   {
@@ -14016,7 +14018,9 @@
     "proof": "supabase/migrations/6746_req1135_extension_is_rental.sql (trigger on booking_line_items: an Other charge whose label names extra days, an extension or a rate adjustment is owner_revenue; existing lines reclassed). CC-10008's $1,100 extension (entered on the young driver line) moved into the rental charge through the connector, total unchanged.",
     "test": "supabase/tests/99_r48rw_owner_money.sql section N.",
     "live_checks": [
-      "code supabase/migrations/6746_req1135_extension_is_rental.sql has \"REQ-1135\""
+      "code supabase/migrations/6746_req1135_extension_is_rental.sql has \"REQ-1135\"",
+      "sql select exists (select 1 from booking_line_items i join bookings b on b.id = i.booking_id where b.booking_number = 'CC-10293' and i.voided_at is null and i.revenue_class::text = 'owner_revenue' and i.description ~* 'extra day|extension|rate adjust')",
+      "sql select exists (select 1 from owner_statement_lines l join owner_statements o on o.id = l.owner_statement_id join bookings b on b.id = l.booking_id where b.booking_number = 'CC-10293' and o.voided_at is null and o.period_ends_on > date '2026-11-30' and l.owner_revenue_cents > 0)"
     ]
   },
   {
@@ -14208,7 +14212,9 @@
     "live_checks": [
       "code supabase/migrations/6397_req1011_silent_back_entries.sql has \"REQ-1011\"",
       "code supabase/migrations/7315_req1011_send_time_do_not_email.sql has \"REQ-1011\"",
-      "sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.sent_at > timestamptz '2026-12-21 00:00+00')"
+      "sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.sent_at > timestamptz '2026-12-21 00:00+00')",
+      "sql select exists (select 1 from app_events where payload ? '_silent' and code ~ 'payment' and created_at > timestamptz '2026-12-12 00:00+00')",
+      "sql select not exists (select 1 from notification_outbox o join app_events e on e.id = o.event_id where e.payload ? '_silent' and o.audience::text in ('renter', 'owner', 'insurer') and o.status::text in ('sent', 'queued', 'sending'))"
     ]
   },
   {
@@ -15761,7 +15767,9 @@
       "sql select exists (select 1 from task_rules where task_type = 'renter_upload')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6432')",
       "sql select pg_get_functiondef('app.field_read(uuid, text, jsonb)'::regprocedure) ilike '%emergency_contact%'",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7032')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7032')",
+      "sql select exists (select 1 from booking_files where uploaded_role::text = 'renter') and exists (select 1 from booking_files where uploaded_role::text <> 'renter')",
+      "sql select exists (select 1 from booking_file_views)"
     ]
   },
   {
@@ -16049,7 +16057,8 @@
     "test": "supabase/tests/99_req556_manager_invite_door.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6548')",
-      "sql select not exists (select 1 from leads l where lower(btrim(l.name)) in ('parth', 'google workspace alerts') and l.status in ('new', 'contacted', 'qualified'))"
+      "sql select not exists (select 1 from leads l where lower(btrim(l.name)) in ('parth', 'google workspace alerts') and l.status in ('new', 'contacted', 'qualified'))",
+      "sql select exists (select 1 from leads l where lower(btrim(l.name)) = 'google workspace alerts' and l.status::text not in ('new', 'contacted', 'qualified')) and exists (select 1 from leads l where lower(btrim(l.name)) = 'parth' and l.status::text not in ('new', 'contacted', 'qualified'))"
     ]
   },
   {
@@ -16781,7 +16790,8 @@
     "proof": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md",
     "test": "GAP (the check itself is the guard; run it against a train base)",
     "live_checks": [
-      "code supabase/migrations/6647_req1069_guides_sweep.sql has \"REQ-1069\""
+      "code supabase/migrations/6647_req1069_guides_sweep.sql has \"REQ-1069\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6647')"
     ]
   },
   {
@@ -16846,7 +16856,9 @@
     "proof": "supabase/migrations/6691_req1098_photo_file_meta.sql, supabase/migrations/6692_req1098_photo_meta_backfill.sql, web/src/features/photos-meta/, web/src/integrations/storage/with-meta.ts, web/src/server/photo-meta.ts, docs/changes/2026-12-12-req1098-photo-metadata.md",
     "test": "web/src/features/drive-import/image-size.test.ts (embed, idempotent, no two files of one car match), supabase/tests/99_r48_plates_present.sql (photo_file_meta, due and mark)",
     "live_checks": [
-      "code supabase/migrations/6691_req1098_photo_file_meta.sql has \"REQ-1098\""
+      "code supabase/migrations/6691_req1098_photo_file_meta.sql has \"REQ-1098\"",
+      "sql select jsonb_array_length(app.photo_meta_due(500)) < 20",
+      "sql select (select count(*) from photo_meta_done) > 100"
     ]
   },
   {
