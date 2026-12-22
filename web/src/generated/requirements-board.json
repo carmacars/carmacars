@@ -3546,8 +3546,8 @@
   "status": "in progress",
   "asked": "Oct 27 (chat turns 2164, 2168; date inferred)",
   "done_when": "a crawl lists every field with a help line and an (i) tip, and every form with known data opens pre-filled; a test covers the list.",
-  "reason": "web/src/features/info/field-help.ts (CONFUSING, TIP_KEYS, PREFILL) and features/admin/fields.ts:567 (Admin settings fields get an (i)). Open: the crawl of every form (its e2e spec was cut by REQ-789) and an (i) on confirmed fields outside Admin settings",
-  "test": ""
+  "reason": "Dec 22: the owner apply wizard fields HST number, Trim, Plate and Odometer gained (i) tips (info keys hst_number, trim, plate, odometer); a source check fails on any new confusing label without one. Open: the pre-fill crawl by role. Earlier: web/src/features/info/field-help.ts...",
+  "test": "web/src/features/forms/email.test.ts (REQ-357: every Field or ApplyWizardField with a confusing label has an info key that exists); pre-fill by role is still untested"
  },
  {
   "id": "REQ-358",
@@ -4703,11 +4703,11 @@
   "id": "REQ-473",
   "title": "Every portal user can change their email, password, phone and name",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3327; date inferred)",
   "done_when": "a test for each portal type changes each field.",
-  "reason": "Live: SelfProfile and SignInSettings (name, password, phone, email) on renter, owner (rental partners too), staff, field and investor profiles. branch lszb3a-w03: 7021_req473_partner_contact.sql, web/src/features/referral/PartnerContact.tsx and the app's partner page (referral...",
-  "test": "supabase/tests/99_airwallex_payouts.sql; web/src/features/referral/partner-bank.test.ts"
+  "reason": "",
+  "test": "supabase/tests/99_r34o_book_now_connector.sql (473: display name, legal-name request, phone and email for staff, field, owner, renter, investor and partner); supabase/tests/99_airwallex_payouts.sql; web/src/features/referral/partner-bank.test.ts"
  },
  {
   "id": "REQ-474",
@@ -5036,7 +5036,7 @@
   "status": "in progress",
   "asked": "Nov 8 (chat turns 3541, 3589; dates inferred)",
   "done_when": "a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.",
-  "reason": "AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: tow...",
+  "reason": "Dec 22 (owner: \"applicants that pass the AI interview for sales should be hired automatically\"): migration 7393 turns hiring_auto_hire_sales on and makes on the default; tests/99_r35k_rates_location.sql checks the default. Live after the train with 7393 deploys. Earli...",
   "test": "supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql"
  },
  {
