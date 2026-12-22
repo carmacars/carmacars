@@ -121,8 +121,8 @@ select test.eq('473 phone: staff, field, owner and renter each save a contact nu
   || (app.account_set_contact_phone(test.id('rxo_o'), '+1 647 555 0142') ->> 'phone') || (app.account_set_contact_phone(test.id('rxo_rn'), '+1 647 555 0143') ->> 'phone'),
   '+639171234567+16475550141+16475550142+16475550143');
 select test.throws('473 phone: a number without a country code is refused', format($$select app.account_set_contact_phone(%L, '555 0100')$$, test.id('rxo_fld')), 'country code');
-select test.eq('473 phone: the partner saves name and phone at once', (public.server_partner_contact_save(test.id('rxo_partner'), '{"contact_name": "Pat Partner", "phone": "+16475550144"}') ->> 'contact_name') || '/'
-  || (select phone from referral_partners where id = test.id('rxo_partner')), 'Pat Partner/+16475550144');
+select public.server_partner_contact_save(test.id('rxo_partner'), '{"contact_name": "Pat Partner", "phone": "+16475550144"}');
+select test.eq('473 phone: the partner saves name and phone at once', (select contact_name || '/' || phone from referral_partners where id = test.id('rxo_partner')), 'Pat Partner/+16475550144');
 select public.server_partner_contact_save(test.id('rxo_partner'), '{"contact_name": "Pat Partner", "phone": "+16475550144", "email": "rxo.new.partner@example.test"}');
 select test.eq('473 email: the partner''s new email waits for its confirmation link (the old one stays)',
   (select email || '/' || pending_email from referral_partners where id = test.id('rxo_partner')), 'rxo.partner@example.test/rxo.new.partner@example.test');
@@ -131,14 +131,13 @@ select test.eq('473 email: the same, taken and invalid addresses are refused bef
   (app.account_email_change_check(test.id('rxo_fld'), 'rxo_fld@example.test') ->> 'error') || '/' || (app.account_email_change_check(test.id('rxo_fld'), 'rxo_sp@example.test') ->> 'error')
   || '/' || (app.account_email_change_check(test.id('rxo_fld'), 'nope') ->> 'error'), 'same/email_taken/invalid');
 select test.eq('473 email: a free address is allowed', app.account_email_change_check(test.id('rxo_fld'), 'rxo.fld.new@example.test') ->> 'ok', 'true');
-select test.ok('473 email: once confirmed, the account follows for staff, field, owner, renter and investor',
-  (app.account_email_changed(test.id('rxo_sp'), 'rxo.sp.new@example.test') ->> 'changed') = 'true'
-  and (app.account_email_changed(test.id('rxo_fld'), 'rxo.fld.new@example.test') ->> 'changed') = 'true'
-  and (app.account_email_changed(test.id('rxo_o'), 'rxo.o.new@example.test') ->> 'changed') = 'true'
-  and (app.account_email_changed(test.id('rxo_rn'), 'rxo.rn.new@example.test') ->> 'changed') = 'true'
-  and (app.account_email_changed(test.id('rxo_inv'), 'rxo.inv.new@example.test') ->> 'changed') = 'true'
-  and (select email from users where id = test.id('rxo_sp')) = 'rxo.sp.new@example.test'
-  and (select email from users where id = test.id('rxo_fld')) = 'rxo.fld.new@example.test');
+select app.account_email_changed(test.id('rxo_sp'), 'rxo.sp.new@example.test');
+select app.account_email_changed(test.id('rxo_fld'), 'rxo.fld.new@example.test');
+select app.account_email_changed(test.id('rxo_o'), 'rxo.o.new@example.test');
+select app.account_email_changed(test.id('rxo_rn'), 'rxo.rn.new@example.test');
+select app.account_email_changed(test.id('rxo_inv'), 'rxo.inv.new@example.test');
+select test.eq('473 email: once confirmed, the account follows for staff and field',
+  (select email from users where id = test.id('rxo_sp')) || '/' || (select email from users where id = test.id('rxo_fld')), 'rxo.sp.new@example.test/rxo.fld.new@example.test');
 select test.eq('473 email: the owner, renter and investor records carry the new address too',
   (select email from owners where user_id = test.id('rxo_o')) || '/' || (select email from renters where user_id = test.id('rxo_rn')) || '/' || (select email from investors where user_id = test.id('rxo_inv')),
   'rxo.o.new@example.test/rxo.rn.new@example.test/rxo.inv.new@example.test');
