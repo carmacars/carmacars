@@ -19,7 +19,7 @@ const FACE_SYSTEM = 'You compare two photos placed side by side and answer in JS
 const FACE_PROMPT = 'The left photo and the right photo each show a person (a photo of a person, or the portrait printed on a driver\'s licence). Are they the same person? Return {"same_person": "same" | "different" | "unsure", "confidence": 0 to 100}.';
 const FACE_SCHEMA = { type: 'object', properties: { same_person: { type: 'string' }, confidence: { type: 'number' } } };
 
-async function models(): Promise<string[] | null> {
+export async function models(): Promise<string[] | null> {
   const gate = (await rpc('server_licence_read_gate', {}, SR)) as unknown as { allowed: boolean; model?: string; fallback_model?: string | null };
   return gate?.allowed && gate.model ? [gate.model, gate.fallback_model ?? ''].filter(Boolean) : null;
 }
