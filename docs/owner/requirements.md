@@ -13609,11 +13609,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a live hot visitor alert shows score, colour and reasons.
 
 ### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "I want to be able to look at game lead or game plays or whatever, not just for 30 days, but also by the day, 7 days on a chart, 90 days, all time, stuff like that."
 - Rule: the game stats page has ranges today, 7, 30, 90 days and all time, with a chart.
-- Proof: supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Shipped in a train before 4z47
+- Proof: supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Live Dec 22 (req-live-audit run 51189650998: all five ranges answer on production)
 - Test: supabase/tests/62_contact_capture.sql
 - Done when: each range shows on the live page.
 - Live check: sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)
@@ -13657,11 +13657,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the parity list has no open row and a non-Admin account opens its own portal.
 
 ### REQ-1254 One central lead dashboard for every lead source
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "I should also be able to see these stats for phone number boxes and for incomplete profiles and for referral codes and whatever else. It should just be a central lead dashboard area. This is a perfect example of info being spread out across too many areas. This is in a completely different area than other leads and this happens across many components of the website."
 - Rule: one Leads dashboard with game-style stats (captures, claims, requests, bookings, revenue, discounts) per source: games, phone boxes, incomplete profiles, referral codes and every other source, with the REQ-1249 ranges; scattered copies removed; the plays and claims numbers checked.
-- Proof: supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Shipped in a train before 4z47
+- Proof: supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Live Dec 22 (req-live-audit run 51189650998: all five ranges answer on production)
 - Test: supabase/tests/62_contact_capture.sql
 - Done when: the live dashboard shows every source and the old scattered pages link to it.
 - Live check: sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)
@@ -13672,7 +13672,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it."
 - Rule: a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.
-- Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit)
+- Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit). Live check Dec 22: no partner has a group name yet and nothing was ever posted: the poster must be linked to the CarmaCars WhatsApp and both names set (docs/owner/laptop.md)
 - Test: supabase/tests/61_01_motors_partner.sql
 - Done when: a test request for a partner car posts car and dates to its group.
 - Live check: sql select (select count(*) >= 2 from partners where whatsapp_group_name is not null)

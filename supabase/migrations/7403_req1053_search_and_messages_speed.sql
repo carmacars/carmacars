@@ -11,6 +11,7 @@ language sql stable as $$
   select p.* from public.program_settings p where p.effective_from <= (now() at time zone 'America/Toronto')::date order by p.effective_from desc limit 1
 $$;
 revoke all on function app.settings_now() from public, anon, authenticated;
+grant execute on function app.settings_now() to service_role;
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -109,6 +110,7 @@ begin
   limit greatest(1, least(coalesce(p_n, 200), 500));
 end $$;
 revoke all on function app.msg_items_raw(text, integer) from public, anon, authenticated;
+grant execute on function app.msg_items_raw(text, integer) to service_role;
 create or replace function app.msg_items(p_convo text, p_n integer default 200)
 returns table (id text, dir text, channel text, body text, subject text, at timestamptz, by text, by_id uuid, status text, file_id uuid, booking text)
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
