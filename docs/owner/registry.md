@@ -68,6 +68,10 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ: 1227 (unchanged)
 - Migration: 7332 (7331 a9vtm5 REQ-426 seat table for the 63 published cars with no seats)
 
+## Next free (Dec 21 2026 20:55Z, li80px claim)
+- REQ: 1258 (1257 li80px: stale winners rewritten for the January 2027 core update)
+- Migration: 7347 (7340 li80px REQ-1257; 7339 is req1059 spread cron)
+
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)
 - Migration: 7331 (7324 is taken by 2y5y6j REQ-1059; 7325-7329 left free for unrecorded claims; 7330 a9vtm5 REQ-426 3-row SUVs listed under 7 seats get the seat table value)
