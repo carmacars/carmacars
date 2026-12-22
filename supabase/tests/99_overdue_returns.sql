@@ -146,8 +146,8 @@ select test.eq('budgets: Cloudflare first (what it sent today plus what is left 
 select test.ok('budgets: the next midnight is ahead', (public.server_email_budgets() ->> 'midnight')::timestamptz > now());
 
 -- ---------------------------------------------------------------- 9. a call that says the car is back (7372, REQ-1269)
-select test.mk_vehicle('ORX', 'or_o');
-select test.mk_booking('OR-9', 'ORX', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 hour'), 'on_rent');
+select test.mk_vehicle('ORW', 'or_o');
+select test.mk_booking('OR-9', 'ORW', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 hour'), 'on_rent');
 select test.ok('words: dropped off, left the car, the key in the gas tank count; a plan to return or "not returned" does not',
   app.call_says_returned('Drew had left the vehicle at the old address.') and app.call_says_returned('They would leave the key in the gas tank.')
   and not app.call_says_returned('He will return the car Friday and asked to extend.') and not app.call_says_returned('She has not returned the car yet.'));
@@ -168,3 +168,27 @@ select test.ok('Messages and the agents read the call with Quo''s summary',
 select test.eq('a notice prints our address for a leg at our location, never "To be confirmed"',
   (select (p ->> 'return_place') || '|' || (p ->> 'pickup_place') from (select app.ntf_booking(test.id('booking:OR-9')) p) x),
   (select coalesce(nullif(btrim(s.company_address), ''), 'Our location') || '|' || coalesce(nullif(btrim(s.company_address), ''), 'Our location') from app.settings() s));
+-- ---------------------------------------------------------------- 10. a car still out takes no new offer or booking (7366, REQ-1268)
+select test.mk_vehicle('ORX', 'or_o');
+select test.mk_vehicle('ORY', 'or_o');
+select test.mk_booking('OR-3', 'ORX', 'or_r', test.or_t(- interval '3 days'), test.or_t(- interval '3 hours'), 'on_rent');
+update bookings set odometer_out_km = 30000 where id = test.id('booking:OR-3');
+select test.ok('still out: a rental past its return time blocks later dates', not app.vehicle_is_available(test.id('vehicle:ORX'), now() + interval '10 days', now() + interval '12 days'));
+select test.ok('still out: and the refusal names it', app.vehicle_blocker(test.id('vehicle:ORX'), now() + interval '10 days', now() + interval '12 days') like 'OR-3 is still out%');
+select test.ok('still out: the booking itself can be extended', app.vehicle_is_available(test.id('vehicle:ORX'), now() + interval '1 day', now() + interval '2 days', test.id('booking:OR-3')));
+select test.eq('self report: odometer, fuel and a photo do not complete the trip by themselves',
+  public.server_return_claim_submit(test.or_tok('OR-3'), jsonb_build_object('odometer_km', 30500, 'fuel_pct', 50, 'photos', jsonb_build_array(test.or_photo('OR-3'))), null) ->> 'status', 'pending');
+select test.eq('self report: the booking is still on rent', (select status::text from bookings where booking_number = 'OR-3'), 'on_rent');
+select test.ok('self report: the car stays refused', not app.vehicle_is_available(test.id('vehicle:ORX'), now() + interval '10 days', now() + interval '12 days'));
+select test.mk_booking('OR-4', 'ORY', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 day'), 'returned');
+select app.return_check_open(test.id('booking:OR-4'), 'message_evidence', 'or: closed on a message');
+select test.ok('unconfirmed return: the car takes nothing', not app.vehicle_is_available(test.id('vehicle:ORY'), now() + interval '10 days', now() + interval '12 days'));
+select test.eq('unconfirmed return: a Fleet To do asks a person', (select count(*) from tasks where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed' and status = 'open')::integer, 1);
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('or_admin') where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed';
+select test.ok('unconfirmed return: a person marks it done and the car is free again', app.vehicle_is_available(test.id('vehicle:ORY'), now() + interval '10 days', now() + interval '12 days'));
+select test.ok('still out: the booking write that extends the overdue rental itself passes its own check',
+  app.vehicle_free_locked(test.id('vehicle:ORX'), now() - interval '3 hours', now() + interval '2 days', test.id('booking:OR-3')));
+select app.emit_event('renter_agreement_ready', 'rental_agreement', test.id('booking:OR-3'),
+  jsonb_build_object('booking_id', test.id('booking:OR-3'), 'signer_role', 'renter', 'offer_expires_at', ''), 'or-sign-by');
+select test.ok('sign by: the ready email never reads "Please sign by ."',
+  coalesce(nullif((select app.notification_payload('renter_agreement_ready', e, '{}'::jsonb) ->> 'sign_by' from app_events e where e.dedupe_key = 'or-sign-by'), ''), '') <> '');
