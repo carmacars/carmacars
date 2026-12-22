@@ -4,6 +4,7 @@ import { payments, type Intent } from '@/integrations/payments';
 import { enqueuePdfJobs } from '@/server/pdf-jobs';
 import { intentOpened } from './intent-log';
 import { recheckCapture } from './capture-check';
+import { bookingIntentKey } from './intent-key';
 
 // Paying for a booking (02-booking-and-renter.md section 6 and section 2 step 9). The card is
 // authorized first (manual capture); public.server_record_booking_payment then locks the car and
@@ -56,9 +57,7 @@ export async function bookingIntent(f: PaymentFacts): Promise<Intent> {
   // would hand back that cancelled intent forever, so the next try takes a key chained to the cancelled one: still
   // idempotent (two presses get the same new intent), and the renter can pay again after a refusal or a staff change
   // 3600: a gift card applied changes the card amount, so it is in the key (a new amount is a new intent)
-  const gift = f.gift_applied_cents ?? 0;
-  // REQ-1107: debit adds the fee line, so it is a new amount and a new intent
-  const base = `booking:${f.booking_id}:total:${f.offer_approved_version}:std${gift > 0 ? `:g${gift}` : ''}${f.pay_choice === 'debit' ? `:debit${f.card_fee_cents ?? 0}` : ''}`;
+  const base = bookingIntentKey(f, cardDue(f));
   const make = (idempotencyKey: string) => p.createBookingIntent({
     bookingId: f.booking_id, bookingNumber: f.booking_number, offerVersion: f.offer_approved_version ?? 0, amountCents: cardDue(f),
     customerId, description: `CarmaCars booking ${f.booking_number}`, idempotencyKey
