@@ -13,6 +13,7 @@ import { SLICE2_CLIENTS } from '@/ui/clients';
 import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
 import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
+import { Part } from '@/ui/problem';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
@@ -138,7 +139,7 @@ function Inline({ n: n0 }: { n: SNode }) {
     if (count && /\d/.test(n.v) && (count.node ?? (count.node = n0)) === n0) return <CountText v={n.v} />;
     return <>{n.v}</>;
   }
-  if (n.t === 'c') { const C = clientFor(n.c)!; return <C p={n.p} kids={n.kids} ctx={ctx} />; }
+  if (n.t === 'c') { const C = clientFor(n.c)!; return <Part key={n.c} id={n.c} inline><C p={n.p} kids={n.kids} ctx={ctx} /></Part>; }
   if (n.tag === 'br') return <>{'\n'}</>;
   return <InlineEl n={n} />;
 }
@@ -204,10 +205,12 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (n.t === 'text') return null;
   if (n.t === 'c') {
     const C = clientFor(n.c);
-    if (C) return <C p={n.p} kids={n.kids} ctx={ctx} />;
+    if (C) return <Part key={n.c} id={n.c}><C p={n.p} kids={n.kids} ctx={ctx} /></Part>;
     // the area maps of the Admin slices (src/ui/clients): children arrive already drawn
     const A = AREA_CLIENTS[n.c];
-    if (A) return <AreaScreen.Provider value={ctx}><AreaPart A={A} p={drawProps(n.p) as Record<string, unknown>} kids={n.kids?.length ? <Nodes nodes={n.kids} /> : undefined} ctx={ctx} /></AreaScreen.Provider>;
+    // REQ-1279: an element, never a call: called, its hooks belonged to the place on the page, so a tab or filter that put
+    // another part in that place changed the number of hooks and closed the app
+    if (A) return <AreaScreen.Provider value={ctx}><Part key={n.c} id={n.c}><A p={drawProps(n.p) as Record<string, unknown>} kids={n.kids?.length ? <Nodes nodes={n.kids} /> : undefined} ctx={ctx} /></Part></AreaScreen.Provider>;
     return <Missing id={n.c} kids={n.kids} />;
   }
   const c = classes(n);
@@ -679,8 +682,6 @@ function Missing({ id, kids }: { id: string; kids?: SNode[] }) {
   );
 }
 
-/** An Admin slice counterpart (src/ui/clients), drawn as its own component so its hooks stay its own. */
-function AreaPart({ A, ...props }: { A: ClientComp; p: Record<string, unknown>; kids?: ReactNode; ctx: ScreenCtx }) { return <>{A(props)}</>; }
 /** Props the page passed as drawn elements arrive as { $nodes } (server/mobile/screen.ts): drawn here, at any depth. */
 function drawProps(v: unknown, depth = 0): unknown {
   if (depth > 6 || !v || typeof v !== 'object') return v;

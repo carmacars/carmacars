@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -544,3 +544,64 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: node apps/carmacars-native/scripts/crash-reports.mjs
+
+  # REQ-1279: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
+  # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
+  sim-tour:
+    if: inputs.platform == 'sim-tour'
+    runs-on: xcode-27
+    timeout-minutes: 150
+    permissions:
+      contents: write   # the pictures of the seeded screens go to the app-shots branch
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:54322/tour
+      CARMACARS_LOCAL_DB: tour
+      APP_API_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - name: Newest Xcode on the runner
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: The local site, its database and the app, side by side
+        run: |
+          mkdir -p build
+          (
+            set -e
+            brew list postgresql@16 >/dev/null 2>&1 || brew install -q postgresql@16
+            export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+            cd ../../web
+            npm ci --no-audit --no-fund
+            cp .env.example .env.local
+            bash scripts/local-db.sh up
+          ) > build/site.log 2>&1 &
+          site=$!
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean > build/prebuild.log 2>&1 || { tail -40 build/prebuild.log; exit 1; }
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet || exit 1
+          wait $site || { echo "::error::the local site did not build"; tail -60 build/site.log; exit 1; }
+          tail -3 build/site.log
+      - name: Tour
+        run: |
+          (cd ../../web && nohup npx next dev --port 3100 > ../apps/carmacars-native/build/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3100/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
+          app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
+          xcrun simctl install "$id" "$app"
+          node scripts/sim-tour.mjs --udid "$id" --out build/tour
+      - name: Pictures and result to the app-shots branch
+        if: always()
+        env:
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          [ -d build/tour ] || exit 0
+          d="$RUNNER_TEMP/shots"; git clone -q --depth 1 --branch app-shots "$REPO" "$d"
+          mkdir -p "$d/tour-${{ github.run_id }}"; cp build/tour/* "$d/tour-${{ github.run_id }}/"
+          cd "$d"; git config user.name carmacars-ci; git config user.email ci@users.noreply.github.com
+          git add -A; git commit -qm "Simulator tour ${{ github.run_id }} [skip ci]"; git push -q

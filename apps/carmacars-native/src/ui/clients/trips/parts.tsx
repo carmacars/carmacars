@@ -223,7 +223,7 @@ export function CarPhoto({ car, size }: { car: { name?: string; label?: string; 
 /** Another area's native counterpart, by the website's id (Returned, Call and Text), or the fallback while it is not built. */
 export function Other({ id, p, ctx, fallback }: { id: string; p: Record<string, unknown>; ctx: ClientCtx; fallback: ReactNode }) {
   const C = SLICE2_CLIENTS[id];
-  return C ? <>{C({ p, ctx })}</> : <>{fallback}</>;
+  return C ? <C p={p} ctx={ctx} /> : <>{fallback}</>;
 }
 
 /** Call and Text for a renter (features/phone/QuoButtons.tsx ContactButtons, look icons); the phone's own links when that is not in the app. */
