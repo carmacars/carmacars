@@ -481,18 +481,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: sign-in unknown error (read only; browser family, stack frames without query strings)
+      - name: alerts after the 08:06 load test (read only; incident and alert rows, no personal data)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           docker exec -i supabase-db psql -U supabase_admin -d postgres -X <<'SQL' 2>&1 | head -n 60
-          select to_char(created_at, 'HH24:MI:SS') t, kind, substring(ua from '(iPhone|iPad|Android|Macintosh|Windows|Linux)') os,
-                 substring(ua from '(CriOS|FxiOS|EdgiOS|Edg|Chrome|Firefox|Version/[0-9.]+ Mobile|Safari)') br,
-                 regexp_replace(left(stack, 600), '\?[^ )\n]*', '', 'g') stack, digest
-            from client_errors where path = '/sign-in' and created_at > now() - interval '3 hours' order by created_at;
-          select to_char(created_at, 'HH24:MI:SS') t, path, kind, left(message, 80) from client_errors
-           where created_at between '2026-12-22 03:45+00' and '2026-12-22 04:05+00' order by created_at;
+          select table_name from information_schema.tables where table_schema='public' and table_name ~ '^(heal|incident|alert)' order by 1;
+          select number, key, source, status, to_char(first_seen,'HH24:MI:SS') first, to_char(escalated_at,'HH24:MI:SS') esc, to_char(healed_at,'HH24:MI:SS') healed, left(detail,90) from heal_incidents where first_seen > '2026-12-22 07:55+00' order by first_seen;
+          select action, status, to_char(created_at,'HH24:MI:SS') at, left(result,80) from heal_requests where created_at > '2026-12-22 07:55+00' order by created_at;
           SQL
           REMOTE
   db-explain:
