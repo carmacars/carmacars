@@ -18779,5 +18779,18 @@
     "live_checks": [
       "sql select exists (select 1 from staff_alert_rules where rule = 'renter_waiting_at_pickup') and exists (select 1 from staff_alert_rules where rule = 'field_job_not_covered') and not (app.settings()).notify_trip_started"
     ]
+  },
+  {
+    "id": "REQ-1275",
+    "title": "A pickup near with no signed agreement alerts a person until someone takes it (Dec 22 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 22 2026 18:05 UTC (the coordinator, from the CC-10843 finding; not Abbas's words)",
+    "owner_quote": "no owner instruction. CC-10843: the CLA went out on Dec 14 with no signed rental agreement (six versions opened and voided); staff unlocked the car by text at the pickup time and recorded no handover, so the handover's signing check never ran and nobody was told.",
+    "rule": "a confirmed renter booking (not an insurer, owner or placeholder booking) whose renter has not signed, from 2 hours before the pickup to 3 hours after and not handed over, raises an urgent Fleet To do renter_unsigned_pickup and the urgent alert of REQ-1274 (rule renter_waiting_at_pickup: the person on the handover job and every Admin), repeated every 10 minutes by the reminders job until a person takes the To do, the renter signs or the handover is recorded. The To do closes itself when the renter signs or the car is handed over.",
+    "done_when": "on the live site a confirmed booking 2 hours from pickup with no signed agreement pushes the assigned staff member and the Admins every 10 minutes until someone takes the To do or the renter signs.",
+    "proof": "supabase/migrations/7392_req1275_unsigned_agreement_near_pickup.sql",
+    "test": "supabase/tests/99_overdue_returns.sql (section 10, 7392)",
+    "live_checks": []
   }
 ]

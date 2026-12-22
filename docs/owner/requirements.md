@@ -13752,3 +13752,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
 - Test: supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)
 - Done when: on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".
+
+### REQ-1275 A pickup near with no signed agreement alerts a person until someone takes it (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 18:05 UTC (the coordinator, from the CC-10843 finding; not Abbas's words)
+- Owner: no owner instruction. CC-10843: the CLA went out on Dec 14 with no signed rental agreement (six versions opened and voided); staff unlocked the car by text at the pickup time and recorded no handover, so the handover's signing check never ran and nobody was told.
+- Rule: a confirmed renter booking (not an insurer, owner or placeholder booking) whose renter has not signed, from 2 hours before the pickup to 3 hours after and not handed over, raises an urgent Fleet To do renter_unsigned_pickup and the urgent alert of REQ-1274 (rule renter_waiting_at_pickup: the person on the handover job and every Admin), repeated every 10 minutes by the reminders job until a person takes the To do, the renter signs or the handover is recorded. The To do closes itself when the renter signs or the car is handed over.
+- Proof: supabase/migrations/7392_req1275_unsigned_agreement_near_pickup.sql
+- Test: supabase/tests/99_overdue_returns.sql (section 10, 7392)
+- Done when: on the live site a confirmed booking 2 hours from pickup with no signed agreement pushes the assigned staff member and the Admins every 10 minutes until someone takes the To do or the renter signs.
