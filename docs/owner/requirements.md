@@ -13408,6 +13408,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)
 - Done when: the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.
+### REQ-1273 Payouts check themselves and go out with no manual review (Dec 22 2026)
+- Status: not started
+- Asked: Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)
+- Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well." Earlier, 02:50 UTC: "Don't forget that we adjusted some of the owner management fees. Please make sure that all payouts happen ASAP."
+- Rule: the Dec 10 run (held under REQ-1263) is the last one an Admin approves by hand. From the Jan 10 run on, each owner and staff payout is checked by the site before it goes: the statement lines add up to the payout, no unpaid payout is brought forward twice, the management fee matches the signed or overridden terms (goodwill credits and waivers included), insurance follows the REQ-1260 rules, each invoice is taken off at most once, and the bank account is on file. A payout that passes goes out by itself. One that fails is held alone, with one plain Admin To do naming what is wrong, and the rest still go. Owner and staff payouts share one set of checks.
+- Proof: none yet
+- Test: GAP
+- Done when: on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.
+
 ### REQ-1229 The role agents answer on text, WhatsApp, Instagram and Messenger, not only email
 - Status: in progress
 - Asked: Dec 21 2026 20:24 UTC
@@ -13648,9 +13657,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-1259 Every Boshi cheque credits its sourcer 10% of the subtotal, by itself (Dec 21 2026)
 - Status: in progress
 - Asked: Dec 21 2026 21:05 and 21:09 UTC (Abbas)
-- Owner: "Also Darren's payout should be higher shouldn't it? It's 10% of the subtotal of every cheque that boshi has brought us (which I believe is 4)" and "Also make sure all 4 boshi cheques are tied to Darren and all future boshi cheques are tied to Darren too".
-- Rule: changes REQ-627. The person who sourced a referral partner earns their percentage of the insurer invoice's subtotal, before HST, of every rental that partner brings; a renter-billed rental keeps the commission base. It approves itself when the insurer's cheque is recorded in full and is paid with the next payroll. A new rental billed to that partner's insurer is credited to the partner by itself, whichever screen makes it.
-- Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql
-- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines)
+- Owner: "Also Darren's payout should be higher shouldn't it? It's 10% of the subtotal of every cheque that boshi has brought us (which I believe is 4)" and "Also make sure all 4 boshi cheques are tied to Darren and all future boshi cheques are tied to Darren too". Dec 22 02:46 UTC, asked whether the last two cheques are paid now or on January 10: "All four now".
+- Rule: changes REQ-627. The person who sourced a referral partner earns their percentage of the insurer invoice's subtotal, before HST, of every rental that partner brings; a renter-billed rental keeps the commission base. It approves itself when the insurer's cheque is recorded in full and is paid with the next payroll, without waiting for the academy (other commissions keep that hold). A new rental billed to that partner's insurer is credited to the partner by itself, whichever screen makes it.
+- Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
+
+### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:54 UTC (Abbas)
+- Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well."
+- Rule: changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.
+- Proof: supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions)
+- Test: supabase/tests/99_r35c_payroll.sql (section 9)
+- Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
+- Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)

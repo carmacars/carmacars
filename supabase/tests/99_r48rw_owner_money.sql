@@ -678,6 +678,40 @@ select test.ok('O a voided past month is not made again by the run',
 update owners set is_shareholder = true where id = test.id('owner:zrm_ins');
 select test.eq('O a shareholder owner''s payout waits only on a bank account', app.owner_payout_blockers(test.id('owner:zrm_ins')), array['bank']);
 update owners set is_shareholder = false where id = test.id('owner:zrm_ins');
+-- O 7369: what the prepaid first month already paid is read from live invoices; a stale counter that still counts credits
+-- on bills voided since (live Dec 22: October got a day's credit) no longer shrinks the first month's credit
+select set_config('app.owner_line_correction', 'on', false);
+update owner_invoice_lines l set amount_cents = -916 from owner_invoices i
+ where i.id = l.owner_invoice_id and i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-10-01' and l.kind = 'prepaid_credit';
+update vehicle_prepaids set applied_cents = 42600 where vehicle_id = test.id('vehicle:ZROI') and kind = 'first_month_insurance';
+select app.owner_invoice_first_month(i.id) from owner_invoices i
+ where i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-10-01' and i.status <> 'void';
+select set_config('app.owner_line_correction', '', false);
+select test.eq('O the first month is paid in full by the prepaid even when its counter counted voided bills',
+  (select sum(l.amount_cents)::text || '/' || (select applied_cents from vehicle_prepaids where vehicle_id = test.id('vehicle:ZROI') and kind = 'first_month_insurance')
+     from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
+    where i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-10-01' and i.status <> 'void' and l.kind in ('insurance_fee', 'prepaid_credit')),
+  '0/28400');
+-- O 7369: a reissue that gives back part of an invoice another statement also took part of leaves it partly deducted
+-- (live: ST-1021 and ST-1022 were refused "owner_invoice cannot go from deducted to partially_deducted")
+select test.ok('O an invoice can go from deducted back to partially deducted',
+  exists (select 1 from status_transitions where entity = 'owner_invoice' and from_status = 'deducted' and to_status = 'partially_deducted'));
+-- O 7369: reissuing a statement that brought an unpaid payout forward brings it forward once, never also as the balance
+-- carried (live Dec 22: Karan, Max and Kartik each had October twice)
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, approved_by)
+values (test.id('st:zrm_bf1'), 'ST-ZRMBF1', test.id('owner:zrm_ins'), date '2027-02-01', date '2027-03-10', 'approved', 10000, 10000, test.id('zrm_admin'));
+select app.build_owner_statement(test.id('owner:zrm_ins'), date '2027-03-01', test.id('zrm_admin'));
+update owner_statements set status = 'approved', approved_by = test.id('zrm_admin') where owner_id = test.id('owner:zrm_ins') and statement_month = date '2027-03-01' and status = 'draft';
+select app.reissue_owner_statement(s.id, test.id('zrm_admin'), 'test reissue') from owner_statements s
+ where s.owner_id = test.id('owner:zrm_ins') and s.statement_month = date '2027-03-01' and s.status = 'approved';
+select test.eq('O a reissued statement brings the unpaid payout forward once',
+  (select count(*)::text || '/' || sum(l.amount_cents) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id
+    where s.owner_id = test.id('owner:zrm_ins') and s.statement_month = date '2027-03-01' and s.status = 'draft' and l.line_type = 'balance_brought_forward'),
+  '1/10000');
+set session_replication_role = replica;
+update owner_statements set status = 'void' where owner_id = test.id('owner:zrm_ins') and statement_month in (date '2027-02-01', date '2027-03-01');
+update owners set balance_carried_forward_cents = 0 where id = test.id('owner:zrm_ins');
+set session_replication_role = default;
 -- O the payout run chart (REQ-1263, 7357): a held statement sends nothing; Approve this run makes the payouts, and the
 -- chart's total is exactly what they add up to
 insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, held_at)
