@@ -18831,5 +18831,20 @@
     "proof": "office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, supabase/migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)",
     "test": "office-agent/agent.test.mjs (REQ-1277)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1280",
+    "title": "Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)",
+    "owner_quote": "\"Fix this\". Darren: \"if u can fix my emails pls\" ... \"it routes me to send the email from my personal email\" \"what email should i send it from\". Abbas to Darren: \"Don't do that\".",
+    "rule": "the Email button on a sales lead (website and app, Admin and staff) opens the send box on the lead and sends from CarmaCars (lead_reply, hello@carmacars.ca); the separate Quick reply button is gone. Game leads and contacts typed into forms open the person's lead to email them; the staff owner page shows the address and says to write from their lead. No mail-app link on these screens. BR-503 (Darren, Dec 22 20:24 UTC: \"reply to the email directly on the site with an unlimited character limit and be notified when the lead replies. And have the lead to stay claimed by myself.\"): the reply takes 20,000 characters and keeps its line breaks, the first salesperson to email a lead is assigned to it, and a reply from that person alerts the salesperson who emailed them last (lead_email_replied).",
+    "done_when": "on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.",
+    "proof": "supabase/migrations/7400_req1280_lead_reply.sql; web/src/features/sales-leads/LeadActions.tsx; apps/carmacars-native/src/ui/clients/leads/LeadActions.tsx",
+    "test": "web/src/features/sales-leads/model.test.ts; supabase/tests/99_r46_lead_phone_unlock.sql (7400)",
+    "live_checks": [
+      "code web/src/features/sales-leads/LeadActions.tsx has \"REQ-1280\""
+    ]
   }
 ]
