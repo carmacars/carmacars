@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  HELP_PAGES, callTimer, callTimerWords, callerFirstName, faqSearch, greetingFor, greetingKey, helpParts, helperHref, splitCalls,
+  HELP_PAGES, bookingStatusWords, callTimer, callerHref, callTimerWords, callerFirstName, faqSearch, greetingFor, greetingKey, helpParts, helperHref, splitCalls,
   type CallHelp, type CallerRenter, type LiveCall
 } from './model.ts';
 
@@ -134,4 +134,16 @@ test('the helper is wired: its read goes through the phone route, the Admin page
   for (const id of ['caller-minimize', 'caller-close', 'caller-chip', 'caller-chip-timer']) assert.ok(pop.includes(`data-testid="${id}"`), id);
   assert.match(pop, /e\.key !== 'Escape'/);
   assert.match(pop, /addEventListener\('pointerdown'/);
+});
+
+// REQ-1233 (Dec 16): the caller's name opens their page, every booking number is a link, and the pop-up has no Edit button
+test('REQ-1233: the name opens the renter, lead or owner page; statuses read in words; no Edit link in the helper', () => {
+  assert.equal(callerHref('admin', call()), '/admin/renters/r1');
+  assert.equal(callerHref('va', call()), '/staff/renters?id=r1');
+  assert.equal(callerHref('admin', call({ kind: 'lead', renter: null, lead_id: 'L1' })), '/admin/sales-leads/L1');
+  assert.equal(callerHref('va', call({ kind: 'lead', renter: null, lead_id: 'L1' })), '/staff/sales-leads/L1');
+  assert.equal(callerHref('admin', call({ kind: 'owner', renter: null, owner_id: 'O1' })), '/admin/owners/O1');
+  assert.equal(callerHref('va', call({ kind: 'unknown', renter: null })), null);
+  assert.equal(bookingStatusWords('pending_payment'), 'Waiting for payment');
+  assert.ok(!/settings\/call-helper/.test(readFileSync(fileURLToPath(new URL('./CallHelper.tsx', import.meta.url)), 'utf8')), 'the helper links nowhere to its settings from a live call');
 });
