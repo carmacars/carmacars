@@ -351,7 +351,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
             </div>
           )}
           <div className="field-row">
-            <ApplyWizardField id="ap-hst" label="HST number" optional err={errs.hst_number} hint="With an HST number on file, HST is added to your payouts."><input className="input" {...aria('ap-hst', errs.hst_number, 'hint')} value={o.hst_number} onChange={(e) => { setOwner({ hst_number: e.target.value.toUpperCase() }); clearErr('hst_number'); }} placeholder="123456789RT0001" /></ApplyWizardField>
+            <ApplyWizardField id="ap-hst" label="HST number" info="hst_number" optional err={errs.hst_number} hint="With an HST number on file, HST is added to your payouts."><input className="input" {...aria('ap-hst', errs.hst_number, 'hint')} value={o.hst_number} onChange={(e) => { setOwner({ hst_number: e.target.value.toUpperCase() }); clearErr('hst_number'); }} placeholder="123456789RT0001" /></ApplyWizardField>
             <ApplyWizardField id="ap-ref" label="Who referred you" optional><input className="input" id="ap-ref" value={o.referred_by} onChange={(e) => setOwner({ referred_by: e.target.value })} /></ApplyWizardField>
           </div>
           <div className="ow-actions"><span /><button className="btn btn--primary btn--lg" type="button" onClick={nextFromOwner}>Continue to vehicles</button></div>
@@ -399,7 +399,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                       <ApplyWizardField id={id('model')} label="Model" err={e('model')}><input className="input" {...aria(id('model'), e('model'))} value={v.model} onChange={(ev) => set({ model: ev.target.value }, 'model')} /></ApplyWizardField>
                     </div>
                     <div className="field-row field-row--3">
-                      <ApplyWizardField id={id('trim')} label="Trim" optional><input className="input" id={id('trim')} value={v.trim} onChange={(ev) => set({ trim: ev.target.value })} /></ApplyWizardField>
+                      <ApplyWizardField id={id('trim')} label="Trim" info="trim" optional><input className="input" id={id('trim')} value={v.trim} onChange={(ev) => set({ trim: ev.target.value })} /></ApplyWizardField>
                       <ApplyWizardField id={id('fuel')} label="Fuel" optional><select className="select" id={id('fuel')} value={v.fuel} onChange={(ev) => set({ fuel: ev.target.value })}><option value="">Choose</option>{FUELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></ApplyWizardField>
                     </div>
                     <p className="small"><button type="button" className="link" onClick={() => set({ editing: false })}>Done</button></p>
@@ -410,7 +410,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : (e('year') || e('make') || e('model')) ? <p className="error" role="alert">Enter the VIN: we fill in the year, make and model from it.</p> : null}
                 {fleet ? (
                   <div className="stack" data-testid="apply-fleet-car">
-                    <ApplyWizardField id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet: you add it in your owner portal once it is." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></ApplyWizardField>
+                    <ApplyWizardField id={id('plate')} label="Plate" info="plate" optional hint="Leave it empty if the car is not registered yet: you add it in your owner portal once it is." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></ApplyWizardField>
                     <fieldset className={`field${e('lease_tier') ? ' has-error' : ''}`} style={{ border: 0, padding: 0, margin: 0 }} aria-describedby={`${id('tier')}-err`}>
                       <legend className="label">The car&apos;s tier</legend>
                       <div className="stack">{TIERS.map(([k, t, b]) => (
@@ -446,8 +446,8 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : (<>
                 <ColourSwatches value={v.colour} onChange={(c) => set({ colour: c }, 'colour')} prefix="apply" err={e('colour')} />
                 <div className="field-row field-row--3">
-                  <ApplyWizardField id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></ApplyWizardField>
-                  <ApplyWizardField id={id('odo')} label="Odometer (km)" err={e('odometer_km')}><input className="input" inputMode="numeric" {...aria(id('odo'), e('odometer_km'))} value={v.odometer_km} onChange={(ev) => set({ odometer_km: ev.target.value.replace(/[^\d]/g, '') }, 'odometer_km')} /></ApplyWizardField>
+                  <ApplyWizardField id={id('plate')} label="Plate" info="plate" optional hint="Leave it empty if the car is not registered yet." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></ApplyWizardField>
+                  <ApplyWizardField id={id('odo')} label="Odometer (km)" info="odometer" err={e('odometer_km')}><input className="input" inputMode="numeric" {...aria(id('odo'), e('odometer_km'))} value={v.odometer_km} onChange={(ev) => set({ odometer_km: ev.target.value.replace(/[^\d]/g, '') }, 'odometer_km')} /></ApplyWizardField>
                   <ApplyWizardField id={id('ins')} label="Current insurer" err={e('current_insurer')}><input className="input" {...aria(id('ins'), e('current_insurer'))} value={v.current_insurer} onChange={(ev) => set({ current_insurer: ev.target.value }, 'current_insurer')} /></ApplyWizardField>
                 </div>
                 <div className="field-row field-row--3">

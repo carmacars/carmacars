@@ -1,5 +1,7 @@
 import { pageMeta } from '@/features/seo/meta';
-import { door, requireStaff } from '@/server/door';
+import { redirect } from 'next/navigation';
+import { door, requireStaff, rolesOf } from '@/server/door';
+import { currentUser } from '@/server/portal/data';
 import { dollarsText, hoursText, methodWords } from '@/features/field-pay/model';
 import { PayIdentityForm } from '@/features/field-portal/PayIdentityForm';
 import type { PayIdentity } from '@/server/actions/field-work';
@@ -24,6 +26,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { timeZ
 // My pay (r35 part X; 0165, 0730, 0931): the pay details step first while it is not done, then this period's hours and pay, the recent
 // shifts and the statements, and how you are paid. Clock in and out is on Today, with the shift.
 export default async function MyPay() {
+  // REQ-1283: the pay statement email and alert open this page for everyone; My pay sends the others to their own
+  const me = await currentUser();
+  if (me && !(await rolesOf(me.id)).field) redirect('/staff/my-pay');
   const { user } = await requireStaff('field', '/staff/field/pay');
   const [h, pid, payout, kpi, tips] = await Promise.all([door<Hours>(user.id, 'ops_read', 'field_hours'), door<PayIdentity>(user.id, 'field_read', 'my_pay_identity'),
     door<PayDetailsView>(user.id, 'field_read', 'my_pay_details').catch(() => null),
