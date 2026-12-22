@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IDEMPOTENCY_CLASH, recheckCapture, recheckDelays } from './capture-check.ts';
+import { bookingIntentKey } from './intent-key.ts';
 
 const CLASH = 'There is currently another in-progress request using this Idempotent Key (that probably means you submitted twice, and the other request is still going through): capture:pi_x.';
 const noSleep = async () => undefined;
@@ -42,4 +43,17 @@ test('REQ-651: a read that fails once is read again: the capture error with a su
   let n = 0;
   assert.equal(await recheckCapture('boom', async () => { n += 1; if (n === 1) throw new Error('network'); return { status: 'succeeded' }; }, noSleep), 'captured');
   assert.equal(n, 2);
+});
+
+// REQ-1271: a price that changes after a first attempt gets a new payment key.
+const f = { booking_id: 'b1', offer_approved_version: 2 };
+test('the same amount keeps the same key (two presses, one payment)', () => {
+  assert.equal(bookingIntentKey(f, 128480), bookingIntentKey({ ...f }, 128480));
+});
+test('a changed amount (promo code, staff edit) is a new key', () => {
+  assert.notEqual(bookingIntentKey(f, 128480), bookingIntentKey(f, 118480));
+});
+test('a debit fee and a gift card stay in the key', () => {
+  assert.notEqual(bookingIntentKey(f, 1000), bookingIntentKey({ ...f, pay_choice: 'debit', card_fee_cents: 600 }, 1000));
+  assert.notEqual(bookingIntentKey(f, 1000), bookingIntentKey({ ...f, gift_applied_cents: 500 }, 1000));
 });
