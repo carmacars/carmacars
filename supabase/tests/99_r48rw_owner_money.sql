@@ -696,6 +696,22 @@ select test.eq('O the first month is paid in full by the prepaid even when its c
 -- (live: ST-1021 and ST-1022 were refused "owner_invoice cannot go from deducted to partially_deducted")
 select test.ok('O an invoice can go from deducted back to partially deducted',
   exists (select 1 from status_transitions where entity = 'owner_invoice' and from_status = 'deducted' and to_status = 'partially_deducted'));
+-- O 7369: reissuing a statement that brought an unpaid payout forward brings it forward once, never also as the balance
+-- carried (live Dec 22: Karan, Max and Kartik each had October twice)
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents)
+values (test.id('st:zrm_bf1'), 'ST-ZRMBF1', test.id('owner:zrm_ins'), date '2027-02-01', date '2027-03-10', 'approved', 10000, 10000);
+select app.build_owner_statement(test.id('owner:zrm_ins'), date '2027-03-01', test.id('zrm_admin'));
+update owner_statements set status = 'approved' where owner_id = test.id('owner:zrm_ins') and statement_month = date '2027-03-01' and status = 'draft';
+select app.reissue_owner_statement(s.id, test.id('zrm_admin'), 'test reissue') from owner_statements s
+ where s.owner_id = test.id('owner:zrm_ins') and s.statement_month = date '2027-03-01' and s.status = 'approved';
+select test.eq('O a reissued statement brings the unpaid payout forward once',
+  (select count(*)::text || '/' || sum(l.amount_cents) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id
+    where s.owner_id = test.id('owner:zrm_ins') and s.statement_month = date '2027-03-01' and s.status = 'draft' and l.line_type = 'balance_brought_forward'),
+  '1/10000');
+set session_replication_role = replica;
+update owner_statements set status = 'void' where owner_id = test.id('owner:zrm_ins') and statement_month in (date '2027-02-01', date '2027-03-01');
+update owners set balance_carried_forward_cents = 0 where id = test.id('owner:zrm_ins');
+set session_replication_role = default;
 -- O the payout run chart (REQ-1263, 7357): a held statement sends nothing; Approve this run makes the payouts, and the
 -- chart's total is exactly what they add up to
 insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, held_at)

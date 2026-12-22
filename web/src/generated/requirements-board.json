@@ -11030,6 +11030,16 @@
   "test": "supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)"
  },
  {
+  "id": "REQ-1273",
+  "title": "Payouts check themselves and go out with no manual review (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.",
+  "reason": "",
+  "test": ""
+ },
+ {
   "id": "REQ-1229",
   "title": "The role agents answer on text, WhatsApp, Instagram and Messenger, not only email",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -11300,13 +11310,13 @@
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)"
  },
  {
-  "id": "REQ-1269",
+  "id": "REQ-1272",
   "title": "Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 22 2026 02:54 UTC (Abbas)",
   "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-  "reason": "migrations/7372_req1269_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions)",
+  "reason": "migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions)",
   "test": "supabase/tests/99_r35c_payroll.sql (section 9)"
  }
 ]

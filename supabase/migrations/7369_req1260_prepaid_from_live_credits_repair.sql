@@ -10,6 +10,7 @@
 --     status flow had no deducted to partially_deducted. That change is allowed now, the two are reissued, and any
 --     refusal is written to audit_log (action req1260_repair_skip).
 --  d. The held Dec 10 drafts are rebuilt on the corrected invoices and held again for the Admin's approval.
+--  e. A reissue no longer brings an unpaid earlier payout forward twice (Karan, Max and Kartik had October twice).
 -- SCHEMA_MARKER 7369. No applied migration is edited.
 
 create or replace function app.owner_invoice_first_month(p_invoice uuid) returns bigint
@@ -113,6 +114,26 @@ insert into status_transitions (entity, from_status, to_status, note)
 select 'owner_invoice', 'deducted', 'partially_deducted', 'the statement that took part of it was reissued'
  where not exists (select 1 from status_transitions x where x.entity = 'owner_invoice' and x.from_status = 'deducted' and x.to_status = 'partially_deducted');
 
+-- ================================================================ a reissue never brings an unpaid payout forward twice
+-- reissue_owner_statement (0021) puts the voided statement's balance_brought_forward_cents back on the owner as the
+-- balance carried. Since 6483 that figure also holds the unpaid earlier payouts it brought forward, so the rebuilt draft
+-- showed them twice: once as "Balance brought forward" (the owner's carried balance) and once as "Unpaid payout from
+-- ST-xxxx, brought forward" (6483). Live Dec 22: Karan ST-1035, Max ST-1034 and Kartik ST-1036 each counted October twice.
+-- Now only the carried balance goes back. Patched on the live definition, so later patches are kept.
+do $$
+declare
+  v_def text := pg_get_functiondef('app.reissue_owner_statement(uuid, uuid, text)'::regprocedure);
+  v_old text := 'update owners set balance_carried_forward_cents = st.balance_brought_forward_cents where id = st.owner_id;';
+  v_new text := 'update owners set balance_carried_forward_cents = st.balance_brought_forward_cents
+    - coalesce((select sum(bl.amount_cents) from owner_statement_lines bl where bl.owner_statement_id = st.id and bl.brought_forward_statement_id is not null), 0)
+   where id = st.owner_id;';
+begin
+  if position(v_old in v_def) = 0 then
+    raise exception '7369: reissue_owner_statement no longer has the line this patch replaces';
+  end if;
+  execute replace(v_def, v_old, v_new);
+end $$;
+
 -- ================================================================ the one-time repair
 do $$
 declare
@@ -147,6 +168,14 @@ begin
     end;
   end loop;
   perform set_config('app.owner_line_correction', '', true);
+  -- e. a positive balance carried on an owner only comes from the reissue fault above (a build carries least(total, 0)):
+  --    the unpaid payout it repeats is brought forward by its own line already
+  for r in select id, balance_carried_forward_cents from owners where balance_carried_forward_cents > 0 loop
+    update owners set balance_carried_forward_cents = 0 where id = r.id;
+    insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
+    values (v_admin, 'req1260_double_carry_cleared', 'owners', r.id::text,
+            jsonb_build_object('balance_carried_forward_cents', r.balance_carried_forward_cents), jsonb_build_object('balance_carried_forward_cents', 0));
+  end loop;
   -- c. the two statements 7361 left
   for r in select st.id, st.statement_number from owner_statements st
             where st.statement_number in ('ST-1021', 'ST-1022') and st.status = 'approved'
