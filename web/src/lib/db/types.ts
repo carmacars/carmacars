@@ -11126,6 +11126,18 @@ export type Database = {
           academy_held_at: string | null;
           reimbursement_cents: number;
           reimbursement_ids: string[];
+          employee: boolean;
+          tax_year: number | null;
+          taxable_cents: number;
+          cpp_cents: number;
+          cpp2_cents: number;
+          ei_cents: number;
+          fed_tax_cents: number;
+          on_tax_cents: number;
+          deductions_cents: number;
+          net_cents: number;
+          employer_cpp_cents: number;
+          employer_ei_cents: number;
         };
         Insert: {
           id?: string;
@@ -11164,6 +11176,18 @@ export type Database = {
           academy_held_at?: string | null;
           reimbursement_cents?: number;
           reimbursement_ids?: string[];
+          employee?: boolean;
+          tax_year?: number | null;
+          taxable_cents?: number;
+          cpp_cents?: number;
+          cpp2_cents?: number;
+          ei_cents?: number;
+          fed_tax_cents?: number;
+          on_tax_cents?: number;
+          deductions_cents?: number;
+          net_cents?: number;
+          employer_cpp_cents?: number;
+          employer_ei_cents?: number;
         };
         Update: {
           id?: string;
@@ -11202,6 +11226,18 @@ export type Database = {
           academy_held_at?: string | null;
           reimbursement_cents?: number;
           reimbursement_ids?: string[];
+          employee?: boolean;
+          tax_year?: number | null;
+          taxable_cents?: number;
+          cpp_cents?: number;
+          cpp2_cents?: number;
+          ei_cents?: number;
+          fed_tax_cents?: number;
+          on_tax_cents?: number;
+          deductions_cents?: number;
+          net_cents?: number;
+          employer_cpp_cents?: number;
+          employer_ei_cents?: number;
         };
         Relationships: [];
       };
@@ -11222,6 +11258,9 @@ export type Database = {
           updated_at: string;
           prepared_by: string | null;
           prepared_at: string | null;
+          payouts_held_at: string | null;
+          payouts_released_by: string | null;
+          payouts_released_at: string | null;
         };
         Insert: {
           id?: string;
@@ -11239,6 +11278,9 @@ export type Database = {
           updated_at?: string;
           prepared_by?: string | null;
           prepared_at?: string | null;
+          payouts_held_at?: string | null;
+          payouts_released_by?: string | null;
+          payouts_released_at?: string | null;
         };
         Update: {
           id?: string;
@@ -11256,6 +11298,9 @@ export type Database = {
           updated_at?: string;
           prepared_by?: string | null;
           prepared_at?: string | null;
+          payouts_held_at?: string | null;
+          payouts_released_by?: string | null;
+          payouts_released_at?: string | null;
         };
         Relationships: [];
       };
@@ -11670,6 +11715,7 @@ export type Database = {
           charge_to: string | null;
           charge_booking_id: string | null;
           charge_driver_id: string | null;
+          hst_checked_at: string | null;
         };
         Insert: {
           id?: string;
@@ -11697,6 +11743,7 @@ export type Database = {
           charge_to?: string | null;
           charge_booking_id?: string | null;
           charge_driver_id?: string | null;
+          hst_checked_at?: string | null;
         };
         Update: {
           id?: string;
@@ -11724,6 +11771,7 @@ export type Database = {
           charge_to?: string | null;
           charge_booking_id?: string | null;
           charge_driver_id?: string | null;
+          hst_checked_at?: string | null;
         };
         Relationships: [];
       };
@@ -23727,6 +23775,24 @@ export type Database = {
           awx_attempts?: number;
           partner_notice?: string | null;
           merged_into_statement_id?: string | null;
+        };
+        Relationships: [];
+      };
+      payroll_tax_rates: {
+        Row: {
+          tax_year: number;
+          rates: Json;
+          source: string;
+        };
+        Insert: {
+          tax_year: number;
+          rates: Json;
+          source: string;
+        };
+        Update: {
+          tax_year?: number;
+          rates?: Json;
+          source?: string;
         };
         Relationships: [];
       };
@@ -42806,6 +42872,7 @@ export type Database = {
       admin_do: { Args: { p_admin: string; p_action: string; p?: Json }; Returns: Json };
       admin_gate: { Args: { p_user: string }; Returns: Json };
       admin_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
+      admin_owner_payout_account: { Args: { p_by: string; p_owner: string; p: Json }; Returns: string };
       admin_issue_tracker_install_invoices: { Args: { p_admin: string; p_owner?: string; p_vehicles?: string[] }; Returns: Json };
       admin_issue_upfront_invoices: { Args: { p_owner: string; p_admin: string; p_vehicles?: string[] }; Returns: Json };
       admin_list: { Args: { p_admin: string; p_rel: string; p?: Json }; Returns: Json };

@@ -13370,6 +13370,44 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
 
+### REQ-1260 Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "No the 2.5 is up front to cover first 1 and last 1.5. Each month, he owes a full month. Don't make me repeat that every month."
+- Owner (Dec 21 2026 22:50 UTC): "Vehicles should owe insurance from after they're onboarded." and 22:51 UTC: "They weren't onboarded in September." Rajinder's Outlander and Sala's Elantra count from October (their September terms dates are not onboarding); every car's onboarding date, first month and billed months show on Owner money > This run.
+- Owner (Dec 21 2026 21:34 UTC): "Always count it from the 15th so if it's between months then round it back usually. So for example, starting on 20th means ur on the batch from 5 days before"
+- Rule: insurance months run from the 15th to the 14th. A car joins the batch of the 15th on or before its start day (a start on the 20th counts from the 15th five days earlier). The upfront money pays that first batch month and the last month or months only; every 15th after it is a full month's bill, never a part month.
+- Rule (earlier wording): the upfront (first and last month) money pays the car's first month and its last month or months only. It never lowers a month in between: each of those months is charged in full. Karan's 2.5 months = first 1 + last 1.5. Applies to every owner, past months included (November and December 2026 corrected).
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.
+
+### REQ-1261 One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "Why are some people being billed for insurance on the 12th and 15th? It's either the first month with a car so first and month contributed to that month or it's a rollover from insurance not being paid from the previous month."
+- Rule: a car gets one insurance bill a month. Another bill in the same month is valid only as the car's first month or as a rollover of an unpaid earlier month, and it says which month it covers. Duplicates are voided and the job that made them is fixed.
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.
+
+### REQ-1262 Shareholder owners do nothing by hand in their portals (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "Make sure mahad and I don't have to do anything manually on our portals"
+- Rule: a shareholder owner's payout never waits on a portal invite, profile, invoice choice or signature. Bank details come from what the company already holds; never typed by a thread.
+- Proof: supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.
+
+### REQ-1263 One live payout chart, held until Abbas approves it (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)
+- Owner: "Make sure outstanding invoices are put against payouts and make sure to make a chart that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances" and "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff."
+- Rule: Admin Owner money > This run lists every owner (shareholders and $0 owners too) and every staff payout of the run, read live from statements, invoices and payouts with no typed numbers: earned, unpaid before, each invoice taken off (with the month it covers), carried to next, to pay, status; staff gross, deductions, net. The page total equals the sum of the payouts the run sends. While the run is held, nothing is sent until an Admin presses Approve this run. Figures sent to Abbas are only figures this page shows.
+- Proof: supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)
+- Done when: the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.
 ### REQ-1229 The role agents answer on text, WhatsApp, Instagram and Messenger, not only email
 - Status: in progress
 - Asked: Dec 21 2026 20:24 UTC
@@ -13596,3 +13634,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7344)
 - Done when: Sales can email an owner lead that has only an email, without a call first.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7344')
+
+### REQ-1258 Ontario staff are paid as employees: CPP, EI, income tax and vacation pay (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:05 and 21:09 UTC (Abbas)
+- Owner: "Give me a breakdown per owner and per employee for payouts. Make sure employees are being paid as employees so we can write off those expenses and make sure owners are being paid out properly so we can write that off too. Employees in Ontario have deductions btw" and "Don't make me press buttons unnecessarily just build the run urself and do the deductions properly". Asked whether to turn automatic staff pay off until then: "Leave them on". 21:46 UTC: "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff." 22:51 UTC: "Figure out the staff payouts too, and then send me an updated sheet with all staff payouts and all owner payouts."
+- Rule: changes REQ-1008 and REQ-1080 (they sent the gross). In-person staff in Ontario (field staff, in-person Sales) are employees; overseas office staff stay contractors. Every employee pay line works out CPP, CPP2, EI, federal and Ontario income tax with the CRA formulas (T4127) for the year it is paid in, and 4% vacation pay; reimbursements are not taxed. The net pay is what Airwallex sends; the pay statement, its email, the Payroll page and the CSV show gross, deductions and net. The run still builds, approves and sends itself. An approved line nobody has sent is worked out again when the tax year or a commission amount changes. A paid line books the wages and the employer's CPP and EI as a company expense. The Admins get a To do to open the CRA payroll account, to remit by the 15th, for each Record of Employment, for the T4s in February and for a year without rates. Every employee is asked for their legal name, SIN and void cheque. The November run is held (field_pay_runs.payouts_held_at) until an Admin approves the live payout page, whose staff rows are app.staff_payout_rows(); later runs are not held. An expense whose HST is more than 13% of the amount is refused; the two of November typed that way wait on that page until an Admin picks the amount. The payout page also lists what is paid later (app.staff_due_later_rows): commissions, hours and expenses in no approved run, each with the reason and its payday.
+- Proof: supabase/migrations/7349_req1258_employee_pay_deductions.sql (payroll_tax_rates, app.payroll_formula, field_pay_line_figures, payroll_lines_refresh, payroll_upkeep); web/src/features/payroll/Payroll.tsx; web/src/features/documents/pdf.ts payStatement
+- Test: supabase/tests/99_r35c_payroll.sql (section 8); web/src/features/field-pay/model.test.ts
+- Done when: on the live site the November payouts of the employees are for the net pay and go out only after the payout page is approved, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.
+- Live check: sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and app.pays_as_employee(l.staff_id) and l.taxable_cents >= 40000 and l.deductions_cents = 0)
+
+### REQ-1259 Every Boshi cheque credits its sourcer 10% of the subtotal, by itself (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:05 and 21:09 UTC (Abbas)
+- Owner: "Also Darren's payout should be higher shouldn't it? It's 10% of the subtotal of every cheque that boshi has brought us (which I believe is 4)" and "Also make sure all 4 boshi cheques are tied to Darren and all future boshi cheques are tied to Darren too".
+- Rule: changes REQ-627. The person who sourced a referral partner earns their percentage of the insurer invoice's subtotal, before HST, of every rental that partner brings; a renter-billed rental keeps the commission base. It approves itself when the insurer's cheque is recorded in full and is paid with the next payroll. A new rental billed to that partner's insurer is credited to the partner by itself, whichever screen makes it.
+- Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines)
+- Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
+- Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
