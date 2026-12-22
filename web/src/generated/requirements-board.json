@@ -11373,20 +11373,20 @@
   "id": "REQ-1271",
   "title": "Card forms report every failure; payment-account-provider.js may run; debit is said wherever a credit card was said to be required (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)",
   "done_when": "a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a \"Paying by debit\" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.",
-  "reason": "",
+  "reason": "web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/ver...",
   "test": "web/src/lib/security/csp.test.ts (policy); wording: GAP"
  },
  {
   "id": "REQ-1257",
   "title": "Keep pages fresh for the search engine's January 2027 core update (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 02:17 UTC (Abbas sent instagram.com/p/DhFwa-djh_A, a 7-slide carousel by tommychitchat, with the words \"Follow this everywhere\")",
   "done_when": "the train is live and, after the next daily Search Console sync, Admin > Marketing > SEO shows pages queued with the reason \"Still gets clicks, content not changed for 180 days\".",
-  "reason": "migrations/7340_req1257_stale_winners.sql; web/src/features/seo/actions-model.ts (gscReason)",
+  "reason": "",
   "test": "web/src/features/seo/no-fleet-size.test.ts; migration run on a scratch Postgres 16 with stub tables (2 stale rows queued, a fresh page and a low-click page skipped, second run queues 0). Not run in the full suite (no node_modules in this session)."
  }
 ]
