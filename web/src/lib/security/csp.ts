@@ -19,6 +19,12 @@ const R2_UPLOADS = 'https://*.r2.cloudflarestorage.com';
 // (card, Apple Pay, Google Pay) in frames from checkout.airwallex.com; the sandbox hosts for a demo key. The browser never
 // calls api.airwallex.com with our key (our server does).
 const AIRWALLEX = 'https://static.airwallex.com https://checkout.airwallex.com https://static-demo.airwallex.com https://checkout-demo.airwallex.com';
+// Dec 22 2026: Airwallex.js (v3.0.0, read from the live bundle) also posts its logs to o11y.airwallex.com and its device
+// risk check to bluewhale.airwallex.com from our page; both were blocked (a local Chromium run under this policy showed
+// each as a violation). The Apple Pay script (SRI-pinned by Airwallex.js) loads from applepay.cdn-apple.com; blocked, the
+// Drop-in turns Apple Pay off.
+const AIRWALLEX_PAGE_CONNECT = 'https://o11y.airwallex.com https://bluewhale.airwallex.com';
+const APPLE_PAY_JS = 'https://applepay.cdn-apple.com';
 
 export interface CspOptions {
   turnstile?: boolean;
@@ -72,11 +78,11 @@ export function embeddable(path: string): boolean {
 export function cspHeader(nonce: string, o: CspOptions = {}): string {
   const turnstile = o.turnstile ? ' https://challenges.cloudflare.com' : '';
   const img = ['\'self\'', 'data:', 'blob:', ...(o.imgOrigins ?? [])].join(' ');
-  const connect = ['\'self\'', ...(o.connectOrigins ?? []), 'https://*.supabase.co', 'wss://*.supabase.co', AIRWALLEX, R2_UPLOADS, OSM_TILES, ...(o.voice ? TWILIO_VOICE_CONNECT : []), ...(o.calls ?? [])].join(' ');
+  const connect = ['\'self\'', ...(o.connectOrigins ?? []), 'https://*.supabase.co', 'wss://*.supabase.co', AIRWALLEX, AIRWALLEX_PAGE_CONNECT, R2_UPLOADS, OSM_TILES, ...(o.voice ? TWILIO_VOICE_CONNECT : []), ...(o.calls ?? [])].join(' ');
   return [
     `default-src 'self'`,
     // 'wasm-unsafe-eval': WebAssembly only (release 28: the VIN barcode reader, self-hosted zxing-wasm), never eval of strings
-    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${turnstile} ${AIRWALLEX}`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${turnstile} ${AIRWALLEX} ${APPLE_PAY_JS}`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src ${img} https:`,
     `font-src 'self'`,

@@ -216,11 +216,11 @@ def build():
     g.warn('Forgot to clock out, or a time is wrong? You cannot change it yourself. Tell Fleet: they fix it, say why, and the change is written in a log. A shift left running more than 16 hours has to be fixed by Fleet or an Admin.')
     g.task('Your pay and your pay statements', 'A pay period is a calendar month. On the 10th the pay of the month before is worked out and an Admin approves it.')
     g.steps([
-        'The pay is your hours times your hourly rate, plus the commissions and referral fees an Admin approved by the time the pay is worked out (see Commissions) and the spending an Admin agreed to pay back. Overtime and vacation pay are added only if CarmaCars has switched them on.',
+        'The pay is your hours times your hourly rate, plus the commissions and referral fees an Admin approved by the time the pay is worked out (see Commissions) and the spending an Admin agreed to pay back. Vacation pay (4% of your wages and commissions) is added to each pay, and CPP, EI and income tax come off. Overtime is added only if CarmaCars has switched it on.',
         'On the 10th the pay run approves itself and Airwallex pays your Canadian bank account. No bank account on file yet? A card on your home page, Add your bank account, asks for it; your pay waits and goes out the moment you save it. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid. You get an email with the amount and how you were paid.',
-        f'Under {B("Pay statements")} on {B("My hours")}, press {B("PDF")} for the statement of a period: your hours day by day, the amounts, the commissions in it and how it was paid.',
+        f'Under {B("Pay statements")} on {B("My hours")}, press {B("PDF")} for the statement of a period: your hours day by day, the amounts, the commissions in it, the vacation pay, CPP, EI and income tax, your net pay and how it was paid.',
     ])
-    g.tip('A pay statement shows no income tax, CPP or EI. They are not worked out in the portal: for your tax slips, ask CarmaCars or your accountant.')
+    g.tip('CarmaCars sends the CPP, EI and income tax taken off your pay to the Canada Revenue Agency. You get a T4 slip by the end of February for the year before. Reimbursements are not taxed.')
 
     # ---------------------------------------------------------------- 5
     g.chapter('Report, rentals, referrals and profile',

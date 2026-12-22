@@ -871,6 +871,8 @@ def build():
         'A shareholder\'s own car is split 90/10 (the share in Program settings) and pays no Insurance Fee, Tracker Fee, first and last month or tracker install.',
         f'Press {B("Shareholder\u2019s own car")}, say why (it is kept in the audit log) and confirm. Press it again to undo. Bookings already made keep their split.',
         'A first and last month or a tracker install invoice is refused for such a car, from any screen.',
+        'A shareholder owner\'s payout waits for nothing but a bank account: no portal sign-in, profile, invoice choice or signature.',
+        f'On a shareholder owner\'s page, {B("Payout bank account")} then {B("Enter or replace it")} saves the bank account the payout goes to. It is used at once.',
     ])
     g.task('Cancellation refunds', f'{P("Settings", "Program")}: the refund for each cancellation tier.')
     g.table([
@@ -1016,15 +1018,15 @@ def build():
     g.figure(S('admin/17-statement-desktop', 0, 0, 1440, 520, pins=[(3, 1238, 118)]),
              note='An approved statement: the owner gets it by email with the PDF on the 10th, and payouts follow under Payouts.')
 
-    g.task('Staff commissions', f'{P("Money", "Staff commissions")}. Nothing is paid automatically.')
+    g.task('Staff commissions', f'{P("Money", "Staff commissions")}. The site approves a commission that meets the rules and pays it with the next payroll.')
     g.flow([('Not earned yet', 'The rental is ahead, or not paid in full'),
             ('Pending approval', 'Completed and paid in full; a Sales month once it has ended'),
-            ('Approved', 'You approved it; the staff member is told'),
+            ('Approved', 'By itself: rental returned, paid in full, no open dispute; the staff member is told'),
             ('Paid', 'You recorded the payment; the staff member is told'),
             ('Reversed', 'Cancelled, refunded or charged back; after payment it comes off the next payment')])
     g.steps([
         'By person shows each staff member\'s month (Sales: rental days of 100 and the tier), what is not earned yet, pending approval, approved and paid.',
-        f'Press {B("Approve")} on a person (everything that may be approved now) or on one commission.',
+        f'Press {B("Approve")} on a person or on one commission only when automatic pay is off (setting payroll_auto_approve).',
         f'Press {B("Record a payment")}: choose how it was paid (e-Transfer, bank transfer, Wise, cash, the monthly pay statement or another way), the reference and the date.',
         f'{B("Prices to review")} lists prices typed by hand; {B("Sourcing claims")} lists staff who say they sourced a website request; {B("Payments made")} lists each payment.',
     ])
@@ -1036,23 +1038,24 @@ def build():
     ], head=['', 'Commission'])
     g.tip('A commission that changes after an owner statement was built (a refund, or the month\'s Sales tier) goes on the owner\'s next statement as an adjustment line.')
 
-    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out on the 10th of the next month and waits for your Approve.')
+    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out, checked and paid on the 10th of the next month by itself.')
     g.flow([('Clocked in and out', 'Field staff press Clock in and Clock out; Fleet or you fix a forgotten clock-out'),
-            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; you get a To do'),
+            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; the site checks every line'),
             ('Approved', 'The figures are frozen, the period\'s hours are locked, the statements are numbered'),
             ('Paid', 'Airwallex paid their bank account, or you recorded how you paid; they get their statement by email')])
     g.steps([
         f'The tab {B("Pay run")} shows the month before (a pay period is a calendar month). {B("Earlier period")} and {B("Later period")} move between months.',
-        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made by itself, and you get an alert and the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
-        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. On the 10th the run approves itself (setting payroll_auto_approve); a line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in blocks it: fix their shift under {B("Hours")} first. {B("Withdraw")} takes an approved run back while no payment is recorded.',
+        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made, checked and approved by itself (setting payroll_auto_approve). A line that fails a check is held alone, with one To do that says why; it closes and the pay goes out once the line is right. Only when the site could not approve the run do you get the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
+        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. A line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in from that month is left out, and you get a To do: set when they finished under {B("Hours")} and their pay is added and sent by itself. {B("Withdraw")} takes an approved run back while no payment is recorded.',
         f'Press {B("Record payment")} on a line you paid by hand: choose e-Transfer, bank transfer or cash, the reference (not needed for cash) and the date. The commissions and reimbursements in the line are marked paid and the person gets their pay statement by email ({B("Send again")} repeats it). The statement\'s number opens its PDF; {B("CSV")} gives the run for your accountant.',
         f'{B("Hours")} lists everyone\'s shifts of the period. {B("Add hours")} enters a shift for someone who forgot to clock in, {B("Change")} fixes one and {B("Remove")} takes one out. Each needs a reason and is kept in a log. Fleet does the same under Field hours but sees no pay.',
         f'{B("Hourly rates")} shows each person\'s rate: CA$18.00 an hour unless you give them their own with {B("Set the rate")} (a reason is needed). A pay run keeps the rate it was started with.',
     ])
     g.table([
         ['Overtime', 'Off. Settings > Program, Field pay: pay overtime, after 44 hours in a week, at 150% of the rate'],
-        ['Vacation pay', 'Off. Settings > Program, Field pay: vacation pay (Ontario: 4%) adds that share of wages, overtime and commissions to each statement'],
-        ['Deductions', 'None are worked out: income tax, CPP, EI and the employer\'s contributions are for your accountant. Each statement says so'],
+        ['Vacation pay', 'Employees get 4% of their wages, overtime and commissions on each pay (Settings > Program, Field pay can raise it)'],
+        ['Deductions', 'Staff who work in person in Ontario (field staff and in-person Sales) are employees: CPP, EI and income tax come off each pay by the CRA\'s formulas, and Net pay is what is sent. Overseas staff are contractors: nothing comes off. Reimbursements are never taxed'],
+        ['The CRA', 'A To do each month gives the amount to pay the CRA by the 15th (deductions plus the employer\'s CPP and EI). To dos also ask for the payroll account, a Record of Employment when an employee leaves, and the T4s in February. Paid in the year, by employee, on the Payroll page has the totals'],
         ['Commissions that net to nothing', 'A person whose approved commissions add up to nothing or less (a clawback) is not paid them this period: they carry to the next'],
     ], head=['', 'Field pay'])
     g.tip('A shift of more than 16 hours (a setting) is refused, and so are hours that overlap another shift of the same person. The field staff member sees their hours and statements under My hours on their phone.')
@@ -1643,7 +1646,7 @@ def build():
         'Live visitors and live chat: recording visits, the signal thresholds, follow-up tasks, the chat and its assistant, and how long visits and chats are kept.',
         'Discount games: the same values as Settings, Discount games (the prize table and the games are easier to change there).',
         'Deposits: the toll and ticket window after the return (7 days: settling sooner suggests a hold-back), the longest hold-back (30 days after the return), how long before a card hold lapses it is collected (36 hours), and collecting what is owed after the deposit by itself (the card on file, then a pay link, then a Finance task). A deposit is never released by itself.',
-        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (off; Ontario 4%) and the longest shift (16 hours).',
+        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (4%; never less for employees) and the longest shift (16 hours).',
         'Sign-in by phone: codes by text from the CarmaCars number (on), US numbers (off until the Quo number is registered for US texting, A2P 10DLC), codes per number and per connection an hour, and whether a verified phone confirms an account like a confirmed email. Accepting an offer, signing and paying need a confirmed account; an account made by phone gives its email on the pay page before its first payment.',
         'Calendar sync, Turo by email, Booking recovery emails and Site check: how often calendar links are read, the Turo inbound address and who may forward to it, the reminder delays and sending hours, and the site check with the address its alerts go to (rent@carmacars.ca), the minutes before an email, the daily limit and the quiet hours.',
         f'Change a value and press {B("Save")}. It is saved as a new row from today; the rows before stay as they were.',

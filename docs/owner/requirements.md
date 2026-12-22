@@ -13370,6 +13370,53 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
 
+### REQ-1260 Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "No the 2.5 is up front to cover first 1 and last 1.5. Each month, he owes a full month. Don't make me repeat that every month."
+- Owner (Dec 21 2026 22:50 UTC): "Vehicles should owe insurance from after they're onboarded." and 22:51 UTC: "They weren't onboarded in September." Rajinder's Outlander and Sala's Elantra count from October (their September terms dates are not onboarding); every car's onboarding date, first month and billed months show on Owner money > This run.
+- Owner (Dec 21 2026 21:34 UTC): "Always count it from the 15th so if it's between months then round it back usually. So for example, starting on 20th means ur on the batch from 5 days before"
+- Rule: insurance months run from the 15th to the 14th. A car joins the batch of the 15th on or before its start day (a start on the 20th counts from the 15th five days earlier). The upfront money pays that first batch month and the last month or months only; every 15th after it is a full month's bill, never a part month.
+- Rule (earlier wording): the upfront (first and last month) money pays the car's first month and its last month or months only. It never lowers a month in between: each of those months is charged in full. Karan's 2.5 months = first 1 + last 1.5. Applies to every owner, past months included (November and December 2026 corrected).
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.
+
+### REQ-1261 One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "Why are some people being billed for insurance on the 12th and 15th? It's either the first month with a car so first and month contributed to that month or it's a rollover from insurance not being paid from the previous month."
+- Rule: a car gets one insurance bill a month. Another bill in the same month is valid only as the car's first month or as a rollover of an unpaid earlier month, and it says which month it covers. Duplicates are voided and the job that made them is fixed.
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.
+
+### REQ-1262 Shareholder owners do nothing by hand in their portals (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
+- Owner: "Make sure mahad and I don't have to do anything manually on our portals"
+- Rule: a shareholder owner's payout never waits on a portal invite, profile, invoice choice or signature. Bank details come from what the company already holds; never typed by a thread.
+- Proof: supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O)
+- Done when: Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.
+
+### REQ-1263 One live payout chart, held until Abbas approves it (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)
+- Owner: "Make sure outstanding invoices are put against payouts and make sure to make a chart that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances" and "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff."
+- Rule: Admin Owner money > This run lists every owner (shareholders and $0 owners too) and every staff payout of the run, read live from statements, invoices and payouts with no typed numbers: earned, unpaid before, each invoice taken off (with the month it covers), carried to next, to pay, status; staff gross, deductions, net. The page total equals the sum of the payouts the run sends. While the run is held, nothing is sent until an Admin presses Approve this run. Figures sent to Abbas are only figures this page shows.
+- Proof: supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)
+- Done when: the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.
+### REQ-1273 Payouts check themselves and go out with no manual review (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)
+- Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well." Earlier, 02:50 UTC: "Don't forget that we adjusted some of the owner management fees. Please make sure that all payouts happen ASAP."
+- Rule: the Dec 10 run (held under REQ-1263) is the last one an Admin approves by hand. From the Jan 10 run on, each owner and staff payout is checked by the site before it goes: the statement lines add up to the payout, no unpaid payout is brought forward twice, the management fee matches the signed or overridden terms (goodwill credits and waivers included), insurance follows the REQ-1260 rules, each invoice is taken off at most once, and the bank account is on file. A payout that passes goes out by itself. One that fails is held alone, with one plain Admin To do naming what is wrong, and the rest still go. Owner and staff payouts share one set of checks.
+- Proof: supabase/migrations/7376_req1273_owner_payouts_check_themselves.sql (app.owner_statement_checks: lines_dont_add, carried_twice, fee_above_terms, invoice_taken_twice, insurance_rule; added to app.owner_statement_problems, so 6626's finalize job holds that statement alone with one To do and approves the rest; app.owner_statement_problem gives it in words, like the staff app.pay_line_problem). Staff side: 17u08z REQ-1272 (7375)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O, 7376 lines: each check holds a statement that breaks it; a clean one passes)
+- Done when: on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.
+
 ### REQ-1229 The role agents answer on text, WhatsApp, Instagram and Messenger, not only email
 - Status: in progress
 - Asked: Dec 21 2026 20:24 UTC
@@ -13606,3 +13653,50 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (section 9)
 - Done when: an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7366')
+### REQ-1258 Ontario staff are paid as employees: CPP, EI, income tax and vacation pay (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:05 and 21:09 UTC (Abbas)
+- Owner: "Give me a breakdown per owner and per employee for payouts. Make sure employees are being paid as employees so we can write off those expenses and make sure owners are being paid out properly so we can write that off too. Employees in Ontario have deductions btw" and "Don't make me press buttons unnecessarily just build the run urself and do the deductions properly". Asked whether to turn automatic staff pay off until then: "Leave them on". 21:46 UTC: "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff." 22:51 UTC: "Figure out the staff payouts too, and then send me an updated sheet with all staff payouts and all owner payouts."
+- Rule: changes REQ-1008 and REQ-1080 (they sent the gross). In-person staff in Ontario (field staff, in-person Sales) are employees; overseas office staff stay contractors. Every employee pay line works out CPP, CPP2, EI, federal and Ontario income tax with the CRA formulas (T4127) for the year it is paid in, and 4% vacation pay; reimbursements are not taxed. The net pay is what Airwallex sends; the pay statement, its email, the Payroll page and the CSV show gross, deductions and net. The run still builds, approves and sends itself. An approved line nobody has sent is worked out again when the tax year or a commission amount changes. A paid line books the wages and the employer's CPP and EI as a company expense. The Admins get a To do to open the CRA payroll account, to remit by the 15th, for each Record of Employment, for the T4s in February and for a year without rates. Every employee is asked for their legal name, SIN and void cheque. The November run is held (field_pay_runs.payouts_held_at) until an Admin approves the live payout page, whose staff rows are app.staff_payout_rows(); later runs are not held. An expense whose HST is more than 13% of the amount is refused; the two of November typed that way wait on that page until an Admin picks the amount. The payout page also lists what is paid later (app.staff_due_later_rows): commissions, hours and expenses in no approved run, each with the reason and its payday.
+- Proof: supabase/migrations/7349_req1258_employee_pay_deductions.sql (payroll_tax_rates, app.payroll_formula, field_pay_line_figures, payroll_lines_refresh, payroll_upkeep); web/src/features/payroll/Payroll.tsx; web/src/features/documents/pdf.ts payStatement
+- Test: supabase/tests/99_r35c_payroll.sql (section 8); web/src/features/field-pay/model.test.ts
+- Done when: on the live site the November payouts of the employees are for the net pay and go out only after the payout page is approved, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.
+- Live check: sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and app.pays_as_employee(l.staff_id) and l.taxable_cents >= 40000 and l.deductions_cents = 0)
+
+### REQ-1259 Every Boshi cheque credits its sourcer 10% of the subtotal, by itself (Dec 21 2026)
+- Status: in progress
+- Asked: Dec 21 2026 21:05 and 21:09 UTC (Abbas)
+- Owner: "Also Darren's payout should be higher shouldn't it? It's 10% of the subtotal of every cheque that boshi has brought us (which I believe is 4)" and "Also make sure all 4 boshi cheques are tied to Darren and all future boshi cheques are tied to Darren too". Dec 22 02:46 UTC, asked whether the last two cheques are paid now or on January 10: "All four now".
+- Rule: changes REQ-627. The person who sourced a referral partner earns their percentage of the insurer invoice's subtotal, before HST, of every rental that partner brings; a renter-billed rental keeps the commission base. It approves itself when the insurer's cheque is recorded in full and is paid with the next payroll, without waiting for the academy (other commissions keep that hold). A new rental billed to that partner's insurer is credited to the partner by itself, whichever screen makes it.
+- Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
+- Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
+- Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
+
+### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:54 UTC (Abbas)
+- Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well."
+- Rule: changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.
+- Proof: supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
+- Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10)
+- Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
+- Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)
+
+### REQ-1269 Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no "To be confirmed" place (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:59 UTC (Abbas: "It's back", CC-10837; the coordinator's review of the case at 03:00 UTC)
+- Owner: "It's back" (CC-10837: the renter called twice on Dec 21 to say the car was parked at the old address with the key in the gas tank; agents still told them to keep it, the site sent overdue and final notices, agents promised calls nobody made and kept "checking" an extension e-Transfer staff had confirmed on Dec 14, and every reminder said the return place was "To be confirmed").
+- Rule: Messages and message_thread show a call with Quo's summary (quo_summary; ai_summary was empty). An inbound call whose summary says the car was returned, dropped off or left (or where the key is), on a booking out within a day of its return or later, files the renter's return report (0532) from the call: overdue notices stop and Fleet gets the urgent To do. Booking notices print app.booking_leg_place (our address, the airport or the owner's), never "To be confirmed". Agents read recent calls and payments before writing, never promise a call, and never call a confirmed payment "being checked" (office-agent/briefs/common.md).
+- Proof: supabase/migrations/7372_req1269_calls_and_return_place.sql; office-agent/briefs/common.md
+- Test: supabase/tests/99_overdue_returns.sql (section 9)
+- Done when: on the live site a renter's call summary shows in Messages, a call saying the car was dropped off pauses the overdue notices and opens the Fleet To do, and no booking notice says "To be confirmed".
+
+### REQ-1271 Card forms report every failure; Airwallex.js may run; debit is said wherever a credit card was said to be required (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)
+- Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
+- Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
+- Proof: web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
+- Test: web/src/lib/security/csp.test.ts (policy); wording: GAP
+- Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.

@@ -18,7 +18,7 @@ set session_replication_role = replica;
 insert into owner_statements (id, owner_id, statement_month, payout_date, status, approved_by, payout_cents)
 values (test.id('apo_st'), test.id('owner:apo_owner'), date '2031-01-01', date '2031-02-10', 'approved', test.id('apo_a1'), 150000);
 insert into field_pay_runs (id, period_start, period_end, status, approved_by, approved_at) values (test.id('apo_run'), date '2031-01-05', date '2031-01-18', 'approved', test.id('apo_a1'), now());
-insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, statement_number) values (test.id('apo_line'), test.id('apo_run'), test.id('apo_staff'), 2000, 64000, 64000, 'PS-APO-1');
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, net_cents, statement_number) values (test.id('apo_line'), test.id('apo_run'), test.id('apo_staff'), 2000, 70000, 70000, 64000, 'PS-APO-1');
 insert into referral_partners (id, kind, business_name, contact_name, email, referral_code) values (test.id('apo_partner'), 'body_shop', 'Apo Collision', 'Sam Apo', 'apo.partner@example.test', 'APOPART1');
 insert into referral_partner_earnings (id, booking_id, partner_id, rate_kind, rate_bps, base_cents, amount_cents, status, approved_by, approved_at)
 values (test.id('apo_e1'), test.id('apo_b1'), test.id('apo_partner'), 'percent', 6000, 100000, 60000, 'approved', test.id('apo_a1'), now()),
@@ -37,7 +37,7 @@ create function test.apo_p(p_kind text) returns payouts language sql as $$
   select p from payouts p where p.status not in ('failed', 'cancelled') and ((p_kind = 'owner' and p.owner_statement_id = test.id('apo_st'))
     or (p_kind = 'staff' and p.field_pay_line_id = test.id('apo_line')) or (p_kind = 'partner' and p.referral_partner_id = test.id('apo_partner'))) order by p.created_at desc limit 1 $$;
 select test.eq('owner: the statement''s payout, waiting', ((test.apo_p('owner')).amount_cents::text || '/' || (test.apo_p('owner')).status), '150000/pending_approval');
-select test.eq('staff: the pay line''s gross', ((test.apo_p('staff')).amount_cents::text || '/' || (test.apo_p('staff')).kind), '64000/staff_pay');
+select test.eq('staff: the pay line''s net pay, not the gross (REQ-1258)', ((test.apo_p('staff')).amount_cents::text || '/' || (test.apo_p('staff')).kind), '64000/staff_pay');
 select test.eq('partner: the commissions net of the clawback', ((test.apo_p('partner')).amount_cents::text || '/' || (test.apo_p('partner')).kind), '110000/partner_commission');
 select test.lives('built again: nothing new', $$select test.apo_do('payouts_build', '{}')$$);
 select test.eq('...one live payout each', (select count(*) from payouts where status not in ('failed', 'cancelled') and (owner_statement_id = test.id('apo_st') or field_pay_line_id = test.id('apo_line') or referral_partner_id = test.id('apo_partner'))), 3::bigint);
@@ -76,13 +76,13 @@ select test.eq('the jobs plan has payouts', (app.server_jobs_due() ->> 'payouts'
 update program_settings set payouts_airwallex_on = false where id is not null;
 select test.eq('switched off: the claim refuses', (public.server_payout_claim((test.apo_p('staff')).id) ->> 'reason'), 'Airwallex payouts are switched off');
 update program_settings set payouts_airwallex_on = true where id is not null;
-update field_pay_lines set gross_cents = 99000 where id = test.id('apo_line');
+update field_pay_lines set net_cents = 99000 where id = test.id('apo_line');
 select test.ok('a pay line changed after approval: refused', (public.server_payout_claim((test.apo_p('staff')).id) ->> 'reason') like '%pay line amount changed%');
 select test.eq('7316 (REQ-1080): ...and the Admins get one urgent To do naming the fix, not a silent skip every 5 minutes',
   (select count(*) || '/' || max(priority) from tasks where task_type = 'payout_problem' and related_id = (test.apo_p('staff')).id and detail like '%pay line amount changed%Cancel it%'), '1/urgent');
 select public.server_payout_claim((test.apo_p('staff')).id);
 select test.eq('...asked again, still one', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (test.apo_p('staff')).id), 1::bigint);
-update field_pay_lines set gross_cents = 64000 where id = test.id('apo_line');
+update field_pay_lines set net_cents = 64000 where id = test.id('apo_line');
 create temp table apo_c as select public.server_payout_claim((test.apo_p('staff')).id) c;
 select test.eq('claimed: the request id, the bank, the reason', (select (c ->> 'ok') || '/' || (c ->> 'request_id' ~ '^cc_payout_[0-9a-f]{32}$')::text || '/' || (c -> 'bank' ->> 'account_last4') || '/' || (c ->> 'reason') from apo_c), 'true/true/5678/wages_salary');
 select test.eq('...one attempt, the method left as the bank transfer it is', ((test.apo_p('staff')).method || '/' || (test.apo_p('staff')).awx_attempts), 'bank_transfer/1');
@@ -148,7 +148,7 @@ values (test.id('apo_st2'), test.id('owner:apo_owner'), date '2031-02-01', date 
 insert into payouts (id, payee_type, owner_id, kind, owner_statement_id, amount_cents, method, scheduled_for, status, approved_by, approved_at)
 values (test.id('apo_p2'), 'owner', test.id('owner:apo_owner'), 'owner_statement', test.id('apo_st2'), 20000, 'bank_transfer', app.today(), 'approved', test.id('apo_a1'), now());
 insert into field_pay_runs (id, period_start, period_end, status, approved_by, approved_at) values (test.id('apo_run2'), date '2031-01-19', date '2031-02-01', 'approved', test.id('apo_a1'), now());
-insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, statement_number) values (test.id('apo_line2'), test.id('apo_run2'), test.id('apo_staff'), 2000, 3000, 3000, 'PS-APO-2');
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, net_cents, statement_number) values (test.id('apo_line2'), test.id('apo_run2'), test.id('apo_staff'), 2000, 3000, 3000, 3000, 'PS-APO-2');
 set session_replication_role = default;
 select test.lives('a run with the statement approval''s own payout', $$select test.apo_do('payouts_build', '{}')$$);
 select test.eq('...adopted: no second payout for the statement', (select count(*)::text || '/' || bool_and(id = test.id('apo_p2'))::text from payouts where owner_statement_id = test.id('apo_st2')), '1/true');

@@ -25,3 +25,26 @@ export function foreignError(origin: string, filename: string | null | undefined
   const frames = (stack ?? '').split('\n').filter((l) => /:\d+:\d+\)?\s*$/.test(l));
   return frames.length > 0 && !frames.some((l) => l.includes(origin) || l.includes('/_next/'));
 }
+
+/** REQ-1059 (Dec 22): what a thrown or rejected value that is not an Error is, in one line: its kind and its short fields
+ *  (an Event's type and the tag and address, without the query, of the element that failed; a plain object's keys).
+ *  "Unknown error" told nothing. */
+export function describeThrown(e: unknown): string {
+  if (typeof e === 'string') return e.slice(0, 300) || 'Empty string thrown';
+  if (e === null || e === undefined) return `Non-error thrown: ${String(e)}`;
+  if (typeof e !== 'object') return `Non-error thrown: ${typeof e} ${String(e).slice(0, 120)}`;
+  const o = e as Record<string, unknown>;
+  const kind = (o.constructor as { name?: string } | undefined)?.name || 'Object';
+  const bits: string[] = [];
+  for (const k of ['name', 'message', 'type', 'code', 'status', 'reason']) {
+    const v = o[k];
+    if (typeof v === 'string' || typeof v === 'number') bits.push(`${k}=${String(v).slice(0, 120)}`);
+  }
+  const t = o.target as { tagName?: unknown; src?: unknown; href?: unknown } | null | undefined;
+  if (t && typeof t.tagName === 'string') {
+    const at = typeof t.src === 'string' && t.src ? t.src : typeof t.href === 'string' ? t.href : '';
+    bits.push(`target=${t.tagName.toLowerCase()}${at ? ' ' + (at.split(/[?#]/)[0] ?? '').slice(0, 160) : ''}`);
+  }
+  if (!bits.length) bits.push(`keys=${Object.keys(o).slice(0, 8).join(',') || 'none'}`);
+  return `Non-error thrown: ${kind} ${bits.join(' ')}`;
+}

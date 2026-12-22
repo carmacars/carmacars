@@ -8,6 +8,7 @@ import type { ActionResult } from '@/features/forms/schemas';
 import { readToken, sha256Hex, signToken } from '@/server/links';
 import { encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import { ownerHome, requireOwnerUser } from '@/server/owner/data';
+import { requireAdmin } from '@/server/admin/data';
 import { plateProblem } from '@/features/vehicles/plate';
 import { door } from '@/server/door';
 import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
@@ -160,22 +161,43 @@ export async function finishOwnerCard(_id: string, intentId: string): Promise<R<
 // ---------------------------------------------------------------- banking, profile, exit, own booking
 export interface PayoutInput { method: 'bank_transfer' | 'e_transfer'; account_holder?: string; institution_no?: string; transit_no?: string; account_no?: string; e_transfer_email?: string }
 
-export async function submitPayoutAccount(p: PayoutInput): Promise<R> {
+// The checks and the stored values of a payout account, shared by the owner's form and the Admin's (REQ-1262):
+// the account number is encrypted here and never kept in clear.
+async function payoutValues(p: PayoutInput): Promise<{ fe: Record<string, string>; values: Json | null }> {
   const fe: Record<string, string> = {};
   if (p.method === 'bank_transfer') {
     if (!/^\d{3}$/.test(p.institution_no ?? '')) fe.institution_no = 'The institution number is 3 digits.';
     if (!/^\d{5}$/.test(p.transit_no ?? '')) fe.transit_no = 'The transit number is 5 digits.';
     if (!/^\d{7,12}$/.test((p.account_no ?? '').replace(/\s/g, ''))) fe.account_no = 'The account number is 7 to 12 digits.';
   } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.e_transfer_email ?? '')) fe.e_transfer_email = 'Enter the email address for e-Transfers.';
-  if (Object.keys(fe).length) return invalid(fe);
+  if (Object.keys(fe).length) return { fe, values: null };
+  const account = (p.account_no ?? '').replace(/\s/g, '');
+  return { fe, values: p.method === 'bank_transfer'
+    ? { method: 'bank_transfer', account_holder: p.account_holder?.trim() || null, institution_no: p.institution_no ?? null, transit_no: p.transit_no ?? null,
+        account_no: await encryptField(account), account_last4: account.slice(-4), key_version: PAYOUT_KEY_VERSION }
+    : { method: 'e_transfer', e_transfer_email: p.e_transfer_email?.trim() ?? null } };
+}
+
+export async function submitPayoutAccount(p: PayoutInput): Promise<R> {
   try {
+    const { fe, values } = await payoutValues(p);
+    if (!values) return invalid(fe);
     const { user } = await owner();
-    const account = (p.account_no ?? '').replace(/\s/g, '');
-    await rpc('owner_submit_payout_account', { p_by: user.id, p: p.method === 'bank_transfer'
-      ? { method: 'bank_transfer', account_holder: p.account_holder?.trim() || null, institution_no: p.institution_no, transit_no: p.transit_no,
-          account_no: await encryptField(account), account_last4: account.slice(-4), key_version: PAYOUT_KEY_VERSION }
-      : { method: 'e_transfer', e_transfer_email: p.e_transfer_email?.trim() } }, SR);
+    await rpc('owner_submit_payout_account', { p_by: user.id, p: values }, SR);
     revalidatePath('/owner/account');
+    return { ok: true, data: null };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
+/** REQ-1262 (7356): an Admin saves an owner's payout account from the Admin owner page (a shareholder with no owner
+ *  sign-in enters it there once). The database checks the Admin again. */
+export async function adminSavePayoutAccount(ownerId: string, p: PayoutInput): Promise<R> {
+  try {
+    const { fe, values } = await payoutValues(p);
+    if (!values) return invalid(fe);
+    const { user } = await requireAdmin(`/admin/owners/${ownerId}`);
+    await rpc('admin_owner_payout_account', { p_by: user.id, p_owner: ownerId, p: values }, SR);
+    revalidatePath(`/admin/owners/${ownerId}`);
     return { ok: true, data: null };
   } catch (e) { return fail(dbMessage(e)); }
 }
