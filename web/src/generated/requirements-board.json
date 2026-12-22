@@ -10886,7 +10886,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 10:20 UTC (Abbas)",
   "done_when": "the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.",
-  "reason": "migrations/7240_req1210_address_queensway.sql",
+  "reason": "migrations/7240_req1210_address_queensway.sql, migrations/7242_req1210_guides_address.sql, migrations/7243_req1210_open_field_jobs_new_address.sql (Dec 22: open field jobs still said the old mailing address)",
   "test": "supabase/tests/00_owner_settings.sql"
  },
  {
