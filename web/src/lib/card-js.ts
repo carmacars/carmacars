@@ -3,6 +3,14 @@
 // create, mount, confirmPayment, confirmSetup), so a form changes only the line that loads it. REQ-689: the old
 // processors' scripts are removed.
 import { readDropInToken, type DropInToken } from '@/integrations/payments/airwallex-token';
+import { reportClientError } from '@/lib/client-error/report';
+
+// Dec 22 2026: a card form that failed to open or closed with an error left no trace (renters said card and debit
+// payments did not work; the server only saw intents nobody tried). Every such failure is now reported (at most 5 a page).
+const cardFail = (what: string, detail?: unknown): void => {
+  const d = detail instanceof Error ? detail.message : typeof detail === 'string' ? detail : detail ? JSON.stringify(detail).slice(0, 300) : '';
+  reportClientError(new Error(`card form: ${what}${d ? `: ${d}` : ''}`));
+};
 
 type Confirmed = { error?: { message?: string }; paymentIntent?: { id: string; status: string }; setupIntent?: { id: string; status: string } };
 export interface CardJs {
@@ -25,8 +33,8 @@ function loadAirwallex(env: DropInToken['env']): Promise<void> {
   awxLoading ??= new Promise<void>((resolve, reject) => {
     const s = document.createElement('script');
     s.src = AIRWALLEX_JS;
-    s.onload = () => (window.AirwallexComponentsSDK ? resolve() : reject(new Error('Airwallex did not load')));
-    s.onerror = () => { awxLoading = null; reject(new Error('Airwallex did not load')); };
+    s.onload = () => (window.AirwallexComponentsSDK ? resolve() : (cardFail('script loaded without AirwallexComponentsSDK'), reject(new Error('Airwallex did not load'))));
+    s.onerror = () => { awxLoading = null; cardFail('script blocked or offline'); reject(new Error('Airwallex did not load')); };
     document.head.appendChild(s);
   });
   return awxLoading.then(async () => {
@@ -70,12 +78,14 @@ function airwallexJs(): CardJs {
     dialog.append(head, body);
     document.body.appendChild(dialog);
     dialog.showModal();
+    const onCsp = (ev: SecurityPolicyViolationEvent) => { if (/airwallex|apple|google/i.test(ev.blockedURI)) cardFail('blocked by our security policy', `${ev.violatedDirective} ${ev.blockedURI}`); };
+    document.addEventListener('securitypolicyviolation', onCsp);
     const consent = t.save && t.customer ? { customer_id: t.customer, payment_consent: { next_triggered_by: 'merchant', merchant_trigger_reason: 'unscheduled' } } : {};
     let el: AwxElement | null = null;
     const result = await new Promise<Confirmed>((resolve) => {
       let done = false;
       const finish = (r: Confirmed) => { if (done) return; done = true; resolve(r); };
-      close.onclick = () => finish({ error: { message: 'The payment window was closed. Nothing was charged.' } });
+      close.onclick = () => { cardFail('window closed by the renter'); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); };
       dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish({ error: { message: 'The payment window was closed. Nothing was charged.' } }); });
       window.AirwallexComponentsSDK!.createElement('dropIn', {
         intent_id: t.intent, client_secret: t.secret, currency: t.currency, ...consent,
@@ -90,10 +100,12 @@ function airwallexJs(): CardJs {
         // a declined card is shown inside the Drop-in, which lets the person try another: the dialog stays open
         e.on('error', (ev) => {
           const msg = String((ev.detail?.error as { message?: string } | undefined)?.message ?? '');
+          cardFail('Drop-in error event', ev.detail);
           if (/client.?secret|expired/i.test(msg)) finish({ error: { message: 'The payment form timed out. Reload the page and pay again: nothing was charged.' } });
         });
-      }).catch(() => finish({ error: { message: 'The payment form did not load. Reload the page: nothing was charged.' } }));
+      }).catch((err) => { cardFail('createElement or mount failed', err); finish({ error: { message: 'The payment form did not load. Reload the page: nothing was charged.' } }); });
     });
+    document.removeEventListener('securitypolicyviolation', onCsp);
     try { (el as AwxElement | null)?.destroy?.(); } catch { /* already gone */ }
     dialog.close();
     dialog.remove();
