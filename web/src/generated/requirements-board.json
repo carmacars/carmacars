@@ -11387,6 +11387,6 @@
   "asked": "Dec 21 2026 02:17 UTC (Abbas sent instagram.com/p/DhFwa-djh_A, a 7-slide carousel by tommychitchat, with the words \"Follow this everywhere\")",
   "done_when": "the train is live and, after the next daily Search Console sync, Admin > Marketing > SEO shows pages queued with the reason \"Still gets clicks, content not changed for 180 days\".",
   "reason": "",
-  "test": "web/src/features/seo/stale-reason.test.ts; migration run on a scratch Postgres 16 with stub tables (2 stale rows queued, a fresh page and a low-click page skipped, second run queues 0). Not run in the full suite (no node_modules in this session)."
+  "test": "web/src/features/seo/no-fleet-size.test.ts; migration run on a scratch Postgres 16 with stub tables (2 stale rows queued, a fresh page and a low-click page skipped, second run queues 0). Not run in the full suite (no node_modules in this session)."
  }
 ]
