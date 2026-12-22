@@ -1131,7 +1131,8 @@
      "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do.",
      "If your handover's renter has not signed, you get an urgent alert: do not hand over or unlock the car until the agreement is signed.",
      "Never confirm a date, price or payment on a renter's word: check the booking, the agreement, the payments and our messages first.",
-     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven."
+     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven.",
+     "Your pay stubs are on Profile, under Pay details. Each one opens as a PDF with what was taken off."
     ],
     "renters": [
      "The offer email and the car page now say a debit card is welcome: choose debit when you pay, the deposit is higher.",

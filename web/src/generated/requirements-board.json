@@ -11448,5 +11448,25 @@
   "done_when": "on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.",
   "reason": "migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)"
+ },
+ {
+  "id": "REQ-1280",
+  "title": "Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)",
+  "done_when": "on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.",
+  "reason": "migrations/7400_req1280_lead_reply.sql; web/src/features/sales-leads/LeadActions.tsx; apps/carmacars-native/src/ui/clients/leads/LeadActions.tsx",
+  "test": "web/src/features/sales-leads/model.test.ts; supabase/tests/99_r46_lead_phone_unlock.sql (7400)"
+ },
+ {
+  "id": "REQ-1283",
+  "title": "Every employee can open every pay statement, with the deductions (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 20:58 UTC, Abbas",
+  "done_when": "on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.",
+  "reason": "migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
+  "test": "supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)"
  }
 ]

@@ -16,7 +16,7 @@ export default {
   ref: 'Your question',
   body: [
     hero('Your question', 'A reply from CarmaCars', 'Hi {{first_name}}. You wrote to CarmaCars. Here is our reply.'),
-    p('{{answer_text}}'),
+    { ...p('{{answer_text}}'), pre: true },
     small('Reply to this email and we will help. Nothing is booked until you approve an offer, sign and pay.'),
   ],
   sample: {
