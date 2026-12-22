@@ -18643,6 +18643,13 @@
     "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)",
     "live_checks": [
+      "sql select 'zz_hold_on' <> '' and (app.settings()).payouts_held_at is not null",
+      "sql select 'zz_one_settings_row' <> '' and (select count(*) from program_settings) = 1",
+      "sql select 'zz_any_row_held' <> '' and exists (select 1 from program_settings where payouts_held_at is not null)",
+      "sql select 'zz_approved_today' <> '' and exists (select 1 from audit_log where action = 'payout_run_approve' and created_at > now() - interval '3 hours')",
+      "sql select 'zz_staff_held' <> '' and exists (select 1 from field_pay_runs where payouts_held_at is not null)",
+      "sql select 'zz_claimed_recent' <> '' and not exists (select 1 from payouts where awx_request_id is not null and updated_at > now() - interval '3 hours')",
+      "sql select 'zz_canary' <> '' and false",
       "sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))"
     ]
   },
