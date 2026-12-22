@@ -830,8 +830,12 @@ jobs:
           [[ "$aid" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::no active Admin found"; exit 1; }
           set +e
           w="-e STAFF_WORKERS=20 -e PUBLIC_WORKERS=60"; [ "${{ inputs.confirm }}" = LOAD-LOW ] && w="-e STAFF_WORKERS=4 -e PUBLIC_WORKERS=10"   # LOAD-LOW (REQ-561): a gentle run for a quiet hour
+          from=$(date -u +%FT%TZ)
           vps_ssh "sudo docker exec -i -e NODE_OPTIONS=--max-old-space-size=160 -e ADMIN_ID=$aid $w carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
           rc=${PIPESTATUS[0]}
+          # the errors this run caused get their own kind (7405), so the busy checks count only what happened by itself; 15 s for the last ones to land
+          sleep 15; to=$(date -u +%FT%TZ)
+          vps_ssh "sudo docker exec supabase-db psql -U supabase_admin -d postgres -XAtc \"update client_errors set kind = 'load_test' where kind = 'server' and created_at between '$from' and '$to' and (message ilike '%the database is busy%' or message ilike '%connection from connection pool%')\"" < /dev/null || echo "::warning::the errors of this run could not be marked as load_test"
           echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
           exit $rc
   map-tiles-status:

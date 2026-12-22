@@ -1891,7 +1891,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "I'm getting a bunch of error notifications from the site, fix it"; "Setup amazon ses and the switch to the server ASAP"
 - Rule: the site on the company's server never floods the Admins with "the database is busy" errors; the long-tail pages crawlers read are not rendered again while a good copy is fresh.
 - Done when: site_errors shows no "gave up: the database is busy" spike for 24 hours after the deploy, and the 15-minute error spike incident does not reopen.
-- Live check: sql select not exists (select 1 from client_errors where message ilike '%gave up: the database is busy%' and created_at > now() - interval '24 hours')
+- Live check: sql select not exists (select 1 from client_errors where message ilike '%gave up: the database is busy%' and kind <> 'load_test' and created_at > now() - interval '24 hours')
 
 ### REQ-124 Email first, texts only where speed matters
 - Status: done
@@ -11422,10 +11422,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 22:51 UTC
 - Owner: "Server busy keeps popping up for staff, if it’s because of inactive tabs then that should be fixed asap"
 - Rule: owned by Stop the database busy errors.
-- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
-- Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059). Dec 22: the busy errors of Dec 21 20:40Z and Dec 22 08:07Z were our own load tests (kind load_test since 7405); E-J3LQFZ (22:13Z) was the staff Leads page: the list took 5.8 s for one Sales person on the live server (vps-ops db-load run 51191817739). supabase/migrations/7405_req938_leads_page_speed.sql: 1.6 s to 0.3 s on a local copy with 700 leads, output identical
+- Test: supabase/tests/99_req805_person_reads.sql (7405 lines)
 - Done when: no busy errors from idle tabs.
-- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
+- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind <> 'load_test' and message ilike '%busy%') < 5
 
 ## REQ-939 PageSpeed Insights failing (Dec 8 2026)
 - Status: in progress
@@ -11446,7 +11446,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
 - Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors.
-- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
+- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind <> 'load_test' and message ilike '%busy%') < 5
 
 ## REQ-941 Customers see server busy (Dec 9 2026)
 - Status: done
@@ -11456,7 +11456,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059).
 - Test: GAP (an outcome count: its live check is the guard, run daily by req-live-audit)
 - Done when: no busy errors for customers.
-- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
+- Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind <> 'load_test' and message ilike '%busy%') < 5
 
 ## REQ-942 Would $200 API credits cover site AI (Dec 9 2026)
 - Status: done

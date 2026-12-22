@@ -70,6 +70,18 @@ select test.ok('7403: who may read is asked once per conversation, and the raw i
   and not has_function_privilege('authenticated', 'app.msg_items_raw(text, integer)', 'execute')
   and not has_function_privilege('anon', 'app.settings_now()', 'execute'));
 
+-- 7405 (REQ-938): the staff Leads page asks about the person and each lead with kept plans, and a load test's errors are not the site's
+select test.eq('7405: no question asked per lead is a sql function (planned again on every call)',
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang
+    where n.nspname = 'app' and l.lanname = 'sql' and (p.proname in ('sl_sees', 'sl_listed', 'sl_type', 'sl_route_ok', 'user_is_admin', 'user_va_has', 'staff_gate_ok',
+      'staff_fully_onboarded', 'staff_is_test', 'email_is_test') or p.proname ~ '^sl_row')), 0);
+select test.ok('7405: not onboarded is still kept out while the onboarding switch is on, onboarded is let in',
+  (select coalesce(bool_and(app.staff_fully_onboarded(sp.user_id) = (not coalesce((app.settings()).staff_onboarding_gate, false) or app.user_is_admin(sp.user_id)
+      or coalesce(sp.onboarding_exempt or sp.onboarding_done, true) or app.staff_is_test(sp.user_id))), true) from staff_profiles sp) and app.staff_fully_onboarded(null));
+select test.ok('7405: load_test errors are kept and left out of the real ones',
+  (select pg_get_constraintdef(oid) like '%load_test%' from pg_constraint where conname = 'client_errors_kind_check')
+  and pg_get_functiondef('app.site_errors(uuid, jsonb)'::regprocedure) like '%when ''real'' then e.kind in (''server'', ''crash'')%');
+
 -- 7041 (REQ-215): each intent signal says where it came from: a call gives the budget and the length, the newer lead form
 -- the class; with no class said, the class of the cars viewed on the site. Fixtures start with "i7041"; addresses example.test.
 insert into leads (id, kind, email, phone, name, message, created_at) values

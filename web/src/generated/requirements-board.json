@@ -9197,7 +9197,7 @@
   "asked": "Dec 7 2026 22:51 UTC",
   "done_when": "no busy errors from idle tabs.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req805_person_reads.sql (7405 lines)"
  },
  {
   "id": "REQ-939",
