@@ -11440,6 +11440,16 @@
   "test": "office-agent/agent.test.mjs (REQ-1277)"
  },
  {
+  "id": "REQ-1280",
+  "title": "Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)",
+  "done_when": "on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.",
+  "reason": "migrations/7400_req1280_lead_reply.sql; web/src/features/sales-leads/LeadActions.tsx; apps/carmacars-native/src/ui/clients/leads/LeadActions.tsx",
+  "test": "web/src/features/sales-leads/model.test.ts; supabase/tests/99_r46_lead_phone_unlock.sql (7400)"
+ },
+ {
   "id": "REQ-1283",
   "title": "Every employee can open every pay statement, with the deductions (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
