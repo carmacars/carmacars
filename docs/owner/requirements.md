@@ -13259,7 +13259,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 18 2026 10:20 UTC (Abbas)
 - Owner: "We finally got a unit. 1571 the Queensway. In Toronto, unit D. Update address everywhere and we can finally do the Google business profile. Whatever else needs updates do it."
 - Rule: the site settings, delivery origin, structured data, map pin, guides, academy, demo and sample text name 1571 The Queensway, Unit D, Toronto. Postal code M8Z 1T8 is from listings for the building: confirm unit D's code with Canada Post.
-- Proof: supabase/migrations/7240_req1210_address_queensway.sql, supabase/migrations/7242_req1210_guides_address.sql, supabase/migrations/7243_req1210_open_field_jobs_new_address.sql (Dec 22: open field jobs still said the old mailing address)
+- Proof: supabase/migrations/7240_req1210_address_queensway.sql, supabase/migrations/7242_req1210_guides_address.sql, supabase/migrations/7390_req1210_open_field_jobs_new_address.sql (Dec 22: open field jobs still said the old mailing address)
 - Test: supabase/tests/00_owner_settings.sql
 - Done when: the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.
 - Live check: view /contact has "1571 The Queensway"

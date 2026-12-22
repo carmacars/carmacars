@@ -1,4 +1,4 @@
--- 7243 (REQ-1210): open field jobs that still send staff to the old company address.
+-- 7390 (REQ-1210): open field jobs that still send staff to the old company address.
 -- Cause: field_jobs.place is copied from program_settings.company_address when the job is made (app.field_jobs_sync,
 -- 0151) and only follows it while the booking moves. 7240 changed the company address, so the open jobs at "our
 -- location" kept 2967 Dundas St W while the renter was told 1571 The Queensway.
