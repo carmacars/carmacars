@@ -41,7 +41,7 @@ test('what the browser sends is cleaned again on the server', () => {
     { kind: 'fetch', msg: 'x', url: '/pay/abcdefghijklmnopqrstuvwxyz?card=4242', status: 502.7, method: 'g e t', ray: '8a1b<script>' }], O);
   assert.equal(l.length, 2);
   assert.equal(l[0]?.msg, 'mail me at [email]');
-  assert.equal(l[1]?.url, '/pay/:token');
+  assert.equal(l[1]?.url, '/pay/private');
   assert.equal(l[1]?.status, 502);
   assert.equal(l[1]?.method, 'GET');
   assert.equal(l[1]?.ray, '8a1bscript');
