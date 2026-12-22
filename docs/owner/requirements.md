@@ -13756,3 +13756,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
 - Test: supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)
 - Done when: on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".
+
+### REQ-1281 The app never closes on an error
+- Status: in progress
+- Asked: Dec 22 2026 20:17 UTC (Abbas)
+- Owner: "A bunch of the stuff on the Karma Cars app results in the app crashing. Fix it ASAP."
+- Rule: an error in the app never closes it: the page or part says so with Try again, and the error is sent to the site's error list. Every portal screen opens on an iPhone without closing the app.
+- Proof: apps/carmacars-native/src/ui/problem.tsx, src/logic/report-error.ts, app/_layout.tsx (boundaries, the catch of errors outside a draw), src/ui/screen/render.tsx (parts are elements, a tab change no longer breaks the hooks); built, not yet live
+- Test: apps/carmacars-native/src/logic/report-error.test.ts, scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build
+- Done when: the Simulator tour opens every portal's screens with no close, and a week of the store build shows no crash in App Store Connect.

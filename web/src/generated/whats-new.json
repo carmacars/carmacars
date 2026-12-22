@@ -1110,7 +1110,8 @@
      "A forgotten clock-out holds only that person's pay. Set when they finished and it is paid by itself.",
      "An owner statement that fails a payout check waits alone with one To do naming what is wrong; the rest are paid without a press.",
      "A renter waiting at pickup with nobody there sends you an urgent alert every 10 minutes until someone takes the To do.",
-     "A renter's job 2 hours out that nobody acknowledged alerts you every 30 minutes."
+     "A renter's job 2 hours out that nobody acknowledged alerts you every 30 minutes.",
+     "App errors now arrive in the same crash list as the website's, marked with the app version."
     ],
     "renters": [
      "Play today's Rewards game as soon as you have an account. The points are saved for you until your first request.",
@@ -1123,7 +1124,8 @@
      "Your commissions are approved by themselves once the rental is returned and paid in full, and the month has ended.",
      "You only get jobs without a shift at times your availability covers: keep it up to date.",
      "Acknowledge each job in the field app, or the alerts repeat every 30 minutes.",
-     "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do."
+     "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do.",
+     "The app no longer closes when something goes wrong on a page. Press Try again, or go back to your home page."
     ]
    }
   }

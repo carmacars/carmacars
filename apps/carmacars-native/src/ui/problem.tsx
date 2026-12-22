@@ -6,7 +6,7 @@ import { errorReport } from '@/logic/report-error';
 import { color, space, type } from '@/theme';
 import { Button } from '@/ui/kit';
 
-// REQ-1279: nothing in the app caught an error, so on a phone any error in any screen, tap or timer closed the whole app.
+// REQ-1281: nothing in the app caught an error, so on a phone any error in any screen, tap or timer closed the whole app.
 // Now an error in one part of a page leaves the rest of the page, an error in a page shows Try again, an error in a tap or
 // a timer leaves the screen as it was, and each is sent to the site's error list.
 const sent = new Set<string>();

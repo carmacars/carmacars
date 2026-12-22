@@ -208,7 +208,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
     if (C) return <Part key={n.c} id={n.c}><C p={n.p} kids={n.kids} ctx={ctx} /></Part>;
     // the area maps of the Admin slices (src/ui/clients): children arrive already drawn
     const A = AREA_CLIENTS[n.c];
-    // REQ-1279: an element, never a call: called, its hooks belonged to the place on the page, so a tab or filter that put
+    // REQ-1281: an element, never a call: called, its hooks belonged to the place on the page, so a tab or filter that put
     // another part in that place changed the number of hooks and closed the app
     if (A) return <AreaScreen.Provider value={ctx}><Part key={n.c} id={n.c}><A p={drawProps(n.p) as Record<string, unknown>} kids={n.kids?.length ? <Nodes nodes={n.kids} /> : undefined} ctx={ctx} /></Part></AreaScreen.Provider>;
     return <Missing id={n.c} kids={n.kids} />;

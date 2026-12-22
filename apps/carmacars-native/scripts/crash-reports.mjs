@@ -1,4 +1,4 @@
-// REQ-1279: the crashes TestFlight testers sent, from the App Store Connect API (apps-native.yml, platform crash-reports).
+// REQ-1281: the crashes TestFlight testers sent, from the App Store Connect API (apps-native.yml, platform crash-reports).
 // The log is public: never a tester's name, email, device name or comment; only versions, the exception and the stack.
 import { createSign } from 'node:crypto';
 

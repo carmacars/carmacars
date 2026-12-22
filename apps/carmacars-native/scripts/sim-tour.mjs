@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1279: the crash check on the iPhone Simulator. The real iOS app (a Release build whose site is the local one) signs in
+// REQ-1281: the crash check on the iPhone Simulator. The real iOS app (a Release build whose site is the local one) signs in
 // as each portal and opens its screens one after the other (src/ui/tour.ts); this script hands out the screens, follows their
 // links, and when the app closes it records the screen it was on, keeps the crash report, and starts it again from the next.
 // Errors the app caught itself (src/ui/problem.tsx) are read from the local site's error list. Run by apps-native.yml

@@ -5,7 +5,7 @@ import { screenHref } from '@/logic/links';
 import type { createClient } from '@/api/client';
 import type { MobileSession } from '@/shared';
 
-// REQ-1279: the crash check on the iPhone Simulator (scripts/sim-tour.mjs). Only a build whose site is the local one can
+// REQ-1281: the crash check on the iPhone Simulator (scripts/sim-tour.mjs). Only a build whose site is the local one can
 // run it (never a store build): the app signs in as the test person the script made, then opens the screens the script
 // names, one after the other, and sends back the links each page holds. The script sees the app close, and on which screen.
 const setting = (k: string): string | null => { const v = Platform.OS === 'ios' ? Settings.get(k) : null; return typeof v === 'string' && v ? v : null; };

@@ -26,7 +26,7 @@ import { catchAll, PageProblem, setHere } from '@/ui/problem';
 // The root of the app: the shared state, the black header of every screen, the offline bar and the app lock. Links from
 // outside (universal links and app links to carmacars.ca, carmacars://) are turned into screens by app/+native-intent.tsx;
 // a tapped alert is opened by the push listener (src/push).
-// REQ-1279: an error never closes the app: every screen, and the frame around them, has a Try again page
+// REQ-1281: an error never closes the app: every screen, and the frame around them, has a Try again page
 catchAll();
 export { PageProblem as ErrorBoundary };
 export const unstable_settings = { screenErrorBoundary: PageProblem };

@@ -528,7 +528,7 @@ jobs:
           cd apps/carmacars-native
           APP_REVIEW_PASSWORD="$PW" bundle exec fastlane ios review
 
-  # REQ-1279 (Abbas Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
+  # REQ-1281 (Abbas Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
   # testers' phones, from App Store Connect. Logs are public: only the version, the iOS version and the stack are printed.
   crash-reports:
     if: inputs.platform == 'crash-reports'
@@ -545,7 +545,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: node apps/carmacars-native/scripts/crash-reports.mjs
 
-  # REQ-1279: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
+  # REQ-1281: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
   sim-tour:
     if: inputs.platform == 'sim-tour'
