@@ -358,5 +358,41 @@ select test.eq('it joins the held run on a line of its own, once, with a payout 
 update field_pay_runs r set payouts_held_at = h.payouts_held_at from prx_h9 h where h.id = r.id and r.payouts_held_at is distinct from h.payouts_held_at;
 select test.eq('...and the site says why', (select app.commission_pay_problem(c.id) is not null from staff_commissions c where c.id = test.id('prx_c2')), true);
 
+-- ================================================================ 10. REQ-1272 (7375): the run checks itself, line by line
+-- May 2026: Over's expense changes before the pay is sent, Open never clocked out, Good is fine
+select test.mk_user(x, 'field') from unnest(array['prx_good', 'prx_over', 'prx_open']) x;
+update staff_profiles set onboarding_exempt = true where user_id in (test.id('prx_good'), test.id('prx_over'), test.id('prx_open'));
+insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
+select test.id(x), 'bank_transfer', x, '003', '54321', 'v1.cccc.dddd', '5678', true from unnest(array['prx_good']) x;
+insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (date '2026-05-05', 'other', 'prx parking paid by Over', 1500, test.id('prx_admin'));
+insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
+select test.id('prx_over'), id, 1500, description, 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx parking paid by Over';
+insert into field_shifts (staff_id, started_at, ended_at) values
+  (test.id('prx_good'), timestamptz '2026-05-05 10:00 America/Toronto', timestamptz '2026-05-05 14:00 America/Toronto'),
+  (test.id('prx_over'), timestamptz '2026-05-05 10:00 America/Toronto', timestamptz '2026-05-05 14:00 America/Toronto'),
+  (test.id('prx_open'), timestamptz '2026-05-06 10:00 America/Toronto', timestamptz '2026-05-06 12:00 America/Toronto'),
+  (test.id('prx_open'), timestamptz '2026-05-07 10:00 America/Toronto', null);
+create temp table prx_may as select app.payroll_month_tick(timestamptz '2026-06-10 10:00 America/Toronto') as v;
+update staff_reimbursements set amount_cents = 1400 where description = 'prx parking paid by Over';
+insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
+values (test.id('prx_over'), 'bank_transfer', 'prx_over', '003', '54321', 'v1.cccc.dddd', '5678', true);
+select app.payroll_upkeep(app.today());
+create function test.prx_may_line(p text) returns text language sql as $$
+  select coalesce((select format('%s|%s', q.status, q.call_approved_at is not null) from field_pay_lines l left join payouts q on q.field_pay_line_id = l.id and q.status <> 'cancelled'
+    where l.run_id = (select (v ->> 'run_id')::uuid from prx_may) and l.staff_id = test.id(p)), 'no line') $$;
+select test.eq('the run approves itself with someone still clocked in: the good line is sent, the bad one is held, the open shift waits alone',
+  format('%s / %s / %s / %s', (select v ->> 'approved' from prx_may), test.prx_may_line('prx_good'), test.prx_may_line('prx_over'), test.prx_may_line('prx_open')),
+  'true / approved|t / pending_approval|f / no line');
+select test.eq('one To do for each held person, none to approve the run', (select string_agg(t.task_type, ',' order by t.task_type) from tasks t
+   where t.status = 'open' and (t.related_id = (select (v ->> 'run_id')::uuid from prx_may) or t.related_id in (select l.id from field_pay_lines l where l.staff_id = test.id('prx_over')))
+     and t.task_type in ('payroll_approve', 'pay_line_check', 'payroll_open_shift')), 'pay_line_check,payroll_open_shift');
+update staff_reimbursements set amount_cents = 1500 where description = 'prx parking paid by Over';
+update field_shifts set ended_at = timestamptz '2026-05-07 12:00 America/Toronto' where staff_id = test.id('prx_open') and ended_at is null;
+select app.payroll_upkeep(app.today());
+select app.payroll_upkeep(app.today());
+select test.eq('once both are fixed the next daily job pays them: hours of both days, no To do left, nothing twice',
+  format('%s / %s / %s / %s', test.prx_may_line('prx_over'), test.prx_may_line('prx_open'), (select l.minutes_total from field_pay_lines l where l.staff_id = test.id('prx_open')),
+    (select count(*) from tasks t where t.status = 'open' and (t.dedupe_key like 'payroll_open_shift:' || test.id('prx_open') || ':%' or t.related_id in (select l.id from field_pay_lines l where l.staff_id = test.id('prx_over'))))), 'approved|t / pending_approval|f / 240 / 0');
+
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
