@@ -172,6 +172,8 @@ test('REQ-152: the merged lead pages open All leads, the type chip set and the o
 });
 
 import { isBusy } from './busy.ts';
+import { GAMES, JAR_MAX, JAR_MIN, jarCookies, jarRound, jarVerdict } from '../games/rules.ts';
+import { bucketLabel, listDays, rangeOf, share } from '../leads-dashboard/model.ts';
 test('BR-460: a busy database is not a missing lead', () => {
   assert.equal(isBusy(new Error('The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-02AGOT.')), true);
   assert.equal(isBusy(new Error('Timed out acquiring connection from connection pool.')), true);
@@ -206,4 +208,64 @@ test('REQ-716: a busy read keeps the person\'s last good list (5 minutes), any o
   await assert.rejects(read('u1:all', () => Promise.reject(new Error('Lead not found'))), /not found/);
   t += 5 * 60_000;
   await assert.rejects(read('u1:all', busy), /busy/);
+});
+
+// REQ-1250 (cookie jar) and REQ-1249/1254 (Leads dashboard ranges): folded here, the unit file budget is full.
+
+// 7343 (REQ-1250): the cookie jar. Every guess wins the drawn prize, so the rules only fix what is shown.
+const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+test('the cookie jar is a game of its own, after the gas pump, as the database lists it', () => {
+  assert.equal(GAMES[GAMES.length - 1], 'jar');
+  assert.equal(new Set(GAMES).size, GAMES.length);
+});
+
+test('a jar holds between the minimum and the maximum, and the three guesses are different, in order, with the right one among them', () => {
+  for (let s = 1; s <= 500; s++) {
+    const r = jarRound(seeded(s));
+    assert.ok(r.count >= JAR_MIN && r.count <= JAR_MAX, `count ${r.count}`);
+    assert.equal(r.choices.length, 3);
+    assert.ok(r.choices[0]! < r.choices[1]! && r.choices[1]! < r.choices[2]!, r.choices.join(','));
+    assert.ok(r.choices.includes(r.count));
+    assert.ok(r.choices[0]! > 0);
+  }
+  assert.equal(jarRound(() => 0).count, JAR_MIN);
+  assert.equal(jarRound(() => 0.999999).count, JAR_MAX);
+});
+
+test('the words after a guess: spot on, close (within 10 percent) or not quite', () => {
+  assert.equal(jarVerdict(60, 60), 'spot');
+  assert.equal(jarVerdict(64, 60), 'close');
+  assert.equal(jarVerdict(54, 60), 'close');
+  assert.equal(jarVerdict(40, 60), 'off');
+  assert.equal(jarVerdict(26, 24), 'close');
+});
+
+test('one cookie for each in the count, all inside the jar', () => {
+  for (const n of [JAR_MIN, 50, JAR_MAX]) {
+    const c = jarCookies(n, seeded(n));
+    assert.equal(c.length, n);
+    for (const k of c) assert.ok(k.x >= 6 && k.x <= 94 && k.y >= 0 && k.y <= 100, `${k.x},${k.y}`);
+  }
+});
+
+
+// REQ-1249: today, 7, 30, 90 days and all time. The database falls back to 30 for anything else, so does the page.
+test('the range comes from the query string, and anything else is 30 days', () => {
+  for (const r of ['today', '7', '30', '90', 'all']) assert.equal(rangeOf(r), r);
+  for (const r of [undefined, '', '365', 'week', '7; drop table']) assert.equal(rangeOf(r), '30');
+});
+test('the claim list follows the range', () => {
+  assert.deepEqual(['today', '7', '30', '90', 'all'].map((r) => listDays(rangeOf(r))), [1, 7, 30, 90, 730]);
+});
+test('bucket labels: the hour, the day, the month', () => {
+  assert.equal(bucketLabel('2026-12-03T00:00', 'hour'), '12 am');
+  assert.equal(bucketLabel('2026-12-03T14:00', 'hour'), '2 pm');
+  assert.equal(bucketLabel('2026-12-03T12:00', 'hour'), '12 pm');
+  assert.equal(bucketLabel('2026-12-03T00:00', 'day'), 'Dec 3');
+  assert.equal(bucketLabel('2026-02-01T00:00', 'month'), 'Feb 2026');
+});
+test('a share is a whole percent, and a dash when there is nothing to divide by', () => {
+  assert.equal(share(1, 3), '33%');
+  assert.equal(share(0, 0), '-');
 });

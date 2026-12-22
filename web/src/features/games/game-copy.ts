@@ -14,6 +14,7 @@ export const GAME_WORDS = {
   slots: { title: 'Pull to win', pitch: 'Pull the lever on the CarmaCars slot machine. Every spin wins a discount.' },
   drop: { title: 'Prize drop', pitch: 'Turn the handle for a prize capsule. Every capsule holds a discount.' },
   mystery: { title: 'Pick a box', pitch: 'Pick one of three mystery boxes. Every box holds a discount.' },
+  jar: { title: 'Guess the cookies', pitch: 'Guess how many cookies are in the jar. Every guess wins a discount.' },
   pump: { title: 'Fill it to $100', pitch: 'Stop the pump on exactly $100.00 to win a discount. It is a game of skill: the meter speeds up, slows down and can jump near the end. One cent over or under and this game has no prize.' }
 } as const;
 

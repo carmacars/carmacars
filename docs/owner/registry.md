@@ -72,6 +72,10 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ: 1258 (1257 li80px: stale winners rewritten for the January 2027 core update)
 - Migration: 7347 (7340 li80px REQ-1257; 7339 is req1059 spread cron)
 
+## Next free (Dec 21 2026 21:10Z, e18vui claim)
+- REQ: unchanged (e18vui builds 1249, 1250, 1254 as recorded by a9vtm5)
+- Migration: 7361 (7358 cookie jar game kind, 7359 lead dashboard read, 7360 guides: e18vui REQ-1250/1254/1249)
+
 ## Next free (Dec 20 2026 02:40Z, a9vtm5 claim)
 - REQ: 1227 (unchanged)
 - Migration: 7331 (7324 is taken by 2y5y6j REQ-1059; 7325-7329 left free for unrecorded claims; 7330 a9vtm5 REQ-426 3-row SUVs listed under 7 seats get the seat table value)
