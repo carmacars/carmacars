@@ -105,6 +105,8 @@ insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_bir
 select b.id, test.id('driver:r78_rita'), 'renter', 'Rita Secretname', date '1990-05-05', 'X1234-SECRETLIC', 'G2', 40, '26_plus' from bookings b where b.booking_number = 'R78A2';
 update vehicles set vin = '3R78ASECRETVIN001', plate = 'R78PLATE' where id = test.id('vehicle:r78_a');
 
+-- this file makes more calls than the seeded 10 a minute; the limit has its own line below
+update channel_partners set calls_per_minute = 60 where partner_id is not null;
 create temp table r78k as
   select 'a' who, pg_temp.adm('channel_key_create', jsonb_build_object('partner', (select id from channel_partners where partner_id = (select id from partners where business_name = '01 Motors')))) ->> 'new_key' k
   union all select 'b', pg_temp.adm('channel_key_create', jsonb_build_object('partner', (select id from channel_partners where name = 'R1278 Sauga'))) ->> 'new_key';
@@ -150,5 +152,7 @@ update bookings set is_placeholder = true, placeholder_reason = 'Insurer hold', 
  where booking_number = 'R78A4';
 select test.eq('2 a declined request and an internal hold are not in the list', (select count(*) from jsonb_array_elements(pg_temp.r78('a', 'partner_leads') -> 'data' -> 'leads') l where l -> 'car' ->> 'model' like '%r78_a'), 2::bigint);
 select test.eq('2 past days are refused', pg_temp.r78('a', 'partner_availability', '{"from": "2026-01-01"}') ->> 'code', 'refused');
+update channel_partners set calls_per_minute = 1 where name = 'R1278 Sauga';
+select test.eq('2 a partner over its calls a minute is refused', pg_temp.r78('b', 'partner_leads') ->> 'code', 'rate');
 select pg_temp.adm('channel_key_revoke', jsonb_build_object('id', (select id from channel_keys where key_hash = encode(sha256(convert_to((select k from r78k where who = 'a'), 'UTF8')), 'hex'))));
 select test.eq('2 a revoked key is refused at once', pg_temp.r78('a', 'partner_leads') ->> 'code', 'key');
