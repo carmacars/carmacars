@@ -9,5 +9,5 @@ A renter called to say the car was parked with the key in the gas tank, yet agen
 - Calls in Messages show their summary.
 - A renter's call saying the car is back stops the late notices and opens a Fleet To do to confirm the return.
 
-## For Fleet
+## For staff
 - A call saying the car was dropped off opens your urgent To do to check the car and confirm the return.
