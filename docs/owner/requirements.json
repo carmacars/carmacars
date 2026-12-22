@@ -18277,12 +18277,14 @@
     "status": "in progress",
     "asked": "Dec 21 2026 20:34 UTC (Abbas: \"every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. ... This is all stuff I've mentioned before, and I don't like that I'm repeating it. Please make sure that anything else I've said before also gets done.\")",
     "owner_quote": "\"every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact\"",
-    "rule": "each insurer's claims and billing phone is a Quo contact named as the company (\"Intact Insurance\", company field the same); each adjuster's phone is a contact named \"Jane Doe (Intact Insurance)\". They follow every edit (new insurer, new adjuster, a changed phone, a renamed company) through the Quo contact sync, and the site's call and text threads carry the same name and the insurer id. A phone typed with an extension (\"416 555 0100 x123\") is the number without the extension.",
+    "rule": "each insurer's claims and billing phone is a Quo contact named as the company (\"Intact Insurance\", company field the same); each adjuster's phone is a contact named \"Jane Doe (Intact Insurance)\". They follow every edit (new insurer, new adjuster, a changed phone, a renamed company) through the Quo contact sync, and the site's call and text threads carry the same name and the insurer id. A phone typed with an extension (\"416 555 0100 x123\") is the number without the extension. A line several people or companies share is named as the company (or companies), and its call lists the claims of each. A company without a claims phone gets the line it publishes.",
     "done_when": "on the live site a call or text from an adjuster's or insurer's number shows the company (and adjuster) as the caller's name in the call log, and Admin > Settings > Quo contacts lists the insurer and adjuster numbers as synced.",
-    "proof": "supabase/migrations/7362_req1264_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts",
+    "proof": "supabase/migrations/7406_req1264_insurer_lines.sql, supabase/migrations/7362_req1264_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1264 lines)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7362')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7362')",
+      "sql select not exists (select 1 from insurers i where i.is_active and i.claims_phone is null and exists (select 1 from bookings b where b.insurer_id = i.id))",
+      "sql select not exists (select 1 from app.insurer_lines_v l left join quo_contacts c on c.number = l.n where l.n is not null and c.state is distinct from 'synced')"
     ]
   },
   {
