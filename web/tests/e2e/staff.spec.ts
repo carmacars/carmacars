@@ -154,6 +154,11 @@ test('va: customer service reviews a request from the queue and sends the offer'
   await check(page, 'va queue');
   await page.screenshot({ path: `${SHOTS}/va-queue-${info.project.name}.png`, fullPage: true });
   await page.goto('/staff/today'); await expect(page.getByTestId('digest')).toBeVisible(); await check(page, 'va today');
+  // REQ-357: a staff member's profile form opens with what was saved
+  await page.goto('/staff/profile', { waitUntil: 'networkidle' });
+  await page.getByTestId('sp-display').fill('Casey S.'); await page.getByTestId('sp-display-save').click();
+  await expect(page.getByTestId('sp-display-msg')).toBeVisible();
+  await page.reload({ waitUntil: 'networkidle' }); await expect(page.getByTestId('sp-display')).toHaveValue('Casey S.');
   await page.goto('/staff/requests'); await expect(page.getByTestId('requests')).toContainText(req.booking_number); await check(page, 'va requests');
   await page.goto('/staff'); await page.locator(`a[href^="/staff/bookings/${req.booking_number}"]`).first().click();
   await page.waitForURL(new RegExp(`/staff/bookings/${req.booking_number}`));
