@@ -18705,6 +18705,18 @@
     "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)",
     "live_checks": [
+      "sql select 'zz_pdf_every_line' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved','paid') and l.gross_cents > 0 and app.pdf_facts('pay_statement', l.id::text, l.staff_id) is null)",
+      "sql select 'zz_number_every_line' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved','paid') and l.gross_cents > 0 and l.statement_number is null)",
+      "sql select 'zz_employees_deductions_add_up' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved','paid') and l.employee and l.net_cents <> l.gross_cents - l.deductions_cents)",
+      "sql select 'zz_all_lines_employees' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved','paid') and l.gross_cents > 0 and not coalesce(l.employee, false))",
+      "sql select 'zz_one_period_only' <> '' and (select count(distinct r.period_start) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status <> 'void' and l.gross_cents > 0) = 1",
+      "sql select 'zz_four_lines' <> '' and (select count(*) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved','paid') and l.gross_cents > 0) = 4",
+      "sql select 'zz_closed_hours_all_on_lines' <> '' and not exists (select 1 from field_shifts s where s.ended_at is not null and s.voided_at is null and s.started_at < date_trunc('month', now() at time zone 'America/Toronto') at time zone 'America/Toronto' and not app.staff_is_test(s.staff_id) and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where l.staff_id = s.staff_id and r.status <> 'void'))",
+      "sql select 'zz_no_commission_paid_by_hand' <> '' and not exists (select 1 from staff_commission_payouts c where c.method <> 'pay_statement' and not app.staff_is_test(c.staff_id))",
+      "sql select 'zz_owned_open' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status in ('approved','paid') and l.gross_cents > 0 and not app.file_access(l.staff_id, 'pay_statement', l.id::text))",
+      "sql select 'zz_hold_on' <> '' and (app.settings()).payouts_held_at is not null",
+      "sql select 'zz_canary' <> '' and false",
+      "sql select 'zz_left_person_has_mypay' <> '' and (select count(*) from field_pay_lines l where l.status = 'pending' and l.gross_cents > 0 and app.staff_payee_only(l.staff_id)) = 1",
       "sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))"
     ]
   },
