@@ -1896,7 +1896,7 @@
     "owner_quote": "\"Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?\"",
     "rule": "every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.",
     "done_when": "every template shows both blocks and the schema validates; no thin page remains in the sitemaps.",
-    "proof": "web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)",
+    "proof": "web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts). Dec 22 live check of 85 pages of every kind in the sitemaps: every search template that opened shows the business block and the ways to rent (vehicle, place, airport, body shop, detailing, deals, events, trackers, guides, Turo pages), all structured data parses, shortest search page 666 words. Open: 32 of 40 sampled addresses in sitemap-priority say noindex; migration 7404 (REQ-1176 follow-up) removes them. Set done when that is live and the sample is clean",
     "test": "web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)",
     "live_checks": [
       "view /car-rental/toronto has \"Send a request online with no payment\"",
@@ -18561,27 +18561,32 @@
     "id": "REQ-1249",
     "title": "Game stats by day, 7, 30, 90 days and all time, with a chart",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"I want to be able to look at game lead or game plays or whatever, not just for 30 days, but also by the day, 7 days on a chart, 90 days, all time, stuff like that.\"",
     "rule": "the game stats page has ranges today, 7, 30, 90 days and all time, with a chart.",
     "done_when": "each range shows on the live page.",
-    "proof": "none yet",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Shipped in a train before 4z47",
+    "test": "supabase/tests/62_contact_capture.sql",
+    "live_checks": [
+      "sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)"
+    ]
   },
   {
     "id": "REQ-1250",
     "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well.\"",
     "rule": "the game is built once (kit for Almash) with the same lead capture and reward rules as the other games.",
     "done_when": "the game is live on CarmaCars and on each live Almash brand.",
-    "proof": "none yet",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open",
+    "test": "web/src/features/sales-leads/model.test.ts",
+    "live_checks": [
+      "sql select 'jar' = any (app.game_kinds()) and coalesce((app.settings()).game_weights ->> 'jar', '0')::numeric > 0",
+      "sql select exists (select 1 from game_plays where game::text = 'jar')"
+    ]
   },
   {
     "id": "REQ-1251",
@@ -18626,27 +18631,33 @@
     "id": "REQ-1254",
     "title": "One central lead dashboard for every lead source",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"I should also be able to see these stats for phone number boxes and for incomplete profiles and for referral codes and whatever else. It should just be a central lead dashboard area. This is a perfect example of info being spread out across too many areas. This is in a completely different area than other leads and this happens across many components of the website.\"",
     "rule": "one Leads dashboard with game-style stats (captures, claims, requests, bookings, revenue, discounts) per source: games, phone boxes, incomplete profiles, referral codes and every other source, with the REQ-1249 ranges; scattered copies removed; the plays and claims numbers checked.",
     "done_when": "the live dashboard shows every source and the old scattered pages link to it.",
-    "proof": "none yet",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Shipped in a train before 4z47",
+    "test": "supabase/tests/62_contact_capture.sql",
+    "live_checks": [
+      "sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)",
+      "code web/src/app/admin/renters/Leads.tsx has \"lead_dashboard\""
+    ]
   },
   {
     "id": "REQ-1255",
     "title": "Partner car requests post to that partner's WhatsApp group by themselves",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it.\"",
     "rule": "a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.",
     "done_when": "a test request for a partner car posts car and dates to its group.",
-    "proof": "none yet",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit)",
+    "test": "supabase/tests/61_01_motors_partner.sql",
+    "live_checks": [
+      "sql select (select count(*) >= 2 from partners where whatsapp_group_name is not null)",
+      "sql select exists (select 1 from partner_wa_posts where sent_at is not null)"
+    ]
   },
   {
     "id": "REQ-1256",

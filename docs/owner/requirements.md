@@ -1416,7 +1416,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-170 Full SEO pages: business info and every offering
 - Status: in progress
-- Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)
+- Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts). Dec 22 live check of 85 pages of every kind in the sitemaps: every search template that opened shows the business block and the ways to rent (vehicle, place, airport, body shop, detailing, deals, events, trackers, guides, Turo pages), all structured data parses, shortest search page 666 words. Open: 32 of 40 sampled addresses in sitemap-priority say noindex; migration 7404 (REQ-1176 follow-up) removes them. Set done when that is live and the sample is clean
 - Test: web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)
 - Asked: many times; Nov 28 19:57
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
@@ -13609,22 +13609,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a live hot visitor alert shows score, colour and reasons.
 
 ### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "I want to be able to look at game lead or game plays or whatever, not just for 30 days, but also by the day, 7 days on a chart, 90 days, all time, stuff like that."
 - Rule: the game stats page has ranges today, 7, 30, 90 days and all time, with a chart.
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Shipped in a train before 4z47
+- Test: supabase/tests/62_contact_capture.sql
 - Done when: each range shows on the live page.
+- Live check: sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)
 
 ### REQ-1250 A cookie jar guessing game, on CarmaCars and every Almash brand
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
 - Rule: the game is built once (kit for Almash) with the same lead capture and reward rules as the other games.
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open
+- Test: web/src/features/sales-leads/model.test.ts
 - Done when: the game is live on CarmaCars and on each live Almash brand.
+- Live check: sql select 'jar' = any (app.game_kinds()) and coalesce((app.settings()).game_weights ->> 'jar', '0')::numeric > 0
+- Live check: sql select exists (select 1 from game_plays where game::text = 'jar')
 
 ### REQ-1251 App: pull to refresh on every page, smooth
 - Status: in progress
@@ -13654,22 +13657,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the parity list has no open row and a non-Admin account opens its own portal.
 
 ### REQ-1254 One central lead dashboard for every lead source
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "I should also be able to see these stats for phone number boxes and for incomplete profiles and for referral codes and whatever else. It should just be a central lead dashboard area. This is a perfect example of info being spread out across too many areas. This is in a completely different area than other leads and this happens across many components of the website."
 - Rule: one Leads dashboard with game-style stats (captures, claims, requests, bookings, revenue, discounts) per source: games, phone boxes, incomplete profiles, referral codes and every other source, with the REQ-1249 ranges; scattered copies removed; the plays and claims numbers checked.
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/7380_req1254_lead_dashboard.sql (app.lead_dashboard, one read for every source and range); web/src/features/leads-dashboard/LeadDashboard.tsx, on web/src/app/admin/renters/Leads.tsx and web/src/app/staff/game-leads/page.tsx. Shipped in a train before 4z47
+- Test: supabase/tests/62_contact_capture.sql
 - Done when: the live dashboard shows every source and the old scattered pages link to it.
+- Live check: sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)
+- Live check: code web/src/app/admin/renters/Leads.tsx has "lead_dashboard"
 
 ### REQ-1255 Partner car requests post to that partner's WhatsApp group by themselves
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it."
 - Rule: a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.
-- Proof: none yet
-- Test: GAP
+- Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit)
+- Test: supabase/tests/61_01_motors_partner.sql
 - Done when: a test request for a partner car posts car and dates to its group.
+- Live check: sql select (select count(*) >= 2 from partners where whatsapp_group_name is not null)
+- Live check: sql select exists (select 1 from partner_wa_posts where sent_at is not null)
 
 ### REQ-1256 Open staff bug reports BR-500, BR-501 (Dec 21 2026)
 - Status: in progress
