@@ -11,7 +11,8 @@ Reported from the live site: four addresses in the sitemaps say noindex, and the
 - **Incident 697.** A `/rent-vs-own` address for a town that has no such page answers with a permanent redirect to the same car's
   page without the town, else the car's own page. It was a 404.
 - **Incidents 695 and 696.** A stored 404 was never cleared when the page worked again. The gsc workflow now asks the live site for
-  every stored 404: those that answer close, and those still missing are named in the run.
+  every stored 404: those that answer close, and those still missing are named in the run. An old trim address under another
+  spelling (`/cars/ford/f-150/2020/limited/...`) now reaches its page in one redirect, not two.
 - The self-healing fix `gsc.car-redirect` is on again.
 
 ## Guides
