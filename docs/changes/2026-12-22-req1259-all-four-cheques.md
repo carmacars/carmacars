@@ -5,7 +5,7 @@ Two approved shares of insurer cheques were left off the held staff run, because
 The "Paid later" list on the payout page now says when a commission waits for the academy. It used to name the next payday.
 
 ## Guides
-None: no screen, button or path changed.
+No guide change: the list and its place are the same, only the reason text differs.
 
 ## For admins
 - "Paid later" on Owner money > This run now shows when a commission waits for the academy.
