@@ -5385,13 +5385,13 @@
     "id": "REQ-320",
     "title": "Working rules live in CLAUDE.md and memory, in both repos",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 25 (chat turns 6167, 6233, 6235)",
     "owner_quote": "\"Implement what u can from here so ur smarter\" / \"make sure ur following the shit in that tiktok i sent\" / \"why dont u just add all that stuff to ur memory or something\"",
     "rule": "The ten working rules sit in CLAUDE.md and in memory, and the Almash repo carries them too. CLAUDE.md has them for CarmaCars; this REQ holds the instruction.",
     "done_when": "both repos' CLAUDE.md and memory hold the rules.",
-    "proof": "CarmaCars half: CLAUDE.md:29-43 (working rules 1 to 13). Left: the Almash repos and project memory are outside this repo and not checked here",
-    "test": "GAP",
+    "proof": "CarmaCars half: CLAUDE.md:29-43 (working rules 1 to 13). Dec 22: almashdev/almash CLAUDE.md on main carries the same rules, and project memory holds them in working-rules.md",
+    "test": "none (docs): the live checks read CLAUDE.md",
     "live_checks": [
       "doc CLAUDE.md has \"Read once, edit once, test once\"",
       "doc CLAUDE.md has \"Be honest, not agreeable\""
@@ -14160,7 +14160,8 @@
     "proof": "supabase/migrations/6398_req1037_receipt_paid_with.sql (app.payment_paid_with: the card and its last four only for a card payment, else Interac e-Transfer, Cash, Cheque, Bank transfer, Bank debit or Paid by your insurer; app.notification_payload adds paid_with to renter_payment_receipt and renter_booking_confirmed and drops the card on file from a payment not made by card; app.deposit_line gives the deposit's own method on the confirmation and on rental started, and a card hold names the card that was held, never the card on file); emails/src/emails/renter_payment_receipt.mjs and renter_booking_confirmed.mjs (\"Paid with\", \"Security deposit\" from deposit_line), emails/src/variables.mjs; supabase/seed/6398_gen_catalogue.mjs",
     "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1037 section: an e-Transfer receipt says Interac e-Transfer and names no card; a card receipt names the card used; a deposit to come by e-Transfer and a deposit paid by e-Transfer name no card)",
     "live_checks": [
-      "code supabase/migrations/6398_req1037_receipt_paid_with.sql has \"REQ-1037\""
+      "code supabase/migrations/6398_req1037_receipt_paid_with.sql has \"REQ-1037\"",
+      "sql select exists (select 1 from notification_outbox where code = 'renter_payment_receipt' and created_at > timestamptz '2026-12-12 00:00+00' and payload ->> 'paid_with' ilike '%interac e-transfer%')"
     ]
   },
   {
@@ -16524,7 +16525,9 @@
     "proof": "supabase/migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.",
     "test": "web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)",
     "live_checks": [
-      "code supabase/migrations/6563_req1041_set_car_plate.sql has \"REQ-1041\""
+      "code supabase/migrations/6563_req1041_set_car_plate.sql has \"REQ-1041\"",
+      "sql select not exists (select 1 from vehicles v where app.plate_needed(v))",
+      "sql select not exists (select 1 from tasks where task_type = 'plate_needed' and status not in ('done', 'cancelled'))"
     ]
   },
   {
@@ -18236,7 +18239,9 @@
     "proof": "supabase/migrations/7323_req1224_worked_shift_jobs_to_a_person.sql (Dec 19 live: a job on a worked shift with nobody stayed unassigned; now it goes to that shift's person); supabase/migrations/7305_req1224_field_jobs_reach_a_person.sql (app.field_route_run wraps field_route_run_pre7305, app.fx_direct_pick)",
     "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 8, REQ-1224)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7305')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7305')",
+      "sql select not exists (select 1 from field_jobs f left join bookings b on b.id = f.booking_id where f.status in ('scheduled', 'acknowledged') and f.assigned_to is null and f.created_at < now() - interval '2 hours' and f.scheduled_at between now() and now() + interval '46 hours' and (b.id is null or b.status in ('confirmed', 'on_rent')))",
+      "sql select exists (select 1 from field_jobs f join notifications n on n.user_id = f.assigned_to and n.entity_id = f.id where f.created_at > timestamptz '2026-12-19 00:00+00' and f.shift_slot_id is null)"
     ]
   },
   {

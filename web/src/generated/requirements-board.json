@@ -3173,11 +3173,11 @@
   "id": "REQ-320",
   "title": "Working rules live in CLAUDE.md and memory, in both repos",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 25 (chat turns 6167, 6233, 6235)",
   "done_when": "both repos' CLAUDE.md and memory hold the rules.",
-  "reason": "CarmaCars half: CLAUDE.md:29-43 (working rules 1 to 13). Left: the Almash repos and project memory are outside this repo and not checked here",
-  "test": ""
+  "reason": "",
+  "test": "none (docs): the live checks read CLAUDE.md"
  },
  {
   "id": "REQ-321",

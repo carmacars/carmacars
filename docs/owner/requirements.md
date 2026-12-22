@@ -3960,9 +3960,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5041')
 
 ### REQ-320 Working rules live in CLAUDE.md and memory, in both repos
-- Status: in progress
-- Proof: CarmaCars half: CLAUDE.md:29-43 (working rules 1 to 13). Left: the Almash repos and project memory are outside this repo and not checked here
-- Test: GAP
+- Status: done
+- Proof: CarmaCars half: CLAUDE.md:29-43 (working rules 1 to 13). Dec 22: almashdev/almash CLAUDE.md on main carries the same rules, and project memory holds them in working-rules.md
+- Test: none (docs): the live checks read CLAUDE.md
 - Asked: Nov 25 (chat turns 6167, 6233, 6235)
 - Owner: "Implement what u can from here so ur smarter" / "make sure ur following the shit in that tiktok i sent" / "why dont u just add all that stuff to ur memory or something"
 - Rule: The ten working rules sit in CLAUDE.md and in memory, and the Almash repo carries them too. CLAUDE.md has them for CarmaCars; this REQ holds the instruction.
@@ -10510,7 +10510,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a receipt or booking confirmation names the way the money actually came in. A card is named only for a card payment; the card on file is never shown for an e-Transfer, cash, cheque or bank payment, for the payment or for the deposit.
 - Done when: the 6398 train is live and the next receipt for an e-Transfer says "Paid with Interac e-Transfer".
 - Live check: code supabase/migrations/6398_req1037_receipt_paid_with.sql has "REQ-1037"
-
+- Live check: sql select exists (select 1 from notification_outbox where code = 'renter_payment_receipt' and created_at > timestamptz '2026-12-12 00:00+00' and payload ->> 'paid_with' ilike '%interac e-transfer%')
 
 ### REQ-1038 Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)
 - Status: in progress
@@ -12197,7 +12197,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)
 - Done when: every car of ours shows a plate in list_cars and no "Plate needed" To do is open; checked live after the deploy.
 - Live check: code supabase/migrations/6563_req1041_set_car_plate.sql has "REQ-1041"
-
+- Live check: sql select not exists (select 1 from vehicles v where app.plate_needed(v))
+- Live check: sql select not exists (select 1 from tasks where task_type = 'plate_needed' and status not in ('done', 'cancelled'))
 
 ### REQ-1042 What's new shows every update, and release updates reach the Team WhatsApp group from the server
 - Status: in progress
@@ -13385,6 +13386,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35t_field_assign_gate.sql (section 8, REQ-1224)
 - Done when: on the live site a field job with no shift near is given to a field person within the hour and that person gets the notice.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7305')
+- Live check: sql select not exists (select 1 from field_jobs f left join bookings b on b.id = f.booking_id where f.status in ('scheduled', 'acknowledged') and f.assigned_to is null and f.created_at < now() - interval '2 hours' and f.scheduled_at between now() and now() + interval '46 hours' and (b.id is null or b.status in ('confirmed', 'on_rent')))
+- Live check: sql select exists (select 1 from field_jobs f join notifications n on n.user_id = f.assigned_to and n.entity_id = f.id where f.created_at > timestamptz '2026-12-19 00:00+00' and f.shift_slot_id is null)
 
 ### REQ-1225 Staff and owners are paid from what the wallet holds (Dec 19 2026)
 - Status: in progress
