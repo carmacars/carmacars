@@ -13724,7 +13724,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a renter's call summary shows in Messages, a call saying the car was dropped off pauses the overdue notices and opens the Fleet To do, and no booking notice says "To be confirmed".
 
 ### REQ-1271 Card forms report every failure; Airwallex.js may run; debit is said wherever a credit card was said to be required (Dec 22 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)
 - Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
 - Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
@@ -13733,7 +13733,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
 
 ### REQ-1257 Keep pages fresh for Google's January 2027 core update (Dec 21 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 02:17 UTC (Abbas sent instagram.com/p/DhFwa-djh_A, a 7-slide carousel by tommychitchat, with the words "Follow this everywhere")
 - Owner: "Follow this everywhere". The post: Google preannounced a January 2027 core update on Dec 16 that looks at freshness, especially for longer, more complex questions. Google grades (1) is it still true (prices, steps, photos, laws, products) and (2) does it answer the full question. Do not just change the date: Google's helpful content guide asks if you change dates to seem fresh when the content has not substantially changed. Three moves: find old winners (pages that still get clicks but have not been touched in a while), fix what changed, answer the next question (the follow-ups people ask) and then update the date.
 - Rule: a date on a page is the day its facts really changed, never a stamp (REQ-1093, already live: factsUpdated, content_updated_at moved by the content trigger only). New: a landing page or guide with 3 or more Search Console clicks in 28 days and no content change for 180 days joins the Search Console rewrite queue with reason "stale" (migration 7340); the writer then writes it again from today's live facts and the searches people use, and only that moves its date. Same daily limit and 28-day no-repeat as the other reasons. Shown in Admin > Marketing > SEO with the reason in words. Pages whose prices and fees come from live data (cars, rates, fees, delivery) are already true each day. Almash brands: the same rule goes to each brand's own SEO repo (this thread's access is CarmaCars only); handed to the coordinator.
