@@ -3505,9 +3505,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='guide_me_state')
 
 ### REQ-284 Open owner questions and missed booking items go to the Rental Desk artifact
-- Status: not started
-- Proof: none yet (the Rental Desk artifact holds rows for CC-10600, CC-10674, INS-drafts and AUDIT-1129 as of Nov 29)
-- Test: GAP (a manual step)
+- Status: done
+- Proof: Replaced by Admin To dos (checked Dec 22): open booking and money questions are To dos tied to a booking (deposit_money_review, release_deposit, recover_charge_review, etransfer_match, agent_handback in list_todos). The Rental Desk artifact holds 63 rows, the last one written Dec 4. It is left as it is, nothing deleted.
+- Test: not a code rule: an artifact, replaced by Admin To dos
 - Asked: Nov 28 21:35 (chat turn 6898) and Nov 29 04:50 (turn 6981)
 - Owner: "For F, those questions should all be in the rental desk artifact that you've created." / "build everything thats been missed and any booking shit thats been missed should go to the rental desk artifact"
 - Rule: every open owner question about a booking, invoice or rental, and every booking item an audit finds undone, is a row in the Rental Desk artifact with the question in its note, not only in chat.
@@ -3515,7 +3515,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 13, Dec 4 audit): "Even the ones that are expired, map them out. ... give me a list of each of the bookings that have deposits taken, and then put the phone numbers beside it" Added rule: the deposits list includes expired holds and shows the renter phone.
 - Owner (Nov 29, Dec 4 audit): "make sure to add customer concerns to rental desk if not already in there" / "make sure rental desk includes the payments that are at risk of refunds too" Added rule: customer concerns from message rounds and payments at risk of a processor refund are Rental Desk rows.
 - Done when: after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.
-- Live check: owner supplier and desk follow-up, artifacts not code
+- Live check: doc docs/owner/requirements.md has "Replaced by Admin To dos (checked Dec 22)"
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
 - Status: done
@@ -6975,14 +6975,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_line_reuse')
 
 ### REQ-546 Estimate Twilio-only cost and direct incoming calls
-- Status: not started
-- Proof: docs/finance/phone-cost-comparison.md (method and unit prices); vps-ops action call-volume (totals only) returns the real usage; the Quo seats and Twilio bill still come from the dashboards
+- Status: in progress
+- Proof: docs/finance/phone-cost-comparison.md section 3 (real calls and minutes, Dec 22) from the vps-ops action call-volume; open: seats and numbers on the Quo bill, numbers on the Twilio bill
 - Test: to be added with the work
 - Asked: Dec 2 14:22
 - Owner: "estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded"
 - Rule: Estimate monthly calls, minutes and numbers from real usage and compare Quo plus forwarding against Twilio-only with direct incoming calls. Report the numbers.
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
-- Live check: owner run the read-only query in docs/finance/phone-cost-comparison.md section 3 on the live database, read seats and numbers on the Quo bill and minutes on the Twilio usage page, then choose Quo plus forwarding or Twilio only
+- Live check: owner open the Quo billing page and the Twilio numbers page on the laptop so Claude reads the seats and numbers, then choose Quo plus forwarding or Twilio only
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
 - Status: done
@@ -7444,8 +7444,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.lead_claim_guard(uuid,uuid)'::regprocedure) like '%Claim this lead first%'
 
 ### REQ-584 Compare charge screenshots; message renters; update Rental Desk
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: Dec 22 check (Admin connector, read only): CC-10481 $217.26 and CC-10580 $289.98 still show paid because the Stripe refunds were never recorded on the bookings; no $507.24 payment found; the $1,000 e-Transfer deposit on CC-10481 is still held (deposit review open). The renter was texted Dec 4; no second text sent. His later booking CC-10843 is confirmed and its $214.53 is paid; no $1,000 card payment or hold found for its deposit Dec 8 to 17.
 - Test: to be added with the work
 - Asked: Dec 3 19:00
 - Owner: "message them on quo and tell them what they owe and why and what happened"

@@ -565,7 +565,7 @@ jobs:
           echo "== texts last 90 days (in, out)"
           P "select count(*) filter (where direction = 'in'), count(*) filter (where direction = 'out') from phone_activity where kind = 'text' and started_at >= now() - interval '90 days'"
           REMOTE
-          echo "::notice title=call-volume::$(sed -n '/== last 90 days/{n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
+          echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
 
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
