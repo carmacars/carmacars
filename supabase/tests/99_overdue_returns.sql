@@ -220,6 +220,17 @@ select app.pickup_wait_sweep(now() + interval '22 minutes');
 select test.eq('a person took the To do: no more alerts',
   (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-10')::text), 2);
 select test.ok('"you''re all set" no longer goes before the handover is recorded', not (app.settings()).notify_trip_started);
+-- a renter's job near its time that nobody acknowledged alerts the person on it and the Admins, every 30 minutes until acknowledged
+select app.job_cover_sweep(now());
+select app.job_cover_sweep(now());
+select test.eq('job not acknowledged: one urgent alert to the person on it per 30 minutes',
+  (select count(*)::text || '/' || max(payload ->> 'assigned_to') from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered'
+     and payload ->> 'field_job_id' = test.id('or10:job')::text), '1/' || test.id('or_fleet'));
+select app.job_cover_sweep(now() + interval '31 minutes');
+update field_jobs set status = 'acknowledged', acknowledged_at = now() where id = test.id('or10:job');
+select app.job_cover_sweep(now() + interval '62 minutes');
+select test.eq('it repeats until the job is acknowledged, then stops',
+  (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered' and payload ->> 'field_job_id' = test.id('or10:job')::text), 2);
 -- the return reminder says "tomorrow": only when the return is on the next Toronto day (fixed dates)
 select test.mk_booking('OR-11', 'ORY', 'or_w', '2027-03-02 07:00', '2027-03-02 23:30', 'confirmed');
 select test.mk_booking('OR-12', 'ORV', 'or_w', '2027-03-02 07:00', '2027-03-03 09:00', 'confirmed');
