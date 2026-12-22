@@ -5036,7 +5036,7 @@
   "status": "in progress",
   "asked": "Nov 8 (chat turns 3541, 3589; dates inferred)",
   "done_when": "a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.",
-  "reason": "Dec 22 (owner: \"applicants that pass the AI interview for sales should be hired automatically\"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; tests/99_r35k_rates_location.sql checks the default. Live after the train with 7395 deploys. Earli...",
+  "reason": "Dec 22 (owner: \"applicants that pass the AI interview for sales should be hired automatically\"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; tests/99_r35k_rates_location.sql checks who is and is not hired. The deploy hires nobody: older pa...",
   "test": "supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql"
  },
  {
