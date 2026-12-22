@@ -11238,5 +11238,15 @@
   "done_when": "Sales can email an owner lead that has only an email, without a call first.",
   "reason": "migrations/7344_req1256_email_without_phone.sql",
   "test": "supabase/tests/99_offer_claims.sql (7344)"
+ },
+ {
+  "id": "REQ-1268",
+  "title": "No offer or booking on a car that is still out",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 23:40 UTC (Abbas: \"Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.\")",
+  "done_when": "an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.",
+  "reason": "migrations/7366_req1268_car_still_out_guard.sql",
+  "test": "supabase/tests/99_overdue_returns.sql (section 9)"
  }
 ]
