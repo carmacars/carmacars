@@ -264,6 +264,16 @@ create temp table prx_ex as select onboarding_exempt from staff_profiles where u
 update staff_profiles set onboarding_exempt = false where user_id = test.id('prx_unsent');
 select app.payroll_lines_refresh(true);
 select test.eq('held by the academy: off the line, no payday promised', (select l.commission_cents || '|' || test.prx_later() || '|' || (app.academy_pay_hold(l.staff_id) is not null) from field_pay_lines l where l.staff_id = test.id('prx_unsent')), '0|6000|0||true');
+-- 7371: the share of an insurer's cheque is never held by the academy; the same person's other commissions are
+create temp table prx_bill as select b.id, b.bill_to, b.insurer_id from bookings b join staff_commissions c on c.booking_id = b.id where c.id = test.id('prx_com');
+set session_replication_role = replica;
+update bookings set bill_to = 'insurer', insurer_id = coalesce(insurer_id, gen_random_uuid()) where id = (select id from prx_bill);
+set session_replication_role = origin;
+select test.eq('an insurer cheque''s share is paid while the academy is open', (app.fp_commissions(test.id('prx_unsent'), app.today()) ->> 'cents') || '|' || (test.prx_later() like '6000|6000|20%'), '6000|true');
+set session_replication_role = replica;
+update bookings b set bill_to = p.bill_to, insurer_id = p.insurer_id from prx_bill p where b.id = p.id;
+set session_replication_role = origin;
+select test.eq('any other commission still waits for it', app.fp_commissions(test.id('prx_unsent'), app.today()) ->> 'cents', '0');
 select test.eq('a run that is not held takes no late commission', app.pay_line_add_commissions((select id from field_pay_lines where staff_id = test.id('prx_unsent')), array[test.id('prx_com')]), 0);
 create temp table prx_held as select id, payouts_held_at from field_pay_runs where id = (select run_id from field_pay_lines where staff_id = test.id('prx_unsent'));
 update field_pay_runs set payouts_held_at = now() where id = (select id from prx_held);
