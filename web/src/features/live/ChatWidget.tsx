@@ -136,7 +136,7 @@ export function ChatWidget() {
     if (!cfg.chat || conv || open || !greetingAllowed(path ?? '/') || greetAutomated()) return;
     const g = greetVisit();
     if (g.done) return;
-    const page = path ?? '/';
+    const page = storedPath(path ?? '/')!;
     let live = true;
     let t: ReturnType<typeof setTimeout> | undefined;
     const plan = (after: number) => {
