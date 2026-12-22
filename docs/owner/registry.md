@@ -7,6 +7,11 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 22 2026 08:55Z, release thread, renumber)
+- REQ: 1274 (unchanged)
+- Migration: 7382
+- Renumbered because deploy applies by version and 7351 patched door text that later live migrations changed (4z40 deploy failed at 7351): 3u4k81 7351/7352 are now 7377/7378 (7377 adds its door branch at the door's start, 7357's way); e18vui 7358-7360 are now 7379-7381. 7340 li80px, 7342-7343 zvypsa are already applied live. RULE: a migration that patches a function by matching its text must be written against the live function (door: add the branch at its start, never match text) and sent only with a number above the live maximum.
+
 ## Next free (Dec 22 2026 03:40Z, release thread, kzndfv 7376)
 - REQ: 1274 (unchanged)
 - Migration: 7377 (7376 kzndfv REQ-1273 owner statements check themselves before approval)
