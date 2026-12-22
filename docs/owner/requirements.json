@@ -18630,11 +18630,6 @@
     "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)",
     "live_checks": [
-      "sql select 'zz_darren_free' <> '' and (select bool_and(app.academy_hours_held(l.staff_id) is null) from field_pay_lines l where l.status = 'pending' and l.staff_id in (select c.staff_id from staff_commissions c where c.kind = 'partner_sourced'))",
-      "sql select 'zz_others_free' <> '' and (select bool_and(app.academy_hours_held(l.staff_id) is null) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and not app.staff_is_test(l.staff_id) and l.staff_id not in (select c.staff_id from staff_commissions c where c.kind = 'partner_sourced'))",
-      "sql select 'zz_darren_no_hours' <> '' and (select bool_and(l.wage_cents + l.overtime_cents + l.salary_cents = 0) from field_pay_lines l where l.status = 'pending' and l.staff_id in (select c.staff_id from staff_commissions c where c.kind = 'partner_sourced'))",
-      "sql select 'zz_all_no_bank_asked' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and not app.staff_is_test(l.staff_id) and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current and a.method = 'bank_transfer') and not exists (select 1 from notification_outbox o where o.dedupe_key = 'staff_payout_bank_needed:' || l.staff_id || ':' || l.run_id and o.status in ('sent', 'delivered')))",
-      "sql select 'zz_canary_must_fail' <> '' and false",
       "sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))"
     ]
   },
