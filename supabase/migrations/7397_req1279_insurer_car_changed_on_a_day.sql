@@ -57,7 +57,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     (select format('booking %s, %s to %s', x.booking_number, app.fmt_at(x.pickup_at), app.fmt_at(coalesce(x.checked_in_at, x.return_at))) from bookings x
       where x.vehicle_id = p_vehicle and x.id <> p_booking and x.blocks_calendar and x.status in ('pending_payment', 'confirmed', 'on_rent', 'returned', 'closed')
         and not app.unpaid_hold_over(x) and not app.booking_is_placeholder(x.id)
-        and greatest(x.pickup_at, x.car_since) < p_to and coalesce(x.checked_in_at, x.return_at) > p_from
+        and greatest(x.pickup_at, x.car_since) < p_to
+        -- one still out holds the car past its planned return
+        and coalesce(x.checked_in_at, case when x.status = 'on_rent' then greatest(x.return_at, now()) else x.return_at end) > p_from
       order by x.pickup_at limit 1),
     (select format('booking %s, until %s', x.booking_number, app.fmt_at(s.swapped_at)) from booking_vehicle_swaps s join bookings x on x.id = s.booking_id
       where s.from_vehicle_id = p_vehicle and x.id <> p_booking and x.blocks_calendar and x.status in ('on_rent', 'returned', 'closed')
@@ -71,15 +73,23 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 revoke all on function app.car_held_by(uuid, uuid, timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function app.car_held_by(uuid, uuid, timestamptz, timestamptz) to service_role;
 
--- a car change moves days between owners: a draft statement that shows this rental is built again at once, so it is never
--- approved with the old days (job_statements_refresh does the rest within 10 minutes)
+-- a car change moves days between owners: the draft statements of every owner of the rental's cars are built again at once,
+-- so none is approved with the old days. A held draft is not rebuilt by build_owner_statement: it refuses the change.
 create function app.booking_drafts_rebuild(p_booking uuid) returns void
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare s record;
 begin
-  for s in select distinct st.owner_id, st.statement_month from owner_statement_lines l join owner_statements st on st.id = l.owner_statement_id
-            where l.booking_id = p_booking and st.status = 'draft' and coalesce(st.statement_number, '') not like 'MTD-%' order by 1, 2 loop
-    perform app.build_owner_statement(s.owner_id, s.statement_month, null);
+  for s in select st.id, st.owner_id, st.statement_month, st.statement_number, st.held_at,
+                  exists (select 1 from owner_statement_lines l where l.owner_statement_id = st.id and l.booking_id = p_booking) as shows_it
+             from owner_statements st
+            where st.status = 'draft' and coalesce(st.statement_number, '') not like 'MTD-%'
+              and (st.owner_id in (select g.owner_id from app.booking_segments(p_booking) g)
+                   or exists (select 1 from owner_statement_lines l where l.owner_statement_id = st.id and l.booking_id = p_booking))
+            order by st.owner_id, st.statement_month loop
+    if s.held_at is null then perform app.build_owner_statement(s.owner_id, s.statement_month, null);
+    elsif s.shows_it then
+      raise exception 'Owner statement % is held and shows this rental: an Admin releases or corrects it first', s.statement_number using errcode = '23514';
+    end if;
   end loop;
 end $$;
 revoke all on function app.booking_drafts_rebuild(uuid) from public, anon, authenticated;
@@ -202,8 +212,9 @@ begin
     raise exception 'Take the car change back first, then change the calendar setting' using errcode = '23514';
   end if;
   if exists (select 1 from owner_statement_lines l join owner_statements st on st.id = l.owner_statement_id
-              where l.booking_id = b.id and l.vehicle_id = b.vehicle_id and l.line_type = 'rental' and st.status not in ('void', 'draft')) then
-    raise exception 'The owner of the % was already credited for its days on an approved statement: an Admin corrects that statement first', app.vehicle_name(b.vehicle_id) using errcode = '23514';
+              where l.booking_id = b.id and l.vehicle_id = b.vehicle_id and l.line_type = 'rental' and st.status not in ('void', 'draft')
+              having sum(coalesce(l.earned_days, 0)) > (select coalesce(sum(g.days) filter (where not g.is_last), 0) from app.booking_segments(b.id) g where g.vehicle_id = b.vehicle_id)) then
+    raise exception 'The owner of the % was already credited for these days on an approved statement: an Admin corrects that statement first', app.vehicle_name(b.vehicle_id) using errcode = '23514';
   end if;
   if b.blocks_calendar then
     v_blocker := app.car_held_by(p_to, b.id, s.swapped_at, b.return_at);

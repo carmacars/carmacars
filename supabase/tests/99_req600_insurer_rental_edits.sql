@@ -199,6 +199,9 @@ create function test.rq6two(p jsonb) returns jsonb language sql as $$
 select test.throws('REQ-1279: not from before the pickup', $$select test.rq6two(jsonb_build_object('driven_from', now() - interval '13 days'))$$, '%between the pickup%');
 select test.throws('REQ-1279: not ahead of time', $$select test.rq6two(jsonb_build_object('driven_from', now() + interval '1 day'))$$, '%once it happened%');
 select test.throws('REQ-1279: not a day on which the other rental still had the car', $$select test.rq6two(jsonb_build_object('driven_from', date_trunc('hour', now()) - interval '6 days 12 hours'))$$, '%taken on these dates%');
+set session_replication_role = replica; update bookings set status = 'on_rent' where id = (test.rq6b('before')).id; set session_replication_role = origin;
+select test.throws('REQ-1279: not while another renter still has the car, even past its return', $$select test.rq6two(jsonb_build_object('driven_from', app.local_date((test.rq6b('two')).pickup_at) + 7))$$, '%taken on these dates%');
+set session_replication_role = replica; update bookings set status = 'confirmed' where id = (test.rq6b('before')).id; set session_replication_role = origin;
 select test.throws('REQ-1279: a day needs its car', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'driven_from', '2026-01-01'))$$, '%goes with vehicle_id%');
 select test.rq6two(jsonb_build_object('driven_from', app.local_date((test.rq6b('two')).pickup_at) + 7));
 select test.eq('REQ-1279: 7 days to the first car, 13 to the second, on the booking and in the owners'' split', (select (j #>> '{cars_driven,0,days}', j #>> '{cars_driven,1,days}',
@@ -228,6 +231,9 @@ select app.build_owner_statement(v.owner_id, date_trunc('month', (test.rq6b('two
 create function test.rq6two_draft_lines() returns bigint language sql as $$ select count(*) from owner_statement_lines l join owner_statements st on st.id = l.owner_statement_id
   where l.booking_id = (test.rq6b('two')).id and l.vehicle_id::text = test.rq6v('car2') ->> 'vehicle_id' and st.status = 'draft' $$;
 select test.ok('REQ-1279: the draft statement has the second car''s days', test.rq6two_draft_lines() > 0);
+update owner_statements st set held_at = now() where st.status = 'draft' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = st.id and l.booking_id = (test.rq6b('two')).id and l.vehicle_id::text = test.rq6v('car2') ->> 'vehicle_id');
+select test.throws('REQ-1279: a held statement with these days stops the change', $$select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car3') ->> 'vehicle_id'))$$, '%is held and shows this rental%');
+update owner_statements st set held_at = null where st.status = 'draft' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = st.id and l.booking_id = (test.rq6b('two')).id and l.vehicle_id::text = test.rq6v('car2') ->> 'vehicle_id');
 select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car3') ->> 'vehicle_id'));
 select test.eq('REQ-1279: the mistake is taken back, the real swap and each owner''s days stay', (select ((select string_agg(s.segment_days::text, ',' order by s.segment_starts_at) from booking_splits s where s.booking_id = b.id),
     b.vehicle_id::text = test.rq6v('car3') ->> 'vehicle_id', b.car_since = b.pickup_at + interval '3 days', b.owner_id = (select v.owner_id from vehicles v where v.id::text = test.rq6v('car1') ->> 'vehicle_id'))::text
