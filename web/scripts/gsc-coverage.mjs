@@ -8,7 +8,7 @@
 // files, so every run looks at a different slice. The API allows 2,000 inspections a day per property; the workflow's
 // eight runs a day at 150 stay under it. Never prints the token.
 import fs from 'node:fs';
-import { coverageBucket, coverageShares, emptyBuckets, knownPages, knownPageState, pageKind, pickSample } from '../src/features/seo/coverage.ts';
+import { coverageBucket, coverageShares, emptyBuckets, knownPages, knownPageState, missingPaths, pageKind, pickSample } from '../src/features/seo/coverage.ts';
 
 const AT = process.env.AT ?? '';
 const SITE = process.env.SITE ?? '';
@@ -88,7 +88,19 @@ if (process.env.PAGES && fs.existsSync(process.env.PAGES)) {
   }));
   console.log(`::notice title=coverage::${known} pages Google shows checked on the site: ${gone} answered 404, 410 or 5xx (stored as errors for the self-healing)`);
 }
-const out = { inspected: done, by_state: byState, by_kind: byKind, by_bucket: byBucket, by_part: byPart, errors, urls, known_checked: known, known_gone: gone };
+// 7404: the stored 404s (MISSING: a JSON list of paths) asked again on the live site, redirects followed: the ones that answer are
+// handed back (live_ok), so a page that works again closes its incident
+const liveOk = [];
+if (process.env.MISSING && fs.existsSync(process.env.MISSING)) {
+  const paths = missingPaths(fs.readFileSync(process.env.MISSING, 'utf8'));
+  for (const p of paths) {
+    let s = 0;
+    try { s = (await fetch(BASE + p, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30_000) })).status; } catch { /* no answer: asked again next run */ }
+    if (s >= 200 && s < 300) liveOk.push(p);
+  }
+  console.log(`::notice title=coverage::${paths.length} stored 404s asked again on the site: ${liveOk.length} answer now, ${paths.length - liveOk.length} still missing${paths.length > liveOk.length ? ` (${paths.filter((p) => !liveOk.includes(p)).slice(0, 10).join(' ')})` : ''}`);
+}
+const out = { live_ok: liveOk, inspected: done, by_state: byState, by_kind: byKind, by_bucket: byBucket, by_part: byPart, errors, urls, known_checked: known, known_gone: gone };
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(out));
 const sh = coverageShares(byBucket);
 const share = (x) => (x === null ? 'n/a' : `${Math.round(x * 100)}%`);

@@ -62,6 +62,14 @@ export function knownPages(rows: Array<{ kind: string; key: string; impressions?
   return rows.filter((r) => r.kind === 'page' && /^\/[a-z0-9/._-]*$/.test(r.key) && !r.key.startsWith('/api/'))
     .sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0)).slice(0, Math.max(0, n)).map((r) => r.key);
 }
+/** 7404: the stored 404s as app.gsc_missing_paths answers them (sb.sh prints rows: [{"v": [...]}]), as clean site paths. */
+export function missingPaths(text: string): string[] {
+  try {
+    const j = JSON.parse(text) as unknown;
+    const v = Array.isArray(j) && j[0] && typeof j[0] === 'object' ? (j[0] as { v?: unknown }).v : j;
+    return (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === 'string' && /^\/[a-z0-9/._-]*$/.test(x));
+  } catch { return []; }
+}
 // only the page families whose last segment is a place (a /cars/ or /about page ending in -co or -me is a real 404)
 const PLACE_FAMILY = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(?:car-rental|t|body-shop|buy|detailing|rent-vs-own|in|accident-help)\/[^/]+/;
 const FOREIGN_END = new RegExp(`-(${CA_CODES.filter((c) => c !== 'on').join('|')}|${US_CODES}|${MX_CODES})(?:-\\d+)?/?$`);
