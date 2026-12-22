@@ -11298,5 +11298,15 @@
   "done_when": "on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.",
   "reason": "migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines)"
+ },
+ {
+  "id": "REQ-1269",
+  "title": "Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no \"To be confirmed\" place (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 02:59 UTC (Abbas: \"It's back\", CC-10837; the coordinator's review of the case at 03:00 UTC)",
+  "done_when": "on the live site a renter's call summary shows in Messages, a call saying the car was dropped off pauses the overdue notices and opens the Fleet To do, and no booking notice says \"To be confirmed\".",
+  "reason": "migrations/7372_req1269_calls_and_return_place.sql; office-agent/briefs/common.md",
+  "test": "supabase/tests/99_overdue_returns.sql (section 9)"
  }
 ]

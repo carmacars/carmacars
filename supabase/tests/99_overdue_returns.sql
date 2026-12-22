@@ -144,3 +144,27 @@ select test.eq('budgets: Cloudflare first (what it sent today plus what is left 
   (select ((b ->> 'cf_budget')::int = (b ->> 'cf_used')::int + (b ->> 'cf_left')::int)::text || ':' || (b ->> 'resend_budget') from (select public.server_email_budgets() b) x),
   (select 'true:' || s.notify_resend_daily_budget from app.settings() s));
 select test.ok('budgets: the next midnight is ahead', (public.server_email_budgets() ->> 'midnight')::timestamptz > now());
+
+-- ---------------------------------------------------------------- 9. a call that says the car is back (7372, REQ-1269)
+select test.mk_vehicle('ORX', 'or_o');
+select test.mk_booking('OR-9', 'ORX', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 hour'), 'on_rent');
+select test.ok('words: dropped off, left the car, the key in the gas tank count; a plan to return or "not returned" does not',
+  app.call_says_returned('Drew had left the vehicle at the old address.') and app.call_says_returned('They would leave the key in the gas tank.')
+  and not app.call_says_returned('He will return the car Friday and asked to extend.') and not app.call_says_returned('She has not returned the car yet.'));
+insert into phone_threads (id, number, renter_id, booking_id) values (test.id('or9:thread'), '+14165550909', test.id('renter:or_r'), test.id('booking:OR-9'));
+insert into phone_activity (id, thread_id, kind, direction, started_at, duration_seconds, booking_id, renter_id)
+values (test.id('or9:call'), test.id('or9:thread'), 'call', 'in', now() - interval '20 minutes', 50, test.id('booking:OR-9'), test.id('renter:or_r'));
+select test.eq('a call with no summary yet files nothing', (select count(*)::int from return_claims where booking_id = test.id('booking:OR-9')), 0);
+update phone_activity set quo_summary = '["Drew had left the vehicle at the old address.", "The key is in the gas tank."]' where id = test.id('or9:call');
+select test.eq('Quo''s summary arrives: the return report is filed from the call, the overdue notices stop, Fleet gets the To do',
+  (select c.status || '/' || (c.note like 'From the renter''s call%left the vehicle%')::text from return_claims c where c.booking_id = test.id('booking:OR-9'))
+  || '/' || (select coalesce(return_state, '-') from bookings where id = test.id('booking:OR-9'))
+  || '/' || (select count(*)::text from tasks where task_type = 'return_claim_review' and booking_id = test.id('booking:OR-9') and status = 'open'),
+  'pending/true/returned_pending_confirmation/1');
+update phone_activity set quo_summary = '["Drew had left the vehicle at the old address.", "Asked about the deposit."]' where id = test.id('or9:call');
+select test.eq('a later summary edit files no second report', (select count(*)::int from return_claims where booking_id = test.id('booking:OR-9')), 1);
+select test.ok('Messages and the agents read the call with Quo''s summary',
+  exists (select 1 from app.msg_items('r:' || test.id('renter:or_r'), 60) i where i.channel = 'call' and i.body like 'Call, 0 min. Drew had left the vehicle%'));
+select test.eq('a notice prints our address for a leg at our location, never "To be confirmed"',
+  (select (p ->> 'return_place') || '|' || (p ->> 'pickup_place') from (select app.ntf_booking(test.id('booking:OR-9')) p) x),
+  (select coalesce(nullif(btrim(s.company_address), ''), 'Our location') || '|' || coalesce(nullif(btrim(s.company_address), ''), 'Our location') from app.settings() s));

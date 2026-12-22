@@ -13654,3 +13654,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines)
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
+
+### REQ-1269 Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no "To be confirmed" place (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 02:59 UTC (Abbas: "It's back", CC-10837; the coordinator's review of the case at 03:00 UTC)
+- Owner: "It's back" (CC-10837: the renter called twice on Dec 21 to say the car was parked at the old address with the key in the gas tank; agents still told them to keep it, the site sent overdue and final notices, agents promised calls nobody made and kept "checking" an extension e-Transfer staff had confirmed on Dec 14, and every reminder said the return place was "To be confirmed").
+- Rule: Messages and message_thread show a call with Quo's summary (quo_summary; ai_summary was empty). An inbound call whose summary says the car was returned, dropped off or left (or where the key is), on a booking out within a day of its return or later, files the renter's return report (0532) from the call: overdue notices stop and Fleet gets the urgent To do. Booking notices print app.booking_leg_place (our address, the airport or the owner's), never "To be confirmed". Agents read recent calls and payments before writing, never promise a call, and never call a confirmed payment "being checked" (office-agent/briefs/common.md).
+- Proof: supabase/migrations/7372_req1269_calls_and_return_place.sql; office-agent/briefs/common.md
+- Test: supabase/tests/99_overdue_returns.sql (section 9)
+- Done when: on the live site a renter's call summary shows in Messages, a call saying the car was dropped off pauses the overdue notices and opens the Fleet To do, and no booking notice says "To be confirmed".
