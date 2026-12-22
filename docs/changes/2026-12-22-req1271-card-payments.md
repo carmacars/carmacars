@@ -4,6 +4,7 @@ Renters with only a debit card read "a credit card in your name" and left. A deb
 
 ## For renter
 - The offer email and the car page now say a debit card is welcome: choose debit when you pay, the deposit is higher.
+- A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount.
 ## For staff
 - Nothing changes in the screens; renters ask about debit less.
 ## For admin
