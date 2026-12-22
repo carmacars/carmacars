@@ -6,6 +6,7 @@ import { answer, answerFailed, personFirst, staffNote, type VisitorMessageState 
 import { pausedNote } from '@/features/chat/reply-path';
 import { chatAutoReplyOn } from '@/server/auto-reply';
 import { foreignOrigin } from '@/lib/security/same-origin';
+import { storedPage } from '@/lib/track/shared';
 
 // Live chat (migration 0060), the visitor's side: open or continue a conversation, send a message (the assistant
 // answers while no person has the chat), ask for a person, leave contact details, end the chat. The conversation's
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
       case 'open': {
         if (!b.vid || !UUID.test(b.vid)) return NextResponse.json({ ok: false, error: 'bad ids' }, { status: 400, headers: H });
         const user = await currentUser().catch(() => null);
-        const p = { vid: b.vid, sid: b.sid && UUID.test(b.sid) ? b.sid : null, page: str(b.page, 300), slug: str(b.slug, 120), token, greeting: b.greeting ? 'true' : 'false', greeting_page: b.greeting ? str(b.greeting_page, 300) : undefined,
+        const p = { vid: b.vid, sid: b.sid && UUID.test(b.sid) ? b.sid : null, page: storedPage(b.page), slug: str(b.slug, 120), token, greeting: b.greeting ? 'true' : 'false', greeting_page: b.greeting ? storedPage(b.greeting_page) : undefined,
           device: str(b.device, 10), city: req.headers.get('cf-ipcity'), region: req.headers.get('cf-region-code'), country: req.headers.get('cf-ipcountry') };
         return NextResponse.json(await rpc('server_chat_open', { p: p as unknown as Json, p_user: user?.id }, SR), { headers: H });
       }

@@ -2813,11 +2813,11 @@
   "id": "REQ-284",
   "title": "Open owner questions and missed booking items go to the Rental Desk artifact",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 28 21:35 (chat turn 6898) and Nov 29 04:50 (turn 6981)",
   "done_when": "after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.",
   "reason": "",
-  "test": ""
+  "test": "not a code rule: an artifact, replaced by Admin To dos"
  },
  {
   "id": "REQ-285",
@@ -5493,10 +5493,10 @@
   "id": "REQ-546",
   "title": "Estimate phone carrier-only cost and direct incoming calls",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 2 14:22",
   "done_when": "A cost comparison with real usage figures is in the queue doc and sent to the owner.",
-  "reason": "docs/finance/phone-cost-comparison.md (method and unit prices; usage counts unknown: production not read)",
+  "reason": "docs/finance/phone-cost-comparison.md section 3 (real calls and minutes, Dec 22) from the vps-ops action call-volume; open: seats and numbers on the phone service bill, numbers on the phone carrier bill",
   "test": "to be added with the work"
  },
  {
@@ -5873,10 +5873,10 @@
   "id": "REQ-584",
   "title": "Compare charge screenshots; message renters; update Rental Desk",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 3 19:00",
   "done_when": "A written comparison, Rental Desk updated, renter messages sent, unrefunded deposits listed.",
-  "reason": "not started",
+  "reason": "Dec 22 check (Admin connector, read only): CC-10481 $217.26 and CC-10580 $289.98 still show paid because the card processor refunds were never recorded on the bookings; no $507.24 payment found; the $1,000 e-Transfer deposit on CC-10481 is still held (deposit review open). The renter ...",
   "test": "to be added with the work"
  },
  {
@@ -10077,7 +10077,7 @@
   "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
   "done_when": "6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.",
   "reason": "",
-  "test": "supabase/tests/99_r35sec_security.sql"
+  "test": "supabase/tests/99_r35sec_security.sql; web/src/lib/track/shared.test.ts (every private-link page skipped, no token stored by Lens, the error logs, forms, games or chat)"
  },
  {
   "id": "REQ-1097",
@@ -11323,11 +11323,11 @@
   "id": "REQ-1268",
   "title": "No offer or booking on a car that is still out",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 23:40 UTC (Abbas: \"Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.\")",
   "done_when": "an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.",
-  "reason": "migrations/7366_req1268_car_still_out_guard.sql",
-  "test": "supabase/tests/99_overdue_returns.sql (section 9)"
+  "reason": "",
+  "test": "supabase/tests/99_overdue_returns.sql (section 10)"
  },
  {
   "id": "REQ-1258",
@@ -11393,10 +11393,10 @@
   "id": "REQ-1274",
   "title": "A renter waiting at pickup alerts a person until someone takes it; agents never invent a handover; trip-started and return-day messages tell the truth (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 22 2026 13:01 UTC (CC-10865, the coordinator's review for Abbas, who was alerted at 13:01 UTC)",
   "done_when": "on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's \"I'm here\" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no \"trip started\" goes before the handover, and a same-day rental gets no \"ends tomorrow\".",
-  "reason": "migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md",
+  "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)"
  },
  {
@@ -11406,7 +11406,47 @@
   "status": "in progress",
   "asked": "Dec 22 2026 20:17 UTC (Abbas)",
   "done_when": "the Simulator tour opens every portal's screens with no close, and a week of the store build shows no crash in App Store Connect.",
-  "reason": "apps/carmacars-native/src/ui/problem.tsx, src/logic/report-error.ts, app/_layout.tsx (boundaries, the catch of errors outside a draw), src/ui/screen/render.tsx (parts are elements, a tab change no longer breaks the hooks); built, not yet live",
-  "test": "apps/carmacars-native/src/logic/report-error.test.ts, scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build"
+  "reason": "apps/carmacars-native/src/ui/problem.tsx, src/logic/report-error.ts, app/_layout.tsx (boundaries, the catch of errors outside a draw), src/ui/screen/render.tsx (parts are elements, a tab change no longer breaks the hooks), src/ui/kit.tsx Words (a sentence with a link or an amo...",
+  "test": "apps/carmacars-native/src/logic/report-error.test.ts, scripts/check-words.mjs (ci.yml fast, npm run check: words outside a Text, in every screen), scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build"
+ },
+ {
+  "id": "REQ-1278",
+  "title": "01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 18:32 UTC (Abbas)",
+  "done_when": "on the live site a key made for 01 Motors reads its own leads and the day-by-day availability, a key made for Sauga City Rentals never sees 01 Motors' cars or leads, and neither key can read prices, names or contact details.",
+  "reason": "migrations/7394_req1278_partner_api.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/partner-api.md",
+  "test": "supabase/tests/99_req624_listing_key_read_only.sql (section 2: scopes, only the listed fields, no leak, isolation between partners)"
+ },
+ {
+  "id": "REQ-1275",
+  "title": "A pickup near with no signed agreement alerts a person until someone takes it (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 18:05 UTC (the coordinator, from the CC-10843 finding; not Abbas's words)",
+  "done_when": "on the live site a confirmed booking 2 hours from pickup with no signed agreement pushes the assigned staff member and the Admins every 10 minutes until someone takes the To do or the renter signs.",
+  "reason": "migrations/7392_req1275_unsigned_agreement_near_pickup.sql",
+  "test": "supabase/tests/99_overdue_returns.sql (section 10, 7392)"
+ },
+ {
+  "id": "REQ-1276",
+  "title": "The role agents last the month on $200: a daily cap and the waste cut (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 18:10 and 18:21 UTC, Abbas: \"Office agents: How many days did it take them to use $135 of that monthly credit? Let them resume and raise the limit a little bit, because from my understanding is that we have $200 of free credits anyways, right?\" and \"Yeah, the agents have to last a month with the $200. $17 a day is way too much. Figure out where it's being wasted and fix it.\"",
+  "done_when": "after the restart the ledger shows no Toronto day over $6 for a week, and urgent chats and leads are still answered on a day near the cap.",
+  "reason": "office-agent/agent.mjs, office-agent/sdk-runner.mjs, scripts/deploy/agents.sh, migrations/7393_req1276_agent_spend_cuts.sql",
+  "test": "office-agent/sdk-runner.test.mjs (REQ-1276 daily cap), office-agent/agent.test.mjs (REQ-1276), supabase/tests/99_req556_manager_invite_door.sql (7393)"
+ },
+ {
+  "id": "REQ-1277",
+  "title": "Never trust only a renter's word on dates, prices, payments or promises (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 18:21 UTC, Abbas (on CC-10856): \"Geovanni should be dec24 I think idk. Check the dates urself don't just trust what renters say ever. Make sure that rule is followed.\"",
+  "done_when": "a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.",
+  "reason": "office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)",
+  "test": "office-agent/agent.test.mjs (REQ-1277)"
  }
 ]
