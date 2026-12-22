@@ -26267,6 +26267,7 @@ export type Database = {
           recover_charges_auto: boolean;
           payouts_held_at: string | null;
           payouts_held_by: string | null;
+          self_return_auto_complete: boolean;
         };
         Insert: {
           id?: string;
@@ -27346,6 +27347,7 @@ export type Database = {
           recover_charges_auto?: boolean;
           payouts_held_at?: string | null;
           payouts_held_by?: string | null;
+          self_return_auto_complete?: boolean;
         };
         Update: {
           id?: string;
@@ -28425,6 +28427,7 @@ export type Database = {
           recover_charges_auto?: boolean;
           payouts_held_at?: string | null;
           payouts_held_by?: string | null;
+          self_return_auto_complete?: boolean;
         };
         Relationships: [];
       };
@@ -30537,6 +30540,36 @@ export type Database = {
           is_required?: boolean;
           guide?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      return_checks: {
+        Row: {
+          booking_id: string;
+          vehicle_id: string;
+          reason: string;
+          detail: string | null;
+          raised_at: string;
+          cleared_at: string | null;
+          cleared_by: string | null;
+        };
+        Insert: {
+          booking_id: string;
+          vehicle_id: string;
+          reason: string;
+          detail?: string | null;
+          raised_at?: string;
+          cleared_at?: string | null;
+          cleared_by?: string | null;
+        };
+        Update: {
+          booking_id?: string;
+          vehicle_id?: string;
+          reason?: string;
+          detail?: string | null;
+          raised_at?: string;
+          cleared_at?: string | null;
+          cleared_by?: string | null;
         };
         Relationships: [];
       };
