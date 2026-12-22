@@ -5,7 +5,7 @@ import { AddressFields } from '@/features/forms/AddressFields';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { useAct } from '@/features/portal/useAct';
-import { addOwnerPlate, bookOwnCar, giveExitNotice, requestBuyout, saveOwnerProfile, submitPayoutAccount, type OwnerProfileInput, type PayoutInput } from '@/server/actions/owner';
+import { addOwnerPlate, adminSavePayoutAccount, bookOwnCar, giveExitNotice, requestBuyout, saveOwnerProfile, submitPayoutAccount, type OwnerProfileInput, type PayoutInput } from '@/server/actions/owner';
 import { TypedInput } from '@/components/DateInput';
 import { InfoTip } from '@/components/InfoTip';
 import { PAYOUT_FORM } from '@/features/app-words/owner-money';
@@ -100,13 +100,14 @@ export function OwnerPlateForm({ vehicleId }: { vehicleId: string }) {
   );
 }
 
-export function PayoutForm() {
+/** The owner's own form, or with ownerId the Admin owner page's (REQ-1262): one form, two doors. */
+export function PayoutForm({ ownerId }: { ownerId?: string } = {}) {
   const router = useRouter();
   const a = useAct();
   const [p, setP] = useState<PayoutInput>({ method: 'bank_transfer', account_holder: '', institution_no: '', transit_no: '', account_no: '', e_transfer_email: '' });
   const set = (k: keyof PayoutInput) => (v: string) => setP({ ...p, [k]: v });
   return (
-    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => submitPayoutAccount(p), (r) => { if (r.ok) { setP({ ...p, account_no: '' }); router.refresh(); } }); }} aria-label={PAYOUT_FORM.label}>
+    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => (ownerId ? adminSavePayoutAccount(ownerId, p) : submitPayoutAccount(p)), (r) => { if (r.ok) { setP({ ...p, account_no: '' }); router.refresh(); } }); }} aria-label={PAYOUT_FORM.label}>
       <div className="seg" role="radiogroup" aria-label={PAYOUT_FORM.how}>
         <label><input type="radio" name="pm" checked={p.method === 'bank_transfer'} onChange={() => setP({ ...p, method: 'bank_transfer' })} />{PAYOUT_FORM.bank}</label>
         <label><input type="radio" name="pm" checked={p.method === 'e_transfer'} onChange={() => setP({ ...p, method: 'e_transfer' })} />{PAYOUT_FORM.etransfer}</label>

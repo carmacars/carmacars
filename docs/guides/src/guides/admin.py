@@ -871,6 +871,8 @@ def build():
         'A shareholder\'s own car is split 90/10 (the share in Program settings) and pays no Insurance Fee, Tracker Fee, first and last month or tracker install.',
         f'Press {B("Shareholder\u2019s own car")}, say why (it is kept in the audit log) and confirm. Press it again to undo. Bookings already made keep their split.',
         'A first and last month or a tracker install invoice is refused for such a car, from any screen.',
+        'A shareholder owner\'s payout waits for nothing but a bank account: no portal sign-in, profile, invoice choice or signature.',
+        f'On a shareholder owner\'s page, {B("Payout bank account")} then {B("Enter or replace it")} saves the bank account the payout goes to. It is used at once.',
     ])
     g.task('Cancellation refunds', f'{P("Settings", "Program")}: the refund for each cancellation tier.')
     g.table([

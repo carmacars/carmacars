@@ -262,9 +262,10 @@ select test.eq('I an issued upfront invoice (not paid) funds the prepaid first a
   'first_month_insurance:30000 last_month_insurance:30000');
 select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-10-01');
 select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-11-01');
-select test.eq('I October (1 day) and November use the prepaid first month: $0 then $300 - $290.32 = $9.68',
+-- REQ-1260 (7355): Oct 31 is the batch of Oct 15; the prepaid first month pays October and November is a full month
+select test.eq('I October (the batch of Oct 15) is paid by the prepaid first month; November is a full $300',
   (select string_agg(to_char(i.period_month, 'MM') || ':' || (select sum(l.amount_cents) from owner_invoice_lines l where l.owner_invoice_id = i.id), ' ' order by i.period_month)
-     from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.status <> 'void'), '10:0 11:968');
+     from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.status <> 'void'), '10:0 11:30000');
 select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-12-01');
 select test.eq('I December is the plain monthly Insurance Fee', (select sum(l.amount_cents) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
   where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.period_month = date '2026-12-01'), 30000::numeric);
@@ -651,5 +652,64 @@ select test.eq('N an extension or rate adjustment line is owner revenue, any oth
     where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee'),
   'Rate adjustment: $925 per 14 days=owner_revenue, Winter tire fee=company_only');
 delete from booking_line_items where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee';
+-- O insurance by the 15th (REQ-1260, 7355): the prepaid first month pays the batch month only, every later month is a full
+-- month; a voided past month is not remade (REQ-1261); a shareholder's payout waits only on a bank account (REQ-1262, 7356)
+select test.mk_owner('zrm_ins');
+select test.mk_vehicle('ZROI', 'zrm_ins', p_enrolled => date '2026-10-22', p_insurance => 28400);
+select test.mk_vehicle('ZROJ', 'zrm_ins', p_enrolled => date '2026-10-10', p_insurance => 28400);
+insert into vehicle_prepaids (vehicle_id, owner_id, kind, amount_cents) values
+  (test.id('vehicle:ZROI'), test.id('owner:zrm_ins'), 'first_month_insurance', 42600),
+  (test.id('vehicle:ZROI'), test.id('owner:zrm_ins'), 'last_month_insurance', 28400),
+  (test.id('vehicle:ZROJ'), test.id('owner:zrm_ins'), 'first_month_insurance', 28400);
+select app.generate_owner_invoice(test.id('vehicle:' || c), m) from unnest(array['ZROI', 'ZROJ']) c,
+       unnest(array[date '2026-09-01', date '2026-10-01', date '2026-11-01', date '2026-12-01']) m;
+select test.eq('O (Insurance Fee less prepaid, a car) a start on Oct 22 is the Oct 15 batch: October paid by the prepaid, November and December a full $284; Oct 10 is the Sep 15 batch: October a full month',
+  (select string_agg(v.plate || ':' || to_char(i.period_month, 'MM') || '=' || (select sum(l.amount_cents) from owner_invoice_lines l
+            where l.owner_invoice_id = i.id and l.kind in ('insurance_fee', 'prepaid_credit')), ',' order by v.plate, i.period_month)
+     from owner_invoices i join (values ('ZROI'), ('ZROJ')) v (plate) on test.id('vehicle:' || v.plate) = i.vehicle_id where i.kind = 'monthly' and i.status <> 'void'),
+  'ZROI:10=0,ZROI:11=28400,ZROI:12=28400,ZROJ:10=28400,ZROJ:11=28400,ZROJ:12=28400');
+select test.eq('O the prepaid first month is drawn for the first month only; the last month is untouched',
+  (select string_agg(v.plate || ':' || p.kind || '=' || p.applied_cents, ',' order by v.plate, p.kind) from vehicle_prepaids p join (values ('ZROI'), ('ZROJ')) v (plate) on test.id('vehicle:' || v.plate) = p.vehicle_id),
+  'ZROI:first_month_insurance=28400,ZROI:last_month_insurance=0,ZROJ:first_month_insurance=28400');
+select app.owner_invoice_void(test.id('zrm_admin'), jsonb_build_object('id', i.id, 'reason', 'test void'))
+  from owner_invoices i where i.vehicle_id = test.id('vehicle:ZROJ') and i.period_month = date '2026-11-01';
+select test.ok('O a voided past month is not made again by the run',
+  app.generate_owner_invoice(test.id('vehicle:ZROJ'), date '2026-11-01') is null);
+update owners set is_shareholder = true where id = test.id('owner:zrm_ins');
+select test.eq('O a shareholder owner''s payout waits only on a bank account', app.owner_payout_blockers(test.id('owner:zrm_ins')), array['bank']);
+update owners set is_shareholder = false where id = test.id('owner:zrm_ins');
+-- O 7369: what the prepaid first month already paid is read from live invoices; a stale counter that still counts credits
+-- on bills voided since (live Dec 22: October got a day's credit) no longer shrinks the first month's credit
+select set_config('app.owner_line_correction', 'on', false);
+update owner_invoice_lines l set amount_cents = -916 from owner_invoices i
+ where i.id = l.owner_invoice_id and i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-10-01' and l.kind = 'prepaid_credit';
+update vehicle_prepaids set applied_cents = 42600 where vehicle_id = test.id('vehicle:ZROI') and kind = 'first_month_insurance';
+select app.owner_invoice_first_month(i.id) from owner_invoices i
+ where i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-10-01' and i.status <> 'void';
+select set_config('app.owner_line_correction', '', false);
+select test.eq('O the first month is paid in full by the prepaid even when its counter counted voided bills',
+  (select sum(l.amount_cents)::text || '/' || (select applied_cents from vehicle_prepaids where vehicle_id = test.id('vehicle:ZROI') and kind = 'first_month_insurance')
+     from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
+    where i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-10-01' and i.status <> 'void' and l.kind in ('insurance_fee', 'prepaid_credit')),
+  '0/28400');
+-- O 7369: a reissue that gives back part of an invoice another statement also took part of leaves it partly deducted
+-- (live: ST-1021 and ST-1022 were refused "owner_invoice cannot go from deducted to partially_deducted")
+select test.ok('O an invoice can go from deducted back to partially deducted',
+  exists (select 1 from status_transitions where entity = 'owner_invoice' and from_status = 'deducted' and to_status = 'partially_deducted'));
+-- O the payout run chart (REQ-1263, 7357): a held statement sends nothing; Approve this run makes the payouts, and the
+-- chart's total is exactly what they add up to
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, held_at)
+values (test.id('st:zrm_run'), 'ST-ZRMRUN', test.id('owner:zrm_ins'), date '2027-05-01', date '2027-06-10', 'draft', 41500, 41500, now());
+update program_settings set payouts_held_at = now() where id = (app.settings()).id;
+select test.eq('O a held run sends nothing to Airwallex', jsonb_array_length(app.server_payouts_due() -> 'send'), 0);
+select test.eq('O the held statement shows as held on the chart',
+  (select x ->> 'statement_status' from jsonb_array_elements(app.payout_run_chart(test.id('zrm_admin'), date '2027-05-01') -> 'owners') x
+    where x ->> 'statement_number' = 'ST-ZRMRUN'), 'held');
+select app.payout_run_approve(test.id('zrm_admin'));
+select test.eq('O the chart total equals the sum of the payouts the run made',
+  (select (c ->> 'owners_cents')::bigint from app.payout_run_chart(test.id('zrm_admin'), date '2027-05-01') c),
+  (select coalesce(sum(p.amount_cents), 0)::bigint from payouts p join owner_statements s on s.id = p.owner_statement_id
+    where s.statement_month = date '2027-05-01' and p.status not in ('cancelled', 'failed', 'merged')));
+select test.ok('O approving the run lifts the hold', (app.settings()).payouts_held_at is null);
 -- the cutoff above moves with the day of the month: put it back so no later file reads it (Dec 18: it left 4 and broke 99_r35g)
 update program_settings set statement_cutoff_day = 7 where id = (app.settings()).id;

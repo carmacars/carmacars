@@ -10990,6 +10990,46 @@
   "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
  },
  {
+  "id": "REQ-1260",
+  "title": "Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.",
+  "reason": "migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
+ },
+ {
+  "id": "REQ-1261",
+  "title": "One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.",
+  "reason": "migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
+ },
+ {
+  "id": "REQ-1262",
+  "title": "Shareholder owners do nothing by hand in their portals (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.",
+  "reason": "migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
+ },
+ {
+  "id": "REQ-1263",
+  "title": "One live payout chart, held until Abbas approves it (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.",
+  "reason": "migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)"
+ },
+ {
   "id": "REQ-1229",
   "title": "The role agents answer on text, WhatsApp, Instagram and Messenger, not only email",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

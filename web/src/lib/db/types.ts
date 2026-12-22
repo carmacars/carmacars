@@ -21277,6 +21277,7 @@ export type Database = {
           period_ends_on: string | null;
           invoices_owing_cents: number;
           invoice_choice: string;
+          held_at: string | null;
         };
         Insert: {
           id?: string;
@@ -21314,6 +21315,7 @@ export type Database = {
           period_ends_on?: string | null;
           invoices_owing_cents?: number;
           invoice_choice?: string;
+          held_at?: string | null;
         };
         Update: {
           id?: string;
@@ -21351,6 +21353,7 @@ export type Database = {
           period_ends_on?: string | null;
           invoices_owing_cents?: number;
           invoice_choice?: string;
+          held_at?: string | null;
         };
         Relationships: [];
       };
@@ -26262,6 +26265,8 @@ export type Database = {
           field_cards_on: boolean;
           field_cards_limit_cents: number;
           recover_charges_auto: boolean;
+          payouts_held_at: string | null;
+          payouts_held_by: string | null;
         };
         Insert: {
           id?: string;
@@ -27339,6 +27344,8 @@ export type Database = {
           field_cards_on?: boolean;
           field_cards_limit_cents?: number;
           recover_charges_auto?: boolean;
+          payouts_held_at?: string | null;
+          payouts_held_by?: string | null;
         };
         Update: {
           id?: string;
@@ -28416,6 +28423,8 @@ export type Database = {
           field_cards_on?: boolean;
           field_cards_limit_cents?: number;
           recover_charges_auto?: boolean;
+          payouts_held_at?: string | null;
+          payouts_held_by?: string | null;
         };
         Relationships: [];
       };
@@ -40665,6 +40674,7 @@ export type Database = {
           tire_size: string | null;
           tire_season: string | null;
           partner_upcharge_cents: number | null;
+          insurance_first_month: string | null;
         };
         Insert: {
           id?: string;
@@ -40764,6 +40774,7 @@ export type Database = {
           tire_size?: string | null;
           tire_season?: string | null;
           partner_upcharge_cents?: number | null;
+          insurance_first_month?: string | null;
         };
         Update: {
           id?: string;
@@ -40863,6 +40874,7 @@ export type Database = {
           tire_size?: string | null;
           tire_season?: string | null;
           partner_upcharge_cents?: number | null;
+          insurance_first_month?: string | null;
         };
         Relationships: [];
       };
@@ -42878,6 +42890,7 @@ export type Database = {
       admin_owner_applications: { Args: { p_admin: string }; Returns: Json };
       admin_owner_detail: { Args: { p_admin: string; p_owner: string }; Returns: Json };
       admin_owner_invoices: { Args: { p_admin: string; p_status?: string }; Returns: Json };
+      admin_owner_payout_account: { Args: { p_by: string; p_owner: string; p: Json }; Returns: string };
       admin_portal_people: { Args: { p_admin: string; p_q?: string; p_limit?: number }; Returns: Json };
       admin_rail_counts: { Args: { p_admin: string }; Returns: Json };
       admin_read: { Args: { p_admin: string; p_what: string; p?: Json }; Returns: Json };
