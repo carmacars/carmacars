@@ -137,10 +137,16 @@ select app.field_route_run();
 select test.ok('direct: routing off leaves the job with nobody', (select assigned_to is null from field_jobs where id = (select id from r35t_open)));
 update program_settings set field_jobs_auto_assign = 'least_busy';
 select app.field_route_run();
+select test.ok('direct (7391, REQ-1274): nobody whose availability covers the job, so it stays with nobody',
+  (select assigned_to is null from field_jobs where id = (select id from r35t_open)));
+insert into field_availability (user_id, slots) values (test.id('r35t_ok'), array[app.fx_avail_key(test.r35t_at(1, 11))]);
+select app.field_route_run();
 select test.eq('direct: a field person who may work gets it, never one the academy holds, and is told',
   (select (app.is_field_person(j.assigned_to) and j.assigned_to <> test.id('r35t_new') and j.shift_slot_id is null)::text || '/'
      || exists (select 1 from app_events e where e.code = 'staff_field_job_assigned' and e.entity_id = j.id and e.payload ->> 'recipient_user_id' = j.assigned_to::text)::text
      from field_jobs j where j.id = (select id from r35t_open)), 'true/true');
+select test.ok('direct: the person whose availability covers the job', (select assigned_to = test.id('r35t_ok') from field_jobs where id = (select id from r35t_open)));
+delete from field_availability where user_id = test.id('r35t_ok');
 -- 7323: an unassigned job on a shift somebody works goes to that shift's person
 select test.r35t_ops('r35t_fleet', 'field_slot_publish', jsonb_build_object('starts_at', test.r35t_at(1, 9), 'ends_at', test.r35t_at(1, 17), 'capacity', 1));
 select test.r35t_ops('r35t_fleet', 'field_shift_plan_add', jsonb_build_object('staff', test.id('r35t_ok2'), 'slot', (select id from field_shift_slots order by created_at desc limit 1)));
