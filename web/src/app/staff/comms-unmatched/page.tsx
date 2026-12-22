@@ -12,5 +12,5 @@ export default async function StaffCommsUnmatched() {
   const { user } = await requireStaff('va', '/staff/comms-unmatched');
   const d = await door<Unmatched>(user.id, 'ops_read', 'comms_unmatched', {}).catch(() => null);
   if (!d) redirect('/staff/no-access');
-  return <UnmatchedComms d={d} />;
+  return <UnmatchedComms d={d} base="/staff" />;
 }
