@@ -6,7 +6,8 @@ authorized. The site could only record one car since pickup, or a swap happening
 - Change the car driven has a From day: the rental keeps its first car until then and has the second from then.
 - Each car's owner is credited for their own days, on the booking, their statement and toll matching.
 - The vehicle authorized, the rate and the invoice never move with it.
-- Without a day it is one car since pickup, which takes a recorded change back.
+- Without a day it is one car since pickup. After a change, choosing the car before it takes back that last recorded change;
+  a real swap is never removed.
 - A rental of the second car that ended before the change no longer counts as an overlap.
 
 ## Guides

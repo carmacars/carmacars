@@ -113,7 +113,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
         done="Saved. The rental is on the car driven; the insurer's paperwork keeps the vehicle authorized."
         fields={[{ name: 'vehicle_id', label: 'Car driven', type: 'car', required: true, options: cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string]) },
           // REQ-1279: the renter changed cars part way: each owner is credited for their own days
-          ...(b.status === 'on_rent' && !x.car.outside_fleet ? [{ name: 'driven_from', label: 'From (the day the renter got this car)', type: 'date' as const, hint: 'Empty: this car since pickup' }] : []),
+          ...(b.status === 'on_rent' && !x.car.outside_fleet ? [{ name: 'driven_from', label: 'From (the day the renter got this car)', type: 'date' as const, hint: x.cars_driven && x.cars_driven.length > 1 ? 'Empty, with the car before: takes the last recorded change back' : 'Empty: this car since pickup' }] : []),
           { name: 'bypass', label: 'Calendar and owner', type: 'select', value: x.car.outside_fleet ? 'false' : String(b.bypass), options: [['false', 'On the calendar, the owner is paid'], ['true', 'Off the calendar, not the owner\'s revenue']] }]} /> : null}
       {!x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n, bypass: !b.bypass }} testId="ins-bypass-switch" refresh={R}
         label={b.bypass ? 'Put on the calendar' : 'Take off the calendar'} done="Saved."
