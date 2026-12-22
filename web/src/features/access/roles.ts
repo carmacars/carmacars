@@ -45,13 +45,24 @@ export function rolesFor(r: RoleInfo): RoleLink[] {
   return out;
 }
 
+/** REQ-1240 (Abbas Dec 16: "when an employee has access to two different portals, for example field staff and sales, it's
+ *  still not combining the menus ... it should just show one combined one"): in the staff frame a person who holds field work
+ *  and an office function has ONE staff role in the switcher (the office function, which still picks the function the screens
+ *  work in), not a second "Field work" portal beside it. The menu (features/staff/nav.ts) and the top bar
+ *  (features/top-bar/links.ts) already hold the links of both. Other roles (Admin, owner, renting) stay as they are. */
+export function oneStaffRole(roles: RoleLink[]): RoleLink[] {
+  if (!roles.some((r) => r.fn)) return roles;
+  return roles.filter((r) => r.key !== 'field');
+}
+
 /** The role the person is in on this page: by the address, and inside the staff portal by the function they work in
  *  (field pages are field work whatever the function). Null on a page that belongs to no role. */
 export function currentRole(path: string, activeFn: string | null | undefined, roles: RoleLink[]): RoleKey | null {
   const under = (p: string) => path === p || path.startsWith(`${p}/`);
   const has = (k: RoleKey) => roles.some((r) => r.key === k);
   if (under('/admin')) return has('admin') ? 'admin' : null;
-  if (under('/staff/field')) return has('field') ? 'field' : null;
+  // REQ-1240: a person with two staff functions has one staff role (oneStaffRole), field pages included
+  if (under('/staff/field')) return has('field') ? 'field' : (roles.find((r) => r.portal === 'va')?.key ?? null);
   if (under('/staff')) {
     if (activeFn && has(activeFn as RoleKey)) return activeFn as RoleKey;
     return roles.find((r) => r.portal === 'va')?.key ?? null;
