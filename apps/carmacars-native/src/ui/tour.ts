@@ -18,7 +18,7 @@ export async function runTour(url: string, api: ReturnType<typeof createClient>,
   let note = 'signed out';
   if (email && password) {
     const r = await api.call('auth.signIn', { body: { email, password } });
-    if (r.ok) { await signedIn(r.data); note = 'signed in'; } else note = `no sign-in: ${r.message}`;
+    if (r.ok) note = await signedIn(r.data).then(() => 'signed in', (e: unknown) => `signed in, not kept: ${String(e)}`); else note = `no sign-in: ${r.message}`;
   }
   let links: string[] = [];
   let last = '';

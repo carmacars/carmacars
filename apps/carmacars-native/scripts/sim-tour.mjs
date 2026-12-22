@@ -14,6 +14,8 @@ import { account, ownScreens, pattern, PEOPLE, PW, sql } from './local-people.mj
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const udid = arg('udid'); const bundle = arg('bundle', 'ca.carmacars.app'); const out = arg('out', 'build/tour'); const MAX = Number(arg('max', '60')); const PORT = 4601;
+// the run always ends with a result: a portal stops at its share of --minutes, or after 5 starts in a row that open no new screen
+const MINUTES = Number(arg('minutes', '60'));
 mkdirSync(out, { recursive: true });
 const sim = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8' });
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -49,13 +51,16 @@ function reason(file) {
 for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
   st = { who, queue: [PEOPLE[who].start, ...NATIVE, ...await ownScreens(who)], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
   const email = await account(who);
-  for (let starts = 0; !st.done && starts < 25; starts++) {
+  const until = Date.now() + (MINUTES * 60000) / arg('who', 'admin,renter,owner,sales,field').split(',').length;
+  let idle = 0;
+  for (let starts = 0; !st.done && starts < 25 && idle < 5 && Date.now() < until; starts++) {
+    const from = st.n;
     const before = new Set(reports());
     const pid = sim('launch', '--terminate-running-process', udid, bundle, '-tourUrl', `http://localhost:${PORT}`, '-tourEmail', email, '-tourPassword', PW).trim().split(' ').pop();
     st.at = Date.now();
     for (;;) {
       await sleep(1000);
-      if (st.done) break;
+      if (st.done || Date.now() > until) break;
       const up = spawnSync('ps', ['-p', pid]).status === 0;
       const stuck = Date.now() - st.at > 90000;
       if (up && !stuck) continue;
@@ -65,13 +70,14 @@ for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
       crashes.push(c); console.log(`CRASH ${JSON.stringify(c)}`);
       break;
     }
+    idle = st.n > from + 1 ? 0 : idle + 1;
   }
-  console.log(`${who}: ${st.n} screens opened`);
+  console.log(`${who}: ${st.n} screens opened, ${st.queue.length} links left`);
 }
 server.close();
 const caught = await sql`select path, message, left(stack, 600) as stack, count(*)::int as n from client_errors where message like 'App %' group by 1, 2, 3 order by n desc limit 80`;
 for (const e of caught) console.log(`CAUGHT ${e.n}x ${e.path} ${e.message}\n    ${String(e.stack).split('\n').slice(0, 4).join(' | ')}`);
 await sql.end();
-writeFileSync(`${out}/result.json`, JSON.stringify({ crashes, caught }, null, 1));
+writeFileSync(`${out}/result-${arg('who', 'all').replace(/,/g, '-')}.json`, JSON.stringify({ crashes, caught }, null, 1));
 console.log(crashes.length || caught.length ? `SIMULATOR TOUR: ${crashes.length} close(s), ${caught.length} caught error(s)` : 'SIMULATOR TOUR PASSED');
 process.exit(crashes.length || caught.length ? 1 : 0);

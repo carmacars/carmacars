@@ -549,8 +549,13 @@ jobs:
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
   sim-tour:
     if: inputs.platform == 'sim-tour'
+    # one job for each portal: a slow or closing portal never hides the result of the others
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [renter, admin, owner, sales, field]
     runs-on: xcode-27
-    timeout-minutes: 150
+    timeout-minutes: 90
     permissions:
       contents: write   # the pictures of the seeded screens go to the app-shots branch
     defaults:
@@ -587,6 +592,7 @@ jobs:
           wait $site || { echo "::error::the local site did not build"; tail -60 build/site.log; exit 1; }
           tail -3 build/site.log
       - name: Tour
+        timeout-minutes: 35
         run: |
           (cd ../../web && nohup npx next dev --port 3100 > ../apps/carmacars-native/build/web.log 2>&1 &)
           for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3100/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
@@ -594,7 +600,7 @@ jobs:
           id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
           xcrun simctl install "$id" "$app"
-          node scripts/sim-tour.mjs --udid "$id" --out build/tour
+          node scripts/sim-tour.mjs --udid "$id" --out build/tour --who ${{ matrix.who }} --minutes 25
       - name: Pictures and result to the app-shots branch
         if: always()
         env:
@@ -604,4 +610,5 @@ jobs:
           d="$RUNNER_TEMP/shots"; git clone -q --depth 1 --branch app-shots "$REPO" "$d"
           mkdir -p "$d/tour-${{ github.run_id }}"; cp build/tour/* "$d/tour-${{ github.run_id }}/"
           cd "$d"; git config user.name carmacars-ci; git config user.email ci@users.noreply.github.com
-          git add -A; git commit -qm "Simulator tour ${{ github.run_id }} [skip ci]"; git push -q
+          git add -A; git commit -qm "Simulator tour ${{ github.run_id }} ${{ matrix.who }} [skip ci]"
+          for i in 1 2 3 4 5; do git push -q && exit 0; sleep $((RANDOM % 8 + 2)); git pull -q --rebase; done; exit 1
