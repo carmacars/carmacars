@@ -6976,7 +6976,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-546 Estimate Twilio-only cost and direct incoming calls
 - Status: not started
-- Proof: docs/finance/phone-cost-comparison.md (method and unit prices; usage counts unknown: production not read)
+- Proof: docs/finance/phone-cost-comparison.md (method and unit prices); vps-ops action call-volume (totals only) returns the real usage; the Quo seats and Twilio bill still come from the dashboards
 - Test: to be added with the work
 - Asked: Dec 2 14:22
 - Owner: "estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded"
