@@ -305,7 +305,8 @@ for (const pg of Object.values(report.pages)) for (const l of pg.links ?? []) {
 
 // the footer links every indexable location page; the hub links every indexable landing page
 const footer = new Set(report.pages['/']?.links ?? []);
-for (const l of landing) if (report.pages[l] && !/noindex/.test(report.pages[l].robots ?? '') && !footer.has(l) && !(report.pages['/car-rental']?.links ?? []).includes(l)) bad('linking', `${l} has no link from the footer or /car-rental`);
+// a place page of the place tree (/car-rental/kingston-on) hangs under its region or city page, not under the hub
+for (const l of landing) if (!/-(ab|bc|mb|nb|nl|ns|nt|nu|on|pe|qc|sk|yt)$/.test(l) && report.pages[l] && !/noindex/.test(report.pages[l].robots ?? '') && !footer.has(l) && !(report.pages['/car-rental']?.links ?? []).includes(l)) bad('linking', `${l} has no link from the footer or /car-rental`);
 
 // the IndexNow key file at the root (the key from the robots-side database when there is one)
 if (!process.env.NO_DB) {

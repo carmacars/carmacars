@@ -3156,7 +3156,7 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "Dec 22: the budget is NOT met on phone. pagespeed run 51101216537 (Dec 22): / performance 87, blocking time 490 ms; /cars 78, main content 3.3 s, blocking time 480 ms (goals: 90, 2.5 s, 200 ms). The nightly speed report also stopped on a page with no result (jq), fixed in page...",
+  "reason": "Dec 22 (second fix, measured on a local copy, not live yet): the home page carries 21 cars instead of 180 (1,420 KB to 655 KB), the first photo on /cars is no longer loaded last and a phone draws only the cards near the screen: /cars 78 to 87, main content 4.6 s to 3.4 s; home...",
   "test": "web/src/lib/response-budget.test.ts"
  },
  {
