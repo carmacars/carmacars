@@ -11396,7 +11396,7 @@
   "status": "in progress",
   "asked": "Dec 22 2026 13:01 UTC (CC-10865, the coordinator's review for Abbas, who was alerted at 13:01 UTC)",
   "done_when": "on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's \"I'm here\" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no \"trip started\" goes before the handover, and a same-day rental gets no \"ends tomorrow\".",
-  "reason": "migrations/7382_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md",
+  "reason": "migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md",
   "test": "supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)"
  }
 ]

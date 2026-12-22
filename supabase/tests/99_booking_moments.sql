@@ -89,7 +89,7 @@ select test.eq('return soon: and not also the 24-hour "ends tomorrow" reminder',
 select test.eq('return soon: the insurer-billed rental still tells the renter', test.bm_events('renter_return_soon', 'BM-INS'), 1::bigint);
 select test.eq('pickup soon: "see you at 1:30 pm today", and not the day-before reminder as well',
   test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || test.bm_events('renter_booking_reminder', 'BM-SOON'), '1/0');
-select test.eq('trip started: no "you''re all set" while nobody recorded the handover (7382, REQ-1274: the renter may still be waiting)', test.bm_events('renter_trip_started', 'BM-UNREC'), 0::bigint);
+select test.eq('trip started: no "you''re all set" while nobody recorded the handover (7391, REQ-1274: the renter may still be waiting)', test.bm_events('renter_trip_started', 'BM-UNREC'), 0::bigint);
 select test.eq('trip started: never after the rental-started email', test.bm_events('renter_trip_started', 'BM-STARTED'), 0::bigint);
 select test.eq('cancelled and returned rentals get nothing at their end',
   (select count(*) from app_events where entity = 'booking' and entity_id in (test.id('booking:BM-CANC'), test.id('booking:BM-RET'))

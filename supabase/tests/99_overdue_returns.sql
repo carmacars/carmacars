@@ -193,7 +193,7 @@ select test.eq('a notice prints our address for a leg at our location, never "To
   (select (p ->> 'return_place') || '|' || (p ->> 'pickup_place') from (select app.ntf_booking(test.id('booking:OR-9')) p) x),
   (select coalesce(nullif(btrim(s.company_address), ''), 'Our location') || '|' || coalesce(nullif(btrim(s.company_address), ''), 'Our location') from app.settings() s));
 
--- ---------------------------------------------------------------- 10. a renter waiting at pickup (7382, REQ-1274)
+-- ---------------------------------------------------------------- 10. a renter waiting at pickup (7391, REQ-1274)
 select test.mk_vehicle('ORY', 'or_o');
 select test.mk_renter('or_w');
 select test.mk_booking('OR-10', 'ORY', 'or_w', test.or_t(- interval '30 minutes'), test.or_t(interval '6 hours'), 'confirmed');

@@ -5,7 +5,7 @@ A renter stood at the pickup place for an hour with nobody there. Now a renter w
 Jobs given out without a shift now go only to a field person whose availability covers that day and time, and a renter's job 2 hours out that nobody has acknowledged alerts the person on it and every Admin every 30 minutes until someone acknowledges it.
 
 ## Guides
-- Admin guide, Fleet and listings: a job with no shift goes only to a field person available then; unacknowledged renter jobs alert.
+- `admin/fleet-and-listings`: a job with no shift goes only to a field person available then; unacknowledged renter jobs alert.
 
 ## For Admin
 - A renter waiting at pickup with nobody there sends you an urgent alert every 10 minutes until someone takes the To do.

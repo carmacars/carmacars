@@ -137,7 +137,7 @@ select app.field_route_run();
 select test.ok('direct: routing off leaves the job with nobody', (select assigned_to is null from field_jobs where id = (select id from r35t_open)));
 update program_settings set field_jobs_auto_assign = 'least_busy';
 select app.field_route_run();
-select test.ok('direct (7382, REQ-1274): nobody whose availability covers the job, so it stays with nobody',
+select test.ok('direct (7391, REQ-1274): nobody whose availability covers the job, so it stays with nobody',
   (select assigned_to is null from field_jobs where id = (select id from r35t_open)));
 insert into field_availability (user_id, slots) values (test.id('r35t_ok'), array[app.fx_avail_key(test.r35t_at(1, 11))]);
 select app.field_route_run();
