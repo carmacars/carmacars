@@ -89,7 +89,7 @@ select test.eq('return soon: and not also the 24-hour "ends tomorrow" reminder',
 select test.eq('return soon: the insurer-billed rental still tells the renter', test.bm_events('renter_return_soon', 'BM-INS'), 1::bigint);
 select test.eq('pickup soon: "see you at 1:30 pm today", and not the day-before reminder as well',
   test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || test.bm_events('renter_booking_reminder', 'BM-SOON'), '1/0');
-select test.eq('trip started: "you''re all set" 40 minutes after a pickup nobody recorded', test.bm_events('renter_trip_started', 'BM-UNREC'), 1::bigint);
+select test.eq('trip started: no "you''re all set" while nobody recorded the handover (7382, REQ-1274: the renter may still be waiting)', test.bm_events('renter_trip_started', 'BM-UNREC'), 0::bigint);
 select test.eq('trip started: never after the rental-started email', test.bm_events('renter_trip_started', 'BM-STARTED'), 0::bigint);
 select test.eq('cancelled and returned rentals get nothing at their end',
   (select count(*) from app_events where entity = 'booking' and entity_id in (test.id('booking:BM-CANC'), test.id('booking:BM-RET'))
@@ -115,7 +115,7 @@ select test.eq('dedupe: a second and third run send nothing again',
   test.bm_events('renter_return_soon', 'BM-END') || '/' || test.bm_events('renter_trip_started', 'BM-UNREC') || '/'
   || (select count(*) from app_events where code = 'staff_pickup_unrecorded' and entity_id = test.id('booking:BM-UNREC')) || '/'
   || (select count(*) from tasks where booking_id = test.id('booking:BM-UNREC') and task_type = 'pickup_unrecorded')
-  || '/' || (select count(*) from phone_outbox where to_number = '+16475550142' and booking_id = test.id('booking:BM-UNREC')), '1/1/2/1/1');
+  || '/' || (select count(*) from phone_outbox where to_number = '+16475550142' and booking_id = test.id('booking:BM-UNREC')), '1/0/2/1/1');
 
 -- the in-app notices and what they link to (the email outbox row of the renter, the field job of the staff member)
 select app.process_events(null, test.bm_at('12:10'));
