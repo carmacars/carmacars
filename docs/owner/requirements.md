@@ -13751,3 +13751,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
 - Test: supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)
 - Done when: on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".
+
+### REQ-1280 Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)
+- Owner: "Fix this". Darren: "if u can fix my emails pls" ... "it routes me to send the email from my personal email" "what email should i send it from". Abbas to Darren: "Don't do that".
+- Rule: the Email button on a sales lead (website and app, Admin and staff) opens the send box on the lead and sends from CarmaCars (lead_reply, hello@carmacars.ca); the separate Quick reply button is gone. Game leads and contacts typed into forms open the person's lead to email them; the staff owner page shows the address with a link to the owner leads. No mail-app link on these screens.
+- Proof: web/src/features/sales-leads/LeadActions.tsx; apps/carmacars-native/src/ui/clients/leads/LeadActions.tsx
+- Test: web/src/features/sales-leads/model.test.ts
+- Done when: on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.
+- Live check: code web/src/features/sales-leads/LeadActions.tsx has "REQ-1280"

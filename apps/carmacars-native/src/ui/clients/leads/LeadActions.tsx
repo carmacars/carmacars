@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import { Button, Field, Small, Wrap } from '@/ui/kit';
 import type { ClientComp } from '../types';
@@ -41,8 +41,8 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
     setMsg(r.ok ? (ok ? { ok: true, text: ok } : null) : { ok: false, text: r.message });
     if (r.ok) { setPanel(null); setNote(''); setReply('Thanks for writing to CarmaCars. '); ctx.reload(); }
   };
-  // the contact is logged beside the call, text or email
-  const log = (channel: 'call' | 'text' | 'email') => { void leads.lead('lead_contact', { lead: lead.id, channel }).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.message }); else ctx.reload(); }); };
+  // the contact is logged beside the call or text (an email is logged when it is sent)
+  const log = (channel: 'call' | 'text') => { void leads.lead('lead_contact', { lead: lead.id, channel }).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.message }); else ctx.reload(); }); };
   const off = (label: string, testID: string, variant: 'outline' | 'ghost') => <Button label={label} variant={variant} disabled onPress={() => undefined} hint={claimFirst ? CLAIM_FIRST : callFirst ? CALL_FIRST : h.text ?? undefined} testID={testID} />;
   const busy = (a: string) => pending === a;
 
@@ -63,10 +63,10 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
         </>) : (<>
           {links.call && lead.phone ? (h.locked && !admin ? off('Call', 'lead-call', 'outline') : <ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="call" onUsed={blocked ? undefined : () => log('call')} />) : null}
           {links.text && lead.phone ? ((h.locked && !admin) || callFirst ? off('Text', 'lead-text', 'ghost') : <ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="text" onUsed={blocked ? undefined : () => log('text')} />) : null}
+          {/* REQ-1280: Email writes here and sends from CarmaCars; a mail-app link sent from the person's own mailbox */}
           {links.email ? ((h.locked && !admin) || callFirst ? off('Email', 'lead-email', 'ghost')
-            : <Button label="Email" variant="outline" onPress={() => { if (!blocked) log('email'); void Linking.openURL(links.email!).catch(() => undefined); }} testID="lead-email" />) : null}
+            : <Button label="Email" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'reply' ? null : 'reply')} testID="lead-email" />) : null}
         </>)}
-        {lead.email && !closed ? <Button label="Quick reply" variant="outline" disabled={!!pending || blocked || (h.locked && !admin)} hint={why ?? undefined} onPress={() => setPanel(panel === 'reply' ? null : 'reply')} testID="lead-quick-reply" /> : null}
         {!compact ? <Button label="Note" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'note' ? null : 'note')} testID="lead-note" /> : null}
         {!closed ? <Button label="Mark handled" variant="outline" busy={busy('lead_handled')} disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => void run('lead_handled', {}, 'Marked handled.')} testID="lead-handled" /> : null}
         {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' ? <Button label="Open again" variant="outline" busy={busy('lead_handled')} disabled={!!pending} onPress={() => void run('lead_handled', { undo: true }, 'Open again.')} /> : null}
@@ -84,7 +84,7 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
       </View>) : null}
       {panel === 'reply' ? (<View>
         <Field label="Reply by email" value={reply} onChangeText={setReply} multiline maxLength={3000} />
-        <Small>Only our own number and carmacars.ca addresses may go in it. The customer can reply to the email.</Small>
+        <Small>It sends from hello@carmacars.ca, never from your own email, and their answer comes back to CarmaCars. Only our own number and carmacars.ca addresses may go in it.</Small>
         <Button label="Send reply" busy={busy('lead_reply')} disabled={reply.trim().length < 2} onPress={() => void run('lead_reply', { body: reply }, 'Sent. The reply is on the lead.')} testID="lead-reply-send" />
       </View>) : null}
       {panel === 'outcome' ? <OutcomeForm pending={busy('lead_outcome')} onSave={(p) => void run('lead_outcome', p, 'Saved.')} /> : null}

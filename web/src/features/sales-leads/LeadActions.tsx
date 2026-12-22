@@ -32,8 +32,8 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
     setMsg(r.ok ? (ok ? { ok: true, text: ok } : null) : { ok: false, text: r.message });
     if (r.ok) { setPanel(null); router.refresh(); }
   });
-  // the phone or mail app opens at once; the contact is logged beside it
-  const log = (channel: 'call' | 'text' | 'email') => () => { void leadAct('lead_contact', { lead: lead.id, channel }).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.message }); else router.refresh(); }); };
+  // the phone or text app opens at once; the contact is logged beside it (an email is logged when it is sent)
+  const log = (channel: 'call' | 'text') => () => { void leadAct('lead_contact', { lead: lead.id, channel }).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.message }); else router.refresh(); }); };
   // r40 hotfix: Call and Text go through the platform (the Call and Text buttons of every staff page): Sales sees the number
   // masked, and the old tel: link of the masked digits dialled nothing. Logged when the button itself is pressed (not the pop-up).
   const logOn = (channel: 'call' | 'text', tid: string) => blocked ? undefined : (e: React.MouseEvent) => {
@@ -57,9 +57,8 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
         {callFirst && (links.text || links.email) && <WhyDisabled id={`why-call-${lead.id}`} why={CALL_FIRST} />}
         {!claimFirst && !callFirst && links.text && (h.locked && !admin ? <button type="button" className="btn btn--quiet btn--sm" disabled title={h.text ?? undefined} data-testid="lead-text">Text</button>
           : <span onClickCapture={logOn('text', 'lead-text')}><ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="text" testId="lead" /></span>)}
-        {!claimFirst && !callFirst && links.email && (h.locked && !admin ? <button type="button" className="btn btn--quiet btn--sm" disabled title={h.text ?? undefined} data-testid="lead-email">Email</button>
-          : <a className="btn btn--quiet btn--sm" href={links.email} onClick={blocked ? undefined : log('email')} data-testid="lead-email">Email</a>)}
-        {lead.email && !closed && <button type="button" className="btn btn--quiet btn--sm" disabled={pending || blocked || (h.locked && !admin)} onClick={() => setPanel(panel === 'reply' ? null : 'reply')} aria-expanded={panel === 'reply'} data-testid="lead-quick-reply">Quick reply</button>}
+        {/* REQ-1280: Email writes here and sends from CarmaCars; a mail-app link sent from the person's own mailbox */}
+        {!claimFirst && !callFirst && links.email && <button type="button" className="btn btn--quiet btn--sm" disabled={pending || blocked || (h.locked && !admin)} title={h.locked && !admin ? h.text ?? undefined : undefined} onClick={() => setPanel(panel === 'reply' ? null : 'reply')} aria-expanded={panel === 'reply'} data-testid="lead-email">Email</button>}
         {!compact && <><button type="button" className="btn btn--ghost btn--sm" disabled={pending || blocked} onClick={() => setPanel(panel === 'note' ? null : 'note')} data-testid="lead-note" aria-describedby="why-leadactions-51">Note</button><WhyDisabled id="why-leadactions-51" why={((blocked)) ? (h.text ?? 'Another person is working this lead: ask an Admin') : null} /></>}
         {!closed && <><button type="button" className="btn btn--ghost btn--sm" disabled={pending || blocked} onClick={() => run('lead_handled', {}, 'Marked handled.')} data-testid="lead-handled" aria-describedby="why-leadactions-52">Mark handled</button><WhyDisabled id="why-leadactions-52" why={((blocked)) ? (h.text ?? 'Another person is working this lead: ask an Admin') : null} /></>}
         {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' && <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('lead_handled', { undo: true }, 'Open again.')}>Open again</button>}
@@ -77,7 +76,7 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
       {panel === 'reply' && <form className="stack" data-testid="lead-reply-form" onSubmit={(e) => { e.preventDefault(); const body = String(new FormData(e.currentTarget).get('body') ?? ''); run('lead_reply', { body }, 'Sent. The reply is on the lead.'); }}>
         <label className="small" htmlFor={`lq-${lead.id}`}>Reply by email</label>
         <textarea className="input" id={`lq-${lead.id}`} name="body" rows={5} maxLength={3000} required defaultValue={`Thanks for writing to CarmaCars. `} />
-        <p className="small muted">Only our own number and carmacars.ca addresses may go in it. The customer can reply to the email.</p>
+        <p className="small muted">It sends from hello@carmacars.ca, never from your own email, and their answer comes back to CarmaCars. Only our own number and carmacars.ca addresses may go in it.</p>
         <button className="btn btn--primary btn--sm" type="submit" disabled={pending}>Send reply</button></form>}
       {panel === 'outcome' && <OutcomeForm id={lead.id} pending={pending} onSave={(p) => run('lead_outcome', p, 'Saved.')} />}
       {panel === 'reassign' && <form className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }} onSubmit={(e) => { e.preventDefault(); run('lead_reassign', { to: String(new FormData(e.currentTarget).get('to') ?? '') }, 'Reassigned.'); }}>
