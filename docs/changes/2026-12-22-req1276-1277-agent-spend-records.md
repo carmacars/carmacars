@@ -5,7 +5,7 @@ The agents spent about $17 a day, mostly on To dos they could not finish and on 
 Nobody confirms a date, price or payment on a renter's word: the agents are refused until they read the booking and our own records, and staff learn the same rule.
 
 ## Guides
-The Staff guide's Customer service chapter has the rule; a new academy section, Check the records, not the renter's word, is on every staff path.
+va/customer-service has the rule; a new academy section, Check the records, not the renter's word, is on every staff path.
 
 ## For Admin
 - The agents now stop at $6 a day; near that, only customer service and Sales run, on customer messages and urgent To dos.
