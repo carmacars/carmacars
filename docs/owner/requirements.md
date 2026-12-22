@@ -3532,7 +3532,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
 - Status: in progress
-- Proof: docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked Dec 22: the stale Stripe click (Stripe is closed) is removed from the list and the items renumbered; several items still say only "tab open" with no exact tab, button or file, so this stays open.
+- Proof: docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the laptop is on.
 - Test: GAP
 - Asked: Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)
 - Owner: "laptop is on, get the clicks ready for me with instructions" / "ur instructions r unclear as to what to press and what to do for me" / "tell me all the clicks u need me to do" / "You're not being clear enough, but where to click or what to do"

@@ -4817,7 +4817,7 @@
     "owner_quote": "\"laptop is on, get the clicks ready for me with instructions\" / \"ur instructions r unclear as to what to press and what to do for me\" / \"tell me all the clicks u need me to do\" / \"You're not being clear enough, but where to click or what to do\"",
     "rule": "when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.",
     "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
-    "proof": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked Dec 22: the stale Stripe click (Stripe is closed) is removed from the list and the items renumbered; several items still say only \"tab open\" with no exact tab, button or file, so this stays open.",
+    "proof": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the laptop is on.",
     "test": "GAP",
     "live_checks": [
       "doc docs/owner/laptop.md has \"Chrome\""
