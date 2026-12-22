@@ -1,8 +1,12 @@
+import '@/styles/field.css';
+import '@/styles/field-portal.css';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage, FN_LABEL } from '@/server/va';
 import { PageHead } from '@/features/admin/ui';
 import { HomeAddressSection, homeAddressOf } from '@/features/staff/HomeAddress';
+import { PayIdentityForm } from '@/features/field-portal/PayIdentityForm';
+import type { PayIdentity } from '@/server/actions/field-work';
 import { PayDetails } from '@/features/staff/PayDetails';
 import { MyLine } from '@/features/phone/MyLine';
 import { door } from '@/server/door';
@@ -28,8 +32,9 @@ export const metadata = pageMeta({ title: 'Profile', path: '/staff/profile', noi
 // commission), and sign-in.
 export default async function VaProfile() {
   const { user, roles } = await vaPage('/staff/profile');
-  const [home, si, nc, pay, sp] = await Promise.all([homeAddressOf(user.id, 'va'), signInState(user.id), notifyReach(user.id),
-    door<PayDetailsView>(user.id, 'va_read', 'my_pay_details').catch(() => null), selfProfile(user.id)]);
+  const [home, si, nc, pay, sp, pid] = await Promise.all([homeAddressOf(user.id, 'va'), signInState(user.id), notifyReach(user.id),
+    door<PayDetailsView>(user.id, 'va_read', 'my_pay_details').catch(() => null), selfProfile(user.id),
+    door<PayIdentity>(user.id, 'va_read', 'my_pay_identity').catch(() => null)]);
   return (
     <>
       <PageHead title="Profile" />
@@ -37,6 +42,8 @@ export default async function VaProfile() {
         <section className="pt-card stack" aria-labelledby="me-t"><h2 className="d4" id="me-t">{roles.name ?? user.email}</h2>
           <dl className="pt-dl"><div><dt>Email</dt><dd>{user.email}</dd></div><div><dt>Function</dt><dd>{FN_LABEL[roles.va!]}</dd></div></dl></section>
         <HomeAddressSection portal="va" state={home} />
+        {/* 7349 (REQ-1258): in-person Sales staff are employees too: their SIN and legal name for the CRA */}
+        {pid?.employee && <PayIdentityForm v={pid} />}
         <PayDetails portal="va" view={pay} canada={!!home.canada} />
         <MyLine userId={user.id} call="va_read" className="pt-card stack" />
         {sp && <SelfProfile data={sp} password={false} />}

@@ -61,11 +61,6 @@ export function GoogleClaim({ number }: { number: string }) {
   );
 }
 
-export function CopyLink({ url }: { url: string }) {
-  const [done, setDone] = useState(false);
-  return <button type="button" className="btn btn--ghost btn--sm" onClick={() => { void navigator.clipboard?.writeText(url).then(() => setDone(true)); }}>{done ? 'Copied' : 'Copy my link'}</button>;
-}
-
 /** r40 (2421): a new tier since this device last saw the page: the tier moment (ring, check, confetti) and the words for
  *  a screen reader. The first visit on a device only notes the tier (nothing to celebrate against). */
 export function TierUpOnce({ rank, name }: { rank: number; name: string }) {

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { agreementSignNow } from '@/server/actions/onboarding-now';
 
 // R51 (5304, REQ-135): the agreement step's one button. It makes the agreement when there is none yet and opens it to sign.
-export function SignNow({ label, primary = true, testId = 'welcome-sign-now' }: { label: string; primary?: boolean; testId?: string }) {
+export function StaffOnboardingSignNow({ label, primary = true, testId = 'welcome-sign-now' }: { label: string; primary?: boolean; testId?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');

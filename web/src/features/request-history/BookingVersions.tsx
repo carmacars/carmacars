@@ -14,7 +14,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 const $ = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 const at = (iso: string | null | undefined) => (iso ? when(iso) : '');
 
-function Row({ v, booking, may }: { v: BookingVersion; booking: string; may: boolean }) {
+function BookingVersionsRow({ v, booking, may }: { v: BookingVersion; booking: string; may: boolean }) {
   const router = useRouter();
   const [pv, setPv] = useState<RestorePreview | null>(null);
   const [reason, setReason] = useState('');
@@ -65,7 +65,7 @@ export function BookingVersions({ x }: { x: Data }) {
   return (
     <Card title="Versions of this booking" testId="booking-versions" aside={<span className="small muted">{x.versions.length} versions</span>}>
       {!x.may_restore && x.refusal && <p className="small muted">{x.refusal}</p>}
-      <ol className="stack" style={{ listStyle: 'none', padding: 0 }}>{[...x.versions].reverse().map((v) => <Row key={v.no} v={v} booking={x.booking_number} may={x.may_restore} />)}</ol>
+      <ol className="stack" style={{ listStyle: 'none', padding: 0 }}>{[...x.versions].reverse().map((v) => <BookingVersionsRow key={v.no} v={v} booking={x.booking_number} may={x.may_restore} />)}</ol>
       {x.may_restore && <p className="small muted">Restore puts the dates, the car, the rental charge and the fees back as they were in that version, after a preview.</p>}
     </Card>
   );

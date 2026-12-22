@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { rpc } from '@/lib/db/repo';
 import { requireUser } from '@/server/portal/data';
 import { AddTracker } from '@/features/tracker-customer/AddTracker';
@@ -19,7 +19,7 @@ export default async function Trackers() {
   const v = (await rpc('server_tracker_customer_view', { p_user: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as View | null;
   return (
     <>
-      <PageHeader title="My trackers" purpose="Where each tracker is, its battery, and the points it earns." testId="trackers-head"
+      <ChromePageHeader title="My trackers" purpose="Where each tracker is, its battery, and the points it earns." testId="trackers-head"
         action={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/account/rewards">Rewards</Link>} />
       {v ? (
         <section className="pt-card stack" aria-label="Your trackers" data-testid="tracker-list">

@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { DeckFrame } from './DeckFrame';
-import { BarChart } from './Charts';
+import { DeckBarChart } from './Charts';
 import { ReturnsCalculator } from './ReturnsCalculator';
 import { FEATURE_GROUPS, SAFETY, type Feature } from './features';
 import { computeReturns, firstOfNextMonth, longDate } from './returns';
@@ -53,7 +53,7 @@ function Slide({ s, n }: { s: SlideDef; n: number }) {
   );
 }
 
-function Head({ kicker, title, lead, hero }: { kicker?: string; title: string; lead?: React.ReactNode; hero?: boolean }) {
+function DeckHead({ kicker, title, lead, hero }: { kicker?: string; title: string; lead?: React.ReactNode; hero?: boolean }) {
   return <header style={{ display: 'grid', gap: '0.5em' }}>
     {kicker && <p className="dk-kicker">{kicker}</p>}
     <h2 className={`dk-title${hero ? ' dk-title--hero' : ''}`}>{title}</h2>
@@ -121,7 +121,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </div> });
 
   add({ title: 'CarmaCars at a glance', node: <>
-    <Head kicker="In one page" title="A rental company that grows without buying every car" lead="Owners bring their cars, CarmaCars rents them out on its own platform, and every rental carries several lines of revenue. Investors back the growth and earn a fixed yearly percentage under a written agreement." />
+    <DeckHead kicker="In one page" title="A rental company that grows without buying every car" lead="Owners bring their cars, CarmaCars rents them out on its own platform, and every rental carries several lines of revenue. Investors back the growth and earn a fixed yearly percentage under a written agreement." />
     <div className="dk-body"><div className="dk-grid">
       <div className="dk-card"><h3>Asset-light supply</h3><p>Owner cars pay us fixed monthly fees and a {shareRange} management fee on their rental revenue. Partner cars earn us a {pctOf(f.partner_commission_bps)} commission with no capital.</p></div>
       <div className="dk-card"><h3>Our own platform</h3><p>Renter, owner, investor, staff and Admin portals on one website, with {f.emails} automated emails, e-signatures, AI listings and live chat. Built, owned and run by CarmaCars.</p></div>
@@ -132,7 +132,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'The problem for renters', tone: 'grey', node: <>
-    <Head kicker="The problem" title="Renting a car is still harder than it should be" lead="Counters, paperwork and surprise charges on one side; peer-to-peer apps with uneven hosts on the other." />
+    <DeckHead kicker="The problem" title="Renting a car is still harder than it should be" lead="Counters, paperwork and surprise charges on one side; peer-to-peer apps with uneven hosts on the other." />
     <div className="dk-body"><div className="dk-grid">
       <div className="dk-card"><h3>The price is not the price</h3><p>Fees appear at the counter or at checkout, and the final cost is hard to know in advance.</p></div>
       <div className="dk-card"><h3>Lines and paperwork</h3><p>Pickup means a counter, a queue and paper forms, often far from where the renter is.</p></div>
@@ -142,7 +142,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'The problem for car owners', tone: 'grey', node: <>
-    <Head kicker="The problem" title="Cars sit idle, and renting one out alone is a job" lead="A car parked most of the day loses value. Renting it out yourself means insurance, screening renters, cleaning, messages, tolls and damage claims." />
+    <DeckHead kicker="The problem" title="Cars sit idle, and renting one out alone is a job" lead="A car parked most of the day loses value. Renting it out yourself means insurance, screening renters, cleaning, messages, tolls and damage claims." />
     <div className="dk-body"><div className="dk-grid">
       <div className="dk-card"><h3>Idle assets</h3><p>Most private cars are parked most of the time while their payments and depreciation continue.</p></div>
       <div className="dk-card"><h3>Insurance is the hard part</h3><p>A personal policy does not cover renting the car out. Commercial cover for one car is hard to find.</p></div>
@@ -152,7 +152,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'The solution', node: <>
-    <Head kicker="The solution" title="CarmaCars runs the rental. Owners earn. Renters get a better trip." />
+    <DeckHead kicker="The solution" title="CarmaCars runs the rental. Owners earn. Renters get a better trip." />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 3 }}>
       <div className="dk-card"><h3>For renters</h3><ul className="dk-list"><li>The whole price before booking</li><li>Delivery to the door</li><li>Sign, pay and upload ID on the phone</li><li>A real person reviews every request</li><li>Young drivers welcome on cars that allow them</li></ul></div>
       <div className="dk-card"><h3>For owners</h3><ul className="dk-list"><li>The car on our fleet insurance policy</li><li>We list, screen, hand over, clean and recover charges</li><li>A monthly statement with every line</li><li>Payouts to their bank</li><li>Their own portal to see it all</li></ul></div>
@@ -161,7 +161,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'How a rental works', node: <>
-    <Head kicker="How it works" title="Every rental follows the same checked path" lead="From the first request to the owner's statement, each step is in the platform, with its record." />
+    <DeckHead kicker="How it works" title="Every rental follows the same checked path" lead="From the first request to the owner's statement, each step is in the platform, with its record." />
     <div className="dk-body"><ol className="dk-flow">
       <li><b>Request</b><span>The renter picks a car and dates and sees the whole price</span></li>
       <li><b>Review</b><span>A person checks the renter, the car and the dates</span></li>
@@ -177,7 +177,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
 
   // ---------------------------------------------------------------- the business
   add({ title: 'How CarmaCars adds cars', node: <>
-    <Head kicker="Business model" title="Three ways to add cars, two of them without capital" lead="The fleet grows with owners and partners, and CarmaCars earns on every car it rents, whoever owns it." />
+    <DeckHead kicker="Business model" title="Three ways to add cars, two of them without capital" lead="The fleet grows with owners and partners, and CarmaCars earns on every car it rents, whoever owns it." />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
       <div className="dk-card dk-card--accent"><h3>Owner program</h3><p>Owners bring their cars. Each owner car pays CarmaCars a monthly insurance fee and a monthly tracker fee ({feeRange} a month together, by tier), plus a management fee of {shareRange} of its rental revenue. By agreement, a car can instead earn its owner a flat monthly payment.</p></div>
       <div className="dk-card dk-card--accent"><h3>Brokered partner cars</h3><p>Partner rental companies list their cars with us. CarmaCars earns a {pctOf(f.partner_commission_bps)} commission on the rental charge, with no purchase and no loan.</p></div>
@@ -189,7 +189,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
 
   // the revenue lines (migrations 0094, 0095): coverage is always "under our fleet policy", never insurance we sell
   add({ title: 'How we make money', id: 'revenue-lines', node: <>
-    <Head kicker="Business model" title="How we make money" lead="Seven lines of revenue, from cars we own to fleets we broker, detailing and body work." />
+    <DeckHead kicker="Business model" title="How we make money" lead="Seven lines of revenue, from cars we own to fleets we broker, detailing and body work." />
     <div className="dk-body"><ol className="dk-flow" data-testid="deck-revenue-lines">
       <li><b>Our own cars, rented directly</b><span>We keep the full rental income.</span></li>
       <li><b>Owners&apos; cars, fully managed</b><span>Coverage under our fleet policy, and we run every rental: a management fee{shareRange ? ` (${shareRange} of rental revenue)` : ''} and a revenue share.</span></li>
@@ -203,7 +203,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'The owner program fees', node: <>
-    <Head kicker="Owner program" title="Each owner car pays fixed monthly fees on top of its management fee" lead="Our published starting terms, by how many cars an owner brings. Each car's signed schedule sets its own amounts." />
+    <DeckHead kicker="Owner program" title="Each owner car pays fixed monthly fees on top of its management fee" lead="Our published starting terms, by how many cars an owner brings. Each car's signed schedule sets its own amounts." />
     <div className="dk-body"><div className="dk-scroll" tabIndex={0} role="region" aria-label="Owner program fees"><table className="dk-tbl" data-testid="deck-tiers">
       <thead><tr><th>Cars per owner</th><th className="n">Insurance fee a month</th><th className="n">Tracker fee a month</th><th className="n">Fixed fees a month</th><th className="n">Management fee</th></tr></thead>
       <tbody>{tiers.map((t) => <tr key={t.min_vehicles}><td>{tierLabel(t.min_vehicles, t.max_vehicles)}</td><td className="n">{$(t.insurance_fee_cents)}</td><td className="n">{$(t.tracker_fee_cents)}</td>
@@ -217,7 +217,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'Many revenue lines per rental', node: <>
-    <Head kicker="Revenue" title="One rental, many lines of revenue" lead="Public prices from our site today." />
+    <DeckHead kicker="Revenue" title="One rental, many lines of revenue" lead="Public prices from our site today." />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
       <div className="dk-card"><h3>The rental</h3><ul className="dk-list">
         {f.rates.min_daily_cents && f.rates.max_daily_cents ? <li>Our listed cars from {$(f.rates.min_daily_cents)} to {$(f.rates.max_daily_cents)} a day, with weekly and monthly rates</li> : <li>Daily, weekly and monthly rates per car</li>}
@@ -237,7 +237,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'A sample 3-day rental', node: <>
-    <Head kicker="Illustration" title={`How a ${s.days}-day rental stacks up, and who keeps what`} lead={`Built only from public prices: ${f.rates.source === 'real' ? 'the median daily rate of our listed cars' : 'our default daily rate for a standard car'}, ${s.delivery_cents ? 'delivery, ' : ''}one add-on and the young driver fee. Before HST.`} />
+    <DeckHead kicker="Illustration" title={`How a ${s.days}-day rental stacks up, and who keeps what`} lead={`Built only from public prices: ${f.rates.source === 'real' ? 'the median daily rate of our listed cars' : 'our default daily rate for a standard car'}, ${s.delivery_cents ? 'delivery, ' : ''}one add-on and the young driver fee. Before HST.`} />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
       <div className="dk-scroll" tabIndex={0} role="region" aria-label="The sample rental"><table className="dk-tbl" data-testid="deck-sample">
         <thead><tr><th>Line</th><th className="n">Amount</th></tr></thead>
@@ -260,7 +260,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'Why the model scales', node: <>
-    <Head kicker="Founder's view" title="Why each new car makes the business stronger" />
+    <DeckHead kicker="Founder's view" title="Why each new car makes the business stronger" />
     <div className="dk-body"><div className="dk-grid">
       <div className="dk-card dk-card--accent"><h3>Fixed fees from owner cars</h3><p>Every owner car adds {feeRange} a month in insurance and tracker fees before it earns a dollar of rent, plus its management fee on every booking.</p></div>
       <div className="dk-card dk-card--accent"><h3>One fleet policy, spread wider</h3><p>The fleet insurance policy is a fixed cost for the business. Every car added spreads that cost further.</p></div>
@@ -280,7 +280,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
 
   // ---------------------------------------------------------------- the platform
   add({ title: 'The platform at a glance', tone: 'dark', node: <>
-    <Head kicker="What we built" title="One platform for everyone in the business" lead={`Portals for renters, owners, investors, staff and Admin on one website that works on any phone, and the automation behind them. ${groupTitles.length} features follow, each with what it is, why it matters, and the real screen or how it works.`} />
+    <DeckHead kicker="What we built" title="One platform for everyone in the business" lead={`Portals for renters, owners, investors, staff and Admin on one website that works on any phone, and the automation behind them. ${groupTitles.length} features follow, each with what it is, why it matters, and the real screen or how it works.`} />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 3 }}>
       {FEATURE_GROUPS.map((g) => <div key={g.id} className="dk-card"><h3>{g.kicker}: {g.features.length} features</h3><p>{g.features.slice(0, 4).map((x) => x.title).join('. ')}{g.features.length > 4 ? ', and more.' : '.'}</p></div>)}
     </div><p className="dk-note">Screens are shown with fictional people and sample cars.</p></div>
@@ -288,7 +288,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
 
   for (const g of FEATURE_GROUPS) {
     add({ title: g.kicker, tone: 'dark', node: <>
-      <Head kicker={g.kicker} title={g.title} lead={g.intro} />
+      <DeckHead kicker={g.kicker} title={g.title} lead={g.intro} />
       <div className="dk-body"><ol className="dk-flow">{g.features.map((x) => <li key={x.id}><b>{x.title}</b></li>)}</ol></div>
     </> });
     for (const x of g.features) {
@@ -298,7 +298,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   }
 
   add({ title: 'Safety and risk controls', node: <>
-    <Head kicker="Safety and risk" title="Built to protect every car and every dollar" />
+    <DeckHead kicker="Safety and risk" title="Built to protect every car and every dollar" />
     <div className="dk-body"><div className="dk-grid">
       {SAFETY.map((x) => <div key={x.title} className="dk-card"><h3>{x.title}</h3><p>{x.title === 'Deposits and a deductible' && f.deposits?.min_cents
         ? `A refundable deposit of ${$(f.deposits.min_cents)} to ${$(f.deposits.max_cents)} at pickup, by car class, and a deductible of ${$(f.deductible_cents)} the renter owes after damage.` : x.text}</p></div>)}
@@ -306,7 +306,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'Team and operations', node: <>
-    <Head kicker="Team and operations" title="A lean team, supported by the platform" />
+    <DeckHead kicker="Team and operations" title="A lean team, supported by the platform" />
     <div className="dk-body"><div className="dk-grid">
       <div className="dk-card"><h3>Founder-led</h3><p>The owner runs CarmaCars as Admin: pricing, owners, partners, investors and every rule of the business.</p></div>
       <div className="dk-card"><h3>One staff portal</h3><p>Customer service, fleet, finance and sales, in person and remote, each person with the functions they hold, their queues and targets.</p></div>
@@ -317,7 +317,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'Roadmap', node: <>
-    <Head kicker="Roadmap" title="What comes next" />
+    <DeckHead kicker="Roadmap" title="What comes next" />
     <div className="dk-body"><ol className="dk-flow">
       <li><b>Native apps</b><span>iOS and Android apps for renters, owners and staff; the site already installs on a phone and sends alerts</span></li>
       <li><b>GPS trackers</b><span>Location and remote immobilizer on every car, and a tracker dashboard; the live map is ready to show each car on the road</span></li>
@@ -328,7 +328,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
 
   // ---------------------------------------------------------------- the investment
   add({ title: 'The investment offer', tone: 'dark', id: 'offer', node: <>
-    <Head kicker="The offer" title={`${yearly} a year on our current offer, set in your agreement`} lead="An investment contract with CarmaCars: a fixed yearly percentage on your Invested Amount, under a written Investment Agreement." />
+    <DeckHead kicker="The offer" title={`${yearly} a year on our current offer, set in your agreement`} lead="An investment contract with CarmaCars: a fixed yearly percentage on your Invested Amount, under a written Investment Agreement." />
     <div className="dk-body"><div className="dk-grid">
       <div className="dk-card"><h3>From {$(minC)}</h3><p>The minimum initial investment. You may add more later, each with its own Investment Date and lockup.</p></div>
       <div className="dk-card"><h3>{inv.lockup_months}-month lockup</h3><p>No Return is earned for the first {inv.lockup_months} months, and that is never made up.</p></div>
@@ -342,7 +342,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   const b12 = computeReturns({ amountCents: minC, yearlyBps: bps, investmentDate: start, years: 3, reinvestMonths: 12, lockupMonths: inv.lockup_months, paymentDay: inv.payment_day });
   const after12 = b12.months[12];
   add({ title: 'How your return builds', node: <>
-    <Head kicker="Your return" title="How the Return builds, month by month" lead={`${$(minC)} invested on ${longDate(start)} at ${yearly} a year, exactly as the agreement calculates it.`} />
+    <DeckHead kicker="Your return" title="How the Return builds, month by month" lead={`${$(minC)} invested on ${longDate(start)} at ${yearly} a year, exactly as the agreement calculates it.`} />
     <div className="dk-body"><ol className="dk-flow">
       <li><b>{longDate(start)}</b><span>Investment Date: the day we receive cleared funds</span></li>
       <li><b>{inv.lockup_months} months</b><span>Lockup: no Return earned</span></li>
@@ -358,10 +358,10 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
 
   const series = (amt: number, reinvest: boolean) => horizons.map((y) => { const r = ex(amt, y, reinvest); return reinvest ? r.finalInvestedCents - amt : r.totalPaidCents; });
   add({ title: 'Worked examples', node: <>
-    <Head kicker="Worked examples" title={`What ${$(examples[0])}${examples[1] ? ` and ${$(examples[1])}` : ''} can earn at ${yearly}`} lead={`Invested on ${longDate(start)}. Returns earned to the day before each anniversary. The lockup is included, so year 1 has ${12 - inv.lockup_months} Return Months.`} />
+    <DeckHead kicker="Worked examples" title={`What ${$(examples[0])}${examples[1] ? ` and ${$(examples[1])}` : ''} can earn at ${yearly}`} lead={`Invested on ${longDate(start)}. Returns earned to the day before each anniversary. The lockup is included, so year 1 has ${12 - inv.lockup_months} Return Months.`} />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
       <div>
-        <BarChart title={`${$(examples[0])}: Returns paid to you or reinvested, after 1, 2, 3 and 5 years`} groups={horizons.map((y) => `${y} ${y === 1 ? 'year' : 'years'}`)}
+        <DeckBarChart title={`${$(examples[0])}: Returns paid to you or reinvested, after 1, 2, 3 and 5 years`} groups={horizons.map((y) => `${y} ${y === 1 ? 'year' : 'years'}`)}
           series={[{ name: 'Paid monthly: total received', color: '#000000', values: series(examples[0], false) }, { name: 'Reinvested: added to your investment', color: '#D0111B', values: series(examples[0], true) }]} />
         <p className="dk-legend"><span><i style={{ background: 'var(--black)' }} />Paid monthly: Returns received</span><span><i style={{ background: 'var(--red-600)' }} />Reinvested: growth of the Invested Amount</span></p>
       </div>
@@ -377,12 +377,12 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'Return calculator', id: 'calculator', free: true, node: <>
-    <Head kicker="Calculator" title="Try your own numbers" />
+    <DeckHead kicker="Calculator" title="Try your own numbers" />
     <div className="dk-body"><ReturnsCalculator yearlyBps={bps} minCents={minC} lockupMonths={inv.lockup_months} paymentDay={inv.payment_day} defaultDate={start} /></div>
   </> });
 
   add({ title: 'Key risks', tone: 'grey', id: 'risks', node: <>
-    <Head kicker="Key risks" title="Read these before you invest" lead="From the risk acknowledgment you sign with the agreement." />
+    <DeckHead kicker="Key risks" title="Read these before you invest" lead="From the risk acknowledgment you sign with the agreement." />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
       <ul className="dk-list">
         <li>You could lose all of the money you invest. Nobody guarantees the Return or your Invested Amount. The Return is high because the risk is high.</li>
@@ -400,7 +400,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'How to invest', node: <>
-    <Head kicker="How to invest" title={`Invest from ${$(minC)}, all online`} />
+    <DeckHead kicker="How to invest" title={`Invest from ${$(minC)}, all online`} />
     <div className="dk-body"><ol className="dk-flow">
       <li><b>Talk to us</b><span>Call {b.phone ?? ''} or email {b.email ?? ''}. We answer your questions and confirm the terms of the current offer.</span></li>
       <li><b>Receive your agreement</b><span>It appears in this portal under Documents to sign, with the risk acknowledgment and your exemption category.</span></li>
@@ -412,7 +412,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   </> });
 
   add({ title: 'Contact', tone: 'dark', id: 'contact', node: <>
-    <Head kicker="Contact" title="Let's talk" />
+    <DeckHead kicker="Contact" title="Let's talk" />
     <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
       <div className="dk-stat" style={{ gap: '0.6em' }}>
         <span>Phone</span><b>{b.phone_href ? <a className="link" href={`tel:${b.phone_href}`}>{b.phone}</a> : b.phone}</b>

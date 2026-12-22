@@ -17,7 +17,17 @@ export interface AlertItem {
   /** REQ-865: copies of one notice folded into this entry (groupFanout): every id, and the names behind a tap */
   ids?: string[];
   names?: string[];
+  /** REQ-1247: what the alert is about (the visitor, the chat, the lead), so alerts about one person can be folded together */
+  entity?: string | null;
+  entity_id?: string | null;
+  /** REQ-1248: the numbers behind it, when the alert carries any (a hot visitor: score, reasons, city) */
+  data?: AlertData | null;
+  /** REQ-1247: the alerts folded into this card, oldest first (person.ts groupPerson) */
+  lines?: AlertLine[];
 }
+export interface AlertReason { label: string; why?: string; weight?: number }
+export interface AlertData { score?: number; reasons?: AlertReason[]; city?: string; session_id?: string }
+export interface AlertLine { id: string; code: string; title: string; body: string | null; created_at: string; read_at: string | null; url: string }
 
 export interface AlertPrefs {
   custom: boolean;

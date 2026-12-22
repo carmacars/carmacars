@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { PLACES } from '@/features/site-pages/seo-copy';
 import { notFound } from 'next/navigation';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -39,7 +39,7 @@ export default async function Places({ params }: Params) {
     return (
       <div className="p-legal" data-page="place-directory">
         <JsonLd graph={[breadcrumbLd(trail, '/places')]} />
-        <PageHead trail={trail} h1={PLACES.h1} lead={PLACES.lead(s.brand_name)} />
+        <SitePageHead trail={trail} h1={PLACES.h1} lead={PLACES.lead(s.brand_name)} />
         <section className="section"><div className="wrap stack">
           {pages.length === 0 && <p className="muted">{PLACES.empty}</p>}
           <nav aria-label="Place directory pages"><ul className="linklist" data-testid="directory-pages">
@@ -63,7 +63,7 @@ export default async function Places({ params }: Params) {
   return (
     <div className="p-legal" data-page="place-directory-page">
       <JsonLd graph={[breadcrumbLd(trail, `/places/${n}`)]} />
-      <PageHead trail={trail} h1={PLACES.pageH1(n)} lead={PLACES.pageLead} />
+      <SitePageHead trail={trail} h1={PLACES.pageH1(n)} lead={PLACES.pageLead} />
       <section className="section"><div className="wrap stack-lg">
         {[...groups].map(([k, list]) => { const [region, kind] = k.split('|'); return (
           <section key={k} className="stack" aria-label={`${KIND[kind!] ?? kind} in ${region}`}><h2 className="d4">{KIND[kind!] ?? kind}, {region}</h2>

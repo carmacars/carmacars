@@ -3,7 +3,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { myBooking } from '@/server/portal/data';
 import { bookingPath } from '@/features/portal/status';
 import { rpc } from '@/lib/db/repo';
-import { PrintButton } from '@/features/incident-cards/PrintButton';
+import { PrintButton } from '@/components/PrintButton';
 import { Letters } from '@/features/rideshare/Letters';
 import { RideshareForm } from '@/features/rideshare/RideshareForm';
 import { RIDESHARE_WAIT } from '@/features/rideshare/model';

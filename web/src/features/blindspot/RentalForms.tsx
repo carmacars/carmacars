@@ -1,4 +1,5 @@
 'use client';
+import { ResultMsg } from '@/components/ui/Alerts';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -19,11 +20,8 @@ export interface RentalForm {
   hst_number: string | null;
 }
 
-function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
-  return m ? <p className={`alert ${m.ok ? 'alert--ok' : 'alert--error'}`} role={m.ok ? 'status' : 'alert'}><span>{m.text}</span></p> : null;
-}
 
-function Card({ f }: { f: RentalForm }) {
+function RentalFormsCard({ f }: { f: RentalForm }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -85,12 +83,12 @@ function Card({ f }: { f: RentalForm }) {
           <input className="input" id={`rf-sig-${code}`} type="file" accept="image/png" disabled={pending} onChange={upload('png')} /></div>
         {f.rep?.has_signature && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => saveRep(true)}>Remove the image</button>}
       </fieldset>
-      <Msg m={msg} />
+      <ResultMsg res={msg} />
     </section>
   );
 }
 
 export function RentalForms({ forms }: { forms: RentalForm[] }) {
   if (!forms.length) return null;
-  return <div className="stack" data-testid="rental-forms">{forms.map((f) => <Card key={f.form_code} f={f} />)}</div>;
+  return <div className="stack" data-testid="rental-forms">{forms.map((f) => <RentalFormsCard key={f.form_code} f={f} />)}</div>;
 }

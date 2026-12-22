@@ -65,7 +65,7 @@ export function ChatInbox({ initial, portal, openId }: { initial: Inbox; portal:
               <li key={c.id}>
                 <button type="button" className={`lc-item${sel === c.id ? ' is-on' : ''}`} aria-current={sel === c.id ? 'true' : undefined} onClick={() => setSel(c.id)} data-testid="chat-item">
                   <span className="lc-item__top"><b>{c.who}</b>{c.unread > 0 && <span className="lc-unread" aria-label={`${c.unread} unread`}>{c.unread}</span>}</span>
-                  <span className="lc-item__meta"><Badge c={c} />
+                  <span className="lc-item__meta"><ChatInboxBadge c={c} />
                     {c.status === 'waiting' && !c.followup_at && c.waiting_minutes !== null && <span className={`small ${c.waiting_minutes >= c.target_minutes ? 'lc-late' : 'muted'}`}>{c.waiting_minutes} min (target {c.target_minutes})</span>}
                     {c.assigned_name && <span className="small muted">{c.assigned_name}</span>}</span>
                   <span className="small muted lc-item__last">{c.visitor_typing ? 'typing' : c.last ?? ''}</span>
@@ -79,7 +79,7 @@ export function ChatInbox({ initial, portal, openId }: { initial: Inbox; portal:
   );
 }
 
-function Badge({ c }: { c: ChatRow }) {
+function ChatInboxBadge({ c }: { c: ChatRow }) {
   if (c.followup_at && c.status !== 'closed') return <span className="ad-b ad-b--wait" data-testid="chat-followup">Follow up by text/email</span>;
   if (c.status === 'closed') return <span className="ad-b ad-b--light">{closedWords(c.closed_reason) ?? STATUS_WORDS.closed}</span>;
   if (c.needs_reply) return <span className="ad-b ad-b--red" data-testid="chat-needs-reply">{c.status === 'waiting' ? STATUS_WORDS.waiting : 'Needs a reply'}</span>;

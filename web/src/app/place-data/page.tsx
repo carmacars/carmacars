@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { PLACE_DATA as W } from '@/features/site-pages/pages-b';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { getSettings } from '@/lib/site';
@@ -18,7 +18,7 @@ export default async function PlaceData() {
   return (
     <div className="p-legal">
       <JsonLd graph={[breadcrumbLd(trail, '/place-data')]} />
-      <PageHead trail={trail} h1={W.h1} lead={W.lead} />
+      <SitePageHead trail={trail} h1={W.h1} lead={W.lead} />
       <section className="section"><div className="wrap stack-lg measure">
         <div className="stack"><h2 className="d3">GeoNames</h2><p>Countries, provinces and states, regions, cities, airports and landmarks from the <a className="link" href="https://www.geonames.org/" rel="noopener">GeoNames</a> geographical database, licensed under <a className="link" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">Creative Commons Attribution 4.0</a>.</p></div>
         <div className="stack"><h2 className="d3">OpenStreetMap</h2><p>Neighbourhoods, towns and villages from <a className="link" href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors</a>, available under the Open Database Licence (ODbL). Our places database is a derived database: you can ask for a copy of it under the same licence by writing to {s.public_email ? <a className="link" href={`mailto:${s.public_email}`}>{s.public_email}</a> : 'us'}.</p></div>

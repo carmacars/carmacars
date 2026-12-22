@@ -6,7 +6,7 @@ import { siteUrl } from '@/lib/site';
 import { Card, PageHead } from '@/features/admin/ui';
 import { Act } from '@/features/admin/Act';
 import { IncidentCards } from '@/features/incident-cards/IncidentCards';
-import { PrintButton } from '@/features/incident-cards/PrintButton';
+import { PrintButton } from '@/components/PrintButton';
 import type { CardData } from '@/features/incident-cards/model';
 
 export const dynamic = 'force-dynamic';

@@ -4,7 +4,7 @@ import { page } from '@/server/admin/api';
 import { adminOwners } from '@/server/admin/data';
 import { door } from '@/server/door';
 import { PageHead } from '@/features/admin/ui';
-import { InvoiceEditor } from '@/features/owner-billing/InvoiceEditor';
+import { OwnerBillingInvoiceEditor } from '@/features/owner-billing/InvoiceEditor';
 import type { InvoiceListData } from '@/features/owner-billing/InvoiceList';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +33,7 @@ export default async function NewInvoice({ searchParams }: { searchParams: Promi
     <>
       <PageHead kicker={<Link prefetch={false} className="link" href={back}>Back</Link>} title="New invoice" />
       <div style={{ maxWidth: '60rem' }}>
-        {data.cars.length ? <InvoiceEditor cars={data.cars} applicationId={app ?? undefined} hstBps={facts.hst_bps} insuranceHst={!!facts.insurance_fee_hst} paths={[back.split('?')[0]!]} />
+        {data.cars.length ? <OwnerBillingInvoiceEditor cars={data.cars} applicationId={app ?? undefined} hstBps={facts.hst_bps} insuranceHst={!!facts.insurance_fee_hst} paths={[back.split('?')[0]!]} />
           : <p className="alert alert--warn"><span>This owner has no car in the program to invoice.</span></p>}
       </div>
     </>

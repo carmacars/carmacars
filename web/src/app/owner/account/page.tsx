@@ -1,13 +1,13 @@
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { requireOwner } from '@/server/owner/data';
 import { rpc } from '@/lib/db/repo';
 import { PortalTabs } from '@/features/portal-nav/PortalTabs';
 import { tabOf } from '@/features/portal-nav/tabs';
 import { OWNER_ACCOUNT_TABS } from '@/features/owner/menu';
-import { ProfileTab } from './ProfileTab';
+import { AccountProfileTab } from './ProfileTab';
 import { BankingTab } from './BankingTab';
-import { NotificationsTab } from './NotificationsTab';
+import { OwnerNotificationsTab as NotificationsTab } from './NotificationsTab';
 import { ACCOUNT } from '@/features/app-words/owner-account';
 
 export const dynamic = 'force-dynamic';
@@ -23,9 +23,9 @@ export default async function OwnerAccount({ searchParams }: { searchParams: Pro
   const banking = ctx.home.vehicles.length > 0 && !ctx.home.payout_accounts.length ? 1 : 0;
   return (
     <>
-      <PageHeader title={ACCOUNT.title} purpose={tab.key === 'banking' ? ACCOUNT.purposeBanking : tab.key === 'notifications' ? undefined : ACCOUNT.purposeProfile} />
+      <ChromePageHeader title={ACCOUNT.title} purpose={tab.key === 'banking' ? ACCOUNT.purposeBanking : tab.key === 'notifications' ? undefined : ACCOUNT.purposeProfile} />
       <PortalTabs label={ACCOUNT.title} tabs={OWNER_ACCOUNT_TABS} current={tab.key} counts={{ notifications: unread || 0, banking }} />
-      {tab.key === 'banking' ? <BankingTab {...ctx} /> : tab.key === 'notifications' ? <NotificationsTab {...ctx} /> : <ProfileTab {...ctx} />}
+      {tab.key === 'banking' ? <BankingTab {...ctx} /> : tab.key === 'notifications' ? <NotificationsTab {...ctx} /> : <AccountProfileTab {...ctx} />}
     </>
   );
 }

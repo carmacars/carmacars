@@ -129,6 +129,7 @@
 .car-actions__note { position: absolute; top: calc(100% + 6px); right: 0; width: max-content; max-width: 16rem; margin: 0; padding: 6px 10px; background: var(--black); color: var(--white); border-radius: var(--ui-r-tile); }
 .lists-bar { position: sticky; bottom: 0; z-index: 5; background: var(--white); border-top: 1px solid var(--grey-200); padding: 10px 0; }
 .lists-bar__in { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+/* adaptive-allow: the compare table scrolls inside .compare-scroll, so its columns keep a readable width on a phone */
 .compare-table { border-collapse: collapse; width: 100%; min-width: 520px; }
 .compare-table th, .compare-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grey-200); }
 .compare-table thead th { display: grid; gap: 2px; }
