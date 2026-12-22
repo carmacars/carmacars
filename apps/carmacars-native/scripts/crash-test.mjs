@@ -55,7 +55,7 @@ async function run(who) {
   const seen = new Set();
   const queue = (arg('paths', '')).split(',').filter(Boolean);
   const only = queue.length > 0;
-  if (!only) queue.push('app:/more', PEOPLE[who].start, 'app:/', 'app:/cars', 'app:/chat', 'app:/saved', ...ownScreens(who));
+  if (!only) queue.push('app:/more', PEOPLE[who].start, 'app:/', 'app:/cars', 'app:/chat', 'app:/saved', ...await ownScreens(who));
   let n = 0;
   while (queue.length && n < MAX) {
     const p = queue.shift();

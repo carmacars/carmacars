@@ -48,8 +48,11 @@ export const pattern = (p) => p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').rep
 
 // the app's own screens of a portal (files under app/ with no [id] in their address): no page links to them by a site address
 const FOLDERS = { public: ['info', 'list-your-car', 'book'], renter: ['account', 'trip'], owner: ['owner', 'account'], investor: ['investor'], admin: ['settings', 'account'], field: ['field', 'settings'], sales: ['sales', 'settings'] };
-export function ownScreens(who) {
+export async function ownScreens(who) {
+  // the renter's trip screens (Sign, Pay, Extend, Return) are opened on one of their bookings
+  const trip = who === 'renter' ? (await MOST.renter())[0] : null;
+  const [b] = trip ? await sql`select b.booking_number as n from bookings b join renters r on r.id = b.renter_id where r.user_id = ${trip.id} order by b.booking_number limit 1` : [];
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
-  return (FOLDERS[who] ?? ['settings']).flatMap((f) => readdirSync(path.join(root, f), { recursive: true }).map(String).filter((x) => x.endsWith('.tsx') && !/[[_+]/.test(x))
-    .map((x) => `app:/${f}/${x.replace(/\.tsx$/, '').replace(/\/?index$/, '')}`.replace(/\/$/, '')));
+  return (FOLDERS[who] ?? ['settings']).flatMap((f) => readdirSync(path.join(root, f), { recursive: true }).map(String).filter((x) => x.endsWith('.tsx') && !/[[_+]/.test(b ? x.replace(/^\[number\]\//, '') : x))
+    .map((x) => `app:/${f}/${x.replace(/\.tsx$/, '').replace(/\/?index$/, '')}`.replace('[number]', b?.n ?? '').replace(/\/$/, '')));
 }

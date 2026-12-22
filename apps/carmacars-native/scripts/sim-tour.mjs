@@ -47,7 +47,7 @@ function reason(file) {
   } catch { return { raw: rest.join('\n').slice(0, 1500) }; }
 }
 for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
-  st = { who, queue: [PEOPLE[who].start, ...NATIVE, ...ownScreens(who)], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
+  st = { who, queue: [PEOPLE[who].start, ...NATIVE, ...await ownScreens(who)], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
   const email = await account(who);
   for (let starts = 0; !st.done && starts < 25; starts++) {
     const before = new Set(reports());
