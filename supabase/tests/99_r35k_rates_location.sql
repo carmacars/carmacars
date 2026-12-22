@@ -113,7 +113,7 @@ select app.hiring_field_to_call(now());
 select test.eq('a field applicant who passed the AI interview is invited to the live call with the booking link',
   (select status from job_applications where id = test.id('r35m_app_field')) || '/' || exists (select 1 from app_events where code = 'applicant_invited' and payload ->> 'application_id' = test.id('r35m_app_field')::text), 'invited/true');
 
--- REQ-503 (7393): a Sales applicant who passes the AI interview is hired by itself again (the setting defaults on; 07_notifications turns it off for its own counts)
+-- REQ-503 (7395): a Sales applicant who passes the AI interview is hired by itself again (the setting defaults on; 07_notifications turns it off for its own counts)
 select test.eq('REQ-503: Sales hired on a pass is the default', (select column_default from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'hiring_auto_hire_sales'), 'true');
 
 -- ================================================================ 5. the townhall (item 16)
