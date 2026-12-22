@@ -83,6 +83,8 @@ step whats-new node scripts/check-whats-new.mjs
 step scheduled-runner node scripts/check-scheduled-runner.mjs
 step test-budget node scripts/check-test-budget.mjs
 step app bash -c 'cd apps/carmacars && node scripts/check-app.mjs'
+# REQ-1281: words outside a Text close the app on a phone; ci.yml runs the same check once the app packages are in
+[ -d apps/carmacars-native/node_modules/typescript ] && step app-words bash -c 'cd apps/carmacars-native && node scripts/check-words.mjs'
 # REQ-326 (Dec 20): a web style change left the native app's css.gen.ts stale twice; ci.yml fast runs the same check
 step css-native bash -c 'd="${TMPDIR:-/tmp}/cssdeps-$$"; npm i -s --no-save --no-package-lock --no-audit --no-fund --prefix "$d" css-tree@1.1.3 && cd apps/carmacars-native && NODE_PATH="$d/node_modules" node scripts/css-native.mjs --check; r=$?; rm -rf "$d"; exit $r'
 step guides-accuracy node scripts/check-guides-accuracy.mjs

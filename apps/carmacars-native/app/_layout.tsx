@@ -20,10 +20,16 @@ import { useShortcuts } from '@/ui/shortcuts';
 import '@/location';
 import { routeTitle } from '@/logic/route-title';
 import { redirectSystemPath } from './+native-intent';
+import { runTour, tourAt } from '@/ui/tour';
+import { catchAll, PageProblem, setHere } from '@/ui/problem';
 
 // The root of the app: the shared state, the black header of every screen, the offline bar and the app lock. Links from
 // outside (universal links and app links to carmacars.ca, carmacars://) are turned into screens by app/+native-intent.tsx;
 // a tapped alert is opened by the push listener (src/push).
+// REQ-1281: an error never closes the app: every screen, and the frame around them, has a Try again page
+catchAll();
+export { PageProblem as ErrorBoundary };
+export const unstable_settings = { screenErrorBoundary: PageProblem };
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 const hideSplash = () => { void SplashScreen.hideAsync().catch(() => undefined); };
 
@@ -35,7 +41,7 @@ const FONT_FILES = {
 
 function Shell() {
   const [fontsReady] = useFonts(FONT_FILES);
-  const { ready: appReady, me, preview } = useApp();
+  const { ready: appReady, me, preview, api, signedIn } = useApp();
   const ready = appReady && fontsReady;
   const router = useRouter();
   const started = useRef(false);
@@ -51,19 +57,22 @@ function Shell() {
       if (shot !== '/') router.replace(redirectSystemPath({ path: shot, initial: true }) as never);
       return;
     }
+    const tour = tourAt();
+    if (tour) { void runTour(tour, api, signedIn); return; }
     // staff open on their work, owners on their cars; a link that opened the app wins (app/+native-intent.tsx took it there)
     void Linking.getInitialURL().then((url) => {
       if (url && !/^carmacars:\/\/\/?$/.test(url) && !url.startsWith('exp')) return;
       const tab = homeTab(me?.roles ?? null);
       if (tab !== 'home') router.replace(`/${tab === 'explore' ? 'cars' : tab}` as never);
     });
-  }, [ready, me, router]);
+  }, [ready, me, router]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-1253 (Abbas, Dec 16: "it seems to always be logged into admin"): an account with several portals opens in the one it
   // picked, never in Admin by default; with none picked on this phone the app asks, as the website's Choose a portal does
   const chosen = usePortalChoice(me?.user.id);
   const pathname = usePathname();
+  useEffect(() => { setHere(pathname); }, [pathname]);
   useEffect(() => {
-    if (!ready || !me || preview || !chosen.loaded || pathname.startsWith('/auth/') || pathname === '/two-step' || pathname === '/sign-in') return;
+    if (!ready || !me || preview || tourAt() || !chosen.loaded || pathname.startsWith('/auth/') || pathname === '/two-step' || pathname === '/sign-in') return;
     if (mustChoosePortal(portalsFor(me.roles).map((p) => p.key), chosen.portal)) router.replace('/auth/choose-portal' as never);
   }, [ready, me, preview, chosen.loaded, chosen.portal, pathname, router]);
   return (

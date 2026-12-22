@@ -13689,10 +13689,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the app, the admin car tab and bookings tab look like shit, fix that. Also it seems to always be logged into admin. That's not right. And also all the portals that should have rewards should be able to play the games without their rewards pages. I'm fact it says rewards are turned off for now when they should be turned on. Also I don't see the map anywhere, that should definitely be there. Every single feature of the website needs to be on the app too."
+- Owner (Dec 22 2026 19:33 UTC): "The games still don't work in any of the reward sections on the app for karma cars."
 - Rule: the app opens in the signed-in person's own role; Admin Cars and Bookings follow the kit; rewards on with games in every rewards portal; the map is in the app; a parity list of web features is all ticked.
-- Proof: apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the game plays when rewards are paused or off), docs/apps/parity.md (one row left, by design); built, not yet live
-- Test: src/logic/app.test.ts (REQ-1253); GAP: look at Admin Cars and Bookings on a device
-- Done when: the parity list has no open row and a non-Admin account opens its own portal.
+- Proof: apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the real games, no placeholder), web/src/server/view-as.ts and features/view-as/demo.ts demoGameRead (a preview shows a practice game; before, every preview had no game), supabase/migrations/7396_req1253_renter_plays_before_first_request.sql (a new renter plays before the first request), docs/apps/parity.md (one row left, by design); built, not yet live
+- Test: apps/carmacars-native/scripts/rewards-play-test.mjs (plays in the app as renter, new renter, owner, staff, field, in 4 Admin previews, and all 12 games to their end), web/src/features/rewards/types.test.ts, supabase/tests/99_r50h2_referral_credits.sql, src/logic/app.test.ts (REQ-1253); GAP: play on a phone with the store build; GAP: look at Admin Cars and Bookings on a device
+- Done when: a game plays to its prize on every Rewards screen of the installed app; the parity list has no open row and a non-Admin account opens its own portal.
 
 ### REQ-1254 One central lead dashboard for every lead source
 - Status: not started
@@ -13800,6 +13801,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md
 - Test: supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)
 - Done when: on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's "I'm here" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no "trip started" goes before the handover, and a same-day rental gets no "ends tomorrow".
+
+### REQ-1281 The app never closes on an error
+- Status: in progress
+- Asked: Dec 22 2026 20:17 UTC (Abbas)
+- Owner: "A bunch of the stuff on the Karma Cars app results in the app crashing. Fix it ASAP."
+- Rule: an error in the app never closes it: the page or part says so with Try again, and the error is sent to the site's error list. Every portal screen opens on an iPhone without closing the app.
+- Proof: apps/carmacars-native/src/ui/problem.tsx, src/logic/report-error.ts, app/_layout.tsx (boundaries, the catch of errors outside a draw), src/ui/screen/render.tsx (parts are elements, a tab change no longer breaks the hooks), src/ui/kit.tsx Words (a sentence with a link or an amount in it is one Text); built, not yet live
+- Test: apps/carmacars-native/src/logic/report-error.test.ts, scripts/check-words.mjs (ci.yml fast, npm run check: words outside a Text, in every screen), scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build
+- Done when: the Simulator tour opens every portal's screens with no close, and a week of the store build shows no crash in App Store Connect.
 
 ### REQ-1278 01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)
 - Status: in progress

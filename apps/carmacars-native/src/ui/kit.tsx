@@ -1,5 +1,5 @@
 import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
@@ -262,6 +262,12 @@ export function PortalHero({ kicker, title, lead, stats, media, children, testID
 /** The website's alert (core.css .alert): a grey box with a 4 px bar on the left and a round black mark (i, a tick, or
  *  ! in red for a problem), the title in the semibold body face, the words beside the mark. A warning is white with a
  *  black outline. Colour is never the only signal: the mark and the words say it too. */
+/** Words in a box: one Text for a sentence, also one with a link or an amount in it ("Sign the agreement first: {link}."),
+ *  else the parts as they are. REQ-1281: a sentence in several pieces stood in the box with no Text and closed the app. */
+export function Words({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+  const words = (n: ReactNode): boolean => Children.toArray(n).some((c) => typeof c === 'string' || typeof c === 'number' || (isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment && words(c.props.children)));
+  return words(children) ? <Text style={style}>{children}</Text> : <>{children}</>;
+}
 export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
   const bad = tone === 'bad';
   const grouped = useGrouped();
@@ -274,7 +280,7 @@ export function Notice({ tone = 'info', children, title, testID }: { tone?: 'inf
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         {title ? <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{title}</Text> : null}
-        {typeof children === 'string' ? <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink }]}>{children}</Text> : children}
+        <Words style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink }]}>{children}</Words>
       </View>
     </View>
   );
