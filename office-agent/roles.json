@@ -57,6 +57,7 @@
       "add_expense",
       "match_toll",
       "dispute_ticket",
+      "read_toll_notice",
       "etransfer_receipt_match",
       "complete_todo",
       "update_claim"

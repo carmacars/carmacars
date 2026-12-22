@@ -28,10 +28,18 @@ const RUN_LIMIT_MS = Number(process.env.CARMA_RUN_MINUTES ?? 20) * 60_000;
 // profile kept in the state folder; sign-in values in browser-secrets.env are used by name and never shown to the model.
 const STATE = process.env.CARMA_STATE_DIR || HERE;
 const PW_MCP = join(HERE, 'node_modules', '@playwright', 'mcp', 'cli.js');
-const BROWSER_MCP = process.env.CARMA_BROWSER_MCP ?? (existsSync(PW_MCP)
-  ? [process.execPath, PW_MCP, '--headless', '--no-sandbox', '--user-data-dir', join(STATE, 'browser'), '--output-dir', join(STATE, 'downloads'),
-     ...(existsSync(join(STATE, 'browser-secrets.env')) ? ['--secrets', join(STATE, 'browser-secrets.env')] : [])].join(' ')
-  : '');
+/** The browser command of a role (REQ-1230). --browser chromium: the Chromium the image installs (the default asks for Google
+ *  Chrome, which is not there: every finance run Dec 18 to 21 failed with "chrome not found at /opt/google/chrome/chrome").
+ *  REQ-1232: only Finance gets the 407 sign-in and the card by name (browser-secrets.env), and its own profile and downloads;
+ *  another role (Growth browses outside pages) never sees the signed-in 407 session or the card names. */
+export function browserCommand(role, state = STATE, pw = PW_MCP, has = existsSync) {
+  if (process.env.CARMA_BROWSER_MCP) return process.env.CARMA_BROWSER_MCP;
+  if (!has(pw)) return '';
+  const own = role === 'finance' ? '' : `-${role}`;
+  const secrets = join(state, 'browser-secrets.env');
+  return [process.execPath, pw, '--headless', '--no-sandbox', '--browser', 'chromium', '--user-data-dir', join(state, `browser${own}`), '--output-dir', join(state, `downloads${own}`),
+    ...(role === 'finance' && has(secrets) ? ['--secrets', secrets] : [])].join(' ');
+}
 const ROLES = JSON.parse(readFileSync(join(HERE, 'roles.json'), 'utf8'));
 const KEYS = Object.fromEntries(Object.keys(ROLES).map((r) => [r, process.env[`CARMA_KEY_${r.toUpperCase()}`]]).filter(([, k]) => k));
 const ONCE = process.argv.includes('--once');
@@ -99,12 +107,14 @@ async function alertSpend(role, level) {
 async function runClaude(role, sys, text, dir) {
   // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
   const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log') } } };
+    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
+      CARMA_DOWNLOADS: join(STATE, role === 'finance' ? 'downloads' : `downloads-${role}`) } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
   const allowed = [...reads, ...(ROLES[role].write ?? [])].map((t) => `mcp__carmacars__${t}`);
-  if (ROLES[role].browser && BROWSER_MCP) {
-    const [command, ...args] = BROWSER_MCP.split(' ');
+  const browser = ROLES[role].browser ? browserCommand(role) : '';
+  if (browser) {
+    const [command, ...args] = browser.split(' ');
     mcpServers.browser = { type: 'stdio', command, args };
     allowed.push('mcp__browser');
   }
