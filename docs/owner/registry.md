@@ -7,6 +7,10 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## Next free (Dec 22 2026 03:30Z, release thread, kzndfv REQ-1273)
+- REQ: 1274 (1273 kzndfv payouts check themselves; 1270 stays unused)
+- Migration: 7376 (unchanged)
+
 ## Next free (Dec 22 2026 03:25Z, release thread, 17u08z follow-up)
 - REQ: 1273 (unchanged)
 - Migration: 7376 (7374-7375 17u08z REQ-1272: 7374 auto-approved commissions (was 7372), 7375 pay lines check themselves from the Jan 10 run; 7372 stays uhma6p)
