@@ -13409,12 +13409,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)
 - Done when: the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.
 ### REQ-1273 Payouts check themselves and go out with no manual review (Dec 22 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)
 - Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well." Earlier, 02:50 UTC: "Don't forget that we adjusted some of the owner management fees. Please make sure that all payouts happen ASAP."
 - Rule: the Dec 10 run (held under REQ-1263) is the last one an Admin approves by hand. From the Jan 10 run on, each owner and staff payout is checked by the site before it goes: the statement lines add up to the payout, no unpaid payout is brought forward twice, the management fee matches the signed or overridden terms (goodwill credits and waivers included), insurance follows the REQ-1260 rules, each invoice is taken off at most once, and the bank account is on file. A payout that passes goes out by itself. One that fails is held alone, with one plain Admin To do naming what is wrong, and the rest still go. Owner and staff payouts share one set of checks.
-- Proof: none yet
-- Test: GAP
+- Proof: supabase/migrations/7376_req1273_owner_payouts_check_themselves.sql (app.owner_statement_checks: lines_dont_add, carried_twice, fee_above_terms, invoice_taken_twice, insurance_rule; added to app.owner_statement_problems, so 6626's finalize job holds that statement alone with one To do and approves the rest; app.owner_statement_problem gives it in words, like the staff app.pay_line_problem). Staff side: 17u08z REQ-1272 (7375)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section O, 7376 lines: each check holds a statement that breaks it; a clean one passes)
 - Done when: on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.
 
 ### REQ-1229 The role agents answer on text, WhatsApp, Instagram and Messenger, not only email

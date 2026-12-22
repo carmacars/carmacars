@@ -712,6 +712,30 @@ set session_replication_role = replica;
 update owner_statements set status = 'void' where owner_id = test.id('owner:zrm_ins') and statement_month in (date '2027-02-01', date '2027-03-01');
 update owners set balance_carried_forward_cents = 0 where id = test.id('owner:zrm_ins');
 set session_replication_role = default;
+-- O 7376 (REQ-1273): a statement that is wrong in any of the ways the Dec 22 review found is never approved by itself
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents)
+values (test.id('st:zrm_chk'), 'ST-ZRMCHK', test.id('owner:zrm_ins'), date '2027-04-01', date '2027-05-10', 'draft', 6000, 6000);
+insert into owner_statement_lines (owner_statement_id, line_type, description, amount_cents, brought_forward_statement_id)
+values (test.id('st:zrm_chk'), 'balance_brought_forward', 'Unpaid payout from ST-ZRMBF1, brought forward', 6000, test.id('st:zrm_bf1'));
+select test.eq('O a statement whose lines add up passes every payout check', app.owner_statement_checks(test.id('st:zrm_chk')), '[]'::jsonb);
+update owner_statement_lines set amount_cents = 5000 where owner_statement_id = test.id('st:zrm_chk');
+insert into owner_statement_lines (owner_statement_id, line_type, description, amount_cents)
+values (test.id('st:zrm_chk'), 'balance_brought_forward', 'Balance brought forward', 1000);
+insert into owner_statement_lines (owner_statement_id, line_type, description, owner_invoice_id, fee_cents, amount_cents)
+select test.id('st:zrm_chk'), 'fees_deducted', 'Invoice ' || i.invoice_number, i.id, i.total_cents + 100, -(i.total_cents + 100)
+  from owner_invoices i where i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-12-01' and i.status <> 'void';
+set session_replication_role = replica;
+update booking_splits set owner_statement_id = test.id('st:zrm_chk'), company_share_bps = 9500
+ where booking_id = (select s.booking_id from booking_splits s join vehicles v on v.id = s.vehicle_id
+                      where not v.is_shareholder_owned and not s.booking_share_override and s.status <> 'reversed' order by s.booking_id limit 1);
+set session_replication_role = default;
+select test.eq('O lines that do not add up, a payout carried twice, an invoice taken off for more than it is and a fee above the terms each hold the payout',
+  (select string_agg(distinct p ->> 'code', ',') from jsonb_array_elements(app.owner_statement_checks(test.id('st:zrm_chk'))) p),
+  'carried_twice,fee_above_terms,invoice_taken_twice,lines_dont_add');
+select test.ok('O the held statement names what is wrong in words', app.owner_statement_problem(test.id('st:zrm_chk')) like '%brought forward%');
+set session_replication_role = replica;
+update owner_statements set status = 'void' where id = test.id('st:zrm_chk');
+set session_replication_role = default;
 -- O the payout run chart (REQ-1263, 7357): a held statement sends nothing; Approve this run makes the payouts, and the
 -- chart's total is exactly what they add up to
 insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, held_at)
