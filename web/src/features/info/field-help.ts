@@ -1,7 +1,7 @@
 // REQ-357: which fields are confusing (they need a help line and an (i) tip) and which forms open pre-filled from known data.
-// web/tests/e2e/field-help-crawl.spec.ts walks the forms below as each role and fails on a confusing field with no (i), or a
-// known field that opens empty. field-help.test.ts keeps the lists themselves honest. Add a word to CONFUSING when a new
-// jargon field appears; add a form to PREFILL when a new form can know its person.
+// forms/email.test.ts fails on a confusing field label with no (i). The browser flows portal.spec (renter), owner.spec and
+// staff.spec check that a form with known data opens filled in. Add a word to CONFUSING when a new jargon field appears;
+// add a form to PREFILL when a new form can know its person.
 import { infoText } from './text.ts';
 
 /** A field label that needs an (i): money, insurance and fleet words a renter, owner or new staff member may not know. */

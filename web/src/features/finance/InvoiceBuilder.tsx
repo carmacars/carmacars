@@ -1,4 +1,5 @@
 'use client';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -75,7 +76,8 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
       <div className="row">
         <button className="btn btn--ghost" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save the draft'}</button>
         <button className="btn btn--ghost" type="button" disabled={pending} onClick={() => save('link')} data-testid="gi-link">Save and get the link</button>
-        <button className="btn btn--primary" type="button" disabled={pending || !f.to_email.trim()} onClick={() => save('email')} data-testid="gi-send">Save and send by email</button>
+        <button className="btn btn--primary" type="button" disabled={pending || !f.to_email.trim()} onClick={() => save('email')} data-testid="gi-send" aria-describedby="why-gi-send">Save and send by email</button>
+        <WhyDisabled id="why-gi-send" why={!f.to_email.trim() && 'Add their email to send it.'} />
       </div>
     </form>
     <InvoicePaper testId="gi-paper" from="CarmaCars" billTo={[f.to_name, f.to_address]} dueOn={f.due_on || null} lines={lines} notes={f.notes}
