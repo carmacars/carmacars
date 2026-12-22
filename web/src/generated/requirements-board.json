@@ -3156,7 +3156,7 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "docs/perf/response-budget.json (budget per page and portal); web/src/lib/response-budget.ts and web/tests/lint/response-budget.mjs, .github/workflows/audits.yml job budget (every night, live public pages, 5 tries, p75 first byte); pagespeed.yml (mobile first paint). Portal pag...",
+  "reason": "Dec 22: the budget is NOT met on phone. pagespeed run 51101216537 (Dec 22): / performance 87, blocking time 490 ms; /cars 78, main content 3.3 s, blocking time 480 ms (goals: 90, 2.5 s, 200 ms). The nightly speed report also stopped on a page with no result (jq), fixed in page...",
   "test": "web/src/lib/response-budget.test.ts"
  },
  {
@@ -4193,10 +4193,10 @@
   "id": "REQ-422",
   "title": "Booking date picker broken on laptop and mobile; old JS chunks stay",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 1 (chat turns 2716; date inferred)",
   "done_when": "the calendar is clean at 375, 1024 to 1280 and 1440, proven by an e2e test, and survives a deploy with an old tab open.",
-  "reason": "web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)",
+  "reason": "",
   "test": "web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)"
  },
  {
