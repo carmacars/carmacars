@@ -45,6 +45,8 @@ name: vps-ops
 #                        in the next 72 hours has nobody: its last runs and their result, the two settings, how many field people
 #                        may get work, and per job (id prefix only) the shift checks and who each pick would choose (yes/no). No names.
 #   offer-audit          read only (REQ-1217): who created and sent the offer on recent bookings (agent role, person kind or system) and every offer tool call by an agent key.
+#   agent-runs           read only (REQ-1276): agent runs per day since Dec 14 by role, source, result, repeats of the same subject,
+#                        and the runner's ledger. Counts only (public logs).
 #   todo-pile            read only (REQ-1022): open To dos by type, queue and age, how many carry an agent note, and the 7320 dedupe state.
 #                        Counts only.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
@@ -54,7 +56,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check, offer-audit, alert-trace]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check, offer-audit, alert-trace, agent-runs]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -546,6 +548,34 @@ jobs:
           echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
           REMOTE
           echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"
+
+  agent-runs:
+    # REQ-1276: where the agents' API credit goes. Counts only (public logs): no titles, names or message text.
+    if: inputs.action == 'agent-runs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Agent runs per day, role and source (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 150; }
+          echo "== ledger"; cat /var/lib/carmacars-agents/spend.json 2>/dev/null; echo
+          echo "== runs per day (day, finished runs, done, hand_back, failed, distinct subjects)"
+          P "select finished_at::date::text, count(*), count(*) filter (where status = 'done'), count(*) filter (where status = 'handed_back'), count(*) filter (where status = 'failed'), count(distinct coalesce(split_part(source_ref, '@', 1), id::text)) from agent_escalations where finished_at >= '2026-12-14' group by 1 order by 1"
+          echo "== runs since Dec 14 by role and source (role, source, ref kind, runs, distinct subjects, max runs on one subject)"
+          P "with x as (select role, source, split_part(coalesce(source_ref, ''), ':', 1) k, coalesce(split_part(source_ref, '@', 1), id::text) subj from agent_escalations where finished_at >= '2026-12-14') select role, source, k, count(*), count(distinct subj), (select max(c) from (select count(*) c from x y where y.role = x.role and y.source = x.source and y.k = x.k group by subj) z) from x group by 1, 2, 3 order by 4 desc limit 40"
+          echo "== subjects run 5 or more times since Dec 14 (role, source, ref kind, runs, results)"
+          P "select role, source, split_part(coalesce(source_ref, ''), ':', 1), count(*), string_agg(distinct status, ',') from agent_escalations where finished_at >= '2026-12-14' and source_ref is not null group by role, source, split_part(source_ref, '@', 1), 3 having count(*) >= 5 order by 4 desc limit 30"
+          echo "== runs per hour of day Toronto since Dec 18 (hour, runs)"
+          P "select extract(hour from finished_at at time zone 'America/Toronto')::int, count(*) from agent_escalations where finished_at >= '2026-12-18' group by 1 order by 1"
+          echo "== queued now by role and priority"; P "select role, priority, count(*) from agent_escalations where status = 'queued' group by 1, 2 order by 1, 2"
+          echo "== container log: sweeps and takes per day (last 20000 lines)"
+          docker logs --tail 20000 carmacars-agents 2>&1 | awk '{d=substr($1,1,10)} / takes /{t[d]++} /sweep queued/{s[d]++} /handed back/{h[d]++} END{for(k in t) print k, "takes", t[k], "sweeps", s[k]+0, "paused hand-backs", h[k]+0}' | sort
+          REMOTE
+          echo "::notice title=agent-runs::done"
 
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
