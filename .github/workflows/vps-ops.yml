@@ -481,15 +481,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: after 7345/7346 (read only; schedules and check results only)
+      - name: sign-in unknown error (read only; browser family, stack frames without query strings)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           docker exec -i supabase-db psql -U supabase_admin -d postgres -X <<'SQL' 2>&1 | head -n 60
-          select count(*) filter (where schedule ~ '^\*/[0-9]+ ') bare_steps, count(*) filter (where schedule ~ '^[1-4]-59/') spread from cron.job where active and jobname like 'carmacars-%';
-          select check_key, count(*) filter (where ok) ok, count(*) filter (where not ok) failed from uptime_results where at > now() - interval '40 minutes' group by 1;
-          select count(*) retried_probes from uptime_probes where retried;
+          select to_char(created_at, 'HH24:MI:SS') t, kind, substring(ua from '(iPhone|iPad|Android|Macintosh|Windows|Linux)') os,
+                 substring(ua from '(CriOS|FxiOS|EdgiOS|Edg|Chrome|Firefox|Version/[0-9.]+ Mobile|Safari)') br,
+                 regexp_replace(left(stack, 600), '\?[^ )\n]*', '', 'g') stack, digest
+            from client_errors where path = '/sign-in' and created_at > now() - interval '3 hours' order by created_at;
+          select to_char(created_at, 'HH24:MI:SS') t, path, kind, left(message, 80) from client_errors
+           where created_at between '2026-12-22 03:45+00' and '2026-12-22 04:05+00' order by created_at;
           SQL
           REMOTE
   db-explain:
