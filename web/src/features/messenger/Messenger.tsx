@@ -1,4 +1,5 @@
 'use client';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import './messenger.css';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -386,7 +387,8 @@ function NewChat({ admin, onClose, onOpen }: { admin: boolean; onClose: () => vo
           <input id="msg-gn" className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
           {(people ?? []).map((p) => (<label key={p.id} className="check small"><input type="checkbox" checked={members.includes(p.id)}
             onChange={(e) => setMembers(e.target.checked ? [...members, p.id] : members.filter((x) => x !== p.id))} /><span>{p.name}</span></label>))}
-          <button type="button" className="btn btn--primary btn--sm" disabled={!name.trim()} onClick={() => void go('group_create', { name, members })}>Make the group</button>
+          <button type="button" className="btn btn--primary btn--sm" disabled={!name.trim()} onClick={() => void go('group_create', { name, members })} aria-describedby="why-msg-group">Make the group</button>
+          <WhyDisabled id="why-msg-group" why={!name.trim() && 'Give the group a name first.'} />
         </div></details>)}
       {err && <p className="msg__err" role="alert">{err}</p>}
     </Dialog>
