@@ -214,3 +214,15 @@ select test.eq('commission: a normal referrer still earns $100 after 180 days',
   (select count(*)::int || '/' || max(amount_cents) from owner_reward_ledger where owner_id = test.id('owner:rfr_nora') and kind = 'refer_owner'), '1/10000');
 select test.eq('commission: the void run leaves the normal credit open', (select app.refer_owner_void_old()) || '/' ||
   (select c.status from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id where g.owner_id = test.id('owner:rfr_nora') and g.kind = 'refer_owner'), '0/open');
+
+-- ================================================================ REQ-1253 (7396): the Rewards game before the first request
+select test.mk_user('rfr_newrenter', 'renter');
+select test.mk_user('rfr_norole', 'owner');
+update program_settings set game_enabled = true, rewards_game_on = true;
+select test.eq('rewards game: a renter with no request yet plays, the points wait, and the day''s cap holds',
+  (select (g ->> 'on') || '/' || (g ->> 'has_account') || '/' || (g ->> 'left') from (select public.server_rewards_game(test.id('user:rfr_newrenter'), 'state', '{"portal":"renter"}') g) x), 'true/false/1');
+select test.ok('rewards game: that play gives a prize', (public.server_rewards_game(test.id('user:rfr_newrenter'), 'play', '{"portal":"renter"}') -> 'prize' ->> 'points')::int > 0);
+select test.throws('rewards game: a second play the same day is refused',
+  format('select public.server_rewards_game(%L, ''play'', ''{"portal":"renter"}'')', test.id('user:rfr_newrenter')), '%come back tomorrow%');
+select test.throws('rewards game: a person without the renter role is refused the renter game',
+  format('select public.server_rewards_game(%L, ''play'', ''{"portal":"renter"}'')', test.id('user:rfr_norole')), '%Not permitted%');

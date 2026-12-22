@@ -4,7 +4,7 @@ export { cardState, ledgerText, normCode } from '../../../../../web/src/features
 export { ladderView, pointsWorth, redeemSteps, tierRank, type Ladder, type RewardBirthday, type RewardsState, type TierPerk } from '../../../../../web/src/features/rewards/types.ts';
 export { discountRows, type SavedDiscount } from '../../../../../web/src/features/rewards/discounts.ts';
 export { birthdayProblem, MONTH_OPTIONS } from '../../../../../web/src/features/rewards/occasions.ts';
-export { gameLine, pointsWhere, type GamePlay, type GameState } from '../../../../../web/src/features/rewards/game-model.ts';
+export type { GameState } from '../../../../../web/src/features/rewards/game-model.ts';
 export { digitalView, proofWords, type DigitalCard, type IncidentDigital } from '../../../../../web/src/features/incident-cards/digital.ts';
 export { coverageBlock, accidentSteps } from '../../../../../web/src/features/accident-card/model.ts';
 export { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked } from '../../../../../web/src/features/reviews/draft.ts';

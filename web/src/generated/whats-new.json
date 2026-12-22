@@ -1042,7 +1042,88 @@
    "summary": "What went live on December 21, 2026.",
    "sections": {
     "admins": [
-     "Owner payouts that Airwallex refused for a missing field now go through on the next run."
+     "Fewer \"Website error\" To dos from public pages that failed on the quarter hour.",
+     "No more false \"Home page down\" alerts when only the server's own connection to Cloudflare was slow.",
+     "Owner payouts that Airwallex refused for a missing field now go through on the next run.",
+     "Agents answer WhatsApp, Instagram and Messenger messages on the same channel once Meta is linked.",
+     "The 407 statements are downloaded and read by the Finance agent; nobody uploads them.",
+     "A ticket with no booking goes to dispute after an hour.",
+     "A Pay a ticket To do closes by itself once every notice of it is recorded as paid.",
+     "The call pop-up opens the caller's page from their name and lists their bookings.",
+     "Edit the booking has a Daily rate and a way to type in a car that is not in the fleet.",
+     "A booking that changed cars shows every car with its days and the one deposit; the button is Swap car.",
+     "The airwallex_account connector tool now says why card attempts did not pay and whether Issuing answers.",
+     "Alerts: five messages from one person show as one card; a hot visitor shows 0 to 100, a colour and why",
+     "Visitors: Open in Visitors on a map card opens that visit in the list",
+     "Lens: watching a visitor shows the page at once, and explains an empty picture",
+     "Pick today, 7, 30 or 90 days or all time on the Leads page; the games, the phone box and every other lead source are in one table with a chart.",
+     "The cookie jar is a new discount game; change its weight in Settings > Discount games.",
+     "Payroll shows each employee's gross, deductions, vacation pay and net pay, and what goes to the CRA.",
+     "New To dos: open the CRA payroll account, pay the CRA each month, file a Record of Employment, file the T4s.",
+     "A paid staff line is booked as a company expense by itself.",
+     "An insurer's cheque credits the partner and the person who sourced them with no button to press.",
+     "Money > Owner money > This run: every owner and staff payout of the month in one table, with invoices taken off and balances carried; Approve this run sends them.",
+     "Owner insurance invoices: the first month is covered by the first and last month payment, every later month is a full month.",
+     "A shareholder owner's page has a Payout bank account card.",
+     "The payout run builds itself every morning: no button to press.",
+     "Offers, approvals and bookings on an overdue or unconfirmed-return car are refused with the booking that blocks it",
+     "Fleet To do: \"Is the car really back?\" and \"The car is out and the renter has not signed\""
+    ],
+    "renters": [
+     "After an accident or breakdown you report, the Lock Screen and Dynamic Island count down to the time your written report and photos are due.",
+     "The last step of a request says you can complete your profile to book instantly. It is optional.",
+     "A new game, the cookie jar: guess how many cookies are in the jar. Every guess wins a discount, like the other games."
+    ],
+    "staff": [
+     "On a call in the app, the Lock Screen and Dynamic Island show the call timer.",
+     "Finance: the agent downloads the 407 statements and checks the ticket places; you never pay a notice yourself.",
+     "Staff with two functions (for example Sales and Field work) have one combined menu and top bar.",
+     "Create, then Upload a receipt, opens the receipt form.",
+     "Customer service and Sales get the same Alerts cards, and Open in Visitors on the map",
+     "Customer service and Sales see the same dashboard on Renter leads, above the discount game leads.",
+     "The cookie jar is one of the games a visitor can get.",
+     "Payroll shows gross, deductions and net pay for each person. The CSV has the same columns for the accountant.",
+     "If you work in person, enter your legal name, SIN and a void cheque on Profile before your next pay.",
+     "Fleet gets the two new To dos; Sales sees the refusal when an offer is blocked by a car still out"
+    ]
+   }
+  },
+  "u20261222": {
+   "date": "2026-12-22",
+   "seq": 0,
+   "summary": "What went live on December 22, 2026.",
+   "sections": {
+    "admins": [
+     "\"Website crash\" To dos now name what failed instead of \"Unknown error\".",
+     "Public pages keep loading when something floods the public database API.",
+     "Preview as a renter, owner or staff member: the Rewards game plays there as a practice game, and nothing is saved.",
+     "\"Paid later\" on Owner money > This run now shows when a commission waits for the academy.",
+     "The share of an insurer's cheque is paid with the next payroll, even when the person has not finished the academy.",
+     "Money > Owner money > This run: the October insurance bills of cars that started in October show as paid by the first month paid up front.",
+     "Sala's and Aditya's Dec 10 statements are rebuilt with their open invoices taken off, like the others.",
+     "A rebuilt statement brings an unpaid earlier payout forward once, never also as the balance carried.",
+     "Calls in Messages show their summary.",
+     "A renter's call saying the car is back stops the late notices and opens a Fleet To do to confirm the return.",
+     "Nothing changes in the screens.",
+     "Commissions that meet the pay rules are approved by the site. You only get a To do for one that does not.",
+     "Staff pay is checked and sent by itself on pay day. You only get a To do for a line that fails a check, with the reason.",
+     "A forgotten clock-out holds only that person's pay. Set when they finished and it is paid by itself.",
+     "An owner statement that fails a payout check waits alone with one To do naming what is wrong; the rest are paid without a press.",
+     "A renter waiting at pickup with nobody there sends you an urgent alert every 10 minutes until someone takes the To do.",
+     "A renter's job 2 hours out that nobody acknowledged alerts you every 30 minutes."
+    ],
+    "renters": [
+     "Play today's Rewards game as soon as you have an account. The points are saved for you until your first request.",
+     "The offer email and the car page now say a debit card is welcome: choose debit when you pay, the deposit is higher.",
+     "A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount."
+    ],
+    "staff": [
+     "A call saying the car was dropped off opens your urgent To do to check the car and confirm the return.",
+     "Nothing changes in the screens; renters ask about debit less.",
+     "Your commissions are approved by themselves once the rental is returned and paid in full, and the month has ended.",
+     "You only get jobs without a shift at times your availability covers: keep it up to date.",
+     "Acknowledge each job in the field app, or the alerts repeat every 30 minutes.",
+     "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do."
     ]
    }
   }
