@@ -116,20 +116,17 @@ end $$;
 revoke all on function app.booking_cars_view(uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.booking_cars_view(uuid, jsonb) to service_role;
 
-create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
-language plpgsql as $$
-declare d text := pg_get_functiondef(p_sig);
+-- the door is patched at its start (7357's way), never by matching its text: later migrations changed that text
+create function pg_temp.door_add(p_branch text) returns void
+language plpgsql as $f$
+declare d text := pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure);
 begin
-  if position(p_old in d) = 0 then raise exception '7351: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
-  execute replace(d, p_old, p_new);
-end $$;
+  if position(E'AS $function$\nbegin\n' in d) = 0 then raise exception 'app.door does not start with begin: add the branch by hand'; end if;
+  execute replace(d, E'AS $function$\nbegin\n', E'AS $function$\nbegin\n' || p_branch);
+end $f$;
 
-select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
-  $o$begin
-  if p_call = 'admin_do' and p_name = 'booking_undo_return'$o$,
-  $n$begin
-  if p_call in ('ops_read', 'admin_read', 'va_read') and p_name = 'booking_cars' then
+select pg_temp.door_add($b$  if p_call in ('ops_read', 'admin_read', 'va_read') and p_name = 'booking_cars' then
     perform app.door_begin(p_user, p_aal);
     return app.booking_cars_view(p_user, coalesce(p, '{}'::jsonb) - '_va');
   end if;
-  if p_call = 'admin_do' and p_name = 'booking_undo_return'$n$);
+$b$);
