@@ -10,7 +10,7 @@ The owner (Dec 22): "make sure the agents are approving IDs". A renter's ID was 
 - Switch: Admin > Agents, the customer service agent. Off: every ID waits for a person.
 
 ## Guides
-Staff guide, Customer service, "Check renter documents".
+- `va/customer-service`: "Check renter documents" says clear IDs are approved for you and what a person still reviews.
 
 ## For Admin
 - Clear renter IDs are approved within minutes. Doubtful ones wait for a person, and the To do says why.

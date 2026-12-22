@@ -11438,5 +11438,15 @@
   "done_when": "a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.",
   "reason": "office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)",
   "test": "office-agent/agent.test.mjs (REQ-1277)"
+ },
+ {
+  "id": "REQ-1282",
+  "title": "The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 20:33 UTC, Abbas: \"Go ahead and approve Renat's ID as well, by the way. And make sure the agents are approving IDs.\"",
+  "done_when": "on the live site a clear ID is approved within 20 minutes of the last photo, a doubtful one has its To do with the reason, and no confirmed booking reaches its pickup with an undecided ID and no alert.",
+  "reason": "migrations/7401_req1282_id_review_agent.sql, web/src/server/id-review.ts, web/src/features/api-access/tools.ts (review_document), office-agent/briefs/cs.md",
+  "test": "supabase/tests/99_licence_reader.sql (REQ-1282), web/src/features/pickup-identity/model.test.ts, web/src/features/api-access/tools.test.ts"
  }
 ]
