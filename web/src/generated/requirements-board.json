@@ -10883,10 +10883,10 @@
   "id": "REQ-1210",
   "title": "New company address: 1571 The Queensway, Unit D, Toronto",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 10:20 UTC (Abbas)",
   "done_when": "the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.",
-  "reason": "migrations/7240_req1210_address_queensway.sql, migrations/7242_req1210_guides_address.sql, migrations/7390_req1210_open_field_jobs_new_address.sql (Dec 22: open field jobs still said the old mailing address)",
+  "reason": "",
   "test": "supabase/tests/00_owner_settings.sql, supabase/tests/99_airwallex_payouts.sql (section 11, the job repair)"
  },
  {
@@ -11376,8 +11376,8 @@
   "status": "in progress",
   "asked": "Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)",
   "done_when": "a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a \"Paying by debit\" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.",
-  "reason": "web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/ver...",
-  "test": "web/src/lib/security/csp.test.ts (policy); wording: GAP"
+  "reason": "web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged \"pay refused: code: reason\"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web...",
+  "test": "web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP"
  },
  {
   "id": "REQ-1257",
