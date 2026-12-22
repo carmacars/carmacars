@@ -11013,8 +11013,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/alerts/AlertsFeed.tsx has "1500"
 
 ## REQ-901 Screenshot attached: look and fix (Dec 7 2026)
-- Status: done
-- Proof: Dec 22 (REQ-1223): the screenshot is in the outage uploads (21:33 file). It is the phone alert "Needs you: Pages failed for Google or Bing with a server error and no kept copy" naming sitemap URLs that answered 502 on Dec 7 during the database overload. Covered by REQ-561 (staff pool, busy pattern 6210, production low-traffic load test passed Dec 21), REQ-785 (crawler error watch) and REQ-1014 (sitemap never answers 410 after a restart).
+- Status: in progress
+- Proof: Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (21:33 file). It is the phone alert "Needs you: Pages failed for Google or Bing with a server error and no kept copy" naming sitemap URLs that answered 502 on Dec 7 during the database overload. Covered by REQ-561 (staff pool, busy pattern 6210, production low-traffic load test passed Dec 21), REQ-785 (crawler error watch) and REQ-1014 (sitemap never answers 410 after a restart).
 - Test: GAP (a screenshot or alert; the fixes are tested under REQ-830, 561, 785)
 - Asked: Dec 7 2026 21:33 UTC
 - Owner: ""
@@ -11296,8 +11296,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
 
 ## REQ-927 Screenshot (this seems bad) (Dec 7 2026)
-- Status: done
-- Proof: Dec 22 (REQ-1223): the screenshot is in the outage uploads (14:41 file). It is the "CarmaCars server: problem found" mail, server load 12.38, the database overloaded on Dec 7. Cause and fixes are REQ-561 (production LOW load test passed Dec 21, run 50893689306) and REQ-716; the alert itself worked as designed.
+- Status: in progress
+- Proof: Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (14:41 file). It is the "CarmaCars server: problem found" mail, server load 12.38, the database overloaded on Dec 7. Cause and fixes are REQ-561 (production LOW load test passed Dec 21, run 50893689306) and REQ-716; the alert itself worked as designed.
 - Test: GAP (a screenshot or alert; the fixes are tested under REQ-830, 561, 785)
 - Asked: Dec 7 2026 14:41 UTC
 - Owner: "This seems bad"
