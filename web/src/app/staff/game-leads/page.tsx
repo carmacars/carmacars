@@ -2,7 +2,9 @@ import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
 import { PageHead } from '@/features/admin/ui';
 import { CapturedContacts, type CapturedData } from '@/features/capture/CapturedContacts';
-import { GameLeads, GameReportTiles, type GameLeadsData } from '@/features/games/GameLeads';
+import { GameLeads, type GameLeadsData } from '@/features/games/GameLeads';
+import { LeadDashboard } from '@/features/leads-dashboard/LeadDashboard';
+import { listDays, rangeOf, type LeadDashboardData } from '@/features/leads-dashboard/model';
 import { NewRenterLeads } from '@/features/sales-leads/LeadList';
 import type { LeadList } from '@/features/sales-leads/model';
 
@@ -15,11 +17,14 @@ export const metadata = pageMeta({ title: 'Game leads', path: '/staff/game-leads
 // the page now renders the new leads and the contacts, and says the game leads did not load.
 export default async function GameLeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ read }, sp] = await Promise.all([vaPage('/staff/game-leads', ['sales', 'cs']), searchParams]);
-  const [fresh, d, cap] = await Promise.all([read<LeadList>('sales_leads', { type: 'renter', status: 'open', sort: 'newest', limit: 60 }).catch(() => null), read<GameLeadsData>('game_leads', { q: sp.q, status: sp.status, days: 30 }).catch(() => null),
-    read<CapturedData>('captured_contacts', { q: sp.q, days: 30 }).catch(() => ({ open: 0, rows: [] }))]);
+  const range = rangeOf(sp.range);
+  const [fresh, d, cap, dash] = await Promise.all([read<LeadList>('sales_leads', { type: 'renter', status: 'open', sort: 'newest', limit: 60 }).catch(() => null), read<GameLeadsData>('game_leads', { q: sp.q, status: sp.status, days: listDays(range) }).catch(() => null),
+    read<CapturedData>('captured_contacts', { q: sp.q, days: 30 }).catch(() => ({ open: 0, rows: [] })),
+    read<LeadDashboardData>('lead_dashboard', { range }).catch(() => null)]);
   return (<><PageHead title="Renter leads" kicker="My work" />
     <div className="stack">{fresh && <NewRenterLeads d={fresh} base="/staff/sales-leads" listHref="/staff/sales-leads?type=renter" />}
+      {dash && <LeadDashboard d={dash} base="/staff/game-leads" sp={sp} />}
       <details data-testid="older-leads-captured"><summary className="link">Contacts typed into forms ({cap.open})</summary><CapturedContacts d={cap} /></details>
-      <details data-testid="older-leads-games" open={Boolean(sp.q || sp.status)}><summary className="link">Discount game leads</summary>{d ? <><GameLeads d={d} base="/staff/game-leads" sp={sp} bookingBase="/staff/bookings" />{d.report ? <GameReportTiles r={d.report} /> : null}</>
+      <details data-testid="older-leads-games" open={Boolean(sp.q || sp.status)}><summary className="link">Discount game leads</summary>{d ? <><GameLeads d={d} base="/staff/game-leads" sp={sp} bookingBase="/staff/bookings" /></>
         : <p className="alert alert--warn" role="status" data-testid="game-leads-unavailable"><span>The discount game leads did not load just now. Reload the page in a minute.</span></p>}</details></div></>);
 }

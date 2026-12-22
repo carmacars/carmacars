@@ -3,9 +3,9 @@
 // unit tested and shared by the trigger and the games. The prize itself is drawn by the database; nothing here can
 // change it.
 
-export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'pump';
-/** The games, in the database's order (app.game_kinds; 0100 adds five, 5600 the gas pump). */
-export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'pump'];
+export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'pump' | 'jar';
+/** The games, in the database's order (app.game_kinds; 0100 adds five, 5600 the gas pump, 7358 the cookie jar). */
+export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'pump', 'jar'];
 /** The browser's settings (app.game_cfg): the first show (page views, any page, since 0100: the key keeps its old name
  *  car_pages; or seconds on the site; exit intent), the re-show after a close (page views since the close or seconds
  *  since the close, whichever first), the most shows in one day in this browser
@@ -436,6 +436,34 @@ export type CoinSide = 'heads' | 'tails';
 export const coinFlip = (r: () => number): CoinSide => (r() < 0.5 ? 'heads' : 'tails');
 /** The mystery boxes (0100): three closed boxes; whichever is picked opens on the drawn prize, the other two stay shut. */
 export const MYSTERY_BOXES = 3;
+
+/** 7358 (REQ-1250): the cookie jar. A jar holds JAR_MIN to JAR_MAX cookies; the player picks one of three guesses, one of
+ *  them right. Like the coin and the dice it is for show: whatever the guess, the prize is the one the database drew. */
+export const JAR_MIN = 24, JAR_MAX = 96;
+export interface JarRound { count: number; choices: number[] }
+/** One round: the cookies in the jar and three different guesses (one under, the right count, one over). The wrong
+ *  guesses are 12 to 40 percent off the count. */
+export function jarRound(r: () => number): JarRound {
+  const count = JAR_MIN + Math.min(JAR_MAX - JAR_MIN, Math.floor(r() * (JAR_MAX - JAR_MIN + 1)));
+  const off = () => Math.max(6, Math.round(count * (0.12 + r() * 0.28)));
+  const lo = Math.max(JAR_MIN - 8, count - off()), hi = count + off();
+  return { count, choices: [lo, count, hi] };
+}
+/** The words after the guess: spot on, within 10 percent, or not quite (every guess still wins the prize). */
+export function jarVerdict(guess: number, count: number): 'spot' | 'close' | 'off' {
+  if (guess === count) return 'spot';
+  return Math.abs(guess - count) <= Math.max(2, count * 0.1) ? 'close' : 'off';
+}
+/** Where each cookie lies in the jar (x and y in percent of the jar's inside, y 0 at the bottom, a little rotation). The
+ *  cookies fill from the bottom in rows, so the pile's height tells the count. */
+export function jarCookies(count: number, r: () => number): Array<{ x: number; y: number; turn: number }> {
+  const perRow = 9;
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / perRow), col = i % perRow;
+    const shift = row % 2 ? 0.5 : 0;
+    return { x: Math.min(94, Math.max(6, ((col + shift + 0.5) / (perRow + 0.5)) * 100 + (r() - 0.5) * 3)), y: row * 8.5 + 3 + (r() - 0.5) * 2, turn: Math.round(r() * 360) };
+  });
+}
 
 /** 5600 (REQ-730): the gas pump. A run's meter is [ms, cents] points drawn by the database at Start (app.game_pump_curve);
  *  the meter between two points is the straight line, rounded down, and after the last point it stays there. The same

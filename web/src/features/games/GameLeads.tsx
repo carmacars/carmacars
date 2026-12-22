@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { Act } from '@/features/admin/Act';
-import { $, Badge, Card, Search, Table, Tiles, t } from '@/features/admin/ui';
+import { Badge, Card, Search, Table, t } from '@/features/admin/ui';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 
 // Discount games (migration 0069; 0171: plays by prize, the Play again prize as its own row; 0172: a repeat claim shows as the same person, "2nd code"), staff side: who claimed a prize, whether the code was used, their consent and what
@@ -13,30 +13,10 @@ export interface GameReport { days: number; plays: number; revealed: number; cla
   by_prize: Array<{ prize: string; plays?: number; claims: number; bookings: number; replay?: boolean }>; replays?: number }
 export interface GameLeadsData { rows: R[]; report: GameReport }
 const GAME: Record<string, string> = { wheel: 'Spin the wheel', scratch: 'Scratch to reveal', blackjack: 'Quick blackjack', cups: 'Cup shuffle', plinko: 'Plinko', pack: 'Card pack',
-  coin: 'Coin flip', dice: 'Dice roll', slots: 'Slot machine', drop: 'Prize drop', mystery: 'Mystery box', pump: 'Gas pump' };
+  coin: 'Coin flip', dice: 'Dice roll', slots: 'Slot machine', drop: 'Prize drop', mystery: 'Mystery box', pump: 'Gas pump', jar: 'Cookie jar' };
 const STATUS: Record<string, string> = { unused: 'Not used yet', on_request: 'On a request', used: 'Used (booked)', expired: 'Expired' };
-const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`;
 /** "2nd code", "3rd code" (0172: one person, several codes over time) */
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')} code`;
-
-export function GameReportTiles({ r, settingsHref }: { r: GameReport; settingsHref?: string }) {
-  return (<>
-    <Tiles items={[
-      { k: `Plays, ${r.days} days`, v: r.plays, sub: `${r.revealed} played to the prize${r.replays ? `, ${r.replays} second games from Play again` : ''}` },
-      { k: 'Claims', v: r.claims, sub: `${pct(r.claim_rate_bps)} of plays, ${r.with_consent} with marketing consent${r.people !== undefined && r.people < r.claims ? `, ${r.people} people` : ''}` },
-      { k: 'Codes on requests', v: r.on_requests },
-      { k: 'Bookings', v: r.bookings, sub: `${pct(r.redemption_rate_bps)} of claims` },
-      { k: 'Revenue from game codes', v: $(r.revenue_cents), sub: 'rental charge after discounts, confirmed bookings' },
-      { k: 'Discounts given', v: $(r.discount_cents), sub: 'shared with the owner like every promo code' }]} />
-    <div className="ad-cols ad-cols--2">
-      <Card title="By game"><Table rows={r.by_game as unknown as R[]} rowKey={(x) => String(x.game)} cols={[{ key: 'game', label: 'Game', render: (x) => GAME[String(x.game)] ?? String(x.game) },
-        { key: 'plays', label: 'Plays', num: true }, { key: 'claims', label: 'Claims', num: true }, { key: 'bookings', label: 'Bookings', num: true }]} /></Card>
-      <Card title="By prize" aside={settingsHref ? <Link prefetch={false} className="link small" href={settingsHref}>Settings</Link> : undefined}>
-        <Table rows={r.by_prize as unknown as R[]} rowKey={(x) => String(x.prize)} cols={[{ key: 'prize', label: 'Prize' }, { key: 'plays', label: 'Plays', num: true, render: (x) => String(x.plays ?? '') },
-          { key: 'claims', label: 'Claims', num: true, render: (x) => (x.replay ? 'none (a second game)' : String(x.claims)) }, { key: 'bookings', label: 'Bookings', num: true, render: (x) => (x.replay ? '' : String(x.bookings)) }]} /></Card>
-    </div>
-  </>);
-}
 
 export function GameLeads({ d, base, sp, bookingBase }: { d: GameLeadsData; base: string; sp: Record<string, string | undefined>; bookingBase: string }) {
   const refresh = [base];

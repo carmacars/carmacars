@@ -5,7 +5,7 @@ import { Button } from '@/ui/kit';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Why } from './Why';
 import {
-  coinFlip, cupSwaps, deck, dieFace, handValue, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots, PUMP_TARGET, pumpMoney, settle, shortScale, slotStops, slotStrip,
+  coinFlip, cupSwaps, deck, dieFace, handValue, jarCookies, jarRound, jarVerdict, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots, PUMP_TARGET, pumpMoney, settle, shortScale, slotStops, slotStrip,
   tearProgress, TORN, wheelSlices, wheelStop, type CoinSide, type HandResult, type PrizeWord
 } from './rules';
 
@@ -580,6 +580,44 @@ export function Mystery({ prize, reduced, onReveal }: GameProps) {
   );
 }
 
+// ---------------------------------------------------------------- guess the cookies (7343, REQ-1250)
+export function Jar({ prize, reduced, onReveal }: GameProps) {
+  const round = useMemo(() => jarRound(Math.random), []);
+  const cookies = useMemo(() => jarCookies(round.count, Math.random), [round.count]);
+  const [guess, setGuess] = useState<number | null>(null);
+  const [shown, setShown] = useState(0);
+  const later = useTimers();
+  const pick = (g: number) => {
+    if (guess !== null) return;
+    setGuess(g);
+    if (reduced) { setShown(round.count); later(onReveal, 700); return; }
+    const step = Math.max(1, Math.ceil(round.count / 24));
+    for (let n = step, t = 0; ; n += step, t += 45) {
+      const v = Math.min(n, round.count);
+      later(() => setShown(v), 400 + t);
+      if (v >= round.count) { later(onReveal, 400 + t + 1200); break; }
+    }
+  };
+  const done = guess !== null && shown >= round.count;
+  const verdict = guess === null ? null : jarVerdict(guess, round.count);
+  return (
+    <Stage>
+      <View style={s.jar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={s.jarLid} />
+        <View style={s.jarGlass}>
+          {cookies.map((c, i) => <View key={i} style={[s.cookie, { left: `${c.x}%`, bottom: `${c.y}%`, opacity: guess === null || i < shown ? 1 : 0.55, transform: [{ rotate: `${c.turn}deg` }] }]} />)}
+        </View>
+        {guess !== null ? <Text style={s.jarCount} testID="jar-count">{shown}</Text> : null}
+      </View>
+      <Live>{done ? <>{verdict === 'spot' ? 'Spot on! ' : verdict === 'close' ? 'So close! ' : 'Not quite, but '}There were {round.count} cookies. You win <B>{prize.label}</B></>
+        : guess !== null ? 'Counting the cookies...' : 'How many cookies are in the jar? Every guess wins a prize.'}</Live>
+      <View style={s.row2}>
+        {round.choices.map((g, i) => <Button key={g} label={String(g)} onPress={() => pick(g)} disabled={guess !== null} hint={guess !== null ? 'You already guessed' : undefined} style={{ flex: 1 }} testID={i === 0 ? 'game-action' : `game-guess-${i + 1}`} />)}
+      </View>
+    </Stage>
+  );
+}
+
 // ---------------------------------------------------------------- the gas pump (face only: the Rewards game has no pump start)
 export function Pump(_: GameProps) {
   return (
@@ -594,7 +632,7 @@ export function Pump(_: GameProps) {
   );
 }
 
-export const GAMES: Record<string, (p: GameProps) => ReactNode> = { wheel: Wheel, scratch: Scratch, blackjack: Blackjack, cups: Cups, plinko: Plinko, pack: Pack, coin: Coin, dice: Dice, slots: Slots, drop: Drop, mystery: Mystery, pump: Pump };
+export const GAMES: Record<string, (p: GameProps) => ReactNode> = { wheel: Wheel, scratch: Scratch, blackjack: Blackjack, cups: Cups, plinko: Plinko, pack: Pack, coin: Coin, dice: Dice, slots: Slots, drop: Drop, mystery: Mystery, pump: Pump, jar: Jar };
 
 const s = StyleSheet.create({
   stage: { minHeight: 300, gap: space.md, alignItems: 'center', width: '100%' },
@@ -657,6 +695,11 @@ const s = StyleSheet.create({
   boxBase: { width: '80%', height: 62, borderRadius: 6, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   boxQ: { fontFamily: font.displayHeavy, fontSize: 26, color: color.white },
   boxPrize: { fontFamily: font.displayHeavy, fontSize: 20, color: color.white },
+  jar: { width: 150, height: 190, marginTop: 4 },
+  jarLid: { position: 'absolute', left: 14, right: 14, top: 0, height: 22, backgroundColor: color.red, borderWidth: 3, borderColor: color.black, borderRadius: 6, zIndex: 2 },
+  jarGlass: { position: 'absolute', left: 0, right: 0, top: 20, bottom: 0, borderWidth: 4, borderColor: color.black, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, backgroundColor: '#f4f9ff', overflow: 'hidden' },
+  cookie: { position: 'absolute', width: 17, height: 17, borderRadius: 9, backgroundColor: '#b8793a', borderWidth: 1.5, borderColor: '#6b3f17' },
+  jarCount: { position: 'absolute', right: -6, bottom: -6, minWidth: 48, paddingVertical: 4, paddingHorizontal: 10, textAlign: 'center', overflow: 'hidden', backgroundColor: color.black, color: color.white, borderRadius: 999, fontFamily: font.displayHeavy, fontSize: 20, fontVariant: ['tabular-nums'], zIndex: 3 },
   pump: { width: 200, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black, alignItems: 'center', gap: 6 },
   pumpLabel: { fontFamily: font.semi, fontSize: 12, letterSpacing: 1.4, textTransform: 'uppercase', color: color.white },
   pumpMeter: { fontFamily: font.displayHeavy, fontSize: 34, color: color.white, fontVariant: ['tabular-nums'] },
