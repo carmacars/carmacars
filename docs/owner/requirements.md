@@ -11343,8 +11343,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: superseded REQ-851 its rule says it is owned there (Grow indexed pages on Google and Brave)
 
 ## REQ-931 Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)
-- Status: done
-- Proof: cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.
+- Status: in progress
+- Proof: Dec 22: the image model had the same fault (licence_read 126 of 126 and dash_read 32 of 34 failed Dec 15 to 22): thinking is now off for it (web/src/integrations/ai/api.ts), live test run 51175454091. Text calls fail since about Dec 21 because Cloudflare has the account on the Workers Free plan: Abbas asked to restore Workers Paid. cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.
 - Test: integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)
 - Asked: Dec 7 2026 14:05 UTC
 - Owner: "I don't understand why the AI stuff is still failing if you switched it out of the local model and onto the Cloudflare Workers AI, as well as switching a bunch of stuff to code instead of AI. And also, Google and Bing shouldn't be struggling to reach pages. What's up with that?"

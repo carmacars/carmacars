@@ -15344,12 +15344,12 @@
     "id": "REQ-931",
     "title": "Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 7 2026 14:05 UTC",
     "owner_quote": "\"I don't understand why the AI stuff is still failing if you switched it out of the local model and onto the Cloudflare Workers AI, as well as switching a bunch of stuff to code instead of AI. And also, Google and Bing shouldn't be struggling to reach pages. What's up with that?\"",
     "rule": "owned by Switch site AI to a paid API; Keep Googlebot free of server errors.",
     "done_when": "AI calls succeed on the paid plan and crawlers reach pages with no 5xx.",
-    "proof": "cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.",
+    "proof": "Dec 22: the image model had the same fault (licence_read 126 of 126 and dash_read 32 of 34 failed Dec 15 to 22): thinking is now off for it (web/src/integrations/ai/api.ts), live test run 51175454091. Text calls fail since about Dec 21 because Cloudflare has the account on the Workers Free plan: Abbas asked to restore Workers Paid. cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.",
     "test": "integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)",
     "live_checks": [
       "sql select exists (select 1 from app.ai_served where ok and at > now() - interval '1 day')"
