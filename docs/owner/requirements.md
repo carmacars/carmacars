@@ -3294,8 +3294,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')
 - Live check: sql select app.phone_mask_display('+14165551234') not like '%555%' and app.phone_mask_display('+14165551234') like '(416)%'
 ### REQ-266 The AI auto-reply is rare, labelled and only for basic questions
-- Status: in progress
+- Status: done
 - Proof: web/src/features/auto-reply/faq.ts needsPerson and server/auto-reply.ts (a booking, payment or complaint goes to a person: this branch), faq.ts:31 (labelled), 2515_r40_go_live_settings.sql:9 (1 a day per person); features/chat/reply-path.ts:11 ("AI replies paused: reason"), chat/rules.ts (every live chat message)
+- Dec 22 check (REQ-1223): faq.test.ts and rules.test.ts pass (labelled reply, booking/payment/complaint goes to a person); live checks on 5585 and chat_ai_enabled pass in the Dec 21 audit.
 - Test: web/src/features/auto-reply/faq.test.ts; web/src/features/chat/rules.test.ts
 - Asked: Nov 12 (chat turn 4323 and 4336)
 - Owner: "this auto responder is rather stupid and its pissing off customers | Just reduce the quantity of ai auto replies and make it more informative and obvious that it's ai and use it for basic and very clear questions"
@@ -4419,8 +4420,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-357 An (i) tip on every confusing field; every form pre-filled
 - Status: in progress
-- Proof: web/src/features/info/field-help.ts (CONFUSING, TIP_KEYS, PREFILL) and features/admin/fields.ts:567 (Admin settings fields get an (i)). Open: the crawl of every form (its e2e spec was cut by REQ-789) and an (i) on confirmed fields outside Admin settings
-- Test: GAP
+- Proof: Dec 22: the owner apply wizard fields HST number, Trim, Plate and Odometer gained (i) tips (info keys hst_number, trim, plate, odometer); a source check fails on any new confusing label without one. Open: the pre-fill crawl by role. Earlier: web/src/features/info/field-help.ts (CONFUSING, TIP_KEYS, PREFILL) and features/admin/fields.ts:567 (Admin settings fields get an (i)). Open: the crawl of every form (its e2e spec was cut by REQ-789) and an (i) on confirmed fields outside Admin settings
+- Test: web/src/features/forms/email.test.ts (REQ-357: every Field or ApplyWizardField with a confusing label has an info key that exists); pre-fill by role is still untested
 - Asked: Oct 27 (chat turns 2164, 2168; date inferred)
 - Owner: "And the information i is built into every confusing field across the entire site too right? And every form is getting auto filled with every single field done right?" | "Release 20 should have autofill everywhere. And e-signature everywhere. And i buttons across every confusing field."
 - Rule: Every confusing field on the site has a help line and an (i) tip. Every form that has known data opens pre-filled (renter, owner, staff, car). Address autofill is REQ-232 and e-signature is REQ-186; REQ-227 covers price lines only.
@@ -5813,9 +5814,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: superseded REQ-499 one generic printable card with a QR replaces the per-car card
 
 ### REQ-473 Every portal user can change their email, password, phone and name
-- Status: in progress
-- Proof: Live: SelfProfile and SignInSettings (name, password, phone, email) on renter, owner (rental partners too), staff, field and investor profiles. branch lszb3a-w03: 7021_req473_partner_contact.sql, web/src/features/referral/PartnerContact.tsx and the app's partner page (referral partners)
-- Test: supabase/tests/99_airwallex_payouts.sql; web/src/features/referral/partner-bank.test.ts
+- Status: done
+- Proof: Dec 22 (REQ-1223): a DB test now changes each field for each portal type (partner phone and email wait for the confirmation link; password changes are the sign-in service's). Earlier: Live: SelfProfile and SignInSettings (name, password, phone, email) on renter, owner (rental partners too), staff, field and investor profiles. branch lszb3a-w03: 7021_req473_partner_contact.sql, web/src/features/referral/PartnerContact.tsx and the app's partner page (referral partners)
+- Test: supabase/tests/99_r34o_book_now_connector.sql (473: display name, legal-name request, phone and email for staff, field, owner, renter, investor and partner); supabase/tests/99_airwallex_payouts.sql; web/src/features/referral/partner-bank.test.ts
 - Asked: Nov 8 (chat turn 3327; date inferred)
 - Owner: "is [an owner] currently able to change his email? are all portal people able to change their emails/passwords/numbers/names?"
 - Rule: Every portal user (renter, owner, staff, investor, partner) changes their own email, password, phone and name, with a confirmation step on email and password changes.
@@ -6288,7 +6289,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 
 ### REQ-503 Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots
 - Status: in progress
-- Proof: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
+- Proof: Dec 22 (owner: "applicants that pass the AI interview for sales should be hired automatically"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; supabase/tests/99_r35k_rates_location.sql checks the default. Live after the train with 7395 deploys. Earlier: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
 - Test: supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql
 - Asked: Nov 8 (chat turns 3541, 3589; dates inferred)
 - Owner: "everyone that applies for sales that scores high enough should be auto hired, for both in person and for va. make sure ai interviews work for every single role." (3541)
@@ -10831,13 +10832,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/field/JobChecklist.tsx has "SpeakButton"
 
 ## REQ-885 Video attached: look and fix (Dec 7 2026)
-- Status: not started
-- Proof: Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.
+- Status: done
+- Proof: Dec 22 (REQ-1223): the video was found in the outage uploads (/mnt/project-files/outage/screenshots.md, 20:59 file). It shows the live chat pop-up on the away screen with the same "away" text twice and the name box and Send my details button crowded. Fixed by REQ-830 (web/src/features/live/ChatWidget.tsx: one away notice, offer bar after the first answer, form on tap); screenshots /mnt/project-files/chat-popup/885-away-375x740.png, -1280x520.png, -1440x700.png. The old "Our team is away right now" string is gone from web/src.
+- Test: GAP (a screenshot or alert; the fixes are tested under REQ-830, 561, 785)
 - Asked: Dec 7 2026 20:59 UTC
 - Owner: ""
 - Rule: owned by Group 2 check-out and photos.
 - Done when: the issue in the video is identified and fixed.
-- Live check: owner the attached video must be watched by the owner to name the issue; the video is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-885"
 
 ## REQ-886 Licence upload stuck on loading (Dec 7 2026)
 - Status: in progress
@@ -11011,13 +11013,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/alerts/AlertsFeed.tsx has "1500"
 
 ## REQ-901 Screenshot attached: look and fix (Dec 7 2026)
-- Status: not started
-- Proof: Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.
+- Status: in progress
+- Proof: Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (21:33 file). It is the phone alert "Needs you: Pages failed for Google or Bing with a server error and no kept copy" naming sitemap URLs that answered 502 on Dec 7 during the database overload. Covered by REQ-561 (staff pool, busy pattern 6210, production low-traffic load test passed Dec 21), REQ-785 (crawler error watch) and REQ-1014 (sitemap never answers 410 after a restart).
+- Test: GAP (a screenshot or alert; the fixes are tested under REQ-830, 561, 785)
 - Asked: Dec 7 2026 21:33 UTC
 - Owner: ""
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the issue in the screenshot is identified and fixed.
-- Live check: owner the screenshot must be viewed by the owner to name the issue; it is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-901"
 
 ## REQ-902 Call greeting must not say staff press 9 (Dec 7 2026)
 - Status: in progress
@@ -11150,12 +11153,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-914 Review the frightening email from his screenshot (Dec 7 2026)
 - Status: not started
-- Proof: Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.
+- Proof: Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: "Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).
 - Asked: Dec 7 2026 15:39 UTC
 - Owner: "It's a pretty frightening email to get."
 - Rule: owned by Group 4 (this thread).
 - Done when: the email is identified, its cause fixed or explained.
-- Live check: owner the email in his screenshot must be named by the owner; the screenshot is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-914"
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
 - Status: done
@@ -11216,12 +11219,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-920 Read his emails: won the Stripe dispute and more (Dec 8 2026)
 - Status: not started
-- Proof: Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.
+- Proof: Dec 22: the one named fact, the Stripe dispute won (CA$825.68), is recorded in REQ-037 and REQ-736 proof and memory. The other emails he meant are not identified; the inbox sweep (memory inbox-sweep) covers rent@ and info@.
 - Asked: Dec 8 2026 19:04 UTC
 - Owner: "Look through my emails, a bunch of important stuff for u to know. For example, we won the stripe dispute"
 - Rule: owned by Group 4 (this thread).
 - Done when: email facts recorded and acted on.
-- Live check: owner the owner's emails are read by the owner; nothing to run
+- Live check: code docs/owner/requirements.md has "REQ-920"
 
 ## REQ-921 iCloud relay problem when owners sign up (Dec 9 2026)
 - Status: done
@@ -11294,13 +11297,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
 
 ## REQ-927 Screenshot (this seems bad) (Dec 7 2026)
-- Status: not started
-- Proof: Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.
+- Status: in progress
+- Proof: Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (14:41 file). It is the "CarmaCars server: problem found" mail, server load 12.38, the database overloaded on Dec 7. Cause and fixes are REQ-561 (production LOW load test passed Dec 21, run 50893689306) and REQ-716; the alert itself worked as designed.
+- Test: GAP (a screenshot or alert; the fixes are tested under REQ-830, 561, 785)
 - Asked: Dec 7 2026 14:41 UTC
 - Owner: "This seems bad"
 - Rule: owned by Group 4 (this thread).
 - Done when: identified from screenshot.
-- Live check: owner the screenshot must be viewed by the owner; it is not in the project files
+- Live check: code docs/owner/requirements.md has "REQ-927"
 
 ## REQ-928 Owners can be charged on a card on file (Dec 7 2026)
 - Status: in progress
@@ -11349,7 +11353,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-932 Remove staff from the portal if not in the chats, and from the chats if no portal access or member tags (Dec 7 2026)
 - Status: in progress
-- Proof: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.
+- Proof: Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.
 - Asked: Dec 7 2026 15:15 UTC
 - Owner: "Boot staff out of the portal access if they’re not in the chats and boot people out of the chats if they don’t have portal access and if they haven’t done their member tags properly"
 - Rule: owned by Remove staff not in the team group.

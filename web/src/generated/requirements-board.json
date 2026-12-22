@@ -2633,10 +2633,10 @@
   "id": "REQ-266",
   "title": "The AI auto-reply is rare, labelled and only for basic questions",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 12 (chat turn 4323 and 4336)",
   "done_when": "a test visitor message in live chat gets a labelled reply; a test person gets one labelled reply a day by text, social or email; a booking or payment question there gets none.",
-  "reason": "web/src/features/auto-reply/faq.ts needsPerson and server/auto-reply.ts (a booking, payment or complaint goes to a person: this branch), faq.ts:31 (labelled), 2515_r40_go_live_settings.sql:9 (1 a day per person); features/chat/reply-path.ts:11 (\"AI replies paused: reason\"), ch...",
+  "reason": "",
   "test": "web/src/features/auto-reply/faq.test.ts; web/src/features/chat/rules.test.ts"
  },
  {
@@ -3546,8 +3546,8 @@
   "status": "in progress",
   "asked": "Oct 27 (chat turns 2164, 2168; date inferred)",
   "done_when": "a crawl lists every field with a help line and an (i) tip, and every form with known data opens pre-filled; a test covers the list.",
-  "reason": "web/src/features/info/field-help.ts (CONFUSING, TIP_KEYS, PREFILL) and features/admin/fields.ts:567 (Admin settings fields get an (i)). Open: the crawl of every form (its e2e spec was cut by REQ-789) and an (i) on confirmed fields outside Admin settings",
-  "test": ""
+  "reason": "Dec 22: the owner apply wizard fields HST number, Trim, Plate and Odometer gained (i) tips (info keys hst_number, trim, plate, odometer); a source check fails on any new confusing label without one. Open: the pre-fill crawl by role. Earlier: web/src/features/info/field-help.ts...",
+  "test": "web/src/features/forms/email.test.ts (REQ-357: every Field or ApplyWizardField with a confusing label has an info key that exists); pre-fill by role is still untested"
  },
  {
   "id": "REQ-358",
@@ -4703,11 +4703,11 @@
   "id": "REQ-473",
   "title": "Every portal user can change their email, password, phone and name",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3327; date inferred)",
   "done_when": "a test for each portal type changes each field.",
-  "reason": "Live: SelfProfile and SignInSettings (name, password, phone, email) on renter, owner (rental partners too), staff, field and investor profiles. branch lszb3a-w03: 7021_req473_partner_contact.sql, web/src/features/referral/PartnerContact.tsx and the app's partner page (referral...",
-  "test": "supabase/tests/99_airwallex_payouts.sql; web/src/features/referral/partner-bank.test.ts"
+  "reason": "",
+  "test": "supabase/tests/99_r34o_book_now_connector.sql (473: display name, legal-name request, phone and email for staff, field, owner, renter, investor and partner); supabase/tests/99_airwallex_payouts.sql; web/src/features/referral/partner-bank.test.ts"
  },
  {
   "id": "REQ-474",
@@ -5036,7 +5036,7 @@
   "status": "in progress",
   "asked": "Nov 8 (chat turns 3541, 3589; dates inferred)",
   "done_when": "a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.",
-  "reason": "AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: tow...",
+  "reason": "Dec 22 (owner: \"applicants that pass the AI interview for sales should be hired automatically\"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; tests/99_r35k_rates_location.sql checks the default. Live after the train with 7395 deploys. Earli...",
   "test": "supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql"
  },
  {
@@ -8663,10 +8663,10 @@
   "id": "REQ-885",
   "title": "Video attached: look and fix (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 7 2026 20:59 UTC",
   "done_when": "the issue in the video is identified and fixed.",
-  "reason": "Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.",
+  "reason": "",
   "test": ""
  },
  {
@@ -8823,10 +8823,10 @@
   "id": "REQ-901",
   "title": "Screenshot attached: look and fix (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 7 2026 21:33 UTC",
   "done_when": "the issue in the screenshot is identified and fixed.",
-  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.",
+  "reason": "Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (21:33 file). It is the phone alert \"Needs you: Pages failed for the search engine or Bing with a server error and no kept cop...",
   "test": ""
  },
  {
@@ -8956,7 +8956,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 15:39 UTC",
   "done_when": "the email is identified, its cause fixed or explained.",
-  "reason": "Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.",
+  "reason": "Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).",
   "test": ""
  },
  {
@@ -9016,7 +9016,7 @@
   "status": "not started",
   "asked": "Dec 8 2026 19:04 UTC",
   "done_when": "email facts recorded and acted on.",
-  "reason": "Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.",
+  "reason": "Dec 22: the one named fact, the card processor dispute won (CA$825.68), is recorded in REQ-037 and REQ-736 proof and memory. The other emails he meant are not identified; the inbox sweep (memory inbox-sweep) covers rent@ and info@.",
   "test": ""
  },
  {
@@ -9083,10 +9083,10 @@
   "id": "REQ-927",
   "title": "Screenshot (this seems bad) (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 7 2026 14:41 UTC",
   "done_when": "identified from screenshot.",
-  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.",
+  "reason": "Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (14:41 file). It is the \"CarmaCars server: problem found\" mail, server load 12.38, the database overloaded on Dec 7...",
   "test": ""
  },
  {
@@ -9136,7 +9136,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 15:15 UTC",
   "done_when": "both lists match, with Abbas approving the removal list.",
-  "reason": "/mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.",
+  "reason": "Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: ...",
   "test": ""
  },
  {
