@@ -15,6 +15,10 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ: 1275 (1274 uhma6p: a renter waiting at pickup or calling again and again alerts the assigned staff and Admins until a person confirms; agents never claim a car is ready; trip-started only after the handover; same-day return reminder)
 - Migration: 7383 (7382 uhma6p REQ-1274)
 
+## Next free (Dec 22 2026 18:10Z, release thread)
+- REQ: 1276 (1275 uhma6p unsigned agreement near pickup alert, CC-10843, head to follow)
+- Migration: 7393 (7392 uhma6p, same item)
+
 ## Next free (Dec 22 2026 18:00Z, release thread)
 - REQ: 1275 (1274 uhma6p renter waiting at pickup, live in 4z43)
 - Migration: 7392 (7391 uhma6p REQ-1274, live in 4z43; live maximum 7391)
