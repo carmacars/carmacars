@@ -76,7 +76,7 @@ create function test.rfr_invoice(p_label text) returns void language plpgsql as 
 begin
   set local session_replication_role = replica;
   insert into owner_invoices (id, owner_id, vehicle_id, kind, period_month, days_billed, days_in_month, billing_date, status)
-  values (test.id('inv:' || p_label), test.id('owner:' || p_label), test.id('vehicle:' || p_label || '_car'), 'monthly', date_trunc('month', current_date)::date, 30, 30, current_date, 'issued');
+  values (test.id('inv:' || p_label), test.id('owner:' || p_label), test.id('vehicle:' || p_label || '_car'), 'monthly', date_trunc('month', current_date)::date, 30, 30, current_date, 'issued'); -- date-safe: billed today, any day of any month gives the same result
   insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents)
   values (test.id('inv:' || p_label), 'insurance_fee', 'Insurance Fee', 45000, true, 5850);
   set local session_replication_role = origin;

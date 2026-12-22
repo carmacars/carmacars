@@ -4,6 +4,9 @@ Played on every Rewards screen of the app, three things were wrong. An Admin's P
 
 Now a preview shows a practice game that saves nothing. A new renter plays one game a day and the points wait for their first request. The renter page in the app runs the same 12 games as the other portals.
 
+## Guides
+No guide change: no button or menu path changed, and no guide chapter covers the Rewards game.
+
 ## For renters
 - Play today's Rewards game as soon as you have an account. The points are saved for you until your first request.
 
