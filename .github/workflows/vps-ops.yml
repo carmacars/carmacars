@@ -58,7 +58,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, signin-diag, texts-check, offer-audit, alert-trace, agent-runs]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -572,61 +572,6 @@ jobs:
           P "select count(*) filter (where direction = 'in'), count(*) filter (where direction = 'out') from phone_activity where kind = 'text' and started_at >= now() - interval '90 days'"
           REMOTE
           echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
-
-  signin-diag:
-    # Temporary read-only look for the /sign-in crash and the REQ-436, 910 and 981 checks. Counts and kinds only (public logs).
-    if: inputs.action == 'signin-diag'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Counts and kinds (read only)
-        run: |
-          source scripts/deploy/vps.sh
-          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
-          set -uo pipefail
-          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
-          echo "== password sign-ins 03:30Z to 06:00Z (minute, ok, device kind, account exists, that account confirmed, signed in since)"
-          P "select to_char(e.at at time zone 'UTC', 'HH24:MI:SS'), e.ok, e.device ~* 'iphone', u.id is not null, u.email_confirmed_at is not null, u.last_sign_in_at > e.at, dense_rank() over (order by u.id) from sign_in_events e left join auth.users u on (u.id = e.user_id or lower(u.email) = lower(e.email)) where e.at between '2026-12-22 03:30Z' and '2026-12-22 06:00Z' order by 1"
-          echo "== the sign-up and the reset in the window (action, minute, same account, confirmed, signed in since)"
-          P "select a.payload->>'action', to_char(a.created_at at time zone 'UTC', 'HH24:MI:SS'), dense_rank() over (order by u.id), u.email_confirmed_at is not null, to_char(u.last_sign_in_at at time zone 'UTC', 'DD HH24:MI'), u.phone is not null from auth.audit_log_entries a left join auth.users u on u.id::text = coalesce(a.payload->'traits'->>'user_id', a.payload->>'actor_id') where a.created_at between '2026-12-22 03:50Z' and '2026-12-22 05:10Z' and a.payload->>'action' in ('user_signedup', 'user_recovery_requested')"
-          REMOTE
-
-  signin-webkit:
-    # Temporary: open the live sign-in page in WebKit and name anything rejected.
-    if: inputs.action == 'signin-diag'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Open the page
-        run: |
-          mkdir -p /tmp/w; cd /tmp/w; npm init -y > /dev/null; npm i playwright@latest > /dev/null 2>&1; npx playwright install --with-deps webkit > /tmp/i.log 2>&1 || tail -5 /tmp/i.log
-          cat > t.js <<'JS'
-          const { webkit, devices } = require('playwright');
-          (async () => {
-            const b = await webkit.launch(); console.log('== webkit', b.version());
-            const run = async (name, o = {}) => {
-              const c = await b.newContext({ ...devices['iPhone 14'] });
-              if (o.phone) await c.addCookies([{ name: 'cc-signin', value: 'phone', url: 'https://carmacars.ca' }]);
-              await c.addInitScript(() => { window.addEventListener('unhandledrejection', (e) => { const r = e.reason; console.log('REJ', r instanceof Error, Object.prototype.toString.call(r), r && (r.message || r.type), r && r.target && r.target.tagName, String(r && r.stack).slice(0, 200)); });
-                window.addEventListener('error', (e) => { if (e.message) console.log('ERR', e.message, e.filename); }); });
-              const p = await c.newPage(); let n = 0;
-              p.on('console', (m) => { if (/^(REJ|ERR)/.test(m.text())) { n += 1; console.log(name, m.text().slice(0, 500)); } });
-              if (o.block) await p.route(o.block, (r) => r.abort());
-              await p.route('**/api/client-error', (r) => r.abort());
-              await p.goto('https://carmacars.ca/sign-in', { waitUntil: 'load', timeout: 30000 }).catch((e) => console.log(name, e.message.slice(0, 120)));
-              await p.waitForTimeout(3000);
-              if (o.leave) { await p.reload({ waitUntil: 'commit' }).catch(() => 0); await p.waitForTimeout(300); await p.reload().catch(() => 0); await p.waitForTimeout(2500); }
-              if (o.type) { await p.fill('input[name=email]', 'nobody@example.com').catch(() => 0); await p.click('[data-testid=use-phone]').catch(() => 0); await p.waitForTimeout(4000); }
-              console.log(name, 'rejected or thrown:', n); await c.close();
-            };
-            await Promise.all([run('email'), run('phone', { phone: 1 }), run('reload', { leave: 1 }), run('switch', { type: 1 }), run('phone-reload', { phone: 1, leave: 1 })]);
-            await Promise.all([run('no-turnstile', { phone: 1, block: /challenges\.cloudflare/ }), run('no-css', { block: /\.css/ }), run('no-font', { block: /woff2/ }), run('no-cf-script', { block: /cdn-cgi|cloudflareinsights/ }), run('no-api', { block: /\/api\/|rest\/v1|_rsc/ })]);
-            await b.close();
-          })();
-          JS
-          node t.js
 
   agent-runs:
     # REQ-1276: where the agents' API credit goes. Counts only (public logs): no titles, names or message text.
