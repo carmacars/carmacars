@@ -1,8 +1,8 @@
 # Phone cost: Quo plus forwarding versus Twilio only (REQ-546)
 
 Question: is it cheaper to take incoming calls on Twilio directly, with no forwarding from Quo? Written Dec 4, 2026.
-Status: the method and the unit prices are final. The usage numbers are **unknown** until the query in section 3 is run
-on the live database (this session could not reach them, section 2).
+Status: the method and the unit prices are final. The call counts were read on the live database on Dec 22, 2026 (section 3).
+Still **unknown**: the seats and numbers on the Quo bill, and the numbers on the Twilio bill.
 
 ## 1. What each setup is
 
@@ -35,6 +35,18 @@ group by direction, missed order by direction, missed;
 
 Also read from the dashboards: seats and numbers on the Quo bill, and numbers and minutes on the Twilio usage page.
 Fill the table in section 5 with those values.
+
+**Result, Dec 22, 2026** (vps-ops action `call-volume`, run 51130222299, totals only):
+
+| Month | Calls in, answered | Minutes | Calls in, missed | Calls out | Minutes out |
+| --- | --- | --- | --- | --- | --- |
+| October (part of the month) | 199 | 605 | 142 | 4 | 1 |
+| November | 371 | 981 | 380 | 94 | 68 |
+| December 1 to 22 | 395 | 1,134 | 371 | 184 | 208 |
+
+2,140 calls with 448 outside numbers in the window, and 2,727 texts in and 3,872 texts out. At December's pace that is about
+1,570 incoming minutes a month (1,134 / 22 x 31, plus missed calls of about 24), so about $20 a month at the $0.0125 of section 5.
+Calls a staff member makes from the browser phone may not all be in this table.
 
 ## 4. Public prices used (fetched Dec 4, 2026; the pages show US dollars)
 
