@@ -64,6 +64,8 @@ begin
   if v_here <> v_want
      or exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit'
                   and l.vehicle_prepaid_id is null and l.description like 'First month:%') then
+    -- a later month gives back the credit it took (the batch month sets the counter from live credits below)
+    update vehicle_prepaids set applied_cents = greatest(applied_cents - v_here, 0) where id = p.id and i.period_month > v_batch;
     delete from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.vehicle_prepaid_id = p.id;
     if v_want > 0 then
       insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents, vehicle_prepaid_id)
