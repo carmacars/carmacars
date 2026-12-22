@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  HELP_PAGES, callTimer, callTimerWords, callerFirstName, faqSearch, greetingFor, greetingKey, helpParts, helperHref, splitCalls,
+  HELP_PAGES, bookingStatusWords, callTimer, callerHref, callTimerWords, callerFirstName, faqSearch, greetingFor, greetingKey, helpParts, helperHref, splitCalls,
   claimGroups, claimHref, claimStanding, rateRowWords,
   type CallHelp, type CallerRenter, type InsurerCard, type InsurerClaim, type LiveCall
 } from './model.ts';
@@ -137,7 +137,7 @@ test('the helper is wired: its read goes through the phone route, the Admin page
   assert.match(pop, /addEventListener\('pointerdown'/);
 });
 
-// 7362 (REQ-1264 to 1259): an insurance company on the phone
+// 7362 (REQ-1264 to 1267): an insurance company on the phone
 const claim = (over: Partial<InsurerClaim> = {}): InsurerClaim => ({ booking_number: 'CC-10900', claim_number: 'C-77', renter: 'Rae Example', car: '2024 Kia Sorento', plate: null,
   pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-10T15:00:00Z', stage: 'on_rent', adjuster: 'Jane Doe', mine: false, claim_status: null, claim_status_at: null, claim_status_note: null,
   authorized_daily_rate_cents: 7500, authorized_days: 10, invoice_number: null, balance_cents: null, last_note: null, ...over });
@@ -166,4 +166,16 @@ test('the rates authorized before read as the last rate and the range, by class'
     'SUV: last $75.00 a day (lowest $70.00, highest $80.00), 2 rentals');
   assert.equal(rateRowWords({ class_code: null, class_label: null, lines: 1, bookings: 1, min_rate_cents: 6000, max_rate_cents: 6000, last_rate_cents: 6000, last_on: null }),
     'Class not recorded: last $60.00 a day, 1 rental');
+});
+
+// REQ-1233 (Dec 16): the caller's name opens their page, every booking number is a link, and the pop-up has no Edit button
+test('REQ-1233: the name opens the renter, lead or owner page; statuses read in words; no Edit link in the helper', () => {
+  assert.equal(callerHref('admin', call()), '/admin/renters/r1');
+  assert.equal(callerHref('va', call()), '/staff/renters?id=r1');
+  assert.equal(callerHref('admin', call({ kind: 'lead', renter: null, lead_id: 'L1' })), '/admin/sales-leads/L1');
+  assert.equal(callerHref('va', call({ kind: 'lead', renter: null, lead_id: 'L1' })), '/staff/sales-leads/L1');
+  assert.equal(callerHref('admin', call({ kind: 'owner', renter: null, owner_id: 'O1' })), '/admin/owners/O1');
+  assert.equal(callerHref('va', call({ kind: 'unknown', renter: null })), null);
+  assert.equal(bookingStatusWords('pending_payment'), 'Waiting for payment');
+  assert.ok(!/settings\/call-helper/.test(readFileSync(fileURLToPath(new URL('./CallHelper.tsx', import.meta.url)), 'utf8')), 'the helper links nowhere to its settings from a live call');
 });

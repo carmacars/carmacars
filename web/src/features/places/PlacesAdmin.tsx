@@ -1,4 +1,5 @@
 'use client';
+import { ResultMsg } from '@/components/ui/Alerts';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { placesAct } from '@/server/actions/seo';
@@ -29,7 +30,6 @@ function useRun() {
   });
   return { pending, res, run };
 }
-const Msg = ({ r }: { r: Res }) => (r ? <p className={`alert ${r.ok ? 'alert--ok' : 'alert--error'}`} role={r.ok ? 'status' : 'alert'}><span>{r.text}</span></p> : null);
 
 export function PlaceSettings({ o }: { o: PlacesOverview }) {
   const { pending, res, run } = useRun();
@@ -52,7 +52,7 @@ export function PlaceSettings({ o }: { o: PlacesOverview }) {
           <p className="xs muted">Say &quot;we connect you&quot; only once a partner exists.</p></div>
       </div>
       <p><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => run('place_settings_save', { place_delivery_reach_km: Number(v.reach), place_db_cap_mb: Number(v.cap), sale_disclaimer: v.notice }, 'Saved.')}>Save</button></p>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }
@@ -68,7 +68,7 @@ export function PlaceRegions({ o }: { o: PlacesOverview }) {
           <td className="small">{r.loaded_at ? r.loaded_at.slice(0, 10) : r.skipped ?? 'Not yet'}</td>
           <td><label className="check"><input type="checkbox" role="switch" className="switch" checked={r.enabled} disabled={pending} onChange={(e) => run('place_settings_save', { region: r.code, enabled: e.target.checked }, `${r.name} ${e.target.checked ? 'on' : 'off'}.`)} /> <span className="vh">Pages for {r.name}</span></label></td></tr>)}
       </tbody></table></div>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function PlaceTerms({ o }: { o: PlacesOverview }) {
       </div>
       <h3 className="d4">Services</h3>
       {o.services.map((x) => <ServiceRow key={x.code} x={x} run={run} pending={pending} />)}
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }

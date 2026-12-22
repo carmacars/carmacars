@@ -312,7 +312,7 @@ export function ChatWidget() {
                   <h3 id="ccw-sheet-t" className="ccw-sheet__t">{CHAT.sheetTitle}</h3>
                   {!mustContact && <button type="button" className="ccw-sheet__x" aria-label={CHAT.sheetClose} onClick={dismissContact}>×</button>}
                 </div>
-                <ContactForm token={conv!.token} onDone={() => { setContactOpen(false); void poll(conv!.token); }} onSkip={mustContact ? undefined : dismissContact} />
+                <ChatWidgetContactForm token={conv!.token} onDone={() => { setContactOpen(false); void poll(conv!.token); }} onSkip={mustContact ? undefined : dismissContact} />
               </div>
             </div>
           )}
@@ -347,7 +347,7 @@ export function ChatWidget() {
   );
 }
 
-function ContactForm({ token, onDone, onSkip }: { token: string; onDone: () => void; onSkip?: () => void }) {
+function ChatWidgetContactForm({ token, onDone, onSkip }: { token: string; onDone: () => void; onSkip?: () => void }) {
   const [v, setV] = useState({ name: '', email: '', phone: '', transcript: true });
   // contact capture (0090): the name, email and phone are saved as each becomes valid, as in every other form
   const cap = useCapture('chat');

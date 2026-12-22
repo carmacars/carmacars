@@ -10,7 +10,7 @@ const RANK = (c: number) => (c === 1 ? 'A' : c === 11 ? 'J' : c === 12 ? 'Q' : c
 const NAME = (c: number) => (c === 1 ? 'ace' : c === 11 ? 'jack' : c === 12 ? 'queen' : c === 13 ? 'king' : String(c));
 const WORDS: Record<HandResult, string> = { blackjack: 'Blackjack! You beat the dealer.', win: 'You beat the dealer.', push: 'A tie with the dealer.', lose: 'The dealer wins this one.', bust: 'Over 21. The dealer wins this one.' };
 
-function Card({ c, i, down }: { c: number; i: number; down?: boolean }) {
+function BlackjackCard({ c, i, down }: { c: number; i: number; down?: boolean }) {
   const suit = SUITS[(c + i) % 4]!;
   return down ? <span className="ccg-card is-down" role="img" aria-label="A card face down" />
     : <span className={`ccg-card${suit === '♥' || suit === '♦' ? ' is-red' : ''}`} role="img" aria-label={NAME(c)}>{RANK(c)}{suit}</span>;
@@ -37,9 +37,9 @@ export default function Blackjack({ prize, onReveal }: GameProps) {
     <div className="ccg-stage">
       <div className="ccg-table">
         <div className="ccg-hand"><span className="ccg-hand__label">Dealer{result ? `: ${handValue(dealer)}` : ''}</span>
-          <div className="ccg-cards">{dealer.map((c, i) => <Card key={i} c={c} i={i + 1} down={!result && i === 1} />)}</div></div>
+          <div className="ccg-cards">{dealer.map((c, i) => <BlackjackCard key={i} c={c} i={i + 1} down={!result && i === 1} />)}</div></div>
         <div className="ccg-hand"><span className="ccg-hand__label">You: {pv}</span>
-          <div className="ccg-cards">{player.map((c, i) => <Card key={i} c={c} i={i} />)}</div></div>
+          <div className="ccg-cards">{player.map((c, i) => <BlackjackCard key={i} c={c} i={i} />)}</div></div>
       </div>
       <p className="ccg-live" aria-live="polite">{result ? <>{WORDS[result]} You still win <b>{prize.label}</b>.</> : `You have ${pv}. Hit for another card or stand.`}</p>
       {!result ? <div className="ccg-row">

@@ -144,3 +144,97 @@ select test.eq('budgets: Cloudflare first (what it sent today plus what is left 
   (select ((b ->> 'cf_budget')::int = (b ->> 'cf_used')::int + (b ->> 'cf_left')::int)::text || ':' || (b ->> 'resend_budget') from (select public.server_email_budgets() b) x),
   (select 'true:' || s.notify_resend_daily_budget from app.settings() s));
 select test.ok('budgets: the next midnight is ahead', (public.server_email_budgets() ->> 'midnight')::timestamptz > now());
+
+-- ---------------------------------------------------------------- 10. a car still out takes no new offer or booking (7366, REQ-1268)
+select test.mk_vehicle('OQX', 'or_o');
+select test.mk_vehicle('OQY', 'or_o');
+select test.mk_booking('OR-3', 'OQX', 'or_r', test.or_t(- interval '3 days'), test.or_t(- interval '3 hours'), 'on_rent');
+update bookings set odometer_out_km = 30000 where id = test.id('booking:OR-3');
+select test.ok('still out: a rental past its return time blocks later dates', not app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '10 days', now() + interval '12 days'));
+select test.ok('still out: and the refusal names it', app.vehicle_blocker(test.id('vehicle:OQX'), now() + interval '10 days', now() + interval '12 days') like 'OR-3 is still out%');
+select test.ok('still out: the booking itself can be extended', app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '1 day', now() + interval '2 days', test.id('booking:OR-3')));
+select test.eq('self report: odometer, fuel and a photo do not complete the trip by themselves',
+  public.server_return_claim_submit(test.or_tok('OR-3'), jsonb_build_object('odometer_km', 30500, 'fuel_pct', 50, 'photos', jsonb_build_array(test.or_photo('OR-3'))), null) ->> 'status', 'pending');
+select test.eq('self report: the booking is still on rent', (select status::text from bookings where booking_number = 'OR-3'), 'on_rent');
+select test.ok('self report: the car stays refused', not app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '10 days', now() + interval '12 days'));
+select test.mk_booking('OR-4', 'OQY', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 day'), 'returned');
+select app.return_check_open(test.id('booking:OR-4'), 'message_evidence', 'or: closed on a message');
+select test.ok('unconfirmed return: the car takes nothing', not app.vehicle_is_available(test.id('vehicle:OQY'), now() + interval '10 days', now() + interval '12 days'));
+select test.eq('unconfirmed return: a Fleet To do asks a person', (select count(*) from tasks where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed' and status = 'open')::integer, 1);
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('or_admin') where booking_id = test.id('booking:OR-4') and task_type = 'return_unconfirmed';
+select test.ok('unconfirmed return: a person marks it done and the car is free again', app.vehicle_is_available(test.id('vehicle:OQY'), now() + interval '10 days', now() + interval '12 days'));
+select test.ok('still out: the booking write that extends the overdue rental itself passes its own check',
+  app.vehicle_free_locked(test.id('vehicle:OQX'), now() - interval '3 hours', now() + interval '2 days', test.id('booking:OR-3')));
+select app.emit_event('renter_agreement_ready', 'rental_agreement', test.id('booking:OR-3'),
+  jsonb_build_object('booking_id', test.id('booking:OR-3'), 'signer_role', 'renter', 'offer_expires_at', ''), 'or-sign-by');
+select test.ok('sign by: the ready email never reads "Please sign by ."',
+  coalesce(nullif((select app.notification_payload('renter_agreement_ready', e, '{}'::jsonb) ->> 'sign_by' from app_events e where e.dedupe_key = 'or-sign-by'), ''), '') <> '');
+-- ---------------------------------------------------------------- 9. a call that says the car is back (7372, REQ-1269)
+select test.mk_vehicle('ORX', 'or_o');
+select test.mk_booking('OR-9', 'ORX', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 hour'), 'on_rent');
+select test.ok('words: dropped off, left the car, the key in the gas tank count; a plan to return or "not returned" does not',
+  app.call_says_returned('Drew had left the vehicle at the old address.') and app.call_says_returned('They would leave the key in the gas tank.')
+  and not app.call_says_returned('He will return the car Friday and asked to extend.') and not app.call_says_returned('She has not returned the car yet.'));
+insert into phone_threads (id, number, renter_id, booking_id) values (test.id('or9:thread'), '+14165550909', test.id('renter:or_r'), test.id('booking:OR-9'));
+insert into phone_activity (id, thread_id, kind, direction, started_at, duration_seconds, booking_id, renter_id)
+values (test.id('or9:call'), test.id('or9:thread'), 'call', 'in', now() - interval '20 minutes', 50, test.id('booking:OR-9'), test.id('renter:or_r'));
+select test.eq('a call with no summary yet files nothing', (select count(*)::int from return_claims where booking_id = test.id('booking:OR-9')), 0);
+update phone_activity set quo_summary = '["Drew had left the vehicle at the old address.", "The key is in the gas tank."]' where id = test.id('or9:call');
+select test.eq('Quo''s summary arrives: the return report is filed from the call, the overdue notices stop, Fleet gets the To do',
+  (select c.status || '/' || (c.note like 'From the renter''s call%left the vehicle%')::text from return_claims c where c.booking_id = test.id('booking:OR-9'))
+  || '/' || (select coalesce(return_state, '-') from bookings where id = test.id('booking:OR-9'))
+  || '/' || (select count(*)::text from tasks where task_type = 'return_claim_review' and booking_id = test.id('booking:OR-9') and status = 'open'),
+  'pending/true/returned_pending_confirmation/1');
+update phone_activity set quo_summary = '["Drew had left the vehicle at the old address.", "Asked about the deposit."]' where id = test.id('or9:call');
+select test.eq('a later summary edit files no second report', (select count(*)::int from return_claims where booking_id = test.id('booking:OR-9')), 1);
+select test.ok('Messages and the agents read the call with Quo''s summary',
+  exists (select 1 from app.msg_items('r:' || test.id('renter:or_r'), 60) i where i.channel = 'call' and i.body like 'Call, 0 min. Drew had left the vehicle%'));
+select test.eq('a notice prints our address for a leg at our location, never "To be confirmed"',
+  (select (p ->> 'return_place') || '|' || (p ->> 'pickup_place') from (select app.ntf_booking(test.id('booking:OR-9')) p) x),
+  (select coalesce(nullif(btrim(s.company_address), ''), 'Our location') || '|' || coalesce(nullif(btrim(s.company_address), ''), 'Our location') from app.settings() s));
+
+-- ---------------------------------------------------------------- 10. a renter waiting at pickup (7391, REQ-1274)
+select test.mk_vehicle('ORY', 'or_o');
+select test.mk_renter('or_w');
+select test.mk_booking('OR-10', 'ORY', 'or_w', test.or_t(- interval '30 minutes'), test.or_t(interval '6 hours'), 'confirmed');
+insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, place, status)
+values (test.id('or10:job'), 'handover', test.id('booking:OR-10'), test.id('vehicle:ORY'), test.id('or_fleet'), now() - interval '30 minutes', 'Our lot', 'scheduled');
+insert into phone_threads (id, number, renter_id) values (test.id('or10:thread'), '+14165551010', test.id('renter:or_w'));
+insert into phone_activity (thread_id, kind, direction, missed, started_at) values (test.id('or10:thread'), 'call', 'in', true, now() - interval '10 minutes');
+select test.eq('one missed call is no alarm', (select count(*)::int from tasks where task_type = 'renter_waiting_pickup' and booking_id = test.id('booking:OR-10')), 0);
+insert into phone_activity (thread_id, kind, direction, missed, started_at) values (test.id('or10:thread'), 'call', 'in', true, now() - interval '2 minutes');
+select test.eq('a second missed call within the hour: an urgent Fleet To do and an urgent alert to the person on the job and the Admins',
+  (select priority || '/' || queue from tasks where task_type = 'renter_waiting_pickup' and booking_id = test.id('booking:OR-10') and status = 'open')
+  || '/' || (select count(*)::text || '/' || max(payload ->> 'assigned_to') from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup'
+               and payload ->> 'booking_id' = test.id('booking:OR-10')::text),
+  'urgent/fleet/1/' || test.id('or_fleet'));
+select test.ok('words: "no one here", "I''ve arrived" count; a question about the time does not',
+  app.renter_says_here('There no one here I''ve been waiting for 20 minutes') and app.renter_says_here('hello, I''ve arrived')
+  and not app.renter_says_here('Can I pick up at 9 instead?'));
+select app.pickup_wait_sweep(now() + interval '11 minutes');
+select test.eq('nobody took it: the alert repeats 10 minutes later, still one To do',
+  (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-10')::text)
+  || '/' || (select count(*) from tasks where task_type = 'renter_waiting_pickup' and booking_id = test.id('booking:OR-10')), '2/1');
+update tasks set assigned_to = test.id('or_fleet') where task_type = 'renter_waiting_pickup' and booking_id = test.id('booking:OR-10');
+select app.pickup_wait_sweep(now() + interval '22 minutes');
+select test.eq('a person took the To do: no more alerts',
+  (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-10')::text), 2);
+select test.ok('"you''re all set" no longer goes before the handover is recorded', not (app.settings()).notify_trip_started);
+-- a renter's job near its time that nobody acknowledged alerts the person on it and the Admins, every 30 minutes until acknowledged
+select app.job_cover_sweep(now());
+select app.job_cover_sweep(now());
+select test.eq('job not acknowledged: one urgent alert to the person on it per 30 minutes',
+  (select count(*)::text || '/' || max(payload ->> 'assigned_to') from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered'
+     and payload ->> 'field_job_id' = test.id('or10:job')::text), '1/' || test.id('or_fleet'));
+select app.job_cover_sweep(now() + interval '31 minutes');
+update field_jobs set status = 'acknowledged', acknowledged_at = now() where id = test.id('or10:job');
+select app.job_cover_sweep(now() + interval '62 minutes');
+select test.eq('it repeats until the job is acknowledged, then stops',
+  (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered' and payload ->> 'field_job_id' = test.id('or10:job')::text), 2);
+-- the return reminder says "tomorrow": only when the return is on the next Toronto day (fixed dates)
+select test.mk_booking('OR-11', 'ORY', 'or_w', '2027-03-02 07:00', '2027-03-02 23:30', 'confirmed');
+select test.mk_booking('OR-12', 'ORV', 'or_w', '2027-03-02 07:00', '2027-03-03 09:00', 'confirmed');
+select app.notify_reminders(timestamptz '2027-03-02 10:00 America/Toronto');
+select test.eq('a same-day return gets no "ends tomorrow"; a return the next day does',
+  (select string_agg(b.booking_number, ',' order by b.booking_number) from app_events e join bookings b on e.entity_id = b.id
+    where e.code = 'renter_return_reminder' and b.booking_number in ('OR-11', 'OR-12')), 'OR-12');

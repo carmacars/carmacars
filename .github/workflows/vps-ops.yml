@@ -44,6 +44,7 @@ name: vps-ops
 #   field-route-check    read only (REQ-1224): is the hourly field routing (carmacars-field-shift-plan) running, and why an open job
 #                        in the next 72 hours has nobody: its last runs and their result, the two settings, how many field people
 #                        may get work, and per job (id prefix only) the shift checks and who each pick would choose (yes/no). No names.
+#   offer-audit          read only (REQ-1217): who created and sent the offer on recent bookings (agent role, person kind or system) and every offer tool call by an agent key.
 #   todo-pile            read only (REQ-1022): open To dos by type, queue and age, how many carry an agent note, and the 7320 dedupe state.
 #                        Counts only.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
@@ -53,7 +54,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check, offer-audit, alert-trace]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -454,10 +455,68 @@ jobs:
           echo "== field people who may get work"; P "select count(*) filter (where app.is_field_person(u.id)), count(*) filter (where app.is_field_person(u.id) and not app.academy_locked(u.id)) from users u join user_roles r on r.user_id = u.id and r.role = 'field'"
           echo "== open jobs with nobody, next 72 h (id, at, status, booking ok, on slot, slot live, slot pick, direct pick)"
           P "select left(f.id::text, 8), f.scheduled_at::text, f.status, (f.booking_id is null or exists (select 1 from bookings b where b.id = f.booking_id and b.status in ('confirmed', 'on_rent'))), f.shift_slot_id is not null, case when f.shift_slot_id is not null then app.fx_slot_live(f.shift_slot_id, now()) end, case when f.shift_slot_id is not null then app.fx_slot_pick(f.shift_slot_id, f.id) is not null end, app.fx_direct_pick(f.id) is not null from field_jobs f where f.assigned_to is null and f.status in ('scheduled', 'acknowledged') and f.scheduled_at between now() - interval '2 hours' and now() + interval '72 hours' order by f.scheduled_at"
+          echo "== today's jobs (Toronto): id, at, kind, status, assignee prefix, direct (no slot), assignee has a shift plan today, availability covers the job's part of day, availability slots set"
+          P "with j as (select f.*, (extract(isodow from f.scheduled_at at time zone 'America/Toronto'))::int || ':' || case when extract(hour from f.scheduled_at at time zone 'America/Toronto') < 12 then 'am' when extract(hour from f.scheduled_at at time zone 'America/Toronto') < 17 then 'pm' else 'eve' end k from field_jobs f where app.local_date(f.scheduled_at) between app.local_date(now()) and app.local_date(now()) + 1) select left(j.id::text, 8), (j.scheduled_at at time zone 'America/Toronto')::text, j.kind, j.status, left(j.assigned_to::text, 8), j.shift_slot_id is null, exists (select 1 from field_shift_plans x where x.staff_id = j.assigned_to and x.cancelled_at is null and app.local_date(x.starts_at) = app.local_date(j.scheduled_at)), (select j.k = any(a.slots) from field_availability a where a.user_id = j.assigned_to), (select cardinality(a.slots) from field_availability a where a.user_id = j.assigned_to) from j order by j.scheduled_at"
+          echo "== field people who may get work: id prefix, availability slots set, shift plans today and tomorrow, open jobs next 7 days"
+          P "select left(u.id::text, 8), (select cardinality(a.slots) from field_availability a where a.user_id = u.id), (select count(*) from field_shift_plans x where x.staff_id = u.id and x.cancelled_at is null and app.local_date(x.starts_at) between app.local_date(now()) and app.local_date(now()) + 1), (select count(*) from field_jobs f where f.assigned_to = u.id and f.status not in ('cancelled', 'done') and f.scheduled_at between now() and now() + interval '7 days') from users u join user_roles r on r.user_id = u.id and r.role = 'field' where app.is_field_person(u.id) and not app.academy_locked(u.id)"
           echo "== routing function in place (7305 helpers, 7323 body)"; P "select count(*) filter (where proname in ('field_route_run_pre7305', 'fx_direct_pick')), bool_or(proname = 'field_route_run' and prosrc like '%fx_slot_live(j.shift_slot_id%') from pg_proc"
           echo "== migrations 7305/7323 applied"; P "select version from supabase_migrations.schema_migrations where version in ('7305', '7323') order by 1"
           REMOTE
           echo "::notice title=field-route-check::last run $(sed -n '/== last 8 runs/{n;p}' /tmp/fr.txt)"
+
+  alert-trace:
+    # REQ-1274: did the staff alerts for today's pickups reach a phone? Counts and roles only (public logs).
+    if: inputs.action == 'alert-trace'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Staff alerts and pushes (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          echo "== staff alert events since 11:00Z today (code, rule, n)"
+          P "select code, payload ->> 'rule', count(*) from app_events where code like 'staff_alert_%' and created_at >= date_trunc('day', now()) + interval '11 hours' group by 1, 2 order by 3 desc limit 40"
+          echo "== CC-10865 staff alerts (at, code, rule)"
+          P "select e.created_at::text, e.code, e.payload ->> 'rule' from app_events e join bookings b on b.booking_number = 'CC-10865' where e.code like 'staff_alert_%' and (e.entity_id = b.id or e.payload ->> 'booking_id' = b.id::text or e.payload::text like '%CC-10865%') order by 1 limit 30"
+          echo "== push outbox since 11:00Z (status, n)"
+          P "select coalesce(status, '?'), count(*) from push_outbox where created_at >= date_trunc('day', now()) + interval '11 hours' group by 1"
+          echo "== push subscriptions of active staff and admins (role kind, users with one, subscriptions, refused)"
+          P "select case when exists (select 1 from user_roles ur where ur.user_id = s.user_id and ur.role = 'admin') then 'admin' else 'staff' end, count(distinct s.user_id), count(*), count(*) filter (where s.refusals > 0) from push_subscriptions s join users u on u.id = s.user_id where u.status = 'active' group by 1"
+          echo "== field people with a push subscription (field job assignees of the next 3 days: has one?)"
+          P "select left(j.assigned_to::text, 8), bool_or(exists (select 1 from push_subscriptions s where s.user_id = j.assigned_to)), count(*) from field_jobs j where j.scheduled_at between now() - interval '1 day' and now() + interval '3 days' and j.assigned_to is not null group by 1"
+          echo "== owner WhatsApp: contacts active, outbox last 24 h by status"
+          P "select count(*) from agent_wa_contacts where active"
+          P "select case when sent_at is not null then 'sent' when failed_at is not null then 'failed' else 'waiting' end, count(*), max(tries) from agent_wa_outbox where created_at > now() - interval '24 hours' group by 1"
+          REMOTE
+
+  offer-audit:
+    # REQ-1217: who made an offer: an agent key, a person (Admin or staff, not named) or the system. Public logs: no names, emails or phones.
+    if: inputs.action == 'offer-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offer actors (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 150; }
+          K="(case when a.actor_user_id is null then 'system/' || a.actor_db_role when exists (select 1 from agent_roles r where r.user_id = a.actor_user_id) then 'agent:' || (select string_agg(r.role, ',') from agent_roles r where r.user_id = a.actor_user_id) when exists (select 1 from user_roles ur where ur.user_id = a.actor_user_id and ur.role = 'admin') then 'admin person ' || left(a.actor_user_id::text, 8) else 'staff person ' || left(a.actor_user_id::text, 8) end)"
+          echo "== CC-10952 booking changes (at, action, actor, status before -> after, offer fields changed)"
+          P "select a.at::text, a.action, $K, coalesce(a.before ->> 'status', '') || ' -> ' || coalesce(a.after ->> 'status', ''), (select string_agg(k, ',') from jsonb_object_keys(coalesce(a.after, '{}'::jsonb)) k where k like '%offer%' and (a.before -> k) is distinct from (a.after -> k)) from audit_log a join bookings b on a.entity_table = 'bookings' and a.entity_id = b.id::text where b.booking_number = 'CC-10952' order by a.at"
+          echo "== CC-10952 other rows (table, at, action, actor)"
+          P "select a.entity_table, a.at::text, a.action, $K from audit_log a, bookings b where b.booking_number = 'CC-10952' and a.entity_table <> 'bookings' and (a.after ->> 'booking_id' = b.id::text or a.before ->> 'booking_id' = b.id::text) order by a.at limit 60"
+          echo "== CC-10952 api calls (at, tool, ok, key name, agent role)"
+          P "select c.created_at::text, c.tool, c.ok, coalesce(k.name, ''), coalesce((select string_agg(r.role, ',') from agent_roles r where r.user_id = c.user_id), 'not an agent') from api_calls c left join api_keys k on k.id = c.key_id, bookings b where b.booking_number = 'CC-10952' and (c.target = b.booking_number or c.target = b.id::text or c.args::text like '%CC-10952%') order by c.created_at"
+          echo "== offer tool calls by agent keys since Dec 18 (day, role, tool, ok, n, booking numbers)"
+          P "select c.created_at::date::text, r.role, c.tool, c.ok, count(*), string_agg(distinct coalesce(substring(c.args::text from 'CC-[0-9]+'), c.target, ''), ' ') from api_calls c join agent_roles r on r.user_id = c.user_id where c.tool ~ 'offer' and c.created_at >= '2026-12-18' group by 1, 2, 3, 4 order by 1, 2, 3"
+          echo "== offers made since Dec 18 by actor kind (status changed to offered)"
+          P "select $K, count(*), string_agg(distinct b.booking_number, ' ') from audit_log a join bookings b on a.entity_table = 'bookings' and a.entity_id = b.id::text where a.at >= '2026-12-18' and a.after ->> 'status' = 'offered' and coalesce(a.before ->> 'status', '') <> 'offered' group by 1 order by 2 desc"
+          REMOTE
 
   todo-pile:
     # REQ-1022: what the open To do pile is made of. Counts only (public logs).
@@ -669,12 +728,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Staff-peak load test (reads only)
         run: |
+          # Dec 21 rule: the full load (confirm LOAD) runs only between 03:00 and 05:00 Toronto time; it cost visitors 18 server errors in business hours
+          h=$(TZ=America/Toronto date +%H); { [ "$h" = 03 ] || [ "$h" = 04 ]; } || { echo "::error::the full load test runs only 03:00 to 05:00 Toronto time (now $h:xx); no load test runs in business hours"; exit 1; }
           source scripts/deploy/vps.sh
           aid=$(vps_ssh "sudo docker exec supabase-db psql -U supabase_admin -d postgres -XAtc \"select r.user_id from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1\"" < /dev/null)
           [[ "$aid" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::no active Admin found"; exit 1; }
           set +e
           w="-e STAFF_WORKERS=20 -e PUBLIC_WORKERS=60"; [ "${{ inputs.confirm }}" = LOAD-LOW ] && w="-e STAFF_WORKERS=4 -e PUBLIC_WORKERS=10"   # LOAD-LOW (REQ-561): a gentle run for a quiet hour
-          vps_ssh "sudo docker exec -i -e ADMIN_ID=$aid $w carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
+          vps_ssh "sudo docker exec -i -e NODE_OPTIONS=--max-old-space-size=160 -e ADMIN_ID=$aid $w carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
           rc=${PIPESTATUS[0]}
           echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
           exit $rc

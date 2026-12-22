@@ -16,7 +16,7 @@ import { gameLine, pointsWhere, type GamePlay, type GamePortal, type GameState }
 // the balance rolls up to the new total with the confetti (the website's "tier" moment). A double tap never plays twice
 // (the button is busy, the database locks).
 const TITLE: Record<string, string> = { wheel: 'Spin the wheel', scratch: 'Scratch the card', blackjack: 'Beat the dealer', cups: 'Find the ball', plinko: 'Drop the disc', pack: 'Rip the pack',
-  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box' };
+  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box', jar: 'Guess the cookies' };
 
 /** features/motion/moment.ts "tier": the ring bursts round the check and the confetti falls; 1600 ms, fading over the
  *  last 300; over the card, never blocking it. Nothing plays with Reduce Motion. */

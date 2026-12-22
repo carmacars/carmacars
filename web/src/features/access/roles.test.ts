@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROLE_NAV, accountRoleWords, currentRole, landingRole, mergedNav, rolesFor, worksInPerson, type RoleInfo } from './roles.ts';
+import { oneStaffRole, ROLE_NAV, accountRoleWords, currentRole, landingRole, mergedNav, rolesFor, worksInPerson, type RoleInfo } from './roles.ts';
 
 // r48 ops: one portal with a role switcher and merged navigation, for a person with more than one role.
 const R = (o: Partial<RoleInfo> = {}): RoleInfo => ({ admin: false, va: null, field: false, owner: false, renter: false, investor: false, ...o });
@@ -64,4 +64,23 @@ test('REQ-065: VA only for remote assistants, never for in-person staff', () => 
   assert.equal(accountRoleWords(['admin'], null), 'Admin');
   assert.equal(worksInPerson({ staff_type: 'va', va_function: 'sales', sales_work_mode: 'in_person' }), true);
   assert.equal(worksInPerson({ staff_type: 'va', functions: ['finance'] }), false);
+});
+
+// REQ-1240: a person with two staff functions gets one staff role in the switcher and one combined top bar; REQ-1239: field Create has Upload a receipt
+test('REQ-1240: field plus sales is one staff role, one top bar, one Create list', async () => {
+  const { staffTop, staffCreate } = await import('../top-bar/links.ts');
+  const roles = rolesFor(R({ va: 'sales', va_functions: ['sales'], field: true, owner: true, functions: ['sales', 'field'] }));
+  const one = oneStaffRole(roles);
+  assert.deepEqual(one.map((r) => r.key), ['sales', 'owner'], 'no second Field work portal beside Sales');
+  assert.equal(currentRole('/staff/field/shifts', 'sales', one), 'sales');
+  assert.deepEqual(oneStaffRole(rolesFor(R({ va: 'finance', va_functions: ['finance', 'fleet'] }))).map((r) => r.key), ['fleet', 'finance'], 'two office functions stay switchable: they decide which pages open');
+  assert.deepEqual(oneStaffRole(rolesFor(R({ field: true, owner: true }))).map((r) => r.key), ['field', 'owner'], 'field alone is unchanged');
+  const top = staffTop('sales', ['sales', 'field']).map((l) => l.href);
+  assert.deepEqual(top, ['/staff', '/staff/requests', '/staff/visitors', '/staff/field', '/staff/field/shifts', '/staff/my-sales']);
+  assert.equal(new Set(top).size, top.length, 'no page twice');
+  assert.deepEqual(staffTop(null, ['field']).map((l) => l.href), ['/staff/field', '/staff/field/shifts', '/staff/field/pay']);
+  const create = staffCreate(['sales', 'field']).map((l) => l.label);
+  assert.ok(create.includes('Upload a receipt') && create.includes('Send an offer'));
+  assert.equal(staffCreate(['field']).find((l) => l.label === 'Upload a receipt')?.href, '/staff/field?add=money');
+  assert.ok(!staffCreate(['sales']).some((l) => l.label === 'Upload a receipt'));
 });

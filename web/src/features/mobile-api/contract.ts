@@ -169,6 +169,8 @@ export const ROUTES = {
   'tracker.view': get('/tracker'),
   // REQ-1191: the push token of a running Live Activity (so the server can update it while the app is closed)
   'live.token': send('POST', '/live/token', obj({ kind: oneOf('trip', 'work'), activity: str({ min: 1, max: 80 }), token: str({ min: 20, max: 255, re: /^[0-9a-f]+$/i }) })),
+  // REQ-1191: the phone's push-to-start token (iOS 17.2), so the server can start a trip or work activity while the app is closed
+  'live.start': send('POST', '/live/start', obj({ token: str({ min: 20, max: 255, re: /^[0-9a-f]+$/i }) })),
   'tracker.join': send('POST', '/tracker/devices', obj({ serial: str({ min: 3, max: 64, what: 'The serial number' }), imei6: str({ min: 6, max: 6, re: /^\d{6}$/, what: 'The last 6 digits of the IMEI' }), label: opt(str({ max: 40 })), referral: opt(str({ max: 24 })) })),
   'me.pass': send('POST', '/me/pass', obj({ kind: str({ min: 3, max: 20, what: 'The pass' }) })),
   'trip.cancelPreview': get('/trips/:number/cancellation'),
@@ -416,7 +418,7 @@ export interface Responses extends PagesResponses, BookResponses, RenterResponse
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
-  'trip.wallet': { url: string }; 'trip.googleWallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'me.pass': { url: string }; 'tracker.view': TrackerCustomerView; 'tracker.join': { device_id: string }; 'live.token': { ok: true }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
+  'trip.wallet': { url: string }; 'trip.googleWallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'me.pass': { url: string }; 'tracker.view': TrackerCustomerView; 'tracker.join': { device_id: string }; 'live.token': { ok: true }; 'live.start': { ok: true }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
   'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;

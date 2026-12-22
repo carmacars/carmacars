@@ -11,6 +11,7 @@ import { Act } from '@/features/admin/Act';
 import { ShareholderToggle } from '@/features/admin/ShareholderToggle';
 import { InviteRecordButton, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
+import { PayoutForm } from '@/features/owner/OwnerForms';
 import { adminOwner, requireAdmin } from '@/server/admin/data';
 import { adminRead } from '@/server/admin/api';
 import { Card, Table, t as at } from '@/features/admin/ui';
@@ -257,6 +258,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             {o.user_id ? <><p className="small">Signs in as <b>{o.user_email ?? o.email}</b>.</p>
               <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><ViewAsButton user={String(o.user_id)} portal="owner" testId="view-as-owner" /><PasswordLinkButton userId={String(o.user_id)} /></div></>
               : <><p className="small muted">No sign-in yet.</p><InviteRecordButton role="owner" recordId={o.id} email={o.email} name={o.legal_name} testId="invite-owner" /></>}</section>
+          {o.is_shareholder ? <section className="pt-card stack" id="ad-bank" aria-labelledby="ad-bank-h"><h2 className="d4" id="ad-bank-h">Payout bank account</h2>
+            <More summary="Enter or replace it" testId="admin-owner-bank"><PayoutForm ownerId={o.id} /></More></section> : null}
           <section className="pt-card" id="send-link" aria-labelledby="ad-link"><h2 className="d4" id="ad-link">Send the owner a link</h2><SendLinkForm kind="portal" email={o.email ?? ''} name={o.legal_name} /></section>
         </aside>
       </div>

@@ -9,6 +9,8 @@ export interface CallerRequest { kind: 'booking' | 'change' | 'question' | 'task
 export interface CallerRenter {
   id: string; name: string; identity_status: string; is_blocked: boolean;
   booking: { number: string; status: string; car: string | null; pickup_at: string; return_at: string; active: boolean } | null;
+  /** 7351 (REQ-1233): every open booking of the renter, then the latest (at most 6), each a link */
+  bookings?: Array<{ number: string; status: string; car: string | null; pickup_at: string; return_at: string }>;
   balance: CallerBalance; deposit: CallerDeposit | null; requests: CallerRequest[]; notes: CallerNote[]; notes_count: number;
 }
 export interface LiveCall {
@@ -107,6 +109,17 @@ export function renterHref(portal: Portal, id: string): string {
 export function bookingHref(portal: Portal, n: string): string {
   return portal === 'admin' ? `/admin/bookings/${encodeURIComponent(n)}` : `/staff/bookings/${encodeURIComponent(n)}`;
 }
+
+/** REQ-1233: where the caller's name opens: a renter's page, a lead's page, an owner's page (null: no page to open). */
+export function callerHref(portal: Portal, c: Pick<LiveCall, 'kind' | 'renter' | 'lead_id' | 'owner_id' | 'insurer'>): string | null {
+  if (c.renter) return renterHref(portal, c.renter.id);
+  if (c.lead_id) return portal === 'admin' ? `/admin/sales-leads/${encodeURIComponent(c.lead_id)}` : `/staff/sales-leads/${encodeURIComponent(c.lead_id)}`;
+  if (c.insurer && portal === 'admin') return insurerHref(c.insurer.insurer.id);
+  if (c.owner_id && portal === 'admin') return `/admin/owners/${encodeURIComponent(c.owner_id)}`;
+  return null;
+}
+/** The status of a booking in the caller's words. */
+export const bookingStatusWords = (s: string): string => ({ on_rent: 'On rent', confirmed: 'Confirmed', pending_payment: 'Waiting for payment', offered: 'Offer sent', requested: 'Request', returned: 'Returned', closed: 'Closed', no_show: 'No show', tentative: 'Tentative' } as Record<string, string>)[s] ?? s.replace(/_/g, ' ');
 
 /** Why a note cannot be saved (null: it can). The database checks the same. */
 export function noteProblem(body: string): string | null {

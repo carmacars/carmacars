@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { PullActions } from '@/ui/screen/pull-actions';
+import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -66,8 +67,8 @@ export default function Guide() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="account-guide">
       <Stack.Screen options={{ title: 'Renter guide' }} />
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, flexGrow: 1 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={r.refreshing} onRefresh={r.reload} tintColor={color.red} colors={[color.red]} />}>
+      <PullActions onRefresh={r.reload} refreshing={r.refreshing} testID="guide-pull" padded={false} list={(pl) => (
+      <ScrollView ref={scroll} {...pl} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         {r.loading ? <Busy label="Loading the guide" /> : !g ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
           <Appear>
             <View style={{ backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg }}>
@@ -140,7 +141,7 @@ export default function Guide() {
               <Text style={type.small}>Questions in the meantime: {g.public_email ?? ''}{g.phone_display ? ` or ${g.phone_display}` : ''}.</Text>
             </View>)}
         </>)}
-      </ScrollView>
+      </ScrollView>)}>{null}</PullActions>
     </SafeAreaView>
   );
 }

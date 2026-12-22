@@ -1,4 +1,4 @@
-# REQ-1264 to 1259, 1241, 1235: insurance companies are handled like leads (Dec 21)
+# REQ-1264 to 1267, 1241, 1235: insurance companies are handled like leads (Dec 21)
 
 Every insurance company and adjuster is a saved contact (Quo, and the call list). The Call helper opens on every insurance call with the active claims, the authorized rates and a note box. Calls, texts, emails, authorizations, approvals, payments and notes fill each company's profile by themselves. The rates each adjuster authorized before are kept and shown. Emails and calls from an insurer list its rentals on Unmatched. A rental has a **Match invoice numbers** button.
 

@@ -4,7 +4,7 @@ import { baseFor, carSteps, ownerStep, STATE_TEXT, type Overview, type Step } fr
 
 // The one Onboarding checklist (r34, 0823), in the owner portal, on the owner page of Admin and staff, and in the staff
 // portals: per car, each step with its state, who it waits on or why it is blocked, and its one next action.
-function Row({ s }: { s: Step }) {
+function OnboardingChecklistRow({ s }: { s: Step }) {
   return (
     <li className={`ob-step ob-step--${s.state}`} data-testid="onboarding-step" data-guide="onboarding-step" data-step={s.code} data-state={s.state}>
       <span className="ob-step__mark" aria-hidden="true" />
@@ -31,7 +31,7 @@ export function OnboardingChecklist({ data, only, title = 'Onboarding checklist'
       <div className="pt-card__head"><h2 className="d4" id={`${testId}-h`}>{title}</h2></div>
       <p className="small muted">{owner ? 'What is done, what is next and who it waits on. The button on a step is the one thing to do for it.'
         : 'Each step of the owner\'s onboarding: done, waiting on someone, or blocked and why. The button is the next thing to do.'}</p>
-      {!only && <ol className="ob-steps" aria-label={me.label}><Row s={me} /></ol>}
+      {!only && <ol className="ob-steps" aria-label={me.label}><OnboardingChecklistRow s={me} /></ol>}
       {cars.length === 0 && <p className="small" data-testid="onboarding-none">{owner ? 'Every car of yours is on the road: nothing left to do here.' : 'No car of this owner is onboarding.'}</p>}
       {cars.map((c) => {
         const s = carSteps(c, data, b);
@@ -39,7 +39,7 @@ export function OnboardingChecklist({ data, only, title = 'Onboarding checklist'
           <div key={c.vehicle_id} className="ob-car stack" data-testid="onboarding-car" data-vehicle={c.vehicle_id}>
             {!only && <h3 className="d5">{owner ? <Link prefetch={false} className="link" href={b.carHref(c.vehicle_id)}>{c.name}</Link> : c.name}{c.plate ? <span className="small muted"> {c.plate}</span> : null}</h3>}
             <p className="small" data-testid="onboarding-progress">{s.done} of {s.total} done.{s.next ? <> Next: <b>{s.next.label}</b>{s.next.waiting ? ` (${s.next.waiting.toLowerCase()})` : ''}.</> : ' Nothing waiting.'}</p>
-            <ol className="ob-steps" aria-label={`Onboarding of the ${c.name}`}>{s.steps.map((x) => <Row key={x.code} s={x} />)}</ol>
+            <ol className="ob-steps" aria-label={`Onboarding of the ${c.name}`}>{s.steps.map((x) => <OnboardingChecklistRow key={x.code} s={x} />)}</ol>
           </div>
         );
       })}

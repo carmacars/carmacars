@@ -30,7 +30,7 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
   adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; notes: string | null; is_active: boolean; bookings: number }>;
   // 7262 (REQ-1207): every authorization of the period, by class and vehicle authorized
   authorizations?: Auth[];
-  // 7362 (REQ-1264 to 1259): the profile timeline (calls, texts, emails, authorizations, approvals, payments, notes) and the rates each adjuster authorized, by class
+  // 7362 (REQ-1264 to 1267): the profile timeline (calls, texts, emails, authorizations, approvals, payments, notes) and the rates each adjuster authorized, by class
   contact_log?: Array<{ id: string; kind: string; auto: boolean; body: string; at: string; adjuster: string | null; booking_number: string | null; by: string | null }>;
   adjuster_rates?: Array<{ adjuster_id: string; adjuster: string; phone: string | null; last_contact_at: string | null; rates: Auth[] }>;
   last_contact_at?: string | null;

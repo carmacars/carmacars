@@ -6,7 +6,7 @@ import { dayClock } from '@/features/live/staff';
 import { phoneDo } from '@/features/phone/client';
 import { noteProblem, claimGroups, claimHref, claimMoney, claimStanding, insurerHref, rateRowWords, type InsurerCard, type InsurerClaim, type LiveCall, type Portal } from './model';
 
-// An insurance company on the phone (7362, REQ-1264 to 1259): the pop-up opens the insurer's active claims (the adjuster's own
+// An insurance company on the phone (7362, REQ-1264 to 1267): the pop-up opens the insurer's active claims (the adjuster's own
 // first), each with where it stands, the rate authorized and the last note, and a note box on each, so notes are written during
 // the call. Below: the rates this adjuster and this company authorized before (by class), and the profile entries the site wrote by
 // itself (calls, texts, emails, authorizations, approvals, payments) with the staff notes. The Call helper's tools sit above.

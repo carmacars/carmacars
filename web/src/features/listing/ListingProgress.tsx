@@ -66,7 +66,7 @@ export function ListingSteps({ initial, progress, refresh = [], canReview = fals
           const a = stepAction(s, { live: st.live, slug: st.slug, canReview, hasCapture });
           return (
             <li key={s.key} className={`ls__step${s.done ? ' is-done' : ''}${now ? ' is-now' : ''}`} data-step={s.key} aria-current={now ? 'step' : undefined}>
-              <span className="ls__n" aria-hidden="true">{s.done ? <Tick /> : s.n}</span>
+              <span className="ls__n" aria-hidden="true">{s.done ? <ListingProgressTick /> : s.n}</span>
               <span className="ls__body">
                 <b className="ls__title"><span className="vh">{s.n}. </span>{s.title}{s.done && <span className="vh"> (done)</span>}</b>
                 <span className="small muted ls__need">{s.need}</span>
@@ -93,7 +93,7 @@ export function ListingSteps({ initial, progress, refresh = [], canReview = fals
   );
 }
 
-function Tick() {
+function ListingProgressTick() {
   return <svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 

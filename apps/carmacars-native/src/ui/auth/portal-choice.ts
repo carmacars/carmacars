@@ -14,17 +14,22 @@ export async function choosePortal(user: string, portal: string | null): Promise
   for (const l of listeners) l(portal);
 }
 
-/** The portal this account picked on this phone, or null (every portal's tabs). */
-export function useChosenPortal(user: string | null | undefined): string | null {
-  const [portal, set] = useState<string | null>(current && current.user === user ? current.portal : null);
+/** The portal this account picked on this phone (null: none yet), and whether the phone has been asked. */
+export function usePortalChoice(user: string | null | undefined): { portal: string | null; loaded: boolean } {
+  const [state, set] = useState<{ portal: string | null; loaded: boolean }>(current && current.user === user ? { portal: current.portal, loaded: true } : { portal: null, loaded: false });
   useEffect(() => {
-    if (!user) { set(null); return; }
+    if (!user) { set({ portal: null, loaded: true }); return; }
     let live = true;
-    if (!current || current.user !== user) void getFlag(key(user)).then((v) => { if (live) { current = { user, portal: v }; set(v); } });
-    else set(current.portal);
-    const l: Listener = (p) => { if (current?.user === user) set(p); };
+    if (!current || current.user !== user) void getFlag(key(user)).then((v) => { if (live) { current = { user, portal: v }; set({ portal: v, loaded: true }); } });
+    else set({ portal: current.portal, loaded: true });
+    const l: Listener = (p) => { if (current?.user === user) set({ portal: p, loaded: true }); };
     listeners.add(l);
     return () => { live = false; listeners.delete(l); };
   }, [user]);
-  return portal;
+  return state;
+}
+
+/** The portal this account picked on this phone, or null (every portal's tabs). */
+export function useChosenPortal(user: string | null | undefined): string | null {
+  return usePortalChoice(user).portal;
 }

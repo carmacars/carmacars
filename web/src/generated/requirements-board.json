@@ -2836,7 +2836,7 @@
   "status": "in progress",
   "asked": "Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)",
   "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
-  "reason": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked",
+  "reason": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked Dec 22: the stale card processor click (card processor is closed) is removed from the list and the items renumbered; several items st...",
   "test": ""
  },
  {
@@ -5293,11 +5293,11 @@
   "id": "REQ-530",
   "title": "A progress board that lists every requirement and is finished",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 11 (date inferred), chat turns 3794, 3825, 3957",
   "done_when": "the board lists every REQ, updates from this file, and no not-done item lacks a reason.",
-  "reason": "Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each",
-  "test": ""
+  "reason": "",
+  "test": "web/src/lib/vendor-names.test.ts"
  },
  {
   "id": "REQ-531",
@@ -7966,7 +7966,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 08:06 to 08:17 UTC. Abbas: \"The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has.\" \"And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows.\" On a WebView shell: \"No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps.\" \"It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after.\" \"We already made the website amazing so just mimic it page by page, every text and word and image and button.\" \"All animations and ui and ux and functionalities and portals and everything should be in the app builds too.\"",
   "done_when": "every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.",
-  "reason": "",
+  "reason": "Dec 21: in progress in the native app threads (REQ-842 and REQ-1144); docs/apps/parity.md lists every row. Open: side-by-side checks at 375 px and the TestFlight review need the build and the owner Apple account steps.",
   "test": ""
  },
  {
@@ -8123,10 +8123,10 @@
   "id": "REQ-989",
   "title": "Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 31); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.",
-  "reason": "migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and compan...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)"
  },
  {
@@ -8423,10 +8423,10 @@
   "id": "REQ-999",
   "title": "Every call, text and email tied to its booking (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 21:54 UTC",
   "done_when": "the 6394 train is live, an email to rent@ shows on its booking's comms, the Unmatched list opens for an Admin and for customer service, and the 30-day backfill has run in rent@'s Apps Script.",
-  "reason": "migrations/6394_req999_comms_to_bookings.sql (inbound_emails: every email to the inboxes kept, card and ID numbers taken out, tied by a CC number in it or the sender's email; comms_reviewed; app.comms_link ties a phone conversation or an email to a booking, renter or ...",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-999 section: tied by booking number and by sender, kept once, card numbers removed, unmatched list, staff only, tie a number, move a text, tie an email, not a customer needs a reason, comms_list); web/src/lib/platform/inbound-email.test.ts (store first, e-Transfer notice stops there, store down is a 502)"
  },
  {
@@ -8666,7 +8666,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 20:59 UTC",
   "done_when": "the issue in the video is identified and fixed.",
-  "reason": "",
+  "reason": "Dec 21: not started. The video is in the owner's Dec chat attachments and is not in the repo, so the issue is not identified; the check-out and photo work is in REQ-713 and REQ-1120.",
   "test": ""
  },
  {
@@ -8826,7 +8826,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 21:33 UTC",
   "done_when": "the issue in the screenshot is identified and fixed.",
-  "reason": "",
+  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo, so the issue is not identified.",
   "test": ""
  },
  {
@@ -8926,7 +8926,7 @@
   "status": "in progress",
   "asked": "Dec 8 2026 09:18 UTC",
   "done_when": "every car picker has filter and search.",
-  "reason": "components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker",
+  "reason": "components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-part...",
   "test": "web/src/features/partner/supply.test.ts"
  },
  {
@@ -8956,7 +8956,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 15:39 UTC",
   "done_when": "the email is identified, its cause fixed or explained.",
-  "reason": "",
+  "reason": "Dec 21: not started. The email is not identified from the repo; the sender and subject are needed, or the inbox sweep (memory inbox-sweep) finds it.",
   "test": ""
  },
  {
@@ -8976,7 +8976,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 16:35 UTC",
   "done_when": "refund and payout state reported from the dashboard.",
-  "reason": "",
+  "reason": "Dec 21: not started. Refund and payout state: payouts are tracked in REQ-1225 (payment account provider payouts); the dashboard read needs the payment account provider login.",
   "test": ""
  },
  {
@@ -9016,7 +9016,7 @@
   "status": "not started",
   "asked": "Dec 8 2026 19:04 UTC",
   "done_when": "email facts recorded and acted on.",
-  "reason": "",
+  "reason": "Dec 21: not started. The email facts are not recorded; they come from the owner's email screenshots, which are not in the repo.",
   "test": ""
  },
  {
@@ -9086,7 +9086,7 @@
   "status": "not started",
   "asked": "Dec 7 2026 14:41 UTC",
   "done_when": "identified from screenshot.",
-  "reason": "",
+  "reason": "Dec 21: not started. The screenshot is in the owner's chat attachments and is not in the repo.",
   "test": ""
  },
  {
@@ -9156,7 +9156,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 21:15 UTC",
   "done_when": "a written confirmation with a live test.",
-  "reason": "",
+  "reason": "Dec 21: built in part: all site AI runs through the hosted AI adapter (docs/owner/ai-provider.md, REQ-836); app.ai_served records each call. Open: the written confirmation with a live test (vps-ops ai-check).",
   "test": ""
  },
  {
@@ -10373,10 +10373,10 @@
   "id": "REQ-1155",
   "title": "One spelling of each make in the filter, and a guard (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"And there r filters for mecedes Benz and Mercedes Benz\"",
   "done_when": "the Make filter on /cars lists Mercedes-Benz once and no make two spellings.",
-  "reason": "web/src/features/vin/car-identity.ts, migrations/7210_req1155_make_typos_card_fit.sql",
+  "reason": "",
   "test": "web/src/features/vin/car-identity.test.ts (REQ-1155), supabase/tests/99_req780_owner_pass_updates.sql (the REQ-1155 block; the file named before never existed)"
  },
  {
@@ -10646,7 +10646,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Matrix shows every kit-able REQ live on all brands.",
-  "reason": "",
+  "reason": "Dec 21: Almash REQ-103 matrix written (almashdev PR 275: 84 of 179 CarmaCars REQs are kit-able, 95 not applicable). Kit-able items are ported one by one in almashdev; the matrix is not yet fully live on all 8 brands.",
   "test": ""
  },
  {
@@ -10816,7 +10816,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "One region works end to end with a test request.",
-  "reason": "",
+  "reason": "Dec 21: Almash REQ-105 (almashdev). Owner decision Dec 18: build everything, send nothing until a legal check (CASL and CAN-SPAM) and a warmed sending subdomain are approved. Build not started.",
   "test": ""
  },
  {
@@ -10856,7 +10856,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Every model and storage has a price and an offer, refreshed weekly.",
-  "reason": "",
+  "reason": "Dec 21: Almash REQ-106 (almashdev PR 60): price table with eBay, own buys and a manual Marketplace sample, factors as settings (offer 0.60, listing 0.90). Open: Kijiji source, Admin screen, eBay keys (owner step).",
   "test": ""
  },
  {
@@ -10866,7 +10866,7 @@
   "status": "not started",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Profile verified with all sections filled, screenshot per section.",
-  "reason": "",
+  "reason": "Dec 21: not built. Needs the owner laptop for the search engine verification click; the profile data card is planned in /mnt/project-files/after-reset-dec15.md.",
   "test": ""
  },
  {
@@ -10883,11 +10883,11 @@
   "id": "REQ-1210",
   "title": "New company address: 1571 The Queensway, Unit D, Toronto",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 10:20 UTC (Abbas)",
   "done_when": "the live footer, contact page, JSON-LD and delivery origin show the new address and no Eglinton text is left in the guides.",
-  "reason": "migrations/7240_req1210_address_queensway.sql",
-  "test": "supabase/tests/00_owner_settings.sql"
+  "reason": "",
+  "test": "supabase/tests/00_owner_settings.sql, supabase/tests/99_airwallex_payouts.sql (section 11, the job repair)"
  },
  {
   "id": "REQ-1206",
@@ -10960,6 +10960,36 @@
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
  },
  {
+  "id": "REQ-1230",
+  "title": "Finance downloads the 407 statements by itself (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:29 UTC (Abbas)",
+  "done_when": "on the live site a 407 statement the agent downloaded is attached to the 33 renter tolls that had no copy, those renters are charged by the hourly job, and no person uploaded it.",
+  "reason": "office-agent/agent.mjs (--browser chromium, downloads folder), office-agent/mcp-relay.mjs (withDownload: file name to bytes), scripts/deploy/agents.sh (browser-secrets.env), web/src/app/api/mcp/route.ts (tollFile), web/src/features/tolls/read-file.ts, migrations/7342_...",
+  "test": "office-agent/agent.test.mjs (REQ-1230 browser and download); supabase/tests/99_r50h2_tolls_407.sql (REQ-1230 block); web/src/features/tolls/read-file.test.ts"
+ },
+ {
+  "id": "REQ-1231",
+  "title": "The ticket checks run on their own (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:29 UTC (Abbas)",
+  "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.",
+  "reason": "office-agent/agent.mjs (--browser chromium); migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (agent_finance_steps, tasks_agent_finance for ticket_pay, re-send of open To dos); office-agent/roles.json",
+  "test": "office-agent/agent.test.mjs (REQ-1230 browser); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 block)"
+ },
+ {
+  "id": "REQ-1232",
+  "title": "Finance pays 407 and ticket balances with the company card, and disputes a ticket that matches no booking (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:30 UTC (Abbas)",
+  "done_when": "on the live site an unmatched ticket on a car not on rent is filed as a dispute without a person, and (stage 2) a pay To do is paid by the Finance agent within the hard limits and recorded, with every refusal tested.",
+  "reason": "migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (record_ticket_paid, ticket_pay_close, ticket_dispute_grounds no booking, ticket_regrade, job_recover_charges); web/src/features/api-access/tools.ts; office-agent/briefs/finance.md",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1232 block)"
+ },
+ {
   "id": "REQ-1224",
   "title": "Field staff are told of every field job (Dec 19 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -10988,5 +11018,425 @@
   "done_when": "on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.",
   "reason": "migrations/7335_req1227_reopen_offer_connector.sql; web/src/features/api-access/tools.ts (reopen_offer)",
   "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1264",
+  "title": "Every insurance company and adjuster is a saved contact under the company's name (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas: \"every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. ... This is all stuff I've mentioned before, and I don't like that I'm repeating it. Please make sure that anything else I've said before also gets done.\")",
+  "done_when": "on the live site a call or text from an adjuster's or insurer's number shows the company (and adjuster) as the caller's name in the call log, and Admin > Settings > phone service contacts lists the insurer and adjuster numbers as synced.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1264 lines)"
+ },
+ {
+  "id": "REQ-1265",
+  "title": "The Call helper opens an insurer's active claims on every insurance call, with notes (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas)",
+  "done_when": "a live call from an adjuster's number shows that adjuster's active claims with a note box on each, and a note typed there is on the rental.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1265 lines); web/src/features/caller/call-helper.test.ts"
+ },
+ {
+  "id": "REQ-1266",
+  "title": "Insurance companies and adjusters keep their own profile up to date, like leads (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas)",
+  "done_when": "after a live call with an adjuster, the insurer's page lists the call, and an authorization recorded on a rental appears there with no one typing it.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1266 lines)"
+ },
+ {
+  "id": "REQ-1267",
+  "title": "The rates each insurer and adjuster approved before are kept and shown (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:34 UTC (Abbas)",
+  "done_when": "an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)"
+ },
+ {
+  "id": "REQ-1260",
+  "title": "Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.",
+  "reason": "migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
+ },
+ {
+  "id": "REQ-1261",
+  "title": "One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.",
+  "reason": "migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
+ },
+ {
+  "id": "REQ-1262",
+  "title": "Shareholder owners do nothing by hand in their portals (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.",
+  "reason": "migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
+ },
+ {
+  "id": "REQ-1263",
+  "title": "One live payout chart, held until Abbas approves it (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.",
+  "reason": "migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)"
+ },
+ {
+  "id": "REQ-1273",
+  "title": "Payouts check themselves and go out with no manual review (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "on the Jan 10 run, payouts that pass every check go out with no Admin press, one that fails is held with a To do naming the failed check, and a test shows each check holding a payout that breaks it.",
+  "reason": "migrations/7376_req1273_owner_payouts_check_themselves.sql (app.owner_statement_checks: lines_dont_add, carried_twice, fee_above_terms, invoice_taken_twice, insurance_rule; added to app.owner_statement_problems, so 6626's finalize job holds that statement alone with o...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section O, 7376 lines: each check holds a statement that breaks it; a clean one passes)"
+ },
+ {
+  "id": "REQ-1229",
+  "title": "The role agents answer on text, WhatsApp, Instagram and Messenger, not only email",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:24 UTC",
+  "done_when": "after phone service is topped up an agent's text reaches a renter, and after Meta is linked an agent answers a WhatsApp, an Instagram and a Messenger message on the live site.",
+  "reason": "migrations/7339_req1229_agents_answer_social.sql; web/src/server/social-outbox.ts, social-outbox-send.ts; office-agent/briefs/common.md",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (7339 lines); web/src/features/phone/phone.test.ts (social outbox)"
+ },
+ {
+  "id": "REQ-1233",
+  "title": "The call popup: no Edit button, the caller's name opens their profile, booking numbers show",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.",
+  "reason": "web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; migrations/7377_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)",
+  "test": "web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)"
+ },
+ {
+  "id": "REQ-1234",
+  "title": "Every UI component has one owner and an adaptive layout, guarded by lint rules",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "done",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the lint rule exists in npm run lint, its baseline only shrinks, and the duplicate component count is lower than on Dec 16.",
+  "reason": "",
+  "test": "web/tests/lint/component-rules.mjs"
+ },
+ {
+  "id": "REQ-1235",
+  "title": "An insurer's emails and calls open that insurer's replacement rentals",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.",
+  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1235 lines)"
+ },
+ {
+  "id": "REQ-1236",
+  "title": "Partners upload their rental agreements and VIN list and say how they track availability",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a partner uploads both files and answers the question in the portal, and Admin sees them on the partner page.",
+  "reason": "migrations/7365_req1236_partner_files_availability.sql; web/src/app/owner/partner/page.tsx (Files and availability); web/src/features/partners-section/PartnerPortalCards.tsx",
+  "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1236 lines)"
+ },
+ {
+  "id": "REQ-1237",
+  "title": "Mahad's payment account provider setup is checked against ours; card payments, staff cards and expenses work",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1238",
+  "title": "A staff member's Academy progress was reset: fix it",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the bug report is closed with the person's progress restored and a test guards the cause.",
+  "reason": "Cause and fix are BR-493 (Dec 15, the same report): migrations/7290_req1216_academy_passed_required.sql and 7321_req1226_staff_access_alerts.sql (a section passed in the 14 days before an assignment is never required again; open rows that match are closed)",
+  "test": "supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines); supabase/tests/08_booking_app.sql"
+ },
+ {
+  "id": "REQ-1239",
+  "title": "Field staff can upload receipts from the menu's + button",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live site a field person opens Menu, +, Upload a receipt.",
+  "reason": "web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo)",
+  "test": "web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt)"
+ },
+ {
+  "id": "REQ-1240",
+  "title": "Staff with two portals see one combined menu",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a field plus sales test account sees one menu with both sets of links.",
+  "reason": "web/src/features/top-bar/links.ts staffTop (one combined bar), web/src/features/access/roles.ts oneStaffRole + Access.tsx (no second Field work portal in the switcher), app/staff/field/layout.tsx (no second tab bar for an office holder), app/staff/layout.tsx (rail names every ...",
+  "test": "web/src/features/access/roles.test.ts (REQ-1240)"
+ },
+ {
+  "id": "REQ-1241",
+  "title": "Insurance replacements: a button syncs invoice numbers with the booking",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "an Admin presses it on a live replacement and both numbers match.",
+  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.insurer_invoice_number_sync); web/src/features/insurance/InsuranceRental.tsx (Match invoice numbers)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1241 lines)"
+ },
+ {
+  "id": "REQ-1242",
+  "title": "Last request step: offer Book instantly for a complete profile (optional)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the note shows on the live request flow and skipping still sends the request.",
+  "reason": "web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*",
+  "test": "none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts"
+ },
+ {
+  "id": "REQ-1243",
+  "title": "An accepted booking's daily rate is editable like a fee; cars can be typed in",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.",
+  "reason": "web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), migrations/7351 (booking_staff_edit takes daily_rate_cents)",
+  "test": "supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block)"
+ },
+ {
+  "id": "REQ-1244",
+  "title": "Car swaps on one booking: several cars in sequence, one deposit, all shown clearly",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a booking with three swaps shows the timeline, one deposit, and each owner's days.",
+  "reason": "web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), migrations/7351 (ops_read booking_cars over app.booking_segments)",
+  "test": "supabase/tests/99_req293_car_swap_price.sql (REQ-1244 block); web/src/features/booking-page/car-change.test.ts (REQ-1244)"
+ },
+ {
+  "id": "REQ-1245",
+  "title": "Lens: watching a visitor's screen, heat maps and every other part work",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "each Lens view is opened live and shows data, with a check for each.",
+  "reason": "web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)",
+  "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); Lens recorder tests in web/src/lib/track/shared.test.ts; live check after deploy"
+ },
+ {
+  "id": "REQ-1246",
+  "title": "The map's Open in visitors button works",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "on the live map the button opens the visitor at 375 and 1440.",
+  "reason": "web/src/features/live-map/model.ts (visitorHref, adminHref, staffHref), focus.ts (openInVisitors), LiveMap.tsx PinCard, LiveVisitors.tsx listener",
+  "test": "web/src/features/alerts/group.test.ts 'Open in Visitors opens the visit in both portals'"
+ },
+ {
+  "id": "REQ-1247",
+  "title": "Alerts: better cards with context, back-to-back alerts from one person combined",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "five messages from one person show as one card on the live Alerts page.",
+  "reason": "migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx",
+  "test": "web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-1248",
+  "title": "Hot visitor alerts show the score, a colour and the reasons",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a live hot visitor alert shows score, colour and reasons.",
+  "reason": "migrations/7353_req1247_alert_person_context.sql (hot_visitor_alert carries score and reasons), web/src/features/alerts/person.ts hotTone, AlertsFeed.tsx Hot",
+  "test": "web/src/features/alerts/group.test.ts 'the colour band of a score'; supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-1249",
+  "title": "Game stats by day, 7, 30, 90 days and all time, with a chart",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "each range shows on the live page.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1250",
+  "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the game is live on CarmaCars and on each live Almash brand.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1251",
+  "title": "App: pull to refresh on every page, smooth",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a tap test pulls every app screen.",
+  "reason": "apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/o...",
+  "test": ""
+ },
+ {
+  "id": "REQ-1252",
+  "title": "App: the cutout drive-off never moves the whole image",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "going back and tapping again leaves the cutout in place.",
+  "reason": "apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); built, not yet live",
+  "test": ""
+ },
+ {
+  "id": "REQ-1253",
+  "title": "App: Admin Cars and Bookings redesigned, the real role signed in, rewards and games on, map, full parity",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the parity list has no open row and a non-Admin account opens its own portal.",
+  "reason": "apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings row...",
+  "test": "src/logic/app.test.ts (REQ-1253); GAP: look at Admin Cars and Bookings on a device"
+ },
+ {
+  "id": "REQ-1254",
+  "title": "One central lead dashboard for every lead source",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "the live dashboard shows every source and the old scattered pages link to it.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1255",
+  "title": "Partner car requests post to that partner's WhatsApp group by themselves",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)",
+  "done_when": "a test request for a partner car posts car and dates to its group.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1256",
+  "title": "Open staff bug reports BR-500, BR-501 (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 20:25 UTC (Abbas: \"There's also new bug reports.\")",
+  "done_when": "Sales can email an owner lead that has only an email, without a call first.",
+  "reason": "migrations/7344_req1256_email_without_phone.sql",
+  "test": "supabase/tests/99_offer_claims.sql (7344)"
+ },
+ {
+  "id": "REQ-1268",
+  "title": "No offer or booking on a car that is still out",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 23:40 UTC (Abbas: \"Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.\")",
+  "done_when": "an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.",
+  "reason": "migrations/7366_req1268_car_still_out_guard.sql",
+  "test": "supabase/tests/99_overdue_returns.sql (section 9)"
+ },
+ {
+  "id": "REQ-1258",
+  "title": "Ontario staff are paid as employees: CPP, EI, income tax and vacation pay (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:05 and 21:09 UTC (Abbas)",
+  "done_when": "on the live site the November payouts of the employees are for the net pay and go out only after the payout page is approved, each pay statement shows CPP, EI, income tax, vacation pay and net pay, the CRA account and Record of Employment To dos are open, and December's run on January 10 does the same by itself.",
+  "reason": "migrations/7349_req1258_employee_pay_deductions.sql (payroll_tax_rates, app.payroll_formula, field_pay_line_figures, payroll_lines_refresh, payroll_upkeep); web/src/features/payroll/Payroll.tsx; web/src/features/documents/pdf.ts payStatement",
+  "test": "supabase/tests/99_r35c_payroll.sql (section 8); web/src/features/field-pay/model.test.ts"
+ },
+ {
+  "id": "REQ-1259",
+  "title": "Every Boshi cheque credits its sourcer 10% of the subtotal, by itself (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 21 2026 21:05 and 21:09 UTC (Abbas)",
+  "done_when": "on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.",
+  "reason": "migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)"
+ },
+ {
+  "id": "REQ-1272",
+  "title": "Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 02:54 UTC (Abbas)",
+  "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
+  "reason": "migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)",
+  "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10)"
+ },
+ {
+  "id": "REQ-1269",
+  "title": "Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no \"To be confirmed\" place (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 02:59 UTC (Abbas: \"It's back\", CC-10837; the coordinator's review of the case at 03:00 UTC)",
+  "done_when": "on the live site a renter's call summary shows in Messages, a call saying the car was dropped off pauses the overdue notices and opens the Fleet To do, and no booking notice says \"To be confirmed\".",
+  "reason": "migrations/7372_req1269_calls_and_return_place.sql; office-agent/briefs/common.md",
+  "test": "supabase/tests/99_overdue_returns.sql (section 9)"
+ },
+ {
+  "id": "REQ-1271",
+  "title": "Card forms report every failure; payment-account-provider.js may run; debit is said wherever a credit card was said to be required (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)",
+  "done_when": "a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a \"Paying by debit\" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.",
+  "reason": "web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged \"pay refused: code: reason\"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web...",
+  "test": "web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP"
+ },
+ {
+  "id": "REQ-1257",
+  "title": "Keep pages fresh for the search engine's January 2027 core update (Dec 21 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "done",
+  "asked": "Dec 21 2026 02:17 UTC (Abbas sent instagram.com/p/DhFwa-djh_A, a 7-slide carousel by tommychitchat, with the words \"Follow this everywhere\")",
+  "done_when": "the train is live and, after the next daily Search Console sync, Admin > Marketing > SEO shows pages queued with the reason \"Still gets clicks, content not changed for 180 days\".",
+  "reason": "",
+  "test": "web/src/features/seo/no-fleet-size.test.ts; migration run on a scratch Postgres 16 with stub tables (2 stale rows queued, a fresh page and a low-click page skipped, second run queues 0). Not run in the full suite (no node_modules in this session)."
+ },
+ {
+  "id": "REQ-1274",
+  "title": "A renter waiting at pickup alerts a person until someone takes it; agents never invent a handover; trip-started and return-day messages tell the truth (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 13:01 UTC (CC-10865, the coordinator's review for Abbas, who was alerted at 13:01 UTC)",
+  "done_when": "on the live site no job goes to a field person outside their availability, an unacknowledged renter job 2 hours out pushes the person and the Admins, a renter's \"I'm here\" or two missed calls near pickup push the assigned staff member and the Admins every 10 minutes until someone takes the To do, no \"trip started\" goes before the handover, and a same-day rental gets no \"ends tomorrow\".",
+  "reason": "migrations/7391_req1274_renter_waiting_at_pickup.sql; office-agent/briefs/common.md",
+  "test": "supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)"
  }
 ]

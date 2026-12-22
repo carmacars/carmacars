@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { Tabs } from '@/features/admin/ui';
 import { requireOwner } from '@/server/owner/data';
 import { rpc } from '@/lib/db/repo';
@@ -24,17 +24,17 @@ export default async function OwnerRewardsPage({ searchParams }: { searchParams:
   const { user } = await requireOwner('/owner/rewards');
   const r = (await rpc('owner_portal_rewards' as never, { p_by: user.id } as never, { role: 'service_role' }).catch(() => null)) as unknown as OwnerRewards | null;
   if (!r) {
-    return <><PageHeader title={REWARDS.title} /><div className="pt-empty" data-testid="or-error"><p className="d4">{REWARDS.errorTitle}</p><p className="muted">{REWARDS.errorBody}</p></div></>;
+    return <><ChromePageHeader title={REWARDS.title} /><div className="pt-empty" data-testid="or-error"><p className="d4">{REWARDS.errorTitle}</p><p className="muted">{REWARDS.errorBody}</p></div></>;
   }
   if (!r.on) {
-    return <><PageHeader title={REWARDS.title} /><section className="pt-card" data-testid="or-off"><p>{r.why ?? REWARDS.off}</p></section></>;
+    return <><ChromePageHeader title={REWARDS.title} /><section className="pt-card" data-testid="or-off"><p>{r.why ?? REWARDS.off}</p></section></>;
   }
   const fleet = r.fleet!; const fr = r.friends!; const ro = r.refer_owner!; const bd = r.birthday!;
   const months = r.months ?? 0;
   const cars = fleet.cars.map((c) => ({ vehicle_id: c.vehicle_id, name: c.name }));
   return (
     <>
-      <PageHeader title={REWARDS.title} purpose={headline(r)} testId="or-head" />
+      <ChromePageHeader title={REWARDS.title} purpose={headline(r)} testId="or-head" />
       <Tabs label="Rewards" current={`/owner/rewards?tab=${tab}`} items={[['/owner/rewards?tab=discount', 'Discounts'], ['/owner/rewards?tab=share', 'Share'], ['/owner/rewards?tab=kits', 'Kits and perks'], ['/owner/rewards?tab=history', 'History']]} />
       <div className="rw-grid" data-testid="owner-rewards">
         {tab === 'discount' && <>

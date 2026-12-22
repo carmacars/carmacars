@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Linking from 'expo-linking';
 import { Platform, Settings } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/app-state';
-import { homeTab } from '@/logic/roles';
+import { homeTab, mustChoosePortal } from '@/logic/roles';
+import { portalsFor } from '@/logic/auth/shared-auth';
+import { usePortalChoice } from '@/ui/auth/portal-choice';
 import { color, font } from '@/theme';
 import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
@@ -33,7 +35,7 @@ const FONT_FILES = {
 
 function Shell() {
   const [fontsReady] = useFonts(FONT_FILES);
-  const { ready: appReady, me } = useApp();
+  const { ready: appReady, me, preview } = useApp();
   const ready = appReady && fontsReady;
   const router = useRouter();
   const started = useRef(false);
@@ -56,6 +58,14 @@ function Shell() {
       if (tab !== 'home') router.replace(`/${tab === 'explore' ? 'cars' : tab}` as never);
     });
   }, [ready, me, router]);
+  // REQ-1253 (Abbas, Dec 16: "it seems to always be logged into admin"): an account with several portals opens in the one it
+  // picked, never in Admin by default; with none picked on this phone the app asks, as the website's Choose a portal does
+  const chosen = usePortalChoice(me?.user.id);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!ready || !me || preview || !chosen.loaded || pathname.startsWith('/auth/') || pathname === '/two-step' || pathname === '/sign-in') return;
+    if (mustChoosePortal(portalsFor(me.roles).map((p) => p.key), chosen.portal)) router.replace('/auth/choose-portal' as never);
+  }, [ready, me, preview, chosen.loaded, chosen.portal, pathname, router]);
   return (
     <>
       <StatusBar style="light" />

@@ -4,6 +4,7 @@ import { sitePath, targetFor } from './links.ts';
 import { LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
 import { cancelled, createRequest, getRequest, none } from './passkey.ts';
 import { addDays, ago, carName, daysBetween, money, torontoDay, when } from './format.ts';
+import { mustChoosePortal, onlyPortal, tabsFor } from './roles.ts';
 import { packSnapshot, readSnapshot, SNAPSHOT_MAX_CHARS, SNAPSHOT_MAX_MS } from './snapshot.ts';
 
 const J = '3f2c1a9e-77aa-4b0e-9c1d-000000000001';
@@ -143,4 +144,15 @@ test('REQ-1132: a tab without a button stays reachable (no href: null, which Exp
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', '(tabs)', '_layout.tsx'), 'utf8');
   assert.ok(!/href:[^,}]*\bnull\b/.test(src), 'href: null hides the screen as guarded: More > Account and settings went home (Dec 13)');
   assert.ok(/tabBarButton: \(\) => null/.test(src), 'a tab the account does not hold has no button');
+});
+
+test('REQ-1253: several portals mean the person picks one; the tabs follow the pick, never Admin by default', () => {
+  assert.equal(mustChoosePortal(['admin', 'owner'], null), true);
+  assert.equal(mustChoosePortal(['admin', 'owner'], 'gone'), true);
+  assert.equal(mustChoosePortal(['admin', 'owner'], 'owner'), false);
+  assert.equal(mustChoosePortal(['account'], null), false);
+  const r = { admin: true, owner: true, renter: false, va: null, va_functions: [], field: false, investor: false, staff: false } as never;
+  assert.equal(tabsFor(r, 'admin')[0], 'todo');
+  assert.deepEqual(tabsFor(r, 'owner').includes('todo'), false);
+  assert.equal(onlyPortal(r, 'owner').admin, false);
 });

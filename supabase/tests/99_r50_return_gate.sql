@@ -74,8 +74,8 @@ create temp table rg_c as select public.server_return_claim_submit((select retur
 select test.ok('the return is taken (not refused for documents, deposit, coverage or agreement)', (select r ->> 'status' from rg_c) in ('completed', 'pending'), (select r::text from rg_c));
 select test.eq('the pickup is recorded at the booked time',
   (select handed_over_at = pickup_at from bookings where id = test.id('booking:RG-C')), true);
-select test.eq('the trip is completed with the renter''s readings',
-  (select r ->> 'status' from rg_c) || '/' || (select status::text from bookings where id = test.id('booking:RG-C')), 'completed/returned');
+select test.eq('REQ-1268: the renter''s own report waits for staff, the trip stays on rent',
+  (select r ->> 'status' from rg_c) || '/' || (select status::text from bookings where id = test.id('booking:RG-C')), 'pending/on_rent');
 select test.ok('the pickup is marked not recorded at the time (audited override, used)',
   exists (select 1 from booking_overrides where booking_id = test.id('booking:RG-C') and action = 'pickup' and status = 'used' and payload ->> 'source' = 'renter_return')
   and exists (select 1 from condition_reports where booking_id = test.id('booking:RG-C') and kind = 'pickup' and (recorded_now ->> 'not_recorded_at_the_time')::boolean));

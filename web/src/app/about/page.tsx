@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { AnswerBlock } from '@/components/AnswerBlock';
 import { ABOUT, CRUMB } from '@/features/site-pages/copy';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { businessLd } from '@/features/seo/business';
 import { getBusinessFacts } from '@/features/seo/business-data';
@@ -31,7 +31,7 @@ export default async function About() {
   return (
     <div className="p-about" data-page="about">
       <JsonLd graph={[breadcrumbLd(trail, '/about'), page, businessLd(s, siteUrl(), { areas: bf.areas, price: bf.price })]} />
-      <PageHead trail={trail} h1={`About ${f.name}`} lead={ABOUT.lead(f.tagline)} />
+      <SitePageHead trail={trail} h1={`About ${f.name}`} lead={ABOUT.lead(f.tagline)} />
       <AnswerBlock title={ABOUT.whoH} lead={summary(f)} rows={keyFacts(f)} updated={f.updated} />
       <section className="section--tight" aria-labelledby="h-contact"><div className="wrap stack">
         <h2 className="d2" id="h-contact">{ABOUT.napH}</h2>

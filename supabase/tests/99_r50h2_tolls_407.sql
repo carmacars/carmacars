@@ -185,6 +185,72 @@ select test.eq('job: a notice with no document is not charged; Finance gets a To
   (select (t.amount_line_item_id is null)::text || '/' || t.matched_to from toll_tickets t where t.id = test.id('rt7:g4')) || '/' ||
   (select count(*) from tasks k where k.task_type = 'recover_charge_failed' and k.status = 'open' and k.detail like '%no copy of the notice%PN-G-4%'),
   'true/renter/1');
+-- REQ-1230 (7342): the statement the agent downloaded is read again: the notice already logged gets the file, the read is done by
+-- itself (nothing new on it), and the next hourly run charges the renter
+insert into test.rt7 select 'doc5', (app.toll_read_document(test.id('rt7_fin'), jsonb_build_object('storage_path', 'tolls/2026/rt7-g4.pdf', 'mime_type', 'application/pdf', 'title', 'PN-G-4.pdf')) ->> 'id')::uuid;
+create table test.rt7_r3 as select app.toll_read_save(test.id('rt7_fin'), jsonb_build_object(
+  'method', 'pdf_text', 'document_id', test.rt7('doc5'), 'file_name', 'PN-G-4.pdf', 'mime_type', 'application/pdf', 'authority', 'City of Toronto', 'kind', 'parking',
+  'lines', jsonb_build_array(jsonb_build_object('notice_number', 'PN-G-4', 'plate', (select plate from vehicles where id = test.id('vehicle:RT7A')),
+     'occurred_at', '2026-11-05T17:30:00', 'amount_cents', 1500, 'confidence', 95)))) as r;
+select test.eq('read again: the logged notice gets the file, its line is left out as already logged, the read is confirmed',
+  (select (document_id = test.rt7('doc5'))::text from toll_tickets where id = test.id('rt7:g4')) || '/' ||
+  (select l.status || ':' || (l.toll_ticket_id = test.id('rt7:g4')) || ':' || l.result_reason from toll_notice_read_lines l where l.read_id = ((select r from test.rt7_r3) ->> 'id')::uuid) || '/' ||
+  (select status from toll_notice_reads where id = ((select r from test.rt7_r3) ->> 'id')::uuid) || '/' || ((select r from test.rt7_r3) ->> 'file_attached'),
+  'true/excluded:true:Already logged: this file is now attached to it/confirmed/1');
+create table test.rt7_job3 as select app.job_recover_charges('2026-11-20 13:00 America/Toronto'::timestamptz) as r;
+select test.eq('read again: the next hourly run charges the renter of the notice that now has its copy',
+  (select t.status || '/' || (t.amount_line_item_id is not null) from toll_tickets t where t.id = test.id('rt7:g4')), 'charged/true');
+-- REQ-1232 (7342): the issuer was paid (record_ticket_paid = Paid the authority): the pay To do closes by itself
+select test.eq('pay: record_ticket_paid is the Paid the authority door', app.api_action('record_ticket_paid') ->> 'name', 'toll_authority_paid');
+select app.record_toll_authority_payment(test.id('rt7:g4'), test.id('rt7_fin'), 'CONF-1');
+select test.eq('pay: the pay To do of the notice is done once it is recorded as paid',
+  (select string_agg(status, ',') from tasks where dedupe_key = 'ticket_pay:' || test.id('rt7:g4')), 'done');
+select test.ok('pay: the agent is never given a pay To do or a card (paying waits for hard limits in code)', app.agent_finance_steps('ticket_pay') not like '%CARD%'
+  and not exists (select 1 from pg_trigger g where g.tgname = 'tasks_agent_finance' and pg_get_triggerdef(g.oid) like '%ticket_pay%'));
+-- REQ-1230/1232 (7342): the connector: read_toll_notice is previewed then confirmed (the web layer then reads the bytes); a notice
+-- already paid is refused, so the agent never pays it twice
+create table test.rt7_ps as select id, api_access_enabled e, api_calls_per_minute n from program_settings;
+update program_settings set api_access_enabled = true, api_calls_per_minute = 600 where id is not null;
+select test.mk_user('rt7_adm', 'admin');
+create function test.rt7_h(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+select app.api_key_create(test.id('rt7_adm'), test.id('rt7_adm'), 'Agent', array['admin:read', 'admin:write'], test.rt7_h('cc_live_rt7_key'), 'cc_live_rt7_');
+create table test.rt7_pv as select app.api_call(test.rt7_h('cc_live_rt7_key'), 'read_toll_notice', jsonb_build_object('file_base64', 'JVBERi0xLjQ=', 'file_name', 's.pdf'), 'test') as r;
+select test.eq('connector: read_toll_notice previews, then its confirm hands the bytes to the web layer (run toll_file)',
+  ((select r from test.rt7_pv) #>> '{result,preview}') || '/' ||
+  (app.api_call(test.rt7_h('cc_live_rt7_key'), 'read_toll_notice', jsonb_build_object('file_base64', 'JVBERi0xLjQ=', 'file_name', 's.pdf', 'confirm', true,
+     'preview_id', (select r from test.rt7_pv) #>> '{result,preview_id}'), 'test') #>> '{result,run}'),
+  'true/toll_file');
+select test.eq('connector: a notice already recorded as paid is refused (never paid twice)',
+  app.api_call(test.rt7_h('cc_live_rt7_key'), 'record_ticket_paid', jsonb_build_object('id', test.id('rt7:g4'), 'reference', 'CONF-2'), 'test') ->> 'status', '409');
+-- REQ-1232: an agent key may never record a payment (agent paying waits for hard limits in code)
+select test.mk_user('rt7_ag', 'va', 'finance');
+insert into api_keys (user_id, kind, name, prefix, key_hash, scopes, created_by)
+select test.id('rt7_ag'), kind, 'Finance agent', 'cc_live_rt7a', test.rt7_h('cc_live_rt7_agent'), scopes, test.id('rt7_adm') from api_keys where key_hash = test.rt7_h('cc_live_rt7_key');
+create table test.rt7_ar as select role, user_id from agent_roles where role = 'finance';
+update agent_roles set user_id = test.id('rt7_ag') where role = 'finance';
+select test.eq('connector: the Finance agent cannot record a payment',
+  app.api_call(test.rt7_h('cc_live_rt7_agent'), 'record_ticket_paid', jsonb_build_object('id', test.id('rt7:g1'), 'reference', 'AG-1'), 'test') ->> 'status', '403');
+update agent_roles a set user_id = r.user_id from test.rt7_ar r where r.role = a.role;
+update program_settings p set api_access_enabled = r.e, api_calls_per_minute = r.n from test.rt7_ps r where r.id = p.id;
+-- REQ-1232 (7342): a ticket no booking matches is disputed after its first hour (a person may tie it meanwhile); a 407 trip is not
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, created_at)
+values (test.id('rt7:u1'), 'parking', 'City of Toronto', 'PN-U-1', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-12 15:00 America/Toronto', 4000, test.rt7('doc5'), now() - interval '2 hours'),
+       (test.id('rt7:u2'), 'parking', 'City of Toronto', 'PN-U-2', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-12 16:00 America/Toronto', 4000, test.rt7('doc5'), now());
+-- a near-edge match waiting for a person is not "no booking": never disputed with that claim
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, created_at, match_evidence)
+values (test.id('rt7:u3'), 'parking', 'City of Toronto', 'PN-U-3', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-12 17:00 America/Toronto', 4000, test.rt7('doc5'), now() - interval '2 hours', '{"decision": "review"}');
+select app.run_toll_match(test.id('rt7:u1'));
+select app.run_toll_match(test.id('rt7:u2'));
+create table test.rt7_job4 as select app.job_recover_charges('2026-11-20 14:00 America/Toronto'::timestamptz) as r;
+select test.eq('no booking: after an hour it waits to be disputed with the grounds in its To do; a new one waits, and neither gets a pay To do',
+  (select string_agg(t.notice_number || ':' || t.matched_to || ':' || t.dispute_stage || ':' || (select count(*) from tasks k where k.dedupe_key = 'ticket_pay:' || t.id), ' ' order by t.notice_number)
+     from toll_tickets t where t.id in (test.id('rt7:u1'), test.id('rt7:u2'), test.id('rt7:u3'))) || ' ' ||
+  (select (detail like '%No booking matches this notice%')::text from tasks where dedupe_key = 'ticket_dispute:' || test.id('rt7:u1')),
+  'PN-U-1:unmatched:to_file:0 PN-U-2:unmatched:not_disputed:0 PN-U-3:unmatched:not_disputed:0 true');
+
 -- REQ-1219 (7296): the return charges (km, fuel) are billed by the hourly job (97_deposit_guard's helpers dgl, dg_hold, dgb, dgd)
 -- DG-R: returned 2 days ago on a card hold, 100 km over, the return report done but not confirmed; nothing new damaged
 select test.mk_vehicle('DGR', 'dgx_o');

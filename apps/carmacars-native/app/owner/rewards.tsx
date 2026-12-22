@@ -46,7 +46,9 @@ export default function RewardsScreen() {
     return <Screen testID="or-error"><Stack.Screen options={{ title: REWARDS.title }} /><Empty title={REWARDS.errorTitle} body={REWARDS.errorBody} action={<Button label="Try again" variant="outline" onPress={reload} />} /></Screen>;
   }
   const d = r.data;
-  if (!d.on) return <Screen testID="or-off"><Stack.Screen options={{ title: REWARDS.title }} /><H1>{REWARDS.title}</H1><Card><Text style={type.body}>{d.why ?? REWARDS.off}</Text></Card></Screen>;
+  if (!d.on) return <Screen testID="or-off"><Stack.Screen options={{ title: REWARDS.title }} /><H1>{REWARDS.title}</H1><Card><Text style={type.body}>{d.why ?? REWARDS.off}</Text></Card>
+    {/* REQ-1253: the game plays even where the owner rewards are off */}
+    {x.data?.game ? <RewardsGameClient p={{ portal: 'owner', initial: x.data.game as never }} ctx={{ open, reload: x.reload, path: '/owner/rewards' }} /> : null}</Screen>;
   const v = x.data?.view;
   const fleet = d.fleet!; const fr = d.friends!; const ro = d.refer_owner!; const bd = d.birthday!;
   return (

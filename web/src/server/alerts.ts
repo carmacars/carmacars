@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { groupFanout } from '@/features/alerts/group';
+import { groupPerson } from '@/features/alerts/person';
 import type { AlertItem, AlertPrefs, AlertFilter, AlertRule } from '@/features/alerts/types';
 
 // The staff Alerts feed (migration 0466): every staff notice of the signed-in person (the urgent, normal and digest staff
@@ -9,7 +10,7 @@ const SR = { role: 'service_role' as const };
 
 export async function alertFeed(userId: string, filter: AlertFilter = 'all', limit = 80): Promise<AlertItem[]> {
   try {
-    return groupFanout(((await rpc('server_alert_feed', { p_user: userId, p_limit: limit, p_filter: filter }, SR)) as unknown as AlertItem[]) ?? []);
+    return groupPerson(groupFanout(((await rpc('server_alert_feed', { p_user: userId, p_limit: limit, p_filter: filter }, SR)) as unknown as AlertItem[]) ?? []));
   } catch {
     return [];
   }

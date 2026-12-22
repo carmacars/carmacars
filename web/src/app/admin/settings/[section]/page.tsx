@@ -37,7 +37,7 @@ import { AI_ENGINES } from '@/features/accident-help/prompts';
 import { AdminAccessForm, SampleRowActions, SampleThumb, SampleUpload } from '@/features/admin/SamplePhotosClient';
 import { StaffDefaults, type StaffDefaultsValue } from '@/features/admin/StaffDefaults';
 import { GameSettings, type CostBasis, type Prize } from '@/features/games/GameSettings';
-import { GameReportTiles, type GameReport } from '@/features/games/GameLeads';
+import type { GameReport } from '@/features/games/GameLeads';
 import { GateReport, GateSwitches, type GateReportData } from '@/features/phone-gate/GateReport';
 import { ArticleEditor, BusinessListings, PageEditor, type ArticleRow, type Listing, type PageRow } from '@/features/seo/SeoAdmin';
 import { AddonsAdmin, type AddonsData } from '@/features/addons/AddonsAdmin';
@@ -390,7 +390,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       <Card title="On or off and the rules" testId="game-rules"><SaveForm table="program_settings" rowKey="current" testId="program-games" fields={fieldsFrom(s.program, keys)} /></Card>
       <Card title="Prizes and games"><GameSettings prizes={(s.program.game_prizes ?? []) as Prize[]} weights={(s.program.game_weights ?? {}) as Record<string, number>}
         cap={s.program.game_max_discount_cents == null || s.program.game_max_discount_cents === '' ? null : Number(s.program.game_max_discount_cents)} basis={(r as GameReport & { cost_basis?: CostBasis }).cost_basis ?? null} /></Card>
-      <Card title="Last 30 days"><GameReportTiles r={r} /></Card>
+      <Card title="Plays, claims and bookings" testId="game-stats-link"><p className="small">Game plays, claims, bookings, revenue and discounts for today, 7, 30 and 90 days and all time, with a chart and every other lead source beside them, are on the <Link prefetch={false} className="link" href="/admin/renters?tab=leads">Leads dashboard</Link>.</p></Card>
     </>);
   }
   case 'reviews': {

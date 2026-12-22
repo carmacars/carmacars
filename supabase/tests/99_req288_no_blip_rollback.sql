@@ -71,4 +71,19 @@ select test.eq('6771: a job whose latest run failed is one signal, with its fail
   (select string_agg(key || ' ' || state || ' ' || (evidence ->> 'failures_24h') || ' ' || detail, '; ') from app.heal_signals(now()) where source = 'cron' and key like '%1059'),
   'carmacars-test1059 failed 2 ERROR:  boom');
 select test.ok('6771: the job reads the run history once, not per job', position('join lateral (select * from cron.job_run_details' in pg_get_functiondef('app.heal_signals_pre5101(timestamptz)'::regprocedure)) = 0);
+-- REQ-1059 (7345): '*/N' jobs start 1 to 4 minutes into their period, never all on minute 0; other schedules stay
+select test.ok('7345: a five-minute job starts at minute 1 to 4 of its period',
+  (select bool_and(app.cron_spread('carmacars-job' || i, '*/5 * * * *') ~ '^[1-4]-59/5 \* \* \* \*$') from generate_series(1, 40) i)
+  and (select count(distinct app.cron_spread('carmacars-job' || i, '*/15 * * * *')) from generate_series(1, 40) i) = 4
+  and (select bool_and(app.cron_spread('carmacars-job' || i, '*/3 * * * *') ~ '^[12]-59/3 ') from generate_series(1, 40) i)
+  and app.cron_spread('carmacars-a', '* * * * *') = '* * * * *' and app.cron_spread('carmacars-a', '7 * * * *') = '7 * * * *'
+  and app.cron_spread('carmacars-a', '2-59/5 * * * *') = '2-59/5 * * * *'
+  and app.spread_cron_schedules() = 0);
+-- REQ-1059 (7346): only a stalled connect (handshake 5 s or more) is asked again, and only once
+select test.ok('7346: the site check asks again only after a stalled connect, once',
+  app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', false)
+  and not app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', true)
+  and not app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 80.1 ms', false)
+  and not app.uptime_should_retry(false, null, false)
+  and position('uptime_should_retry' in pg_get_functiondef('app.job_uptime(timestamptz)'::regprocedure)) > 0);
 drop schema cron cascade;

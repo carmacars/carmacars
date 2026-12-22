@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { CtaBand, PageHead } from '@/components/Blocks';
+import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { SlotPicture } from '@/components/Picture';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
@@ -23,7 +23,7 @@ export default async function How() {
   return (
     <div className="p-how">
       <JsonLd graph={[breadcrumbLd(trail, '/how-it-works'), { '@type': 'HowTo', name: F('How to rent a car from {{brand}}'), step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: F(s.body) })) }]} />
-      <PageHead trail={trail} h1={HOW.h1} lead={HOW.lead} />
+      <SitePageHead trail={trail} h1={HOW.h1} lead={HOW.lead} />
       <section className="section"><div className="wrap">
         <ol className="how-full">
           {steps.map((s, i) => (

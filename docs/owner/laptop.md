@@ -4,13 +4,12 @@ One current list of the laptop work: what Abbas clicks, and what Claude does on 
 
 ## Abbas clicks (each page is already open in the CarmaCars Chrome)
 1. Cloudflare > Email Routing > Settings (carmacars.ca): under Subdomains type `in` and press Add. Do not press "Add missing records" (that would move carmacars.ca mail off Google).
-2. Stripe: the extra verification details (tab open).
-3. Google Business Profile: the mailing-address verification (tab open).
-4. Google Play Console: developer account signup and the US$25 fee (tab open).
-5. Apple: sign in or recover the Apple account for the developer enrolment (tabs open).
-6. Meta Business: sign in for WhatsApp Manager (tab open).
-7. Staff phone lines: the Buy clicks for the new numbers.
-8. Phone, not laptop: a screenshot of the iPhone "Add to Home Screen" sheet for the localhost bookmark.
+2. Google Business Profile: the mailing-address verification (tab open).
+3. Google Play Console: developer account signup and the US$25 fee (tab open).
+4. Apple: sign in or recover the Apple account for the developer enrolment (tabs open).
+5. Meta Business: sign in for WhatsApp Manager (tab open).
+6. Staff phone lines: the Buy clicks for the new numbers.
+7. Phone, not laptop: a screenshot of the iPhone "Add to Home Screen" sheet for the localhost bookmark.
 
 ## Claude does on the laptop
 1. After item 1: point the in.carmacars.ca catch-all at the Worker carmacars-email-forwarder, then send a test to trips@in.carmacars.ca and check the site reads it.

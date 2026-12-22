@@ -16,7 +16,7 @@ import { viewAs } from '@/server/view-as';
 import { PortalSwitch, SignOutOrExit } from '@/features/access/Access';
 import { GuideBanner } from '@/features/guides/GuideFrame';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
-import { StuckHelp } from '@/features/help/StuckHelp';
+import { HelpStuckHelp } from '@/features/help/StuckHelp';
 import { FilterFormUse } from '@/features/list-filters/FilterFormUse';
 import { TermsGate } from '@/features/terms/TermsGate';
 import { PushInvite } from '@/features/push/PushAlerts';
@@ -56,7 +56,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
         </div>
         <PortalSwitch current="owner" />
         <OwnerNav unread={unread || 0} messages={messages} partner={partner} />
-        <GuideBanner portal="owner" userId={user.id} /><StuckHelp portal="owner" /><FilterFormUse />
+        <GuideBanner portal="owner" userId={user.id} /><HelpStuckHelp portal="owner" /><FilterFormUse />
         <PushInvite portal="owner" home="/owner" userId={user.id} />
         <LocationSharer />
         <LivePortal tokens={live} />
