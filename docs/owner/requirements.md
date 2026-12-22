@@ -4429,6 +4429,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 13 and Nov 14, Dec 4 audit): "It's definitely handy to have things get auto-filled." / "Signing for renters needs to be easier and their info needs to be saved whenever it’s repetitive." Added rule: a signed-in renter's request and later forms open with every profile field filled; expired items are flagged.
 - Done when: a crawl lists every field with a help line and an (i) tip, and every form with known data opens pre-filled; a test covers the list.
 - Live check: code web/src/features/info/field-help.ts has "REQ-357"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7399')
 
 ### REQ-358 Record card payments taken outside the site; card reader; statement descriptor; same-card rule
 - Status: in progress
@@ -11482,6 +11483,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Finance, customer service and Admins record any payment received (e-Transfer, cash, cheque, bank transfer, other) with the date, who received it, who paid, a note and a receipt photo or PDF. It can be split across bookings or left without a booking; then it waits in Finance > Unmatched payments, where Match puts it on a booking (suggestions by amount and name). Overpay and a likely duplicate show a warning with Record anyway. Money for a cancelled, declined or expired booking stays unmatched and raises an Admin To do to revive the booking. Card and Airwallex money records itself through the processor; one taken outside the site is linked from Unmatched. Only an Admin voids. Every step is in the audit log.
 - Done when: the finance test records a split payment, warns on overpay and duplicate, keeps a closed booking's money unmatched with a To do, matches an unmatched payment, and the browser test records a cash payment from Finance > Record a payment. Open: forwarding a receipt by email or text needs an inbound mail and MMS pipeline that does not exist yet.
 - Live check: code supabase/migrations/6460_req976_record_payment_anywhere.sql has "REQ-976"
+- Live check: sql select exists (select 1 from money_received) and exists (select 1 from supabase_migrations.schema_migrations where version = '6460')
 
 ### REQ-977 Receipts sorted by category with reimbursements, and the monthly sync reminder (Dec 11 2026)
 - Status: in progress
@@ -11492,6 +11494,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a receipt records who spent it, how it was paid and whether to pay it back; own money creates the reimbursement at once (owed when Finance or an Admin logs it). It may name a car, a booking or a company claim. Admin, Finance and Fleet correct what was read; the first read and the photo are kept; a paid-back receipt is not changed. Expenses > Month lists the month by person, category, car and how it was paid, with what is owed to each person. On the day set in Admin > Settings > Program (Money sync day, 1 to 28), the site raises one Admin To do for the month before, with the unmatched count, and emails and notifies the Admins; Finance or an Admin marks it synced; a month not marked shows as missed on the Finance overview.
 - Done when: a photo emailed to receipts@in.carmacars.ca from a staff member's own address waits under Expenses > Receipts sent in and Log it reads it like a taken photo; the finance test logs own-money receipts (pending, owed for someone else, nothing for the company card), corrects one and moves the reimbursement and claim line, lists the month, raises the sync once on its day, shows a missed month and closes it. The receipts@ rule in Cloudflare Email Routing is live (Dec 11). Open: the text and WhatsApp intake calls takeReceiptPhotos (check-out thread). Receipts@ mail up to 25 MB is streamed by the forwarder (size signed, body unread). Car Earnings (edit 18) belongs to the owner portal thread: the data is expense_entries.vehicle_id and company_claim_items.
 - Live check: code supabase/migrations/6460_req976_record_payment_anywhere.sql has "REQ-977"
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6463')
 
 ### REQ-978 Invoices to anyone, a company claims section and full Airwallex pay links (Dec 11 2026)
 - Status: in progress

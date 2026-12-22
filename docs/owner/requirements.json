@@ -6007,7 +6007,8 @@
     "proof": "Dec 22: the owner apply wizard fields HST number, Trim, Plate and Odometer gained (i) tips (info keys hst_number, trim, plate, odometer); a source check fails on any new confusing label without one. The browser flows check that a renter's request and an owner's and a staff member's profile form open filled in; they found that a new account's first request opened with an empty name, fixed in 7399. Open: live after the deploy. Earlier: web/src/features/info/field-help.ts (CONFUSING, TIP_KEYS, PREFILL) and features/admin/fields.ts:567 (Admin settings fields get an (i)). Open: the crawl of every form (its e2e spec was cut by REQ-789) and an (i) on confirmed fields outside Admin settings",
     "test": "web/src/features/forms/email.test.ts (REQ-357: every Field or ApplyWizardField with a confusing label has an info key that exists); web/tests/e2e/portal.spec.ts, owner.spec.ts and staff.spec.ts (REQ-357: forms open filled in); supabase/tests/99_r45_request_profile.sql (a new account)",
     "live_checks": [
-      "code web/src/features/info/field-help.ts has \"REQ-357\""
+      "code web/src/features/info/field-help.ts has \"REQ-357\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7399')"
     ]
   },
   {
@@ -15545,7 +15546,8 @@
     "proof": "supabase/migrations/6460_req976_record_payment_anywhere.sql (money_received, money_received_parts, money_in_record/match/set_aside/unmatched, warnings for overpay, duplicates and closed bookings, task payment_closed_booking), web/src/features/finance/QuickPayment.tsx, web/src/features/finance/Unmatched.tsx, web/src/features/finance/FinancePage.tsx (tabs Record a payment and Unmatched), web/src/server/actions/money-edits.ts, web/src/server/upload-store.ts, web/src/features/money/BookingMoney.tsx (Record a payment on every booking), web/src/features/top-bar/NewMenu.tsx (New > Record a payment)",
     "test": "supabase/tests/99_r49fin_finance.sql (x49m block), web/tests/e2e/finance-invoices-record.spec.ts",
     "live_checks": [
-      "code supabase/migrations/6460_req976_record_payment_anywhere.sql has \"REQ-976\""
+      "code supabase/migrations/6460_req976_record_payment_anywhere.sql has \"REQ-976\"",
+      "sql select exists (select 1 from money_received) and exists (select 1 from supabase_migrations.schema_migrations where version = '6460')"
     ]
   },
   {
@@ -15560,7 +15562,8 @@
     "proof": "supabase/migrations/6462_req977_receipts_and_month_sync.sql (categories towing, supplies, delivery and groups; expense_entries spent_by, paid_how, reimburse, booking, claim, original read; expense_log creates the reimbursement for own money; app.expense_fix; app.expense_month; program_settings.money_sync_day, money_syncs, money_sync_tick cron, money_sync_done, money_sync_state, email admin_money_sync_due), emails/src/emails/admin_money_sync_due.mjs, web/src/features/expenses/ExpenseCapture.tsx, ExpenseEntries.tsx (Correct), ExpenseMonth.tsx, web/src/features/expenses/receipt-read.ts, web/src/features/finance/MoneySync.tsx; 6463_req977_receipt_inbox.sql (receipts sent in: receipt_inbox, server_receipt_inbox_add, receipt_inbox_list/done), web/src/app/api/inbound/receipts/route.ts, web/src/server/receipt-inbox.ts (takeReceiptPhotos, shared by the text and WhatsApp intake), web/src/lib/platform/inbound-email.ts (receipts@ branch), web/src/features/expenses/ReceiptInbox.tsx",
     "test": "supabase/tests/99_r49fin_finance.sql (x49m receipts, receipts sent in and money sync), supabase/tests/07_notifications.sql, web/src/features/expenses/receipt-read.test.ts, web/src/lib/platform/inbound-email.test.ts, web/src/features/turo/email.test.ts",
     "live_checks": [
-      "code supabase/migrations/6460_req976_record_payment_anywhere.sql has \"REQ-977\""
+      "code supabase/migrations/6460_req976_record_payment_anywhere.sql has \"REQ-977\"",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6463')"
     ]
   },
   {
