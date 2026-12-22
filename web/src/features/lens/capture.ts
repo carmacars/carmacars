@@ -10,6 +10,7 @@ import { analyticsOn, sessionId, visitorId } from '@/features/live/beacon';
 import { createHeartbeat } from '@/features/live/heartbeat';
 import { createRage, lensSkip, signedInCookie, MAX_Z_CHARS, type LensBatch, type LensClick, type LensPos } from './model';
 import { packHtml, snapshotHtml } from './snapshot';
+import { storedPath } from '@/lib/track/shared';
 
 const POLL_MS = 8000, LIVE_MS = 2000, FLUSH_MS = 6000, SETTLE_MS = 2000, DEAD_MS = 700;
 const INTERACTIVE = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],[role=menuitem],[role=switch],[role=checkbox],[tabindex]';
@@ -17,7 +18,7 @@ interface Reply { on?: boolean; rec?: boolean; want?: boolean; watch?: boolean }
 interface View { pv: string; path: string; t0: number; clicks: LensClick[]; track: number[][]; depth: number; act: number; seen: number; flagged: boolean; snapped: boolean; wantSnap: boolean; noCopy: boolean }
 
 let started = false;
-/** the page before this one was a private one (lensSkip) */
+/** the page before this one was opened by a private link (its address holds a token) */
 let wasPrivate = false;
 let cur: View | null = null;
 let on = true;
@@ -106,7 +107,7 @@ function begin(viaBack = false) {
   const path = location.pathname;
   if (cur && cur.path === path) return;
   if (cur) endView(false);
-  if (lensSkip(path)) { cur = null; wasPrivate = true; return; }
+  if (lensSkip(path)) { cur = null; wasPrivate = storedPath(path) !== path; return; }
   // Back changes the address before the page is drawn again: the private page may still be on screen, so this view takes no copy
   const noCopy = viaBack && wasPrivate;
   wasPrivate = false;
