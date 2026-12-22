@@ -9394,8 +9394,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from company_document_signers where signer_name is null or btrim(signer_name) = '')
 
 ### REQ-797 The portal top bar has few buttons; the rest sit in one menu
-- Status: in progress
-- Proof: components/AccountMenu.tsx holds Profile, Academy, assistant, What's new, Guide, bug report and Sign out in every portal. Dec 13 (w08): the button says Menu in owner, renter and investor portals too (it said Account); guides 7072
+- Status: done
+- Proof: components/AccountMenu.tsx holds Profile, Academy, assistant, What's new, Guide, bug report and Sign out in every portal. Dec 13 (w08): the button says Menu in owner, renter and investor portals too (it said Account); guides 7072. Dec 22, read in the live release: the Admin, staff, owner, renter and investor layouts put What's new, the guide, Guide me, Sound, Report a bug and Sign out only inside AccountMenu, at every width
 - Test: GAP
 - Asked: Dec 6 04:30 UTC (Dec 5 11:30 PM Toronto)
 - Owner: "there are way too many buttons along the top. Like, sound doesn't need to be its own button. This is just excessive amount of buttons, and a lot of those buttons can be hidden under menus. For example, like, sound can be hidden. The guide and guide me can be combined. What's new shouldn't always be there. That doesn't make sense. And sign out shouldn't be there either. Sign out should be under the menu on the top right."

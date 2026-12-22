@@ -12635,12 +12635,12 @@
     "id": "REQ-797",
     "title": "The portal top bar has few buttons; the rest sit in one menu",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 6 04:30 UTC (Dec 5 11:30 PM Toronto)",
     "owner_quote": "\"there are way too many buttons along the top. Like, sound doesn't need to be its own button. This is just excessive amount of buttons, and a lot of those buttons can be hidden under menus. For example, like, sound can be hidden. The guide and guide me can be combined. What's new shouldn't always be there. That doesn't make sense. And sign out shouldn't be there either. Sign out should be under the menu on the top right.\"",
     "rule": "the top bar shows only the page buttons, the alerts bell and one Menu button. Sound, the assistant, Guide (the written guide and the Guide me walk-throughs as one button), Report a bug, Profile, Academy and Sign out are inside the Menu. What's new appears only while there is a release the person has not seen. Built once in the shared AccountMenu, so every portal gets it.",
     "done_when": "at 375 and 1440 wide, every portal's top bar has the Menu button and no Sound, What's new, Guide me or Sign out button of its own.",
-    "proof": "components/AccountMenu.tsx holds Profile, Academy, assistant, What's new, Guide, bug report and Sign out in every portal. Dec 13 (w08): the button says Menu in owner, renter and investor portals too (it said Account); guides 7072",
+    "proof": "components/AccountMenu.tsx holds Profile, Academy, assistant, What's new, Guide, bug report and Sign out in every portal. Dec 13 (w08): the button says Menu in owner, renter and investor portals too (it said Account); guides 7072. Dec 22, read in the live release: the Admin, staff, owner, renter and investor layouts put What's new, the guide, Guide me, Sound, Report a bug and Sign out only inside AccountMenu, at every width",
     "test": "GAP",
     "live_checks": [
       "code web/src/components/AccountMenu.tsx has \"label = 'Menu'\""
