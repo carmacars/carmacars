@@ -4480,7 +4480,7 @@
     "id": "REQ-266",
     "title": "The AI auto-reply is rare, labelled and only for basic questions",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 12 (chat turn 4323 and 4336)",
     "owner_quote": "\"this auto responder is rather stupid and its pissing off customers | Just reduce the quantity of ai auto replies and make it more informative and obvious that it's ai and use it for basic and very clear questions\"",
     "rule": "Live chat: the AI answers every visitor message, labelled as the AI assistant, from real fleet and FAQ data, asks for a phone or email and hands off to staff; if replies pause, Admin sees \"AI replies paused: reason\". Texts, social media and email: AI replies are rare (at most 1 per person per day, only at high confidence), labelled as AI with a person following up, and only for basic clear questions (never bookings, payments or complaints). REQ-044 keeps auto replies working.",

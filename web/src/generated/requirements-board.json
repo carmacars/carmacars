@@ -2633,10 +2633,10 @@
   "id": "REQ-266",
   "title": "The AI auto-reply is rare, labelled and only for basic questions",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 12 (chat turn 4323 and 4336)",
   "done_when": "a test visitor message in live chat gets a labelled reply; a test person gets one labelled reply a day by text, social or email; a booking or payment question there gets none.",
-  "reason": "web/src/features/auto-reply/faq.ts needsPerson and server/auto-reply.ts (a booking, payment or complaint goes to a person: this branch), faq.ts:31 (labelled), 2515_r40_go_live_settings.sql:9 (1 a day per person); features/chat/reply-path.ts:11 (\"AI replies paused: reason\"), ch...",
+  "reason": "",
   "test": "web/src/features/auto-reply/faq.test.ts; web/src/features/chat/rules.test.ts"
  },
  {

@@ -3294,8 +3294,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')
 - Live check: sql select app.phone_mask_display('+14165551234') not like '%555%' and app.phone_mask_display('+14165551234') like '(416)%'
 ### REQ-266 The AI auto-reply is rare, labelled and only for basic questions
-- Status: in progress
+- Status: done
 - Proof: web/src/features/auto-reply/faq.ts needsPerson and server/auto-reply.ts (a booking, payment or complaint goes to a person: this branch), faq.ts:31 (labelled), 2515_r40_go_live_settings.sql:9 (1 a day per person); features/chat/reply-path.ts:11 ("AI replies paused: reason"), chat/rules.ts (every live chat message)
+- Dec 22 check (REQ-1223): faq.test.ts and rules.test.ts pass (labelled reply, booking/payment/complaint goes to a person); live checks on 5585 and chat_ai_enabled pass in the Dec 21 audit.
 - Test: web/src/features/auto-reply/faq.test.ts; web/src/features/chat/rules.test.ts
 - Asked: Nov 12 (chat turn 4323 and 4336)
 - Owner: "this auto responder is rather stupid and its pissing off customers | Just reduce the quantity of ai auto replies and make it more informative and obvious that it's ai and use it for basic and very clear questions"
