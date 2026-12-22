@@ -83,7 +83,7 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
         <Button label="Save note" busy={busy('lead_contact')} disabled={!note.trim()} onPress={() => void run('lead_contact', { channel: 'note', note }, 'Note saved.')} />
       </View>) : null}
       {panel === 'reply' ? (<View>
-        <Field label="Reply by email" value={reply} onChangeText={setReply} multiline maxLength={3000} />
+        <Field label="Reply by email" value={reply} onChangeText={setReply} multiline maxLength={20000} />
         <Small>It sends from hello@carmacars.ca, never from your own email, and their answer comes back to CarmaCars. Only our own number and carmacars.ca addresses may go in it.</Small>
         <Button label="Send reply" busy={busy('lead_reply')} disabled={reply.trim().length < 2} onPress={() => void run('lead_reply', { body: reply }, 'Sent. The reply is on the lead.')} testID="lead-reply-send" />
       </View>) : null}

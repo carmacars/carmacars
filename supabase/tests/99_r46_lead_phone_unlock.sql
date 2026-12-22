@@ -122,3 +122,14 @@ select test.eq('and the contact is logged', (select count(*)::int from lead_cont
 select app.process_events(1000);
 select test.eq('the Quick reply email is built for the lead''s address, with the salesperson''s words',
   (select count(*)::int || '/' || min(to_address) from notification_outbox where code = 'sales_lead_reply'), '1/ola.owner@example.test');
+-- REQ-1280 (7400): a long reply goes, the salesperson keeps the lead, and hears when the person writes back
+select test.mk_user('zp_em_sales', 'va', 'sales');
+select app.email_lead_capture('{"from": "lee@example.test", "name": "Lee Long", "subject": "SUV", "body": "Any SUV?", "inbox": "hello", "ref": "<m3@x>"}'::jsonb);
+create function test.zp_lee() returns uuid language sql as $$ select id from leads where payload ->> 'message_id' = '<m3@x>' $$;
+update leads set created_at = now() - interval '1 hour' where id = test.zp_lee();
+select app.lead_email_reply(test.id('zp_em_sales'), jsonb_build_object('lead', test.zp_lee(), 'body', repeat('Yes we do. ', 900)));
+select test.eq('a reply over 3,000 characters goes and the lead stays the salesperson''s',
+  (select (assigned_to = test.id('zp_em_sales'))::text from leads where id = test.zp_lee()), 'true');
+select app.email_lead_capture('{"from": "lee@example.test", "name": "Lee Long", "subject": "Re: SUV", "body": "Friday works", "inbox": "contact", "ref": "<m4@x>"}'::jsonb);
+select test.eq('the person writing back alerts the salesperson who emailed them',
+  (select count(*)::int from app_events where payload::text like '%lead_email_replied%' and payload::text like '%' || test.id('zp_em_sales') || '%'), 1);

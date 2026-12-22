@@ -75,7 +75,7 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
         <button className="btn btn--primary btn--sm" type="submit" disabled={pending}>Save note</button></form>}
       {panel === 'reply' && <form className="stack" data-testid="lead-reply-form" onSubmit={(e) => { e.preventDefault(); const body = String(new FormData(e.currentTarget).get('body') ?? ''); run('lead_reply', { body }, 'Sent. The reply is on the lead.'); }}>
         <label className="small" htmlFor={`lq-${lead.id}`}>Reply by email</label>
-        <textarea className="input" id={`lq-${lead.id}`} name="body" rows={5} maxLength={3000} required defaultValue={`Thanks for writing to CarmaCars. `} />
+        <textarea className="input" id={`lq-${lead.id}`} name="body" rows={8} maxLength={20000} required defaultValue={`Thanks for writing to CarmaCars. `} />
         <p className="small muted">It sends from hello@carmacars.ca, never from your own email, and their answer comes back to CarmaCars. Only our own number and carmacars.ca addresses may go in it.</p>
         <button className="btn btn--primary btn--sm" type="submit" disabled={pending}>Send reply</button></form>}
       {panel === 'outcome' && <OutcomeForm id={lead.id} pending={pending} onSave={(p) => run('lead_outcome', p, 'Saved.')} />}
