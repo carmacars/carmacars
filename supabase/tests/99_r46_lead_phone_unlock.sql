@@ -127,6 +127,7 @@ select test.mk_user('zp_em_sales', 'va', 'sales');
 select app.email_lead_capture('{"from": "lee@example.test", "name": "Lee Long", "subject": "SUV", "body": "Any SUV?", "inbox": "hello", "ref": "<m3@x>"}'::jsonb);
 create function test.zp_lee() returns uuid language sql as $$ select id from leads where payload ->> 'message_id' = '<m3@x>' $$;
 update leads set created_at = now() - interval '1 hour' where id = test.zp_lee();
+select app.lead_claim(test.id('zp_em_sales'), jsonb_build_object('lead', test.zp_lee()));
 select app.lead_email_reply(test.id('zp_em_sales'), jsonb_build_object('lead', test.zp_lee(), 'body', repeat('Yes we do. ', 900)));
 select test.eq('a reply over 3,000 characters goes and the lead stays the salesperson''s',
   (select (assigned_to = test.id('zp_em_sales'))::text from leads where id = test.zp_lee()), 'true');
