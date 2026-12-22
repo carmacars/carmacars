@@ -13655,20 +13655,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
 
-### REQ-1270 Card forms report every failure; the security policy lets Airwallex.js run (Dec 22 2026)
-- Status: in progress
-- Asked: Dec 22 2026 02:47 UTC (Abbas)
-- Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
-- Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses.
-- Proof: web/src/lib/card-js.ts, web/src/lib/security/csp.ts
-- Test: web/src/lib/security/csp.test.ts
-- Done when: a renter's card payment succeeds on the live site after the deploy, and any card form failure shows in the error log with its cause.
-
-### REQ-1271 Debit is said everywhere a credit card was said to be required (Dec 22 2026)
+### REQ-1271 Card forms report every failure; Airwallex.js may run; debit is said wherever a credit card was said to be required (Dec 22 2026)
 - Status: in progress
 - Asked: Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)
 - Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
-- Rule: follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit). The offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
-- Proof: emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
-- Test: GAP
-- Done when: on the live site a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
+- Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
+- Proof: web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
+- Test: web/src/lib/security/csp.test.ts (policy); wording: GAP
+- Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
