@@ -13803,3 +13803,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/sales-leads/model.test.ts; supabase/tests/99_r46_lead_phone_unlock.sql (7400)
 - Done when: on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.
 - Live check: code web/src/features/sales-leads/LeadActions.tsx has "REQ-1280"
+### REQ-1283 Every employee can open every pay statement, with the deductions (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 20:58 UTC, Abbas
+- Owner: "make sure that owners and employees have all of their statements."
+- Rule: every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed. The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).
+- Proof: supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
+- Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
+- Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
