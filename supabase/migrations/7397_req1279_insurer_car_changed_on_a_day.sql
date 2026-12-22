@@ -336,6 +336,7 @@ begin
   return new;
 end $$;
 revoke all on function app.booking_car_since() from public, anon, authenticated;
+grant execute on function app.booking_car_since() to service_role;
 create trigger a0_car_since before insert or update of vehicle_id on bookings for each row execute function app.booking_car_since();
 -- only the functions above write it
 create trigger bookings_guard_car_since before update on bookings for each row execute function app.guard_admin_columns('car_since');
