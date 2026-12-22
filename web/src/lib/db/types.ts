@@ -43269,6 +43269,8 @@ export type Database = {
       server_api_oauth_register: { Args: { p_client_id: string; p_name: string; p_redirects: string[] }; Returns: Json };
       server_api_oauth_token: { Args: { p: Json }; Returns: Json };
       server_api_photo_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_width: number; p_height: number; p_client?: string }; Returns: Json };
+      server_api_toll_file_context: { Args: { p_hash: string; p_preview: string }; Returns: Json };
+      server_api_toll_file_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_mime: string; p_sha: string; p_title: string; p_save: Json; p_client?: string }; Returns: Json };
       server_api_vendor_invoice_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_mime: string; p_sha: string; p_client?: string }; Returns: Json };
       server_application_owner_reply: { Args: { p_by: string; p: Json }; Returns: Json };
       server_apply_booking_change: { Args: { p_request: string; p_by: string; p_processor?: Json; p_amount_cents?: number }; Returns: Json };
