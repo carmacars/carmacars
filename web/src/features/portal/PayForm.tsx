@@ -44,7 +44,12 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
         elements.create('payment').mount(mount.current);
         box.current = { js, elements };
       }
-    }).catch((e) => !reloadIfStale(e) && live && setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' }));
+    }).catch((e) => {
+      if (reloadIfStale(e) || !live) return;
+      // REQ-1271: the request that starts the payment was lost, or the card script did not load: say which
+      reportClientError(new Error(`pay form did not load: ${e instanceof Error ? e.message : String(e)}`));
+      setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' });
+    });
     return () => { live = false; };
   }, [number, coverageOption]);
 
