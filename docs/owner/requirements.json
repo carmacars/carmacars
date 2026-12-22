@@ -18624,16 +18624,12 @@
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 21 2026 21:05 and 21:09 UTC (Abbas)",
-    "owner_quote": "\"Also Darren's payout should be higher shouldn't it? It's 10% of the subtotal of every cheque that boshi has brought us (which I believe is 4)\" and \"Also make sure all 4 boshi cheques are tied to Darren and all future boshi cheques are tied to Darren too\".",
+    "owner_quote": "\"Also Darren's payout should be higher shouldn't it? It's 10% of the subtotal of every cheque that boshi has brought us (which I believe is 4)\" and \"Also make sure all 4 boshi cheques are tied to Darren and all future boshi cheques are tied to Darren too\". Dec 22 02:46 UTC, asked whether the last two cheques are paid now or on January 10: \"All four now\".",
     "rule": "changes REQ-627. The person who sourced a referral partner earns their percentage of the insurer invoice's subtotal, before HST, of every rental that partner brings; a renter-billed rental keeps the commission base. It approves itself when the insurer's cheque is recorded in full and is paid with the next payroll. A new rental billed to that partner's insurer is credited to the partner by itself, whichever screen makes it.",
     "done_when": "on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.",
-    "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql",
-    "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines)",
+    "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 lines)",
     "live_checks": [
-      "sql select 'zz_held' <> '' and app.academy_pay_hold((select c.staff_id from staff_commissions c join bookings b on b.id = c.booking_id where b.booking_number = 'CC-10661' and c.kind = 'partner_sourced' limit 1)) is not null",
-      "sql select 'zz_one_line' <> '' and (select count(*) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where l.staff_id = (select c.staff_id from staff_commissions c join bookings b on b.id = c.booking_id where b.booking_number = 'CC-10661' and c.kind = 'partner_sourced' limit 1) and r.status = 'approved' and l.status = 'pending' and r.payouts_held_at is not null) = 1",
-      "sql select 'zz_three_on_line' <> '' and (select cardinality(l.commission_ids) from field_pay_lines l where l.staff_id = (select c.staff_id from staff_commissions c join bookings b on b.id = c.booking_id where b.booking_number = 'CC-10661' and c.kind = 'partner_sourced' limit 1) and l.status = 'pending' limit 1) = 3",
-      "sql select 'zz_two_free' <> '' and (select count(*) from staff_commissions c join bookings b on b.id = c.booking_id where b.booking_number in ('CC-10661', 'CC-10665') and c.kind = 'partner_sourced' and c.status = 'approved' and not exists (select 1 from field_pay_lines l where c.id = any (l.commission_ids))) = 2",
       "sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))"
     ]
   }

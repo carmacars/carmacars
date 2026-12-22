@@ -11296,7 +11296,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 21:05 and 21:09 UTC (Abbas)",
   "done_when": "on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.",
-  "reason": "migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql",
-  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines)"
+  "reason": "migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; migrations/7370_req1259_all_four_cheques_in_the_held_run.sql",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 lines)"
  }
 ]
