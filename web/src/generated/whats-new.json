@@ -1116,7 +1116,9 @@
      "The agents now stop at $6 a day; near that, only customer service and Sales run, on customer messages and urgent To dos.",
      "An agent can no longer confirm a date, price or payment without reading the booking and our own messages first.",
      "In Settings > Channel partners, 01 Motors and Sauga City Rentals now show a key with two boxes: Free and busy days, Requests on their cars. The key is shown once; you decide how each partner gets theirs.",
-     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven; each owner is paid for their own days and the insurer's invoice stays."
+     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven; each owner is paid for their own days and the insurer's invoice stays.",
+     "A Sales applicant who passes the AI interview is hired by itself, and you get the \"hired by itself\" alert with nothing to do.",
+     "Field applicants who pass still get the live-call invitation."
     ],
     "staff": [
      "Leads and chats show a pay, signing or review page without its private link",

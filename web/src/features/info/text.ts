@@ -19,6 +19,9 @@ export const INFO: Record<string, string> = {
   non_refundable: 'Non-refundable: 10% off the rental charge, but no refund if the renter cancels. Only when the booking is made at least a week before pickup.',
   hst_number: 'Your HST registration number from the CRA: nine digits, then RT and four digits. Leave it empty if you are not registered for HST; we then add no HST number to your statements.',
   vin: 'The Vehicle Identification Number: 17 characters on the ownership permit, the insurance slip and the driver\'s door frame. The car\'s year, make and model come from it.',
+  trim: 'The trim is the version of the model, such as LX, EX or Sport. It is on the ownership permit or the sticker on the driver\'s door frame. Leave it empty if you are not sure.',
+  plate: 'The licence plate on the car. It is shown on the ownership permit and the insurance slip.',
+  odometer: 'The kilometres the car shows on its dashboard today, as a whole number. We use it to track maintenance and the kilometres of each rental.',
   hst: 'Ontario HST, 13%, on each line that carries it. Tolls and tickets at cost carry none.',
   // coverage
   coverage: 'How damage to the car is covered: Option 1, OPCF 27 on the renter\'s own auto policy; Option 2, the rental coverage of the credit card they pay with; Option 3, the CarmaCars Protection Plan. It can change any time before pickup.',
