@@ -15,6 +15,10 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ: 1275 (1274 uhma6p: a renter waiting at pickup or calling again and again alerts the assigned staff and Admins until a person confirms; agents never claim a car is ready; trip-started only after the handover; same-day return reminder)
 - Migration: 7383 (7382 uhma6p REQ-1274)
 
+## Next free (Dec 22 2026 18:00Z, release thread)
+- REQ: 1275 (1274 uhma6p renter waiting at pickup, live in 4z43)
+- Migration: 7392 (7391 uhma6p REQ-1274, live in 4z43; live maximum 7391)
+
 ## Next free (Dec 22 2026 15:00Z, release thread)
 - REQ: 1274 (unchanged)
 - Migration: 7391 (7390 v4pvh7 REQ-1210 field job address repair, live in 4z42; 7382 is the role agents thread's late-pickup hotfix, still to ship)
