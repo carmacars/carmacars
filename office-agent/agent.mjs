@@ -133,8 +133,17 @@ async function runClaude(role, sys, text, dir) {
     mcpServers.browser = { type: 'stdio', command, args };
     allowed.push('mcp__browser');
   }
-  const onInit = (servers) => { const bad = (servers ?? []).filter((s) => s.status !== 'connected'); if (bad.length) log(`${role} tool servers not connected: ${bad.map((s) => `${s.name} ${s.status}`).join(', ')}`); };
-  return claude({ role, system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: runGuard(role), cwd: dir, timeoutMs: RUN_LIMIT_MS, onInit });
+  let missing = false;
+  const onInit = (servers) => {
+    const bad = (servers ?? []).filter((s) => s.status !== 'connected');
+    missing = bad.some((s) => s.name === 'carmacars');
+    if (bad.length) log(`${role} tool servers not connected: ${bad.map((s) => `${s.name} ${s.status}`).join(', ')}`);
+  };
+  const go = () => claude({ role, system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: runGuard(role), cwd: dir, timeoutMs: RUN_LIMIT_MS, onInit });
+  const first = await go();
+  // Dec 22: a run that started before the site's tools were connected could do nothing and gave the customer's message to a
+  // person. It gets one more go.
+  return missing && parseResult(first.out).result === 'failed' ? go() : first;
 }
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
@@ -156,7 +165,7 @@ async function pausedFor(role, why) {
     const n = await site(role, 'next');
     if (!n.item) return;
     await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: why });
-    log(role, 'handed back', n.item.number, 'to a person:', why);
+    log(role, 'handed back', n.item.number, 'to a person');
   }
 }
 
@@ -173,7 +182,7 @@ async function work(role) {
   if (!step) return false;
   const n = await site(role, 'next', step);
   if (!n.item) return false;
-  log(role, 'takes', n.item.number, n.item.title);
+  log(role, 'takes', n.item.number);   // the number only: the log is read in a public CI run, a title names the customer
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
