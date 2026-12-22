@@ -26,3 +26,17 @@ test('hydrationHints (REQ-1059): names what changed the page before React, no te
   assert.ok(HYDRATION.test('Minified React error #418; visit https://react.dev/errors/418?args[]=HTML'));
   assert.ok(!HYDRATION.test('error #4180'));
 });
+
+test('REQ-1059: a thrown value that is not an Error is described, not "Unknown error"', async () => {
+  const { describeThrown } = await import('./noise.ts');
+  class Event { type = 'error'; target = { tagName: 'SCRIPT', src: 'https://example.com/sdk.js?key=secret' }; }
+  assert.equal(describeThrown(new Event()), 'Non-error thrown: Event type=error target=script https://example.com/sdk.js');
+  assert.equal(describeThrown({ code: 4, status: 'failed' }), 'Non-error thrown: Object code=4 status=failed');
+  assert.equal(describeThrown({ a: 1, b: 2 }), 'Non-error thrown: Object keys=a,b');
+  assert.equal(describeThrown(undefined), 'Non-error thrown: undefined');
+  assert.equal(describeThrown('plain text'), 'plain text');
+  assert.equal(describeThrown(42), 'Non-error thrown: number 42');
+  const src = (await import('node:fs')).readFileSync(new URL('./report.ts', import.meta.url), 'utf8');
+  assert.match(src, /describeThrown\(e\)/);
+  assert.doesNotMatch(src, /'Unknown error'/);
+});
