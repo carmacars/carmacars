@@ -122,6 +122,8 @@ export function sanitizeCopy(html: string): string {
   s = s.replace(/<(script|iframe|object|embed|frame|base|meta|link\b[^>]*rel=["']?(?:preload|modulepreload|prefetch|dns-prefetch|preconnect))[^>]*>/gi, '');
   s = s.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   s = s.replace(/\s(href|src|action|formaction|xlink:href|data|srcdoc)\s*=\s*(["']?)\s*(?:javascript|vbscript|data:text\/html)[^"'>\s]*\2/gi, ' $1="#"');
+  // link addresses go too: one can hold a private token (copies stored before the recorder dropped them)
+  s = s.replace(/<(?:a|area)\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, (m) => m.replace(/\s(?:xlink:)?href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ' href="#"'));
   s = s.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, (m) => (/expression\s*\(|javascript:|url\(\s*["']?\s*javascript/i.test(m) ? '' : m));
   return maskText(s.replace(/>([^<]+)</g, (_m, t: string) => `>${maskText(t)}<`).replace(/^([^<]+)</, (_m, t: string) => `${maskText(t)}<`));
 }

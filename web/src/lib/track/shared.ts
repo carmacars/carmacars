@@ -37,6 +37,12 @@ const DETAIL = ['pickup', 'return', 'days', 'total', 'avail', 'deliv', 'xdrv', '
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined);
 
 /** The batch as the database expects it, or null when it is not one. Strings are cut short; unknown keys dropped. */
+const PRIVATE_LINK = /^((?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(?:pay(?:\/invoice)?|sign\/[^/]+|review|returned|meet|d|call\/i|partner-invite|careers\/(?:book|interview|sales-yes)|gift-cards\/card|partners\/portal))\/[^/].*$/i;
+/** A page's address as it may be stored: no query, and a private link (pay, sign, review...) without its token, which alone opens it. */
+export function storedPath(p: string | undefined): string | undefined {
+  return p?.split(/[?#]/)[0]!.replace(PRIVATE_LINK, '$1/private');
+}
+
 export function cleanBeacon(raw: unknown, ua: string | null): Beacon | null {
   if (!raw || typeof raw !== 'object') return null;
   const b = raw as Record<string, unknown>;
@@ -44,7 +50,7 @@ export function cleanBeacon(raw: unknown, ua: string | null): Beacon | null {
   const events = Array.isArray(b.events) ? b.events.slice(0, 30) : [];
   const out: Beacon = {
     sid: b.sid, vid: b.vid, consent: b.consent === 'analytics' ? 'analytics' : 'essential', device: deviceOf(ua),
-    ref: str(b.ref, 120), landing: str(b.landing, 300), events: []
+    ref: str(b.ref, 120), landing: storedPath(str(b.landing, 300)), events: []
   };
   if (b.ad === '1' || b.ad === 1 || b.ad === true) out.ad = '1';
   if (b.app === '1') out.app = '1';
@@ -64,7 +70,7 @@ export function cleanBeacon(raw: unknown, ua: string | null): Beacon | null {
       for (const k of DETAIL) { const v = typeof d[k] === 'number' ? String(d[k]) : str(d[k], 16); if (v) dd[k] = v; }
     }
     out.events.push({
-      k: x.k, path: str(x.path, 300), slug: str(x.slug, 120), bn: str(x.bn, 30), m: str(x.m, 36),
+      k: x.k, path: storedPath(str(x.path, 300)), slug: str(x.slug, 120), bn: str(x.bn, 30), m: str(x.m, 36),
       ms: typeof x.ms === 'number' && x.ms >= 0 ? Math.min(Math.round(x.ms), 86_400_000) : undefined,
       d: dd
     });
@@ -83,8 +89,8 @@ export function cleanBeat(raw: unknown): Beat | null {
   const b = raw as Record<string, unknown>;
   if (typeof b.sid !== 'string' || !UUID.test(b.sid) || typeof b.vid !== 'string' || !UUID.test(b.vid)) return null;
   const out: Beat = { sid: b.sid, vid: b.vid };
-  const path = str(b.path, 300);
-  if (path && path.startsWith('/')) out.path = path.split('?')[0];
+  const path = storedPath(str(b.path, 300));
+  if (path && path.startsWith('/')) out.path = path;
   if (b.end === '1' || b.end === 1 || b.end === true) out.end = '1';
   return out;
 }

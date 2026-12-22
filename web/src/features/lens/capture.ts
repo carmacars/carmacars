@@ -14,9 +14,11 @@ import { packHtml, snapshotHtml } from './snapshot';
 const POLL_MS = 8000, LIVE_MS = 2000, FLUSH_MS = 6000, SETTLE_MS = 2000, DEAD_MS = 700;
 const INTERACTIVE = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],[role=menuitem],[role=switch],[role=checkbox],[tabindex]';
 interface Reply { on?: boolean; rec?: boolean; want?: boolean; watch?: boolean }
-interface View { pv: string; path: string; t0: number; clicks: LensClick[]; track: number[][]; depth: number; act: number; seen: number; flagged: boolean; snapped: boolean; wantSnap: boolean }
+interface View { pv: string; path: string; t0: number; clicks: LensClick[]; track: number[][]; depth: number; act: number; seen: number; flagged: boolean; snapped: boolean; wantSnap: boolean; noCopy: boolean }
 
 let started = false;
+/** the page before this one was a private one (lensSkip) */
+let wasPrivate = false;
 let cur: View | null = null;
 let on = true;
 let rec = false;
@@ -51,13 +53,16 @@ async function send(o: { final?: boolean; poll?: boolean; start?: boolean; snap?
   if (!on || !analyticsOn()) return;
   const v = cur;
   if (!v && !o.poll) return;
+  // a private page never even asks: its address can hold a link token
+  if (!v && lensSkip(location.pathname)) return;
+  if (o.live && v?.noCopy) return;
   const b = batch(o.poll ? { poll: true, pv: v?.pv ?? sessionId(), path: v?.path ?? location.pathname } : { start: o.start, fin: o.final });
   if (!b) return;
   if (!o.poll && !o.start) {
     b.clicks = v!.clicks.splice(0, 40);
     if (rec || v!.flagged || watched) b.track = v!.track.slice(-400);
   }
-  if ((o.snap || o.live) && !signedInCookie(document.cookie)) {
+  if ((o.snap || o.live) && !v!.noCopy && !signedInCookie(document.cookie)) {
     const html = snapshotHtml();
     if (html) {
       const h = `${html.length}:${html.slice(-200)}`;
@@ -97,12 +102,15 @@ function startLive() {
 }
 function stopLive() { watched = false; if (liveT) { clearInterval(liveT); liveT = undefined; } }
 
-function begin() {
+function begin(viaBack = false) {
   const path = location.pathname;
   if (cur && cur.path === path) return;
   if (cur) endView(false);
-  if (lensSkip(path)) { cur = null; return; }
-  cur = { pv: crypto.randomUUID(), path, t0: Date.now(), clicks: [], track: [], depth: depthNow(), act: 0, seen: Date.now(), flagged: false, snapped: false, wantSnap: false };
+  if (lensSkip(path)) { cur = null; wasPrivate = true; return; }
+  // Back changes the address before the page is drawn again: the private page may still be on screen, so this view takes no copy
+  const noCopy = viaBack && wasPrivate;
+  wasPrivate = false;
+  cur = { pv: crypto.randomUUID(), path, t0: Date.now(), clicks: [], track: [], depth: depthNow(), act: 0, seen: Date.now(), flagged: false, snapped: false, wantSnap: false, noCopy };
   lastHash = '';
   void send({ start: true });
   setTimeout(() => { const v = cur; if (v && !v.snapped && (rec || v.wantSnap)) void send({ snap: true }); }, SETTLE_MS + 400);
@@ -149,9 +157,9 @@ function onClick(e: MouseEvent) {
 export function startLens() {
   if (started) return;
   started = true;
-  const go = () => {
+  const go = (viaBack = false) => {
     if (!analyticsOn()) return;
-    begin();
+    begin(viaBack);
     hb.start();
   };
   // anything the page does in answer to a click counts as an answer (a dead click is a click that gets none)
@@ -177,15 +185,15 @@ export function startLens() {
   }, { passive: true });
   for (const k of ['pushState', 'replaceState'] as const) {
     const orig = history[k].bind(history);
-    history[k] = (...a: Parameters<History['pushState']>) => { const r = orig(...a); queueMicrotask(go); return r; };
+    history[k] = (...a: Parameters<History['pushState']>) => { const r = orig(...a); queueMicrotask(() => go()); return r; };
   }
-  addEventListener('popstate', () => queueMicrotask(go));
+  addEventListener('popstate', () => queueMicrotask(() => go(true)));
   addEventListener('pagehide', () => endView(true));
   document.addEventListener('visibilitychange', () => {
     if (cur) { if (document.visibilityState === 'hidden') cur.act += Date.now() - cur.seen; else cur.seen = Date.now(); }
     hb.visibility();
   });
   // the visitor says yes to analytics after the page opened
-  addEventListener('cc:consent', go);
+  addEventListener('cc:consent', () => go());
   go();
 }
