@@ -4,7 +4,8 @@
 -- was run again for every new message (one renter 19 times, each run another reply to the same person).
 --   1. The sweep no longer gives an agent:
 --      - To dos of the General Admin queue (that agent can only preview, so every run ended as a hand-back);
---      - To do types that agents ran 5 or more times in the last 14 days without finishing one;
+--      - To do types that agents ran 5 or more times in the last 14 days without finishing one (not the toll and ticket
+--        types of REQ-1219: those runs failed only because the 407 sign-in is not set yet);
 --      - more than 20 To dos per role per Toronto day;
 --      - a conversation an agent handed back in the last 12 hours (a person owns it now; no second reply to the same customer).
 --   2. The runner's step next takes max_priority: near the daily cap the runner asks only for customer work (priority 1 to 3:
@@ -47,9 +48,10 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $n$       and not exists (select 1 from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text)
        -- 7393 (REQ-1276)
        and t.queue <> 'admin'
-       and t.task_type not in (select t2.task_type from agent_escalations e2 join tasks t2 on t2.id::text = e2.source_ref
+       and (t.task_type in ('deposit_review_sweep', 'ticket_dispute', 'recover_charge_failed', 'recover_charge_review')
+            or t.task_type not in (select t2.task_type from agent_escalations e2 join tasks t2 on t2.id::text = e2.source_ref
                                 where e2.source = 'todo' and e2.finished_at > p_now - interval '14 days'
-                                group by t2.task_type having count(*) >= 5 and count(*) filter (where e2.status = 'done') = 0)
+                                group by t2.task_type having count(*) >= 5 and count(*) filter (where e2.status = 'done') = 0))
        and (select count(*) from agent_escalations e3 where e3.source = 'todo' and e3.role = t.queue
              and e3.created_at >= (date_trunc('day', p_now at time zone 'America/Toronto') at time zone 'America/Toronto')) < 20$n$);
 

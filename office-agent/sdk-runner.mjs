@@ -57,7 +57,7 @@ export class Ledger {
     const today = j.days[torontoDay(now)]?.usd ?? 0;
     const cap = this.dailyUsd > 0 ? this.dailyUsd : Infinity;
     return { spent: j.usd, runs: j.runs, period: j.period, limit, credit: this.creditUsd, left: Math.max(0, Math.min(this.creditUsd - j.usd, cap - today)), warn: j.usd >= (this.creditUsd * this.warnPercent) / 100, paused: j.usd >= limit, resumes: nextPeriodStart(now, this.resetDay),
-      today, dailyCap: this.dailyUsd, dayNear: today >= (cap * this.nearPercent) / 100,
+      today, roles: j.days[torontoDay(now)]?.roles ?? {}, dailyCap: this.dailyUsd, dayNear: today >= (cap * this.nearPercent) / 100,
       // no run starts with less than minRunUsd left today: it would be cut off and fail
       dayOver: today >= cap - this.minRunUsd };
   }

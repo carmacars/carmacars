@@ -84,7 +84,10 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
   assert.match(runGuard('admin')('mcp__carmacars__update_booking', { confirm: true }) ?? '', /only preview/, 'the role rules still hold');
 });
 test('REQ-1276: over the daily cap nothing starts; near it only customer roles, urgent items only', async () => {
-  const { dayStep } = await import('./agent.mjs');
+  const { dayStep, runLimits } = await import('./agent.mjs');
+  assert.deepEqual(dayStep('finance', { dayOver: false, dayNear: true, roles: {} }), { max_priority: 3 }, 'the deposit check sweep is not starved');
+  assert.equal(dayStep('finance', { dayOver: false, dayNear: true, roles: { finance: { usd: 1 } } }), null);
+  assert.deepEqual([runLimits('finance'), runLimits('cs')], [{ budget: 1, turns: 40 }, { budget: 0.25, turns: 20 }]);
   assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
   assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
   assert.equal(dayStep('fleet', { dayOver: false, dayNear: true }), null);

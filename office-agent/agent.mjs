@@ -22,6 +22,10 @@ const API_KEY = process.env.CARMA_ANTHROPIC_KEY ?? '';
 const MODEL = process.env.CARMA_AGENT_MODEL || DEFAULT_MODEL;
 const RUN_BUDGET = Number(process.env.CARMA_RUN_BUDGET_USD ?? 0.25); // one run never spends more than this (REQ-1276: was $1)
 const MAX_TURNS = Number(process.env.CARMA_MAX_TURNS ?? 20);
+/** Finance's toll and ticket checks are one long browser run (REQ-1219): it keeps the earlier $1 and 40 turns. */
+export const runLimits = (role) => role === 'finance' ? { budget: Math.max(1, RUN_BUDGET), turns: Math.max(40, MAX_TURNS) } : { budget: RUN_BUDGET, turns: MAX_TURNS };
+/** Near the daily cap Finance still runs its high items (the deposit check sweep) until it has used this much of the day. */
+export const FINANCE_RESERVE_USD = 1;
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
   dailyUsd: Number(process.env.CARMA_DAILY_USD ?? 6) }); // REQ-1276: about $6 a day, so $200 lasts the month
 /** REQ-1276: the roles that answer customers; near the daily cap only they run, and only customer items (priority 1 to 3: chats and
@@ -98,7 +102,8 @@ function prompt(item) {
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
 async function claude({ role = '', ...opts }) {
   const st = LEDGER.status();
-  const r = await ask({ apiKey: API_KEY, model: MODEL, budgetUsd: Math.min(RUN_BUDGET, st.left), maxTurns: MAX_TURNS, ...opts });
+  const lim = runLimits(role);
+  const r = await ask({ apiKey: API_KEY, model: MODEL, budgetUsd: Math.min(lim.budget, st.left), maxTurns: lim.turns, ...opts });
   LEDGER.add(r.cost, new Date(), role);
   if (r.usage) log(role, `run cost $${(r.cost ?? 0).toFixed(4)}, ${r.usage.turns} turns, ${r.usage.input} tokens in, ${r.usage.output} out`);
   return r;
@@ -183,7 +188,7 @@ async function work(role) {
 /** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
 export function dayStep(role, st) {
   if (st.dayOver) return null;
-  if (st.dayNear) return CUSTOMER_ROLES.includes(role) ? { max_priority: URGENT_PRIORITY } : null;
+  if (st.dayNear) return CUSTOMER_ROLES.includes(role) || (role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD) ? { max_priority: URGENT_PRIORITY } : null;
   return {};
 }
 
