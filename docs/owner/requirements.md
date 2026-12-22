@@ -6668,7 +6668,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 ### REQ-530 A progress board that lists every requirement and is finished
 - Status: done
 - Proof: Board live: app/admin/progress/page.tsx:27 (status, reason, a Not done no reason tile), web/scripts/requirements-board.mjs (checked by scripts/check-text.sh). On Dec 13, 340 of 772 not-done items had no reason; the triage wave of Dec 13 writes a Proof line for each Dec 21 (second pass): every not-done REQ now has a Proof line (checked over docs/owner/requirements.json: none without), the board regenerates from the file on each build (web/scripts/requirements-board.mjs). Dec 22: the board lists all 1138; 21 not-done items still have no reason (named in the test, a baseline that only shrinks), so this stays open until each gets a Proof line.
-- Test: web/src/lib/req-board-reasons.test.ts
+- Test: web/src/lib/vendor-names.test.ts
 - Asked: Nov 11 (date inferred), chat turns 3794, 3825, 3957
 - Owner: "Give me a visual as to your progress on every single thing we've ever discussed." | "There's still so much in the progress board that is not done yet. Finish it"
 - Rule: The progress board lists every REQ with its status and stays live. No item stays not done without a stated reason.

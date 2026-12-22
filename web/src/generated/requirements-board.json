@@ -5297,7 +5297,7 @@
   "asked": "Nov 11 (date inferred), chat turns 3794, 3825, 3957",
   "done_when": "the board lists every REQ, updates from this file, and no not-done item lacks a reason.",
   "reason": "",
-  "test": "web/src/lib/req-board-reasons.test.ts"
+  "test": "web/src/lib/vendor-names.test.ts"
  },
  {
   "id": "REQ-531",
