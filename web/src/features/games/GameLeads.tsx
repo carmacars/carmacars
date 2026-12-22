@@ -20,6 +20,8 @@ const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th'
 
 export function GameLeads({ d, base, sp, bookingBase }: { d: GameLeadsData; base: string; sp: Record<string, string | undefined>; bookingBase: string }) {
   const refresh = [base];
+  // REQ-1280: staff email a person from their lead (sent from CarmaCars), never through a mail-app link
+  const leads = `${base.startsWith('/admin') ? '/admin' : '/staff'}/sales-leads`;
   return (<>
     <Card title={`Discount game leads (${d.rows.length})`} testId="game-leads">
       <div className="ad-actions">
@@ -31,7 +33,7 @@ export function GameLeads({ d, base, sp, bookingBase }: { d: GameLeadsData; base
         { key: 'first_name', label: 'Name', render: (r) => <>{String(r.first_name)}{r.on_site_now ? <> <Badge s="live">on the site now</Badge></> : null}
           {Number(r.claims_total) > 1 ? <><br /><span className="small muted" data-testid="game-lead-nth">{nth(Number(r.claim_no))} of {Number(r.claims_total)}</span></> : null}</> },
         { key: 'contact', label: 'Contact', className: 'wrap', render: (r) => <>
-          <a className="link" href={`mailto:${String(r.email)}`}>{String(r.email)}</a>
+          {String(r.email)}
           {r.phone ? <><br /><ContactButtons phone={String(r.phone)} look="link" testId="gl-num">{String(r.phone)}</ContactButtons></> : null}</> },
         { key: 'prize_label', label: 'Prize', render: (r) => <>{String(r.prize_label)}<br /><span className="small muted">{GAME[String(r.game)] ?? String(r.game)}</span></> },
         { key: 'code', label: 'Code', render: (r) => <code>{String(r.code)}</code> },
@@ -41,7 +43,7 @@ export function GameLeads({ d, base, sp, bookingBase }: { d: GameLeadsData; base
         { key: 'lead_status', label: 'Follow-up', render: (r) => <>{String(r.lead_status ?? 'new')}{r.assigned_name ? <><br /><span className="small muted">{String(r.assigned_name)}</span></> : null}</> },
         { key: 'act', label: '', render: (r) => <span className="ad-actions">
           {r.phone ? <ContactButtons phone={String(r.phone)} name={r.first_name ? String(r.first_name) : null} booking={r.booking_number ? String(r.booking_number) : null} testId="gl" /> : null}
-          <a className="btn btn--ghost btn--sm" href={`mailto:${String(r.email)}?subject=${encodeURIComponent('Your CarmaCars code ' + String(r.code))}`}>Email</a>
+          {r.lead_id ? <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${leads}/${String(r.lead_id)}`}>Email</Link> : null}
           {r.lead_id && r.lead_status === 'new' ? <Act ops action="game_lead_update" payload={{ id: r.lead_id, status: 'contacted', take: true }} label="Contacted" refresh={refresh} testId={`game-contacted-${String(r.code)}`} /> : null}
           {r.lead_id && r.lead_status !== 'closed' && r.lead_status !== 'converted' ? <Act ops action="game_lead_update" payload={{ id: r.lead_id }} label="Close" refresh={refresh}
             fields={[{ name: 'status', label: 'Status', type: 'select', required: true, value: 'closed', options: [['closed', 'Closed'], ['qualified', 'Qualified'], ['spam', 'Spam']] }, { name: 'closed_reason', label: 'Reason', type: 'text' }]} /> : null}
