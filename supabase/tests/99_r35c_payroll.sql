@@ -256,6 +256,23 @@ select test.eq('one not earned yet has no payday', test.prx_later(), '6000|0|');
 update staff_commissions set status = 'approved' where id = test.id('prx_com');
 select app.payroll_lines_refresh(true);
 select test.eq('one on the approved line is not listed again', test.prx_later(), 'none');
+-- 7370: an academy hold keeps an approved commission off the line and the list says so; an Admin's decision puts it on the held run
+update staff_commissions set status = 'pending_approval' where id = test.id('prx_com');
+select app.payroll_lines_refresh(true);
+update staff_commissions set status = 'approved' where id = test.id('prx_com');
+create temp table prx_ex as select onboarding_exempt from staff_profiles where user_id = test.id('prx_unsent');
+update staff_profiles set onboarding_exempt = false where user_id = test.id('prx_unsent');
+select app.payroll_lines_refresh(true);
+select test.eq('held by the academy: off the line, no payday promised', (select l.commission_cents || '|' || test.prx_later() || '|' || (app.academy_pay_hold(l.staff_id) is not null) from field_pay_lines l where l.staff_id = test.id('prx_unsent')), '0|6000|0||true');
+select test.eq('a run that is not held takes no late commission', app.pay_line_add_commissions((select id from field_pay_lines where staff_id = test.id('prx_unsent')), array[test.id('prx_com')]), 0);
+create temp table prx_held as select id, payouts_held_at from field_pay_runs where id = (select run_id from field_pay_lines where staff_id = test.id('prx_unsent'));
+update field_pay_runs set payouts_held_at = now() where id = (select id from prx_held);
+select test.eq('an Admin''s decision adds it once', app.pay_line_add_commissions((select id from field_pay_lines where staff_id = test.id('prx_unsent')), array[test.id('prx_com')]) || '|' ||
+  app.pay_line_add_commissions((select id from field_pay_lines where staff_id = test.id('prx_unsent')), array[test.id('prx_com')]), '1|0');
+select test.eq('the payout follows the new net and still waits for approval', (select format('%s|%s|%s', l.commission_cents, q.amount_cents = l.net_cents, q.status)
+  from field_pay_lines l join payouts q on q.field_pay_line_id = l.id and q.status <> 'cancelled' where l.staff_id = test.id('prx_unsent')), '6000|t|pending_approval');
+update field_pay_runs set payouts_held_at = (select payouts_held_at from prx_held) where id = (select id from prx_held);
+update staff_profiles set onboarding_exempt = (select onboarding_exempt from prx_ex) where user_id = test.id('prx_unsent');
 update staff_commissions set status = 'pending_approval' where id = test.id('prx_com');
 select app.payroll_release_held();
 -- held until an Admin approves the payout page (Abbas Dec 21): nothing is handed to Airwallex or approved by itself, whoever approved it
@@ -292,7 +309,7 @@ select test.eq('released by the Admin: approved, and the claim takes it', (selec
 select test.throws('an expense whose HST box holds the whole amount is refused (it was paid back twice)',
   format($$insert into field_spends (staff_id, kind, spent_on, description, amount_cents, hst_cents, paid_with) select %L, 'gas', app.today(), 'Prx gas', 6000, 6000, 'own'$$, test.id('prx_unsent')), 'HST is more than 13');
 select app.payroll_lines_refresh(true);
-select test.eq('a payout Airwallex already has is never touched', (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')), 8::bigint);
+select test.eq('a payout Airwallex already has is never touched', (select count(*) from payouts q where q.staff_user_id = test.id('prx_unsent')), 10::bigint);
 -- the CRA calendar
 update staff_profiles set ended_on = app.today() - 3 where user_id = test.id('prx_unsent');
 update field_pay_lines set paid_on = (date_trunc('month', app.today()) - interval '1 day')::date where id = (select id from prx_al);
