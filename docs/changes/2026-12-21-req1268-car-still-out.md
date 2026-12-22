@@ -8,6 +8,9 @@ CC-10023 (a Yukon XL) was marked returned on Dec 15 while the renter still had i
 - A rental out for 2 days with no renter signature raises a Fleet To do.
 - Migration 7366.
 
+## Guides
+- No guide change: two new Fleet To do types and a refusal message; no button, menu or page changed
+
 ## For admins
 - Offers, approvals and bookings on an overdue or unconfirmed-return car are refused with the booking that blocks it
 - Fleet To do: "Is the car really back?" and "The car is out and the renter has not signed"
