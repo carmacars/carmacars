@@ -481,20 +481,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: ipv4 connect times (read only; timings only)
+      - name: after 7345/7346 (read only; schedules and check results only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
-          set -uo pipefail
-          t() { curl -s -o /dev/null -w "$1 conn=%{time_connect} ip=%{remote_ip}\n" -m 25 "${@:2}"; }
-          for i in 1 2 3 4 5 6 7 8; do t host4-cf -4 https://carmacars.ca/api/health; done
-          for i in 1 2 3 4 5; do t host4-gh -4 https://api.github.com/; done
-          docker run --rm --network supabase_default curlimages/curl:8.11.1 sh -c 'for h in https://api.github.com/ https://www.google.com/ https://cloudflare.com/ https://carmacars.ca/api/health; do for i in 1 2 3 4 5; do curl -s -o /dev/null -w "net $h conn=%{time_connect}\n" -m 25 $h; done; done' 2>&1 | tail -20
-          echo "== nat / sysctl"
-          sysctl net.ipv4.tcp_tw_reuse net.ipv4.ip_local_port_range net.netfilter.nf_conntrack_tcp_timeout_time_wait 2>/dev/null
-          iptables -t nat -S POSTROUTING 2>/dev/null | head -8
-          nstat -az TcpExtTCPSynRetrans TcpRetransSegs TcpExtListenDrops 2>/dev/null | tail -4
+          docker exec -i supabase-db psql -U supabase_admin -d postgres -X <<'SQL' 2>&1 | head -n 60
+          select count(*) filter (where schedule ~ '^\*/[0-9]+ ') bare_steps, count(*) filter (where schedule ~ '^[1-4]-59/') spread from cron.job where active and jobname like 'carmacars-%';
+          select check_key, count(*) filter (where ok) ok, count(*) filter (where not ok) failed from uptime_results where at > now() - interval '40 minutes' group by 1;
+          select count(*) retried_probes from uptime_probes where retried;
+          SQL
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
