@@ -54,7 +54,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check, offer-audit]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check, offer-audit, alert-trace]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -459,6 +459,34 @@ jobs:
           echo "== migrations 7305/7323 applied"; P "select version from supabase_migrations.schema_migrations where version in ('7305', '7323') order by 1"
           REMOTE
           echo "::notice title=field-route-check::last run $(sed -n '/== last 8 runs/{n;p}' /tmp/fr.txt)"
+
+  alert-trace:
+    # REQ-1274: did the staff alerts for today's pickups reach a phone? Counts and roles only (public logs).
+    if: inputs.action == 'alert-trace'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Staff alerts and pushes (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          echo "== staff alert events since 11:00Z today (code, rule, n)"
+          P "select code, payload ->> 'rule', count(*) from app_events where code like 'staff_alert_%' and created_at >= date_trunc('day', now()) + interval '11 hours' group by 1, 2 order by 3 desc limit 40"
+          echo "== CC-10865 staff alerts (at, code, rule)"
+          P "select e.created_at::text, e.code, e.payload ->> 'rule' from app_events e join bookings b on b.booking_number = 'CC-10865' where e.code like 'staff_alert_%' and (e.entity_id = b.id::text or e.payload ->> 'booking_id' = b.id::text or e.payload::text like '%CC-10865%') order by 1 limit 30"
+          echo "== push outbox since 11:00Z (status, n)"
+          P "select coalesce(status, '?'), count(*) from push_outbox where created_at >= date_trunc('day', now()) + interval '11 hours' group by 1"
+          echo "== push subscriptions of active staff and admins (role kind, users with one, subscriptions, refused)"
+          P "select case when exists (select 1 from user_roles ur where ur.user_id = s.user_id and ur.role = 'admin') then 'admin' else 'staff' end, count(distinct s.user_id), count(*), count(*) filter (where s.refusals > 0) from push_subscriptions s join users u on u.id = s.user_id where u.status = 'active' group by 1"
+          echo "== field people with a push subscription (field job assignees of the next 3 days: has one?)"
+          P "select left(j.assigned_to::text, 8), bool_or(exists (select 1 from push_subscriptions s where s.user_id = j.assigned_to)), count(*) from field_jobs j where j.scheduled_at between now() - interval '1 day' and now() + interval '3 days' and j.assigned_to is not null group by 1"
+          echo "== owner WhatsApp: contacts active, outbox last 24 h by status"
+          P "select count(*) from agent_wa_contacts where active"
+          P "select case when sent_at is not null then 'sent' when failed_at is not null then 'failed' else 'waiting' end, count(*), max(tries) from agent_wa_outbox where created_at > now() - interval '24 hours' group by 1"
+          REMOTE
 
   offer-audit:
     # REQ-1217: who made an offer: an agent key, a person (Admin or staff, not named) or the system. Public logs: no names, emails or phones.
