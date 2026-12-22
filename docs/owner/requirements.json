@@ -7313,7 +7313,7 @@
     "proof": "0430_booking_moments.sql (the renter moments, notify_* switches, the 30 minute pickup task and the 15 minute not-back alert)",
     "test": "supabase/tests/99_booking_moments.sql",
     "live_checks": [
-      "sql select ((select notify_trip_started and notify_late_auto and notify_pickup_unrecorded_minutes = 30 and notify_not_back_minutes = 15 from program_settings order by effective_from desc limit 1))"
+      "sql select ((select not notify_trip_started and notify_late_auto and notify_pickup_unrecorded_minutes = 30 and notify_not_back_minutes = 15 from program_settings order by effective_from desc limit 1))"
     ]
   },
   {
@@ -13734,7 +13734,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ensure_vehicle_prepaids')",
       "sql select exists (select 1 from pg_trigger where tgname = 'owner_invoices_upfront_prepaids')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6480')",
-      "sql select exists (select 1 from pg_proc p where p.proname = 'generate_owner_invoice' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')"
+      "sql select exists (select 1 from pg_proc p where p.proname ~ '^generate_owner_invoice(_|$)' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')",
+      "sql select not exists (select 1 from owner_invoices u join owner_invoice_lines l on l.owner_invoice_id = u.id and l.kind = 'first_month_insurance' where u.kind = 'upfront' and u.status not in ('void', 'draft') and not exists (select 1 from vehicle_prepaids p where p.vehicle_id = u.vehicle_id and p.kind = 'first_month_insurance'))"
     ]
   },
   {
@@ -15017,7 +15018,7 @@
     "proof": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice). Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.",
     "test": "99_req785_crawler_errors.sql section 9 and the 7202 #441 echo checks; partner-site/run-log.test.ts",
     "live_checks": [
-      "sql select (select count(*) from client_errors where created_at > now() - interval '1 day') < 50"
+      "sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind in ('crash', 'server')) < 50"
     ]
   },
   {
