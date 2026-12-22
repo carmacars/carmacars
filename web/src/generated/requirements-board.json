@@ -11325,9 +11325,9 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
-  "done_when": "the parity list has no open row and a non-Admin account opens its own portal.",
+  "done_when": "a game plays to its prize on every Rewards screen of the installed app; the parity list has no open row and a non-Admin account opens its own portal.",
   "reason": "apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings row...",
-  "test": "src/logic/app.test.ts (REQ-1253); GAP: look at Admin Cars and Bookings on a device"
+  "test": "apps/carmacars-native/scripts/rewards-play-test.mjs (plays in the app as renter, new renter, owner, staff, field, in 4 Admin previews, and all 12 games to their end), web/src/features/rewards/types.test.ts, supabase/tests/99_r50h2_referral_credits.sql, src/logic/app.test.ts (REQ-1253); GAP: play on a phone with the store build; GAP: look at Admin Cars and Bookings on a device"
  },
  {
   "id": "REQ-1254",
@@ -11440,6 +11440,16 @@
   "test": "supabase/tests/99_overdue_returns.sql (section 10); supabase/tests/99_r35t_field_assign_gate.sql (section 8)"
  },
  {
+  "id": "REQ-1281",
+  "title": "The app never closes on an error",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 20:17 UTC (Abbas)",
+  "done_when": "the Simulator tour opens every portal's screens with no close, and a week of the store build shows no crash in App Store Connect.",
+  "reason": "apps/carmacars-native/src/ui/problem.tsx, src/logic/report-error.ts, app/_layout.tsx (boundaries, the catch of errors outside a draw), src/ui/screen/render.tsx (parts are elements, a tab change no longer breaks the hooks), src/ui/kit.tsx Words (a sentence with a link or an amo...",
+  "test": "apps/carmacars-native/src/logic/report-error.test.ts, scripts/check-words.mjs (ci.yml fast, npm run check: words outside a Text, in every screen), scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build"
+ },
+ {
   "id": "REQ-1278",
   "title": "01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -11478,6 +11488,16 @@
   "done_when": "a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.",
   "reason": "office-agent/guardrails.mjs (runGuard), office-agent/briefs/common.md, docs/guides/content/va.json, migrations/7393_req1276_agent_spend_cuts.sql (academy section r1277-check-the-records)",
   "test": "office-agent/agent.test.mjs (REQ-1277)"
+ },
+ {
+  "id": "REQ-1282",
+  "title": "The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 20:33 UTC, Abbas: \"Go ahead and approve Renat's ID as well, by the way. And make sure the agents are approving IDs.\"",
+  "done_when": "on the live site a clear ID is approved within 20 minutes of the last photo, a doubtful one has its To do with the reason, and no confirmed booking reaches its pickup with an undecided ID and no alert.",
+  "reason": "migrations/7401_req1282_id_review_agent.sql, web/src/server/id-review.ts, web/src/features/api-access/tools.ts (review_document), office-agent/briefs/cs.md",
+  "test": "supabase/tests/99_licence_reader.sql (REQ-1282), web/src/features/pickup-identity/model.test.ts, web/src/features/api-access/tools.test.ts"
  },
  {
   "id": "REQ-1280",

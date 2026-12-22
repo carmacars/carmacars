@@ -406,6 +406,13 @@ export const LICENCE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...LICENCE_TOOLS);
 
+// REQ-1282 (7401): one uploaded document approved or rejected, as the booking's Documents tab does. Never an agent's key.
+export const DOCUMENT_REVIEW_TOOLS: Tool[] = [
+  write('review_document', 'Approve or reject an uploaded document', 'Approve or reject one document a renter uploaded (the licence front, the licence back, the selfie or a proof of coverage), as Approve and Reject on the booking\'s Documents tab do. upload is its id from get_id_check; only one with status submitted. The driver is verified once the front, the back and the selfie are all approved. A rejection needs the reason, which the renter is emailed. A person decides: refused to an agent\'s key.',
+    ['upload', 'approve'], { upload: id('The upload id, from get_id_check'), approve: { type: 'boolean', description: 'true approves, false rejects' }, reason: str('Why it is rejected (the renter sees it); needed to reject') })
+];
+TOOLS.push(...DOCUMENT_REVIEW_TOOLS);
+
 // Release 48 FE (3193): the return charges of the rental agreement (10.6 to 10.8, 11.6) and the evidence every fee needs (3190).
 const cost = { type: 'object', properties: { label: str('What it was: Tow, Impound, Storage, Lockout, Tire, ...'), amount_cents: cents('The actual cost, before HST'), document_id: id('The receipt or invoice (a document of the booking)') } };
 export const EVIDENCE_TOOLS: Tool[] = [
