@@ -18277,7 +18277,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1270",
+    "id": "REQ-1273",
     "title": "Payouts check themselves and go out with no manual review (Dec 22 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "not started",
