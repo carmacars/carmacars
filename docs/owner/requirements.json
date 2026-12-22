@@ -18733,5 +18733,36 @@
     "proof": "web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx",
     "test": "web/src/lib/security/csp.test.ts (policy); wording: GAP",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1268",
+    "title": "No offer or booking on a car that is still out",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 21 2026 23:40 UTC (Abbas: \"Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.\")",
+    "owner_quote": "\"Are the agents sending offers at this point? Or how did this person get an offer? I'm kind of confused because his car is literally on a booking with Chantal.\" CC-10023 (2018 Yukon XL) was marked returned on Dec 15 on the renter's own report while she still had the car; CC-10952 then got an offer for Jan 1 to 4.",
+    "rule": "One shared database check (app.car_out_blocker, read by app.vehicle_is_available and app.vehicle_blocker) refuses every offer, approval, car change, confirmation and booking on a car that is on rent past its return time, or marked returned with no person having seen it back (return_checks), for any window ending in the future, until a person extends the rental or marks the Fleet To do \"Is the car really back?\" done. A renter's own return report no longer completes a trip by itself (program setting self_return_auto_complete, off). A booking closed from a message opens a return check. A returned booking whose renter then writes or calls as if she still has the car opens one (hourly job). A rental on rent 2 days with no renter signature raises a Fleet To do (hourly job). Agents keep sending offers; they go through the same check.",
+    "done_when": "an offer on a car with an overdue rental is refused naming that booking, on every route; a renter's own report leaves the booking on rent until staff confirm; the live audit lists no open offer on a car that is out.",
+    "proof": "supabase/migrations/7366_req1268_car_still_out_guard.sql",
+    "test": "supabase/tests/99_overdue_returns.sql (section 9)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7366')"
+    ]
+  },
+  {
+    "id": "REQ-1257",
+    "title": "Keep pages fresh for Google's January 2027 core update (Dec 21 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "done",
+    "asked": "Dec 21 2026 02:17 UTC (Abbas sent instagram.com/p/DhFwa-djh_A, a 7-slide carousel by tommychitchat, with the words \"Follow this everywhere\")",
+    "owner_quote": "\"Follow this everywhere\". The post: Google preannounced a January 2027 core update on Dec 16 that looks at freshness, especially for longer, more complex questions. Google grades (1) is it still true (prices, steps, photos, laws, products) and (2) does it answer the full question. Do not just change the date: Google's helpful content guide asks if you change dates to seem fresh when the content has not substantially changed. Three moves: find old winners (pages that still get clicks but have not been touched in a while), fix what changed, answer the next question (the follow-ups people ask) and then update the date.",
+    "rule": "a date on a page is the day its facts really changed, never a stamp (REQ-1093, already live: factsUpdated, content_updated_at moved by the content trigger only). New: a landing page or guide with 3 or more Search Console clicks in 28 days and no content change for 180 days joins the Search Console rewrite queue with reason \"stale\" (migration 7340); the writer then writes it again from today's live facts and the searches people use, and only that moves its date. Same daily limit and 28-day no-repeat as the other reasons. Shown in Admin > Marketing > SEO with the reason in words. Pages whose prices and fees come from live data (cars, rates, fees, delivery) are already true each day. Almash brands: the same rule goes to each brand's own SEO repo (this thread's access is CarmaCars only); handed to the coordinator.",
+    "done_when": "the train is live and, after the next daily Search Console sync, Admin > Marketing > SEO shows pages queued with the reason \"Still gets clicks, content not changed for 180 days\".",
+    "proof": "supabase/migrations/7340_req1257_stale_winners.sql; web/src/features/seo/actions-model.ts (gscReason)",
+    "test": "web/src/features/seo/stale-reason.test.ts; migration run on a scratch Postgres 16 with stub tables (2 stale rows queued, a fresh page and a low-click page skipped, second run queues 0). Not run in the full suite (no node_modules in this session).",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7340')",
+      "code web/src/features/seo/actions-model.ts has \"'stale'\""
+    ]
   }
 ]
