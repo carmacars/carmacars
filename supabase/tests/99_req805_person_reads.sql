@@ -51,6 +51,25 @@ select test.eq('badge: reading a conversation counts again at once',
 select test.ok('badge: the read conversation no longer counts',
   (select r.unread = 0 from app.msg_list_rows(test.id('m1053cs')) r where r.convo = 'r:' || test.id('renter:m1053a')));
 
+-- 7403 (REQ-1053): the date search and the Messages list stay fast: the per-car price functions never read all of program_settings,
+-- the small ones keep their plan, and the settings read this way is the row app.settings() starts from, also right after a change.
+select test.eq('7403: no per-car function reads the whole settings row',
+  (select count(*) from unnest(array['app.delivery_fee(uuid, text, jsonb)', 'app.price_quote_pre1202(uuid, timestamptz, timestamptz, jsonb)',
+     'app.price_quote(uuid, timestamptz, timestamptz, jsonb)', 'app.max_rental_days_now()', 'app.rentalcover_check_pre5820(uuid)',
+     'app.turnaround_minutes(uuid)', 'app.unpaid_hold_until(bookings)']::regprocedure[]) f
+    where pg_get_functiondef(f) ~ 'app\.settings\('), 0);
+select test.ok('7403: the settings read by column are the same settings',
+  (select (n.hst_bps, n.max_rental_days, n.delivery_base_cents, n.rentalcover_max_vehicle_value_cents) is not distinct from
+          (s.hst_bps, s.max_rental_days, s.delivery_base_cents, s.rentalcover_max_vehicle_value_cents) from app.settings_now() n, app.settings() s));
+select test.eq('7403: the list and the open conversation agree on the last message and who sent it',
+  (select count(*) from app.msg_list_rows(test.id('m1053cs')) r
+     cross join lateral (select i.body, i.by from app.msg_items(r.convo, 1) i) i
+    where r.kind <> 'g' and (r.last_body, r.last_by) is distinct from (i.body, i.by)), 0);
+select test.ok('7403: who may read is asked once per conversation, and the raw items are for the server only',
+  pg_get_functiondef('app.msg_list_rows(uuid, text)'::regprocedure) like '%keys as materialized%'
+  and not has_function_privilege('authenticated', 'app.msg_items_raw(text, integer)', 'execute')
+  and not has_function_privilege('anon', 'app.settings_now()', 'execute'));
+
 -- 7041 (REQ-215): each intent signal says where it came from: a call gives the budget and the length, the newer lead form
 -- the class; with no class said, the class of the cars viewed on the site. Fixtures start with "i7041"; addresses example.test.
 insert into leads (id, kind, email, phone, name, message, created_at) values
