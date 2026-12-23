@@ -866,6 +866,22 @@ select test.eq('P the hold is off, the expense is owed once, and the payouts are
      (select amount_cents from staff_reimbursements where field_spend_id = test.id('zrp_sp')),
      (select sum(amount_cents) from payouts where (staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'))) and status in ('pending_approval', 'approved')))),
   (select 't|t|2100|' || cents from zrp_t));
+-- 7420: on Dec 23 the released owner payouts were refused with "This payout has nothing it pays for": only the daily build tied them
+select test.eq('P each released owner payout is tied to its statement for its amount, with no build in between',
+  (select count(*) from payouts p join payout_sources s on s.payout_id = p.id and s.source = 'owner_statement' and s.source_id = p.owner_statement_id and s.released_at is null and s.amount_cents = p.amount_cents
+    where p.owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a')) and p.status in ('pending_approval', 'approved')), 2::bigint);
+insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at)
+values (test.id('owner:zrp_o'), 'bank_transfer', 'Zrp Owner', '004', '12345', 'v1.aaaa.bbbb', '1234', true, now());
+update owners set payout_invoice_choice_at = now() where id = test.id('owner:zrp_o');
+create temp table zrp_on as select id, payouts_airwallex_on as was from program_settings where id = (app.settings()).id;
+update program_settings set payouts_airwallex_on = true where id = (app.settings()).id;
+update payouts set status = 'approved', approved_by = test.id('zrm_admin'), approved_at = now(), call_approved_by = test.id('zrm_admin'), call_approved_at = now(), scheduled_for = least(scheduled_for, app.today())
+ where owner_id = test.id('owner:zrp_o') and status in ('pending_approval', 'approved');
+select test.eq('P and the send step takes it', (select r ->> 'ok' || '|' || (r ->> 'amount_cents') from payouts p, public.server_payout_claim(p.id) r where p.owner_id = test.id('owner:zrp_o') and p.status = 'approved'), 'true|41500');
+select app.payout_run_build(test.id('zrm_admin'));
+select test.eq('P a later build adds no second payout or tie', (select count(*) || '|' || count(s.id) from payouts p left join payout_sources s on s.payout_id = p.id and s.released_at is null
+   where p.owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a')) and p.status in ('pending_approval', 'approved')), '2|2');
+update program_settings s set payouts_airwallex_on = z.was from zrp_on z where s.id = z.id;
 select test.eq('P the log says who approved it and the figures',
   (select concat_ws('|', a.after ->> 'approval', a.before ->> 'total_cents') from audit_log a where a.action = 'payout_run_release_once'), (select 'The owner, test card|' || cents from zrp_t));
 select test.eq('P the same preview confirms once', test.zrp_go() ->> 'error', 'This preview was already used: preview again');
@@ -874,6 +890,7 @@ select test.ok('P it works once: a second preview is refused even when the run i
 update program_settings set payouts_held_at = null where id = (app.settings()).id;
 set session_replication_role = replica;
 update payouts set status = 'cancelled' where staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'));
+update payout_sources set released_at = now() where released_at is null and payout_id in (select id from payouts where staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a')));
 update owner_statements set status = 'void', held_at = null where id in (test.id('st:zrp'), test.id('st:zrpa'));
 update field_pay_runs set status = 'void', void_reason = 'zrp' where id = test.id('zrp_run');
 -- nothing is owed to the fixture's person any more: a later pay run would try to pay it back (99_r35c_payroll in reverse order)
