@@ -93,10 +93,15 @@ Next free migration: 7427. Next free REQ: 1290.
 Still claimed: 7415-7417/1287; 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425 and 7426 1e9dek. In trains: 7413, 7414 (4z66, held: browser test failure), 7418, 7419, 7420, 7421.
 Next free migration: 7428. Next free REQ: 1291.
 
-## THIS BLOCK IS CURRENT (Dec 23 21:58Z)
+## earlier block (Dec 23 21:58Z)
 7428 and REQ-1291: uhma6p, automatic driver licence check (Abbas Dec 23 21:36Z). 7423 (REQ-1022) also carries the website chat refusal fix.
 Still claimed: 7415-7417/1287; 7422/1289 cop6cn; 7424 be2ath; 7425, 7426 1e9dek; 7427/1290 b8a0q5.
 Next free migration: 7429. Next free REQ: 1292.
+
+## THIS BLOCK IS CURRENT (Dec 23 22:27Z)
+7429: 5sbtcc, REQ-1247/1239/1245 (alerts joined, Lens recordings), no new REQ.
+Still claimed: 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425, 7426 1e9dek; 7427/1290 b8a0q5; 7428/1291 uhma6p. 7415 (1287) in 4z70; 7416, 7417 unused. 7414/1286 held.
+Next free migration: 7430. Next free REQ: 1292.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
