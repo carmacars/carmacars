@@ -488,10 +488,18 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          P "select number, key, source, status, to_char(first_seen,'HH24:MI:SS') first, to_char(last_seen,'HH24:MI:SS') last, to_char(escalated_at,'HH24:MI:SS') esc, to_char(healed_at,'HH24:MI:SS') healed, left(detail,90) from heal_incidents where last_seen between '2026-12-23 08:05+00' and '2026-12-23 08:40+00' order by first_seen"
-          P "select action, status, to_char(created_at,'HH24:MI:SS') at, left(result,80) from heal_requests where created_at between '2026-12-23 08:05+00' and '2026-12-23 08:40+00' order by created_at"
-          echo "== earlier: 701, 702"
-          P "select number, key, status, first_seen::text, escalated_at::text, healed_at::text from heal_incidents where key ~ 'pool' order by first_seen desc limit 8"
+          P "select minute::text, engine, hits, e5xx, down, app, aborted, slow, ms_max, paths::text from crawler_minutes where engine='google' and minute between '2026-12-23 09:55+00' and '2026-12-23 10:10+00' and (e5xx>0 or slow>0 or aborted>0 or ms_max>3000)"
+          echo "== kernel and docker, 09:58 to 10:08"
+          journalctl --since '2026-12-23 09:58:00 UTC' --until '2026-12-23 10:08:00 UTC' -o short-iso 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process|carmacars-web|die|health' | grep -viE 'env|key|secret' | sed -E 's/[0-9a-f]{40,}/ID/g' | cut -c1-170 | head -20
+          for w in "2026-12-23T10:03:30Z 2026-12-23T10:06:30Z" "2026-12-23T20:05:30Z 2026-12-23T20:08:30Z"; do set -- $w
+          echo "== slow over 1 s: $1"
+          docker logs -t --since $1 --until $2 supabase-db > /tmp/w.txt 2>&1
+          sed -nE 's/^[0-9-]+T([0-9:]{8}).*duration: ([0-9]{4,})\.[0-9]+ ms.*("public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\().*/\1 \2 \3/p' /tmp/w.txt | head -25
+          echo "== timeouts"; grep -A6 -F 'statement timeout' /tmp/w.txt | grep -oE '^[0-9-]+T[0-9:]{8}|"public"\."?[a-z0-9_]+|function [a-z_.0-9]+|(p_name|p_call|p_tool|tool|name)\\*": ?\\*"[a-z_0-9]+' | uniq | head -40
+          grep -oE 'ERROR: +[a-z ]{8,50}' /tmp/w.txt | sort | uniq -c | sort -rn | head -8
+          done
+          rm -f /tmp/w.txt
+          echo "== web now"; docker inspect carmacars-web --format '{{.State.StartedAt}} restarts={{.RestartCount}}'; docker exec carmacars-web node -v
           echo "== done"
           REMOTE
   db-explain:
