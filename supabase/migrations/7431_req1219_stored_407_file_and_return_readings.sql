@@ -7,14 +7,14 @@
 --      over (returned)": 108 of them), and the job asked for a missing reading only on a finished return report. So km and
 --      fuel were never worked out and nobody was told. The return's To do now stays until its readings are in (14 days), and a
 --      return of the last 14 days with no reading and no such To do gets one, once.
--- No applied migration is edited. SCHEMA_MARKER 7430.
+-- No applied migration is edited. SCHEMA_MARKER 7431.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7430: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7431: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -36,7 +36,7 @@ begin
     from toll_tickets t where t.document_id is null and t.kind = 'toll_invoice' and t.import_batch_id is not null
                           and t.created_at >= '2026-12-12' and t.created_at < '2026-12-13';
   -- exactly the tolls that were compared with the file, or nothing
-  if v_all <> 38 or coalesce(cardinality(v_ids), 0) <> 38 then raise warning '7430: % tolls without a copy, % on the file: nothing attached', v_all, cardinality(v_ids); return; end if;
+  if v_all <> 38 or coalesce(cardinality(v_ids), 0) <> 38 then raise warning '7431: % tolls without a copy, % on the file: nothing attached', v_all, cardinality(v_ids); return; end if;
   update toll_tickets set document_id = r.document_id where id = any (v_ids);
   update toll_import_batches set document_id = r.document_id
    where document_id is null and id in (select import_batch_id from toll_tickets where id = any (v_ids));
@@ -51,7 +51,7 @@ end $$;
 select pg_temp.patch_fn('app.dh_resolved_tasks()'::regprocedure,
   $o$     and b.status::text in ('returned', 'closed', 'cancelled', 'expired', 'declined', 'no_show')$o$,
   $n$     and b.status::text in ('returned', 'closed', 'cancelled', 'expired', 'declined', 'no_show')
-     -- 7430 (REQ-1219): a return is always over; its odometer and fuel are still owed
+     -- 7431 (REQ-1219): a return is always over; its odometer and fuel are still owed
      and not (t.task_type = 'handover_details' and b.status::text in ('returned', 'closed')
               and exists (select 1 from condition_reports c where c.id = t.related_id and c.kind = 'return' and c.details_pending))$n$);
 
@@ -67,7 +67,7 @@ select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
 select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
   $o$    -- 5. a return without both readings: km and fuel cannot be worked out
 $o$,
-  $n$    -- 5. a return without both readings: km and fuel cannot be worked out (7430: with or without a finished return report)
+  $n$    -- 5. a return without both readings: km and fuel cannot be worked out (7431: with or without a finished return report)
     update tasks k set status = 'done', completed_at = now(), completion_note = 'The readings are in.'
       from bookings bk
      where k.task_type = 'return_reading_missing' and k.status in ('open', 'in_progress', 'waiting') and bk.id = k.booking_id

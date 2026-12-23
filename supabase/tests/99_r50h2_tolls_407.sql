@@ -200,7 +200,7 @@ select test.eq('read again: the logged notice gets the file, its line is left ou
 create table test.rt7_job3 as select app.job_recover_charges('2026-11-20 13:00 America/Toronto'::timestamptz) as r;
 select test.eq('read again: the next hourly run charges the renter of the notice that now has its copy',
   (select t.status || '/' || (t.amount_line_item_id is not null) from toll_tickets t where t.id = test.id('rt7:g4')), 'charged/true');
-select test.eq('read again: the To do that said it was not charged closes by itself (7430)',
+select test.eq('read again: the To do that said it was not charged closes by itself (7431)',
   (select string_agg(status, ',') from tasks where task_type = 'recover_charge_failed' and detail like '%PN-G-4%'), 'done');
 -- REQ-1232 (7342): the issuer was paid (record_ticket_paid = Paid the authority): the pay To do closes by itself
 select test.eq('pay: record_ticket_paid is the Paid the authority door', app.api_action('record_ticket_paid') ->> 'name', 'toll_authority_paid');
@@ -280,7 +280,7 @@ select test.eq('return charges: the renter is told (one extra charge email, the 
   (select count(*)::text || '/' || min(payload ->> 'charge_kind') from app_events where code = 'renter_extra_charge' and payload ->> 'booking_id' = test.dgb('DG-R')::text), '1/mileage');
 select test.eq('return charges: no release or refund by the job', (select count(*) from payments where booking_id = test.dgb('DG-R') and kind in ('release', 'refund')), 0::bigint);
 
--- REQ-1219 (7430): a return with no readings is never silent. The clean-up keeps the return's own To do (it closed 108 of them as
+-- REQ-1219 (7431): a return with no readings is never silent. The clean-up keeps the return's own To do (it closed 108 of them as
 -- "the booking is over"); a return with no such To do gets one, once; it closes by itself when the readings are in
 select test.mk_vehicle('DGQR', 'dgx_o');
 select test.mk_booking('DG-QR', 'DGQR', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
