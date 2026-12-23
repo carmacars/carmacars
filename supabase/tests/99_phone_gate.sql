@@ -195,3 +195,14 @@ insert into chat_messages (conversation_id, sender, body, at) values (test.id('p
 insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'Hi, it''s CarmaCars', now() + interval '1 minute' from phone_threads where number = '+16475550197';
 select test.eq('any reply (automatic or a person) takes them off the list', (select count(*)::text from app.lead_unanswered(now() + interval '20 minutes') where contact in ('+16475550197', 'pg_chatw@example.test')), '0');
 select test.eq('a short back-and-forth: five automatic answers a day per sender', (select auto_reply_per_sender_day::text from program_settings limit 1), '5');
+-- 7425 (LC-1841): while a chat waits for a person, the site's own answer is kept and the chat goes on waiting; a chat a member of staff took is theirs
+update chat_conversations set token = repeat('7', 64), status = 'waiting', escalated = true, assigned_to = null where id = test.id('pg-chat-w');
+select test.eq('a waiting chat may get a known answer', app.server_chat_visitor_message(repeat('7', 64), 'Can I use a debit card?') ->> 'facts_only', 'true');
+select app.server_chat_ai_reply(repeat('7', 64), '{"body": "a model reply"}');
+select app.server_chat_ai_reply(repeat('7', 64), '{"body": "By card or e-Transfer.", "facts_only": true}');
+select test.eq('only the known answer is kept, and the chat still waits', (select string_agg(m.body, '|') || ' ' || min(c.status::text) from chat_messages m join chat_conversations c on c.id = m.conversation_id
+   where c.id = test.id('pg-chat-w') and m.sender = 'ai' and m.body <> 'We have luxury cars.'), 'By card or e-Transfer. waiting');
+update chat_conversations set status = 'human', assigned_to = (select user_id from user_roles where role = 'admin' limit 1) where id = test.id('pg-chat-w');
+select app.server_chat_ai_reply(repeat('7', 64), '{"body": "Not kept.", "facts_only": true}');
+select test.ok('a chat a person took gets no automatic answer', not exists (select 1 from chat_messages where conversation_id = test.id('pg-chat-w') and body = 'Not kept.'));
+select test.eq('a closing word is not a lead waiting', (select string_agg(app.message_is_closing(b)::text, ',' order by n) from (values (1, 'Ok'), (2, 'Okay thanks!'), (3, 'ok is it free?'), (4, 'Luxury?')) v(n, b)), 'true,true,false,false');

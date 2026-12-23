@@ -39,6 +39,8 @@ export interface AgentDeps {
   /** REQ-835: the step chosen in plain code (rules.ts planStep), given what the tools returned this turn. */
   plan?: (f: ChatFacts, input: AgentInput, tools: { quote?: { car: FleetCar; q: QuoteResult; from: string; to: string }; quoteFailed?: { car: FleetCar; message: string }; rows?: { rows: SearchRow[]; from: string; to: string } }) => Step;
   facts: ChatFacts;
+  /** REQ-1145: this message names a car and its dates (rules.ts namesCarAndDates), so it is priced and no policy answers it. */
+  priced?: (f: ChatFacts, text: string) => boolean;
   quote(vehicleId: string, pickupIso: string, returnIso: string): Promise<QuoteResult>;
   search(pickupIso: string, returnIso: string, filters: Record<string, unknown>): Promise<SearchRow[]>;
   lead(args: Record<string, string | number | undefined>): Promise<{ ok: boolean; missing?: string; reference?: string }>;
@@ -233,13 +235,23 @@ export async function aiAnswer(deps: AgentDeps, input: AgentInput): Promise<stri
   return c.ok ? c.text : null;
 }
 
+/** The answer the site already has in words (the policies and the common questions), or null. REQ-1145: also used while a chat waits for a
+ *  person, so "can I pay the deposit with a debit card?" is answered at once and not left for hours. */
+export function knownAnswer(f: ChatFacts, input: Pick<AgentInput, 'text' | 'history'>): { reply: string; topic: string } | null {
+  if (escalationFor(input.text)) return null;
+  const a = policyReply(f, input.text, faqReply(f, input.text)) ?? faqReply(f, input.text);
+  const c = a && checkReply(a.reply, replyContext(f, [], input.history));
+  return a && c && c.ok ? { reply: c.text, topic: a.topic } : null;
+}
+
 export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<AgentResult> {
   const meta: AgentResult['meta'] = { tools: [] };
   const why = escalationFor(input.text);
   if (why) return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS[why], escalation: why }, meta };
 
   // REQ-1095: a question the site already answers in words (rideshare, a licence from elsewhere, after hours...) is answered, not handed over
-  const pol = policyReply(deps.facts, input.text, faqReply(deps.facts, input.text));
+  // REQ-1145: "the Elantra from Dec 24 to 26, pickup at 10 AM" asks for a price, not for our hours: it goes to the planner
+  const pol = deps.priced?.(deps.facts, input.text) ? null : policyReply(deps.facts, input.text, faqReply(deps.facts, input.text));
   if (pol) {
     const c = checkReply(pol.reply, replyContext(deps.facts, [], input.history));
     if (c.ok) return { ok: true, neurons: 0, model: 'policy', reply: withContactAsk(c.text, input), meta: { ...meta, faq: pol.topic } };

@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiAnswer, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
+import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
 import { policyReply } from './policy.ts';
-import { datesIn, nameIn, planStep, rangeIn } from './rules.ts';
+import { datesIn, nameIn, namesCarAndDates, planStep, rangeIn } from './rules.ts';
 
 // REQ-835: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
 const FACTS: ChatFacts = {
@@ -31,9 +31,36 @@ describe('dates', () => {
     assert.deepEqual(datesIn('next friday', '2026-10-19'), ['2026-10-23']);
     assert.deepEqual(rangeIn('jan 3 to jan 5', '2026-12-20'), { from: '2027-01-03', to: '2027-01-05' });
   });
+  it('reads dates written with slashes, and no fraction or 24/7 as a date (REQ-1145)', () => {
+    assert.deepEqual(rangeIn('Pickup date 12/23/2026.  Return date 12/30/2026', '2026-12-22'), { from: '2026-12-23', to: '2026-12-30' });
+    assert.deepEqual(rangeIn('23/12/2026 - 30/12/26', '2026-12-22'), { from: '2026-12-23', to: '2026-12-30' });
+    assert.deepEqual(rangeIn('12/23 to 1/2', '2026-12-22'), { from: '2026-12-23', to: '2027-01-02' });
+    assert.deepEqual(datesIn('from 23rd December 2026', '2026-12-22'), ['2026-12-23']);
+    for (const no of ['are you open 24/7', 'call 416/555/1234', 'is it 1/2 price']) assert.deepEqual(datesIn(no, '2026-12-22'), [], no);
+  });
 });
 
 describe('chat in plain code', () => {
+  it('keeps the pickup day a visitor gave and asks only for the return, then quotes (REQ-1145, LC-1822)', async () => {
+    const say = (body: string): Turn => ({ sender: 'visitor', body });
+    const h = [say('Corolla, from 23rd December 2026')];
+    const one = await runAgent(deps(), { history: [], text: h[0]!.body, email: 'a@b.ca' });
+    assert.match(one.reply!, /2026-12-23.*What day will you bring the car back/);
+    calls.length = 0;
+    const two = await runAgent(deps(), { history: [...h, { sender: 'ai', body: one.reply! }], text: 'Return date 12/30/2026', email: 'a@b.ca' });
+    assert.deepEqual(calls, ['quote v1 2026-12-23T10:00:00-04:00 2026-12-30T10:00:00-04:00']);
+    assert.match(two.reply!, /\$133\.34/);
+  });
+  it('prices a named car on dates before any policy answer, and answers a policy question while a person is awaited (REQ-1145)', async () => {
+    calls.length = 0;
+    const text = 'I want the Toyota Corolla from December 24 to December 26. Pickup at 10 AM and return at 10 AM. Is it available?';
+    await runAgent({ ...deps(), priced: namesCarAndDates }, { history: [], text });
+    assert.equal(calls.length, 1);
+    assert.match(knownAnswer(FACTS, { history: [], text: 'I just wanted to know if I could use a debit card to pay the deposit instead of a credit card because I don\'t have one in my name.' })?.reply ?? '', /e-Transfer|card/);
+    assert.equal(knownAnswer(FACTS, { history: [], text: 'okay so where is he' }), null);
+    assert.equal(knownAnswer(FACTS, { history: [], text: 'No one contacted me yet' })?.topic, 'offer_status');
+    assert.equal(planStep(FACTS, { history: [], text: 'Yes' }).action, 'reply');
+  });
   it('quotes a named car on dates through the pricing tool, then asks for the details', async () => {
     calls.length = 0;
     const r = await runAgent(deps(), { history: [], text: 'How much is the Corolla from 2026-11-02 to 2026-11-04?' });
