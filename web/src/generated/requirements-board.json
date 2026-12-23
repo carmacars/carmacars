@@ -8946,7 +8946,7 @@
   "status": "in progress",
   "asked": "Dec 9 2026 04:49 UTC",
   "done_when": "scheduled runs stop failing.",
-  "reason": "Dec 23, audits run 51258596886: 8 of 10 crawl jobs clean. Fixed after it: React error 418 on /admin/field-jobs (a dialog inside a paragraph, web/src/features/field-cards/StaffCards.tsx, and four more panels), car titles that differ only by trim, a title over 70 characters, two...",
+  "reason": "Dec 23, audits run 51334282275 on the live 4z57: all 10 crawl, link and SEO jobs clean; the one red job was a car page's first byte (321 ms against 200), a limit taken from a local measurement, now 400 from three live ones (docs/perf/response-budget.json). Earlier, audits run ...",
   "test": "web/tests/lint/component-rules.mjs (dialog-in-p)"
  },
  {
