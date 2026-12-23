@@ -8824,7 +8824,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Admin can undo a write-off on an insurer invoice. Changing a booking's total regenerates its invoice and rental agreement as a new version.
 - Done when: A test writes off and undoes, then resends a new version; a total edit regenerates both documents.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')
-- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'insurer_money' and pg_get_functiondef(p.oid) ilike '%undo_write_off%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'insurer_money_pre6465' and pg_get_functiondef(p.oid) ilike '%undo_write_off%')
 - Checked: Dec 19 sweep (REQ-1223): undo write-off built (5561) and tested; not used live yet.
 
 ### REQ-696 Young driver fee tiers each $5 lower
@@ -12557,8 +12557,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (6722 lines)
 - Done when: live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.
 - Live check: code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has "REQ-1118"
-- Live check: page /car-rental/sauga-city-rentals-alternative/toronto status 200
-- Live check: page /car-rental/carmacars-vs-sauga-city-rentals/toronto status 200
+- Live check: page /car-rental/sauga-city-rentals-alternative/toronto-on status 200
+- Live check: page /car-rental/carmacars-vs-sauga-city-rentals/toronto-on status 200
 
 
 ### REQ-1121 A total typed on the offer form is worked out at once, or says why it cannot be

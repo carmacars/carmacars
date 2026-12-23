@@ -11829,7 +11829,7 @@
     "live_checks": [
       "code supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql has \"undo_write_off\"",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')",
-      "sql select exists (select 1 from pg_proc p where p.proname = 'insurer_money' and pg_get_functiondef(p.oid) ilike '%undo_write_off%')"
+      "sql select exists (select 1 from pg_proc p where p.proname = 'insurer_money_pre6465' and pg_get_functiondef(p.oid) ilike '%undo_write_off%')"
     ]
   },
   {
@@ -17010,8 +17010,8 @@
     "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)",
     "live_checks": [
       "code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has \"REQ-1118\"",
-      "page /car-rental/sauga-city-rentals-alternative/toronto status 200",
-      "page /car-rental/carmacars-vs-sauga-city-rentals/toronto status 200"
+      "page /car-rental/sauga-city-rentals-alternative/toronto-on status 200",
+      "page /car-rental/carmacars-vs-sauga-city-rentals/toronto-on status 200"
     ]
   },
   {
