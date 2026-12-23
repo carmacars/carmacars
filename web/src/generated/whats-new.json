@@ -1179,13 +1179,14 @@
    "seq": 0,
    "summary": "What went live on December 23, 2026.",
    "sections": {
+    "staff": [
+     "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
+     "The site checks each licence for you. Compare the selfie with the licence photo, then approve."
+    ],
     "admins": [
      "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
      "The Field jobs page opens without drawing itself a second time.",
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
-    ],
-    "staff": [
-     "The site checks each licence for you. Compare the selfie with the licence photo, then approve."
     ],
     "renters": [
      "Car photos show sooner on a phone and use less of your data."
