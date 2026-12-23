@@ -212,7 +212,7 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
     style={[s.card, style, press.pressed && { backgroundColor: color.field }, { transform: press.transform }]}>{children}</AnimatedPressable>;
 }
 
-/** The red glow in the corner of the website's dark hero panels (admin-ui.css .ad-today::before, the renter's Now panel):
+/** The red glow in the corner of the website's dark hero panels (admin-ui.css .adm-today::before, the renter's Now panel):
  *  radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%). Put it first inside a dark View with
  *  overflow hidden; it draws behind the rest and takes no touches. */
 export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' }) {

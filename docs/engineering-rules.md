@@ -90,6 +90,14 @@ of the Nov 9 build): of 40.5 MiB, 30.7 MiB are Turbopack's server chunks, and 16
 copies of the same modules compiled into each route's chunks. Removing that duplication is the large win (see
 `docs/releases/r35.md`, security audit).
 
+## Class and id names ad blockers hide (REQ-1126)
+
+Ad blockers (EasyList, uBlock) hide any element whose class or id is an ad name. Admin and staff pages once used the prefix
+`ad-` and looked blank in a browser with an ad blocker, although the data loaded. Never start a class or id name with `ad`,
+`ads`, `advert`, `sponsor`, `banner` or `promo`. The admin prefix is `adm-`. `web/tests/lint/filter-safe.mjs` (part of
+`npm run lint`) fails on these names. A branch made before the rename: run it with `--fix`, regenerate `css.gen.ts`
+(`apps/carmacars-native/scripts/css-native.mjs`), commit, then merge.
+
 ## Standing owner rules (REQ-113, REQ-120, REQ-226, REQ-410, REQ-441, REQ-533)
 
 - Every CarmaCars change is also built into each of the owner's other builds (REQ-120).

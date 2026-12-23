@@ -43,7 +43,7 @@ export default async function OwnerRewardsAdmin() {
           : <>{String(x.ship_to ?? '')}<br /><span className="small muted">{[x.size ? `Size ${String(x.size)}` : '', x.phone ? String(x.phone) : ''].filter(Boolean).join(' · ')}</span></>) },
         { key: 'created_at', label: 'Asked', render: (x) => t(x.created_at) },
         { key: 'act', label: '', render: (x) => (x.kind === 'upgrade'
-          ? <span className="ad-actions">
+          ? <span className="adm-actions">
               <Act action="owner_reward_upgrade_decide" payload={{ id: x.id, approve: 'yes' }} label="Approve" variant="primary" refresh={refresh} done="Approved. The owner has their code." testId={`orw-approve-${String(x.id).slice(0, 8)}`} title="Approve the free upgrade"
                 fields={[{ name: 'amount_cents', label: 'What CarmaCars covers (the price difference)', type: 'money', required: true, value: x.default_cost_cents }, { name: 'note', label: 'A line for the owner (optional)', type: 'text', wide: true }]} />
               <Act action="owner_reward_upgrade_decide" payload={{ id: x.id, approve: 'no' }} label="Decline" variant="quiet" refresh={refresh} done="Declined. The owner was told why." testId={`orw-decline-${String(x.id).slice(0, 8)}`} title="Decline the upgrade"

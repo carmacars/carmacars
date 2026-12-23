@@ -345,7 +345,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
                     <Thumb car={cars[v.id]} label={v.label} />
                     <span className="mcal__abody"><b>{v.label}</b><span>{[cars[v.id]?.code, v.plate].filter(Boolean).join(' · ')}{e.renter ? ` · ${e.renter}` : ''}{e.booking_number ? ` · ${e.booking_number}` : ''}</span>
                       {e.type !== 'booking' && <span>{text(e)}</span>}
-                      {e.clash?.length ? <b className="ad-late" data-testid="cal-agenda-clash">Dates taken: clashes with {e.clash.join(', ')}</b> : null}</span>
+                      {e.clash?.length ? <b className="adm-late" data-testid="cal-agenda-clash">Dates taken: clashes with {e.clash.join(', ')}</b> : null}</span>
                     <span className={`mcal__akind mcal__item ${cls(e, now).replace('has-clash', '').replace('is-late', '')}`}>{kindOf(e)}</span>
                   </button></li>); })}</ul>
               </section>));
@@ -363,7 +363,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
                     <span className={i > 0 && d.getDate() === 1 ? 'mcal__wd mcal__mo' : 'mcal__wd'}>{new Intl.DateTimeFormat('en-CA', i > 0 && d.getDate() === 1 ? { month: 'short' } : { weekday: 'short' }).format(d).replace('.', '')}</span><b>{d.getDate()}</b></div>); })}
               </div>
             </div>
-            {vehicles.length === 0 && <div className="mcal__empty" data-testid="cal-empty"><p className="ad-empty">{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</p>
+            {vehicles.length === 0 && <div className="mcal__empty" data-testid="cal-empty"><p className="adm-empty">{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</p>
               {dirty && <button className="btn btn--ghost btn--sm" type="button" onClick={clear}>Clear the search and filters</button>}</div>}
             {win.before > 0 && <div style={{ height: win.before }} aria-hidden="true" />}
             {rows.slice(win.start, win.end).map((r) => { if (r.kind === 'group') return (
@@ -443,9 +443,9 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
               {confirm.preview.offer_must_be_resent && <p className="pt-note small">An offer is out. This withdraws it and sends a new version.</p>}
               {confirm.preview.renter_must_approve && <p className="pt-note small" data-testid="cal-renter-approval">The renter must approve this change. Nothing moves until they agree.</p>}
               {!confirm.preview.refusal && (
-                <form className="ad-form" onSubmit={(e) => { e.preventDefault(); apply(); }}>
+                <form className="adm-form" onSubmit={(e) => { e.preventDefault(); apply(); }}>
                   <div className="field"><label className="label" htmlFor="cal-reason">Reason</label><input className="input" id="cal-reason" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus /></div>
-                  {(confirm.preview.renter_must_approve || confirm.preview.offer_must_be_resent) && <div className="field"><label className="label" htmlFor="cal-msg">Message to the renter</label><textarea className="input ad-textarea" id="cal-msg" value={msg} onChange={(e) => setMsg(e.target.value)} /></div>}
+                  {(confirm.preview.renter_must_approve || confirm.preview.offer_must_be_resent) && <div className="field"><label className="label" htmlFor="cal-msg">Message to the renter</label><textarea className="input adm-textarea" id="cal-msg" value={msg} onChange={(e) => setMsg(e.target.value)} /></div>}
                   <div className="row"><><button className="btn btn--primary btn--sm" type="submit" disabled={pending || !reason.trim()} data-testid="cal-apply" aria-describedby="why-mastercalendar-339">{pending ? 'Working' : 'Confirm the move'}</button><WhyDisabled id="why-mastercalendar-339" why={((!reason.trim())) ? 'Write the reason first' : null} /></><button className="btn btn--ghost btn--sm" type="button" onClick={cancel}>Cancel</button></div>
                 </form>
               )}

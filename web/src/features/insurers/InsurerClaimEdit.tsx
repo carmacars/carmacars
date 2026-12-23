@@ -64,7 +64,7 @@ export function InsurerClaimEdit({ x, insurers, adjusters = [], compact = x.bill
     setMsg({ ok: true, text: 'Saved.' }); setOpen(false); router.refresh();
   });
   const input = (k: K, l: string, type = 'text') => (
-    <div className="field ad-field" key={k}><label className="label" htmlFor={`ic-${k}`}>{l}</label>
+    <div className="field adm-field" key={k}><label className="label" htmlFor={`ic-${k}`}>{l}</label>
       <TypedInput className="input" id={`ic-${k}`} type={type} value={f[k]} onChange={set(k)} data-testid={`ic-${k}`} /></div>);
   const insurerName = insurers.find((i) => i.id === x.insurer_id)?.name;
   // a booking billed to the renter: only the way to start billing an insurer, no card
@@ -73,7 +73,7 @@ export function InsurerClaimEdit({ x, insurers, adjusters = [], compact = x.bill
     return <p className="small"><button className="btn btn--ghost btn--sm" type="button" onClick={() => { setOpen(true); setF((s) => ({ ...s, bill_to: 'insurer' })); }} data-testid="ic-bill-insurer">Bill an insurer instead</button></p>;
   }
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="ic-h" data-testid="insurer-claim-edit">
+    <section className="pt-card adm-card stack" aria-labelledby="ic-h" data-testid="insurer-claim-edit">
       <div className="pt-card__head"><h2 className="d4" id="ic-h">Insurance claim and adjuster</h2>
         {!open && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(true)} data-testid="ic-open">Edit</button>}</div>
       {!open && <p className="small">
@@ -81,33 +81,33 @@ export function InsurerClaimEdit({ x, insurers, adjusters = [], compact = x.bill
         {x.claim_number ? ` Claim ${x.claim_number}.` : ''}{x.adjuster_name ? ` Adjuster ${x.adjuster_name}` : ''}{x.adjuster_phone ? `, ${x.adjuster_phone}` : ''}{x.adjuster_email ? `, ${x.adjuster_email}` : ''}
         {!x.claim_number && !x.adjuster_name && x.bill_to === 'renter' ? ' No claim recorded.' : ''}</p>}
       {open && <div className="stack">
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="ic-bill_to">Bill to</label>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor="ic-bill_to">Bill to</label>
             <select className="input" id="ic-bill_to" value={f.bill_to} onChange={set('bill_to')} data-testid="ic-bill_to">{BILL.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-          <div className="field ad-field"><label className="label" htmlFor="ic-insurer_id">Insurer</label>
+          <div className="field adm-field"><label className="label" htmlFor="ic-insurer_id">Insurer</label>
             <select className="input" id="ic-insurer_id" value={f.insurer_id} onChange={set('insurer_id')} data-testid="ic-insurer_id">
               <option value="">Choose</option>{insurers.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}<option value="new">Not listed: add it</option></select></div>
-          {f.insurer_id === 'new' && <div className="field ad-field"><label className="label" htmlFor="ic-insurer_name">Insurer&apos;s name</label>
+          {f.insurer_id === 'new' && <div className="field adm-field"><label className="label" htmlFor="ic-insurer_name">Insurer&apos;s name</label>
             <input className="input" id="ic-insurer_name" value={insName} onChange={(e) => setInsName(e.target.value)} data-testid="ic-insurer_name" /></div>}
           {input('claim_number', 'Claim number')}
-          <div className="field ad-field"><label className="label" htmlFor="ic-adjuster">Adjuster</label>
+          <div className="field adm-field"><label className="label" htmlFor="ic-adjuster">Adjuster</label>
             <select className="input" id="ic-adjuster" value={adj} onChange={(e) => setAdj(e.target.value)} data-testid="ic-adjuster">
               <option value="">None yet</option>{mine.map((a) => <option key={a.id} value={a.id}>{a.name ?? a.email}{a.name && a.email ? ` (${a.email})` : ''}</option>)}
               <option value="new">{mine.length ? 'Another adjuster: add them' : 'Add the adjuster'}</option></select></div>
           {adj === 'new' && <>{input('adjuster_name', 'Adjuster\'s name')}{input('adjuster_phone', 'Adjuster\'s phone', 'tel')}{input('adjuster_email', 'Adjuster\'s email', 'email')}</>}
           {input('policy_number', 'Policy number')}
           {input('policy_province', 'Policy province')}
-          <div className="field ad-field"><label className="label" htmlFor="ic-authorized_daily_rate">Authorized daily rate ($, empty: the rate sheet)</label>
+          <div className="field adm-field"><label className="label" htmlFor="ic-authorized_daily_rate">Authorized daily rate ($, empty: the rate sheet)</label>
             <TypedInput className="input" id="ic-authorized_daily_rate" type="number" value={f.authorized_daily_rate} data-testid="ic-authorized_daily_rate"
               onChange={(e) => { const v = e.target.value; setF((s) => ({ ...s, authorized_daily_rate: v })); setTotal(v.trim() && days ? ((Math.round(Number(v) * 100) * days) / 100).toFixed(2) : ''); }} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="ic-total">Or the total authorized ($, {days ? `${days} day${days === 1 ? '' : 's'}` : 'set the days first'})</label>
+          <div className="field adm-field"><label className="label" htmlFor="ic-total">Or the total authorized ($, {days ? `${days} day${days === 1 ? '' : 's'}` : 'set the days first'})</label>
             <TypedInput className="input" id="ic-total" type="number" value={total} data-testid="ic-total" disabled={!days}
               onChange={(e) => { const v = e.target.value; setTotal(v); setF((s) => ({ ...s, authorized_daily_rate: v.trim() && days ? (Math.round((Number(v) * 100) / days) / 100).toFixed(2) : '' })); }} />
             {total.trim() && billed != null && Number.isFinite(typedTotal) && billed !== typedTotal && <span className="small" role="note" data-testid="ic-total-note">
               That is ${(Math.round(typedTotal / days) / 100).toFixed(2)} a day, which bills ${(billed / 100).toFixed(2)}. To bill exactly ${(typedTotal / 100).toFixed(2)}, type that amount on the invoice line.</span>}</div>
           {input('authorized_days', 'Authorized days', 'number')}
           {input('authorized_until', 'Authorized until', 'date')}
-          <div className="field ad-field"><label className="label" htmlFor="ic-reason">Reason (needed when the rate differs from the rate sheet)</label>
+          <div className="field adm-field"><label className="label" htmlFor="ic-reason">Reason (needed when the rate differs from the rate sheet)</label>
             <input className="input" id="ic-reason" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="ic-reason" /></div>
         </div>
         {f.bill_to !== init.bill_to && <p className="small" role="note">Changing who pays prices the booking again: the insurer&apos;s share and the renter&apos;s share are recalculated.</p>}

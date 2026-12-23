@@ -23,7 +23,7 @@ export default async function StyleGuide({ searchParams }: { searchParams: Promi
         tabs={<SegTabs label="Sample tabs" current={tab} items={[{ href: '/admin/style-guide', label: 'First tab', count: 3 }, { href: '/admin/style-guide?tab=b', label: 'Second tab' }]} />} />
       <Card title="Buttons">
         <p className="small muted">One shape everywhere: the pill. Primary (red) is the one main action of a screen; black is a firm action; ghost is secondary; quiet sits in a row of text.</p>
-        <div className="ad-actions">
+        <div className="adm-actions">
           <button type="button" className="btn btn--primary">Primary</button><button type="button" className="btn">Black</button>
           <button type="button" className="btn btn--ghost">Ghost</button><button type="button" className="btn btn--quiet">Quiet</button>
           <button type="button" className="btn btn--primary btn--sm">Small</button><><button type="button" className="btn btn--sm" disabled aria-describedby="why-page-28">Disabled</button><WhyDisabled id="why-page-28" why={((true)) ? 'An example: a greyed-out button says what to do first' : null} /></>
@@ -32,11 +32,11 @@ export default async function StyleGuide({ searchParams }: { searchParams: Promi
       <Card title="Tabs and filter chips">
         <p className="small muted">Tabs move between parts of a page (each has an address). Chips filter a list.</p>
         <SegTabs label="Example sections" current="/admin/style-guide" items={[{ href: '/admin/style-guide', label: 'Overview' }, { href: '/admin/style-guide?tab=b', label: 'Money', count: 2 }, { href: '/admin/style-guide?tab=c', label: 'Documents' }]} />
-        <nav className="ad-filters" aria-label="Example filters"><a href="#all" aria-current="page">All</a><a href="#out">Out now</a><a href="#booked">Booked</a></nav>
+        <nav className="adm-filters" aria-label="Example filters"><a href="#all" aria-current="page">All</a><a href="#out">Out now</a><a href="#booked">Booked</a></nav>
       </Card>
-      <div className="ad-cols ad-cols--2">
+      <div className="adm-cols adm-cols--2">
         <Card title="Status badges" aside={<span className="pt__count">4</span>}>
-          <p className="ad-actions">{['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent', 'returned', 'cancelled'].map((s) => <Badge key={s} s={s} />)}</p>
+          <p className="adm-actions">{['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent', 'returned', 'cancelled'].map((s) => <Badge key={s} s={s} />)}</p>
           <p className="small muted">A badge always says its word: colour is never the only signal.</p>
         </Card>
         <Card title="Details"><Kv rows={[['Pickup', 'Nov 12, 10:00 am'], ['Return', 'Nov 15, 10:00 am'], ['Renter', 'Sam Example']]} /></Card>

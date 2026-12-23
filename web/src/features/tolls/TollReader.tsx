@@ -149,13 +149,13 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
 
   return (
     <div className="stack" data-testid="toll-reader">
-      <section className="pt-card ad-card ad-form" aria-labelledby="tr-1"><h2 className="d4" id="tr-1">The notice or statement</h2>
+      <section className="pt-card adm-card adm-form" aria-labelledby="tr-1"><h2 className="d4" id="tr-1">The notice or statement</h2>
         <p className="small muted">A PDF with text is read from its text with the issuer&apos;s reading profile. A scan or a photo is read by the vision model{ctx ? ` (${ctx.vision.used.toLocaleString('en-CA')} of ${ctx.vision.limit.toLocaleString('en-CA')} neurons used today)` : ''}. A CSV uses its column mapping.</p>
-        <div className="ad-fields">
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor="tr-file">File (PDF, JPEG, PNG or CSV, under 15 MB)</label>
+        <div className="adm-fields">
+          <div className="field adm-field adm-field--wide"><label className="label" htmlFor="tr-file">File (PDF, JPEG, PNG or CSV, under 15 MB)</label>
             <input className="input" id="tr-file" type="file" accept="application/pdf,image/jpeg,image/png,.csv,text/csv" data-testid="toll-read-file" disabled={busy}
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); setCsv(null); setSteps([]); setErr(null); }} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="tr-prof">Reading profile</label>
+          <div className="field adm-field"><label className="label" htmlFor="tr-prof">Reading profile</label>
             <select className="select" id="tr-prof" value={profileId} onChange={(e) => setProfileId(e.target.value)} disabled={busy}>
               <option value="auto">Find it from the text</option>{textProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
         </div>
@@ -166,15 +166,15 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
         <div className="row"><><button className="btn btn--primary btn--sm" type="button" disabled={!file || !ctx || busy} onClick={read} data-testid="toll-read-run" aria-describedby="why-tollreader-139">{busy ? 'Reading' : 'Read it'}</button><WhyDisabled id="why-tollreader-139" why={((!file) || (!ctx)) ? (!file) ? 'Choose the file first' : 'Wait for the page to finish loading' : null} /></></div>
       </section>
       {csv && (
-        <section className="pt-card ad-card ad-form" aria-labelledby="tr-2"><h2 className="d4" id="tr-2">Columns</h2>
-          <div className="ad-fields">
-            <div className="field ad-field"><label className="label" htmlFor="tr-op">Issuer</label><input className="input" id="tr-op" value={csv.operator} onChange={(e) => setCsv({ ...csv, operator: e.target.value })} /></div>
-            <div className="field ad-field"><label className="label" htmlFor="tr-k">Kind</label><select className="select" id="tr-k" value={csv.kind} onChange={(e) => setCsv({ ...csv, kind: e.target.value as Kind })}>
+        <section className="pt-card adm-card adm-form" aria-labelledby="tr-2"><h2 className="d4" id="tr-2">Columns</h2>
+          <div className="adm-fields">
+            <div className="field adm-field"><label className="label" htmlFor="tr-op">Issuer</label><input className="input" id="tr-op" value={csv.operator} onChange={(e) => setCsv({ ...csv, operator: e.target.value })} /></div>
+            <div className="field adm-field"><label className="label" htmlFor="tr-k">Kind</label><select className="select" id="tr-k" value={csv.kind} onChange={(e) => setCsv({ ...csv, kind: e.target.value as Kind })}>
               <option value="toll_invoice">Tolls</option><option value="ticket">Tickets</option><option value="camera_offence">Camera offences</option><option value="parking">Parking</option></select></div>
-            <div className="field ad-field"><label className="label" htmlFor="tr-o">Dates are written</label><select className="select" id="tr-o" value={csv.order ?? 'auto'} onChange={(e) => setCsv({ ...csv, order: e.target.value as Rules['date_order'] })}>
+            <div className="field adm-field"><label className="label" htmlFor="tr-o">Dates are written</label><select className="select" id="tr-o" value={csv.order ?? 'auto'} onChange={(e) => setCsv({ ...csv, order: e.target.value as Rules['date_order'] })}>
               <option value="auto">Find out from the dates</option><option value="ymd">Year, month, day</option><option value="mdy">Month, day, year</option><option value="dmy">Day, month, year</option></select></div>
           </div>
-          <div className="ad-mapping">{csv.rows[csv.header]!.map((h, i) => (
+          <div className="adm-mapping">{csv.rows[csv.header]!.map((h, i) => (
             <div key={i} className="field"><label className="label" htmlFor={`tr-c${i}`}>{h || `Column ${i + 1}`}</label>
               <select className="select" id={`tr-c${i}`} value={csv.map[String(i)] ?? ''} onChange={(e) => setCsv({ ...csv, map: { ...csv.map, [String(i)]: e.target.value } })}><option value="">Not used</option>{CSV_TARGETS.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
               <span className="small muted">{csv.rows[csv.header + 1]?.[i]}</span></div>))}</div>
@@ -186,7 +186,7 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
           </div>
         </section>
       )}
-      {steps.length > 0 && <ol className="small ad-steps" role="status" aria-live="polite" data-testid="toll-read-steps">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
+      {steps.length > 0 && <ol className="small adm-steps" role="status" aria-live="polite" data-testid="toll-read-steps">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
     </div>
   );

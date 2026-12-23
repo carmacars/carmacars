@@ -86,7 +86,7 @@ export function TripForm({ cars, carId, email, initial, onDone }: { cars?: Array
           <input className="input" id={`tg-${id}`} maxLength={40} value={guest} onChange={(e) => setGuest(e.target.value)} /></div>
       </div>
       <><button type="submit" className="btn btn--primary btn--sm" disabled={pending || !vehicle || !from || !to} aria-describedby="why-turosync-88">{pending ? 'Adding' : email ? 'Add this trip' : 'Add the trip'}</button><WhyDisabled id="why-turosync-88" why={((!vehicle) || (!from) || (!to)) ? (!vehicle) ? 'Choose the car first' : (!from) ? 'Choose the start date first' : 'Enter who it goes to first' : null} /></>
-      {err && <p className="small ad-late" role="alert">{err}</p>}
+      {err && <p className="small adm-late" role="alert">{err}</p>}
     </form>
   );
 }
@@ -105,7 +105,7 @@ function WhichCar({ r, cars, onClose, onDone }: { r: TuroReview; cars: Array<{ i
     (d) => { dlg.current?.close(); if (d.status === 'review') onDone('', { vehicle }); });
   const plate = (p: string | null) => (p ? ` · plate ends ${p.toUpperCase()}` : '');
   return (
-    <dialog ref={dlg} className="ad-dialog cs-which" aria-labelledby={`wc-${r.id}`} data-testid="turo-which-car" onClose={onClose}>
+    <dialog ref={dlg} className="adm-dialog cs-which" aria-labelledby={`wc-${r.id}`} data-testid="turo-which-car" onClose={onClose}>
       <h2 className="d4" id={`wc-${r.id}`}>Which car is this?</h2>
       <p className="small">Turo calls it <b>{r.vehicle_hint ?? 'a car'}</b>{r.trip_id ? `, trip ${r.trip_id}` : ''}{r.starts_at ? `, ${at(r.starts_at)} to ${at(r.ends_at)}` : ''}{r.guest_name ?? r.guest_first_name ? ` (${r.guest_name ?? r.guest_first_name})` : ''}.</p>
       {guesses.length > 0 && <p className="small muted">Best guesses first.</p>}
@@ -123,7 +123,7 @@ function WhichCar({ r, cars, onClose, onDone }: { r: TuroReview; cars: Array<{ i
           <button type="button" className="btn btn--quiet btn--sm" onClick={() => dlg.current?.close()}>Not now</button>
         </div>
       </form>
-      {err && <p className="small ad-late" role="alert">{err}</p>}
+      {err && <p className="small adm-late" role="alert">{err}</p>}
     </dialog>
   );
 }
@@ -144,7 +144,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
   const whichId = which ?? (!urlDone && urlPick && turo.review.some((r) => r.id === urlPick && r.pick) ? urlPick : null);
   const whichR = turo.review.find((r) => r.id === whichId);
   return (
-    <section className="pt-card ad-card cs-turo" id="turo" aria-labelledby="turo-h" data-testid="turo-panel">
+    <section className="pt-card adm-card cs-turo" id="turo" aria-labelledby="turo-h" data-testid="turo-panel">
       <h2 className="d4" id="turo-h">Turo by email</h2>
       <p /* density-allow: setup note with a status */ className="small">Turo has no calendar link. Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled; those
         emails reach us from rent@&apos;s Gmail (or forwarded to <b>{turo.address}</b>) and each one blocks its car here within a minute (the
@@ -185,7 +185,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
             <li key={l.id}><span className="muted">{at(l.received_at)}</span> {STATUS[l.status] ?? l.status}{METHOD[l.method] ?? ''}: {l.audit ?? l.reason}</li>))}</ul>
           <p className="small muted">Only what was read is kept (the car, dates, trip number, the guest&apos;s name and phone when Turo shows them), never the email itself. The log is kept 90 days.</p>
         </details>)}
-      {err && <p className="small ad-late" role="alert">{err}</p>}
+      {err && <p className="small adm-late" role="alert">{err}</p>}
       {msg && <p className="small" role="status" data-testid="turo-msg">{msg}</p>}
     </section>
   );
@@ -245,10 +245,10 @@ export function TuroCar({ car, enabled, bookingBase, onDone }: { car: TuroCarDat
         <div className="cs-block" data-testid="turo-block">
           <h4 className="cs-h">Block on Turo</h4>
           <p className="small muted">Turo cannot read our calendar. Block these dates on the car&apos;s Turo calendar, then tick Done on Turo.</p>
-          <ul className="ad-list">
+          <ul className="adm-list">
             {car.turo.block.map((b) => (
               <li key={b.booking_id} data-testid="turo-block-item"><span><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(b.booking_number)}`}>{b.booking_number}</Link>: block {at(b.starts_at)} to {at(b.ends_at)}
-                {b.was ? <span className="small ad-late"> (dates changed: free {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</span> : ''}</span>
+                {b.was ? <span className="small adm-late"> (dates changed: free {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</span> : ''}</span>
                 <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => act('turo_block_done', { booking: b.booking_id }, 'Ticked')}>Done on Turo</button></li>))}
             {car.turo.free.map((b) => (
               <li key={b.booking_id} data-testid="turo-free-item"><span>{b.booking_number} ({b.why}): free {at(b.starts_at)} to {at(b.ends_at)} on Turo</span>
@@ -256,7 +256,7 @@ export function TuroCar({ car, enabled, bookingBase, onDone }: { car: TuroCarDat
           </ul>
         </div>
       )}
-      {err && <p className="small ad-late" role="alert">{err}</p>}
+      {err && <p className="small adm-late" role="alert">{err}</p>}
     </div>
   );
 }

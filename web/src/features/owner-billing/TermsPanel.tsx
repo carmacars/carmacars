@@ -103,7 +103,7 @@ function TermsPanelTermsForm({ base, scope, ownerId, vehicleId, today, paths, si
   }); };
   return (
     <form className="stack" noValidate aria-label={scope === 'owner' ? 'The owner\'s terms' : 'This car\'s terms'} data-testid={testId} onSubmit={(e) => { e.preventDefault(); submit(false); }}>
-      <div className="ad-fields ob-terms">
+      <div className="adm-fields ob-terms">
         {FIELDS.map(([k, l, kind]) => (
           <div key={k} className="field"><label className="label" htmlFor={`${uid}-${k}`}>{l}</label>
             <input className="input" id={`${uid}-${k}`} inputMode="decimal" value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value })} data-testid={`terms-${k}`}
@@ -142,7 +142,7 @@ export function TermsPanel({ data, ownerId, today }: { data: TermsData; ownerId:
       <section className="pt-card stack" aria-labelledby="tp-owner"><h2 className="d4" id="tp-owner">The owner&apos;s terms (default for their cars)</h2>
         <p className="small">{cur ? `In force from ${day(cur.effective_from)}${cur.effective_to ? ` to ${day(cur.effective_to)}` : ''}.` : 'Nothing negotiated: the standard grid applies.'}{data.standard ? ` Standard grid: ${money(data.standard.insurance_fee_cents)} insurance, ${money(data.standard.tracker_fee_cents)} tracker, ${pctOf(data.standard.revenue_share_bps)}% share.` : ''}</p>
         <TermsPanelTermsForm base={cur ?? { insurance_fee_cents: null, tracker_fee_cents: null, revenue_share_bps: null, install_fee_cents: null, first_last_cents: null }} scope="owner" ownerId={ownerId} today={today} paths={paths} testId="terms-owner-form" />
-        {data.owner.rows.length > 0 && <ul className="ad-list small">{data.owner.rows.map((r) => <li key={r.id}><span>From {day(r.effective_from)}{r.effective_to ? ` to ${day(r.effective_to)}` : ''}</span>
+        {data.owner.rows.length > 0 && <ul className="adm-list small">{data.owner.rows.map((r) => <li key={r.id}><span>From {day(r.effective_from)}{r.effective_to ? ` to ${day(r.effective_to)}` : ''}</span>
           <span>{[r.insurance_fee_cents !== null && `${money(r.insurance_fee_cents)} insurance`, r.tracker_fee_cents !== null && `${money(r.tracker_fee_cents)} tracker`, r.revenue_share_bps !== null && `${pctOf(r.revenue_share_bps)}% share`,
             r.install_fee_cents !== null && `${money(r.install_fee_cents)} install`, r.first_last_cents !== null && `${money(r.first_last_cents, { cents: true })} first and last`].filter(Boolean).join(', ') || 'grid'}{r.note ? ` · ${r.note}` : ''}</span></li>)}</ul>}
       </section>

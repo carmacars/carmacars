@@ -12,7 +12,7 @@ export function BankLines({ v, page }: { v: BankLinesView; page: string }) {
   const RF = [page];
   return (
     <div className="stack" data-testid="bank-lines">
-      <nav className="ad-tabs" aria-label="Bank lines">
+      <nav className="adm-tabs" aria-label="Bank lines">
         {STATUS.map(([k, l]) => (
           <Link prefetch={false} scroll={false} key={k} href={`${page}?tab=bank&status=${k}`} aria-current={v.status === k ? 'page' : undefined}>{l}{v.counts[k] ? <span className="pt__count">{v.counts[k]}</span> : null}</Link>
         ))}
@@ -27,7 +27,7 @@ export function BankLines({ v, page }: { v: BankLinesView; page: string }) {
             {r.status === 'matched' ? <span className="small muted"><br />{r.matched_label ?? MATCH_LABEL[r.match_kind ?? ''] ?? ''}{r.matched_auto ? ' (by itself)' : ''}</span> : null}
             {r.status === 'ignored' && r.note ? <span className="small muted"><br />{r.note}</span> : null}</> },
           { key: 'act', label: '', render: (r) => r.status === 'unmatched' ? (
-            <span className="ad-actions">
+            <span className="adm-actions">
               {r.candidates.length ? <Act action="bank_line_match" payload={{ line: r.id }} label={r.candidates.length === 1 ? 'Confirm the match' : `Match (${r.candidates.length} fit)`} variant="primary" testId={`bank-match-${r.id}`}
                 fields={[{ name: 'pick', label: 'The record', type: 'select', required: true, value: `${r.candidates[0]!.table}:${r.candidates[0]!.id}`,
                   options: r.candidates.map((c) => [`${c.table}:${c.id}`, `${c.label}, ${$(c.amount_cents)}, ${d(c.on)}`] as [string, string]) },

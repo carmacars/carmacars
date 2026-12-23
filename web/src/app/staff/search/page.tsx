@@ -27,13 +27,13 @@ export default async function StaffSearch({ searchParams }: { searchParams: Prom
       <PageHead title="Search" kicker={q ? `${found.reduce((n, g) => n + g.rows.length, 0)} found for "${q}"` : 'Bookings, renters, cars and leads'}>
         <Search action="/staff/search" value={q} placeholder="Booking number, name or plate" />
       </PageHead>
-      {!q ? <p className="ad-empty">Type a booking number (CC-1042), a name or the last digits of a plate, then press Search.</p>
-        : q.length < 2 ? <p className="ad-empty">Type at least two letters or digits.</p>
-        : !found.length ? <p className="ad-empty" data-testid="search-empty">Nothing matches &quot;{q}&quot;. Check the spelling, or search for part of it.</p>
-        : <div className="ad-results" data-testid="search-results">{found.map((g) => (
-          <section key={g.key} className="pt-card ad-card" aria-labelledby={`sr-${g.key}`} data-testid={`search-${g.key}`}>
+      {!q ? <p className="adm-empty">Type a booking number (CC-1042), a name or the last digits of a plate, then press Search.</p>
+        : q.length < 2 ? <p className="adm-empty">Type at least two letters or digits.</p>
+        : !found.length ? <p className="adm-empty" data-testid="search-empty">Nothing matches &quot;{q}&quot;. Check the spelling, or search for part of it.</p>
+        : <div className="adm-results" data-testid="search-results">{found.map((g) => (
+          <section key={g.key} className="pt-card adm-card" aria-labelledby={`sr-${g.key}`} data-testid={`search-${g.key}`}>
             <div className="pt-card__head"><h2 className="d4" id={`sr-${g.key}`}>{g.label} ({g.rows.length})</h2></div>
-            <ul className="ad-list">{g.rows.map((x) => <li key={x.href + x.title}><span><Link prefetch={false} className="link" href={x.href}>{x.title}</Link></span><span className="ad-sub">{x.sub}</span></li>)}</ul>
+            <ul className="adm-list">{g.rows.map((x) => <li key={x.href + x.title}><span><Link prefetch={false} className="link" href={x.href}>{x.title}</Link></span><span className="adm-sub">{x.sub}</span></li>)}</ul>
           </section>))}</div>}
       {q.length >= 2 ? <p className="small"><Link prefetch={false} className="link" href={`/staff/messages?q=${encodeURIComponent(q)}`} data-testid="search-messages">Search messages for &quot;{q}&quot;</Link></p> : null}
     </>

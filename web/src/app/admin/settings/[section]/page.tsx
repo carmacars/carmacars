@@ -221,8 +221,8 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SampleCarsToggle publicCount={samples.public} />
       </Card>}
       {group(['Brand and tagline', 'Contact', 'Hours and handover'])}
-      <Card title="Logo"><p className="small muted">Light: {String(s.site.logo_light_file_key ?? 'none, the brand logo (black letters, red bar) is shown')}. Dark: {String(s.site.logo_dark_file_key ?? 'none, the brand logo (white letters, red bar) is shown')}. The logo shows in the site header and footer, every portal, every email (PNG or JPEG only; an SVG upload leaves emails on the brand logo) and on the documents (PNG or JPEG).</p><div className="ad-cols ad-cols--2"><LogoUpload which="light" /><LogoUpload which="dark" /></div></Card>
-      <Card title="Browser icon and sharing image"><p className="small muted">Icon: {String(s.site.favicon_file_key ?? 'none, the brand icon (the CA mark) is shown')}. Sharing image: {String(s.site.og_image_file_key ?? 'none, the built-in image is used')}.</p><div className="ad-cols ad-cols--2"><LogoUpload which="favicon" /><LogoUpload which="og" /></div></Card>
+      <Card title="Logo"><p className="small muted">Light: {String(s.site.logo_light_file_key ?? 'none, the brand logo (black letters, red bar) is shown')}. Dark: {String(s.site.logo_dark_file_key ?? 'none, the brand logo (white letters, red bar) is shown')}. The logo shows in the site header and footer, every portal, every email (PNG or JPEG only; an SVG upload leaves emails on the brand logo) and on the documents (PNG or JPEG).</p><div className="adm-cols adm-cols--2"><LogoUpload which="light" /><LogoUpload which="dark" /></div></Card>
+      <Card title="Browser icon and sharing image"><p className="small muted">Icon: {String(s.site.favicon_file_key ?? 'none, the brand icon (the CA mark) is shown')}. Sharing image: {String(s.site.og_image_file_key ?? 'none, the built-in image is used')}.</p><div className="adm-cols adm-cols--2"><LogoUpload which="favicon" /><LogoUpload which="og" /></div></Card>
       </>}
       {cur === 'search' && <>
       {group(['Social, reviews and search', 'Search engines'])}
@@ -285,7 +285,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           { key: 'act', label: 'Actions', render: (r) => <SampleRowActions id={String(r.id)} active={!!r.active} /> }]} />
       </Card>
       <Card title="Built-in pictures">
-        <div className="ad-chip-row">{sp.builtin.map((b) => <figure key={b} style={{ margin: 0 }}><SampleThumb path={`/sample-photos/${b}.jpg`} alt={`Built-in sample picture: ${label(b)}`} /><figcaption className="small muted">{label(b)}</figcaption></figure>)}</div>
+        <div className="adm-chip-row">{sp.builtin.map((b) => <figure key={b} style={{ margin: 0 }}><SampleThumb path={`/sample-photos/${b}.jpg`} alt={`Built-in sample picture: ${label(b)}`} /><figcaption className="small muted">{label(b)}</figcaption></figure>)}</div>
       </Card>
     </>);
   }
@@ -411,11 +411,11 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}
       <Card title="Contacts in Quo" testId="quo-contacts">
         <p className="small">Everyone with a phone number is a contact in the Quo workspace, added within about five minutes and kept up to date. If Quo is down, bookings go on and contacts follow.</p>
-        <div className="ad-tiles">
-          <div className="ad-tile"><span className="ad-tile__k">In Quo</span><b className="ad-tile__v" data-testid="quo-synced">{q.synced}</b><span className="ad-tile__s">up to date</span></div>
-          <div className="ad-tile"><span className="ad-tile__k">Waiting</span><b className="ad-tile__v" data-testid="quo-waiting">{q.waiting}</b><span className="ad-tile__s">go with the next run</span></div>
-          <div className="ad-tile"><span className="ad-tile__k">Errors</span><b className="ad-tile__v" data-testid="quo-errors">{q.errors}</b><span className="ad-tile__s">tried again later</span></div>
-          <div className="ad-tile"><span className="ad-tile__k">No name</span><b className="ad-tile__v">{q.no_name}</b><span className="ad-tile__s">numbers without a name are not sent</span></div>
+        <div className="adm-tiles">
+          <div className="adm-tile"><span className="adm-tile__k">In Quo</span><b className="adm-tile__v" data-testid="quo-synced">{q.synced}</b><span className="adm-tile__s">up to date</span></div>
+          <div className="adm-tile"><span className="adm-tile__k">Waiting</span><b className="adm-tile__v" data-testid="quo-waiting">{q.waiting}</b><span className="adm-tile__s">go with the next run</span></div>
+          <div className="adm-tile"><span className="adm-tile__k">Errors</span><b className="adm-tile__v" data-testid="quo-errors">{q.errors}</b><span className="adm-tile__s">tried again later</span></div>
+          <div className="adm-tile"><span className="adm-tile__k">No name</span><b className="adm-tile__v">{q.no_name}</b><span className="adm-tile__s">numbers without a name are not sent</span></div>
         </div>
         <Kv rows={[
           ['Sync', q.enabled ? 'On' : 'Off (Program settings, Phone and texts)'],
@@ -646,17 +646,17 @@ export default async function Section({ params, searchParams }: { params: Promis
             <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
             <AdminAccessForm allowed={acc.allowed} />
             <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
-            <ul className="ad-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
+            <ul className="adm-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
           </Card>);
       })()}
-      <GetForm className="row ad-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
+      <GetForm className="row adm-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
         <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
         <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(tq || tall) && <Link prefetch={false} className="link small" href="/admin/settings/staff">Clear</Link>}
       </GetForm>
 
       {/* REQ-784 (6634): the Team WhatsApp group checked against the portal, both ways; nothing is removed by this check */}
-      <details className="ad-more" data-testid="team-roster" open={Boolean(tsp.roster)}>
+      <details className="adm-more" data-testid="team-roster" open={Boolean(tsp.roster)}>
         <summary>Check the Team chat members</summary>
         <GetForm className="stack" action="/admin/settings/staff" aria-label="Team chat roster">
           <label className="field"><span className="field__label">Paste the group member numbers, one a line</span><textarea className="input" name="roster" rows={4} defaultValue={tsp.roster ?? ''} data-testid="team-roster-input" /></label>
@@ -671,14 +671,14 @@ export default async function Section({ params, searchParams }: { params: Promis
         </div>)}
       </details>
 
-      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="ad-flag ad-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
-          {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="ad-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
-          {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="ad-flag ad-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
-          {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="ad-flag ad-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
+      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+          {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="adm-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
+          {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="adm-flag adm-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
+          {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="adm-flag adm-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
           {access[String(r.id)]?.location ? <span className="cr-sub small muted">{access[String(r.id)]!.location}</span> : null}
-          {(access[String(r.id)]?.townhalls_missed ?? 0) > 0 ? <> <span className="ad-flag" data-testid={`th-missed-${String(r.email)}`}>Missed {access[String(r.id)]!.townhalls_missed} townhall{access[String(r.id)]!.townhalls_missed === 1 ? '' : 's'} (8 weeks)</span></> : null}
+          {(access[String(r.id)]?.townhalls_missed ?? 0) > 0 ? <> <span className="adm-flag" data-testid={`th-missed-${String(r.email)}`}>Missed {access[String(r.id)]!.townhalls_missed} townhall{access[String(r.id)]!.townhalls_missed === 1 ? '' : 's'} (8 weeks)</span></> : null}
           {(() => { const x = resigned[String(r.id)]; const b = resignBadge(x, r.status === 'active'); if (!x || !b) return null;
-            return <span className="cr-sub small" id={`resign-${String(r.id)}`} data-testid={`resign-${String(r.email)}`}><span className={`ad-flag${b.tone === 'amber' ? ' ad-flag--red' : ''}`}>{b.label}</span>
+            return <span className="cr-sub small" id={`resign-${String(r.id)}`} data-testid={`resign-${String(r.email)}`}><span className={`adm-flag${b.tone === 'amber' ? ' adm-flag--red' : ''}`}>{b.label}</span>
               {' '}Notice given {dayWords(x.resigned_on)}{x.by_self ? '' : ` (recorded by ${x.recorded_by})`}{x.started_on ? `; started ${dayWords(x.started_on)}` : ''}.{x.reason ? ` Reason: ${x.reason}` : ''}
               {x.task_id ? <> <Link prefetch={false} className="link" href="/admin/tasks?queue=admin" data-testid={`resign-todo-${String(r.email)}`}>{x.task_open ? 'Offboarding To do' : 'Offboarding To do (done)'}</Link></> : null}</span>; })()}</> }, { key: 'email', label: 'Email' }, { key: 'roles', label: 'Roles', render: (r) => accountRoleWords(r.roles as string[] | null, r.profile as StaffKindFacts | null) },
         { key: 'fn', label: 'Functions', render: (r) => { const p = r.profile as R | null; if (!p) return ''; return staffFns(p).map((f) => `${STAFF_FN_LABEL[f]}${f === 'sales' && p.sales_work_mode ? ` (${p.sales_work_mode === 'remote' ? 'remote' : 'in person'})` : ''}${f === 'field' && p.field_function ? ` (${label(p.field_function)})` : ''}`).join(', '); } }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'last_sign_in_at', label: 'Last sign-in', render: (r) => t(r.last_sign_in_at ?? access[String(r.id)]?.last_active_at ?? null) },
@@ -687,7 +687,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         { key: 'team', label: 'Manager', render: (r) => { const t = teams.people[String(r.id)]; if (!(r.profile as R | null) || r.status !== 'active') return '';
           return <span className="stack" data-testid={`team-${String(r.email)}`}>
             <span className="small">{t?.is_manager ? `Manager, team of ${t.team}` : t?.manager ? `Managed by ${t.manager}` : 'No manager'}</span>
-            <span className="ad-actions">
+            <span className="adm-actions">
               <Act action="staff_manager_set" payload={{ user_id: r.id, manager: !t?.is_manager }} label={t?.is_manager ? 'Not a manager' : 'Make manager'} testId={`team-mgr-${String(r.email)}`} refresh={['/admin/settings/staff']}
                 confirm={t?.is_manager ? `${String(r.full_name)} stops managing; their team of ${t.team} is unassigned. Go on?` : undefined} done="Saved." />
               {!t?.is_manager && <Act action="staff_team_set" payload={{ user_id: r.id }} label={t?.manager ? 'Change manager' : 'Assign to a manager'} title={`${String(r.full_name)}'s manager`} submitLabel="Save"
@@ -695,7 +695,7 @@ export default async function Section({ params, searchParams }: { params: Promis
                 fields={[{ name: 'manager_id', label: 'Manager', type: 'select', value: t?.manager_id ?? '', options: [['', 'No manager'], ...teams.managers.filter((m) => m.id !== String(r.id)).map((m) => [m.id, m.name] as [string, string])] }]} />}
             </span></span>; } },
         { key: 'academy', label: 'Academy', render: (r) => { const a = academy?.get(String(r.id)); return a && a.sections ? <Link prefetch={false} className="link" href={`/admin/academy/staff/${String(r.id)}`} data-testid={`academy-${String(r.email)}`}>{a.done ? 'Passed' : `${a.passed} of ${a.sections}`}</Link> : ''; } },
-        { key: 'act', label: 'Actions', render: (r) => r.id === user.id ? <span className="muted small">you</span> : <details className="ad-more" open={tq !== '' && staffRows.length === 1} data-testid={`staff-actions-${String(r.email)}`}><summary className="link small">Actions</summary><span className="ad-actions">
+        { key: 'act', label: 'Actions', render: (r) => r.id === user.id ? <span className="muted small">you</span> : <details className="adm-more" open={tq !== '' && staffRows.length === 1} data-testid={`staff-actions-${String(r.email)}`}><summary className="link small">Actions</summary><span className="adm-actions">
           {access[String(r.id)]?.locked_at && <Act action="staff_unlock" payload={{ user_id: r.id }} label="Unlock" variant="primary" testId={`unlock-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Unlocked: they can sign in again." />}
           {waitingFor.has(String(r.id)) && !waitingFor.get(String(r.id))!.self && (waitingFor.get(String(r.id))!.step === 'whatsapp'
             ? <Act ops action="staff_whatsapp_approve" payload={{ user: r.id }} label="Approve onboarding" variant="primary" confirm={`Mark ${String(r.full_name)}'s WhatsApp groups confirmed and approve their onboarding? Their portal opens now.`} testId={`row-approve-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Approved." />

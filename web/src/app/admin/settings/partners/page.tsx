@@ -21,7 +21,7 @@ export default async function PartnersSettings() {
         <Table rows={r.partners as unknown as Array<Record<string, unknown>>} rowKey={(x) => String(x.id)} empty="No partners yet. Add one in People > Partners." cols={[
           { key: 'business_name', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`/admin/settings/partners/${String(x.id)}`} data-testid={`crm-partner-${String(x.business_name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{String(x.business_name)}</Link> },
           { key: 'cars', label: 'Their cars here', num: true },
-          { key: 'link', label: 'CRM', render: (x) => { const l = x.link as Link0147; return !l?.connected ? 'Not connected' : !l.enabled ? 'Paused' : <><Badge s={l.last_sync_ok === false ? 'failed' : 'active'}>{l.last_sync_ok === false ? 'Failing' : 'Connected'}</Badge>{l.last_sync_at ? <span className="ad-sub">Last sync {t(l.last_sync_at)}</span> : null}</>; } }
+          { key: 'link', label: 'CRM', render: (x) => { const l = x.link as Link0147; return !l?.connected ? 'Not connected' : !l.enabled ? 'Paused' : <><Badge s={l.last_sync_ok === false ? 'failed' : 'active'}>{l.last_sync_ok === false ? 'Failing' : 'Connected'}</Badge>{l.last_sync_at ? <span className="adm-sub">Last sync {t(l.last_sync_at)}</span> : null}</>; } }
         ]} />
       </Card>
     </>

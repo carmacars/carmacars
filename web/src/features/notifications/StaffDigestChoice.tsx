@@ -6,7 +6,7 @@ import { Act } from '@/features/admin/Act';
 // only). Urgent ones (a payment declined, documents to review for a pickup within 2 hours, the site down) still come on
 // their own, at most 3 an hour.
 const WORDS: Record<string, string> = { hourly: 'Hourly digest', daily: 'Daily digest', off: 'Off' };
-export async function StaffDigestChoice({ userId, ops = false, refresh, className = 'pt-card ad-card stack' }: { userId: string; ops?: boolean; refresh: string[]; className?: string }) {
+export async function StaffDigestChoice({ userId, ops = false, refresh, className = 'pt-card adm-card stack' }: { userId: string; ops?: boolean; refresh: string[]; className?: string }) {
   const r = await door<{ digest: string }>(userId, ops ? 'ops_read' : 'admin_read', 'my_staff_digest', {}).catch(() => null);
   if (!r) return null;
   return (

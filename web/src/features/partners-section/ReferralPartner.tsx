@@ -53,7 +53,7 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
           { name: 'billing_email', label: 'Billing email (empty: the contact email)', type: 'email', value: (p as { billing_email?: string | null }).billing_email ?? '' }]} />
     </Card>
     <Card title="Link, QR code and flyer" testId="rp-link">
-      <div className="ad-row" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <div className="adm-row" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <QrSvg text={link} label={`QR code of ${link}`} />
         <div className="stack" style={{ flex: '1 1 20rem' }}>
           <CopyField label="Short link (the QR code opens it)" value={link} testId="rp-short-link" />
@@ -91,8 +91,8 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
       <Table<Earning & R> rows={r.earnings as Array<Earning & R>} rowKey={(x) => x.id} empty="No referred booking yet." cols={[
         { key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={x.booking_number} /> }, { key: 'first_name', label: 'Renter' }, { key: 'month', label: 'Month' },
         { key: 'base_cents', label: 'Rental charge', num: true, render: (x) => $(x.base_cents) }, { key: 'amount_cents', label: 'Kickback', num: true, render: (x) => $(x.amount_cents) },
-        { key: 'status', label: 'Status', className: 'wrap', render: (x) => <span>{x.kind === 'clawback' ? 'Clawback: ' : ''}{EARNING_WORDS[x.status] ?? x.status}{x.reason ? <span className="ad-sub">{x.reason}</span> : null}</span> },
-        { key: 'act', label: '', render: (x) => <span className="ad-actions">{x.approvable && <Act action="referral_earning_approve" payload={{ ids: [x.id] }} label="Approve" refresh={refresh} done="Approved." />}
+        { key: 'status', label: 'Status', className: 'wrap', render: (x) => <span>{x.kind === 'clawback' ? 'Clawback: ' : ''}{EARNING_WORDS[x.status] ?? x.status}{x.reason ? <span className="adm-sub">{x.reason}</span> : null}</span> },
+        { key: 'act', label: '', render: (x) => <span className="adm-actions">{x.approvable && <Act action="referral_earning_approve" payload={{ ids: [x.id] }} label="Approve" refresh={refresh} done="Approved." />}
           {x.kind === 'earning' && ['accruing', 'pending_approval', 'approved', 'paid'].includes(x.status) && <Act action="referral_earning_reverse" payload={{ id: x.id }} label="Reverse" refresh={refresh} done="Reversed." fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} />}</span> }]} />
       {p.approved_cents > 0 && <Act action="referral_partner_payout" payload={{ partner: id }} label="Record a payment" variant="primary" testId="rp-pay" refresh={refresh} done="Payment recorded."
         fields={[{ name: 'method', label: 'How it was paid', type: 'select', options: PAYOUT_METHODS, required: true, value: p.payout_method }, { name: 'reference', label: 'Reference (e-Transfer or transfer number, cheque number)', type: 'text' },

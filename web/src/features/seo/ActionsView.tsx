@@ -11,7 +11,7 @@ export function SeoActionsView({ data, settingsHref, gscFlash }: { data: SeoData
   const cov = data.coverage?.buckets;
   const share = indexedShare(cov);
   const rowCols = (first: string) => [
-    { key: 'key', label: first, render: (r: SeoRow) => <span className="ad-wrap">{r.key}</span> },
+    { key: 'key', label: first, render: (r: SeoRow) => <span className="adm-wrap">{r.key}</span> },
     { key: 'clicks', label: 'Clicks', num: true, render: (r: SeoRow) => num(r.clicks) },
     { key: 'impressions', label: 'Impressions', num: true, render: (r: SeoRow) => num(r.impressions) },
     { key: 'ctr', label: 'Click rate', num: true, render: (r: SeoRow) => ctrText(r) },
@@ -56,7 +56,7 @@ export function SeoActionsView({ data, settingsHref, gscFlash }: { data: SeoData
       ]} />
       <Table testId="seo-sitemaps" caption="Inspected pages by sitemap" rows={data.by_sitemap as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.sitemap)} empty="No inspected page names its sitemap yet."
         cols={[
-          { key: 'sitemap', label: 'Sitemap', render: (r) => <span className="ad-wrap">{(r as unknown as SeoSitemapRow).sitemap}</span> },
+          { key: 'sitemap', label: 'Sitemap', render: (r) => <span className="adm-wrap">{(r as unknown as SeoSitemapRow).sitemap}</span> },
           { key: 'inspected', label: 'Inspected', num: true }, { key: 'indexed', label: 'Indexed', num: true },
           { key: 'crawled', label: 'Crawled, not indexed', num: true }, { key: 'discovered', label: 'Discovered, not indexed', num: true }, { key: 'unknown', label: 'Unknown to Google', num: true }
         ]} />

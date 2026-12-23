@@ -34,7 +34,7 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
   if (!open) return <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid={testId}>New version</button>;
   return (
     <form className="stack" data-testid={`${testId}-form`} action={send}>
-      {!document && <div className="ad-grid ad-grid--2">
+      {!document && <div className="adm-grid adm-grid--2">
         <label className="field"><span className="label">Kind</span>
           <select className="select" name="kind" defaultValue={kinds?.[0]?.key} data-testid={`${testId}-kind`}>{(kinds ?? []).map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select></label>
         <label className="field"><span className="label">Title</span><input className="input" name="title" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} minLength={3} required data-testid={`${testId}-title`} /></label>
@@ -76,7 +76,7 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
       </>)}
       {!document && <label className="field"><span className="label">Notes (optional)</span><input className="input" name="notes" maxLength={2000} /></label>}
       {document && <label className="field"><span className="label">What changed (optional)</span><input className="input" name="note" maxLength={500} /></label>}
-      <p className="ad-actions"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} aria-busy={pending || undefined} data-testid={`${testId}-save`}>{pending ? 'Saving' : document ? 'Save the new version' : 'Add the document'}</button>
+      <p className="adm-actions"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} aria-busy={pending || undefined} data-testid={`${testId}-save`}>{pending ? 'Saving' : document ? 'Save the new version' : 'Add the document'}</button>
         {document && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(false)}>Cancel</button>}</p>
       {msg && <p className={msg.ok ? 'small' : 'error'} role={msg.ok ? 'status' : 'alert'} data-testid={`${testId}-msg`}>{msg.text}</p>}
     </form>

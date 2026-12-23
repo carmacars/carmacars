@@ -23,7 +23,7 @@ export default async function Visit({ params, searchParams }: { params: Promise<
   try { v = await read<VisitDetail>('visitor_visit', { id }); } catch (e) {
     if (e instanceof Error && /no longer kept/.test(e.message)) {
       return (<><PageHead title="Visit not kept" kicker={<Link prefetch={false} className="link" href="/admin/live/history">Visitor history</Link>} />
-        <p className="ad-empty" data-testid="vh-gone">That visit is no longer kept. Visits are deleted after the days set in Settings &gt; Program.</p></>);
+        <p className="adm-empty" data-testid="vh-gone">That visit is no longer kept. Visits are deleted after the days set in Settings &gt; Program.</p></>);
     }
     throw e;
   }

@@ -33,7 +33,7 @@ export function DataHealthView({ d, now, staff = false }: { d: DataHealth; now?:
   const fixed = fixedWords(d.fixed_week ?? d.fixed);
   const issues = open.reduce((n, c) => n + c.count, 0);
   return (
-    <section id="data-health" className={`pt-card ad-card dh${issues ? ' dh--open' : ''}`} aria-labelledby="dh-h" data-testid="data-health">
+    <section id="data-health" className={`pt-card adm-card dh${issues ? ' dh--open' : ''}`} aria-labelledby="dh-h" data-testid="data-health">
       <div className="pt-card__head">
         <h2 className="d4" id="dh-h">Data health{issues > 0 && <span className="dh__count" data-testid="data-health-count">{issues}</span>}</h2>
         <span className="dh__when small muted">

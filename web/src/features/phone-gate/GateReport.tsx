@@ -18,11 +18,11 @@ const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` :
 
 export function GateSwitches({ r }: { r: GateRules }) {
   return (
-    <div className="ad-tiles" data-testid="gate-switches">
+    <div className="adm-tiles" data-testid="gate-switches">
       {BOXES.map(([k, l]) => (
-        <div className="ad-tile" key={k}>
-          <span className="ad-tile__k">{l}</span>
-          <b className="ad-tile__v" data-testid={`gate-state-${k}`}>{r[k] ? 'On' : 'Off'}</b>
+        <div className="adm-tile" key={k}>
+          <span className="adm-tile__k">{l}</span>
+          <b className="adm-tile__v" data-testid={`gate-state-${k}`}>{r[k] ? 'On' : 'Off'}</b>
           <Act action="phone_gate_switch" payload={{ gate: k, on: !r[k] }} label={r[k] ? 'Turn off' : 'Turn on'} variant={r[k] ? 'ghost' : 'primary'}
             done={`${l}: ${r[k] ? 'off' : 'on'} from now.`} testId={`gate-switch-${k}`} />
         </div>
@@ -35,12 +35,12 @@ export function GateReport({ g }: { g: GateReportData }) {
   const t = g.totals;
   return (<>
     <Card title="Last 30 days" testId="gate-report">
-      <div className="ad-tiles">
-        <div className="ad-tile"><span className="ad-tile__k">Shown</span><b className="ad-tile__v" data-testid="gate-shown">{t.shown}</b><span className="ad-tile__s">times a box opened</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Number given</span><b className="ad-tile__v" data-testid="gate-given">{t.given}</b><span className="ad-tile__s">{pct(t.given, t.shown)} of shown</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Closed</span><b className="ad-tile__v" data-testid="gate-closed">{t.closed}</b><span className="ad-tile__s">without a number</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Also text me deals</span><b className="ad-tile__v">{g.marketing_opt_ins}</b><span className="ad-tile__s">ticked</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Codes texted</span><b className="ad-tile__v">{t.texts}</b><span className="ad-tile__s">about ${(t.texts / 100).toFixed(2)}</span></div>
+      <div className="adm-tiles">
+        <div className="adm-tile"><span className="adm-tile__k">Shown</span><b className="adm-tile__v" data-testid="gate-shown">{t.shown}</b><span className="adm-tile__s">times a box opened</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Number given</span><b className="adm-tile__v" data-testid="gate-given">{t.given}</b><span className="adm-tile__s">{pct(t.given, t.shown)} of shown</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Closed</span><b className="adm-tile__v" data-testid="gate-closed">{t.closed}</b><span className="adm-tile__s">without a number</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Also text me deals</span><b className="adm-tile__v">{g.marketing_opt_ins}</b><span className="adm-tile__s">ticked</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Codes texted</span><b className="adm-tile__v">{t.texts}</b><span className="adm-tile__s">about ${(t.texts / 100).toFixed(2)}</span></div>
       </div>
       <p className="small" data-testid="gate-before-after">{g.first_shown
         ? <>Web booking requests a day: <b className="num">{g.requests_a_day_before ?? 0}</b> in the 28 days before the box was first shown ({d(g.first_shown)}), <b className="num">{g.requests_a_day_since ?? 0}</b> since. Other things change too (season, prices, ads): read it with the days below.</>

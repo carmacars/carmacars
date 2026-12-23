@@ -36,13 +36,13 @@ export function InsurerFeesCard({ booking, fees, editable }: { booking: string; 
     <div className="stack" data-testid="booking-insurer-fees">
       <h3 className="small"><b>Charges to the insurer</b></h3>
       {on.length === 0 ? <p className="small muted">None on this booking (VLF, LDW, T&amp;LDW, PAP/PEC, Waiver Saver).</p> : (
-        <table className="ad-table"><caption className="sr-only">Charges to the insurer</caption>
+        <table className="adm-table"><caption className="sr-only">Charges to the insurer</caption>
           <thead><tr><th scope="col">Charge</th><th scope="col" className="num">A day</th><th scope="col" className="num">Days</th><th scope="col" className="num">Amount</th></tr></thead>
           <tbody>{on.map((f) => <tr key={f.code} data-testid={`booking-insurer-fee-${f.code}`}><td>{f.label}</td><td className="num">{fmt(f.rate_cents!)}</td><td className="num">{f.days}</td>
             <td className="num">{fmt(f.amount_cents ?? 0)}</td></tr>)}</tbody></table>)}
       {editable && !edit && <p><button className="btn btn--ghost btn--sm" type="button" onClick={() => { setTyped(typedFrom(before)); setEdit(true); }} data-testid="booking-insurer-fees-edit">{on.length ? 'Change the charges' : 'Add a charge'}</button></p>}
       {edit && <div className="stack">
-        <div className="ad-fields"><InsurerFeesFields idPrefix="bi" value={typed} onChange={(k, x) => setTyped((t) => ({ ...t, [k]: x }))} days={days} disabled={pending} /></div>
+        <div className="adm-fields"><InsurerFeesFields idPrefix="bi" value={typed} onChange={(k, x) => setTyped((t) => ({ ...t, [k]: x }))} days={days} disabled={pending} /></div>
         <div className="field"><label className="label" htmlFor="bi-fee-reason">Reason (optional)</label><input className="input" id="bi-fee-reason" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="booking-insurer-fees-save">{pending ? 'Saving' : 'Save the charges'}</button>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setEdit(false); setMsg(null); }}>Cancel</button></div></div>}

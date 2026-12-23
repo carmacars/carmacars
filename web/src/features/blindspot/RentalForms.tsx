@@ -53,9 +53,9 @@ function RentalFormsCard({ f }: { f: RentalForm }) {
     if (r.ok) router.refresh();
   });
   return (
-    <section className="pt-card ad-card" aria-labelledby={`rf-${code}`} data-testid={`rental-form-${code}`}>
+    <section className="pt-card adm-card" aria-labelledby={`rf-${code}`} data-testid={`rental-form-${code}`}>
       <div className="pt-card__head"><h2 className="d4" id={`rf-${code}`}>{t?.title ?? code}</h2>
-        <span className={`ad-b ${inUse ? 'ad-b--dark' : t?.has_file ? 'ad-b--amber' : 'ad-b--light'}`} data-testid={`rental-form-state-${code}`}>{inUse ? 'In use for bookings' : t?.has_file ? 'To check' : 'No PDF yet'}</span></div>
+        <span className={`adm-b ${inUse ? 'adm-b--dark' : t?.has_file ? 'adm-b--amber' : 'adm-b--light'}`} data-testid={`rental-form-state-${code}`}>{inUse ? 'In use for bookings' : t?.has_file ? 'To check' : 'No PDF yet'}</span></div>
       <p className="small">The second agreement of every booking, beside CarmaCars&apos; rental agreement: filled from the booking, the renter and the car, and signed by the renter with the same one signature.</p>
       <p className="small">{t?.has_file ? `${t.file_name ?? 'PDF'}${t.page_count ? `, ${t.page_count} pages` : ''}, version ${t.version}${t.uploaded_by_name ? `, uploaded by ${t.uploaded_by_name}` : ''}.` : 'Upload Blind Spot\'s blank PDF. It is stored privately, never on the website.'}
         {t?.verified_at ? ` Checked by ${t.verified_by_name ?? 'an Admin'}.` : ''} Bookings: {f.bookings.open} waiting to sign, {f.bookings.signed} signed.</p>

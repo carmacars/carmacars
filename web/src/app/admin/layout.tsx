@@ -62,19 +62,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const counts: Record<string, number> = user && gate?.admin ? await adminCounts(user.id) : {};
   const live = await livePromise;
   return (
-    <div className="ad">
-      <div className="ad__frame">
+    <div className="adm">
+      <div className="adm__frame">
         {gate?.admin ? (
-          <aside className="ad__rail">
-            <div className="ad__who"><span className="muted"><BrandMark size={22} className="ad__mark" />Admin · <b data-testid="account-email">{gate.name ?? user?.email}</b></span>
+          <aside className="adm__rail">
+            <div className="adm__who"><span className="muted"><BrandMark size={22} className="adm__mark" />Admin · <b data-testid="account-email">{gate.name ?? user?.email}</b></span>
               <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && gate?.admin ? <LivePortal tokens={live} /> : null}<TopLinks links={ADMIN_TOP} counts={counts} />{user ? <MessagesButton href="/admin/messages" /> : null}{user && !viewing ? <CreateMenu links={ADMIN_CREATE} /> : null}{user ? <AlertsBell userId={user.id} href="/admin/alerts" /> : null}<AccountMenu label="Menu"><PhoneMore links={ADMIN_TOP} create={user && !viewing ? ADMIN_CREATE : []} /><MenuGroup title="Help"><AssistantPanel portal="admin" greeting={greetName(gate)} />{user ? <WhatsNew portal="admin" userId={user.id} /> : null}{user && gate?.admin && !viewing ? <GuideMe portal="admin" admin /> : <GuideLink portal="admin" />}{user && gate?.admin && !viewing ? <SoundAlerts userId={user.id} topics={[live.me, live.leads, live.messages]} /> : null}{user ? <BugReportButton portal="admin" mineHref="/admin/bug-reports?mine=1" /> : null}</MenuGroup><MenuGroup title="Account">{user && gate?.admin && !viewing ? <PreviewAs /> : null}<SignOutOrExit /></MenuGroup></AccountMenu></span>
               </div>
             <PortalSwitch current="admin" />
-            <div className="ad__find"><AdminSearch /><AdminCommand groups={JUMP} /></div>
+            <div className="adm__find"><AdminSearch /><AdminCommand groups={JUMP} /></div>
             <AdminNav counts={counts} />
           </aside>
         ) : <div />}
-        <div className="ad__main">{gate?.admin && user ? <GuideBanner portal="admin" userId={user.id} /> : null}{gate?.admin && user ? <HelpStuckHelp portal="admin" /> : null}{gate?.admin && user ? <FilterFormUse /> : null}{gate?.admin && user ? <PushInvite portal="admin" home="/admin" userId={user.id} /> : null}{gate?.admin && user ? <CallerPopup portal="admin" quiet={Boolean(viewing)} topic={live.calls} /> : null}{gate?.admin && user ? <VoiceDock quiet={Boolean(viewing)} dialer /> : null}{gate?.admin ? <HubBar hubs={ADMIN_HUBS} sections={ADMIN_SECTIONS} counts={{ '/admin/listings': counts.rowListings ?? 0, '/admin/applications': counts.rowApplications ?? 0, '/admin/tolls': counts.rowTolls ?? 0,
+        <div className="adm__main">{gate?.admin && user ? <GuideBanner portal="admin" userId={user.id} /> : null}{gate?.admin && user ? <HelpStuckHelp portal="admin" /> : null}{gate?.admin && user ? <FilterFormUse /> : null}{gate?.admin && user ? <PushInvite portal="admin" home="/admin" userId={user.id} /> : null}{gate?.admin && user ? <CallerPopup portal="admin" quiet={Boolean(viewing)} topic={live.calls} /> : null}{gate?.admin && user ? <VoiceDock quiet={Boolean(viewing)} dialer /> : null}{gate?.admin ? <HubBar hubs={ADMIN_HUBS} sections={ADMIN_SECTIONS} counts={{ '/admin/listings': counts.rowListings ?? 0, '/admin/applications': counts.rowApplications ?? 0, '/admin/tolls': counts.rowTolls ?? 0,
           '/admin/owner-money?tab=invoices': counts.rowStatements ?? 0, '/admin/owner-money?tab=statements': counts.rowStatements ?? 0, '/admin/money?tab=day': counts.rowRefunds ?? 0 }} /> : null}{gate?.admin && user ? <VoiceEnhancer /> : null}<RevampScope list={REVAMP_ADMIN}>{children}</RevampScope></div>
       </div>
     </div>

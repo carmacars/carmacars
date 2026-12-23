@@ -26,7 +26,7 @@ export function DocView({ upload, label, purgedAt, call = 'ops_read', testId }: 
       {shown && (shown.pdf
         ? <p><a className="link" href={shown.url} target="_blank" rel="noreferrer" data-testid={`${tid}-link`}>Open the PDF (link valid one minute)</a></p>
         // eslint-disable-next-line @next/next/no-img-element -- a one-minute signed private image, never cached
-        : <img className="ad-idimg" src={shown.url} alt={label} referrerPolicy="no-referrer" data-testid={`${tid}-img`} />)}
+        : <img className="adm-idimg" src={shown.url} alt={label} referrerPolicy="no-referrer" data-testid={`${tid}-img`} />)}
       {shown && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setShown(null)}>Hide</button>}
       {err && <p className="small alert alert--error" role="alert"><span>{err}</span></p>}
     </div>

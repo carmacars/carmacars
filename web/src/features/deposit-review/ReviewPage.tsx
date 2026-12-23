@@ -64,7 +64,7 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
   const done = st?.stage === 'done';
   return (
     <div className="stack-lg" data-testid="deposit-review" data-guide="deposit-review">
-      <Card title="Where it stands" testId="dr-state" guide="dr-state" aside={<span className={`ad-b ${done ? '' : 'ad-b--amber'}`}>{stageWords(st)}</span>}>
+      <Card title="Where it stands" testId="dr-state" guide="dr-state" aside={<span className={`adm-b ${done ? '' : 'adm-b--amber'}`}>{stageWords(st)}</span>}>
         <Kv rows={[['Car', `${v.vehicle}${v.plate ? ` · ${v.plate}` : ''}`], ['Renter', v.renter ?? ''], ['Out', t(v.pickup_at)], ['Due back', t(v.return_at)], ['Back', v.checked_in_at ? t(v.checked_in_at) : 'not yet'],
           ['Deposit', v.deposit ? `${$(v.deposit.amount_cents)} ${v.deposit.status}${v.deposit.released_cents ? `, ${$(v.deposit.released_cents)} released` : ''}${v.deposit.held_back_cents ? `, ${$(v.deposit.held_back_cents)} held back` : ''}` : 'none'],
           ['Promised back by', v.deposit?.release_due_on ? d(v.deposit.release_due_on) : ''], ['Tolls and tickets window ends', v.toll_window_ends_on ? d(v.toll_window_ends_on) : '']]} />
@@ -81,7 +81,7 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
         <p className="small muted">Fleet checks each item first, then Finance double-checks it. An issue needs a note; put the amount to bill when you know it.</p>
         <Table<ReviewItem & Record<string, unknown>> rows={v.items as Array<ReviewItem & Record<string, unknown>>} rowKey={(r) => r.item} cols={[
           { key: 'label', label: 'Item', render: (r) => <b>{r.label}</b> },
-          { key: 'facts', label: 'What the site knows', className: 'wrap', render: (r) => <span className="small">{factLines(r).join('. ')}{r.facts.suggest === 'issue' ? <> <span className="ad-b ad-b--amber">check</span></> : null}</span> },
+          { key: 'facts', label: 'What the site knows', className: 'wrap', render: (r) => <span className="small">{factLines(r).join('. ')}{r.facts.suggest === 'issue' ? <> <span className="adm-b adm-b--amber">check</span></> : null}</span> },
           { key: 'fleet', label: 'Fleet', className: 'wrap', render: (r) => <span className="stack-xs" data-guide={v.may.fleet && !r.finance && !r.fleet ? 'dr-todo' : undefined}><span className="small" data-testid={`dr-fleet-${r.item}`}>{signWords(r.fleet)}</span>
             {v.may.fleet && !r.finance && <Act ops action="deposit_review_sign" payload={{ ...P, side: 'fleet', item: r.item }} label={r.fleet ? 'Change' : 'Sign'} variant={r.fleet ? 'quiet' : 'primary'}
               testId={`dr-sign-fleet-${r.item}`} fields={fleetFields(r)} refresh={refresh} done="Signed." />}</span> },
@@ -97,7 +97,7 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
         <Table<Place & Record<string, unknown>> rows={v.places as Array<Place & Record<string, unknown>>} rowKey={(r) => r.key} cols={[
           { key: 'name', label: 'Place', render: (r) => <a className="btn btn--ghost btn--sm" href={r.url} target="_blank" rel="noreferrer" data-testid={`dr-open-${r.key}`}>{r.name}</a> },
           { key: 'check', label: 'Found', className: 'wrap', render: (r) => r.check ? <span className="small" data-testid={`dr-place-${r.key}`}>{r.check.result === 'ticket' ? 'A ticket (logged)' : 'None found'}{r.check.note ? `: ${r.check.note}` : ''} · {r.check.by ?? ''}, {t(r.check.at)}</span> : <span className="small muted">not checked</span> },
-          { key: 'act', label: '', render: (r) => r.check?.result === 'ticket' ? <Link prefetch={false} className="link small" href={tollsHref}>Open in Tolls and tickets</Link> : <span className="ad-actions" data-guide={r.check ? undefined : 'dr-place-todo'}>
+          { key: 'act', label: '', render: (r) => r.check?.result === 'ticket' ? <Link prefetch={false} className="link small" href={tollsHref}>Open in Tolls and tickets</Link> : <span className="adm-actions" data-guide={r.check ? undefined : 'dr-place-todo'}>
             <Act ops action="deposit_review_ticket" payload={{ ...P, place: r.key, result: 'none_found' }} label="None found" testId={`dr-none-${r.key}`} refresh={refresh} done="Recorded." />
             <Act ops action="deposit_review_ticket" payload={{ ...P, place: r.key, result: 'ticket' }} label="A ticket" testId={`dr-ticket-${r.key}`} refresh={refresh} done="Logged."
               fields={[{ name: 'kind', label: 'Kind', type: 'select', required: true, options: TICKET_KINDS, value: 'parking' }, { name: 'amount_cents', label: 'Amount', type: 'money', required: true },

@@ -27,7 +27,7 @@ function ManualRecordsField({ id, label, err, hint, children }: { id: string; la
 }
 
 /** Record a payment received another way on an owner invoice (invoice) or a renter booking (booking). */
-export function ManualPaymentForm({ invoice, booking, number, balance, today, refresh = [], purpose, settlesPayment, label = 'Record payment', startOpen = false, prefix = 'ad-off' }: {
+export function ManualPaymentForm({ invoice, booking, number, balance, today, refresh = [], purpose, settlesPayment, label = 'Record payment', startOpen = false, prefix = 'adm-off' }: {
   prefix?: string; invoice?: string; booking?: string; number: string; balance: number; today: string; refresh?: string[]; purpose?: string; settlesPayment?: string; label?: string; startOpen?: boolean;
 }) {
   const router = useRouter();
@@ -37,7 +37,7 @@ export function ManualPaymentForm({ invoice, booking, number, balance, today, re
   const form = useRef<HTMLFormElement>(null);
   const id = (k: string) => `${prefix}-${number}-${k}`;
   const desc = (k: string, hint = false) => `${id(k)}-err${hint ? ` ${id(k)}-hint` : ''}`;
-  if (!open) return <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(true)} data-testid={prefix === 'ad-off' ? `offline-${number}` : `${prefix}-${number}`}>{label}</button>;
+  if (!open) return <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(true)} data-testid={prefix === 'adm-off' ? `offline-${number}` : `${prefix}-${number}`}>{label}</button>;
   return (
     <form ref={form} className="stack pt-sheet" noValidate aria-label={`Record a payment for ${number}`} data-testid="manual-payment-form"
       onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); a.run(() => recordManualPayment(fd), (r) => { if (r.ok) { router.refresh(); form.current?.reset(); } }); }}>

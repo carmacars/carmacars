@@ -52,7 +52,7 @@ export async function AdminCallDeck({ userId, week }: { userId: string; week?: s
       <p className="small muted" data-testid="ac-built">The call of {when(d.call_at)}. Built {when(d.built_at)}. {dec.total ? `${dec.open} of ${dec.total} decisions still open.` : 'No decision waiting.'}</p>
       <nav className="ac-toc" aria-label="Sections of the deck">{d.slides.map((s, i) => <a key={s.key} className="ac-toc__a" href={`#ac-${s.key}`}>{i + 1}. {s.title}{s.items?.some((x) => !x.decision) ? <span className="pt__count">{s.items.filter((x) => !x.decision).length}</span> : null}</a>)}</nav>
       <ol className="th-deck stack" data-testid="ac-deck">{d.slides.map((s, i) => (
-        <li key={s.key} id={`ac-${s.key}`} className="pt-card ad-card stack" data-testid={`ac-slide-${s.key}`}>
+        <li key={s.key} id={`ac-${s.key}`} className="pt-card adm-card stack" data-testid={`ac-slide-${s.key}`}>
           <h2 className="d3">{i + 1}. {s.title}</h2>
           {!!s.points.length && <dl className="th-points">{s.points.map((p) => <div key={p.label}><dt className="small muted">{p.label}</dt><dd className="d4 num">{p.value}</dd></div>)}</dl>}
           {!!s.lines?.length && <ul className="small ac-lines">{s.lines.map((l, j) => <li key={`${j}-${l}`}>{l}</li>)}</ul>}

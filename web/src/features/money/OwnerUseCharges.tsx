@@ -14,7 +14,7 @@ const day = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', m
 export function OwnerUseCharges({ data, isAdmin }: { data: OwnerUse; isAdmin: boolean }) {
   const open = data.invoices.reduce((a, i) => a + Math.max(i.balance_cents, 0), 0);
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="bm-ou-h" data-testid="bm-owner-use">
+    <section className="pt-card adm-card stack" aria-labelledby="bm-ou-h" data-testid="bm-owner-use">
       <div className="pt-card__head"><h2 className="d4" id="bm-ou-h">Charges billed to the owner</h2>
         <span className="small muted">{data.invoices.length ? (open > 0 ? `${fmt(open)} open` : 'All paid') : 'None yet'}</span></div>
       {/* density-allow: owner money rule staff must see before acting */}
@@ -33,7 +33,7 @@ export function OwnerUseCharges({ data, isAdmin }: { data: OwnerUse; isAdmin: bo
           <article key={i.id} className="stack" data-testid="bm-ou-invoice">
             <div className="pt-card__head">
               <h3 className="label">{isAdmin ? <Link href={`/admin/invoices/${encodeURIComponent(i.invoice_number)}`}>Invoice {i.invoice_number}</Link> : <>Invoice {i.invoice_number}</>}</h3>
-              <span className={`ad-b ${s.warn ? 'ad-b--amber' : 'ad-b--light'}`} data-testid="bm-ou-state">{s.word}</span>
+              <span className={`adm-b ${s.warn ? 'adm-b--amber' : 'adm-b--light'}`} data-testid="bm-ou-state">{s.word}</span>
             </div>
             <ul className="stack">{i.lines.map((l, n) => (
               <li key={n} className="small"><b>{fmt(l.amount_cents)}</b> {l.description}{l.note ? <span className="muted"> ({l.note})</span> : null}</li>))}</ul>

@@ -22,7 +22,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
       <div className="small">{v.in_site ? <Link prefetch={false} className="btn btn--sm btn--primary" href={`${base}/townhall/live`} data-testid="townhall-join" data-guide="townhall-join">Join the call</Link>
           : v.call_url ? <a className="btn btn--sm btn--primary" href="/api/townhall-join" target="_blank" rel="noopener noreferrer" data-testid="townhall-join" data-guide="townhall-join">Join the call</a> : 'The call link is set in Program settings (Townhall call link).'}{' '}
         {v.joined_unconfirmed && !v.checked_in ? <Act ops action="townhall_attend" payload={{ method: 'confirm' }} label="Confirm I am in the call" variant="primary" refresh={refresh} done="Confirmed: you count as there." testId="townhall-confirm" /> : null}{' '}
-        {v.checked_in ? <span className="ad-b ad-b--light" data-testid="townhall-checked-in">You are marked present</span>
+        {v.checked_in ? <span className="adm-b adm-b--light" data-testid="townhall-checked-in">You are marked present</span>
           : v.can_check_in && !v.in_site ? <Act ops action="townhall_attend" payload={{ method: 'checkin' }} label="I'm here" variant="primary" refresh={refresh} done="Marked present." testId="townhall-checkin" /> : null}{' '}
         <a className="link small" href="/api/townhall-ics" download="carmacars-townhall.ics">Add to my calendar (every week)</a></div>
       <p className="small muted">{v.in_site ? `Every staff member is expected, cameras on. The call is in the site: being in it for at least ${Math.round((v.attend_share_bps ?? 5000) / 100)}% of it counts you as there, by itself. Three townhalls missed in a row lock your account until an Admin restores it.`
@@ -45,7 +45,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
       fields={[{ name: 'body', label: 'What happened (a few sentences)', type: 'textarea', required: true }]} />}>
       {!!v.my_stories?.length && <ul className="small" data-testid="townhall-my-stories">{v.my_stories.map((x) => <li key={x.id}>{x.body}{x.picked ? <b> (picked for the townhall)</b> : null}</li>)}</ul>}
       {v.admin && v.stories && (v.stories.length ? <ul className="small" data-testid="townhall-story-list">{v.stories.map((x) => (
-        <li key={x.id}><b>{x.name}:</b> {x.body} {x.picked ? <span className="ad-b ad-b--light">Picked</span>
+        <li key={x.id}><b>{x.name}:</b> {x.body} {x.picked ? <span className="adm-b adm-b--light">Picked</span>
           : <Act ops action="townhall_story_pick" payload={{ id: x.id }} label="Pick this one" refresh={refresh} done="Picked: it is on the deck." testId={`townhall-pick-${x.id}`} />}</li>))}</ul>
         : <p className="small muted">No stories this week yet.</p>)}
       {!v.admin && !v.my_stories?.length && <p className="small muted">Something wild happened with a renter, a car or a delivery? Tell it: one is picked for the townhall.</p>}
@@ -84,8 +84,8 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
     {!v.deck ? <p className="small muted">The first deck is built on Sunday night from the week&apos;s live data.</p> : <>
       <p className="small muted">The week of {day(v.deck.week_of)}. Built {when(v.deck.built_at)}.{v.run_minutes ? ` A ${v.run_minutes}-minute run.` : ''}</p>
       <ol className="th-deck stack" data-testid="townhall-deck">{slides.map((s, i) => { const at = clock[i] ?? 0; return (
-        <li key={s.key} className="pt-card ad-card stack" data-testid={`townhall-slide-${s.key}`}>
-          <h2 className="d3">{i + 1}. {s.title}{s.admin_only ? <span className="ad-b ad-b--light"> Admin</span> : null}{s.minutes ? <span className="small muted" data-testid={`townhall-minutes-${s.key}`}> {at}:00 to {at + s.minutes}:00, {s.minutes} min</span> : null}</h2>
+        <li key={s.key} className="pt-card adm-card stack" data-testid={`townhall-slide-${s.key}`}>
+          <h2 className="d3">{i + 1}. {s.title}{s.admin_only ? <span className="adm-b adm-b--light"> Admin</span> : null}{s.minutes ? <span className="small muted" data-testid={`townhall-minutes-${s.key}`}> {at}:00 to {at + s.minutes}:00, {s.minutes} min</span> : null}</h2>
           {!!s.points.length && <dl className="th-points">{s.points.map((p) => <div key={p.label}><dt className="small muted">{p.label}</dt><dd className="d4">{p.value}</dd></div>)}</dl>}
           {!!s.lines?.length && <ul className="small">{s.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
           {!!s.board?.length && <><p className="small"><b>Leaderboard</b></p><ol className="small">{s.board.map((p) => <li key={p.label}>{p.label}: {p.value}</li>)}</ol></>}

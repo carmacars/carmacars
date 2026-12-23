@@ -20,7 +20,7 @@ export async function DataIssuesCard({ userId, audience, refresh }: { userId: st
             <span><b>{r.name}</b>{r.email ? ` (${r.email})` : ''}
               {r.issues.map((i) => <span key={i.key} className="small"><br />{i.severity === 'blocking' ? 'Blocking: ' : ''}{i.message}</span>)}
               {r.reminded_at && <span className="small muted"><br />Reminded {r.reminded_at.slice(0, 16).replace('T', ' ')}</span>}</span>
-            <span className="ad-actions"><Act action="data_check_remind" payload={{ user: r.user_id }} label="Send reminder" refresh={[refresh]} done="Sent." testId={`data-remind-${r.user_id}`} /></span>
+            <span className="adm-actions"><Act action="data_check_remind" payload={{ user: r.user_id }} label="Send reminder" refresh={[refresh]} done="Sent." testId={`data-remind-${r.user_id}`} /></span>
           </li>))}</ul>)}
     </Card>
   );

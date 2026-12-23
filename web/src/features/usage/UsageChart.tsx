@@ -25,7 +25,7 @@ export function UsageChart({ s, history }: { s: { service: string; label: string
       </svg>
       <figcaption className="small muted">Last 30 days{line ? ', the line is the daily allowance' : ''}.</figcaption>
       <details className="todo__clear"><summary className="small muted">The figures</summary>
-        <table className="ad-table small"><thead><tr><th scope="col">Day</th><th scope="col" className="num">Used</th></tr></thead>
+        <table className="adm-table small"><thead><tr><th scope="col">Day</th><th scope="col" className="num">Used</th></tr></thead>
           <tbody>{days.filter((x) => x.used > 0).reverse().map((x) => <tr key={x.day}><td>{x.day}</td><td className="num">{fmt(x.used)}</td></tr>)}</tbody></table></details>
     </figure>
   );

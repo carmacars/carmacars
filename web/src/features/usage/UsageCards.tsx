@@ -31,7 +31,7 @@ function UsageCard({ c }: { c: CardRow }) {
   const resets = c.resets_at ? `Resets ${t(c.resets_at)}.` : '';
   if (c.level < 100) {
     return (
-      <section className="pt-card ad-card" aria-labelledby={`u-${c.alert_id}`} data-testid={`usage-card-${c.service}`} data-level={c.level}>
+      <section className="pt-card adm-card" aria-labelledby={`u-${c.alert_id}`} data-testid={`usage-card-${c.service}`} data-level={c.level}>
         <div className="pt-card__head"><h2 className="d4" id={`u-${c.alert_id}`}>{name} at {share(c.share_bps)} of the included allowance</h2>
           <Act action="usage_alert_dismiss" payload={{ id: c.alert_id }} label="Dismiss" variant="quiet" testId={`usage-dismiss-${c.service}`} /></div>
         <p className="small">{c.used_text} of {c.included_text} used. {resets} Nothing changes yet. When it is used up: {c.when_used_up}</p>
@@ -41,7 +41,7 @@ function UsageCard({ c }: { c: CardRow }) {
   const cost = paidCost(c);
   const paid = c.state === 'paid' && c.decision?.decision === 'allow';
   return (
-    <section className="pt-card ad-card ad-card--warn" aria-labelledby={`u-${c.alert_id}`} data-testid={`usage-card-${c.service}`} data-level="100" data-state={c.state}>
+    <section className="pt-card adm-card adm-card--warn" aria-labelledby={`u-${c.alert_id}`} data-testid={`usage-card-${c.service}`} data-level="100" data-state={c.state}>
       <div className="pt-card__head"><h2 className="d4" id={`u-${c.alert_id}`}>{usedUpTitle(c)}{cost.canPay && !paid ? ': Allow paid usage' : ''}</h2></div>
       <p className="small">{c.used_text} of {c.included_text} used. {resets}</p>
       {c.pause_mode === 'alert' ? (
@@ -110,7 +110,7 @@ export async function EmailSetup({ userId }: { userId: string }) {
   if (!c) return null;
   const line = cfEmailSentence(c);
   return (
-    <section id="email-setup" className={`pt-card ad-card${line ? ' ad-card--warn' : ''}`} aria-labelledby="email-setup-h" data-testid="usage-email-setup" data-state={c.state}>
+    <section id="email-setup" className={`pt-card adm-card${line ? ' adm-card--warn' : ''}`} aria-labelledby="email-setup-h" data-testid="usage-email-setup" data-state={c.state}>
       <div className="pt-card__head"><h2 className="d4" id="email-setup-h">{line ? 'Emails: Cloudflare Email Service is not sending' : c.state === 'off' ? 'Emails: Amazon SES sends them, Resend is the fallback' : 'Emails: Cloudflare Email Service sends them'}</h2></div>
       {pace && <p className="small" data-testid="usage-email-pace">{paceLine(pace)}</p>}
       {line ? (

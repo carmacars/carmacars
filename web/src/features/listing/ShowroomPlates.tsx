@@ -28,7 +28,7 @@ export function ShowroomPlates() {
       {data.scenes?.length ? <p className="row"><label className="small">Scene <select value={scene} onChange={(e) => setScene(e.target.value)} data-testid="r48-plate-scene">
         {data.scenes.map((x) => <option key={x.code} value={x.code}>{x.label}{x.code === data.fleet_scene ? ' (every car)' : ''}</option>)}</select></label></p> : null}
       <p className="small">The room every generated outside view of a car stands in. Gemini made these once and a second check confirmed each looks like a real photo.</p>
-      <ul className="ad-photos">{(['front', 'side', 'rear'] as const).map((f) => { const p = plates.find((x) => x.family === f); return (
+      <ul className="adm-photos">{(['front', 'side', 'rear'] as const).map((f) => { const p = plates.find((x) => x.family === f); return (
         <li key={f} data-testid={`r48-plate-${f}`}>
           {p ? (<>
             {/* eslint-disable-next-line @next/next/no-img-element -- a stored plate, shown small */}

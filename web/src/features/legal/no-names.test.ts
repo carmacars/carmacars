@@ -37,3 +37,11 @@ test('the name check finds a name and passes plain copy', async () => {
   assert.ok(privateName(`Signed by ${officer}, Director`));
   assert.ok(privateName(`${officer.split(' ')[0]} at CarmaCars wrote to you`));
 });
+
+test('REQ-1126: a class or id name an ad blocker hides is found, and the old admin prefix is renamed', async () => {
+  const { isBait, names, fixed } = await import('../../../tests/lint/filter-safe.mjs');
+  for (const n of ['ad', 'ad-field', 'ad__main', 'ads-chart', 'banner', 'sponsored-row']) assert.equal(isBait(n), true, n);
+  for (const n of ['adm', 'adm-field', 'adm__main', 'addon', 'admin', 'ph-banner']) assert.equal(isBait(n), false, n);
+  assert.deepEqual(names('.adm-a .ad-b:hover { background: url(x.ad-c.png) }', 'a.css').map((x: { name: string }) => x.name), ['adm-a', 'ad-b']);
+  assert.equal(fixed('<p className="lead-x ad-field"><a href="/x/ad-1.png">'), '<p className="lead-x adm-field"><a href="/x/ad-1.png">');
+});

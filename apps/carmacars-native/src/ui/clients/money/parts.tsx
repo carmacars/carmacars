@@ -45,7 +45,7 @@ export const Msg = ({ msg }: { msg: MsgState }) => (msg ? <Appear><Notice tone={
 /** A server-rendered piece passed as a prop (rentalExtras and the like): drawn when the screen renderer sent it drawn. */
 export const slot = (x: unknown): ReactNode => (isValidElement(x) || typeof x === 'string' ? (x as ReactNode) : null);
 
-/** pt-card ad-card with its head: the title and what sits beside it. */
+/** pt-card adm-card with its head: the title and what sits beside it. */
 export function Panel({ title, aside, children, testID }: { title: string; aside?: ReactNode; children?: ReactNode; testID?: string }) {
   return (
     <View style={st.card} testID={testID}>
@@ -204,7 +204,7 @@ export const st = StyleSheet.create({
   badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill }
 });
 
-/** The admin badge tones (ad-b--amber, --light, --dark). */
+/** The admin badge tones (adm-b--amber, --light, --dark). */
 export function Tone({ label, tone = 'light', testID }: { label: string; tone?: 'amber' | 'light' | 'dark'; testID?: string }) {
   const bg = tone === 'amber' ? color.warnSoft : tone === 'dark' ? color.black : color.track;
   const fg = tone === 'amber' ? color.warn : tone === 'dark' ? color.white : color.ink;

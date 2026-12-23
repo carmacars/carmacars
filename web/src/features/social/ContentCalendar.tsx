@@ -166,7 +166,7 @@ export function ContentCalendar({ d, base, status }: { d: CalData; base: string;
             </div>))}
         </div>
 
-        <p className="ad-filters" aria-label="Show">
+        <p className="adm-filters" aria-label="Show">
           {filters.map(([k, l, n]) => <Link prefetch={false} key={k} href={`${base}?month=${d.month}${k === 'all' ? '' : `&status=${k}`}`} aria-current={(status ?? 'all') === k ? 'page' : undefined} data-testid={`cal-filter-${k}`}>{l} {n}</Link>)}
         </p>
         {shown.length === 0 ? <div className="pt-empty"><p className="d4">Nothing here.</p><p className="muted">No post of {d.label} is in this state.</p></div>
