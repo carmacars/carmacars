@@ -10357,7 +10357,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 03:24 UTC (live audit item 3, REQ-123/561/940/941 follow-up)
 - Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently" (REQ-561)
 - Rule: live evidence Dec 12 03:40 UTC (vps-ops db-load): the visitor "database is busy" errors stopped when REQ-846 went live (Dec 11 08:20 UTC) and the crawler 503s when REQ-848 did (17:30 UTC). What was left: staff reads (live chat inbox, live map, booking pages) slow and failing as "The system was busy". Cause: the Messages list (6490) took 5.9 s a read for an Admin and 32.8 s for a Sales member, and the top-bar Messages badge read the whole list every 30 seconds in every open staff tab. Most of the time was JIT compiling (1.6 s of 1.7 s on a nine-conversation database), the rest five reads of each conversation and the person's roles worked out again for each conversation. Fix: the list reads each conversation once, works the roles out once, runs without JIT, and the badge is kept 30 seconds per person (cleared when the person reads, mutes or replies). Same rows and columns as before (checked against the old functions for Admin, customer service, Sales and field staff, with and without a search).
-- Proof (Dec 22): site_errors over 24 h shows "database is busy" only inside the two load-test windows (Dec 21 20:40Z, Dec 22 08:07Z) and none after 08:07:53Z. Left: 24 h clean counted after the Dec 23 08:10Z load test.
+- Proof (Dec 22): site_errors over 24 h shows "database is busy" only inside the two load-test windows (Dec 21 20:40Z, Dec 22 08:07Z) and none after 08:07:53Z. Dec 23: the full-size load test (run 51283623556, 08:11 to 08:13Z) logged no site error. One "system was busy" on the staff Leads list on Dec 22 22:13Z, before its speed fix 7405. Left: 24 h without one, counted from Dec 23 08:13Z.
 - Proof: supabase/migrations/6603_req1053_messages_list_speed.sql; 6612_req1053_car_change_options_lazy.sql (booking pages read the "Change the car" cars only when the form opens, web/src/features/booking-page/CarChange.tsx); .github/workflows/vps-ops.yml (db-load: last 18 hours by hour, database time per function over 2 minutes, pg_cron cost, the Messages list cost)
 - Follow-up (Dec 12, coordinator: "fix the date search (search_available) speed and get the Sales messages list under 1 s, at the root"): the date search took 3.3 s for 172 cars on live, all in the per-car quote: the lead time asked twice per car, the holiday uplift (the same for every car) worked out per car, the availability checked again inside the quote, and JIT. 6659 asks the lead time once, keeps the holiday uplift for the transaction, lets the search's quotes skip the second availability check, and turns JIT off (locally 3.0 s to 0.7 s; the same rows and quotes as before on 618 checked rows). The Sales list measured 1.6 s because the measure counted its own user lookup (0.8 s); the list itself took about 0.85 s.
 - Proof (follow-up): supabase/migrations/6659_req1053_date_search_speed.sql
@@ -11032,8 +11032,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/alerts/AlertsFeed.tsx has "1500"
 
 ## REQ-901 Screenshot attached: look and fix (Dec 7 2026)
-- Status: in progress
-- Proof: Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (21:33 file). It is the phone alert "Needs you: Pages failed for Google or Bing with a server error and no kept copy" naming sitemap URLs that answered 502 on Dec 7 during the database overload. Covered by REQ-561 (staff pool, busy pattern 6210, production low-traffic load test passed Dec 21), REQ-785 (crawler error watch) and REQ-1014 (sitemap never answers 410 after a restart).
+- Status: done
+- Proof: Done Dec 23: the full-size load run passed on live (vps-ops load-test 51283623556, 08:11Z: 20 staff and 60 public readers, 0 of 3,795 staff calls refused, p95 293 ms, no site error logged for a visitor or staff in the window). the screenshot is in the outage uploads (21:33 file). It is the phone alert "Needs you: Pages failed for Google or Bing with a server error and no kept copy" naming sitemap URLs that answered 502 on Dec 7 during the database overload. Covered by REQ-561 (staff pool, busy pattern 6210, production low-traffic load test passed Dec 21), REQ-785 (crawler error watch) and REQ-1014 (sitemap never answers 410 after a restart).
 - Test: GAP (a screenshot or alert; the fixes are tested under REQ-830, 561, 785)
 - Asked: Dec 7 2026 21:33 UTC
 - Owner: ""
@@ -11320,8 +11320,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
 
 ## REQ-927 Screenshot (this seems bad) (Dec 7 2026)
-- Status: in progress
-- Proof: Dec 22 (REQ-1223): identified; stays in progress until the full-size REQ-561 load run passes (the LOW run passed Dec 21). the screenshot is in the outage uploads (14:41 file). It is the "CarmaCars server: problem found" mail, server load 12.38, the database overloaded on Dec 7. Cause and fixes are REQ-561 (production LOW load test passed Dec 21, run 50893689306) and REQ-716; the alert itself worked as designed.
+- Status: done
+- Proof: Done Dec 23: the full-size load run passed on live (vps-ops load-test 51283623556, 08:11Z: 20 staff and 60 public readers, 0 of 3,795 staff calls refused, p95 293 ms, no site error logged for a visitor or staff in the window). the screenshot is in the outage uploads (14:41 file). It is the "CarmaCars server: problem found" mail, server load 12.38, the database overloaded on Dec 7. Cause and fixes are REQ-561 (production LOW load test passed Dec 21, run 50893689306) and REQ-716; the alert itself worked as designed.
 - Test: GAP (a screenshot or alert; the fixes are tested under REQ-830, 561, 785)
 - Asked: Dec 7 2026 14:41 UTC
 - Owner: "This seems bad"
