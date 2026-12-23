@@ -13451,7 +13451,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7335')
 
 ### REQ-1264 Every insurance company and adjuster is a saved contact under the company's name (Dec 21 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 20:34 UTC (Abbas: "every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. ... This is all stuff I've mentioned before, and I don't like that I'm repeating it. Please make sure that anything else I've said before also gets done.")
 - Owner: "every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact"
 - Rule: each insurer's claims and billing phone is a Quo contact named as the company ("Intact Insurance", company field the same); each adjuster's phone is a contact named "Jane Doe (Intact Insurance)". They follow every edit (new insurer, new adjuster, a changed phone, a renamed company) through the Quo contact sync, and the site's call and text threads carry the same name and the insurer id. A phone typed with an extension ("416 555 0100 x123") is the number without the extension. A line several people or companies share is named as the company (or companies), and its call lists the claims of each. A company without a claims phone gets the line it publishes.
@@ -13461,6 +13461,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7362')
 - Live check: sql select not exists (select 1 from insurers i where i.is_active and i.claims_phone is null and exists (select 1 from bookings b where b.insurer_id = i.id))
 - Live check: sql select not exists (select 1 from app.insurer_lines_v l left join quo_contacts c on c.number = l.n where l.n is not null and c.state is distinct from 'synced')
+- Checked: Dec 23 2026 03:13 UTC on the live site (4z51): every insurer with a rental has a claims phone, every insurer and adjuster number is synced to Quo, and the Echelon adjuster's calls show the name and company on Unmatched.
 
 ### REQ-1265 The Call helper opens an insurer's active claims on every insurance call, with notes (Dec 21 2026)
 - Status: in progress
@@ -13917,11 +13918,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.
 
 ### REQ-1279 An insurance replacement on which the renter changed cars part way: each owner is credited for their own days, the insurer's billing stays (Dec 22 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 22 2026 19:55 UTC (Abbas, with the adjuster's email; CC-10858)
 - Owner: "I don't think this run tool was updated correctly. The customer actually had the Outlander first until the 15th, and then on the 15th they were given the 2020 CLA 250 that belongs to me, but insurance was billed for a Q7, so make sure to leave it that it was billed for the Q7, but the car that was actually given to the renter are the two cars that I just told you."
 - Rule: Change the car driven takes the day the renter got the car. The rental keeps its first car until that day and has the second from it: the days, the owners' split, statements and tolls follow each car. The vehicle authorized, the rate and the invoice never change with it. No day means one car since pickup. After a change, choosing the car before it with no day takes back that last recorded change only; a swap that really happened is never removed. A rental of the second car that ended before the change is not an overlap. Extends REQ-1206.
-- Proof: supabase/migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398
+- Proof: supabase/migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398; live in train4z51 Dec 23 2026, CC-10858 recorded with each car's days, the authorized vehicle, rate and invoice read back unchanged
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)
 - Done when: on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')
