@@ -1181,6 +1181,7 @@
    "summary": "What went live on December 23, 2026.",
    "sections": {
     "admins": [
+     "Public pages keep loading while an update goes live.",
      "Public pages no longer fail when the website's inner connection drops once.",
      "The ticket sweep To do closes by itself with what each city showed.",
      "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
