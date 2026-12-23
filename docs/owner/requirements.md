@@ -9458,7 +9458,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6001')
 
 ### REQ-795 The guides and the academy match the screens after the combined release (train 3)
-- Status: done
+- Status: in progress
 - Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py
 - Test: GAP
 - Asked: Dec 6
@@ -9467,6 +9467,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6070')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6071')
+- Correction (Dec 23): 7393 added r1277-check-the-records to every path without the grandfather rows, so staff who had finished lost their portal and a field job could not be assigned. 7421 puts the rule in app.academy_grandfather(slug) and applies it; scripts/check-migrations.mjs refuses a new section without it. Test: supabase/tests/99_r50_heal.sql
 
 ### REQ-785 Googlebot never meets a server error
 - Status: done
