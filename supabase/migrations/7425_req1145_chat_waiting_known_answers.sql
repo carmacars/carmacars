@@ -17,6 +17,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select c.status = 'waiting' or (c.status = 'human' and exists (select 1 from agent_roles r where r.user_id = c.assigned_to))
 $$;
 revoke all on function app.chat_facts_only(chat_conversations) from public, anon, authenticated;
+grant execute on function app.chat_facts_only(chat_conversations) to service_role;
 
 select pg_temp.patch_fn('app.server_chat_visitor_message(text, text)'::regprocedure,
   $o$'staff_replied', false,$o$, $n$'staff_replied', false, 'facts_only', v_on and app.chat_facts_only(c),$n$);
@@ -31,6 +32,7 @@ language sql immutable set search_path = pg_catalog as $$
     '^ *((ok|okay|k|kk|alright|all right|great|perfect|cool|awesome|got it|sounds good|no problem|thanks|thank you|thank u|thx|ty|so much|a lot|very much|will do|bye|have a good (day|night|one)) *)+$'
 $$;
 revoke all on function app.message_is_closing(text) from public, anon, authenticated;
+grant execute on function app.message_is_closing(text) to service_role;
 select pg_temp.patch_fn('app.lead_unanswered(timestamptz, integer)'::regprocedure,
   $o$and not app.sender_is_automated(t.number, a.body)$o$, $n$and not app.sender_is_automated(t.number, a.body) and not app.message_is_closing(a.body)$n$);
 select pg_temp.patch_fn('app.lead_unanswered(timestamptz, integer)'::regprocedure,
