@@ -13,8 +13,9 @@ create temp table rq220_car as
   select v.id from vehicles v join partners p on p.id = v.partner_id where lower(p.business_name) = '01 motors' order by v.partner_sheet_name limit 1;
 update vehicles set replacement_value_cents = 2000000, insurance_included = false, rentalcover_mode = null where id in ((select id from rq220_car), test.id('vehicle:rq220_own'));
 
-select test.eq('01 Motors starts with the Protection Plan off', (select rentalcover_enabled from partners where lower(business_name) = '01 motors'), false);
-select test.eq('every other partner starts on', (select bool_and(rentalcover_enabled) from partners where lower(business_name) <> '01 motors'), true);
+select test.eq('REQ-1286: every partner is on, 01 Motors too (7414)', (select bool_and(rentalcover_enabled) from partners), true);
+-- the rest of this suite checks the switch itself, from off
+update partners set rentalcover_enabled = false where lower(btrim(business_name)) = '01 motors';
 select test.eq('a 01 Motors car is not offered the plan, whatever its value',
   (select (app.rentalcover_check(id) ->> 'allowed') || ':' || (app.rentalcover_check(id) ->> 'reason') from rq220_car),
   'false:The Protection Plan is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.');

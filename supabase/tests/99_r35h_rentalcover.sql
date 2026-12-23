@@ -157,3 +157,14 @@ select test.ok('the server doors are for the server only', not has_function_priv
   and not has_function_privilege('authenticated', 'public.server_rentalcover_apply(text, uuid)', 'execute'));
 
 update program_settings set rentalcover_unknown_value_allowed = true;
+
+-- ================================================================ 7414 (REQ-1286): no AI estimate for an exotic car
+update program_settings set rentalcover_unknown_value_allowed = true;
+update vehicles set class = 'exotic' where id = test.s1202v('est');
+select test.eq('REQ-1286: an exotic car''s AI estimate is not its value, on the plan or the card check',
+  (app.vehicle_cover_value(test.s1202v('est')) ->> 'source') || '/' || coalesce(app.vehicle_value(test.s1202v('est')) ->> 'cents', 'none'), 'unknown/none');
+select test.eq('REQ-1286: so it is not offered the plan, even with unknown values allowed', app.rentalcover_allowed(test.s1202v('est')), false);
+update vehicles set black_book_value_cents = 4000000 where id = test.s1202v('est');
+select test.eq('REQ-1286: a Black Book value under the cap offers it', app.rentalcover_allowed(test.s1202v('est')), true);
+update vehicles set class = 'standard', black_book_value_cents = null where id = test.s1202v('est');
+select test.eq('REQ-1286: any other car still uses the estimate', app.vehicle_cover_value(test.s1202v('est')) ->> 'source', 'estimate');
