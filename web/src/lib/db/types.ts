@@ -11040,6 +11040,7 @@ export type Database = {
           work_day: string | null;
           shift_slot_id: string | null;
           shift_pinned: boolean;
+          hand_picked: string | null;
         };
         Insert: {
           id?: string;
@@ -11073,6 +11074,7 @@ export type Database = {
           work_day?: string | null;
           shift_slot_id?: string | null;
           shift_pinned?: boolean;
+          hand_picked?: string | null;
         };
         Update: {
           id?: string;
@@ -11106,6 +11108,7 @@ export type Database = {
           work_day?: string | null;
           shift_slot_id?: string | null;
           shift_pinned?: boolean;
+          hand_picked?: string | null;
         };
         Relationships: [];
       };

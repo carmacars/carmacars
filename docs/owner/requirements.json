@@ -18906,7 +18906,7 @@
     "status": "in progress",
     "asked": "Dec 23 2026 21:13 UTC (Abbas)",
     "owner_quote": "\"Assign all field staff tasks to\" one named field person, and again when a job went to someone else: \"I told u\" the other one \"isn't working\" (names left out: public repo).",
-    "rule": "a field job that Fleet or an Admin gave to a person by hand is not moved to someone else by the hourly routing when the shift ends. It moves when a person changes it, or when that person can no longer work. A job nobody chose by hand still carries over to the next shift.",
+    "rule": "a field job that Fleet or an Admin gave to a person by hand (or that person took in the app) is not moved to someone else by the hourly routing when the shift ends. It moves when a person changes it, or when that person can no longer work. A job nobody chose by hand still carries over to the next shift.",
     "done_when": "a job given by hand whose shift has ended is still with the same person after the hourly step, live.",
     "proof": "supabase/migrations/7434_req1292_hand_picked_job_stays.sql",
     "test": "supabase/tests/99_r35t_field_assign_gate.sql",

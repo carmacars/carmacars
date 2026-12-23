@@ -13873,7 +13873,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 23 2026 21:13 UTC (Abbas)
 - Owner: "Assign all field staff tasks to" one named field person, and again when a job went to someone else: "I told u" the other one "isn't working" (names left out: public repo).
-- Rule: a field job that Fleet or an Admin gave to a person by hand is not moved to someone else by the hourly routing when the shift ends. It moves when a person changes it, or when that person can no longer work. A job nobody chose by hand still carries over to the next shift.
+- Rule: a field job that Fleet or an Admin gave to a person by hand (or that person took in the app) is not moved to someone else by the hourly routing when the shift ends. It moves when a person changes it, or when that person can no longer work. A job nobody chose by hand still carries over to the next shift.
 - Proof: supabase/migrations/7434_req1292_hand_picked_job_stays.sql
 - Test: supabase/tests/99_r35t_field_assign_gate.sql
 - Done when: a job given by hand whose shift has ended is still with the same person after the hourly step, live.

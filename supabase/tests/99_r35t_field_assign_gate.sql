@@ -157,18 +157,23 @@ set session_replication_role = default;
 select app.field_route_run();
 select test.eq('worked shift: the job goes to the person on it and stays on the shift',
   (select (assigned_to = test.id('r35t_ok2'))::text || '/' || (shift_slot_id is not null)::text from field_jobs where id = (select id from r35t_worked)), 'true/true');
--- 7434 (REQ-1292): the shift ended: a job given to a person by hand stays with them, a job nobody chose by hand carries over
+-- 7434 (REQ-1292): the shift ended: a job given to a person by hand stays with them, a job only put on the shift carries over
 create temp table r35t_over as select gen_random_uuid() as id;
-create temp table r35t_kept as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '2 hours', test.id('r35t_fleet')) as id;
-create temp table r35t_moves as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '2 hours', test.id('r35t_fleet')) as id;
 set session_replication_role = replica;
-insert into field_shift_slots (id, starts_at, ends_at, published_at) select id, now() - interval '5 hours', now() - interval '1 hour', now() - interval '1 day' from r35t_over;
-insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at) select id, test.id('r35t_ok'), now() - interval '5 hours', now() - interval '1 hour' from r35t_over;
-update field_jobs set assigned_to = test.id('r35t_ok'), shift_slot_id = (select id from r35t_over), shift_pinned = id = (select id from r35t_kept), status = 'scheduled'
- where id in (select id from r35t_kept union all select id from r35t_moves);
+insert into field_shift_slots (id, starts_at, ends_at, published_at) select id, now() - interval '5 hours', now() + interval '3 hours', now() - interval '1 day' from r35t_over;
+insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at) select id, test.id('r35t_ok'), now() - interval '5 hours', now() + interval '3 hours' from r35t_over;
+set session_replication_role = default;
+create temp table r35t_kept as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 hour', test.id('r35t_fleet')) as id;
+create temp table r35t_moves as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 hour', test.id('r35t_fleet')) as id;
+update field_jobs set assigned_to = test.id('r35t_ok'), shift_slot_id = (select id from r35t_over), shift_pinned = true where id = (select id from r35t_moves);
+select test.r35t_ops('r35t_fleet', 'field_job_assign', jsonb_build_object('id', (select id from r35t_kept), 'to', test.id('r35t_ok')));
+set session_replication_role = replica;
+update field_jobs set shift_slot_id = (select id from r35t_over) where id = (select id from r35t_kept);
+update field_shift_slots set ends_at = now() - interval '1 hour' where id = (select id from r35t_over);
+update field_shift_plans set ends_at = now() - interval '1 hour' where slot_id = (select id from r35t_over);
 set session_replication_role = default;
 select app.field_route_run();
-select test.eq('shift over: the hand-picked person keeps the job, the other job goes to the next shift''s person',
+select test.eq('shift over: the person chosen by hand keeps the job, the other job goes to the next shift''s person',
   (select (k.assigned_to = test.id('r35t_ok'))::text || '/' || (m.assigned_to = test.id('r35t_ok2'))::text
      from field_jobs k, field_jobs m where k.id = (select id from r35t_kept) and m.id = (select id from r35t_moves)), 'true/true');
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
