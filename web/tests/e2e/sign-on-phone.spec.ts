@@ -30,7 +30,7 @@ test('a renter signs on a phone without leaving the name field, and a missing st
     type Bk = { ok: boolean; booking_id: string; booking_number: string; message?: string };
     let bk = null as Bk | null;
     for (let i = 0; i < 12 && !bk?.ok; i++) {
-      const from = new Date(Date.now() + (60 + Math.floor(Math.random() * 300)) * 86_400_000); const to = new Date(from.getTime() + 3 * 86_400_000);
+      const from = new Date(Date.now() + (60 + Math.floor(Math.random() * 300)) * 86_400_000); const to = new Date(from.getTime() + 3 * 86_400_000); // date-safe: a random far-off trip, only the gap between the two matters
       const ymd = (d: Date) => d.toISOString().slice(0, 10);
       const req = {
         request_key: randomUUID(), vehicle_id: car!.id, pickup_at: `${ymd(from)}T10:00:00-04:00`, return_at: `${ymd(to)}T10:00:00-04:00`, booking_type: 'standard',
