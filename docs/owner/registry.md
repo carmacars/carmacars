@@ -42,10 +42,15 @@ Migration 7413 / REQ-1285: chauffeur card hotfix. 7414 / REQ-1286: protection pl
 Migrations 7415 to 7417 / REQ-1287 claimed: request setup saves progress (claude/project-thread-ydc0k7).
 Next free migration: 7418. Next free REQ: 1288.
 
-## THIS BLOCK IS CURRENT (Dec 23 19:45Z)
+## earlier block (Dec 23 19:45Z)
 REQ-1288: licence review never blocks payment (w2joed, renamed from 1286, which is the protection plan thread's).
 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress.
 Next free migration: 7418. Next free REQ: 1289.
+
+## THIS BLOCK IS CURRENT (Dec 23 20:05Z)
+7418: b8a0q5, corrects REQ-412 and REQ-1048 (pickup-day deposit hold on rentals over 7 days), no new REQ.
+Still claimed: 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress; 1288 licence review (train4z62).
+Next free migration: 7419. Next free REQ: 1289.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
