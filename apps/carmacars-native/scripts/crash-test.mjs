@@ -84,7 +84,7 @@ async function run(who) {
   const queue = (arg('paths', '')).split(',').filter(Boolean);
   const only = queue.length > 0;
   if (!only) queue.push('app:/more', PEOPLE[who].start, 'app:/', 'app:/cars', 'app:/chat', 'app:/saved', ...await ownScreens(who));
-  let n = 0;
+  let n = 0; const opened = [];
   while (queue.length && n < MAX) {
     const p = queue.shift();
     const key = pattern(p);
@@ -92,7 +92,7 @@ async function run(who) {
     seen.add(key);
     const t = p.startsWith('app:') ? { kind: 'screen', href: p.slice(4) } : targetFor(p);
     if (!t || t.kind !== 'screen') continue;
-    n++; errors = []; links = []; bad = [];
+    n++; errors = []; links = []; bad = []; opened.push(t.href);
     await page.evaluate((h) => { history.pushState({}, '', h); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, t.href);
     await page.waitForTimeout(700);
     await page.waitForLoadState('networkidle', { timeout: 45000 }).catch(() => {});
@@ -129,6 +129,8 @@ async function run(who) {
       if (l.startsWith(PEOPLE[who].start) && who !== 'public') queue.unshift(l); else if (!arg('inside')) queue.push(l);
     }
   }
+  // the app's own addresses of these screens, for layout-check.mjs and tap-test.mjs (--paths-file)
+  writeFileSync(`${out}/opened-${who}.json`, JSON.stringify(opened));
   console.log(`${who}: ${n} screens opened, ${queue.length} links left${PULLS ? `, ${cars.length} pulled, ${new Set(cars).size} different cars` : ''}`);
   await ctx.close();
 }

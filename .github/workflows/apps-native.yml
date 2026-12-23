@@ -538,7 +538,7 @@ jobs:
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
   # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
   tour-site:
-    if: inputs.platform == 'sim-tour' || inputs.platform == 'sim-widgets'
+    if: inputs.platform == 'sim-tour'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -550,7 +550,7 @@ jobs:
         with: { name: tour-site, retention-days: 1, path: "${{ runner.temp }}/site.tgz" }
 
   sim-tour:
-    if: inputs.platform == 'sim-tour' || inputs.platform == 'sim-widgets'
+    if: inputs.platform == 'sim-tour'
     needs: tour-site
     runs-on: xcode-27
     timeout-minutes: 100
@@ -609,22 +609,55 @@ jobs:
           echo "SIM=$id" >> "$GITHUB_ENV"
           # what the Mac is doing, sent every minute: when it drops out, its own log is lost
           (while sleep 60; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
-          if [ "${{ inputs.platform }}" = sim-widgets ]; then exit 0; fi
           node scripts/sim-tour.mjs --udid "$id" --out build/tour --who renter --max 12 --minutes 6
-      # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box)
-      - name: The widget and the Live Activity, with data
-        if: inputs.platform == 'sim-widgets'
-        timeout-minutes: 45
-        run: bash scripts/sim-widgets.sh "$SIM" build/tour
       - name: Its pictures
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
       - name: Tour
-        if: always() && env.SIM != '' && inputs.platform == 'sim-tour'
+        if: always() && env.SIM != ''
         timeout-minutes: 40
         run: node scripts/sim-tour.mjs --udid "$SIM" --out build/tour --who renter,sales,admin,owner,field --minutes 30
       - name: Pictures and result to the app-shots branch
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
+  # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
+  # Simulator did not get through its first start in 30 minutes.
+  sim-widgets:
+    if: inputs.platform == 'sim-widgets'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - name: Newest Xcode, and the Simulator's first start beside the build
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+          (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
+      - name: The app for the Simulator
+        run: |
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-widgets.sh build
+      - name: The widget and the Live Activity, with data
+        timeout-minutes: 60
+        run: bash scripts/sim-widgets.sh "$SIM" build/tour
+      - name: Its pictures
+        if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
