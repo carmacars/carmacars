@@ -11178,7 +11178,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "It's a pretty frightening email to get."
 - Rule: owned by Group 4 (this thread).
 - Done when: the email is identified, its cause fixed or explained.
-- Live check: code docs/owner/requirements.md has "REQ-914"
+- Live check: sql select count(*) >= 6 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
+- Live check: sql select count(distinct code) = 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
+- Live check: sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(limit|rate|429|quota|throttl)'
+- Live check: sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(timeout|timed out|fetch|network|econn|50[0-9])'
+- Live check: sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(not verified|sandbox|suppress|bounce|invalid|address)'
+- Live check: sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(auth|token|signature|credential|401|403|denied)'
+- Live check: sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(template|missing|variable|render)'
+- Live check: sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(contact|phone number|not sent)'
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
 - Status: done

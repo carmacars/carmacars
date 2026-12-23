@@ -15094,7 +15094,14 @@
     "proof": "Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).",
     "test": null,
     "live_checks": [
-      "code docs/owner/requirements.md has \"REQ-914\""
+      "sql select count(*) >= 6 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'",
+      "sql select count(distinct code) = 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'",
+      "sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(limit|rate|429|quota|throttl)'",
+      "sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(timeout|timed out|fetch|network|econn|50[0-9])'",
+      "sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(not verified|sandbox|suppress|bounce|invalid|address)'",
+      "sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(auth|token|signature|credential|401|403|denied)'",
+      "sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(template|missing|variable|render)'",
+      "sql select count(*) >= 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed' and last_error ~* '(contact|phone number|not sent)'"
     ]
   },
   {
