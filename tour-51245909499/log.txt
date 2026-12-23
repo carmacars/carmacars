@@ -100,3 +100,12 @@ sales: 26 screens opened, 435 links left
 06:04:24 admin 27 /admin/owner-money?tab=invoices
 06:04:28 admin 28 /admin/owner-money?tab=invoices&status=open
 06:04:31 admin 29 /admin/owner-money?tab=invoices&reset=status
+06:04:35 admin 30 /admin/owner-money?tab=invoices&clear=1
+06:04:39 admin 31 /admin/owner-money?tab=invoices&clear=1&reset=status
+06:04:42 admin 32 /admin/owner-money?tab=invoices&clear=1&status=open
+06:04:46 admin 33 /admin/insurance-replacements
+admin: 33 screens opened, 2226 links left
+  owner: signed in
+06:05:01 owner 1 /owner
+06:05:24 owner 2 app:/more
+06:05:28 owner 3 app:/
