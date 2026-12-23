@@ -3156,7 +3156,7 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "Live Dec 23 05:40Z (4z52): /, /cars and /book answer in 0.06 to 0.12 s, every public page is inside its budget (response budget job of run 51258599925). PageSpeed runs 51258594113 and 51259223963: / 98 to 99, /cars 95 to 96, places 95 to 100; left: main content on /cars 2.65 t...",
+  "reason": "Live Dec 23 07:10Z (4z53, deploy-vps 51270329701): /cars shows its main content at 2.1 and 2.3 s (pagespeed runs 51273778852, 51274767320; 2.7 s before), and every public page is inside its response budget (run 51258599925). Live Dec 23 05:40Z (4z52): /, /cars and /book answer...",
   "test": "web/src/lib/response-budget.test.ts; web/src/lib/db/friendly.test.ts; web/src/lib/edge/page-cache.test.ts"
  },
  {
@@ -9207,7 +9207,7 @@
   "asked": "Dec 8 2026 17:32 UTC",
   "done_when": "PageSpeed passes on key pages.",
   "reason": ".github/workflows/pagespeed.yml with web/tests/lint/lighthouse.mjs (6 key pages nightly, mobile; run 48926940864: 5 pass, /list-your-car 71). Fixes: web/src/app/cutout/[w]/[...path]/route.ts and web/src/lib/cutout-sizes.ts (WebP cutouts), web/src/lib/db/repo.ts SHARED_READS ow...",
-  "test": ""
+  "test": "web/src/features/forms/turnstile-retry.test.ts"
  },
  {
   "id": "REQ-940",
