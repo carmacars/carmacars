@@ -14,3 +14,7 @@ STUCK, its threads:
 
 CRASH {"who":"renter","path":"app:/account/documents","kind":"stuck for 90 s"}
 renter: 11 screens opened, 75 links left
+  renter: signed in
+05:46:53 renter 1 /account
+05:47:04 renter 2 app:/more
+05:47:08 renter 3 app:/
