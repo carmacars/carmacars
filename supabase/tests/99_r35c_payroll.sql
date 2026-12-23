@@ -399,5 +399,18 @@ select test.eq('a pay statement in the list opens for its person only (My pay an
   (select format('%s|%s|%s|%s', a.id = b.id, app.file_access(test.id('prx_over'), 'pay_statement', a.id), app.file_access(test.id('prx_good'), 'pay_statement', a.id), app.pdf_facts('pay_statement', a.id, test.id('prx_over')) is not null)
      from (select app.staff_payee_summary(test.id('prx_over')) #>> '{statements,0,id}' as id) a, (select app.my_pay_stubs(test.id('prx_over')) #>> '{stubs,0,id}' as id) b), 't|t|f|t');
 
+-- REQ-1272 (7419): an account saved without its institution or transit number is asked for once, and saving both sends the pay
+delete from notification_outbox where dedupe_key like 'staff_payout_bank_needed:' || test.id('prx_open') || ':%';
+insert into staff_payout_accounts (user_id, method, account_holder, bank_name, account_no, account_last4, is_current)
+values (test.id('prx_open'), 'bank_transfer', 'prx_open', 'RBC', 'v1.eeee.ffff', '4321', true);
+select app.payroll_upkeep(app.today());
+select app.payroll_upkeep(app.today());
+select test.eq('an incomplete bank account: the pay waits, one email asks for it, the portal says it is incomplete',
+  format('%s / %s / %s', test.prx_may_line('prx_open'), (select count(*) from notification_outbox where dedupe_key like 'staff_payout_bank_needed:' || test.id('prx_open') || ':%'),
+    app.staff_payout_read(test.id('prx_open')) #>> '{current,incomplete}'), 'pending_approval|f / 1 / true');
+select test.throws('an employee cannot save a bank account without both numbers', format($$select app.staff_payout_submit(%L, '{"method":"bank_transfer","account_holder":"prx_open","bank_name":"RBC","institution_no":"003","account_no":"v1.a.b","account_last4":"4321"}')$$, test.id('prx_open')), 'transit number');
+select app.staff_payout_submit(test.id('prx_open'), '{"method":"bank_transfer","account_holder":"prx_open","bank_name":"RBC","institution_no":"003","transit_no":"12345","account_no":"v1.a.b","account_last4":"4321"}');
+select test.eq('with both numbers the pay goes out by itself', test.prx_may_line('prx_open') || ' ' || (app.staff_payout_read(test.id('prx_open')) #>> '{current,incomplete}'), 'approved|t false');
+
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

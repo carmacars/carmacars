@@ -11396,7 +11396,7 @@
   "status": "in progress",
   "asked": "Dec 22 2026 02:54 UTC (Abbas)",
   "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-  "reason": "migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)",
+  "reason": "migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); migrations/7375_req1272_pay_lines_check_themselves.sql (pay...",
   "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10)"
  },
  {
