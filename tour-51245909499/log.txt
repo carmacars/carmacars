@@ -91,3 +91,12 @@ sales: 26 screens opened, 435 links left
 06:03:05 admin 18 app:/account/guide
 06:03:12 admin 19 app:/account/incident
 06:03:17 admin 20 app:/account/notifications
+06:03:34 admin 21 app:/chat
+06:03:40 admin 22 /admin/guide
+06:04:04 admin 23 /admin/money?tab=day
+06:04:12 admin 24 /admin/money?status=failed
+06:04:17 admin 25 /admin/deposit-reviews
+06:04:21 admin 26 /admin/deposit-reviews?view=open
+06:04:24 admin 27 /admin/owner-money?tab=invoices
+06:04:28 admin 28 /admin/owner-money?tab=invoices&status=open
+06:04:31 admin 29 /admin/owner-money?tab=invoices&reset=status
