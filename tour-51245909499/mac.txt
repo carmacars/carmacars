@@ -24,3 +24,55 @@ PID    COMMAND         %CPU MEM
 1115   Runner.Listener 0.0  85M 
 79248  postgres        0.0  84M 
 79236  postgres        0.0  82M 
+Wed Dec 23 05:42:12 UTC 2026
+ 5:42  up 58 mins, 1 user, load averages: 227.95 174.93 200.94
+Load Avg: 237.47, 179.56, 202.13 
+CPU usage: 71.74% user, 28.25% sys, 0.0% idle 
+SharedLibs: 110M resident, 27M data, 42M linkedit.
+MemRegions: 96277 total, 830M resident, 105M private, 534M shared.
+PhysMem: 7083M used (2081M wired, 2110M compressor), 74M unused.
+VM: 412T vsize, 57G framework vsize, 1752(0) swapins, 16984(0) swapouts.
+Networks: packets: 3225249/4060M in, 597869/256M out.
+Disks: 2185716/47G read, 835224/36G written.
+
+PID    COMMAND         %CPU MEM 
+68267  node            0.0  240M
+68788  SimRenderServer 0.0  163M
+5595   CarmaCars       0.0  161M
+3497   postgres        0.0  125M
+79231  postgres        0.0  124M
+68865  SimMetalHost    0.0  123M
+79229  postgres        0.0  97M 
+1122   Runner.Worker   0.0  95M 
+79223  postgres        0.0  95M 
+79235  postgres        0.0  94M 
+79234  postgres        0.0  86M 
+1115   Runner.Listener 0.0  85M 
+79248  postgres        0.0  85M 
+79236  postgres        0.0  84M 
+Wed Dec 23 05:45:54 UTC 2026
+ 5:45  up  1:02, 1 user, load averages: 420.81 286.01 241.80
+Load Avg: 420.81, 286.01, 241.80 
+CPU usage: 57.14% user, 42.85% sys, 0.0% idle 
+SharedLibs: 147M resident, 37M data, 45M linkedit.
+MemRegions: 99789 total, 1192M resident, 94M private, 691M shared.
+PhysMem: 7078M used (2082M wired, 2013M compressor), 79M unused.
+VM: 416T vsize, 57G framework vsize, 2203(0) swapins, 16984(0) swapouts.
+Networks: packets: 3404433/4293M in, 628962/271M out.
+Disks: 2229272/48G read, 839511/36G written.
+
+PID    COMMAND          %CPU MEM 
+68267  node             0.0  312M
+68788  SimRenderServer  0.0  250M
+5595   CarmaCars        0.0  175M
+68865  SimMetalHost     0.0  129M
+79231  postgres         0.0  125M
+3497   postgres         0.0  125M
+11143  sample           0.0  109M
+1122   Runner.Worker    0.0  99M 
+79248  postgres         0.0  99M 
+79229  postgres         0.0  98M 
+79223  postgres         0.0  97M 
+79235  postgres         0.0  96M 
+10053  com.apple.WebKit 0.0  90M 
+79236  postgres         0.0  90M 
