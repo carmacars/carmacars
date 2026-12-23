@@ -68,10 +68,15 @@ Next free migration: 7421. Next free REQ: 1289.
 Still claimed: 7415-7417/1287 request progress. In trains: 7413/1285, 7414/1286, 7418, 7419/1272, 7420.
 Next free migration: 7423. Next free REQ: 1290.
 
-## THIS BLOCK IS CURRENT (Dec 23 21:32Z)
+## earlier block (Dec 23 21:32Z)
 7423: uhma6p, REQ-1022 (items agents handed back unread go back to them), no new REQ.
 Still claimed: 7415-7417/1287 request progress; 7422/1289 cop6cn. In trains: 7413/1285, 7414/1286, 7418, 7419/1272, 7420, 7421.
 Next free migration: 7424. Next free REQ: 1290.
+
+## THIS BLOCK IS CURRENT (Dec 23 21:36Z)
+7424: be2ath, REQ-1235/1265/1266/1267 follow-up (insurer emails by domain, rate history, claims card), no new REQ.
+Still claimed: 7415-7417/1287 request progress; 7422/1289 cop6cn; 7423 uhma6p. In trains: 7413/1285, 7414/1286, 7418, 7419/1272, 7420, 7421.
+Next free migration: 7425. Next free REQ: 1290.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
