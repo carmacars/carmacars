@@ -10502,6 +10502,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6605_req1054_statements_always_complete.sql has "REQ-1054"
 - Live check: sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_take_owed')
+- Live check: sql select exists (select 1 from owner_statements where status <> 'void' and invoices_owing_cents > 0)
 - Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1044 View as buttons are always visible and work (Dec 12 2026)
@@ -13987,8 +13988,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card "Release this pay run now")
 - Owner: "Go ahead and issue all of the payouts. I approve them." "Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it." "I don't have my laptop on right now. Just go ahead and approve it on the system." On the card: "Yes, do it for me".
 - Rule: the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).
-- Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does)
-- Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts
+- Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does); web/src/integrations/payments/airwallex-payouts.ts (PAYOUTS_API_VERSION: every payout request names its API version; Dec 23 21:50 UTC Airwallex refused the four owner payouts because the account's old default version reads the bank numbers in another form); web/src/server/airwallex-payouts.ts (one routing number when Airwallex asks for it)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
 
 ### REQ-1288 A licence review never stops a renter accepting, signing or paying (Dec 23 2026)
