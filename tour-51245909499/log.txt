@@ -26,3 +26,11 @@ renter: 11 screens opened, 75 links left
 05:47:34 renter 9 app:/trackers
 05:48:03 renter 10 app:/my-request
 05:48:29 renter 11 app:/account/documents
+05:48:33 renter 12 app:/account/gift-cards
+05:48:37 renter 13 app:/account/guide
+05:48:45 renter 14 app:/account/incident
+05:48:52 renter 15 app:/account/notifications
+05:49:08 renter 16 app:/trip/S-00001/accident-card
+05:49:16 renter 17 app:/trip/S-00001/addons-pay
+05:49:34 renter 18 app:/trip/S-00001/cancel
+05:49:43 renter 19 app:/trip/S-00001/change
