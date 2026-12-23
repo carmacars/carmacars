@@ -273,6 +273,21 @@ select test.eq('the sender logs it', (select app.receipt_inbox_done(test.id('x49
   from receipt_inbox r where r.photo_path = (select path from x49m_ri)), 'true');
 select test.eq('and it is no longer waiting', jsonb_array_length(app.receipt_inbox_list(test.id('x49m_fleet'))), 0);
 
+-- 7413 (REQ-1285): a chauffeur booking is billed by card with no licence, ID or date of birth, and confirms when paid
+insert into chauffeur_vehicles (name, slug, kind, passengers, sheet_2h_cents, sheet_3plus_cents) values ('X49 Cullinan', 'x49-cullinan', 'chauffeur_only', 4, 60000, 50000);
+create temp table x49m_ch as select jsonb_build_object('vehicle', 'x49 cullinan', 'name', 'X49 Wedding', 'email', 'x49-wed@example.test', 'date', app.today() + 12, 'start_time', '00:30',
+  'pickup_address', '1 X49 Road, Vaughan', 'amount_cents', 100000) p;
+grant all on x49m_ch to public;
+select test.throws('customer service cannot bill a chauffeur booking', $$select test.x49m('x49_cs', 'chauffeur_bill', (select p from x49m_ch))$$, 'Finance or an Admin');
+insert into x49m_k select 'ch', test.x49m('x49_admin', 'chauffeur_bill', (select p from x49m_ch));
+select test.eq('billed: HST added, emailed, quoted', (select (v ->> 'total_cents') || '/' || (v ->> 'emailed_to') || '/' || (v ->> 'status') from x49m_k where k = 'ch'), '113000/x49-wed@example.test/quoted');
+select test.eq('the link is the invoice pay page', (select (v ->> 'pay_url') like '%/pay/invoice/%' from x49m_k where k = 'ch'), true);
+select test.eq('billing it again resends the same invoice', (select test.x49m('x49_admin', 'chauffeur_bill', jsonb_build_object('request', v ->> 'reference')) ->> 'invoice_number' = v ->> 'invoice_number' from x49m_k where k = 'ch'), true);
+select test.throws('another price needs the invoice voided', $$select test.x49m('x49_admin', 'chauffeur_bill', jsonb_build_object('request', (select v ->> 'reference' from x49m_k where k = 'ch'), 'amount_cents', 5000))$$, 'void it first');
+update partner_invoices set paid_cents = total_cents where invoice_number = (select v ->> 'invoice_number' from x49m_k where k = 'ch');
+select test.eq('paid: the chauffeur booking is confirmed', (select status from chauffeur_requests where reference = (select v ->> 'reference' from x49m_k where k = 'ch')), 'confirmed');
+select test.eq('the connector tool goes to it', app.api_action('chauffeur_booking') ->> 'name', 'chauffeur_bill');
+
 -- 6579 (REQ-890): the WhatsApp number of an active staff member names that person; any other number names nobody; the browser roles cannot ask
 update users set phone = '+14165550931' where id = test.id('x49m_fleet');
 select test.eq('WhatsApp: a staff number names its person', public.server_wa_sender('1 (416) 555-0931'), test.id('x49m_fleet'));

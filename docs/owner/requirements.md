@@ -13971,3 +13971,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
 - Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
+### REQ-1285 A chauffeur booking takes a card payment with no licence, ID or date of birth (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 17:55 UTC, Abbas
+- Owner: "Make it a chauffeur booking. Those shouldn’t need id. Fix that workflow and send the card link asap"
+- Rule: a chauffeur booking (we drive) asks for no licence, ID or date of birth anywhere it is created, billed or paid. Admin > Chauffeur and the connector (chauffeur_booking) make it, email the client a card payment page for the agreed price plus HST, and it confirms when paid. Self-drive rentals keep their ID rules.
+- Proof: supabase/migrations/7413_req1285_chauffeur_card_link.sql; web/src/features/chauffeur/ChauffeurRequests.tsx; web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_r49fin_finance.sql (7413)
+- Done when: on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.
+- Live check: code web/src/features/chauffeur/ChauffeurRequests.tsx has "chauffeur_bill"
