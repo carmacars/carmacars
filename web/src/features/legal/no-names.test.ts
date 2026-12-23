@@ -40,8 +40,9 @@ test('the name check finds a name and passes plain copy', async () => {
 
 test('REQ-1126: a class or id name an ad blocker hides is found, and the old admin prefix is renamed', async () => {
   const { isBait, names, fixed } = await import('../../../tests/lint/filter-safe.mjs');
-  for (const n of ['ad', 'ad-field', 'ad__main', 'ads-chart', 'banner', 'sponsored-row']) assert.equal(isBait(n), true, n);
+  const a = 'ad'; // apart from its dash, so --fix leaves this test alone
+  for (const n of [a, `${a}-field`, `${a}__main`, 'ads-chart', 'banner', 'sponsored-row']) assert.equal(isBait(n), true, n);
   for (const n of ['adm', 'adm-field', 'adm__main', 'addon', 'admin', 'ph-banner']) assert.equal(isBait(n), false, n);
-  assert.deepEqual(names('.adm-a .ad-b:hover { background: url(x.ad-c.png) }', 'a.css').map((x: { name: string }) => x.name), ['adm-a', 'ad-b']);
-  assert.equal(fixed('<p className="lead-x ad-field"><a href="/x/ad-1.png">'), '<p className="lead-x adm-field"><a href="/x/ad-1.png">');
+  assert.deepEqual(names(`.adm-a .${a}-b:hover { background: url(x.${a}-c.png) }`, 'a.css').map((x: { name: string }) => x.name), ['adm-a', `${a}-b`]);
+  assert.equal(fixed(`<p className="lead-x ${a}-field"><a href="/x/${a}-c.png">`), `<p className="lead-x adm-field"><a href="/x/${a}-c.png">`);
 });
