@@ -208,7 +208,7 @@ select test.throws('ticket sweep: a place already searched by plate is not switc
 select test.rr_check('{"place": "hamilton", "result": "blocked", "note": "The page is down"}');
 select test.eq('ticket sweep: a page that is down is over for this sweep only',
   (select count(*) from jsonb_array_elements(app.ticket_sweep_state(test.id('rr_fin')) -> 'places_left') x where x ->> 'key' = 'hamilton') || '/' ||
-  (select coalesce(x ->> 'lookup', 'unknown') from program_settings, jsonb_array_elements(deposit_review_ticket_places) x where x ->> 'key' = 'hamilton'), '0/unknown');
+  (select coalesce(x ->> 'lookup', 'unknown') from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x where x ->> 'key' = 'hamilton'), '0/unknown');
 select test.eq('ticket sweep: the notice of a ticket already logged, under the issuer''s longer name, is the same ticket',
   app.toll_intake_row(jsonb_build_object('kind', 'parking', 'authority', 'Town of Ajax', 'notice_number', 'AJ-77', 'plate', (select plate from vehicles where id = test.id('vehicle:RRA')),
     'occurred_at', now() - interval '3 days', 'amount_cents', 3500), test.id('rr_fin')) ->> 'result', 'duplicate');
@@ -229,9 +229,9 @@ do $$ declare k text; begin
     perform test.rr_check(jsonb_build_object('place', k, 'result', 'none_found', 'plates', test.rr_plates()));
   end loop; end $$;
 select test.eq('ticket sweep: with no place left every open sweep To do is done, with a result per place',
-  (select count(*) filter (where status = 'done') || '/' || count(*) from tasks where task_type = 'deposit_review_sweep') || ' ' ||
+  (select count(*) from tasks where task_type = 'deposit_review_sweep' and status in ('open', 'in_progress', 'waiting')) || ' ' ||
   (select (t.completion_note like 'Searched by plate: %Burlington (nothing)%' and t.completion_note like '%Ajax (1 found)%' and t.completion_note like '%only the mailed notice%Vaughan%' and t.completion_note like '%next sweep: Hamilton.%')::text
-     from tasks t join deposit_review_sweeps w on w.task_id = t.id order by w.run_on desc limit 1), '2/2 true');
+     from tasks t where t.task_type = 'deposit_review_sweep' and t.status = 'done' order by t.completed_at desc limit 1), '0 true');
 update program_settings s set deposit_review_ticket_places = x.p from rr_pl x where x.id = s.id;
 update agent_roles a set user_id = r.user_id, enabled = r.enabled from rr_ar r where r.role = a.role;
 delete from deposit_review_sweeps where run_on >= app.local_date(test.base(1));

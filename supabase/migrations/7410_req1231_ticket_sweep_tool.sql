@@ -37,9 +37,9 @@ alter table deposit_review_sweeps add column place_results jsonb not null defaul
 comment on column deposit_review_sweeps.place_results is 'What the sweep found (7410): by place key, the last result and when.';
 comment on column deposit_review_sweeps.last_check_at is 'The last result recorded on this sweep (7410): an unfinished sweep goes back to the agent only while this moves.';
 
-update program_settings s set deposit_review_ticket_places = (
-  select jsonb_agg(x.pl || coalesce(l.add, '{}'::jsonb) order by x.o)
-    from jsonb_array_elements(s.deposit_review_ticket_places) with ordinality x(pl, o)
+create function pg_temp.req1231_places(p jsonb) returns jsonb language sql stable as $$
+  select coalesce(jsonb_agg(x.pl || coalesce(l.add, '{}'::jsonb) order by x.o), '[]'::jsonb)
+    from jsonb_array_elements(p) with ordinality x(pl, o)
     left join (values
       ('burlington', '{"lookup": "plate", "lookup_url": "https://bylaw.burlington.ca/tickets/"}'::jsonb),
       ('mississauga', '{"lookup_url": "https://ampstickets.mississauga.ca/userportal/mississauga/ticketSearch.xhtml"}'),
@@ -47,8 +47,17 @@ update program_settings s set deposit_review_ticket_places = (
       ('newmarket', '{"lookup_url": "https://parking.newmarket.ca/"}'),
       ('vaughan', '{"lookup": "number"}'), ('markham', '{"lookup": "number"}'), ('whitby', '{"lookup": "number"}'),
       ('oakville', '{"lookup": "number"}'), ('barrie', '{"lookup": "number"}'), ('pickering', '{"lookup": "number"}'),
-      ('toronto_cameras', '{"lookup": "number"}'), ('ontario_cameras', '{"lookup": "number"}')) l(key, add) on l.key = x.pl ->> 'key')
- where jsonb_array_length(s.deposit_review_ticket_places) > 0;
+      ('toronto_cameras', '{"lookup": "number"}'), ('ontario_cameras', '{"lookup": "number"}')) l(key, add) on l.key = x.pl ->> 'key'
+$$;
+update program_settings set deposit_review_ticket_places = pg_temp.req1231_places(deposit_review_ticket_places);
+-- a new settings row starts with the same places
+do $$
+declare v jsonb;
+begin
+  execute 'select ' || (select pg_get_expr(d.adbin, d.adrelid) from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
+                         where d.adrelid = 'public.program_settings'::regclass and a.attname = 'deposit_review_ticket_places') into v;
+  execute format('alter table program_settings alter column deposit_review_ticket_places set default %L::jsonb', pg_temp.req1231_places(v));
+end $$;
 comment on column program_settings.deposit_review_ticket_places is 'Deposit review (1010): the places Finance checks for tickets before a deposit is released, each {key, name, url} with its official lookup link. lookup (7410): plate (searched by plate), number (needs the ticket number, so only the mailed notice shows it), or none yet; lookup_url: the search page itself. A new place applies to the reviews made after the change.';
 
 -- ================================================================ 2. the newest sweep, pair by pair
@@ -85,7 +94,7 @@ begin
     into v_places
     from (select p.place_key, p.place, p.lookup, jsonb_agg(distinct p.plate) as plates
             from app.ticket_sweep_pairs(w.id) p where not p.checked and p.lookup in ('plate', 'unknown') group by 1, 2, 3) q;
-  return jsonb_build_object('sweep', w.run_on, 'todo_id', w.task_id, 'finished', jsonb_array_length(v_places) = 0, 'places_left', v_places,
+  return jsonb_build_object('sweep', w.run_on, 'todo_id', (select t.id from tasks t where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting') order by t.created_at desc limit 1), 'finished', jsonb_array_length(v_places) = 0, 'places_left', v_places,
     'plates', (select coalesce(jsonb_agg(jsonb_build_object('plate', y ->> 'plate', 'bookings', (select jsonb_agg(jsonb_build_object('booking', b.booking_number, 'from', b.pickup_at, 'to', coalesce(b.checked_in_at, b.return_at)) order by b.pickup_at)
                         from jsonb_array_elements(y -> 'bookings') k join bookings b on b.booking_number = k ->> 'booking_number'))), '[]'::jsonb)
                  from jsonb_array_elements(w.plates) y where y ->> 'plate' <> '(no plate)'),
@@ -221,7 +230,7 @@ begin
       case when v_read is null then 'No 407 statement has been read in yet.' else 'Last 407 statement read in: ' || app.local_date(v_read) || '.' end)
     into v_note;
   update tasks t set status = 'done', completed_at = now(), completed_by = p_user, completion_note = left(v_note, 2000)
-   where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting') and t.created_at <= coalesce((select k.created_at from tasks k where k.id = w.task_id), now());
+   where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting');
 end $$;
 
 -- a ticket logged from the city's page ("Burlington") and its notice read after ("City of Burlington") are one ticket: the same
@@ -255,7 +264,7 @@ create function app.api_target(p_target text, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
   if p_target = 'ticket_sweep' then
-    return (select jsonb_build_object('sweep', w.run_on, 'place', w.place_results -> (p ->> 'place'), 'todo', (select t.status from tasks t where t.id = w.task_id))
+    return (select jsonb_build_object('sweep', w.run_on, 'place', w.place_results -> (p ->> 'place'), 'open_todos', (select count(*) from tasks t where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting')))
               from deposit_review_sweeps w order by w.run_on desc, w.created_at desc limit 1);
   end if;
   return app.api_target_pre7410(p_target, p);
@@ -312,12 +321,15 @@ declare
   v_runs integer;
 begin
   select * into w from deposit_review_sweeps order by run_on desc, created_at desc limit 1;
-  select * into t from tasks where id = w.task_id and status in ('open', 'in_progress', 'waiting');
+  -- a new sweep's To do is merged into an older one that is still open, so the open one counts, whichever sweep made it
+  select * into t from tasks where task_type = 'deposit_review_sweep' and status in ('open', 'in_progress', 'waiting') order by created_at desc limit 1;
   if t.id is null or w.last_check_at is null then return null; end if;
-  select * into e from agent_escalations where role = 'finance' and source = 'todo' and source_ref = t.id::text order by created_at desc limit 1;
+  select x.* into e from agent_escalations x join tasks k on k.id::text = x.source_ref and k.task_type = 'deposit_review_sweep'
+   where x.role = 'finance' and x.source = 'todo' order by x.created_at desc limit 1;
   -- the last run is over and recorded something: it goes on; a run that recorded nothing is not repeated
   if e.id is null or e.status in ('queued', 'running') or w.last_check_at < coalesce(e.claimed_at, e.created_at) then return null; end if;
-  select count(*) into v_runs from agent_escalations where role = 'finance' and source = 'todo' and source_ref = t.id::text;
+  select count(*) into v_runs from agent_escalations x join tasks k on k.id::text = x.source_ref and k.task_type = 'deposit_review_sweep'
+   where x.role = 'finance' and x.source = 'todo' and x.created_at >= w.created_at;
   if v_runs >= 4 then return null; end if;
   return app.agent_enqueue('finance', 'todo', t.id::text, t.title, app.agent_finance_steps('deposit_review_sweep') || E'\n\nThis sweep was started and is not finished: go on from what ticket_sweep shows. The To do (' || t.id || ')', null, 3);
 end $$;
@@ -342,8 +354,8 @@ end $$;
 
 -- ================================================================ 5. now: the newest open sweep goes to the agent again
 select app.agent_enqueue('finance', 'todo', k.id::text, k.title, app.agent_finance_steps(k.task_type) || E'\n\nThe To do (' || k.id || ')', null, 3)
-  from tasks k join deposit_review_sweeps w on w.task_id = k.id
- where k.status in ('open', 'in_progress', 'waiting') and w.id = (select x.id from deposit_review_sweeps x order by x.run_on desc, x.created_at desc limit 1);
+  from tasks k
+ where k.id = (select t.id from tasks t where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting') order by t.created_at desc limit 1);
 
 -- GUIDES 7410 START (generated by supabase/seed/gen-guides.mjs from docs/guides/content; do not edit by hand)
 select app.guide_release_section('admin', 'tolls-and-tickets', 'chapter', 'owner-money', 'Toll notices and tickets arrive by mail and email. Read them into the system, check each line against the notice, and the matching, charges and emails follow.
