@@ -18351,7 +18351,10 @@
     "proof": "supabase/migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1265 lines); web/src/features/caller/call-helper.test.ts",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_call_card')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_call_card')",
+      "sql select exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.insurer_id is not null and a.kind = 'call' and a.started_at > timestamptz '2026-12-22 23:50Z')",
+      "sql select exists (select 1 from insurer_adjusters a, jsonb_array_elements(app.insurer_call_card((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), a.insurer_id, a.id) -> 'claims') c where (c ->> 'mine')::boolean)",
+      "sql select exists (select 1 from booking_events e where e.kind = 'insurer_claim' and e.note like 'Note added during a call:%')"
     ]
   },
   {
@@ -18366,7 +18369,11 @@
     "proof": "supabase/migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes)",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1266 lines)",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'insurer_contact_log')"
+      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'insurer_contact_log')",
+      "sql select exists (select 1 from insurer_contact_log l join phone_activity a on a.id = l.source_id where l.kind = 'call' and l.auto and a.started_at > timestamptz '2026-12-22 23:50Z')",
+      "sql select exists (select 1 from insurer_contact_log l where l.kind = 'authorization' and l.auto and l.created_at > timestamptz '2026-12-22 23:50Z')",
+      "sql select exists (select 1 from insurer_contact_log l where l.kind = 'email' and l.auto and l.created_at > timestamptz '2026-12-22 23:50Z')",
+      "sql select not exists (select 1 from insurer_authorizations a join bookings b on b.id = a.booking_id where b.insurer_id is not null and a.daily_rate_cents is not null and not exists (select 1 from insurer_contact_log l where l.kind = 'authorization' and l.source_id = a.id))"
     ]
   },
   {
@@ -18381,7 +18388,10 @@
     "proof": "supabase/migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster)",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rate_history')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rate_history')",
+      "sql select exists (select 1 from insurer_adjusters a, jsonb_array_elements(app.insurer_rate_history(a.insurer_id, a.id)) r where (r ->> 'lines')::int >= 2)",
+      "sql select exists (select 1 from insurer_adjusters a where jsonb_array_length(app.insurer_call_card((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), a.insurer_id, a.id) #> '{rates,adjuster}') > 0)",
+      "sql select exists (select 1 from insurers i, jsonb_array_elements(app.insurer_billing((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), jsonb_build_object('insurer', i.id)) -> 'adjuster_rates') r where jsonb_array_length(r -> 'rates') > 0)"
     ]
   },
   {
@@ -18505,7 +18515,11 @@
     "proof": "supabase/migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1235 lines)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')",
+      "sql select exists (select 1 from inbound_emails e where e.insurer_id is not null and e.received_at > timestamptz '2026-12-22 23:50Z')",
+      "sql select exists (select 1 from inbound_emails e where e.insurer_id is not null and jsonb_array_length(app.insurer_unmatched_card((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), e.insurer_id, e.adjuster_id) -> 'rentals') > 0)",
+      "sql select exists (select 1 from jsonb_array_elements(app.comms_unmatched((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), '{\"days\": 90}'::jsonb) -> 'emails') e where jsonb_array_length(e #> '{insurer,rentals}') > 0)",
+      "sql select exists (select 1 from jsonb_array_elements(app.comms_unmatched((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), '{\"days\": 90}'::jsonb) -> 'threads') e where jsonb_array_length(e #> '{insurer,rentals}') > 0)"
     ]
   },
   {
@@ -18592,7 +18606,8 @@
     "proof": "supabase/migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.insurer_invoice_number_sync); web/src/features/insurance/InsuranceRental.tsx (Match invoice numbers)",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1241 lines)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')",
+      "sql select exists (select 1 from bookings b join insurer_invoices i on i.booking_id = b.id where b.insurer_invoice_number = i.invoice_number)"
     ]
   },
   {
