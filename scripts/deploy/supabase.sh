@@ -223,21 +223,36 @@ migrate() {
     count=$((count + 1))
   done
   notice "Migrations: $count new migration(s) applied; history has $(sbq "select count(*)::int as n from supabase_migrations.schema_migrations" | jq -r '.[0].n') rows"
-  [ "$count" -gt 0 ] && fresh_api_sessions
+  [ "$count" -gt 0 ] && { settings_defaults; fresh_api_sessions; }
   # REQ-1059 (7345): a job a migration put on '*/5' (or */10, */15, */30) starts 1 to 4 minutes into its period, so the
   # jobs never all start on the same minute (that stalled the public pages at :00)
   [ "$count" -gt 0 ] && log "scheduled jobs spread: $(sbq "select app.spread_cron_schedules() as n" | jq -r '.[0].n')"
   return 0
 }
 
+# REQ-1059 (Dec 23): the settings table's column defaults cleared on the live database, so the API's table list reloads in about
+# a second instead of 5 to 8 (settings-defaults.sql says why). Never worth failing a deploy: the next one tries again.
+settings_defaults() {
+  [ "$DB_BACKEND" = vps ] || return 0
+  local url left i; url=$(vps_psql_url)
+  for i in $(seq 1 20); do
+    left=$(psql "$url" -XAtq -v ON_ERROR_STOP=1 -f "$ROOT/scripts/deploy/settings-defaults.sql" \
+      -c "select count(*) from pg_attrdef where adrelid = 'public.program_settings'::regclass" 2>/dev/null) || { warn "settings defaults: not cleared (psql failed or the table was busy); the next deploy tries again"; return 0; }
+    [ "$left" = 0 ] && { log "settings defaults: none left on the live table"; return 0; }
+    sleep 0.5
+  done
+  warn "settings defaults: $left left after 20 steps"
+}
+
 # REQ-1059 (Dec 12): after migrations, the database API's idle sessions are ended so each reconnects with fresh plans.
 # A session keeps the plan of a function it ran before; once a migration changed a table that function returns, that
 # plan fails with "return type mismatch in function declared to return program_settings" (8 errors after train 4u)
 # until the session ends. Only idle sessions of the API's own role are ended: no query is cut short.
+# The session that listens for "reload" stays (Dec 23): ending it made each API reload its table list a second time.
 fresh_api_sessions() {
   [ "$DB_BACKEND" = vps ] || return 0
   local n
-  n=$(psql "$(vps_psql_url)" -XAtq -c "select count(pg_terminate_backend(pid)) from pg_stat_activity where usename = 'authenticator' and state = 'idle' and state_change < now() - interval '1 second' and pid <> pg_backend_pid()" 2>/dev/null) \
+  n=$(psql "$(vps_psql_url)" -XAtq -c "select count(pg_terminate_backend(pid)) from pg_stat_activity where usename = 'authenticator' and state = 'idle' and state_change < now() - interval '1 second' and query !~* '^\s*listen' and pid <> pg_backend_pid()" 2>/dev/null) \
     && log "database API: $n idle sessions renewed after the migrations" \
     || warn "database API: idle sessions not renewed (psql failed); a stale plan can fail a page until its session ends"
 }

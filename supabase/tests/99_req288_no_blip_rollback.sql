@@ -87,3 +87,30 @@ select test.ok('7346: the site check asks again only after a stalled connect, on
   and not app.uptime_should_retry(false, null, false)
   and position('uptime_should_retry' in pg_get_functiondef('app.job_uptime(timestamptz)'::regprocedure)) > 0);
 drop schema cron cascade;
+-- REQ-1059 (Dec 23): the deploy clears the live settings table's column defaults (the database API's reload read them for
+-- 4.6 s); no value changes, and a new dated settings row is still saved whole
+select test.mk_user('sd_admin', 'admin');
+begin;
+create temp table sd on commit drop as select (select jsonb_agg(to_jsonb(s) order by s.id) from program_settings s) as rows,
+  (select count(*) from pg_attrdef where adrelid = 'public.program_settings'::regclass) as defaults;
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+\ir ../../scripts/deploy/settings-defaults.sql
+select test.ok('settings defaults: many before, none after, every value the same',
+  (select defaults > 900 from sd) and not exists (select 1 from pg_attrdef where adrelid = 'public.program_settings'::regclass)
+  and (select rows from sd) = (select jsonb_agg(to_jsonb(s) order by s.id) from program_settings s));
+select public.admin_save(test.id('sd_admin'), 'program_settings', jsonb_build_object('effective_from', '2098-05-01', 'values', jsonb_build_object('fleet_warning_count', 77)));
+select test.eq('settings defaults: a new dated row copies every other setting',
+  (select string_agg(n.key, ',' order by n.key) from jsonb_each((select to_jsonb(s) from program_settings s where s.effective_from = date '2098-05-01')) n
+     join jsonb_each(to_jsonb(app.settings(date '2098-04-30'))) o on o.key = n.key where n.value is distinct from o.value and n.key not in ('id', 'effective_from', 'created_by', 'created_at')),
+  'fleet_warning_count');
+rollback;

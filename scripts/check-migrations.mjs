@@ -74,6 +74,15 @@ for (const [f, sql] of later) {
       problems.push(`${f}: adds the academy section ${slug} to a path; after its questions add select app.academy_grandfather('${slug}'); (REQ-795)`);
 }
 
+// REQ-1059 (Dec 23): the live program_settings keeps no column defaults (scripts/deploy/settings-defaults.sql), so a migration
+// that reads one back works on the test database and fails on the live one. The two below ran before that.
+for (const f of files) {
+  if (/^(5630|7410)_/.test(f)) continue;
+  const sql = readFileSync(join(ROOT, DIR, f), 'utf8').replace(/--[^\n]*/g, '');
+  if (/pg_attrdef|column_default/i.test(sql) && /program_settings/i.test(sql))
+    problems.push(`${f}: reads a column default of program_settings, which the live database does not have; write the value out, or read it from the settings row`);
+}
+
 if (problems.length) {
   console.log(problems.join('\n'));
   console.log(`MIGRATIONS CHECK FAILED: ${problems.length} problem(s)`);
