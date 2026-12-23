@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from '@/components/Link';
+import { when } from '@/features/agreement/model';
 import { offersRead } from '@/server/actions/offers';
 import { addressWords, licenceWords, profileFlags, type ProfileDriver, type RenterProfile } from './profile-fill';
 
@@ -8,7 +10,7 @@ import { addressWords, licenceWords, profileFlags, type ProfileDriver, type Rent
 // the renter's record; onDrivers (Add a rental) fills its additional drivers from the ones on file in one tap.
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
-export function RenterOnFile({ renterId, returnIso, onDrivers, testId = 'renter-on-file' }: { renterId: string | null; returnIso?: string | null; onDrivers?: (d: ProfileDriver[]) => void; testId?: string }) {
+export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'renter-on-file' }: { base?: string; renterId: string | null; returnIso?: string | null; onDrivers?: (d: ProfileDriver[]) => void; testId?: string }) {
   const [p, setP] = useState<RenterProfile | null>(null);
   useEffect(() => {
     let live = true;
@@ -18,9 +20,12 @@ export function RenterOnFile({ renterId, returnIso, onDrivers, testId = 'renter-
   }, [renterId]);
   if (!p || p.renter_id !== renterId) return null;
   const flags = profileFlags(p, { todayIso: todayIso(), returnIso: returnIso?.slice(0, 10) || null, staff: true });
-  if (!p.licence && !p.address && !p.drivers.length) return null;
+  const open = p.open_requests ?? [];
+  if (!p.licence && !p.address && !p.drivers.length && !open.length) return null;
   return (
     <div className="small stack" data-testid={testId} style={{ gap: 'var(--s-1)' }}>
+      {base && open.map((o) => <span key={o.booking_number} className="alert alert--warn" data-testid={`${testId}-request`}>
+        <span>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. <Link prefetch={false} className="link" href={`${base}/bookings/${o.booking_number}?tab=review`}>Turn that request into the offer</Link> instead of making a second one.</span></span>)}
       {p.licence && <span>Licence on file: {licenceWords(p.licence, true)}</span>}
       {p.address && <span>Home address: {addressWords(p.address)}</span>}
       {p.drivers.length > 0 && <span>Drivers named before: {p.drivers.map((x) => x.full_name).join(', ')}{onDrivers && <> <button type="button" className="btn btn--quiet btn--sm" onClick={() => onDrivers(p.drivers)} data-testid={`${testId}-drivers`}>Add them</button></>}</span>}

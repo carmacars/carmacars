@@ -179,7 +179,7 @@ def build():
 
     g.task('Answer a request with an offer')
     g.steps([
-        'The Review and offer tab shows the request as the renter sent it. The offer is already filled in from the request and the rate sheet: the price is on the right.',
+        'Turn into offer opens the Review and offer tab. Anything to look at first is at the top: no Ontario main driver, a price line that sending would change, and other open requests or offers for the same renter or car and dates. The tab shows the request as the renter sent it. The offer is already filled in from the request and the rate sheet: the price is on the right.',
         'Nothing to change? Skip to the message. To change the car, the dates, the places, the price, fees, the deposit or extras, open "Change the car, dates, price or extras (only if needed)". The price on the right updates as you change things.',
         'Above the button, one line says what the renter gets: the car, the dates and the total due at booking, and whether the car is free.',
         f'Add a message, then press {B("Send the offer")}, the one main button at the bottom (Send the offer under Next step takes you there). How long it stays open, Email or Text and Book it now are under More options, inside the change section.',

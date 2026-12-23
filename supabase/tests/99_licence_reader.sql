@@ -100,6 +100,9 @@ select test.eq('the booking says so', (app.booking_readiness(test.id('booking:LI
 update booking_drivers set identity_verified_on = date '2031-03-01' where booking_id = test.id('booking:LIC-2');
 select test.throws('pickup is blocked until it is met', $$update bookings set status = 'on_rent' where id = test.id('booking:LIC-2')$$, 'Primary driver: Ontario licence needed');
 select test.eq('the check line', test.lic_check('LIC-2', 'lic_quinn', 'ontario_primary'), 'false: Issued by NY');
+-- REQ-1289 (7421): until a main driver is added, the one person on the booking is priced as the main driver, never as an additional one
+select test.eq('REQ-1289: the moved main driver is priced as the main driver',
+  (select string_agg(d ->> 'role', ',') from jsonb_array_elements(app.booking_price_spec(test.id('booking:LIC-2')) -> 'drivers') d), 'renter');
 -- the renter adds a main driver
 select test.throws('the new main driver needs a date of birth', format($$select public.renter_primary_driver_add(%L, %L, '{"full_name": "Ona Main", "email": "ona@example.test"}')$$,
   test.id('booking:LIC-2'), test.id('lic_quinn')), 'date of birth');

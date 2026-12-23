@@ -437,7 +437,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <p data-testid="oc-customer"><b>{chosen.legal_name}</b> <span className="small">{chosen.email} · {chosen.mobile} · {chosen.bookings ? `${chosen.bookings} past rental${chosen.bookings === 1 ? '' : 's'}` : 'no rental yet'}{chosen.card ? ` · card ${chosen.card.brand} ${chosen.card.last4}` : ''}</span>{' '}
             <Link prefetch={false} className="link small" href={base === '/admin' ? `/admin/renters/${chosen.id}` : `/staff/renters?id=${chosen.id}`} target="_blank" rel="noopener" data-testid="oc-renter-profile">Renter profile: all past activity</Link>{' '}
               <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setChosen(null); set('renter_id')(null); }}>Change</button></p>
-            <RenterOnFile renterId={chosen.id} returnIso={f.return_at} testId="oc-on-file" />
+            <RenterOnFile renterId={chosen.id} returnIso={f.return_at} testId="oc-on-file" base={base} />
           </>) : !adding ? (<>
             <div className="field"><label className="label" htmlFor="oc-q">Find the renter</label>
               <input className={`input${tried && needOf('renter') ? ' is-invalid' : ''}`} id="oc-q" type="search" placeholder="Name, phone or email" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="oc-q" aria-describedby="oc-q-h" />

@@ -22,6 +22,7 @@ import { DocumentReview } from '@/features/admin/DocumentReview';
 import '@/features/admin/todo/todo.css';
 import { GeneratedFiles } from '@/features/admin/GeneratedFiles';
 import { BookingReview, type B } from '@/features/admin/BookingReview';
+import { SendChecks, hasWarnings, type Checks } from '@/features/admin/SendChecks';
 import { BookingAddons } from '@/features/addons/BookingAddons';
 import { WinterTireCard } from '@/features/addons/WinterTireCard';
 import { DriverLinks, ProposeChange, type DriverLinkRow } from '@/features/admin/BookingChanges';
@@ -309,6 +310,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     ['pending_payment', 'confirmed', 'on_rent'].includes(String(b.status)) ? rpc('server_booking_sign_pay', { p_booking: b.id }, SR).then((x) => signPayOf({ sign_pay: x as never })).catch(() => null) : null,
     on('money') ? rpc('server_booking_charge_reasons', { p_booking: b.id }, SR).then((x) => x as unknown as ChargeReasons).catch(() => null) : null]);
   const renterWords = renterRule ? signPayWords(renterRule) : null;
+  // REQ-1289: what sending the offer would do, said above the review before Send
+  const sendChecks = on('review') && ['requested', 'offered'].includes(String(b.status))
+    ? ((await rpc('server_send_checks', { p_booking: b.id }, SR).catch(() => null)) as unknown as Checks | null) : null;
   // r48 (2970): a car out (or about to go) with the deposit still owed: "Deposit pending $X" in the chip, every role
   const depPending = ['confirmed', 'on_rent'].includes(String(b.status)) && b.bill_to !== 'insurer'
     ? ((await rpc('server_deposit_pending_state', { p_booking: b.id }, SR).catch(() => null)) as unknown as DepositPending | null) : null;
@@ -469,7 +473,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {ride && <RideshareStaffCard f={ride} lettersHref={`${base}/rideshare`} />}
       {on('review') && (
         <>
-          <div id="bk-review" className={can.admin ? 'ad-cols ad-cols--2' : undefined}>
+          <div id="bk-review" className="stack">
+            <SendChecks c={sendChecks} bookings={`${portal}/bookings`} admin={can.admin} refresh={[base]} />
+          <div className={can.admin ? 'ad-cols ad-cols--2' : undefined}>
             <Card title="The request as sent">
               <Kv rows={[['Pickup', t(b.request_sent.pickup_at)], ['Return', t(b.request_sent.return_at)], ['Note', String(b.request_note ?? '')],
                 ...(reqNotes.length ? [['Notes added', <div key="rn" className="stack" data-testid="request-notes">{reqNotes.map((n) => <p key={n.id} className="small"><span className="muted">{t(n.at)}</span> {n.body}</p>)}</div>]] as Array<[string, React.ReactNode]> : []),
@@ -489,12 +495,13 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               <DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} />
             </Card>}
           </div>
+          </div>
           {policyNote && <p className="alert alert--warn" role="note" data-testid="offer-policy-warning"><span className="alert__title">Car not on the fleet policy yet</span>{can.admin
             ? <span>Requests, offers and payment are fine; the car cannot be handed over until the insurer confirms it. When it does, press Insurer confirmed on <Link prefetch={false} className="link" href={`/admin/vehicles/${b.vehicle_id}?tab=listing`}>the car</Link> (or on Admin &gt; Today).</span>
             : <span>Requests, offers and payment are fine; the car cannot be handed over until the insurer confirms it (the car&apos;s onboarding).</span>}</p>}
           {/* the renter's licence, uploaded with the request (0130) */}
           {can.renterDocs && <RenterDocs b={b} refresh={[base]} admin={can.admin} />}
-          <ClaimGate testId="claim-gate-review" explain><BookingReview key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
+          <ClaimGate testId="claim-gate-review" explain><BookingReview warnings={hasWarnings(sendChecks)} key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
             editable={['requested', 'offered'].includes(b.status) || (b.status === 'pending_payment' && can.editOfferPending)} /></ClaimGate>
         </>
       )}

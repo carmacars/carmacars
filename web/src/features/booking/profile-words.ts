@@ -7,6 +7,7 @@ export interface RenterProfile {
   address: { line1: string; line2: string | null; city: string | null; province: string | null; postal_code: string | null; country: string | null; updated_at: string | null } | null;
   licence: { class: string | null; issuer: string | null; expiry: string | null; number?: string | null; number_end: string | null } | null;
   drivers: ProfileDriver[];
+  /** REQ-1289 (7421), staff only: requests of theirs still waiting for an offer */ open_requests?: Array<{ booking_number: string; car: string | null; pickup_at: string; return_at: string }>;
   stale: { licence_expired: boolean; address_old: boolean; address_max_months: number };
 }
 
