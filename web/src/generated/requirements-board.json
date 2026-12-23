@@ -2836,7 +2836,7 @@
   "status": "in progress",
   "asked": "Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)",
   "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
-  "reason": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked Dec 22: the stale card processor click (card processor is closed) is removed from the list and the items renumbered; several items st...",
+  "reason": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the lap...",
   "test": ""
  },
  {
@@ -3156,7 +3156,7 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "docs/perf/response-budget.json (budget per page and portal); web/src/lib/response-budget.ts and web/tests/lint/response-budget.mjs, .github/workflows/audits.yml job budget (every night, live public pages, 5 tries, p75 first byte); pagespeed.yml (mobile first paint). Portal pag...",
+  "reason": "Dec 22 (second fix, measured on a local copy, not live yet): the home page carries 21 cars instead of 180 (1,420 KB to 655 KB), the first photo on /cars is no longer loaded last and a phone draws only the cards near the screen: /cars 78 to 87, main content 4.6 s to 3.4 s; home...",
   "test": "web/src/lib/response-budget.test.ts"
  },
  {
@@ -4193,10 +4193,10 @@
   "id": "REQ-422",
   "title": "Booking date picker broken on laptop and mobile; old JS chunks stay",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 1 (chat turns 2716; date inferred)",
   "done_when": "the calendar is clean at 375, 1024 to 1280 and 1440, proven by an e2e test, and survives a deploy with an old tab open.",
-  "reason": "web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)",
+  "reason": "",
   "test": "web/src/lib/chunk-guard.test.ts; web/tests/e2e/request.spec.ts (the calendar inside the screen, no sideways scroll at 375, 1024, 1280, 1440)"
  },
  {
@@ -9123,10 +9123,10 @@
   "id": "REQ-931",
   "title": "Find why AI still fails and why the search engine and Bing struggle to reach pages (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 7 2026 14:05 UTC",
   "done_when": "AI calls succeed on the paid plan and crawlers reach pages with no 5xx.",
-  "reason": "",
+  "reason": "Dec 22: the image model had the same fault (licence_read 126 of 126 and dash_read 32 of 34 failed Dec 15 to 22): thinking is now off for it (web/src/integrations/ai/api.ts), live test run 51175454091. Text calls fail since about Dec 21 because hosting has the account on the...",
   "test": "integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)"
  },
  {
@@ -9197,7 +9197,7 @@
   "asked": "Dec 7 2026 22:51 UTC",
   "done_when": "no busy errors from idle tabs.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req805_person_reads.sql (7405 lines)"
  },
  {
   "id": "REQ-939",
@@ -11283,21 +11283,21 @@
   "id": "REQ-1249",
   "title": "Game stats by day, 7, 30, 90 days and all time, with a chart",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "each range shows on the live page.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/62_contact_capture.sql"
  },
  {
   "id": "REQ-1250",
   "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the game is live on CarmaCars and on each live Almash brand.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open",
+  "test": "web/src/features/sales-leads/model.test.ts"
  },
  {
   "id": "REQ-1251",
@@ -11333,21 +11333,21 @@
   "id": "REQ-1254",
   "title": "One central lead dashboard for every lead source",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 16 2026 08:00 UTC (Abbas, with a screenshot of the game stats page; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the live dashboard shows every source and the old scattered pages link to it.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/62_contact_capture.sql"
  },
  {
   "id": "REQ-1255",
   "title": "Partner car requests post to that partner's WhatsApp group by themselves",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a test request for a partner car posts car and dates to its group.",
-  "reason": "",
-  "test": ""
+  "reason": "built as REQ-1215: migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edi...",
+  "test": "supabase/tests/61_01_motors_partner.sql"
  },
  {
   "id": "REQ-1256",

@@ -215,6 +215,8 @@
 }
 @media (min-width: 40rem) { .fleet-grid { grid-template-columns: 1fr 1fr; } .fleet-grid--3 { grid-template-columns: repeat(3, 1fr); } .fleet-bar__in { grid-template-columns: 2fr 1fr auto; } .fleet-bar__dates { grid-column: auto; } }
 @media (max-width: 55.99rem) { .fleet-grid--3 { grid-template-columns: 1fr; } }
+/* REQ-318: on a phone the browser lays out only the cards near the screen (180 cars on /cars), the rest as they come close */
+@media (max-width: 55.99rem) { #fleet-grid > li:nth-child(n+7) { content-visibility: auto; contain-intrinsic-size: auto 26rem; overflow-clip-margin: 6px; } }
 @media (min-width: 40rem) and (max-width: 55.99rem) { .fleet-grid--3 { grid-template-columns: 1fr 1fr; } .fleet-grid--3 > li:nth-child(3) { display: none; } }
 @media (min-width: 64rem) {
   .fleet-bar__in { grid-template-columns: minmax(20rem, 2fr) 1fr 1fr 1.2fr; }

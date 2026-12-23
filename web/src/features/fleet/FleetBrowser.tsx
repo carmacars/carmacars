@@ -292,9 +292,9 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
             {hasDates && booked > 0 && !showBooked && <p className="alert"><span>{W.someBooked}</span> <button type="button" className="link" onClick={() => setShowBooked(true)}>{W.showAnyway}</button></p>}
             {loading && <ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div><div className="skeleton sk-title"></div><div className="skeleton sk-line" style={{ width: '40%' }}></div></li>)}</ul>}
             <ul className="fleet-grid" id="fleet-grid" hidden={!shown.length} aria-busy={loading || undefined}>
-              {shown.map(({ c, busy, a }) => (
+              {shown.map(({ c, busy, a }, i) => (
                 <li key={c.slug} className={busy ? 'is-booked' : undefined}>
-                  <CarCard c={c} labels={labels} tag="h2" href={carHref(c.slug)} booked={busy} photosMax={cardPhotoCap(gate)}
+                  <CarCard c={c} labels={labels} tag="h2" eager={i === 0} href={carHref(c.slug)} booked={busy} photosMax={cardPhotoCap(gate)}
                     price={a ? money(a.rental_charge_cents) : undefined} unit={a ? W.card.days(a.billable_days) : undefined} />
                 </li>
               ))}

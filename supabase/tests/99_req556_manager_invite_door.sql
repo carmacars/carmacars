@@ -426,6 +426,8 @@ select test.mk_booking('RQ-7040', 'RQ7040', 'rq7040_rita', '2031-05-04 10:00', '
 update bookings set status = 'requested' where id = test.id('booking:RQ-7040');
 -- the staff alert the website's request raises (0023: the booking event requested; a fixture booking raises none)
 select app.ntf_emit('staff_booking_request_new', 'booking', test.id('booking:RQ-7040'), 'requested', jsonb_build_object('booking_id', test.id('booking:RQ-7040')));
+-- the agents' academy lessons above raised over 300 alerts to every Admin of the test database: about 4 minutes, nothing here reads them
+update app_events set processed_at = now(), process_note = 'not read by this test' where processed_at is null and entity <> 'booking';
 select app.process_events(100000);
 select test.eq('7040: the Admin has one bell notice for the new request, through the staff alert rule, never twice', (select count(*)::integer from notifications
   where user_id = test.id('rq7040_admin') and entity_id = test.id('booking:RQ-7040') and code = 'staff_alert_urgent'), 1);
