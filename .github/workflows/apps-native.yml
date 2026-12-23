@@ -606,15 +606,17 @@ jobs:
       # the first look has its result out before the long part starts
       - name: First look, renter
         timeout-minutes: 15
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: |
-          (cd ../../web && tar -xzf "$RUNNER_TEMP/site/site.tgz" && PORT=3000 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &)
+          (cd ../../web && tar -xzf "$RUNNER_TEMP/site/site.tgz" && PORT=3000 NODE_OPTIONS=--max-old-space-size=1500 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &)
           for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3000/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
           app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
           id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
           xcrun simctl install "$id" "$app"
           echo "SIM=$id" >> "$GITHUB_ENV"
-          vm_stat | head -6
+          # what the Mac is doing, sent every minute: when it drops out, its own log is lost
+          (while sleep 60; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
           node scripts/sim-tour.mjs --udid "$id" --out build/tour --who renter --max 12 --minutes 6
       - name: Its pictures
         if: always()
