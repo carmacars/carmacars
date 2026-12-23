@@ -492,8 +492,9 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          P "select to_char(now(),'HH24:MI:SS')"
-          P "select left(query,40), count(*) from pg_stat_activity where usename='authenticator' and query ~* '^\s*listen' group by 1"
+          for c in $(docker ps --format '{{.Names}}' | grep -i rest); do echo "== $c"; docker logs -t --since 2026-12-23T22:31:00Z --until 2026-12-23T22:33:30Z "$c" 2>&1 | grep -viE '"(GET|POST|HEAD)' | cut -c12-190 | tail -30; done
+          echo "== postgres"
+          docker logs -t --since 2026-12-23T22:31:30Z --until 2026-12-23T22:33:00Z supabase-db 2>&1 | grep -oE '^[^ ]+|duration: [0-9.]+ ms|(terminating|cancel(l)?ing)[a-z ]+' | paste -sd' ' | sed 's/2026-12-23T/\n/g' | grep -E 'duration|terminating|cancel' | cut -c1-90 | tail -50
           echo "== done"
           REMOTE
   db-explain:
