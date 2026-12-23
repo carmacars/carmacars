@@ -2363,10 +2363,10 @@
   "id": "REQ-239",
   "title": "Final pass: guides, investor deck and investor video match the shipped site",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 24 to 25 (chat turn 1892)",
   "done_when": "All six guides, the deck and the video match the shipped site, with the video player live on the investor page.",
-  "reason": "web/src/features/deck/DeckVideo.tsx and server/deck-video.ts (the narrated video above the slides on /investor/deck, signed links to the private investor-media bucket), server/mobile/areas/investor.ts and apps/carmacars-native/app/investor/deck.tsx (the app); scripts/check-gui...",
+  "reason": "",
   "test": "web/src/integrations/storage/browser-url.test.ts"
  },
  {
