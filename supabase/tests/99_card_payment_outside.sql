@@ -55,8 +55,10 @@ select app.card_payment_refused(test.id('booking:CO-3'), 'pay refused: 400 resou
 select app.card_payment_refused(test.id('booking:CO-3'), 'pay refused: 400 duplicate_request', '2026-12-01 10:09-05');
 select test.eq('a refused card payment: one urgent To do with the booking number', (select string_agg(t.queue || '/' || t.priority || '/' || t.title || '/' || t.status, ' ') from tasks t
   where t.booking_id = test.id('booking:CO-3') and t.task_type = 'card_payment_refused'), 'finance/urgent/CO-3: the renter cannot pay by card/open');
-select test.eq('...and one alert to an Admin and to Finance, not two', (select count(*) filter (where n.user_id = test.id('q21co_admin')) || '/' || count(*) filter (where n.user_id = test.id('q21co_fin'))
-  from notifications n where n.entity_id = test.id('booking:CO-3') and n.title like 'CO-3: the renter cannot pay by card%'), '1/1');
+select test.eq('...one urgent alert for both tries, to the Admin and to Finance, and one email to the Admin',
+  (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'card_payment_refused' and payload ->> 'booking_id' = test.id('booking:CO-3')::text)
+  || '/' || (select count(*) from app.staff_alert_users('card_payment_refused', '{}') u where u.user_id in (test.id('q21co_admin'), test.id('q21co_fin')))
+  || '/' || (select count(*) from notification_outbox o where o.dedupe_key like 'admin_now|card_payment_refused:' || test.id('booking:CO-3') || '%|' || test.id('q21co_admin')), '1/2/1');
 update bookings set status = 'cancelled' where id = test.id('booking:CO-3');
 select test.eq('...the To do closes when the booking ends', (select t.status from tasks t where t.booking_id = test.id('booking:CO-3') and t.task_type = 'card_payment_refused'), 'cancelled');
 select test.ok('...browsers cannot raise it', not has_function_privilege('authenticated', 'public.server_card_payment_refused(uuid, text)', 'execute')
