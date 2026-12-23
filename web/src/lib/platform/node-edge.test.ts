@@ -175,6 +175,12 @@ test('KeptRedirects (REQ-1059): a 301/308 is kept an hour per address, nothing e
   assert.equal(k.get('a', 3_600_001), null, 'an hour later the app is asked again');
   k.put('a', 301, '/1', 0); k.put('e', 301, '/2', 0); k.put('f', 301, '/3', 0);
   assert.equal(k.size, 2); assert.equal(k.get('a', 1), null, 'the oldest left first');
+  // a page asked for with a slash at the end is sent to its own address: kept, it would redirect to itself (Dec 23)
+  const at = (x: string) => `https://edge.stale/carmacars.ca${x}`;
+  k.put(at('/cars'), 308, '/cars', 0); k.put(at('/book'), 308, 'https://carmacars.ca/book', 0);
+  assert.equal(k.get(at('/cars'), 1), null); assert.equal(k.get(at('/book'), 1), null);
+  k.put(at('/cars/honda-civic-2020'), 301, '/cars', 0);
+  assert.equal(k.get(at('/cars/honda-civic-2020'), 1)?.location, '/cars', 'a move to another page is kept');
   // the entry answers it before any gate or render, and keeps only the app's answers without cookies
   const src = readFileSync(new URL('../../../scripts/vps-server.mjs', import.meta.url), 'utf8');
   assert.ok(src.indexOf('keptRedirects.get(sKey') < src.indexOf('tailGate.enter('));
