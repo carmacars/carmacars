@@ -38,11 +38,11 @@ export const getHub = cache(async (vertical: Vertical, term: string, place: stri
   // r48 (3040): a card with a sample photo shows real studio covers of the cars on the page in turn
   return h && Array.isArray(h.cars) ? { ...h, cars: withStudio(h.cars, covers) } : h;
 });
-/** REQ-858 (Dec 22: the footer linked to /buy/cars-for-sale/toronto, a 404): a city named without its province ("toronto") has its page
- *  under the full slug ("toronto-on"). The closest live page of such an address, null when there is none. */
+/** REQ-858 (Dec 22: the footer linked to /buy/cars-for-sale/toronto, a 404): a city named without its province ("toronto") or with it
+ *  ("toronto-on") has one page, under one of the two slugs. The live page of the other one, null when there is none. */
 export async function fullPlacePath(vertical: Vertical, term: string, place: string): Promise<string | null> {
-  if (!/^[a-z0-9-]{2,76}$/.test(place) || /-on(-\d+)?$/.test(place)) return null;
-  const h = await getHub(vertical, term, `${place}-on`);
+  if (!/^[a-z0-9-]{2,76}$/.test(place)) return null;
+  const h = await getHub(vertical, term, place.endsWith('-on') ? place.slice(0, -3) : `${place}-on`);
   return h ? h.redirect ?? h.path : null;
 }
 export const getPlaceRoots = cache(async () => ((await rpc('place_roots', {})) ?? { tops: [], cities: [], attribution: { geonames: false, osm: false } }) as unknown as PlaceRoots);
