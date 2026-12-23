@@ -1,0 +1,39 @@
+name: pagespeed
+
+# Throwaway on this thread's branch only (REQ-939): does Cloudflare's real form check load on the live public forms?
+# Opens each page, brings the form into view, waits. Submits nothing. Prints yes/no only.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  turnstile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          mkdir t && cd t && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cat > c.js <<'JS'
+          const { chromium, devices } = require('playwright');
+          (async () => {
+            const b = await chromium.launch({ headless: false, args: ['--disable-blink-features=AutomationControlled'] });
+            for (const [who, opts] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['phone', devices['Pixel 7']]]) {
+              for (const path of ['/contact', '/sign-up', '/list-your-car']) {
+                const c = await b.newContext(opts); const p = await c.newPage();
+                let script = 'not asked'; p.on('response', (r) => { if (r.url().includes('challenges.cloudflare.com/turnstile/v0') && r.url().includes('api.js')) script = String(r.status()); });
+                await p.goto('https://carmacars.ca' + path, { waitUntil: 'load', timeout: 60000 });
+                const box = p.locator('.cf-turnstile').first();
+                const boxes = await p.locator('.cf-turnstile').count();
+                if (boxes) await box.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+                await p.waitForTimeout(20000);
+                const s = await p.evaluate(() => { const x = document.querySelector('.cf-turnstile'); const i = x && x.querySelector('input[name="cf-turnstile-response"]');
+                  return { api: !!window.turnstile, rendered: !!x && x.dataset.rendered === '1', field: !!i, token: !!(i && i.value), error: (x && x.dataset.error) || 'none' }; });
+                console.log(who, path, 'boxes=' + boxes, 'script=' + script, JSON.stringify(s));
+                await c.close();
+              }
+            }
+            await b.close();
+          })();
+          JS
+          xvfb-run -a node c.js
