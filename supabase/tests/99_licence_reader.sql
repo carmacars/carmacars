@@ -41,7 +41,7 @@ select test.eq('it never names another driver''s fields', (select licence_number
 
 -- ================================================================ each flag
 select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "blurry", "model": "fake"}'::jsonb);
-select test.eq('a blurry front: flagged, the renter was asked to take it again', test.lic_check('LIC-1', 'lic_rita', 'photo'), 'false: The front is blurry: the renter was asked to take it again');
+select test.eq('a blurry front: flagged, a new photo is needed', test.lic_check('LIC-1', 'lic_rita', 'photo'), 'false: The front is blurry: ask the renter for a new photo');
 select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Rita", "date_of_birth": "1990-05-05",
   "licence_number": "R1234-56789-00599", "expires_on": "2031-03-03", "issuer": "ON", "model": "fake"}'::jsonb);
 select test.eq('front and back not the same licence', test.lic_check('LIC-1', 'lic_rita', 'front_back'), 'false');
@@ -256,7 +256,25 @@ select test.eq('REQ-1282: a relative''s licence (the same last name)', test.lic_
 -- a front that was replaced: the read of the old one does not count
 select test.lic_id('LID7');
 select test.lic_up('LID7', 'licence_front', 'LID7f2');
+create or replace function test.lic_missed(p_n text) returns integer language sql volatile as $$
+  select count(*)::integer from jsonb_array_elements(public.server_licence_read_due(10)) d where d ->> 'upload' = test.id('up:' || p_n)::text $$;
+select test.eq('REQ-1282: 7409: a photo never read is read first, once in 10 minutes', test.lic_missed('LID7f2') || '/' || test.lic_missed('LID7f2') || '/' ||
+  (select count(*) from jsonb_array_elements(app.id_review_due(10)) d where d ->> 'booking' = test.id('booking:LID7')::text), '1/0/0');
+update licence_read_tries set tries = 3, tried_at = now() - interval '11 minutes' where upload_id = test.id('up:LID7f2');
+select test.eq('REQ-1282: 7409: three tries at most', test.lic_missed('LID7f2'), 0);
 select test.eq('REQ-1282: a new front that was not read', test.lic_decide('LID7', 'same') || ' ' || test.lic_state('LID7'), 'person pending/0/false');
+select test.lic_read('LID7', 'LID7', '{"side": "licence_front", "quality": "ok", "source": "vision", "first_name": "Lic", "last_name": "Idee", "full_name": "Lic Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}');
+update id_reviews set created_at = created_at - interval '11 minutes' where booking_id = test.id('booking:LID7');
+select test.eq('REQ-1282: 7409: a read that comes later is decided again, once', test.lic_decide('LID7', 'same') || ' ' || test.lic_state('LID7'), 'approved verified/3/true');
+select test.lic_id('LID13');
+select test.lic_decide('LID13', 'different');
+select test.lic_read('LID13', 'LID13', '{"side": "licence_back", "quality": "ok", "source": "barcode", "licence_number": "I1234-56789-00505"}');
+update licence_reads set created_at = now() + interval '1 minute' where booking_id = test.id('booking:LID13') and side = 'licence_back';
+select test.eq('REQ-1282: 7409: another face stays with the person', (select count(*)::integer from jsonb_array_elements(app.id_review_due(10)) d where d ->> 'booking' = test.id('booking:LID13')::text), 0);
+select test.lic_id('LID12');
+select test.lic_up('LID12', 'licence_front', 'LID12f2');
+update bookings set handed_over_at = now() where id = test.id('booking:LID12');
+select test.eq('REQ-1282: 7409: never once the car is handed over', test.lic_missed('LID12f2'), 0);
 -- no answer: asked again later, then a person
 select test.lic_id('LID8');
 select test.eq('REQ-1282: no answer never approves and is asked again', test.lic_decide('LID8', 'no_answer') || ' ' || test.lic_state('LID8'), 'retry pending/0/false');
