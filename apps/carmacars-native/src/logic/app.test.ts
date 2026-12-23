@@ -158,6 +158,14 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   assert.match(wf, /check-ipa-entitlements\.sh build\/CarmaCars\.ipa/, 'the signed app is checked before any upload');
 });
 
+test('REQ-1039: a #part or ?tab link belongs to the page it is on', async () => {
+  const { onPage } = await import('./links.ts');
+  assert.deepEqual(onPage('#deposits-back', '/staff/money?tab=todo'), { full: '/staff/money?tab=todo#deposits-back', to: '/staff/money?tab=todo', hash: 'deposits-back' });
+  assert.equal(onPage('/staff/money#statements', '/staff/money')?.hash, 'statements');
+  assert.equal(onPage('?tab=finance', '/staff/money?tab=todo')?.to, '/staff/money?tab=finance');
+  assert.equal(onPage('/staff/bookings', '/staff/money'), null);
+});
+
 test('REQ-1132: a tab without a button stays reachable (no href: null, which Expo Router 58 sends back home)', async () => {
   const { readFileSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');

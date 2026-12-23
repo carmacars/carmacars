@@ -191,12 +191,14 @@ function Block({ n }: { n: SNode }) {
   const body = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={mh} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
   const inner = counted ? <CountCtx.Provider value={counted}>{body}</CountCtx.Provider> : body;
   // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
-  const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;
+  const id = el && typeof el.a?.id === 'string' && el.a.id ? el.a.id : null;
+  // a card's heading holds the id inside its head row: a mark beside it, which takes no room there
+  if (id && parent.row) return /^h[1-6]$/.test(el!.tag) ? <><AnchorPart id={id} mark />{inner}</> : inner;
   return id ? <AnchorPart id={id}>{inner}</AnchorPart> : inner;
 }
-function AnchorPart({ id, children }: { id: string; children: ReactNode }) {
+function AnchorPart({ id, mark, children }: { id: string; mark?: boolean; children?: ReactNode }) {
   const ref = useAnchor(id);
-  return <View ref={ref} collapsable={false}>{children}</View>;
+  return <View ref={ref} collapsable={false} style={mark ? s.anchorMark : null}>{children}</View>;
 }
 
 function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; inRow: boolean; even: boolean; cell: boolean }) {
@@ -715,6 +717,7 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
+  anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
   loneLink: { minHeight: 44, justifyContent: 'center' },
   linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 },
   shrink: { flexShrink: 1, minWidth: 0 },

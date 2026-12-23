@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { openSite } from '@/native';
-import { PORTAL, screenHref, sitePath } from '@/logic/links';
+import { onPage, PORTAL, screenHref, sitePath } from '@/logic/links';
 import { Busy, Button, Empty, Failed } from '@/ui/kit';
 import { space } from '@/theme';
 import { ScreenNodes, setSite } from '@/ui/screen/render';
@@ -30,13 +30,12 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
     reload: doc.reload,
     open(href: string) {
       if (href.startsWith('web:')) { void openSite(href.slice(4), config?.site_url); return; }
-      const full = sitePath(href.startsWith('?') ? `${base}${href}` : href);
-      if (!full) return;
       // the same page with another query (a filter, a tab, a search): in place, as the site does
-      if (PORTAL.test(full) && full.split('?')[0] === base) { const [to = full, hash] = full.split('#');
-        // REQ-864 (BR-478): a #id on the page shown ("Send the offer" on the review tab) scrolls to that part
-        if (hash && (to === path || to === base) && jump.current?.(decodeURIComponent(hash))) return; if (onPath) onPath(to); else router.setParams({ path: to }); }
-      else open(full);
+      const here = onPage(href, path);
+      if (!here) { const full = sitePath(href); if (full) open(full); return; }
+      // REQ-864 (BR-478): a #id on the page shown ("Send the offer" on the review tab) scrolls to that part
+      if (here.hash && (here.to === path || here.to === base) && jump.current?.(here.hash)) return;
+      if (onPath) onPath(here.to); else router.setParams({ path: here.to });
     }
   }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
   const [q, setQ] = useState(() => new URLSearchParams(path.split('?')[1] ?? '').get(pull?.search?.param ?? 'q') ?? '');
