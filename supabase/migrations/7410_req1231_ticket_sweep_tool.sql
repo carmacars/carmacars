@@ -4,8 +4,9 @@
 -- in, so no plate was checked. And most cities only find a ticket by its number, so "every plate at every place" never ends.
 --   1. ticket_sweep (connector, read): the plates and places of the newest sweep still to check, with their lookup pages.
 --   2. record_ticket_check (connector, write): one place, several plates: none found, a ticket (logged in Tolls and tickets), or
---      the place cannot be searched by plate (number_needed) or by the agent (blocked). The sweep To do closes by itself.
---   3. Each ticket place has a lookup: plate, number, blocked, or none yet (the agent finds out once).
+--      the place cannot be searched by plate (number_needed, kept) or its page did not work (blocked, this sweep only). The
+--      sweep To do closes by itself.
+--   3. Each ticket place has a lookup: plate, number, or none yet (the agent finds out once).
 --   4. An unfinished sweep goes back to the agent while it makes progress, at most 4 runs a sweep (REQ-1276 spend).
 --   5. New steps for the agent; the open sweep is sent to it again.
 -- The deposit review itself is unchanged: Finance still signs the tickets item after every place.
@@ -48,14 +49,16 @@ update program_settings s set deposit_review_ticket_places = (
       ('oakville', '{"lookup": "number"}'), ('barrie', '{"lookup": "number"}'), ('pickering', '{"lookup": "number"}'),
       ('toronto_cameras', '{"lookup": "number"}'), ('ontario_cameras', '{"lookup": "number"}')) l(key, add) on l.key = x.pl ->> 'key')
  where jsonb_array_length(s.deposit_review_ticket_places) > 0;
-comment on column program_settings.deposit_review_ticket_places is 'Deposit review (1010): the places Finance checks for tickets before a deposit is released, each {key, name, url} with its official lookup link. lookup (7410): plate (searched by plate), number (needs the ticket number, so only the mailed notice shows it), blocked (the agent cannot use the page), or none yet; lookup_url: the search page itself. A new place applies to the reviews made after the change.';
+comment on column program_settings.deposit_review_ticket_places is 'Deposit review (1010): the places Finance checks for tickets before a deposit is released, each {key, name, url} with its official lookup link. lookup (7410): plate (searched by plate), number (needs the ticket number, so only the mailed notice shows it), or none yet; lookup_url: the search page itself. A new place applies to the reviews made after the change.';
 
 -- ================================================================ 2. the newest sweep, pair by pair
 create function app.ticket_sweep_pairs(p_sweep uuid)
 returns table (place_key text, place jsonb, lookup text, plate text, booking_id uuid, booking_number text, checked boolean)
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select pl.x ->> 'key', pl.x, coalesce(nullif(pl.x ->> 'lookup', ''), 'unknown'), y.v ->> 'plate', b.id, b.booking_number,
-         exists (select 1 from deposit_review_ticket_checks c where c.booking_id = b.id and c.place_key = pl.x ->> 'key' and c.checked_at >= w.created_at)
+         -- a page that did not work is over for this sweep, and tried again on the next one
+         w.place_results #>> array[pl.x ->> 'key', 'result'] is not distinct from 'blocked'
+           or exists (select 1 from deposit_review_ticket_checks c where c.booking_id = b.id and c.place_key = pl.x ->> 'key' and c.checked_at >= w.created_at)
     from deposit_review_sweeps w
     cross join lateral jsonb_array_elements(w.plates) y(v)
     cross join lateral jsonb_array_elements(y.v -> 'bookings') k(v)
@@ -86,8 +89,8 @@ begin
     'plates', (select coalesce(jsonb_agg(jsonb_build_object('plate', y ->> 'plate', 'bookings', (select jsonb_agg(jsonb_build_object('booking', b.booking_number, 'from', b.pickup_at, 'to', coalesce(b.checked_in_at, b.return_at)) order by b.pickup_at)
                         from jsonb_array_elements(y -> 'bookings') k join bookings b on b.booking_number = k ->> 'booking_number'))), '[]'::jsonb)
                  from jsonb_array_elements(w.plates) y where y ->> 'plate' <> '(no plate)'),
-    'not_searched', (select coalesce(jsonb_agg(jsonb_build_object('name', x ->> 'name', 'why', case x ->> 'lookup' when 'number' then 'needs the ticket number' else 'the page does not work for the agent' end)), '[]'::jsonb)
-                       from jsonb_array_elements(s.deposit_review_ticket_places) x where x ->> 'lookup' in ('number', 'blocked')),
+    'not_searched', (select coalesce(jsonb_agg(jsonb_build_object('name', x ->> 'name', 'why', 'needs the ticket number')), '[]'::jsonb)
+                       from jsonb_array_elements(s.deposit_review_ticket_places) x where x ->> 'lookup' = 'number'),
     'company_rin', nullif(btrim(coalesce(s.company_rin, '')), ''), 'account_407_url', s.deposit_review_toll_url,
     'results', w.place_results);
 end $$;
@@ -123,14 +126,18 @@ begin
 
   if v_result in ('number_needed', 'blocked') then
     if v_note is null then raise exception 'Say in note what the page asked for or showed' using errcode = '22023'; end if;
-    update program_settings s set deposit_review_ticket_places = (
-      select jsonb_agg(case when x.pl ->> 'key' = v_key then x.pl || jsonb_build_object('lookup', case v_result when 'blocked' then 'blocked' else 'number' end, 'lookup_note', v_note) else x.pl end order by x.o)
-        from jsonb_array_elements(s.deposit_review_ticket_places) with ordinality x(pl, o))
-     where s.id = (app.settings()).id;
+    if v_result = 'number_needed' then
+      -- kept for every later sweep, so never over a place where a plate search already worked
+      if v_lookup = 'plate' then raise exception '% is searched by plate: record blocked if its page does not work today', pl ->> 'name' using errcode = '23514'; end if;
+      update program_settings s set deposit_review_ticket_places = (
+        select jsonb_agg(case when x.pl ->> 'key' = v_key then x.pl || jsonb_build_object('lookup', 'number', 'lookup_note', v_note) else x.pl end order by x.o)
+          from jsonb_array_elements(s.deposit_review_ticket_places) with ordinality x(pl, o))
+       where s.id = (app.settings()).id;
+    end if;
   else
     -- "nothing found" counts only where a plate can be searched
-    if v_lookup in ('number', 'blocked') then
-      raise exception '% is not searched by plate (%): only its mailed notice shows a ticket', pl ->> 'name', v_lookup using errcode = '23514';
+    if v_lookup = 'number' then
+      raise exception '% is not searched by plate: only its mailed notice shows a ticket', pl ->> 'name' using errcode = '23514';
     end if;
     select array_agg(distinct upper(btrim(x))) into v_plates from jsonb_array_elements_text(case when jsonb_typeof(p -> 'plates') = 'array' then p -> 'plates' else '[]'::jsonb end) x where btrim(x) <> '';
     if v_plates is null then raise exception 'plates: the plates you looked up at this place' using errcode = '22023'; end if;
@@ -155,9 +162,13 @@ begin
         v_new := true;
       end if;
       select t.occurred_at into v_at from toll_tickets t where t.id = v_toll;
+      -- the booking the ticket was matched to, else the one that had the car that day (a page may show the date only)
       select b.id into v_booking from app.ticket_sweep_pairs(w.id) q join bookings b on b.id = q.booking_id
        where q.place_key = v_key and app.norm_plate(q.plate) = app.norm_plate(v_plates[1])
-         and v_at >= b.pickup_at and v_at <= coalesce(b.checked_in_at, b.return_at) order by b.pickup_at desc limit 1;
+         and (b.id = (select t.booking_id from toll_tickets t where t.id = v_toll)
+              or app.local_date(v_at) between app.local_date(b.pickup_at) and app.local_date(coalesce(b.checked_in_at, b.return_at)))
+       order by (b.id = (select t.booking_id from toll_tickets t where t.id = v_toll)) desc nulls last,
+                (v_at >= b.pickup_at and v_at <= coalesce(b.checked_in_at, b.return_at)) desc, b.pickup_at desc limit 1;
     end if;
 
     -- a ticket already recorded for a booking stays; only the time of the check moves
@@ -205,12 +216,23 @@ begin
       'Searched by plate: ' || coalesce((select string_agg((x.v ->> 'name') || case when jsonb_array_length(x.v -> 'tickets') > 0 then ' (' || jsonb_array_length(x.v -> 'tickets') || ' found)' else ' (nothing)' end, ', ' order by x.v ->> 'name')
          from jsonb_each(w.place_results) x(k, v) where x.v ->> 'result' in ('none_found', 'ticket')), 'none') || '.',
       'Not searchable by plate, so only the mailed notice shows a ticket: ' || (select string_agg(x ->> 'name', ', ' order by x ->> 'name')
-         from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x where x ->> 'lookup' in ('number', 'blocked')) || '.',
+         from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x where x ->> 'lookup' = 'number') || '.',
+      'The page did not work, tried again on the next sweep: ' || (select string_agg(x.v ->> 'name', ', ' order by x.v ->> 'name') from jsonb_each(w.place_results) x(k, v) where x.v ->> 'result' = 'blocked') || '.',
       case when v_read is null then 'No 407 statement has been read in yet.' else 'Last 407 statement read in: ' || app.local_date(v_read) || '.' end)
     into v_note;
   update tasks t set status = 'done', completed_at = now(), completed_by = p_user, completion_note = left(v_note, 2000)
    where t.task_type = 'deposit_review_sweep' and t.status in ('open', 'in_progress', 'waiting') and t.created_at <= coalesce((select k.created_at from tasks k where k.id = w.task_id), now());
 end $$;
+
+-- a ticket logged from the city's page ("Burlington") and its notice read after ("City of Burlington") are one ticket: the same
+-- plate and notice number, so the renter is never charged twice (a 407 invoice number covers many trips: unchanged)
+select pg_temp.patch_fn('app.toll_intake_row(jsonb, uuid, uuid, boolean)'::regprocedure,
+  $o$   where (v_notice is not null and authority = v_auth and notice_number = v_notice)$o$,
+  $n$   where (v_notice is not null and authority = v_auth and notice_number = v_notice)
+      or (v_notice is not null and v_kind <> 'toll_invoice' and kind <> 'toll_invoice' and v_plate is not null and app.norm_plate(plate) = v_plate and notice_number = v_notice)$n$);
+select pg_temp.patch_fn('app.toll_read_save(uuid, jsonb)'::regprocedure,
+  $o$t.authority = coalesce(nullif(btrim(l.authority), ''), x.authority) and t.notice_number = btrim(l.notice_number)$o$,
+  $n$(t.authority = coalesce(nullif(btrim(l.authority), ''), x.authority) or (t.kind <> 'toll_invoice' and app.norm_plate(l.plate) is not null)) and t.notice_number = btrim(l.notice_number)$n$);
 
 -- ================================================================ 3. the doors: the same dispatcher as the deposit review
 select pg_temp.patch_fn('app.door_pre1030(uuid, text, text, text, jsonb)'::regprocedure,
@@ -274,7 +296,7 @@ language sql immutable set search_path = public, app, pg_temp as $$
       'Do the deposit check sweep now, with ticket_sweep and record_ticket_check. Never open the CarmaCars site in your browser: it has no sign-in there and the tools hold everything. '
       '1. Call ticket_sweep: places_left are the places and the plates still to check. '
       '2. Places with lookup plate first: open the url, search every plate in plates_left, then one record_ticket_check for the place with every plate that showed nothing (result none_found). A ticket: record_ticket_check result ticket with its number, amount and time (one plate a call), then save its page or notice as a PDF or picture and read_toll_notice that file. '
-      '3. Places with lookup unknown: open the url and find the ticket search page. It takes a plate alone: search as in step 2. It also needs a ticket or notice number: result number_needed. The page is down, or asks for a sign-in or a robot check: result blocked. Say in note what it asked for. Each of these is recorded once and never tried again, so read the form before you decide. Never record none_found for a plate you did not search. '
+      '3. Places with lookup unknown: open the url and find the ticket search page. It takes a plate alone: search as in step 2. It also needs a ticket or notice number: result number_needed. The page is down, or asks for a sign-in or a robot check: result blocked. Say in note what it asked for. number_needed is kept for every later sweep, so read the form before you decide; blocked counts for this sweep only. Never record none_found for a plate you did not search. '
       '4. 407 ETR, only when this message says the 407 sign-in is set up: open account_407_url, sign in by the names CARMA_407_USER and CARMA_407_PASSWORD typed exactly as written, download each statement newer than the last one read and read_toll_notice it with file = its name. A code asked for: skip it and say so. '
       'Record as you go: a run that stops early goes on later from what is left. The To do closes by itself when no place is left: do not hand it back for the 407 account or for a place that needs the ticket number.'
     else app.agent_finance_steps_pre7410(p_type) end

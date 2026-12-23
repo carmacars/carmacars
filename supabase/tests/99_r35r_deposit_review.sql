@@ -204,6 +204,14 @@ select test.eq('ticket sweep: a ticket is logged once, tied to the booking that 
 select test.rr_check(jsonb_build_object('place', 'mississauga', 'result', 'none_found', 'plates', test.rr_plates()));
 select test.eq('ticket sweep: a ticket already recorded for a booking is kept',
   (select result || ':' || (toll_ticket_id is not null) from deposit_review_ticket_checks where booking_id = test.dgb('RR-1') and place_key = 'mississauga'), 'ticket:true');
+select test.throws('ticket sweep: a place already searched by plate is not switched off for good', $$select test.rr_check('{"place": "burlington", "result": "number_needed", "note": "x"}')$$, 'is searched by plate');
+select test.rr_check('{"place": "hamilton", "result": "blocked", "note": "The page is down"}');
+select test.eq('ticket sweep: a page that is down is over for this sweep only',
+  (select count(*) from jsonb_array_elements(app.ticket_sweep_state(test.id('rr_fin')) -> 'places_left') x where x ->> 'key' = 'hamilton') || '/' ||
+  (select coalesce(x ->> 'lookup', 'unknown') from program_settings, jsonb_array_elements(deposit_review_ticket_places) x where x ->> 'key' = 'hamilton'), '0/unknown');
+select test.eq('ticket sweep: the notice of a ticket already logged, under the issuer''s longer name, is the same ticket',
+  app.toll_intake_row(jsonb_build_object('kind', 'parking', 'authority', 'Town of Ajax', 'notice_number', 'AJ-77', 'plate', (select plate from vehicles where id = test.id('vehicle:RRA')),
+    'occurred_at', now() - interval '3 days', 'amount_cents', 3500), test.id('rr_fin')) ->> 'result', 'duplicate');
 -- a run that stopped half way goes on by itself; one that recorded nothing does not
 update agent_roles set enabled = true, user_id = test.id('rr_fin') where role = 'finance';
 delete from agent_escalations where role = 'finance' and source = 'todo';
@@ -222,7 +230,7 @@ do $$ declare k text; begin
   end loop; end $$;
 select test.eq('ticket sweep: with no place left every open sweep To do is done, with a result per place',
   (select count(*) filter (where status = 'done') || '/' || count(*) from tasks where task_type = 'deposit_review_sweep') || ' ' ||
-  (select (t.completion_note like 'Searched by plate: %Burlington (nothing)%' and t.completion_note like '%Ajax (1 found)%' and t.completion_note like '%only the mailed notice%Vaughan%')::text
+  (select (t.completion_note like 'Searched by plate: %Burlington (nothing)%' and t.completion_note like '%Ajax (1 found)%' and t.completion_note like '%only the mailed notice%Vaughan%' and t.completion_note like '%next sweep: Hamilton.%')::text
      from tasks t join deposit_review_sweeps w on w.task_id = t.id order by w.run_on desc limit 1), '2/2 true');
 update program_settings s set deposit_review_ticket_places = x.p from rr_pl x where x.id = s.id;
 update agent_roles a set user_id = r.user_id, enabled = r.enabled from rr_ar r where r.role = a.role;
