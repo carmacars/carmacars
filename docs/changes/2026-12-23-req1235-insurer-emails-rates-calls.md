@@ -3,7 +3,7 @@
 An email from anyone at an insurance company now goes on that company's profile and opens its rentals, even when the sender is not a saved adjuster. The rates before also count what the company paid on past invoices. The claims card stays 15 minutes after an insurance call, so there is time to write the note.
 
 ## Guides
-No guide change: the screens and buttons are the same.
+The caller pop-up chapters for Admins and staff say the card stays 15 minutes after a call with an insurance company.
 
 ## For admins
 - An email from anyone at an insurance company lists that company's rentals on Unmatched and goes on its profile
