@@ -13,11 +13,16 @@ export const tourAt = (): string | null => (/^http:\/\/localhost[:/]/.test(API_U
 
 export async function runTour(url: string, api: ReturnType<typeof createClient>, signedIn: (s: MobileSession) => Promise<unknown>): Promise<void> {
   const wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
-  const ask = async (body: unknown): Promise<{ path?: string; done?: boolean }> => (await fetch(`${url}/next`, { method: 'POST', body: JSON.stringify(body) })).json() as Promise<{ path?: string }>;
+  // a page is looked at once nothing it asked for is still on its way (a Simulator on a small Mac takes seconds), 25 s at most
+  const inner = globalThis.fetch; let open = 0;
+  globalThis.fetch = ((...a: Parameters<typeof fetch>) => { open++; return inner(...a).finally(() => { open--; }); }) as typeof fetch;
+  const settled = async () => { for (let quiet = 0, t = 0; quiet < 4 && t < 100; t++) { await wait(250); quiet = open ? 0 : quiet + 1; } };
+  const ask = async (body: unknown): Promise<{ path?: string; done?: boolean }> => (await inner(`${url}/next`, { method: 'POST', body: JSON.stringify(body) })).json() as Promise<{ path?: string }>;
   const email = setting('tourEmail'); const password = setting('tourPassword');
   let note = 'signed out';
   if (email && password) {
-    const r = await api.call('auth.signIn', { body: { email, password } });
+    let r = await api.call('auth.signIn', { body: { email, password } });
+    for (let i = 0; !r.ok && i < 4; i++) { await wait(5000); r = await api.call('auth.signIn', { body: { email, password } }); }
     if (r.ok) note = await signedIn(r.data).then(() => 'signed in', (e: unknown) => `signed in, not kept: ${String(e)}`); else note = `no sign-in: ${r.message}`;
   }
   let links: string[] = [];
@@ -36,7 +41,7 @@ export async function runTour(url: string, api: ReturnType<typeof createClient>,
       const d = await api.call('screen', { query: { path: n.path } });
       links = [...new Set([...JSON.stringify(d).matchAll(/"(?:href|to|url)":"(\/[^"]*)"/g)].map((m) => m[1]!))];
     }
-    await wait(3500);
+    await wait(1200); await settled();
     note = 'shown';
   }
 }
