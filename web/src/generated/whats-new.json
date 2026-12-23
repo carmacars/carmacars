@@ -1112,7 +1112,9 @@
      "A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount.",
      "Check in your car, Extend, and paying right after you sign no longer close the app.",
      "Your licence and selfie are usually reviewed within minutes.",
+     "Fixed: on a phone, the price and the Compare button of each car are fully on the screen again.",
      "The home page and the Cars page open faster on a phone.",
+     "The Cars page and the request form open faster, and the Cars page answers your first tap sooner.",
      "Your first request opens with the name and email from your account."
     ],
     "staff": [
@@ -1167,7 +1169,18 @@
      "Clear renter IDs are approved within minutes, once the check has proven itself on past IDs. Doubtful ones wait for a person, and the To do says why.",
      "An ID still waiting 2 hours before a pickup alerts you every 10 minutes until someone takes it.",
      "A Sales applicant who passes the AI interview is hired by itself, and you get the \"hired by itself\" alert with nothing to do.",
-     "Field applicants who pass still get the live-call invitation."
+     "Field applicants who pass still get the live-call invitation.",
+     "Nightly checks: a failed run now means a page has a fault."
+    ]
+   }
+  },
+  "u20261223": {
+   "date": "2026-12-23",
+   "seq": 0,
+   "summary": "What went live on December 23, 2026.",
+   "sections": {
+    "admins": [
+     "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
     ]
    }
   }
