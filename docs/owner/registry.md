@@ -78,10 +78,15 @@ Next free migration: 7424. Next free REQ: 1290.
 Still claimed: 7415-7417/1287 request progress; 7422/1289 cop6cn; 7423 uhma6p. In trains: 7413/1285, 7414/1286, 7418, 7419/1272, 7420, 7421.
 Next free migration: 7425. Next free REQ: 1290.
 
-## THIS BLOCK IS CURRENT (Dec 23 21:42Z)
+## earlier block (Dec 23 21:42Z)
 7425: 1e9dek, REQ-1145 (website chat answers a policy question while waiting), no new REQ.
 Still claimed: 7415-7417/1287 request progress; 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath. In trains: 7413/1285, 7414/1286, 7418, 7419/1272, 7420, 7421.
 Next free migration: 7426. Next free REQ: 1290.
+
+## THIS BLOCK IS CURRENT (Dec 23 21:51Z)
+7426: 1e9dek, REQ-367 and REQ-079 (crawler cookie record, stored 5xx pages), no new REQ; 7425 is on the same branch.
+Still claimed: 7415-7417/1287; 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425 1e9dek. In trains: 7413, 7414, 7418, 7419, 7420, 7421.
+Next free migration: 7427. Next free REQ: 1290.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
