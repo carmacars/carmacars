@@ -492,9 +492,7 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          for c in $(docker ps --format '{{.Names}}' | grep -i rest); do echo "== $c"; docker logs -t --since 2026-12-23T22:31:00Z --until 2026-12-23T22:33:30Z "$c" 2>&1 | grep -viE '"(GET|POST|HEAD)' | cut -c12-190 | tail -30; done
-          echo "== postgres"
-          docker logs -t --since 2026-12-23T22:31:30Z --until 2026-12-23T22:33:00Z supabase-db 2>&1 | grep -oE '^[^ ]+|duration: [0-9.]+ ms|(terminating|cancel(l)?ing)[a-z ]+' | paste -sd' ' | sed 's/2026-12-23T/\n/g' | grep -E 'duration|terminating|cancel' | cut -c1-90 | tail -50
+          for u in postgres supabase_admin; do echo "== $u"; docker exec supabase-db psql -U $u -d postgres -XAt -c "select rolsuper from pg_roles where rolname = current_user" -c "begin; select set_config('session_replication_role','replica',true); select current_setting('session_replication_role'); rollback" 2>&1; docker exec supabase-db psql -U $u -d postgres -XAt -c "select tableowner = current_user from pg_tables where schemaname='public' and tablename='program_settings'"; done
           echo "== done"
           REMOTE
   db-explain:
