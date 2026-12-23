@@ -5,7 +5,12 @@
 --   1. An item handed back only because the agents were paused counts as not run once an agent of that role has worked again:
 --      the sweep queues it again while the person still waits or the To do is still open. During a pause nothing is queued twice.
 --   2. Once now: the open hand-backs that say only that are closed (the sweep queues what still waits).
--- No applied migration is edited: app.agent_sweep (7293, 7309, 7393, 7401) is patched from its live text. SCHEMA_MARKER 7423.
+--   3. REQ-1217 (Dec 23: three website chats waited up to a day): an agent's answer in a live chat was refused as a whole while
+--      texts were paused (7338), because the copy by text was refused. The answer now stays in the chat and the copy goes by
+--      email when the text is refused or texts are paused (everyone's answers, not only an agent's).
+--   4. The 12-hour hold of 7393 no longer holds a website chat or a lead that writes again: a new question gets an answer, up to
+--      4 runs of one conversation in 24 hours. Renters, owners and unknown numbers keep the hold.
+-- No applied migration is edited: app.agent_sweep (7293, 7309, 7393, 7401) and app.api_msg_reply_pre7333 (7293) are patched from their live text. SCHEMA_MARKER 7423.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -57,3 +62,26 @@ end $$;
 revoke all on function app.agent_paused_close() from public, anon, authenticated;
 grant execute on function app.agent_paused_close() to service_role;
 select app.agent_paused_close();
+
+-- 3. the chat answer never depends on the text
+select pg_temp.patch_fn('app.api_msg_reply_pre7333(uuid, jsonb)'::regprocedure,
+  $o$      if app.phone_e164(c.phone) is not null and (app.settings()).phone_enabled then
+        perform app.api_text_send(p_by, jsonb_build_object('to', c.phone, 'body', v_body));
+        v_also := 'text';
+      elsif c.email is not null$o$,
+  $n$      if app.phone_e164(c.phone) is not null and (app.settings()).phone_enabled and not app.quo_paused() then
+        begin
+          perform app.api_text_send(p_by, jsonb_build_object('to', c.phone, 'body', v_body));
+          v_also := 'text';
+        exception when check_violation then v_also := null;   -- 7423: the answer stands in the chat, the copy goes by email
+        end;
+      end if;
+      if v_also is null and c.email is not null$n$);
+
+-- 4. a website chat or a lead that writes again is answered again
+select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
+  $o$e.status = 'handed_back' and e.finished_at > p_now - interval '12 hours')$o$,
+  $n$e.status = 'handed_back' and e.finished_at > p_now - interval '12 hours'
+                                  and (l.kind not in ('c', 'l')   -- 7423
+                                       or (select count(*) from agent_escalations h where h.source = 'inbox' and h.source_ref like l.convo || '@%'
+                                             and h.finished_at > p_now - interval '24 hours') >= 4))$n$);

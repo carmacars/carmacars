@@ -11500,6 +11500,16 @@
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)"
  },
  {
+  "id": "REQ-1290",
+  "title": "The site checks driver licences by itself; Abbas never does it by hand (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 21:36 UTC, Abbas",
+  "done_when": "on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with \"compare the face\" as the only ID step left; and no plain licence check is in the Admin queue.",
+  "reason": "",
+  "test": ""
+ },
+ {
   "id": "REQ-1282",
   "title": "The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

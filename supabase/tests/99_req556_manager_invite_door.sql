@@ -560,6 +560,13 @@ insert into chat_messages (conversation_id, sender, body, at) values
   (test.id('ag1217_chat'), 'staff', 'ag1217 we are on it', now() - interval '19 minutes'),   -- date-safe: a new wait after our reply
   (test.id('ag1217_chat'), 'visitor', 'ag1217 any news?', now() - interval '15 minutes');    -- date-safe: same
 update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+-- 7423: a chat that writes again is answered again, up to 4 runs in 24 hours; then its person has it
+select app.agent_sweep();
+select test.eq('7423: a chat handed back that asks something new is queued again',
+  (select count(*) from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')::integer, 1);
+delete from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued';
+insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, finished_at)
+select 'cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@' || i, 'ag7423 run ' || i, 2, 'handed_back', 'ag7423 a person must act', now() from generate_series(11, 14) i;
 select app.agent_sweep();
 select test.ok('7393: a conversation handed back in the last 12 hours waits for its person',
   not exists (select 1 from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued'));
@@ -629,6 +636,15 @@ select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_obj
   'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_p)), 'test');
 select test.ok('reply_message: the answer is in the chat as the agent', exists (select 1 from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and staff_id = test.id('ag1217_cs')));
 select test.ok('reply_message: the visitor left, so it also goes by text', exists (select 1 from phone_outbox where to_number = '+14165551217' and body like 'Yes: at 18%'));
+-- 7423: a second agent text the same day is refused; the answer still stands in the chat and its copy goes by email
+insert into chat_messages (conversation_id, sender, body, at) values (test.id('ag1217_chat'), 'visitor', 'ag7423 and with a debit card?', now());
+create table test.ag7423_p as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "ag7423 yes, with a higher deposit."}', 'test') j;
+create table test.ag7423_r as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'LC-917201', 'body', 'ag7423 yes, with a higher deposit.',
+  'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag7423_p)), 'test') j;
+select test.eq('7423: the answer is in the chat, not by text, its copy by email',
+  (select count(*)::text from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and body like 'ag7423 yes%')
+  || '/' || (select count(*)::text from phone_outbox where to_number = '+14165551217' and body like 'ag7423%')
+  || '/' || coalesce((select j #>> '{result,result,also_sent_by}' from test.ag7423_r), (select j::text from test.ag7423_r)), '1/0/email');
 -- 7338: an agent texts a person once a day while they have not answered, and never while texts are paused
 select test.throws('7338: a second agent text in 24 hours with no answer is refused',
   $$select app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1217", "body": "Just checking in again."}')$$, '%already texted this number%');

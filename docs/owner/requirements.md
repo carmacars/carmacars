@@ -13949,6 +13949,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')
 
+### REQ-1290 The site checks driver licences by itself; Abbas never does it by hand (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 21:36 UTC, Abbas
+- Owner: "just implement the process to check driver licenses for me. That's just an annoying thing for me to have to do manually every single time."
+- Owner (Dec 23 2026 21:34 UTC, on CC-10985): "He uses Pakistani license, but he also has this Ontario G1 license. He seems to have lost his G2 license. Allow him to book it".
+- Rule: the site checks the name, date of birth, expiry, class, Ontario or not and that the photos can be read. Class: a G or G2 may drive alone, a G1 may not. When a photo is missing, cannot be read, or shows a licence that is not enough, the renter is asked by itself for the exact thing (one message for each new reason, never repeated for the same photo). The face is compared by the staff member at the handover, with customer service as backup, never by Abbas. Only a real exception reaches an Admin, with the reason and one clear choice. Nothing here stops accepting, signing or paying (REQ-1288).
+- Not approved: clearing an ID on the licence alone. The failed face model of REQ-1282 stays off. A paid ID service is his decision (signing up and paying are his).
+- Done when: on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with "compare the face" as the only ID step left; and no plain licence check is in the Admin queue.
+
 ### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
 - Status: in progress
 - Asked: Dec 22 2026 20:33 UTC, Abbas: "Go ahead and approve Renat's ID as well, by the way. And make sure the agents are approving IDs."
