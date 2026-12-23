@@ -7,4 +7,5 @@ test('a pushed page with no title gets a plain one from its route', () => {
   assert.equal(routeTitle('owner/partner/index'), 'Partner');
   assert.equal(routeTitle('staff/field-jobs/[id]'), 'Field jobs');
   assert.equal(routeTitle('(tabs)/index'), '');
+  assert.equal(routeTitle('s/[...path]'), '');
 });
