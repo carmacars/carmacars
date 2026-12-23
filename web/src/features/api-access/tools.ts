@@ -219,7 +219,7 @@ TOOLS.push(...ADMIN_TOOLS);
 
 // ---------------------------------------------------------------- release 35 (1156): the Admin's daily operations without a browser
 // Reads (admin:read): lists page with a cursor and hide test records; writes (admin:write) are previewed then confirmed like
-// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here.
+// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here, but for payout_run_release_once (REQ-1284), which works once.
 const list = (name: string, title: string, description: string, extra: Record<string, unknown> = {}): Tool =>
   read(name, title, `${description} Newest first; pages with cursor (next_cursor), test records hidden unless include_test.`, { ...extra, ...PAGE });
 const date = (description: string) => ({ type: 'string', format: 'date', description });
@@ -770,3 +770,10 @@ export const MESSAGE_TOOLS: Tool[] = [
       by: { type: 'string', enum: ['auto', 'chat', 'sms', 'portal', 'email'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)') })
 ];
 TOOLS.push(...MESSAGE_TOOLS);
+
+// REQ-1284 (7411): the owner's one-time exception to "money out is only prepared": the held November 2026 run, once
+export const PAYOUT_RELEASE_TOOLS: Tool[] = [
+  write('payout_run_release_once', 'Approve the held November payout run, once', 'Approve the held November 2026 payout run, as Approve this run on Owner money does, after settling its expenses marked Check at the amount once. Only when the owner approved this run and its total in their own words. The preview lists every payee and amount, the expenses with their receipt ids, and what a payee still waits on. Refused when the total is not total_cents, when anything changed since the preview, when a payout outside the run waits to be sent, when the run is not held, and after it was used once. It sets no amount, payee or bank account. The money is then sent by itself and cannot be called back. Admins only; no agent.',
+    ['total_cents', 'approval'], { total_cents: cents('The total the owner approved, in cents'), approval: str('Who approved it, when and where') }, true)
+];
+TOOLS.push(...PAYOUT_RELEASE_TOOLS);
