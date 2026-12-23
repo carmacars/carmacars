@@ -13642,22 +13642,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the note shows on the live request flow and skipping still sends the request.
 
 ### REQ-1243 An accepted booking's daily rate is editable like a fee; cars can be typed in
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When looking at a booking that's already with a customer and already accepted, and you're trying to change the daily rate, it doesn't allow you to change it on a daily rate. It only lets you change the total rental charge. This used to be editable, and now it's not. So just make sure that daily rates are editable the same way that fees are, even when a booking is with a customer already. and be able to manually input cars"
 - Rule: on an accepted or confirmed booking Admin edits the daily rate (total follows), the same way as fees; a car not in the fleet can be typed in by hand.
-- Proof: web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), supabase/migrations/7351 (booking_staff_edit takes daily_rate_cents)
-- Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block)
+- Proof: web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), supabase/migrations/7377 (booking_staff_edit takes daily_rate_cents). Dec 23: 7377 is live; the tests edit the daily rate on a confirmed booking (the rental and the total follow) and save a car typed by hand (99_req556, manual car lines)
+- Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block); supabase/tests/99_req556_manager_invite_door.sql (manual car lines)
 - Done when: a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7377')
 
 ### REQ-1244 Car swaps on one booking: several cars in sequence, one deposit, all shown clearly
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "There still isn't a smooth workflow for car swaps or car changes for bookings that have multiple cars assigned with them. So for example, if somebody has a car and then they're switching into a different car with the same deposit applied to it, then switching again and switching again, this should all be reflected very easily."
 - Rule: a booking shows its cars as a timeline (car, from, to); Swap car adds the next one with the same deposit; money and owner shares split by days per car.
-- Proof: web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), supabase/migrations/7351 (ops_read booking_cars over app.booking_segments)
+- Proof: web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), supabase/migrations/7377 (ops_read booking_cars over app.booking_segments). Dec 23: 7377 is live; the test swaps one booking through three cars: a timeline with the days of each, the rental split by days, one deposit, and each car's owner shown to an Admin
 - Test: supabase/tests/99_req293_car_swap_price.sql (REQ-1244 block); web/src/features/booking-page/car-change.test.ts (REQ-1244)
 - Done when: a booking with three swaps shows the timeline, one deposit, and each owner's days.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7377')
 
 ### REQ-1245 Lens: watching a visitor's screen, heat maps and every other part work
 - Status: in progress

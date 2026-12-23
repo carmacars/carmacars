@@ -11223,20 +11223,20 @@
   "id": "REQ-1243",
   "title": "An accepted booking's daily rate is editable like a fee; cars can be typed in",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a test edits the daily rate on a confirmed booking and the total changes; a hand-typed car saves.",
-  "reason": "web/src/features/money/BookingEdit.tsx (Daily rate field, ManualCar for a car typed by hand), migrations/7351 (booking_staff_edit takes daily_rate_cents)",
-  "test": "supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block)"
+  "reason": "",
+  "test": "supabase/tests/99_req293_car_swap_price.sql (REQ-1243 block); supabase/tests/99_req556_manager_invite_door.sql (manual car lines)"
  },
  {
   "id": "REQ-1244",
   "title": "Car swaps on one booking: several cars in sequence, one deposit, all shown clearly",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a booking with three swaps shows the timeline, one deposit, and each owner's days.",
-  "reason": "web/src/features/booking-page/BookingCars.tsx + booking-cars.ts (Cars on this booking card, Swap car), migrations/7351 (ops_read booking_cars over app.booking_segments)",
+  "reason": "",
   "test": "supabase/tests/99_req293_car_swap_price.sql (REQ-1244 block); web/src/features/booking-page/car-change.test.ts (REQ-1244)"
  },
  {
