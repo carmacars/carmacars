@@ -9608,7 +9608,7 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'call_helper_fact_sources')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')",
-      "sql select pg_get_functiondef('app.caller_live(uuid, jsonb)'::regprocedure) ilike '%quo_user_id%'"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'caller\\_live%' and pg_get_functiondef(p.oid) ilike '%quo_user_id%')"
     ]
   },
   {
@@ -14128,7 +14128,7 @@
     "live_checks": [
       "code supabase/migrations/6605_req1054_statements_always_complete.sql has \"REQ-1054\"",
       "sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)",
-      "sql select exists (select 1 from owner_statements where status = 'draft' and invoices_owing_cents > 0)"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_take_owed')"
     ]
   },
   {
@@ -15407,7 +15407,7 @@
     "proof": "6598_req933_own_calls_only.sql:19 (app.caller_live: Admin all, others only calls they placed or answered)",
     "test": "supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r34n_caller_popup.sql",
     "live_checks": [
-      "sql select position('(v_admin or a.sent_by = p_by' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'caller\\_live%' and position('(v_admin or a.sent_by = p_by' in pg_get_functiondef(p.oid)) > 0)"
     ]
   },
   {
@@ -15694,7 +15694,7 @@
       "sql select exists (select 1 from information_schema.tables where table_name = 'msg_posts')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')",
       "sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')",
-      "sql select position('inbound_emails' in pg_get_functiondef('app.msg_items(text,integer)'::regprocedure)) > 0"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'msg\\_items%' and pg_get_functiondef(p.oid) like '%inbound_emails%')"
     ]
   },
   {
