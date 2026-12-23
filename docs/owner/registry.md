@@ -103,10 +103,15 @@ Next free migration: 7429. Next free REQ: 1292.
 Still claimed: 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425, 7426 1e9dek; 7427/1290 b8a0q5; 7428/1291 uhma6p. 7415 (1287) in 4z70; 7416, 7417 unused. 7414/1286 held.
 Next free migration: 7430. Next free REQ: 1292.
 
-## THIS BLOCK IS CURRENT (Dec 23 22:35Z)
+## earlier block (Dec 23 22:35Z)
 7430: ehxlan, REQ-1188/1182 (AI answer check connector tool), same head carries REQ-1045. No new REQ.
 Still claimed: 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425, 7426 1e9dek; 7427/1290 b8a0q5; 7428/1291 uhma6p; 7429 5sbtcc. 7414/1286 held.
 Next free migration: 7431. Next free REQ: 1292.
+
+## THIS BLOCK IS CURRENT (Dec 23 22:36Z)
+7431: zvypsa, REQ-1219 (407 file attached to its tolls, km and gas after return). No new REQ.
+Still claimed: 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425, 7426 1e9dek; 7427/1290 b8a0q5; 7428/1291 uhma6p; 7429 5sbtcc; 7430 ehxlan. 7414/1286 held.
+Next free migration: 7432. Next free REQ: 1292.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
