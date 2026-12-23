@@ -4799,6 +4799,7 @@ export type Database = {
           insurer_at_fault: string | null;
           insurer_claim_outcome: string | null;
           insurer_rental_budget_cents: number | null;
+          car_since: string | null;
           insurer_invoice_number: string | null;
         };
         Insert: {
@@ -5048,6 +5049,7 @@ export type Database = {
           insurer_at_fault?: string | null;
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
+          car_since?: string | null;
           insurer_invoice_number?: string | null;
         };
         Update: {
@@ -5297,6 +5299,7 @@ export type Database = {
           insurer_at_fault?: string | null;
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
+          car_since?: string | null;
           insurer_invoice_number?: string | null;
         };
         Relationships: [];

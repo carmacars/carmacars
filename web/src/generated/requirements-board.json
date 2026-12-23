@@ -11490,6 +11490,16 @@
   "test": "office-agent/agent.test.mjs (REQ-1277)"
  },
  {
+  "id": "REQ-1279",
+  "title": "An insurance replacement on which the renter changed cars part way: each owner is credited for their own days, the insurer's billing stays (Dec 22 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 22 2026 19:55 UTC (Abbas, with the adjuster's email; CC-10858)",
+  "done_when": "on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.",
+  "reason": "migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)"
+ },
+ {
   "id": "REQ-1282",
   "title": "The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
