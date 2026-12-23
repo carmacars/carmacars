@@ -1,0 +1,26 @@
+Wed Dec 23 03:33:22 UTC 2026
+ 3:33  up 37 mins, 1 user, load averages: 707.80 476.15 249.90
+Load Avg: 715.16, 485.39, 255.82 
+CPU usage: 53.71% user, 46.28% sys, 0.0% idle 
+SharedLibs: 136M resident, 29M data, 47M linkedit.
+MemRegions: 83182 total, 559M resident, 71M private, 767M shared.
+PhysMem: 6575M used (1773M wired, 1799M compressor), 582M unused.
+VM: 364T vsize, 57G framework vsize, 527(0) swapins, 13544(0) swapouts.
+Networks: packets: 2645112/3487M in, 372042/192M out.
+Disks: 1833246/36G read, 712095/32G written.
+
+PID    COMMAND         %CPU MEM 
+62876  node            0.0  400M
+586    mediaanalysisd  0.0  221M
+338    mds_stores      0.0  139M
+63285  SimRenderServer 0.0  126M
+3292   postgres        0.0  121M
+63290  SimMetalHost    0.0  107M
+1090   Runner.Worker   0.0  92M 
+1080   Runner.Listener 0.0  86M 
+63300  SpringBoard     0.0  81M 
+64357  postgres        0.0  72M 
+64339  postgres        0.0  72M 
+64349  postgres        0.0  72M 
+64350  postgres        0.0  71M 
+64345  postgres        0.0  70M 
