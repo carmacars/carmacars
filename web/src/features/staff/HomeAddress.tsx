@@ -5,7 +5,7 @@ import { HomeAddressForm } from './HomeAddressForm';
 // The staff member's home address (migration 0059). Read through the staff door; an Admin can still edit it on the staff
 // member's Sales page.
 export interface HomeAddressState { home_address: string | null; home_postal_code: string | null; missing: boolean; /** 2361: works in Canada (Toronto examples, Canadian pay) */ canada?: boolean }
-const WHY = 'We need it before you add a rental or earn a commission: a rental by someone at your own address earns no commission. Only Admins see it.';
+const WHY = 'We need it before you add a rental or earn a commission: a rental by someone at your own address earns no commission. If you are paid by direct deposit, it goes with your pay to our payment company. Otherwise only Admins see it.';
 
 export async function homeAddressOf(userId: string, portal: 'va' | 'field'): Promise<HomeAddressState> {
   try {

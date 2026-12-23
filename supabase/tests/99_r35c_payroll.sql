@@ -416,6 +416,9 @@ update staff_profiles set home_address = '5-10 Example Rd, Toronto, Ontario', ho
 select test.eq('a staff payout carries the home address Airwallex asks for', (select format('%s|%s|%s|%s', v ->> 'street', v ->> 'city', v ->> 'province', v ->> 'postal_code')
   from (select app.payout_payee(x) as v from payouts x where x.staff_user_id = test.id('prx_open') and x.payee_type = 'field_staff' order by x.created_at desc limit 1) z), '5-10 Example Rd|Toronto|ON|M5V 1A1');
 
+update staff_profiles set home_address = '12 Rizal Ave, Makati, Philippines', home_postal_code = '1200' where user_id = test.id('prx_open');
+select test.eq('an address abroad is never sent as a Canadian one', (select concat(v ->> 'street', v ->> 'city', v ->> 'postal_code')
+  from (select app.payout_payee(x) as v from payouts x where x.staff_user_id = test.id('prx_open') and x.payee_type = 'field_staff' order by x.created_at desc limit 1) z), '');
 select public.server_payout_result((select x.id from payouts x where x.staff_user_id = test.id('prx_open') and x.status = 'approved'), '{"error": "This field is required (field: beneficiary.address.country_code)", "final": true}');
 select app.payout_run_build(null);
 select app.payroll_upkeep(app.today());

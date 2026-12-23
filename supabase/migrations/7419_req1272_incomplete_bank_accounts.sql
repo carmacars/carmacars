@@ -69,12 +69,13 @@ select pg_temp.patch_fn('app.staff_payout_submit(uuid, jsonb)'::regprocedure, $o
   end if;
   if v_m in ('e_transfer', 'paypal', 'wise') and$n$);
 
--- the payee of a staff payout: the home address on file, split into the parts Airwallex takes
+-- the payee of a staff payout: the home address on file when it is in Canada, split into the parts Airwallex takes
 select pg_temp.patch_fn('app.payout_payee(payouts)'::regprocedure, $o$'email', u.email) from users u where u.id = p.staff_user_id)$o$,
   $n$'email', u.email,
         'street', concat_ws('-', h.a ->> 'unit', h.a ->> 'address_line1'), 'city', h.a ->> 'city', 'province', h.a ->> 'province',
         'postal_code', coalesce(app.ca_postal_code(h.postal), h.a ->> 'postal_code'))
-        from users u left join lateral (select app.split_ca_address(sp.home_address) as a, sp.home_postal_code as postal from staff_profiles sp where sp.user_id = u.id) h on true
+        from users u left join lateral (select app.split_ca_address(sp.home_address) as a, sp.home_postal_code as postal from staff_profiles sp where sp.user_id = u.id
+                             and coalesce(app.ca_postal_code(sp.home_postal_code), '') ~ '^[A-Z][0-9][A-Z] [0-9][A-Z][0-9]$') h on true
        where u.id = p.staff_user_id)$n$);
 
 do $$
