@@ -115,7 +115,7 @@ export interface AirwallexAdapter extends PaymentsAdapter {
 /** REQ-812 (6130): the booking's facts for Airwallex's fraud checks and dispute defence (order, customer, additional_info). */
 export interface AwxRisk { order?: Record<string, unknown>; customer?: Record<string, unknown>; additional_info?: Record<string, unknown> }
 export interface AirwallexOptions { env?: 'prod' | 'demo'; now?: () => number; riskOf?: (bookingId: string) => Promise<AwxRisk | null>;
-  /** REQ-1290: Airwallex refused to open a payment a renter is making on a booking: the Admins and Finance are told at once */
+  /** REQ-1290: Airwallex refused to open a booking's payment (its pay page, or a link for the renter): the Admins and Finance are told at once */
   onRefused?: (bookingId: string, e: unknown) => Promise<void> }
 
 /** the longest a payment waits for the booking's facts (REQ-812): a slow read sends the intent without them */
@@ -174,11 +174,12 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         }
       }
     };
-    let i = await createOnce(key).catch(async (e) => {
-      // never for a saved-card charge (renew false): its caller reports it
-      if (renew && md.booking_id && o.onRefused) await o.onRefused(md.booking_id, e).catch(() => undefined);
+    // told at most 2 seconds: the renter's answer never waits for the alert. Never for a saved-card charge (renew false): its caller reports it
+    const opened = (k: string) => createOnce(k).catch(async (e) => {
+      if (renew && md.booking_id && o.onRefused) await Promise.race([o.onRefused(md.booking_id, e).catch(() => undefined), new Promise((ok) => setTimeout(ok, RISK_WAIT_MS))]);
       throw e;
     });
+    let i = await opened(key);
     const stale = statusOf(i.status) === 'requires_payment_method' && Date.parse(String(i.created_at ?? '')) <= now() - SECRET_LIFE_MS;
     if (stale && renew) {
       // the old one is cancelled first, so a page still open on it can never pay it as well as the new one
@@ -187,7 +188,7 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         const again = await api.intent(old.id);
         if (statusOf(again.status) !== 'requires_payment_method' && statusOf(again.status) !== 'canceled') return view(again);
       }
-      i = await createOnce(`${key}~${Math.floor(now() / (40 * 60_000))}`);
+      i = await opened(`${key}~${Math.floor(now() / (40 * 60_000))}`);
     }
     return view(i);
   }

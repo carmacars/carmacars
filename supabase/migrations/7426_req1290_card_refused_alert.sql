@@ -6,9 +6,9 @@
 --   2. The To do closes by itself when the booking is paid and confirmed, or ends.
 -- A bank's own decline of a card is not this: the renter sees it and uses another card.
 
-insert into staff_alert_rules (rule, label, grp, who, tier, topic, wired, hint, sort)
+insert into staff_alert_rules (rule, label, grp, who, tier, topic, wired, hint, sort, pref_type)
 values ('card_payment_refused', 'A renter cannot pay by card', 'Money', '{admin,fn:finance}', 'urgent', 'alerts', true,
-        'The card processor refused to open the payment, so the renter saw "Payment not available". At most once every 30 minutes a booking.', 20)
+        'The card processor refused to open the payment, on the pay page or when a pay link was made. At most once every 30 minutes a booking.', 20, 'staff_money')
 on conflict (rule) do nothing;
 insert into task_rules (task_type, queue, title, priority, auto_close, auto_close_note)
 values ('card_payment_refused', 'finance', 'A renter cannot pay by card', 'urgent', 'person', 'Closes at once when the booking is confirmed or ends (7426); on a running rental a person closes it.')
@@ -48,7 +48,7 @@ language sql security definer set search_path = public, app, pg_temp as $$ selec
 create function app.tg_card_refused_done() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
-  perform app.resolve_tasks(array['card_payment_refused'], new.id, null, null, new.status::text not in ('confirmed', 'active'));
+  perform app.resolve_tasks(array['card_payment_refused'], new.id, null, null, new.status::text not in ('confirmed', 'on_rent'));
   return null;
 exception when others then
   raise warning '7426: the To do of % was not closed: %', new.booking_number, sqlerrm;
