@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { payments, type Intent } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { enqueuePdfJobs } from '@/server/pdf-jobs';
 import { intentOpened } from './intent-log';
 import { recheckCapture } from './capture-check';
@@ -52,7 +53,7 @@ export const reasonMessage = (r: string, fallback?: string) => REASONS[r] ?? fal
 /** The PaymentIntent for the approved offer: one per offer version (the idempotency key). */
 export async function bookingIntent(f: PaymentFacts): Promise<Intent> {
   const p = await payments();
-  const customerId = f.customer_id ?? (await p.createCustomer({ email: f.email, name: f.legal_name, renterId: f.renter_id, idempotencyKey: `customer:${f.renter_id}` })).id;
+  const customerId = await renterCustomer(p, { id: f.renter_id, legal_name: f.legal_name, email: f.email });
   // one intent per offer version; once one is cancelled (a refused card, a payment voided by our checks) the same key
   // would hand back that cancelled intent forever, so the next try takes a key chained to the cancelled one: still
   // idempotent (two presses get the same new intent), and the renter can pay again after a refusal or a staff change
