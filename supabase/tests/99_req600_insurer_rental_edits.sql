@@ -388,6 +388,46 @@ select test.ok('REQ-1235: the Unmatched list shows the adjuster''s email with th
      from jsonb_array_elements(app.comms_unmatched(test.id('rq6_admin'), '{}'::jsonb) -> 'emails') e where e ->> 'subject' = 'Please extend RQ6-1'));
 select test.ok('REQ-1235: the Unmatched list still reads a conversation by id', app.comms_unmatched(test.id('rq6_admin'), jsonb_build_object('id', (select id from phone_threads where number = '+14165550377'))) ? 'items');
 
+-- 7424: someone at the insurer whose address is not saved, a paid invoice's rate, and the card after the call
+select test.eq('REQ-1235: the company domain of an address, never a personal mailbox', array[app.email_company_domain('a@cc.intact.net'), app.email_company_domain('B@Claims.Gov.on.ca'), app.email_company_domain('x@gmail.com'), app.email_company_domain(null)]::text, '{intact.net,gov.on.ca,NULL,NULL}');
+insert into insurers (name, billing_email) values ('Rq6 Group Sister', 'billing@rq6group.test');
+update insurers set claims_email = 'claims@mail.rq6group.test' where id = test.rq6ins();
+insert into inbound_emails (message_id, from_address, from_name, subject, body, automated, booking_id) values
+  ('rq6-dom-1', 'jrq6@rq6group.test', 'Rq6, Jane', 'Domain one', 'x', false, null),
+  ('rq6-dom-2', 'desk@rq6group.test', 'Cheque Desk', 'Domain two', 'x', false, null),
+  ('rq6-dom-3', 'no-reply@rq6group.test', 'Rq6 Group', 'Domain three', 'x', true, null),
+  ('rq6-dom-4', 'someone@rq6other.test', 'Jane Rq6', 'Domain four', 'x', false, null);
+select test.eq('REQ-1235: an unsaved address is the insurer by its domain (the latest rental''s company of a group), the adjuster only by name; an automated or other sender is nobody''s',
+  (select string_agg(right(e.message_id, 1) || ':' || coalesce(case when e.insurer_id = test.rq6ins() then 'ins' else 'other' end, '') || ':' || coalesce((select a.name from insurer_adjusters a where a.id = e.adjuster_id), '-'), ' ' order by e.message_id)
+     from inbound_emails e where e.message_id like 'rq6-dom-_' and e.insurer_id is not null), '1:ins:Jane Rq6 2:ins:-');
+select test.eq('REQ-1266: those emails are on the profile', (select count(*) from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'email' and l.body in ('Email from them: Domain one', 'Email from them: Domain two')), 2::bigint);
+select test.ok('REQ-1235: the sender''s address is not saved on the adjuster', not exists (select 1 from insurer_adjusters where email in ('jrq6@rq6group.test', 'desk@rq6group.test')));
+update inbound_emails set booking_id = (test.rq6b('past')).id, match_how = 'claim_number' where message_id in ('rq6-dom-2', 'rq6-dom-3');
+select test.eq('REQ-1235: tied to a rental later: the automated one is the rental''s insurer''s too, each entry once and with the booking',
+  (select (count(*), count(distinct l.source_id), bool_and(l.booking_id = (test.rq6b('past')).id))::text from insurer_contact_log l join inbound_emails e on e.id = l.source_id where e.message_id in ('rq6-dom-2', 'rq6-dom-3') and l.insurer_id = test.rq6ins()), '(2,2,t)');
+insert into insurers (name) values ('Rq6named Mutual');
+insert into inbound_emails (message_id, from_address, subject, body, booking_id) values
+  ('rq6-dom-5', 'billing@rq6group.test', 'Domain five', 'x', (select b.id from bookings b where b.insurer_id is null order by b.created_at limit 1)),
+  ('rq6-dom-6', 'kp@rq6namedinsurance.test', 'Domain six', 'x', null), ('rq6-dom-7', 'kp@rq6namedtires.test', 'Domain seven', 'x', null);
+select test.eq('REQ-1235: an exact address is never moved to a sister company; a domain counts as the company''s name only when it is the name',
+  (select string_agg(right(e.message_id, 1) || ':' || coalesce(i.name, '-'), ' ' order by e.message_id) from inbound_emails e left join insurers i on i.id = e.insurer_id where e.message_id in ('rq6-dom-5', 'rq6-dom-6', 'rq6-dom-7')),
+  '5:Rq6 Group Sister 6:Rq6named Mutual 7:-');
+delete from insurers where name = 'Rq6named Mutual';
+delete from insurers where name = 'Rq6 Group Sister';
+select set_config('test.rq6_paid', (select i.booking_id::text from insurer_invoices i join bookings b on b.id = i.booking_id where i.insurer_id = test.rq6ins() and i.status = 'paid' limit 1), false);
+select test.ok('REQ-1267: (setup) this file has a paid insurer invoice', nullif(current_setting('test.rq6_paid', true), '') is not null);
+begin;
+delete from insurer_authorizations where booking_id = current_setting('test.rq6_paid')::uuid;
+update bookings set insurer_authorized_class = 'exotic', insurer_authorized_days = 10 where id = current_setting('test.rq6_paid')::uuid;
+update insurer_invoices set lines = '[{"description": "Rental charge, booking X, 10 day(s) authorized", "amount_cents": 61000}, {"description": "Delivery", "amount_cents": 5000}]' where booking_id = current_setting('test.rq6_paid')::uuid;
+select (e ->> 'lines', e ->> 'last_rate_cents')::text as rq6_paid_rate from jsonb_array_elements(app.insurer_rate_history(test.rq6ins(), null)) e where e ->> 'class_code' = 'exotic' \gset
+rollback;
+select test.eq('REQ-1267: a paid invoice of a rental with no authorized rate counts, at its rental line over its days', :'rq6_paid_rate', '(1,6100)');
+update phone_activity set started_at = now() - interval '50 minutes', ended_at = now() - interval '10 minutes' where thread_id = (select id from phone_threads where number = '+14165550377');
+select test.ok('REQ-1265: the card is still there 10 minutes after a 40 minute call', exists (select 1 from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377' and e ->> 'kind' = 'insurer'));
+update phone_activity set ended_at = now() - interval '16 minutes' where thread_id = (select id from phone_threads where number = '+14165550377');
+select test.ok('REQ-1265: it closes 15 minutes after the call', not exists (select 1 from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377'));
+
 -- ================================================================ REQ-1259 (7348): every cheque of a sourced partner's insurer credits the sourcer by itself
 select test.mk_user('rq6_seller', 'va', 'sales');
 update staff_profiles set onboarding_exempt = true where user_id = test.id('rq6_seller');

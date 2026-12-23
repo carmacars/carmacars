@@ -11036,7 +11036,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:34 UTC (Abbas)",
   "done_when": "a live call from an adjuster's number shows that adjuster's active claims with a note box on each, and a note typed there is on the rental.",
-  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts; migrations/7424_re...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1265 lines); web/src/features/caller/call-helper.test.ts"
  },
  {
@@ -11046,7 +11046,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:34 UTC (Abbas)",
   "done_when": "after a live call with an adjuster, the insurer's page lists the call, and an authorization recorded on a rental appears there with no one typing it.",
-  "reason": "migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes)",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes); migrations/7424_req1235_insurer_emails_rates_calls.sql (app.insurer_log_email)",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1266 lines)"
  },
  {
@@ -11056,7 +11056,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:34 UTC (Abbas)",
   "done_when": "an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.",
-  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster)",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster); migrations/7424_req1235_insurer_email...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)"
  },
  {
@@ -11146,7 +11146,7 @@
   "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.",
-  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx",
+  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx;...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1235 lines)"
  },
  {
