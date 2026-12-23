@@ -30,6 +30,21 @@ select pg_temp.patch_fn('app.id_review_claim(integer)'::regprocedure,
   $o$    if (select count(*) from id_reviews i$o$,
   $n$    if app.id_face_failed(app.id_face_model()) or (select count(*) from id_reviews i$n$);
 
+-- one ID that cannot be decided never stops the others
+select pg_temp.patch_fn('app.id_review_claim(integer)'::regprocedure,
+  $o$      perform app.id_review_record(d || '{"face": "no_answer"}');$o$,
+  $n$      begin
+        perform app.id_review_record(d || '{"face": "no_answer"}');
+      exception when others then
+        raise warning '7408: ID review failed: %', sqlstate;
+      end;$n$);
+
+-- the trial ends with the first wrong "same": no more photos are sent to a model that failed
+select pg_temp.patch_fn('app.id_face_trial_due(integer)'::regprocedure,
+  $o$     where not exists (select 1 from id_face_trials t where t.front_upload = p.front and t.selfie_upload = p.selfie and t.model = app.id_face_model()$o$,
+  $n$     where not app.id_face_failed(app.id_face_model())
+       and not exists (select 1 from id_face_trials t where t.front_upload = p.front and t.selfie_upload = p.selfie and t.model = app.id_face_model()$n$);
+
 select pg_temp.patch_fn('app.id_review_record(jsonb)'::regprocedure,
   $o$  v_task uuid;
 begin$o$,

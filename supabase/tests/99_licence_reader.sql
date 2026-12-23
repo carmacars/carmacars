@@ -308,6 +308,7 @@ select test.eq('REQ-1282: a failed comparison approves nobody, only the face is 
 select test.eq('REQ-1282: what is wrong on the licence is said too', test.lic_state('LF2') || ' ' || (select (detail like '%not read the same on both sides%Compare the selfie%')::text from tasks where dedupe_key = 'verify_renter:' || test.id('booking:LF2') and status = 'open'), 'pending/0/false true');
 select test.lic_up('LF1', 'selfie', 'LF1s2');
 select test.eq('REQ-1282: a "same" of the failed model approves nobody', (app.id_review_record(jsonb_build_object('booking', test.id('booking:LF1'), 'driver', test.id('driver:LF1'), 'front', test.id('up:LF1f'), 'back', test.id('up:LF1b'), 'selfie', test.id('up:LF1s2'), 'face', 'same', 'model', 'm1')) ->> 'decision') || ' ' || test.lic_state('LF1'), 'person pending/0/false');
+select test.eq('REQ-1282: no more pairs are sent to a failed model', app.id_face_trial_due(20), '[]'::jsonb);
 delete from id_face_trials where kind = 'mismatch' and answer = 'same';
 -- the switch, and who may call it
 update agent_roles set enabled = false where role = 'cs';
