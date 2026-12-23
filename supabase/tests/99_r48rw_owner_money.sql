@@ -753,3 +753,130 @@ select test.eq('O the chart total equals the sum of the payouts the run made',
 select test.ok('O approving the run lifts the hold', (app.settings()).payouts_held_at is null);
 -- the cutoff above moves with the day of the month: put it back so no later file reads it (Dec 18: it left 4 and broke 99_r35g)
 update program_settings set statement_cutoff_day = 7 where id = (app.settings()).id;
+
+-- ================================================================ P the one approval through the connector (REQ-1284, 7411)
+-- Every other statement, pay run and payout is set aside for this section and put back after it.
+create temp table zrp_s as select id, status, held_at from owner_statements;
+create temp table zrp_r as select id, status, payouts_held_at from field_pay_runs;
+create temp table zrp_p as select id, status from payouts;
+create temp table zrp_ar as select role, user_id from agent_roles;
+set session_replication_role = replica;
+update owner_statements set held_at = null, status = case when status = 'draft' or statement_month = date '2026-11-01' then 'void' else status end;
+update field_pay_runs set status = 'void', void_reason = coalesce(void_reason, 'zrp'), payouts_held_at = null where status = 'approved';
+update payouts set status = 'cancelled' where status in ('draft', 'pending_approval', 'approved');
+set session_replication_role = default;
+select test.mk_owner('zrp_o');
+select test.mk_user('zrp_f', 'field');
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, held_at)
+values (test.id('st:zrp'), 'ST-ZRP', test.id('owner:zrp_o'), date '2026-11-01', date '2026-12-10', 'draft', 41500, 41500, now());
+insert into field_pay_runs (id, period_start, period_end, status, payouts_held_at) values (test.id('zrp_run'), date '2019-11-01', date '2019-11-30', 'approved', now());
+insert into field_spends (id, staff_id, kind, spent_on, description, amount_cents, hst_cents, paid_with) values (test.id('zrp_sp'), test.id('zrp_f'), 'gas', date '2026-11-20', 'Zrp tank', 2100, 100, 'own');
+update staff_reimbursements set status = 'owed', amount_cents = 4200, decided_at = now() where field_spend_id = test.id('zrp_sp');
+set session_replication_role = replica;
+update field_spends set hst_cents = 2100 where id = test.id('zrp_sp');
+set session_replication_role = default;
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, wage_cents, reimbursement_cents, reimbursement_ids, gross_cents, currency, statement_number)
+values (test.id('zrp_l'), test.id('zrp_run'), test.id('zrp_f'), 2000, 20000, 4200, array(select id from staff_reimbursements where field_spend_id = test.id('zrp_sp')), 24200, 'CAD', 'PS-ZRP-1');
+select app.staff_payouts_build(test.id('zrm_admin'));
+-- an owner whose statement is already approved and whose payout waits, as on the live run
+select test.mk_owner('zrp_a');
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents)
+values (test.id('st:zrpa'), 'ST-ZRPA', test.id('owner:zrp_a'), date '2026-11-01', date '2026-12-10', 'draft', 1000, 1000);
+select app.approve_owner_statement(test.id('st:zrpa'), test.id('zrm_admin'));
+update program_settings set payouts_held_at = now() where id = (app.settings()).id;
+select app.api_key_create(test.id('zrm_admin'), test.id('zrm_admin'), 'zrp key', array['admin:read', 'admin:write'], encode(sha256('zrp-key'::bytea), 'hex'), 'cc_live_zrp');
+create function test.zrp(p jsonb) returns jsonb language sql as $$
+  select app.api_call(encode(sha256('zrp-key'::bytea), 'hex'), 'payout_run_release_once', '{"approval": "The owner, test card"}'::jsonb || p) $$;
+create function test.zrp_total() returns bigint language sql as $$
+  select 42500 + net_cents - 2100 from field_pay_lines where id = test.id('zrp_l') $$;
+-- everything the release touches, to see that a preview or a refusal changed none of it
+create function test.zrp_state() returns text language sql as $$
+  select concat_ws('|', (select status || (held_at is not null) from owner_statements where id = test.id('st:zrp')), (app.settings()).payouts_held_at is not null,
+    (select payouts_held_at is not null from field_pay_runs where id = test.id('zrp_run')), (select hst_cents from field_spends where id = test.id('zrp_sp')),
+    (select string_agg(status || amount_cents, ',' order by id) from payouts where staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'))),
+    (select count(*) from audit_log where action in ('payout_run_approve', 'payout_run_release_once', 'staff_expense_settled')), (select count(*) from app_events), (select count(*) from notification_outbox)) $$;
+create temp table zrp_t as select test.zrp_total() as cents, test.zrp_state() as state;
+
+select test.ok('P another total is refused, a cent off', test.zrp(jsonb_build_object('total_cents', (select cents + 1 from zrp_t))) ->> 'error' like 'The run comes to %');
+select test.eq('P no total is refused', test.zrp('{}') ->> 'error', 'total_cents: the total that was approved, in cents');
+select test.eq('P who approved it is needed', test.zrp(jsonb_build_object('total_cents', (select cents from zrp_t), 'approval', 'x')) ->> 'error', 'approval: who approved this run, when and where');
+select test.eq('P no confirm without a preview', test.zrp(jsonb_build_object('total_cents', (select cents from zrp_t), 'confirm', true)) ->> 'error', 'Preview first: call without confirm, then confirm with its preview_id');
+create temp table zrp_v as select test.zrp(jsonb_build_object('total_cents', (select cents from zrp_t))) -> 'result' as v;
+select test.eq('P the preview lists the three payees, the total and the expense at the amount once',
+  (select concat_ws('|', jsonb_array_length(v #> '{run,payees}'), v #>> '{run,total_cents}', v #>> '{run,expenses,0,corrected_cents}', v #>> '{run,statements}') from zrp_v),
+  (select '3|' || cents || '|2100|["ST-ZRP"]' from zrp_t));
+select test.eq('P the refusals and the preview changed nothing', test.zrp_state(), (select state from zrp_t));
+create function test.zrp_go() returns jsonb language sql as $$
+  select test.zrp(jsonb_build_object('total_cents', (select cents from zrp_t), 'confirm', true, 'preview_id', (select v ->> 'preview_id' from zrp_v))) $$;
+select test.eq('P confirming with another argument is refused',
+  test.zrp(jsonb_build_object('total_cents', (select cents + 1 from zrp_t), 'confirm', true, 'preview_id', (select v ->> 'preview_id' from zrp_v))) ->> 'error',
+  'The arguments differ from the preview: preview again with these');
+-- the total stays the same, a payee does not: 100 moves from one to the other
+update owner_statements set payout_cents = 41400 where id = test.id('st:zrp');
+update field_pay_lines set adjustment_cents = 0, reimbursement_cents = 4300, gross_cents = gross_cents + 100 where id = test.id('zrp_l');
+select test.eq('P the same total split another way is refused', test.zrp_go() ->> 'error', 'The run changed since the preview: preview again');
+update owner_statements set payout_cents = 41500 where id = test.id('st:zrp');
+update field_pay_lines set reimbursement_cents = 4200, gross_cents = gross_cents - 100 where id = test.id('zrp_l');
+update api_previews set created_at = now() - interval '11 minutes' where id = (select (v ->> 'preview_id')::uuid from zrp_v);
+select test.eq('P a preview older than 10 minutes is refused', test.zrp_go() ->> 'error', 'This preview is more than 10 minutes old: preview again');
+update api_previews set created_at = now() where id = (select (v ->> 'preview_id')::uuid from zrp_v);
+-- a payout that is not what its row on the page says
+set session_replication_role = replica;
+update payouts set amount_cents = 1100 where owner_id = test.id('owner:zrp_a');
+set session_replication_role = default;
+select test.eq('P a payout that differs from the page is refused', test.zrp_go() ->> 'error', '1 payouts differ from the page: nothing was approved');
+set session_replication_role = replica;
+update payouts set amount_cents = 1000 where owner_id = test.id('owner:zrp_a');
+set session_replication_role = default;
+-- the same person on two pay lines
+insert into field_pay_runs (id, period_start, period_end, status, payouts_held_at) values (test.id('zrp_run2'), date '2019-10-01', date '2019-10-31', 'approved', now());
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, wage_cents, gross_cents, currency, statement_number)
+values (test.id('zrp_l2'), test.id('zrp_run2'), test.id('zrp_f'), 2000, 10000, 10000, 'CAD', 'PS-ZRP-2');
+select test.eq('P a payee listed twice is refused', test.zrp(jsonb_build_object('total_cents', (select test.zrp_total() + net_cents from field_pay_lines where id = test.id('zrp_l2')))) ->> 'error',
+  'A payee is in the run twice: nothing was approved');
+delete from field_pay_lines where id = test.id('zrp_l2');
+delete from field_pay_runs where id = test.id('zrp_run2');
+-- a payout outside the run
+set session_replication_role = replica;
+create temp table zrp_x as select id from payouts where id in (select id from zrp_p) and awx_transfer_id is null and status = 'cancelled' limit 1;
+update payouts set status = 'pending_approval' where id = (select id from zrp_x);
+set session_replication_role = default;
+select test.eq('P there is a payout outside the run for the next check', (select count(*) from zrp_x), 1::bigint);
+select test.eq('P a payout outside the run stops it', test.zrp_go() ->> 'error', '1 payouts outside this run wait to be sent and would go with it: nothing was approved');
+set session_replication_role = replica;
+update payouts set status = 'cancelled' where id = (select id from zrp_x);
+update owner_statements set statement_month = date '2026-10-01' where id = test.id('st:zrp');
+set session_replication_role = default;
+select test.eq('P a run of another month is refused', test.zrp_go() ->> 'error', 'A held statement is of another month: this approval covers November 2026 only');
+set session_replication_role = replica;
+update owner_statements set statement_month = date '2026-11-01' where id = test.id('st:zrp');
+set session_replication_role = default;
+update program_settings set payouts_held_at = null where id = (app.settings()).id;
+select test.eq('P a run that is not held is refused', test.zrp_go() ->> 'error', 'The payout run is not held: there is nothing to approve');
+update program_settings set payouts_held_at = now() where id = (app.settings()).id;
+update agent_roles set user_id = test.id('zrm_admin') where role = 'finance';
+select test.ok('P an agent key is refused by the guard, preview too', app.agent_guard(encode(sha256('zrp-key'::bytea), 'hex'), 'payout_run_release_once', false) like 'This tool is not allowed for an agent%');
+select test.eq('P and by the release itself', test.zrp_go() ->> 'error', 'An agent never releases a payout run');
+update agent_roles a set user_id = r.user_id from zrp_ar r where a.role = r.role;
+select test.throws('P only an Admin', format('select app.payout_run_release_once(%L, date ''2026-11-01'', 1, null, false)', test.id('zrp_f')), 'Admin');
+select test.eq('P none of the refusals changed anything', test.zrp_state(), (select state from zrp_t));
+select test.eq('P the confirm approves the run it previewed', (select concat_ws('|', r ->> 'ok', r #>> '{result,done}', r #>> '{result,result,statements_approved}') from test.zrp_go() r), 'true|true|1');
+select test.eq('P the hold is off, the expense is owed once, and the payouts are the ones previewed',
+  (select concat_ws('|', (app.settings()).payouts_held_at is null, (select payouts_held_at is null from field_pay_runs where id = test.id('zrp_run')),
+     (select amount_cents from staff_reimbursements where field_spend_id = test.id('zrp_sp')),
+     (select sum(amount_cents) from payouts where (staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'))) and status in ('pending_approval', 'approved')))),
+  (select 't|t|2100|' || cents from zrp_t));
+select test.eq('P the log says who approved it and the figures',
+  (select concat_ws('|', a.after ->> 'approval', a.before ->> 'total_cents') from audit_log a where a.action = 'payout_run_release_once'), (select 'The owner, test card|' || cents from zrp_t));
+select test.eq('P the same preview confirms once', test.zrp_go() ->> 'error', 'This preview was already used: preview again');
+update program_settings set payouts_held_at = now() where id = (app.settings()).id;
+select test.ok('P it works once: a second preview is refused even when the run is held again', test.zrp(jsonb_build_object('total_cents', (select cents from zrp_t))) ->> 'error' like 'This approval was for one run and was already used%');
+update program_settings set payouts_held_at = null where id = (app.settings()).id;
+set session_replication_role = replica;
+update payouts set status = 'cancelled' where staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'));
+update owner_statements set status = 'void', held_at = null where id in (test.id('st:zrp'), test.id('st:zrpa'));
+update field_pay_runs set status = 'void', void_reason = 'zrp' where id = test.id('zrp_run');
+update owner_statements s set status = z.status, held_at = z.held_at from zrp_s z where s.id = z.id;
+update field_pay_runs s set status = z.status, payouts_held_at = z.payouts_held_at from zrp_r z where s.id = z.id;
+update payouts s set status = z.status from zrp_p z where s.id = z.id;
+set session_replication_role = default;
