@@ -57,7 +57,7 @@ select test.mk_owner('hw_o');
 select test.throws('a booking of a car at the cap cannot take the Protection Plan',
   format($$insert into bookings (booking_number, booking_type, status, vehicle_id, renter_id, pickup_at, return_at, billable_days, coverage_option)
            values ('CC-HW0', 'standard', 'requested', %L, %L, now() + interval '20 days', now() + interval '22 days', 2, 3)$$, test.s1202v('dear'), test.id('renter:hw_rita')),
-  'The Protection Plan covers up to%');
+  'The Protection Plan is offered on cars worth up to%');
 select test.throws('nor switch to it', format($$select app.request_booking(%L, %L, now() + interval '30 days', now() + interval '32 days', 'standard', null, 'web', %L);
                                                 update bookings set coverage_option = 3 where vehicle_id = %L$$,
   test.id('renter:hw_rita'), test.s1202v('none'), test.id('hw_rita'), test.s1202v('none')), 'The Protection Plan is offered only for a car with its value on file%');
