@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
+import { useKept } from '@/lib/use-kept';
 import { useRouter } from 'next/navigation';
 import { driverLicenceCheck, driverLicenceSave, driverLicenceUpload } from '@/server/actions/driver-licence';
 import { toStandardImage } from '@/features/uploads/standard-image';
@@ -18,7 +19,7 @@ export function DriverLicence({ token, l, selfie }: { token: string; l: LicenceS
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
-  const [d, setD] = useState({ licence_number: '', licence_issuer: 'ON', licence_expiry: l.expiry ?? '' });
+  const [d, setD, drop] = useKept(`driver.${token.slice(-24)}`, { licence_number: '', licence_issuer: 'ON', licence_expiry: l.expiry ?? '' });
   const up = (kind: string, f: File | undefined) => {
     if (!f) return;
     start(async () => {
@@ -39,7 +40,7 @@ export function DriverLicence({ token, l, selfie }: { token: string; l: LicenceS
       <h2 className="d4" id="dl-t">Your driver&apos;s licence</h2>
       <p className="small">{l.complete ? 'Received. Our team checks it before pickup.' : `Still needed: ${l.missing.join(', ')}.`}</p>
       {!l.expiry_ok && (
-        <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await driverLicenceSave(token, d); if (!r.ok) setErr(r.message); else router.refresh(); }); }}>
+        <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await driverLicenceSave(token, d); if (!r.ok) setErr(r.message); else { drop(); router.refresh(); } }); }}>
           <div className="field-row">
             <div className="field"><label className="label" htmlFor="dl-num">Licence number</label><input className="input" id="dl-num" value={d.licence_number} onChange={(e) => setD({ ...d, licence_number: e.target.value })} data-testid="dl-number" /></div>
             <div className="field"><label className="label" htmlFor="dl-exp">Expiry date</label><DateInput className="input" id="dl-exp" type="date" {...expiryRange(torontoToday(), 10)} value={d.licence_expiry} onChange={(e) => setD({ ...d, licence_expiry: e.target.value })} data-testid="dl-expiry" /></div>

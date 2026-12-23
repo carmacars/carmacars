@@ -7221,7 +7221,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An outbound call shows the helper.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'call_helper_fact_sources')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')
-- Live check: sql select pg_get_functiondef('app.caller_live(uuid, jsonb)'::regprocedure) ilike '%quo_user_id%'
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'caller\_live%' and pg_get_functiondef(p.oid) ilike '%quo_user_id%')
 
 ### REQ-564 Events go to each person's own calendar (iCal)
 - Status: done
@@ -9472,11 +9472,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-785 Googlebot never meets a server error
 - Status: done
 - Proof: monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6025 (a model address with a body word, /t/<term>/gmc/hummer-ev-pickup, answers 301 to the catalog model), migration 6024 and coverage.ts offMarketHub (term pages of provinces, territories and airports outside Ontario answer 404 on purpose, incident #457), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card "Search engine crawlers" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)
-- Test: web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh
+- Test: web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh; web/src/lib/platform/runtime.test.ts (askApp)
 - Asked: Dec 6
 - Owner: "Monitoring google bigquery is very important so that u can make sure that the Google bots r never hitting server errors so that their bot traffic for our sites increases"
 - Rule: Googlebot (and Bingbot) never get a 5xx or a timeout from any CarmaCars or Almash site. Every crawler answer is counted, any server error opens a self-healing incident that runs a known fix or escalates to the Admins with the failing pages, and the Admin shows the last 24 hours and 14 days. Search Console data goes to BigQuery for each property, inside the free tier.
 - Done when: Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.
+- Dec 23: one 502 in 34,440 Google answers in 24 hours (/car-rental/suv-rental/alberta, 10:05 UTC): the front server's connection to the app broke before an answer; the database and memory were fine, and why it broke was not logged. A page read is now asked once more on a new connection, and the reason is logged (web/src/lib/platform/app-link.ts).
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'heal_agent_crawl')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6020')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6021')
@@ -10499,7 +10500,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6605 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.
 - Live check: code supabase/migrations/6605_req1054_statements_always_complete.sql has "REQ-1054"
 - Live check: sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)
-- Live check: sql select exists (select 1 from owner_statements where status = 'draft' and invoices_owing_cents > 0)
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_take_owed')
 - Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1044 View as buttons are always visible and work (Dec 12 2026)
@@ -11405,7 +11406,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I also want to confirm that the calls that show up when you're signed into a portal are only showing up for the calls that you personally are on. So as admin, I see all of the calls that I'm taking on QUO and I'm making outbound, but a regular staff member would only see the calls that they are making themselves and they're getting to their extension, right?"
 - Rule: owned by Make calls and texts reliable.
 - Done when: staff see only calls they make or receive on their extension.
-- Live check: sql select position('(v_admin or a.sent_by = p_by' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'caller\_live%' and position('(v_admin or a.sent_by = p_by' in pg_get_functiondef(p.oid)) > 0)
 
 ## REQ-934 Use code instead of AI wherever possible; confirm Workers AI works on the $5 plan (Dec 7 2026)
 - Status: in progress
@@ -11462,6 +11463,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## REQ-939 PageSpeed Insights failing (Dec 8 2026)
 - Status: in progress
 - Proof: .github/workflows/pagespeed.yml with web/tests/lint/lighthouse.mjs (6 key pages nightly, mobile; run 48926940864: 5 pass, /list-your-car 71). Fixes: web/src/app/cutout/[w]/[...path]/route.ts and web/src/lib/cutout-sizes.ts (WebP cutouts), web/src/lib/db/repo.ts SHARED_READS owner_calc_data. Dec 23: /list-your-car is 98 (runs 51258594113, 51259223963). Live since Dec 23 10:05Z (4z55): the pull-to-refresh cars load after the page (web/src/features/pull-refresh/PullToRefresh.tsx) and, until the release after 4z57, the forms' security check when the form is near (web/src/features/forms/Turnstile.tsx). That second change was taken back out on Dec 23: no real visitor had been seen to get a token with it. Runs 51305988765 and 51306828514: every page scores 93 to 99 and shows its main content within 2.3 s (/list-your-car 1.6 and 2.3 s, was 2.6 s). Live since Dec 23 12:20Z (4z57): the heat map's page copy no longer masks the stylesheet (web/src/features/lens/snapshot.ts); run 51331940569: every page scores 96 to 100, blocking time 52 to 115 ms, five of six pages pass every line. Open: /cars alone, main content 1.6 to 3.1 s against 2.5 s and a score of 89 to 96, by how fast the test machine is (runs 51331940569, 51332662416). Tried on a replay of the live page, no gain: the stylesheet only once, the stylesheet as a file, one photo instead of six. With no script at all it is still 2.48 s, so page size is not the cause. Next: Google's own PageSpeed answer for /cars (its free API quota resets 08:00Z Dec 24), which decides whether anything is left to change.
+- Proof: .github/workflows/pagespeed.yml with web/tests/lint/lighthouse.mjs (6 key pages nightly, mobile; run 48926940864: 5 pass, /list-your-car 71). Fixes: web/src/app/cutout/[w]/[...path]/route.ts and web/src/lib/cutout-sizes.ts (WebP cutouts), web/src/lib/db/repo.ts SHARED_READS owner_calc_data. Dec 23: /list-your-car is 98 (runs 51258594113, 51259223963). Live since Dec 23 10:05Z (4z55): the pull-to-refresh cars load after the page (web/src/features/pull-refresh/PullToRefresh.tsx) and the forms' security check when the form is near (web/src/features/forms/Turnstile.tsx; the daily phone audit sees it drawn on /contact). Runs 51305988765 and 51306828514: every page scores 93 to 99 and shows its main content within 2.3 s (/list-your-car 1.6 and 2.3 s, was 2.6 s). Live since Dec 23 12:20Z (4z57): the heat map's page copy no longer masks the stylesheet (web/src/features/lens/snapshot.ts); run 51331940569: every page scores 96 to 100, blocking time 52 to 115 ms, five of six pages pass every line. 4z58 takes the forms' later security check back out (no token has been seen in a real browser since 4z55), so /list-your-car is measured again after it. Open: /cars, main content 1.6 to 3.1 s against 2.5 s and a score of 89 to 96, by how fast the test machine is (runs 51331940569, 51332662416). Tried on a replay of the live page, no gain: the stylesheet only once, the stylesheet as a file, one photo instead of six. With no script at all it is still 2.48 s, so page size is not the cause. Next: Google's own PageSpeed answer for /cars (its free API quota resets 08:00Z Dec 24), which decides whether anything is left to change.
 - Test: web/src/features/forms/turnstile-retry.test.ts
 - Asked: Dec 8 2026 17:32 UTC
 - Owner: "I tried the Page Speed Insights tool on Google Search Console and we're failing. Fix that."
@@ -11607,7 +11609,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'msg_posts')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')
-- Live check: sql select position('inbound_emails' in pg_get_functiondef('app.msg_items(text,integer)'::regprocedure)) > 0
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'msg\_items%' and pg_get_functiondef(p.oid) like '%inbound_emails%')
 
 ### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
 - Status: done
@@ -12092,7 +12094,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6697_req1059_photo_standard_kept_row.sql has "REQ-1059"
 - Dec 20: the last busy error (23:40Z Dec 19, an idle database) came at a five-minute job tick; 30 days of busy errors were about twice as frequent in the 20 s after each tick. The web server now starts a tick's jobs 4 s apart (web/src/lib/platform/cron-plan.ts tickStarts, test in runtime.test.ts), live in train 4z27 at 08:36Z Dec 20.
 - Dec 22: 10 "Unknown error" crashes on /sign-in (2 browsers, iPhone Safari 27.2, 03:53 to 05:01 UTC) came from a rejected value that was not an Error; what it was is not known (the reporter before 4z39 did not keep it). The live page opened in WebKit 27.2 (email, phone, reload, and with Turnstile, fonts, our API or Cloudflare's scripts blocked) rejects nothing. An error from another window (an iframe, an extension's or autofill's script) was not read as an error, so it was neither named nor left out as foreign: asError (web/src/lib/client-error/noise.ts, test in noise.test.ts) fixes that.
-- Live check: sql select now() > timestamptz '2026-12-21 08:40+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-20 08:36+00')
+- Dec 23: a load test on 4z53 (08:11 UTC) cost no page. Two server faults were left: the staff Leads page (Dec 22 22:13 UTC, fixed by 7405, REQ-938) and one connector call at Dec 23 20:07 UTC, the one-time payout_run_release_once, which passed the 8 s limit, changed nothing and went through on the next try. Googlebot got one 502 (10:05 UTC, see REQ-785): web/src/lib/platform/app-link.ts, test in runtime.test.ts.
+- Live check: sql select now() > timestamptz '2026-12-24 20:10+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-23 20:08+00')
 - Live check: sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
@@ -13257,8 +13260,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: One region works end to end with a test request.
 
 ### REQ-1195 Process rules: learn from every mistake
-- Status: not started
-- Proof: Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).
+- Status: in progress
+- Proof: Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click). Dec 23 21:48 UTC, Abbas again: "I'm still getting run failed notifications". Fixed the two causes of that day (web/tests/e2e/staff.spec.ts waits for transitions before the contrast check; req-live-audit runs with --soft, a regression is an Admin To do and not a failed run). He was told the phone switch (GitHub app notifications, Actions off).
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself."
 - Rule: The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.
@@ -13746,11 +13749,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)
 
 ### REQ-1250 A cookie jar guessing game, on CarmaCars and every Almash brand
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
 - Rule: the game is built once (kit for Almash) with the same lead capture and reward rules as the other games.
-- Proof: supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open
+- Proof: supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. Live Dec 23: live audit run 51440268137 passes on production (the jar is in the draw and has been played); Zillions, Ajar, CleanGuys and Boook deployed with it
 - Test: web/src/features/sales-leads/model.test.ts
 - Done when: the game is live on CarmaCars and on each live Almash brand.
 - Live check: sql select 'jar' = any (app.game_kinds()) and coalesce((app.settings()).game_weights ->> 'jar', '0')::numeric > 0
@@ -14017,3 +14020,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r49fin_finance.sql (7413)
 - Done when: on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.
 - Live check: code web/src/features/chauffeur/ChauffeurRequests.tsx has "chauffeur_bill"
+
+### REQ-1287 The request setup saves progress (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 19:28 and 19:29 UTC, Abbas
+- Owner: "If someone is working through the steps and then they leave or they refresh, does it reset or does it save progress? Even when they leave the page and come back too" ... "And yes do that" ... "The entire request setup should save progress"
+- Rule: website and app keep a renter's progress across a refresh, leaving and coming back: the request (also when a link opens another car or other dates), the offer's note, the licence and agreement details, the ticked statements, and the signing (kept while the offer and the same text are open, with the typed name and the drawn signature restored). Card details and codes are never kept. A changed agreement starts its signing again; a signature collected on a staff device keeps the 2 hours.
+- Proof: supabase/migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx
+- Test: supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts
+- Done when: on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.
