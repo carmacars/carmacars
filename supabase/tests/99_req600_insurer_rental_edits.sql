@@ -310,6 +310,16 @@ insert into insurer_adjusters (insurer_id, name, email, phone) values (test.rq6i
 select test.eq('REQ-1264: an adjuster''s phone (extension dropped) finds the adjuster and the company', app.insurer_for_number('+14165550377') ->> 'label', 'Jane Rq6 (Rq6 Example Mutual)');
 select test.eq('REQ-1264: the company''s claims line finds the company', app.insurer_for_number('(905) 555-0188') ->> 'label', 'Rq6 Example Mutual');
 select test.ok('REQ-1264: a number of nobody finds nothing', app.insurer_for_number('+14165550100') is null);
+-- 7406: two people on one line, then a second company on the same line
+select test.eq('REQ-1264: an extension after + is dropped, a + country code is not', array[app.insurer_phone_e164('9055550166 +240252'), app.insurer_phone_e164('+19055550166')]::text, '{+19055550166,+19055550166}');
+insert into insurer_adjusters (insurer_id, name, phone) values (test.rq6ins(), 'Ann Rq6', '905-555-0166 x1'), (test.rq6ins(), 'Bob Rq6', '9055550166 +2');
+insert into insurers (name, claims_phone) values ('Rq6 Sister', '905-555-0166');
+select test.eq('REQ-1264: a line several people share is the companies'', in the call log and in Quo', array[app.insurer_for_number('+19055550166') ->> 'label', app.insurer_for_number('+19055550166') ->> 'adjuster_id',
+  (select string_agg(distinct q.name, '|') from app.quo_people_v q where q.n = '+19055550166')]::text, '{"Rq6 Example Mutual / Rq6 Sister",NULL,"Rq6 Example Mutual / Rq6 Sister"}');
+select test.eq('REQ-1265: a call from the sister company lists the claims of the company on the same line',
+  jsonb_array_length(app.insurer_call_card(test.id('rq6_cs'), (select id from insurers where name = 'Rq6 Sister'), null) -> 'claims'), jsonb_array_length(app.insurer_active_claims(test.id('rq6_cs'), test.rq6ins(), null)));
+delete from insurer_adjusters where insurer_id = test.rq6ins() and name in ('Ann Rq6', 'Bob Rq6');
+delete from insurers where name = 'Rq6 Sister';
 select test.ok('REQ-1264: Quo is given the company (claims and billing line) and the adjuster with the company',
   exists (select 1 from app.quo_people_v q where q.n = '+19055550188' and q.kind = 'insurer' and q.name = 'Rq6 Example Mutual' and q.company = 'Rq6 Example Mutual')
   and exists (select 1 from app.quo_people_v q where q.n = '+19055550189' and q.kind = 'insurer')
