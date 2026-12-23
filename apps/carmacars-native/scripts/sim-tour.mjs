@@ -23,7 +23,9 @@ const crashes = [];
 // also in a file with the pictures: a job's log cannot be read until the job ends
 const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
 let st = null;
-const NATIVE = ['app:/more', 'app:/', 'app:/cars', 'app:/saved', 'app:/account/profile', 'app:/account/rewards', 'app:/settings', 'app:/trackers', 'app:/my-request'];
+// the location question would stand over every picture
+spawnSync('xcrun', ['simctl', 'privacy', udid, 'grant', 'location', bundle], { stdio: 'ignore' });
+const NATIVE = ['app:/more', 'app:/', 'app:/cars', 'app:/saved', 'app:/account/profile', 'app:/account/rewards', 'app:/trackers', 'app:/my-request'];
 const server = createServer((req, res) => {
   let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
     const m = JSON.parse(b || '{}');

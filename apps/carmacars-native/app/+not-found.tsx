@@ -1,11 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { Button, Empty, Screen } from '@/ui/kit';
 
 // A link the app has no screen for: when it is a page of the site, it opens in the in-app browser.
 export default function NotFound() {
-  const path = usePathname();
+  // the address this page was opened for: usePathname follows the app, so with this page still in the stack every later screen
+  // opened a website page over itself (seen on the iPhone Simulator, Dec 23)
+  const [path] = useState(usePathname());
   const router = useRouter();
   const { open } = useApp();
   // a path of the site typed or linked inside the app: the same rule as a link from outside
