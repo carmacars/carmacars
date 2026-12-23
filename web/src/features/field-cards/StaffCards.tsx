@@ -18,12 +18,12 @@ export function StaffCards({ v }: { v: StaffCardsView }) {
   const issued = v.cards.filter((c) => c.state === 'issued');
   return (
     <Card title="Field staff cards" testId="staff-cards">
-      <p className="row" data-testid="staff-cards-status">
+      <div className="row" data-testid="staff-cards-status">
         <b>{v.switch_on ? 'Cards can be switched on' : 'Cards are held off until Airwallex Issuing is enabled'}</b>
         <span className="muted"> {issued.filter((c) => c.is_on).length} on now, limit {$(v.limit_cents)}</span>
         <Act ops action="staff_cards_settings" label={v.switch_on ? 'Settings' : 'Turn cards on'} variant={v.switch_on ? 'quiet' : 'primary'} refresh={REFRESH} done="Saved." testId="staff-cards-settings"
           fields={[{ name: 'on', label: 'Cards can be switched on', type: 'bool', value: v.switch_on }, { name: 'limit_cents', label: 'Spend limit while on (per purchase and per day)', type: 'money', value: v.limit_cents, required: true }]} />
-      </p>
+      </div>
       <Table<StaffCardRow> testId="staff-cards-table" rows={v.cards} empty="No field staff has a card yet."
         cols={[{ key: 'name', label: 'Person' },
           { key: 'state', label: 'Card', render: (r) => r.state === 'issued' ? `Ends ${r.last4 ?? '....'}` : STATE[r.state] ?? r.state },

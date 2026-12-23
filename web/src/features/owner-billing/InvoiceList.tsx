@@ -27,12 +27,12 @@ export function InvoiceList({ data, owner = true, newHref, testId = 'invoice-lis
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
-        {ownerId && data.payout_choice && data.payout_choice.open_count > 0 && <p className="small" data-testid="invoice-payout-choice">
+        {ownerId && data.payout_choice && data.payout_choice.open_count > 0 && <div className="small" data-testid="invoice-payout-choice">
           {data.payout_choice.choice === 'pay_first' ? 'Owner pays invoices first; the payout waits' : 'Open invoices come off the payout'}{data.payout_choice.chosen_by_owner ? ' (owner chose)' : ''}
           {data.payout_choice.waiting.length > 0 ? `. Waiting: ${data.payout_choice.waiting.map((w) => w.statement_number).join(', ')}` : ''}{' '}
           <Act action="owner_payout_choice" payload={{ owner_id: ownerId, choice: data.payout_choice.choice === 'pay_first' ? 'deduct' : 'pay_first' }} variant="ghost" testId="invoice-payout-choice-switch"
             label={data.payout_choice.choice === 'pay_first' ? 'Deduct from the payout instead' : 'Let the owner pay first'}
-            confirm={data.payout_choice.choice === 'pay_first' ? 'Take the open invoices off the payout? Draft statements are rebuilt; a waiting payout can then be approved, with the invoices left for the next statement.' : 'Hold the payout until the owner pays the open invoices? Draft statements are rebuilt without them.'} /></p>}
+            confirm={data.payout_choice.choice === 'pay_first' ? 'Take the open invoices off the payout? Draft statements are rebuilt; a waiting payout can then be approved, with the invoices left for the next statement.' : 'Hold the payout until the owner pays the open invoices? Draft statements are rebuilt without them.'} /></div>}
         <p className="small muted">{data.counts.draft} draft · {data.counts.open} open · {data.counts.paid} paid · {data.counts.void} void</p>
         <span className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
           {ownerId && (data.combinable ?? 0) >= 2 && <Act action="owner_invoice_combine" payload={{ owner_id: ownerId }} label="Combine open invoices into one" variant="ghost"

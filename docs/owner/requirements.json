@@ -15078,8 +15078,8 @@
     "owner_quote": "\"It still keeps saying run failed on GitHub, that shouldn’t be happened. Fix the issue at its source\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "scheduled runs stop failing.",
-    "proof": "Dec 23: 12 of 15 on-live runs answered 404 because nightly.yml and academy-videos.yml are not on main, so the nightly full suite and the academy videos never started from their schedule; the fix for main (a file of each name there, and PageSpeed's time moved to on-live) waits for the release thread. Dec 14 (gh run list, scheduled runs): pagespeed fails on main because the workflow reads .images that main's lighthouse.mjs does not write (the integration head has both, so the jq crash ends when it reaches main), and then /cars scores 87 (under 90, TBT 500 ms); audits fail on crawl findings (admin, VA, anon, owner, SEO jobs); vps-health has not failed since Dec 11. Left: the /cars speed and the crawl findings.",
-    "test": "GAP",
+    "proof": "Dec 23, audits run 51258596886: 8 of 10 crawl jobs clean. Fixed after it: React error 418 on /admin/field-jobs (a dialog inside a paragraph, web/src/features/field-cards/StaffCards.tsx, and four more panels), car titles that differ only by trim, a title over 70 characters, two sitemap checks that REQ-1176 made wrong. Dec 23: 12 of 15 on-live runs answered 404 because nightly.yml and academy-videos.yml are not on main, so the nightly full suite and the academy videos never started from their schedule; the fix for main (a file of each name there, and PageSpeed's time moved to on-live) waits for the release thread. Dec 14 (gh run list, scheduled runs): pagespeed fails on main because the workflow reads .images that main's lighthouse.mjs does not write (the integration head has both, so the jq crash ends when it reaches main), and then /cars scores 87 (under 90, TBT 500 ms); audits fail on crawl findings (admin, VA, anon, owner, SEO jobs); vps-health has not failed since Dec 11. Left: the /cars speed and the crawl findings.",
+    "test": "web/tests/lint/component-rules.mjs (dialog-in-p)",
     "live_checks": []
   },
   {

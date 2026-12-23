@@ -108,9 +108,8 @@ for (const p of paths) { if (!heavy(p)) continue; const k = `${p.split('/')[1]}:
 const inSitemap = new Set(paths);
 const auditPaths = [...paths.filter((p) => !heavy(p)), ...[...kinds.values()].flatMap(sampleOf)];
 report.sampled = Object.fromEntries([...kinds].map(([k, v]) => [k, { addresses: v.length, audited: Math.min(v.length, SAMPLE) }]));
-if (![...kinds.keys()].some((k) => k.startsWith('cars:'))) bad('sitemap', 'no city or colour pages in the sitemaps (the owner indexes them by default)');
+// REQ-1176: the city, colour and search term (/t/) pages are noindex by default and in no sitemap (7200, 7404), so none is expected here
 if (![...kinds.keys()].some((k) => k.startsWith('buy:'))) bad('sitemap', 'no /buy pages in the sitemaps (the owner indexes them by default)');
-if (![...kinds.keys()].some((k) => k.startsWith('t:'))) bad('sitemap', 'no search term pages (/t/...) in the sitemaps (the owner indexes them by default)');
 report.sitemap = paths.length;
 for (const u of smUrls) if (!u.startsWith(SITE)) bad('sitemap', `${u} is not on ${SITE}`);
 if (new Set(paths).size !== paths.length) bad('sitemap', 'duplicate entries');

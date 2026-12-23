@@ -76,7 +76,9 @@ export async function generateMetadata({ params }: Params) {
   // and the colour when another car shares it
   // 0104: the mark is the colour, else the car code, else a short word (app.listing_seo_mark), for partner cars too
   // R48: an example car (noindex) is named so, so it never takes the title of a real car of the same model
-  const nm = `${name(c)}${c.guideline_rates && c.trim ? ` ${c.trim}` : ''}${c.seo_mark ? ` (${c.seo_mark})` : c.is_sample ? ' (example)' : ''}`;
+  // REQ-913 (Dec 23): and the trim whenever the car's own address carries it (c300, c43-amg), so those pages never share a title
+  const trimmed = !!c.trim && (!!c.guideline_rates || `${c.canonical_path}-`.includes(`-${c.trim.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-`));
+  const nm = `${name(c)}${trimmed ? ` ${c.trim}` : ''}${c.seo_mark ? ` (${c.seo_mark})` : c.is_sample ? ' (example)' : ''}`;
   // R48: never over 70 characters (a long colour mark made 73): shorter forms, then without the mark
   const short = `${name(c)}${c.is_sample ? ' (example)' : ''}`;
   const title = locked.has('seo_title') && c.copy?.seo_title && c.copy.seo_title.length <= 70 ? c.copy.seo_title
