@@ -322,7 +322,7 @@ select test.ok('REQ-1282: the crossed pair is tried', exists (select 1 from lic_
 select test.lic_trials('mismatch', 1, 'same');
 select test.lic_id('LF1'), test.lic_id('LF2', '{"licence_number": "Z9999-99999-90505"}');
 select test.eq('REQ-1282: a failed comparison is not asked', (select count(*)::integer from jsonb_array_elements(app.id_review_claim(10)) d where d ->> 'booking' in (test.id('booking:LF1')::text, test.id('booking:LF2')::text)), 0);
-select test.eq('REQ-1290: a clear licence approves nobody and leaves no To do: the face is compared at the handover', test.lic_state('LF1') || ' ' || app.licence_clear(test.id('booking:LF1')) || ' '
+select test.eq('REQ-1291: a clear licence approves nobody and leaves no To do: the face is compared at the handover', test.lic_state('LF1') || ' ' || app.licence_clear(test.id('booking:LF1')) || ' '
   || (select count(*) from tasks where dedupe_key = 'verify_renter:' || test.id('booking:LF1') and status in ('open', 'in_progress', 'waiting')), 'pending/0/false true 0');
 select test.eq('REQ-1282: what is wrong on the licence is said too', test.lic_state('LF2') || ' ' || (select (detail like '%number does not fit%Compare the selfie%')::text from tasks where dedupe_key = 'verify_renter:' || test.id('booking:LF2') and status = 'open'), 'pending/0/false true');
 select test.lic_up('LF1', 'selfie', 'LF1s2');
@@ -352,7 +352,7 @@ select app.id_pickup_sweep(timestamptz '2031-08-02 08:55 America/Toronto');
 select test.eq('REQ-1282: a person decided: it closes', (select status || '/' || completion_note from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LID2')), 'done/The ID was decided');
 update agent_roles a set user_id = r.user_id, enabled = r.enabled from lic_ar r where a.role = r.role;
 
--- ================================================================ REQ-1290 (7426): the renter is asked for the exact thing, the face is compared at the handover, an Admin sees exceptions only
+-- ================================================================ REQ-1291 (7428): the renter is asked for the exact thing, the face is compared at the handover, an Admin sees exceptions only
 create or replace function test.lic_ask(p_n text, p_front jsonb, p_back jsonb default null) returns text language plpgsql as $$
 begin
   perform test.lic_id(p_n, p_front);
@@ -366,41 +366,41 @@ begin
   update verification_uploads set uploaded_at = timestamptz '2031-07-30 12:00+00' where booking_id = test.id('booking:' || p_n);
   return app.licence_issue(test.id('booking:' || p_n), test.id('driver:' || p_n)) ->> 'code';
 end $$;
-select test.eq('REQ-1290: each thing that is wrong has its own code; a back read without its barcode is not used',
+select test.eq('REQ-1291: each thing that is wrong has its own code; a back read without its barcode is not used',
   coalesce(test.lic_ask('LQ1', '{}'), 'clear') || '/' || coalesce(test.lic_ask('LQ2', '{"licence_class": "G1"}'), 'clear') || '/' || coalesce(test.lic_ask('LQ3', '{"expires_on": "2031-08-04"}'), 'clear')
   || '/' || coalesce(test.lic_ask('LQ4', '{"quality": "blurry"}'), 'clear') || '/' || coalesce(test.lic_ask('LQ5', '{}', '{"quality": "blurry"}'), 'clear') || '/' || coalesce(test.lic_ask('LQ6', '{"issuer": "PAKISTAN", "licence_number": "PK-1"}'), 'clear')
   || '/' || coalesce(test.lic_ask('LQ7', '{"first_name": "Sam"}'), 'clear') || '/' || coalesce(test.lic_ask('LQ8', '{"licence_class": null}'), 'clear'),
   'clear/class/expired/front_photo/back_photo/not_ontario/name/unread');
-select test.eq('REQ-1290: a class above G is fine, the return day itself is too short, a G1 is found behind a bad back, the front sent twice is seen',
+select test.eq('REQ-1291: a class above G is fine, the return day itself is too short, a G1 is found behind a bad back, the front sent twice is seen',
   coalesce(test.lic_ask('LR1', '{"licence_class": "DZ"}'), 'clear') || '/' || coalesce(test.lic_ask('LR2', '{"expires_on": "2031-08-05"}'), 'clear') || '/' || coalesce(test.lic_ask('LR3', '{"licence_class": "G1"}', '{"quality": "blurry"}'), 'clear')
   || '/' || coalesce(test.lic_ask('LR4', '{}', '{"last_name": "Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505"}'), 'clear'), 'clear/expired/class/back_photo');
 insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
 values (test.id('booking:LR1'), test.id('driver:LQ1'), 'additional', 'Second Driver', date '1990-05-05', 41, '26_plus');
-select test.ok('REQ-1290: a second driver who sent nothing: not clear', not app.licence_clear(test.id('booking:LR1')) and app.licence_clear(test.id('booking:LQ1')));
+select test.ok('REQ-1291: a second driver who sent nothing: not clear', not app.licence_clear(test.id('booking:LR1')) and app.licence_clear(test.id('booking:LQ1')));
 create or replace function test.lic_asked(p_n text) returns text language sql volatile as $$
   select (select count(*) from licence_asks where booking_id = test.id('booking:' || p_n)) || '/' || (select count(*) from app_events where code = 'renter_identity_rejected' and entity_id = test.id('booking:' || p_n))
       || '/' || (select count(*) from tasks where task_type = 'licence_exception' and booking_id = test.id('booking:' || p_n) and status = 'open') $$;
 select app.licence_ask_sweep(timestamptz '2031-07-30 12:05+00');
-select test.eq('REQ-1290: nobody is asked in the first 10 minutes', test.lic_asked('LQ2'), '0/0/0');
+select test.eq('REQ-1291: nobody is asked in the first 10 minutes', test.lic_asked('LQ2'), '0/0/0');
 select app.licence_ask_sweep(timestamptz '2031-07-30 12:15+00'), app.licence_ask_sweep(timestamptz '2031-07-30 12:20+00');
-select test.eq('REQ-1290: what the renter can fix is asked once; a clear licence and a name for staff are not', test.lic_asked('LQ1') || ' ' || test.lic_asked('LQ2') || ' ' || test.lic_asked('LQ3') || ' ' || test.lic_asked('LQ4') || ' ' || test.lic_asked('LQ6') || ' ' || test.lic_asked('LQ7'),
+select test.eq('REQ-1291: what the renter can fix is asked once; a clear licence and a name for staff are not', test.lic_asked('LQ1') || ' ' || test.lic_asked('LQ2') || ' ' || test.lic_asked('LQ3') || ' ' || test.lic_asked('LQ4') || ' ' || test.lic_asked('LQ6') || ' ' || test.lic_asked('LQ7'),
   '0/0/0 1/1/0 1/1/0 1/1/0 1/1/0 0/0/0');
-select test.ok('REQ-1290: a G1 is asked for the G or G2', (select message like '%G1 driver cannot drive a rental alone%G or G2 licence%' or message like '%G2 or G licence%' from licence_asks where booking_id = test.id('booking:LQ2')));
-select test.eq('REQ-1288, REQ-1290: the photos keep their status, so nothing waits on the answer', (select string_agg(distinct status, ',') from verification_uploads where booking_id = test.id('booking:LQ2')), 'submitted');
-select test.ok('REQ-1290: the renter''s page shows it', (select d ->> 'ask' like 'This is a G1%' from jsonb_array_elements(public.renter_licence_read(test.id('booking:LQ2'), test.id('LQ2')) -> 'drivers') d));
+select test.ok('REQ-1291: a G1 is asked for the G or G2', (select message like '%G1 driver cannot drive a rental alone%G or G2 licence%' or message like '%G2 or G licence%' from licence_asks where booking_id = test.id('booking:LQ2')));
+select test.eq('REQ-1288, REQ-1291: the photos keep their status, so nothing waits on the answer', (select string_agg(distinct status, ',') from verification_uploads where booking_id = test.id('booking:LQ2')), 'submitted');
+select test.ok('REQ-1291: the renter''s page shows it', (select d ->> 'ask' like 'This is a G1%' from jsonb_array_elements(public.renter_licence_read(test.id('booking:LQ2'), test.id('LQ2')) -> 'drivers') d));
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:00+00');
-select test.eq('REQ-1290: within a day of the pickup an Admin decides a licence that may not drive, never a blurry photo', test.lic_asked('LQ2') || ' ' || test.lic_asked('LQ4'), '1/1/1 1/1/0');
+select test.eq('REQ-1291: within a day of the pickup an Admin decides a licence that may not drive, never a blurry photo', test.lic_asked('LQ2') || ' ' || test.lic_asked('LQ4'), '1/1/1 1/1/0');
 update tasks set status = 'done', completed_at = now(), created_at = timestamptz '2031-08-01 15:00+00' where task_type = 'licence_exception' and booking_id = test.id('booking:LQ2');
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:03+00');
-select test.eq('REQ-1290: an Admin who closed it is not asked again about the same photos', test.lic_asked('LQ2'), '1/1/0');
+select test.eq('REQ-1291: an Admin who closed it is not asked again about the same photos', test.lic_asked('LQ2'), '1/1/0');
 update tasks set status = 'open', completed_at = null where task_type = 'licence_exception' and booking_id = test.id('booking:LQ2');
 insert into booking_primary_swaps (booking_id, from_driver_id, state, issuer) values (test.id('booking:LQ2'), test.id('driver:LQ2'), 'overridden', 'X');
 delete from licence_asks where booking_id = test.id('booking:LQ2');
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:05+00');
-select test.eq('REQ-1290: a licence let go for the booking is never asked about again and the To do closes', test.lic_asked('LQ2') || '/' || coalesce(app.licence_issue(test.id('booking:LQ2'), test.id('driver:LQ2')) ->> 'code', 'clear'), '0/1/0/clear');
+select test.eq('REQ-1291: a licence let go for the booking is never asked about again and the To do closes', test.lic_asked('LQ2') || '/' || coalesce(app.licence_issue(test.id('booking:LQ2'), test.id('driver:LQ2')) ->> 'code', 'clear'), '0/1/0/clear');
 select app.review_verification_upload(u.id, test.id('lic_admin'), true, null) from verification_uploads u where u.booking_id = test.id('booking:LQ3') and u.status = 'submitted';
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:10+00');
-select test.eq('REQ-1290: a licence a person approved is settled', test.lic_asked('LQ3'), '1/1/0');
+select test.eq('REQ-1291: a licence a person approved is settled', test.lic_asked('LQ3'), '1/1/0');
 -- the handover: field staff compare the face; a G1 is never approved at the car
 select test.mk_user('lic_field', 'field', null, 'driver');
 create or replace function test.lic_job(p_n text) returns uuid language plpgsql as $$
@@ -414,10 +414,10 @@ create or replace function test.lic_door(p_name text, p_n text, p jsonb default 
   select app.door(test.id('lic_field'), 'aal2', case when p_name = 'licence_review' then 'field_read' else 'field_do' end, p_name, jsonb_build_object('job', test.id('fj:' || p_n)) || p) $$;
 select test.lic_job('LQ1'), test.lic_job('LQ6');
 update licence_reads set licence_class = 'G1', issuer = 'ON', licence_number = 'I1234-56789-00505' where booking_id = test.id('booking:LQ6') and side = 'licence_front';
-select test.eq('REQ-1290: the handover screen asks only for the face when the licence agrees', (test.lic_door('licence_review', 'LQ1') ->> 'face_only') || '/' || (test.lic_door('licence_review', 'LQ6') ->> 'face_only'), 'true/false');
+select test.eq('REQ-1291: the handover screen asks only for the face when the licence agrees', (test.lic_door('licence_review', 'LQ1') ->> 'face_only') || '/' || (test.lic_door('licence_review', 'LQ6') ->> 'face_only'), 'true/false');
 select app.id_pickup_sweep(now());
-select test.eq('REQ-1290: no alert before the pickup while a person is on the handover and only the face is left', (select count(*)::integer from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LQ1')), 0);
-select test.eq('REQ-1290: not sure about the face: nothing is approved and an Admin is told', (test.lic_door('licence_approve_all', 'LQ1', '{"face": "unsure"}') ->> 'told') || ' ' || test.lic_state('LQ1'), 'true pending/0/false');
-select test.eq('REQ-1290: the Admin''s To do is there', (select queue || '/' || status from tasks where task_type = 'licence_exception' and booking_id = test.id('booking:LQ1')), 'admin/open');
-select test.eq('REQ-1290: the same person: the ID is approved', (test.lic_door('licence_approve_all', 'LQ1') ->> 'approved') || ' ' || test.lic_state('LQ1'), '3 verified/3/true');
-select test.eq('REQ-1290: a G1 is not approved at the car', (test.lic_door('licence_approve_all', 'LQ6') ->> 'approved') || ' ' || test.lic_state('LQ6'), '0 pending/0/false');
+select test.eq('REQ-1291: no alert before the pickup while a person is on the handover and only the face is left', (select count(*)::integer from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LQ1')), 0);
+select test.eq('REQ-1291: not sure about the face: nothing is approved and an Admin is told', (test.lic_door('licence_approve_all', 'LQ1', '{"face": "unsure"}') ->> 'told') || ' ' || test.lic_state('LQ1'), 'true pending/0/false');
+select test.eq('REQ-1291: the Admin''s To do is there', (select queue || '/' || status from tasks where task_type = 'licence_exception' and booking_id = test.id('booking:LQ1')), 'admin/open');
+select test.eq('REQ-1291: the same person: the ID is approved', (test.lic_door('licence_approve_all', 'LQ1') ->> 'approved') || ' ' || test.lic_state('LQ1'), '3 verified/3/true');
+select test.eq('REQ-1291: a G1 is not approved at the car', (test.lic_door('licence_approve_all', 'LQ6') ->> 'approved') || ' ' || test.lic_state('LQ6'), '0 pending/0/false');

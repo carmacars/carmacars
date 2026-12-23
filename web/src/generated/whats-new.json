@@ -1183,6 +1183,7 @@
     "admins": [
      "The agents answer website chats while texts are down, with a copy by email.",
      "Work the agents gave back during a pause returns to them when they start again.",
+     "Public pages no longer fail when the website's inner connection drops once.",
      "The ticket sweep To do closes by itself with what each city showed.",
      "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
      "Payment links work again for renters who rented before December.",
@@ -1207,6 +1208,7 @@
     ],
     "renters": [
      "Paying by card works again if you rented with us before December.",
+     "Leave in the middle of a request, your details or signing and come back: what you entered is still there, including your signature.",
      "If your licence photo is unclear or the licence cannot be used, we tell you exactly what to send.",
      "Car photos show sooner on a phone and use less of your data.",
      "Pages answer a tap sooner on a slow phone."

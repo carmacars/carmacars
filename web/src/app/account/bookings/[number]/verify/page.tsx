@@ -42,7 +42,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
     );
   }
   const toConfirm = (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at);
-  const asks = (rd?.drivers ?? []).filter((d) => d.ask);   // REQ-1290: what the licence check asked for
+  const asks = (rd?.drivers ?? []).filter((d) => d.ask);   // REQ-1291: what the licence check asked for
   const me = lic?.drivers.find((d) => d.role === 'renter');
   const up = (kind: string, driver: string | null) => b.uploads.filter((u) => u.kind === kind && u.driver_id === driver).pop();
   const missing = b.readiness?.missing ?? [];

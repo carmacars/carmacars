@@ -7537,7 +7537,7 @@
   "asked": "Dec 6",
   "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
   "reason": "",
-  "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
+  "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh; web/src/lib/platform/runtime.test.ts (askApp)"
  },
  {
   "id": "REQ-786",
@@ -10823,10 +10823,10 @@
   "id": "REQ-1195",
   "title": "Process rules: learn from every mistake",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
-  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).",
+  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click). Dec 23 21:48 UTC, Abbas again: ...",
   "test": ""
  },
  {
@@ -11293,10 +11293,10 @@
   "id": "REQ-1250",
   "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the game is live on CarmaCars and on each live Almash brand.",
-  "reason": "migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open",
+  "reason": "",
   "test": "web/src/features/sales-leads/model.test.ts"
  },
  {
@@ -11500,13 +11500,13 @@
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)"
  },
  {
-  "id": "REQ-1290",
+  "id": "REQ-1291",
   "title": "The site checks driver licences by itself; Abbas never does it by hand (Dec 23 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 23 2026 21:36 UTC, Abbas",
   "done_when": "on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with \"compare the face\" as the only ID step left; and no plain licence check is in the Admin queue.",
-  "reason": "migrations/7426_req1290_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx",
+  "reason": "migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx",
   "test": "supabase/tests/99_licence_reader.sql"
  },
  {
@@ -11568,5 +11568,15 @@
   "done_when": "on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.",
   "reason": "migrations/7413_req1285_chauffeur_card_link.sql; web/src/features/chauffeur/ChauffeurRequests.tsx; web/src/features/api-access/tools.ts",
   "test": "supabase/tests/99_r49fin_finance.sql (7413)"
+ },
+ {
+  "id": "REQ-1287",
+  "title": "The request setup saves progress (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 19:28 and 19:29 UTC, Abbas",
+  "done_when": "on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.",
+  "reason": "migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx",
+  "test": "supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts"
  }
 ]

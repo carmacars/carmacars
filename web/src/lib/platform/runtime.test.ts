@@ -2,7 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cloudflareEnv, deploymentId, emailBinding, hostingTarget, internalUrl, selfFetcher, storageProviderFor } from './runtime.ts';
 import { cronEnabled, jobsForTick, tickStarts, TICK_STEP_MS } from './cron-plan.ts';
+import { askApp } from './app-link.ts';
 import { readFileSync } from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Readable } from 'node:stream';
 import type { JobsDue } from '../edge/cron-gate.ts';
 
 const NODE = { HOSTING_TARGET: 'node' };
@@ -103,4 +107,23 @@ test('REQ-1059: the jobs of a tick start one after another, never all at once (b
   const server = readFileSync(new URL('../../../scripts/vps-server.mjs', import.meta.url), 'utf8');
   assert.match(server, /tickStarts\(jobsForTick\(/);
   assert.doesNotMatch(server, /for \(const j of jobsForTick\([^)]*\)\) void runJob/);
+});
+
+test('askApp (REQ-1059, REQ-785): a page read whose link to the app breaks is asked once more; a write is never sent twice', async () => {
+  let breaks = 1;
+  const seen: string[] = [];
+  const app = http.createServer((q, r) => { seen.push(q.method!); if (breaks-- > 0) q.socket.destroy(); else r.end('page'); });
+  await new Promise<void>((ok) => app.listen(0, '127.0.0.1', ok));
+  const ask = (method: string, broken: number) => new Promise<number>((ok) => {
+    breaks = broken; seen.length = 0;
+    askApp({ port: (app.address() as AddressInfo).port, method, path: '/', headers: {}, body: Readable.from([]), log: () => undefined },
+      (r) => { r.resume(); ok(r.statusCode!); }, () => ok(502));
+  });
+  assert.equal(await ask('GET', 1), 200);
+  assert.deepEqual(seen, ['GET', 'GET']);
+  assert.equal(await ask('GET', 5), 502);
+  assert.equal(seen.length, 2);
+  assert.equal(await ask('POST', 1), 502);
+  assert.deepEqual(seen, ['POST']);
+  app.close();
 });

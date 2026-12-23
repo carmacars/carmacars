@@ -8,6 +8,7 @@ import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Check, Chip, Failed, Field, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { EsignSteps } from '@/ui/renter/esign';
+import { useKept } from '@/ui/use-kept';
 import { Moment, Say, Section } from '@/ui/account/parts';
 import { asBlocks, drawnPathOf, useLinkEsign, type LinkSign } from '@/ui/account/link-sign';
 
@@ -55,7 +56,7 @@ function Accept({ token, d }: { token: string; d: D }) {
   const { api } = useApp();
   const call = useLinkEsign('driver', token);
   const statements = d.statements ?? [];
-  const [ticked, setTicked] = useState<string[]>([]);
+  const [ticked, setTicked] = useKept<string[]>(`agree.driver.${token.slice(-24)}.${d.sha ?? ''}`, []);
   const [s, setS] = useState<LinkSign | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -90,7 +91,7 @@ function DriverLicence({ token, l, selfie, onSaved }: { token: string; l: Lic; s
   const { api } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [v, setV] = useState({ licence_number: '', licence_issuer: 'ON', licence_expiry: l.expiry ?? '' });
+  const [v, setV, drop] = useKept(`driver.${token.slice(-24)}`, { licence_number: '', licence_issuer: 'ON', licence_expiry: l.expiry ?? '' });
   const up = async (kind: string, library: boolean) => {
     setErr(null);
     const shot = await takePhoto({ front: kind === 'selfie', library });
@@ -108,7 +109,7 @@ function DriverLicence({ token, l, selfie, onSaved }: { token: string; l: Lic; s
     setErr(null); setBusy('save');
     const x = await api.call('link.driverLicence', { params: { token }, body: v });
     setBusy(null);
-    if (!x.ok) setErr(x.message); else onSaved();
+    if (!x.ok) setErr(x.message); else { drop(); onSaved(); }
   };
   const st = l as unknown as Record<string, string | null>;
   return (

@@ -136,7 +136,7 @@ function Review({ job, waiting, label, ctx }: { job: string; waiting: number; la
     await reload(); setPending(false); setActed(true);
     setMsg({ ok: true, text: `${KIND[kind] ?? 'Image'} rejected. The renter is told why and sends a new one.` });
   };
-  // REQ-1290: "Not sure" approves nothing and tells an Admin at once
+  // REQ-1291: "Not sure" approves nothing and tells an Admin at once
   const unsure = async () => {
     setMsg(null); setPending(true);
     const r = await act('licence_approve_all', { job, face: 'unsure' });
