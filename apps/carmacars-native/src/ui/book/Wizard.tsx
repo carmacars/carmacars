@@ -4,7 +4,8 @@ import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
-import { forgetLoaded, useApp, useLoad } from '@/app-state';
+import { forgetLoaded, reloadAllLoaded, useApp, useLoad } from '@/app-state';
+import { PullActions } from '@/ui/screen/pull-actions';
 import { torontoDay } from '@/logic/format';
 import { addDays, clock, longDate, MONTHS } from '@/logic/book/dates';
 import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } from '@/logic/book/form';
@@ -323,7 +324,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <Stack.Screen options={{ title: '' }} />
       {bot.sheet}
       {game.popup}
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+      <PullActions onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
+      <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>
         <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{WIZ.title}</Text>
         {!instant ? <RequestNotice /> : null}
@@ -521,7 +523,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Button label={WIZ.stuckClose} variant="ghost" onPress={() => setStuck('closed')} testID="stuck-help-close" />
             </Wrap>
           </View>) : null}
-      </ScrollView>
+      </ScrollView>)}>{null}</PullActions>
 
       {/* Your request (estimate): the website's side summary as a bar that opens the estimate */}
       <Pressable style={s.bar} onPress={() => setSheet('sum')} accessibilityRole="button" accessibilityLabel={`${WIZ.summary} ${WIZ.estimate}`} testID="rq-summary">

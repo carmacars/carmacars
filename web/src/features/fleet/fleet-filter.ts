@@ -5,7 +5,7 @@ export interface FleetFilters { cls: string[]; seats: string; trans: string; ins
 export interface FleetCar { vehicle_id: string; make: string; model: string; year: number | null; trim: string | null; body_style: string | null; fuel: string; classes: string[];
   seats: number | null; transmission: string | null; instant_book?: boolean; is_sample?: boolean; daily_rate_cents: number;
   /** REQ-1017: pinned first by an Admin; `edited` (the app) or cover.generated (the website): the first photo is a studio (edited) one */
-  pinned?: boolean; edited?: boolean; cover?: { generated?: boolean } | null }
+  pinned?: boolean; edited?: boolean; cover?: { url?: string; generated?: boolean } | null }
 const lead = (c: FleetCar) => (c.pinned ? 2 : 0) + ((c.edited ?? c.cover?.generated) ? 1 : 0);
 export interface Avail { vehicle_id: string; billable_days: number; rental_charge_cents: number; total_cents: number }
 export interface FleetRow<C> { c: C; i: number; ok: boolean; busy: boolean; a: Avail | undefined; sortPrice: number }
