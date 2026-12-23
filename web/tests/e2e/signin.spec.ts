@@ -492,6 +492,19 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
     await expect(page.getByTestId(`${menu}-panel`).first()).toBeHidden();
   }
   await page.context().close();
+  // REQ-1239: field staff tap Upload a receipt on Today itself (only the address changes there): the receipt form opens, and again after closing it
+  const field = await mkPerson(sql, 'Tf Field', ['field']);
+  const fp = await newPage(browser, phone);
+  await signIn(fp, field.email);
+  await fp.goto('/staff/field', { waitUntil: 'networkidle' });
+  for (let i = 0; i < 2; i++) {
+    await fp.getByTestId(`${menu}-button`).first().click();
+    await fp.locator(`[data-testid=${menu}-panel] a[href="/staff/field?add=money"]`).click();
+    await expect(fp.getByTestId('add-sheet')).toContainText('Money spent', { timeout: 15_000 });
+    await fp.getByTestId('add-sheet').getByRole('button', { name: 'Close' }).click();
+    await fp.waitForURL((u) => !u.search, { timeout: 15_000 });
+  }
+  await fp.context().close();
   await sql.end();
   // REQ-143 and REQ-325 (second pass, Dec 19): Admin and staff bars are one row of at most six at 320, 375 and 1440, no sideways scroll
   for (const [who, path] of [[admin, '/admin/sales-leads'], [staff, '/staff']] as const) {

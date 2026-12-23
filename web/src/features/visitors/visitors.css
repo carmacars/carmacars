@@ -49,6 +49,10 @@
   .lv-row--vs > .lv-row__acts { grid-column: 3; grid-row: 1; justify-content: flex-end; }
   .lv-row--vs > .lv-compose, .lv-row--vs > .lv-detail, .lv-row--vs > .lv-sug, .lv-row--vs > p { grid-column: 2 / -1; }
 }
+/* the watched page takes the row's full width at every size (REQ-1245: it was drawn in the icon's 44px column) */
+.lv-row--vs > .lens-watch { grid-column: 1 / -1; }
+/* a row opened from the map starts under the fixed header, its name in view (REQ-1246) */
+.lv-row--vs { scroll-margin-top: calc(var(--header-h) + 1rem); }
 .lv-row--vs .lv-who b { font-size: 1.05rem; }
 
 /* History: the filters in one row, the rest folded */

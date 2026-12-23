@@ -13574,6 +13574,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; supabase/migrations/7377_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)
 - Test: web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)
 - Done when: on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.
+- Live check: code web/src/features/caller/CallerPopup.tsx has "caller-name-link"
+- Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: a ringing call shows the bookings with links, the name opens the renter, no Edit. Left: one real call, signed in on the live site.
 
 ### REQ-1234 Every UI component has one owner and an adaptive layout, guarded by lint rules
 - Status: done
@@ -13630,9 +13632,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "The menu, then plus button for field staff is not showing a way for them to upload receipts. Please fix that ASAP as well."
 - Rule: the field portal's New (+) menu has Upload a receipt, using the shared receipt flow (REQ-977).
-- Proof: web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo)
-- Test: web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt)
+- Proof: web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo); web/src/features/field-portal/AddButton.tsx (the sheet follows the address: tapped on Today the item opened nothing before)
+- Test: web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt); web/tests/e2e/signin.spec.ts 'top bar' (tapped on Today, the form opens, twice)
 - Done when: on the live site a field person opens Menu, +, Upload a receipt.
+- Live check: code web/src/features/field-portal/AddButton.tsx has "asked !== startOpen"
+- Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: from Today the item opens the receipt form, and again after closing it. Left: one tap on the live site, signed in as field staff, after the release.
 
 ### REQ-1240 Staff with two portals see one combined menu
 - Status: done
@@ -13655,13 +13659,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')
 
 ### REQ-1242 Last request step: offer Book instantly for a complete profile (optional)
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When a customer is at the final step of doing a request, make them aware that if they give all their info to complete a 100% completed profile, then they can Book instantly, on the spot, without having to wait back for an offer. Give this as an option, not a mandatory thing to do."
 - Rule: the last request step shows an optional note and button: complete your profile to Book instantly; skipping it sends the request as today.
 - Proof: web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*
 - Test: none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts
 - Done when: the note shows on the live request flow and skipping still sends the request.
+- Live check: code web/src/features/booking/RequestWizard.tsx has "rq-instant-tip"
+- Checked: Dec 23 on carmacars.ca at 375 and 1440, not signed in: the note shows on the last step with its link, and Send stays available; skipping it still sends (request.spec.ts).
 
 ### REQ-1243 An accepted booking's daily rate is editable like a fee; cars can be typed in
 - Status: done
@@ -13688,9 +13694,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "Watching a visitor's screen is not working, and also the heat maps section of Lens is not working, amongst a few other parts of Lens."
 - Rule: every Lens view (live screen, recordings, heat maps, others) works on the live site.
-- Proof: web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)
-- Test: web/src/features/alerts/group.test.ts (hot band, person grouping share the file); Lens recorder tests in web/src/lib/track/shared.test.ts; live check after deploy
+- Proof: web/src/features/lens/model.ts sanitizeCopy (root cause: the cleaner removed the whole page after the <base> that every copy starts with, so every replay, heat map and live screen was blank); web/src/app/api/lens/route.ts (clicks and copies are never dropped by the 1.5 second limit); web/src/features/visitors/visitors.css (the watched page has the full row width); web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)
+- Test: web/src/features/alerts/group.test.ts (hot band, person grouping share the file); web/src/lib/track/shared.test.ts 'REQ-1096 Lens copy is a picture' (the page itself stays); live check after deploy
 - Done when: each Lens view is opened live and shows data, with a check for each.
+- Live check: code web/src/features/lens/model.ts has "every replay, heat map and live screen was blank"
+- Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: a recording replays the page, the heat map and How far they read draw over it, Watch page shows the visitor's page live. Left: the same look on the live site, signed in, after the release.
 
 ### REQ-1246 The map's Open in visitors button works
 - Status: in progress
@@ -13700,17 +13708,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/live-map/model.ts (visitorHref, adminHref, staffHref), focus.ts (openInVisitors), LiveMap.tsx PinCard, LiveVisitors.tsx listener
 - Test: web/src/features/alerts/group.test.ts 'Open in Visitors opens the visit in both portals'
 - Done when: on the live map the button opens the visitor at 375 and 1440.
+- Live check: code web/src/features/live-map/LiveMap.tsx has "lm-detail-link"
+- Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: a visitor on the map, Open in Visitors, their row opens and is marked. Left: one press on the live site, signed in.
 
 ### REQ-1247 Alerts: better cards with context, back-to-back alerts from one person combined
 - Status: in progress
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the alerts page, some of the alerts need to be better designed and they could use a bit more context to them. And alerts should be combined by person. So for example, if one person is sending multiple messages and they have multiple alerts back to back, then combine it and just make it a longer alert with more details to it. That has a bit more design and UI to it than just a blob of text."
 - Rule: alerts for one person within a short window group into one card with structured lines (time, channel, text), not a text blob.
-- Proof: supabase/migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx
-- Test: web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql
+- Proof: supabase/migrations/7429_req1247_alerts_joined_by_person.sql (app.alert_who: one person across visit, chat, form, lead, booking, renter and phone); supabase/migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx
+- Test: web/src/features/alerts/group.test.ts 'five back to back alerts', 'a visit, a chat and a lead that share a mark are one person'; supabase/tests/99_offer_claims.sql
 - Done when: five messages from one person show as one card on the live Alerts page.
 - Live check: sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '1 day' group by n.user_id, n.entity_id having count(*) >= 5)
-- Checked: Dec 23 live audit: one person's five alerts in a day carry the person's id, which the grouping needs. Left: one look at the live Alerts page, signed in.
+- Checked: Dec 23 live audit: one person's five alerts in a day carry the person's id, which the grouping needs. Dec 23, used in a browser at 375 and 1440 on the production build of the release: five chat messages, a lead and a hot visit of one person are one card, another lead stays apart. Left: one look at the live Alerts page, signed in, after the release.
+
 
 ### REQ-1248 Hot visitor alerts show the score, a colour and the reasons
 - Status: in progress
@@ -13721,7 +13732,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/alerts/group.test.ts 'the colour band of a score'; supabase/tests/99_offer_claims.sql
 - Done when: a live hot visitor alert shows score, colour and reasons.
 - Live check: sql select exists (select 1 from notifications n join app_events e on e.id = n.event_id where e.payload ? 'score' and jsonb_array_length(coalesce(e.payload -> 'reasons', '[]'::jsonb)) > 0 and n.created_at > now() - interval '14 days' and n.body like 'Score %')
-- Checked: Dec 23 live audit: a hot visitor alert of the last 14 days carries its score and reasons. Left: one look at the colour on the live Alerts page, signed in.
+- Checked: Dec 23 live audit: a hot visitor alert of the last 14 days carries its score and reasons. Dec 23, used in a browser at 375 and 1440 on the production build of the release: 92 /100, Very hot in red, with the reasons. Left: one look at the colour on the live Alerts page, signed in.
+
 
 ### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
 - Status: done
