@@ -1104,6 +1104,38 @@
    "seq": 0,
    "summary": "What went live on December 22, 2026.",
    "sections": {
+    "renters": [
+     "Cars with studio photos come first on the Cars page and on the home page.",
+     "Searching cars by date is faster.",
+     "Play today's Rewards game as soon as you have an account. The points are saved for you until your first request.",
+     "The offer email and the car page now say a debit card is welcome: choose debit when you pay, the deposit is higher.",
+     "A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount.",
+     "Check in your car, Extend, and paying right after you sign no longer close the app.",
+     "Your licence and selfie are usually reviewed within minutes.",
+     "The home page and the Cars page open faster on a phone.",
+     "Your first request opens with the name and email from your account."
+    ],
+    "staff": [
+     "The Messages list opens faster.",
+     "Leads and chats show a pay, signing or review page without its private link",
+     "Visitor history shows a pay, signing or review page without its private link",
+     "Every insurance company is a contact with its claims line",
+     "A call saying the car was dropped off opens your urgent To do to check the car and confirm the return.",
+     "Nothing changes in the screens; renters ask about debit less.",
+     "Your commissions are approved by themselves once the rental is returned and paid in full, and the month has ended.",
+     "You only get jobs without a shift at times your availability covers: keep it up to date.",
+     "Acknowledge each job in the field app, or the alerts repeat every 30 minutes.",
+     "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do.",
+     "If your handover's renter has not signed, you get an urgent alert: do not hand over or unlock the car until the agreement is signed.",
+     "Never confirm a date, price or payment on a renter's word: check the booking, the agreement, the payments and our messages first.",
+     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven.",
+     "The app no longer closes when something goes wrong on a page. Press Try again, or go back to your home page.",
+     "Once the check has proven itself, clear licences and selfies are approved for you. Review the ones left in To do: each says what to look at.",
+     "Your pay stubs are on Profile, under Pay details. Each one opens as a PDF with what was taken off.",
+     "Save and send by email on an invoice now says when it needs an email address.",
+     "Licence and dashboard photos fill in their details by themselves again.",
+     "The Leads page opens faster and no longer says the system is busy when many people are on it."
+    ],
     "admins": [
      "\"Website crash\" To dos now name what failed instead of \"Unknown error\".",
      "Public pages keep loading when something floods the public database API.",
@@ -1115,6 +1147,8 @@
      "Money > Owner money > This run: the October insurance bills of cars that started in October show as paid by the first month paid up front.",
      "Sala's and Aditya's Dec 10 statements are rebuilt with their open invoices taken off, like the others.",
      "A rebuilt statement brings an unpaid earlier payout forward once, never also as the balance carried.",
+     "Every insurance company is a contact with its claims line",
+     "A call from a line several adjusters share shows the company and all its active claims",
      "Calls in Messages show their summary.",
      "A renter's call saying the car is back stops the late notices and opens a Fleet To do to confirm the return.",
      "Nothing changes in the screens.",
@@ -1128,31 +1162,12 @@
      "The agents now stop at $6 a day; near that, only customer service and Sales run, on customer messages and urgent To dos.",
      "An agent can no longer confirm a date, price or payment without reading the booking and our own messages first.",
      "In Settings > Channel partners, 01 Motors and Sauga City Rentals now show a key with two boxes: Free and busy days, Requests on their cars. The key is shown once; you decide how each partner gets theirs.",
+     "Insurance replacements: when a renter changed cars part way, set the day in Change the car driven; each owner is paid for their own days and the insurer's invoice stays.",
      "App errors now arrive in the same crash list as the website's, marked with the app version.",
+     "Clear renter IDs are approved within minutes, once the check has proven itself on past IDs. Doubtful ones wait for a person, and the To do says why.",
+     "An ID still waiting 2 hours before a pickup alerts you every 10 minutes until someone takes it.",
      "A Sales applicant who passes the AI interview is hired by itself, and you get the \"hired by itself\" alert with nothing to do.",
      "Field applicants who pass still get the live-call invitation."
-    ],
-    "staff": [
-     "Leads and chats show a pay, signing or review page without its private link",
-     "Visitor history shows a pay, signing or review page without its private link",
-     "A call saying the car was dropped off opens your urgent To do to check the car and confirm the return.",
-     "Nothing changes in the screens; renters ask about debit less.",
-     "Your commissions are approved by themselves once the rental is returned and paid in full, and the month has ended.",
-     "You only get jobs without a shift at times your availability covers: keep it up to date.",
-     "Acknowledge each job in the field app, or the alerts repeat every 30 minutes.",
-     "If you are on a handover and the renter is waiting, you get an urgent alert: go or call, then take the To do.",
-     "If your handover's renter has not signed, you get an urgent alert: do not hand over or unlock the car until the agreement is signed.",
-     "Never confirm a date, price or payment on a renter's word: check the booking, the agreement, the payments and our messages first.",
-     "The app no longer closes when something goes wrong on a page. Press Try again, or go back to your home page.",
-     "Your pay stubs are on Profile, under Pay details. Each one opens as a PDF with what was taken off.",
-     "Save and send by email on an invoice now says when it needs an email address."
-    ],
-    "renters": [
-     "Play today's Rewards game as soon as you have an account. The points are saved for you until your first request.",
-     "The offer email and the car page now say a debit card is welcome: choose debit when you pay, the deposit is higher.",
-     "A card payment for a booking whose price changed (a promo code, an edit) now starts as a new payment at the new amount.",
-     "Check in your car, Extend, and paying right after you sign no longer close the app.",
-     "Your first request opens with the name and email from your account."
     ]
    }
   }

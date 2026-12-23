@@ -1,5 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { sha256Hex } from '@/server/links';
 import { readForPerson } from '@/integrations/vision';
 import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, retakeMessage, type LicenceFields, type Quality } from '@/features/licence/aamva';
 import { decodeImage, readPdf417, smallJpegDataUrl } from '@/features/licence/barcode';
@@ -57,7 +58,7 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array): Pr
       fields = m.fields; quality = m.quality;
       if (m.side === 'back' && side === 'licence_front' && quality === 'ok') error = 'back uploaded as the front';
     }
-    const res = (await rpc('server_licence_read_record', { p: { ...who, side, source, quality, model, neurons, duration_ms: ms, error, ...fields } }, SR)) as unknown as { primary?: string | null };
+    const res = (await rpc('server_licence_read_record', { p: { ...who, side, source, quality, model, neurons, duration_ms: ms, error, sha256: await sha256Hex(bytes), ...fields } }, SR)) as unknown as { primary?: string | null };
     return { read: true, retake: retakeMessage(quality, side), primaryMoved: res?.primary === 'needed' };
   } catch (e) {
     console.error('licence read', e instanceof Error ? e.name : 'error');

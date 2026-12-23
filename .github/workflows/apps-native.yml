@@ -547,8 +547,22 @@ jobs:
 
   # REQ-1281: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
+  # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
+  tour-site:
+    if: inputs.platform == 'sim-tour'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - run: tar -czf "$RUNNER_TEMP/site.tgz" --exclude=.next/cache --exclude=.next/standalone -C web .next
+      - uses: actions/upload-artifact@v4
+        with: { name: tour-site, retention-days: 1, path: "${{ runner.temp }}/site.tgz" }
+
   sim-tour:
     if: inputs.platform == 'sim-tour'
+    needs: tour-site
     runs-on: xcode-27
     timeout-minutes: 100
     permissions:
@@ -559,7 +573,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres@127.0.0.1:54322/tour
       CARMACARS_LOCAL_DB: tour
-      APP_API_URL: http://localhost:3100
+      APP_API_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -584,26 +598,33 @@ jobs:
           ws=$(ls -d ios/*.xcworkspace | head -1)
           xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet || exit 1
+          killall XCBBuildService SourceKitService java 2>/dev/null || true
           wait $site || { echo "::error::the local site did not build"; tail -60 build/site.log; exit 1; }
           tail -3 build/site.log
-      - name: Tour
-        timeout-minutes: 50   # the script stops itself at --minutes, shared between the portals; there is one xcode-27 runner
+      - uses: actions/download-artifact@v4
+        with: { name: tour-site, path: "${{ runner.temp }}/site" }
+      # the first look has its result out before the long part starts
+      - name: First look, renter
+        timeout-minutes: 15
         run: |
-          (cd ../../web && nohup npx next dev --port 3100 > ../apps/carmacars-native/build/web.log 2>&1 &)
-          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3100/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
+          (cd ../../web && tar -xzf "$RUNNER_TEMP/site/site.tgz" && PORT=3000 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3000/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
           app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
           id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
           xcrun simctl install "$id" "$app"
-          node scripts/sim-tour.mjs --udid "$id" --out build/tour --who renter,sales,admin,owner,field --minutes 40
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          vm_stat | head -6
+          node scripts/sim-tour.mjs --udid "$id" --out build/tour --who renter --max 12 --minutes 6
+      - name: Its pictures
+        if: always()
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+      - name: Tour
+        if: always() && env.SIM != ''
+        timeout-minutes: 40
+        run: node scripts/sim-tour.mjs --udid "$SIM" --out build/tour --who renter,sales,admin,owner,field --minutes 30
       - name: Pictures and result to the app-shots branch
         if: always()
-        env:
-          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-        run: |
-          [ -d build/tour ] || exit 0
-          d="$RUNNER_TEMP/shots"; git clone -q --depth 1 --branch app-shots "$REPO" "$d"
-          mkdir -p "$d/tour-${{ github.run_id }}"; cp build/tour/* "$d/tour-${{ github.run_id }}/"
-          cd "$d"; git config user.name carmacars-ci; git config user.email ci@users.noreply.github.com
-          git add -A; git commit -qm "Simulator tour ${{ github.run_id }} [skip ci]"
-          for i in 1 2 3 4 5; do git push -q && exit 0; sleep $((RANDOM % 8 + 2)); git pull -q --rebase; done; exit 1
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"

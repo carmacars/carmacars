@@ -1,15 +1,17 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { railPick } from './rail-pool';
 
 // Horizontal rail with scroll snap, arrow buttons and a progress bar (prototype [data-rail]).
 // Featured cars: a random pick of `count` on each visit (site_settings.featured_mode = random),
 // otherwise the listings marked featured, in order.
-export function Rail({ head, items, end, count, random }: { head: ReactNode; items: { key: string; node: ReactNode; featured: boolean }[]; end: ReactNode; count: number; random: boolean }) {
+export function Rail({ head, items, end, count, random }: { head: ReactNode; items: { key: string; node: ReactNode; featured: boolean; edited: boolean }[]; end: ReactNode; count: number; random: boolean }) {
   const rail = useRef<HTMLUListElement>(null);
   const bar = useRef<HTMLElement>(null);
   const [order, setOrder] = useState<number[]>(() => {
     const idx = items.map((_, i) => i);
-    const pref = random ? idx : idx.filter((i) => items[i]!.featured).concat(idx.filter((i) => !items[i]!.featured));
+    if (random) return railPick(idx, (i) => items[i]!.edited, count);
+    const pref = idx.filter((i) => items[i]!.featured).concat(idx.filter((i) => !items[i]!.featured));
     return pref.slice(0, count);
   });
   const [edge, setEdge] = useState({ start: true, end: false });
@@ -19,7 +21,7 @@ export function Rail({ head, items, end, count, random }: { head: ReactNode; ite
     const idx = items.map((_, i) => i);
     for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j]!, idx[i]!]; }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the random pick must follow hydration
-    setOrder(idx.slice(0, count));
+    setOrder(railPick(idx, (i) => items[i]!.edited, count));
   }, [items, count, random]);
 
   useEffect(() => {

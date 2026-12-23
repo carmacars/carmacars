@@ -4501,6 +4501,7 @@ export type Database = {
           to_management_mode: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps: number | null;
           to_is_shareholder: boolean | null;
+          dated: boolean;
         };
         Insert: {
           id?: string;
@@ -4514,6 +4515,7 @@ export type Database = {
           to_management_mode?: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps?: number | null;
           to_is_shareholder?: boolean | null;
+          dated?: boolean;
         };
         Update: {
           id?: string;
@@ -4527,6 +4529,7 @@ export type Database = {
           to_management_mode?: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps?: number | null;
           to_is_shareholder?: boolean | null;
+          dated?: boolean;
         };
         Relationships: [];
       };
@@ -4800,6 +4803,7 @@ export type Database = {
           insurer_claim_outcome: string | null;
           insurer_rental_budget_cents: number | null;
           insurer_invoice_number: string | null;
+          car_since: string | null;
         };
         Insert: {
           id?: string;
@@ -5049,6 +5053,7 @@ export type Database = {
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
           insurer_invoice_number?: string | null;
+          car_since?: string | null;
         };
         Update: {
           id?: string;
@@ -5298,6 +5303,7 @@ export type Database = {
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
           insurer_invoice_number?: string | null;
+          car_since?: string | null;
         };
         Relationships: [];
       };
@@ -14058,6 +14064,78 @@ export type Database = {
         Update: {
           holiday_on?: string;
           name?: string;
+        };
+        Relationships: [];
+      };
+      id_face_trials: {
+        Row: {
+          id: string;
+          kind: string;
+          front_upload: string | null;
+          selfie_upload: string | null;
+          model: string | null;
+          answer: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind: string;
+          front_upload?: string | null;
+          selfie_upload?: string | null;
+          model?: string | null;
+          answer?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: string;
+          front_upload?: string | null;
+          selfie_upload?: string | null;
+          model?: string | null;
+          answer?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      id_reviews: {
+        Row: {
+          id: string;
+          booking_id: string;
+          driver_id: string;
+          front_upload: string;
+          back_upload: string;
+          selfie_upload: string;
+          face: string;
+          decision: string;
+          reasons: string[];
+          model: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          driver_id: string;
+          front_upload: string;
+          back_upload: string;
+          selfie_upload: string;
+          face: string;
+          decision: string;
+          reasons?: string[];
+          model?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          driver_id?: string;
+          front_upload?: string;
+          back_upload?: string;
+          selfie_upload?: string;
+          face?: string;
+          decision?: string;
+          reasons?: string[];
+          model?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -43669,6 +43747,10 @@ export type Database = {
       server_hiring_prefill: { Args: { p_token: string; p_slug: string }; Returns: Json };
       server_hiring_sales_offer: { Args: { p_token: string }; Returns: Json };
       server_hiring_sales_yes: { Args: { p_token: string }; Returns: Json };
+      server_id_face_trial_due: { Args: { p_limit: number }; Returns: Json };
+      server_id_face_trial_record: { Args: { p: Json }; Returns: undefined };
+      server_id_review_due: { Args: { p_limit: number }; Returns: Json };
+      server_id_review_record: { Args: { p: Json }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
       server_inbound_ack: { Args: { p: Json }; Returns: Json };
       server_inbound_email_store: { Args: { p: Json }; Returns: Json };

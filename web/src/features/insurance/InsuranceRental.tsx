@@ -48,6 +48,8 @@ export interface InsRental {
   classes?: Array<{ code: string; label: string }>;
   adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null }>;
   fee_options?: FeeOption[];
+  /** 7397 (REQ-1279): each car the renter drove with its days; more than one after a change on a day */
+  cars_driven?: Array<{ vehicle_id: string; car: string; from: string; to: string; days: number }>;
   adjuster_emails?: Array<{ id: string; at: string; from: string; from_address: string; subject: string | null; excerpt: string }>;
 }
 export type FleetCar = { id: string; name: string; plate: string | null; retired: boolean };
@@ -112,6 +114,8 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       {cars.length && money && (b.status === 'confirmed' || b.status === 'on_rent') ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Change the car driven" title="The car of the fleet the renter drives" testId="ins-car-driven" refresh={R}
         done="Saved. The rental is on the car driven; the insurer's paperwork keeps the vehicle authorized."
         fields={[{ name: 'vehicle_id', label: 'Car driven', type: 'car', required: true, options: cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string]) },
+          // REQ-1279: the renter changed cars part way: each owner is credited for their own days
+          ...(b.status === 'on_rent' && !x.car.outside_fleet ? [{ name: 'driven_from', label: 'From (the day the renter got this car)', type: 'date' as const, hint: x.cars_driven && x.cars_driven.length > 1 ? 'Empty, with the car before: takes the last recorded change back' : 'Empty: this car since pickup' }] : []),
           { name: 'bypass', label: 'Calendar and owner', type: 'select', value: x.car.outside_fleet ? 'false' : String(b.bypass), options: [['false', 'On the calendar, the owner is paid'], ['true', 'Off the calendar, not the owner\'s revenue']] }]} /> : null}
       {!x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n, bypass: !b.bypass }} testId="ins-bypass-switch" refresh={R}
         label={b.bypass ? 'Put on the calendar' : 'Take off the calendar'} done="Saved."
@@ -119,7 +123,9 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       {x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n }} nest="car" label="Edit the car" title="The car not in the fleet" testId="ins-edit-car" refresh={R} done="Saved."
         fields={[{ name: 'year', label: 'Year', type: 'number', value: x.car.year, required: true }, { name: 'make', label: 'Make', value: x.car.make, required: true },
           { name: 'model', label: 'Model', value: x.car.model, required: true }, { name: 'plate', label: 'Plate', value: x.car.plate }]} />}</span>}>
-      <Kv rows={[['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`],
+      <Kv rows={[x.cars_driven && x.cars_driven.length > 1
+        ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
+        : ['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`] as [string, ReactNode],
         ['The insurer authorized', <span key="a" data-testid="ins-authorized-vehicle">{b.authorized_vehicle || b.authorized_class_label ? [b.authorized_vehicle, b.authorized_class_label ? `${b.authorized_class_label} class` : null].filter(Boolean).join(', ') : 'the car driven'}</span>],
         ['Pickup', t(b.pickup_at)], ['Return', <span key="r" data-testid="ins-return">{t(b.return_at)}</span>], ['Booking', <Badge key="s" s={b.status} />],
         ['Calendar and owner', <span key="c" data-testid="ins-bypass-state">{b.bypass ? 'Off the calendar, no owner notices' : 'On the calendar, shown to the owner'}{b.counts_for_owner === false ? ', not the owner\'s revenue' : b.counts_for_owner ? ', the owner is paid' : ''}</span>]]} />

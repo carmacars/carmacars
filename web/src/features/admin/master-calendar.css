@@ -259,4 +259,4 @@
 .mcal__acard[data-kind="job-checkout"] { background: linear-gradient(90deg, var(--red-700) 0 4px, var(--white) 4px); }
 .mcal__acard[data-kind="job-cleaning"] { background: linear-gradient(90deg, var(--cal-maint-bd) 0 4px, var(--white) 4px); }
 /* the agenda of a long fleet: days off the screen are not laid out until scrolled to */
-.mcal__aday { content-visibility: auto; contain-intrinsic-size: auto 24rem; }
+.mcal__aday { content-visibility: auto; contain-intrinsic-height: auto 24rem; }
