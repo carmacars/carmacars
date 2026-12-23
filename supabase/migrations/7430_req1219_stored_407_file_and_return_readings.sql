@@ -28,14 +28,15 @@ begin
   select * into r from toll_notice_reads x
    where x.method = 'csv' and x.status = 'in_review' and x.document_id is not null and x.authority ilike '%407%'
      and x.created_at >= '2026-11-22' and x.created_at < '2026-11-23'
-     and not exists (select 1 from toll_notice_read_lines l where l.read_id = x.id and (l.amount_cents is not null or l.occurred_at is not null));
+     and not exists (select 1 from toll_notice_read_lines l where l.read_id = x.id and (l.amount_cents is not null or l.occurred_at is not null))
+   order by x.created_at limit 1;
   if r.id is null then return; end if;   -- a database without it (tests, a rebuild)
   select count(*), array_agg(t.id) filter (where app.norm_plate(t.plate) in (select app.norm_plate(l.plate) from toll_notice_read_lines l where l.read_id = r.id))
     into v_all, v_ids
     from toll_tickets t where t.document_id is null and t.kind = 'toll_invoice' and t.import_batch_id is not null
                           and t.created_at >= '2026-12-12' and t.created_at < '2026-12-13';
   -- exactly the tolls that were compared with the file, or nothing
-  if v_all <> 38 or cardinality(v_ids) <> 38 then raise warning '7430: % tolls without a copy, % on the file: nothing attached', v_all, cardinality(v_ids); return; end if;
+  if v_all <> 38 or coalesce(cardinality(v_ids), 0) <> 38 then raise warning '7430: % tolls without a copy, % on the file: nothing attached', v_all, cardinality(v_ids); return; end if;
   update toll_tickets set document_id = r.document_id where id = any (v_ids);
   update toll_import_batches set document_id = r.document_id
    where document_id is null and id in (select import_batch_id from toll_tickets where id = any (v_ids));

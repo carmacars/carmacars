@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // REQ-1219 (vps-ops charges-check): does a stored toll CSV read with today's reader hold the tolls already logged without a
-// copy? Prints counts and the column names only (public logs): never a plate, a place, a time or an amount.
+// copy? Prints counts and what each column was mapped to only (public logs): never a plate, a place, a time or an amount.
 import { readFileSync } from 'node:fs';
 import { csvSave, csvSetup } from '../web/src/features/tolls/read-file.ts';
 
@@ -8,10 +8,7 @@ const [file, tolls] = process.argv.slice(2);
 const logged = JSON.parse(readFileSync(tolls, 'utf8'));
 const plates = [...new Set(logged.map((t) => t.plate))];
 const c = csvSetup(readFileSync(file, 'utf8'), []);
-const mask = (s) => (/\d/.test(s) ? '#' : s.slice(0, 40));
-console.log('rows', c.rows.length, '| header row', c.header, '| first column of the rows above it:', c.rows.slice(0, c.header).map((r) => mask(r[0] ?? '')).join('; '));
-console.log('columns:', c.rows[c.header].map(mask).join(' | '));
-console.log('mapped:', Object.entries(c.map).map(([i, t]) => `${mask(c.rows[c.header][i])} = ${t}`).join(' | '));
+console.log('rows', c.rows.length, '| header row', c.header, '| columns mapped:', Object.values(c.map).join(', '));
 const save = csvSave(c, plates);
 const key = (p, t, a) => `${p}|${t}|${a}`;
 const day = (p, t, a) => key(p, t.slice(0, 10), a);

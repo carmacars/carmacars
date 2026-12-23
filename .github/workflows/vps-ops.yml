@@ -598,8 +598,8 @@ jobs:
           P "select a.action, count(distinct b.id) from bookings b join audit_log a on a.entity_id = b.id::text where b.status in ('returned', 'closed') and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' and (a.action ilike '%return%' or a.action ilike '%handover%' or a.action ilike '%past%' or a.action ilike '%check%') group by 1 order by 2 desc limit 25"
           P "select count(*) filter (where odometer_out_km is not null), count(*) filter (where odometer_in_km is not null), count(*) filter (where booking_type::text like 'insur%') from bookings b where b.status in ('returned', 'closed') and not app.booking_is_test(b.id) and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days'"
           P "select c.kind, count(*), count(c.completed_at), count(c.odometer_km), count(c.fuel_pct) from condition_reports c join bookings b on b.id = c.booking_id where b.status in ('returned', 'closed') and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' group by 1"
-          echo "== To dos that ask for readings: type, status, n, newest note"
-          P "select t.task_type, t.status, count(*), left(max(t.completion_note), 60) from tasks t where t.task_type in ('handover_details', 'return_reading_missing', 'return_review_charges') and t.created_at > now() - interval '90 days' group by 1, 2 order by 1, 2"
+          echo "== To dos that ask for readings: type, status, n, closed as over"
+          P "select t.task_type, t.status, count(*), count(*) filter (where t.completion_note like 'The booking is over%') from tasks t where t.task_type in ('handover_details', 'return_reading_missing', 'return_review_charges') and t.created_at > now() - interval '90 days' group by 1, 2 order by 1, 2"
           echo "== returns of the last 14 days with a reading missing: n, with an open To do for it, with a dashboard photo at pickup, at return, readings given by the renter"
           P "select count(*), count(*) filter (where exists (select 1 from tasks t where t.booking_id = b.id and t.task_type in ('handover_details', 'return_reading_missing') and t.status in ('open', 'in_progress', 'waiting'))), count(*) filter (where exists (select 1 from condition_reports c join condition_report_photos p on p.condition_report_id = c.id where c.booking_id = b.id and c.kind = 'pickup' and p.shot = 'instrument_cluster')), count(*) filter (where exists (select 1 from condition_reports c join condition_report_photos p on p.condition_report_id = c.id where c.booking_id = b.id and c.kind = 'return' and p.shot = 'instrument_cluster')), count(*) filter (where exists (select 1 from handover_readings h where h.booking_id = b.id and h.odometer_km is not null)) from bookings b where b.status in ('returned', 'closed') and b.booking_type::text <> 'owner' and not app.booking_is_test(b.id) and coalesce(b.checked_in_at, b.return_at) > now() - interval '14 days' and (b.odometer_in_km is null or b.odometer_out_km is null or b.fuel_in_pct is null or b.fuel_out_pct is null)"
           echo "== return charge lines never put on a statement: type, evidence, voided, n"
@@ -611,7 +611,7 @@ jobs:
           echo "== ticket sweep runs since Dec 23: created, status, claimed, finished"
           P "select e.number, to_char(e.created_at, 'MM-DD HH24:MI'), e.status, to_char(e.finished_at, 'MM-DD HH24:MI') from agent_escalations e join tasks k on k.id::text = e.source_ref where k.task_type = 'deposit_review_sweep' and e.created_at > '2026-12-23' order by e.created_at"
           REMOTE
-      - name: The stored toll CSV read with today's reader, against the tolls logged without a copy (counts and column names only)
+      - name: The stored toll CSV read with today's reader, against the tolls logged without a copy (counts only)
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null > "$RUNNER_TEMP/tolls.json" <<'REMOTE'
