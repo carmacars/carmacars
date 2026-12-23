@@ -399,5 +399,34 @@ select test.eq('a pay statement in the list opens for its person only (My pay an
   (select format('%s|%s|%s|%s', a.id = b.id, app.file_access(test.id('prx_over'), 'pay_statement', a.id), app.file_access(test.id('prx_good'), 'pay_statement', a.id), app.pdf_facts('pay_statement', a.id, test.id('prx_over')) is not null)
      from (select app.staff_payee_summary(test.id('prx_over')) #>> '{statements,0,id}' as id) a, (select app.my_pay_stubs(test.id('prx_over')) #>> '{stubs,0,id}' as id) b), 't|t|f|t');
 
+-- REQ-1272 (7419): an account saved without its institution or transit number is asked for once, and saving both sends the pay
+delete from notification_outbox where dedupe_key like 'staff_payout_bank_needed:' || test.id('prx_open') || ':%';
+insert into staff_payout_accounts (user_id, method, account_holder, bank_name, account_no, account_last4, is_current)
+values (test.id('prx_open'), 'bank_transfer', 'prx_open', 'RBC', 'v1.eeee.ffff', '4321', true);
+select app.payroll_upkeep(app.today());
+select app.payroll_upkeep(app.today());
+select test.eq('an incomplete bank account: the pay waits, one email asks for it, the portal says it is incomplete',
+  format('%s / %s / %s', test.prx_may_line('prx_open'), (select count(*) from notification_outbox where dedupe_key like 'staff_payout_bank_needed:' || test.id('prx_open') || ':%'),
+    app.staff_payout_read(test.id('prx_open')) #>> '{current,incomplete}'), 'pending_approval|f / 1 / true');
+select test.throws('an employee cannot save a bank account without both numbers', format($$select app.staff_payout_submit(%L, '{"method":"bank_transfer","account_holder":"prx_open","bank_name":"RBC","institution_no":"003","account_no":"v1.a.b","account_last4":"4321"}')$$, test.id('prx_open')), 'transit number');
+select app.staff_payout_submit(test.id('prx_open'), '{"method":"bank_transfer","account_holder":"prx_open","bank_name":"RBC","institution_no":"003","transit_no":"12345","account_no":"v1.a.b","account_last4":"4321"}');
+select test.eq('with both numbers the pay goes out by itself', test.prx_may_line('prx_open') || ' ' || (app.staff_payout_read(test.id('prx_open')) #>> '{current,incomplete}'), 'approved|t false');
+
+update staff_profiles set home_address = '5-10 Example Rd, Toronto, Ontario', home_postal_code = 'm5v1a1' where user_id = test.id('prx_open');
+select test.eq('a staff payout carries the home address Airwallex asks for', (select format('%s|%s|%s|%s', v ->> 'street', v ->> 'city', v ->> 'province', v ->> 'postal_code')
+  from (select app.payout_payee(x) as v from payouts x where x.staff_user_id = test.id('prx_open') and x.payee_type = 'field_staff' order by x.created_at desc limit 1) z), '5-10 Example Rd|Toronto|ON|M5V 1A1');
+
+update staff_profiles set home_address = '12 Rizal Ave, Makati, Philippines', home_postal_code = '1200' where user_id = test.id('prx_open');
+select test.eq('an address abroad is never sent as a Canadian one', (select concat(v ->> 'street', v ->> 'city', v ->> 'postal_code')
+  from (select app.payout_payee(x) as v from payouts x where x.staff_user_id = test.id('prx_open') and x.payee_type = 'field_staff' order by x.created_at desc limit 1) z), '');
+select public.server_payout_result((select x.id from payouts x where x.staff_user_id = test.id('prx_open') and x.status = 'approved'), '{"error": "This field is required (field: beneficiary.address.country_code)", "final": true}');
+select app.payout_run_build(null);
+select app.payroll_upkeep(app.today());
+select app.payout_run_build(null);
+select app.payroll_upkeep(app.today());
+select test.eq('a staff payout Airwallex refused is made again once by the daily jobs, the same amount, approved without a tap',
+  (select format('%s|%s|%s', count(*) filter (where x.status = 'failed'), count(*) filter (where x.status = 'approved' and x.call_approved_at is not null), count(distinct x.amount_cents) filter (where x.status in ('failed', 'approved')))
+     from payouts x where x.staff_user_id = test.id('prx_open')), '1|1|1');
+
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
