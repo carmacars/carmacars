@@ -21,7 +21,7 @@ declare
   j jsonb;
   v_ref text := nullif(btrim(coalesce(p ->> 'request', p ->> 'id', '')), '');
   v_amount bigint := nullif(p ->> 'amount_cents', '')::bigint;
-  v_email boolean := coalesce(nullif(p ->> 'send_email', '')::boolean, true);
+  v_email boolean := coalesce(nullif(p ->> 'send_email', '')::boolean, true) and not app.comms_silent();
   v_to text;
   v_hours integer := nullif(p ->> 'hours', '')::integer;
   v_hst bigint;
@@ -44,13 +44,13 @@ begin
       raise exception 'Choose the chauffeur vehicle: %', (select string_agg(name, ', ' order by sort_order) from chauffeur_vehicles where active) using errcode = '22023';
     end if;
     if nullif(btrim(coalesce(p ->> 'name', '')), '') is null then raise exception 'Enter the client''s name' using errcode = '22023'; end if;
-    if nullif(p ->> 'date', '') is null then raise exception 'Enter the date of the drive' using errcode = '22023'; end if;
+    if nullif(p ->> 'date', '') is null or nullif(p ->> 'start_time', '') is null then raise exception 'Enter the date and the pickup time of the drive' using errcode = '22023'; end if;
     if char_length(btrim(coalesce(p ->> 'pickup_address', ''))) < 3 then raise exception 'Enter the pickup address' using errcode = '22023'; end if;
     v_hours := coalesce(v_hours, 2);
     q := app.chauffeur_quote(c.id, v_hours);
     insert into chauffeur_requests (chauffeur_vehicle_id, service_date, start_time, hours, pickup_address, dropoff_address, passengers, occasion, notes,
       name, email, phone, rate_cents, renter_cents, hst_cents, total_cents, sheet_cents, cut_bps, markup_bps, partner_payout_cents, carmacars_keep_cents, handled_by)
-    values (c.id, (p ->> 'date')::date, coalesce(nullif(p ->> 'start_time', ''), '00:00')::time, v_hours, btrim(p ->> 'pickup_address'),
+    values (c.id, (p ->> 'date')::date, (p ->> 'start_time')::time, v_hours, btrim(p ->> 'pickup_address'),
       nullif(btrim(coalesce(p ->> 'dropoff_address', '')), ''), coalesce(nullif(p ->> 'passengers', '')::integer, 1), nullif(btrim(coalesce(p ->> 'occasion', '')), ''),
       nullif(btrim(coalesce(p ->> 'notes', '')), ''), btrim(p ->> 'name'), nullif(lower(btrim(coalesce(p ->> 'email', ''))), ''), nullif(btrim(coalesce(p ->> 'phone', '')), ''),
       (q ->> 'rate_cents')::bigint, (q ->> 'renter_cents')::bigint, (q ->> 'hst_cents')::bigint, (q ->> 'total_cents')::bigint, (q ->> 'sheet_cents')::bigint,
@@ -66,7 +66,13 @@ begin
     if v_amount is not null and v_amount <> i.subtotal_cents then
       raise exception 'Invoice % was made for % before HST: void it first, then bill the new price', i.invoice_number, app.fmt_money(i.subtotal_cents) using errcode = '23514';
     end if;
-    j := app.invoice_send(p_by, jsonb_build_object('id', i.id, 'email', v_email));
+    -- a corrected address is the one it goes to, and the one reminders use
+    v_to := nullif(lower(btrim(coalesce(p ->> 'email', ''))), '');
+    if v_to is not null then
+      update partner_invoices set to_email = v_to where id = i.id;
+      update chauffeur_requests set email = v_to where id = x.id;
+    end if;
+    j := app.invoice_send(p_by, jsonb_build_object('id', i.id, 'email', v_email, 'to', v_to));
   else
     v_to := coalesce(nullif(lower(btrim(coalesce(p ->> 'email', ''))), ''), x.email);
     v_amount := coalesce(v_amount, x.renter_cents);
@@ -110,6 +116,20 @@ create trigger chauffeur_invoice_paid after update of paid_cents on partner_invo
   for each row when (new.partner_id is null and new.total_cents > 0 and new.paid_cents >= new.total_cents and old.paid_cents < old.total_cents)
   execute function app.chauffeur_invoice_paid();
 
+-- cancelled or declined: the unpaid invoice is void, so no reminder goes out and the card page takes nothing
+create or replace function app.chauffeur_closed_void() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  update partner_invoices set status = 'void', voided_at = now(), void_reason = 'Chauffeur booking ' || new.reference || ' ' || new.status
+   where id = new.invoice_id and status <> 'void' and paid_cents = 0;
+  return new;
+end $$;
+revoke all on function app.chauffeur_closed_void() from public, anon, authenticated;
+drop trigger if exists chauffeur_closed_void on chauffeur_requests;
+create trigger chauffeur_closed_void after update of status on chauffeur_requests
+  for each row when (new.invoice_id is not null and new.status in ('cancelled', 'declined'))
+  execute function app.chauffeur_closed_void();
+
 -- the door (staff pages and the connector)
 create function pg_temp.door_add(p_branch text) returns void
 language plpgsql as $f$
@@ -124,6 +144,15 @@ select pg_temp.door_add($b$  if p_call in ('admin_do', 'va_do', 'ops_do') and p_
     return app.chauffeur_bill(p_user, coalesce(p, '{}'::jsonb) - '_va');
   end if;
 $b$);
+
+-- no agent key bills a client
+do $$
+declare d text := pg_get_functiondef('app.agent_guard(text, text, boolean)'::regprocedure);
+        o text := $o$if p_tool in ('airwallex_dispute_submit', 'review_document') and$o$;
+begin
+  if position(o in d) = 0 then raise exception '7413: the agent guard list was not found'; end if;
+  execute replace(d, o, $n$if p_tool in ('airwallex_dispute_submit', 'review_document', 'chauffeur_booking') and$n$);
+end $$;
 
 -- the connector: chauffeur_booking, previewed then confirmed
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
