@@ -10453,10 +10453,10 @@
   "id": "REQ-1082",
   "title": "To do's of finished bookings close by themselves",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 13:57 UTC",
   "done_when": "after the deploy the sweep's first run closes the backlog of finished-booking To do's.",
-  "reason": "Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (6662 block)"
  },
  {
@@ -11073,10 +11073,10 @@
   "id": "REQ-1261",
   "title": "One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)",
   "done_when": "no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.",
-  "reason": "migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
  },
  {

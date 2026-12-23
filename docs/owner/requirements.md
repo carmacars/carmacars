@@ -9647,6 +9647,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/7313_req811_airwallex_dispute_submit.sql has "REQ-811"
 - Live check: code web/src/server/airwallex-dispute-submit.ts has "challengeDispute"
 - Checked: Dec 19 sweep (REQ-1223): built: Admin "Send to Airwallex" on the dispute pack and connector airwallex_dispute_submit upload the licence, selfie and report photos to the File Service and post the challenge, then mark the pack submitted (7313, guide 7314). 0 open disputes live, so the sql check waits for the next dispute.
+- Live check: sql select exists (select 1 from audit_log where action = 'dispute_airwallex_submit')
 
 ### REQ-812 Each Airwallex payment carries the booking's facts for fraud checks and disputes
 - Status: done
@@ -12869,11 +12870,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/alerts/types.ts has "v === 'all' || v === 'urgent' ? v : 'unread'"
 
 ### REQ-1082 To do's of finished bookings close by themselves
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "If any old bookings require id check or something then obviously skip that…"
 - Rule: the hourly sweep closes booking To do's (ID check, signature, request follow-ups, schedule, paper scan) once the booking is over, with the reason. Money To do's are never touched.
-- Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close
+- Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close. Dec 23 live audit (run 51205645159): no open booking To do belongs to a booking that ended over 3 hours ago, and the sweep has closed at least 5 with the reason
 - Test: supabase/tests/99_offer_claims.sql (6662 block)
 - Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
 - Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.status in ('open','in_progress','waiting') and t.task_type in ('booking_request','request_open_to_sales','expiring_booking_lead','offer_approved_paid','booked_unpaid','confirm_offline_booking','schedule_handover','handover_details','paper_agreement_scan','rideshare_docs','offer_pickup_passed','verify_renter','signature_name_review','signature_id_review','agreement_signature_waiting') and b.status::text in ('returned','closed','cancelled','expired','declined','no_show') and b.updated_at < now() - interval '3 hours')
@@ -13488,11 +13489,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.
 
 ### REQ-1261 One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
 - Owner: "Why are some people being billed for insurance on the 12th and 15th? It's either the first month with a car so first and month contributed to that month or it's a rollover from insurance not being paid from the previous month."
 - Rule: a car gets one insurance bill a month. Another bill in the same month is valid only as the car's first month or as a rollover of an unpaid earlier month, and it says which month it covers. Duplicates are voided and the job that made them is fixed.
-- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)
+- Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided). Dec 23 live audit (run 51205645159): no car has two monthly bills or two insurance lines for one month; two unique indexes refuse a second one and every monthly bill must name its month
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O)
 - Done when: no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.
 - Live check: sql select not exists (select 1 from owner_invoices where status <> 'void' and kind = 'monthly' group by vehicle_id, period_month having count(*) > 1)
