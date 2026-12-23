@@ -8814,9 +8814,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5563')
 
 ### REQ-695 Undo an insurer invoice write-off; a total change regenerates the documents
-- Status: in progress
-- Proof: supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql: undo_write_off (insurer_money) and a charge change makes the invoice next version; the agreement follows through agreement_touch (0154); web/src/features/insurance/InsuranceRental.tsx button "Undo the write-off"
-- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
+- Status: done
+- Proof: supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql: undo_write_off (insurer_money) and a charge change makes the invoice next version; the agreement follows through agreement_touch (0154); web/src/features/insurance/InsuranceRental.tsx button "Undo the write-off". Dec 23: the tests cover each point and pass: write off, undo and its history (99_req606_695), the edited invoice sent as version 2 (99_req600), and the signed agreement due again as a new version when the price changes (99_r35u)
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; supabase/tests/99_req600_insurer_rental_edits.sql; supabase/tests/99_r35u_coverage_switch.sql
 - Live check: code supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql has "undo_write_off"
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "I'm trying to edit the total at booking but the invoice won't regenerate / Definitely implement the undo button and add that to the work u need to do."
@@ -12876,6 +12876,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close
 - Test: supabase/tests/99_offer_claims.sql (6662 block)
 - Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
+- Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.status in ('open','in_progress','waiting') and t.task_type in ('booking_request','request_open_to_sales','expiring_booking_lead','offer_approved_paid','booked_unpaid','confirm_offline_booking','schedule_handover','handover_details','paper_agreement_scan','rideshare_docs','offer_pickup_passed','verify_renter','signature_name_review','signature_id_review','agreement_signature_waiting') and b.status::text in ('returned','closed','cancelled','expired','declined','no_show') and b.updated_at < now() - interval '3 hours')
+- Live check: sql select count(*) >= 5 from tasks where completion_note like 'The booking is over (%'
 
 ### REQ-1083 A callback To do closes when the customer is called or texted back
 - Status: done
@@ -13493,6 +13495,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (a voided past month is not remade); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (INV-1222 voided)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O)
 - Done when: no car has two live insurance bills for one month, every bill names its month, and the job cannot make a duplicate.
+- Live check: sql select not exists (select 1 from owner_invoices where status <> 'void' and kind = 'monthly' group by vehicle_id, period_month having count(*) > 1)
+- Live check: sql select not exists (select 1 from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id where l.kind = 'insurance_fee' and i.status <> 'void' and i.vehicle_id is not null and i.kind not in ('credit_note','upfront') group by i.vehicle_id, coalesce(i.period_month, date_trunc('month', i.billing_date)::date) having count(distinct i.id) > 1)
 
 ### REQ-1262 Shareholder owners do nothing by hand in their portals (Dec 21 2026)
 - Status: in progress

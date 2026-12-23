@@ -6983,11 +6983,11 @@
   "id": "REQ-695",
   "title": "Undo an insurer invoice write-off; a total change regenerates the documents",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 (recorded Dec 4 from the chat audit)",
   "done_when": "A test writes off and undoes, then resends a new version; a total edit regenerates both documents.",
-  "reason": "migrations/5561_req606_695_overrides_undo_writeoff.sql: undo_write_off (insurer_money) and a charge change makes the invoice next version; the agreement follows through agreement_touch (0154); web/src/features/insurance/InsuranceRental.tsx button \"Undo the write-off\"",
-  "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
+  "reason": "",
+  "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql; supabase/tests/99_req600_insurer_rental_edits.sql; supabase/tests/99_r35u_coverage_switch.sql"
  },
  {
   "id": "REQ-696",
