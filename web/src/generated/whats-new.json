@@ -1187,6 +1187,7 @@
      "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
      "Chauffeur: \"New booking with card link\" and \"Card link\" email the client a page to pay by card. No licence, ID or date of birth.",
      "A renter who sent the three licence photos is no longer told to upload them again before accepting.",
+     "You get an urgent alert and an email with the booking number when a renter's card payment cannot start.",
      "Money > Company model: Investor forecast (PDF) makes a forecast for investors from today's numbers. Enter the fleet insurance premium first, read the file, then add it in Investors > Documents.",
      "Rentals over 7 days now get their deposit hold on pickup day, or the deposit link when the card is refused.",
      "Staff who had finished the academy can be given field jobs again.",
@@ -1199,6 +1200,7 @@
      "If your bank account is missing its institution or transit number, your home page asks for it. Your pay goes out by itself once you save both.",
      "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
      "The site checks each licence for you. Compare the selfie with the licence photo, then approve.",
+     "Finance: a new urgent To do, \"the renter cannot pay by card\", with the booking number and the reason. Offer e-Transfer and tell an Admin.",
      "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it.",
      "If your portal sent you back to the academy for one new section after you had finished, it is open again."
     ],

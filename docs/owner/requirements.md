@@ -13868,6 +13868,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
 
+### REQ-1290 Tell the Admins at once when a renter cannot pay by card (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 21:45 UTC (Abbas)
+- Owner: "what's going on with the credit cards or payments not being available all the time? It's kind of annoying. Like, make sure that doesn't happen again."
+- Rule: when the card processor refuses to open a payment a renter is making, the Admins and Finance get an urgent alert and To do with the booking number and the reason (at most once every 30 minutes a booking), and the Admins an email. A bank's decline is not this. The cause of Dec 23 is REQ-1271.
+- Proof: supabase/migrations/7426_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts
+- Test: supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts
+- Done when: a payment the processor refuses to open makes one urgent alert with the booking number, live.
+
 ### REQ-1257 Keep pages fresh for Google's January 2027 core update (Dec 21 2026)
 - Status: done
 - Asked: Dec 21 2026 02:17 UTC (Abbas sent instagram.com/p/DhFwa-djh_A, a 7-slide carousel by tommychitchat, with the words "Follow this everywhere")

@@ -114,7 +114,9 @@ export interface AirwallexAdapter extends PaymentsAdapter {
 
 /** REQ-812 (6130): the booking's facts for Airwallex's fraud checks and dispute defence (order, customer, additional_info). */
 export interface AwxRisk { order?: Record<string, unknown>; customer?: Record<string, unknown>; additional_info?: Record<string, unknown> }
-export interface AirwallexOptions { env?: 'prod' | 'demo'; now?: () => number; riskOf?: (bookingId: string) => Promise<AwxRisk | null> }
+export interface AirwallexOptions { env?: 'prod' | 'demo'; now?: () => number; riskOf?: (bookingId: string) => Promise<AwxRisk | null>;
+  /** REQ-1290: Airwallex refused to open a payment a renter is making on a booking: the Admins and Finance are told at once */
+  onRefused?: (bookingId: string, e: unknown) => Promise<void> }
 
 /** the longest a payment waits for the booking's facts (REQ-812): a slow read sends the intent without them */
 const RISK_WAIT_MS = 2000;
@@ -172,7 +174,11 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         }
       }
     };
-    let i = await createOnce(key);
+    let i = await createOnce(key).catch(async (e) => {
+      // never for a saved-card charge (renew false): its caller reports it
+      if (renew && md.booking_id && o.onRefused) await o.onRefused(md.booking_id, e).catch(() => undefined);
+      throw e;
+    });
     const stale = statusOf(i.status) === 'requires_payment_method' && Date.parse(String(i.created_at ?? '')) <= now() - SECRET_LIFE_MS;
     if (stale && renew) {
       // the old one is cancelled first, so a page still open on it can never pay it as well as the new one

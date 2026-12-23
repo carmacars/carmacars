@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
+import { payRefusal } from '../../server/portal/intent-key.ts';
 import { renterCustomer } from './renter-customer.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
 import { cardProvider, holdWindowDays } from './provider.ts';
@@ -190,6 +191,18 @@ test('REQ-1271: a renter with a customer id of the closed processor pays: their 
     assert.equal((await pay(cus)).id, i.id, 'opened again: the same payment, never a second one');
     assert.equal(fake.intents.size, 1);
   }
+});
+
+test('REQ-1290: a payment Airwallex refuses to open is reported with its booking; a saved-card charge is not, and a failed report changes nothing', async () => {
+  const fake = fakeAirwallex(() => T0);
+  const told: string[] = [];
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, () => false), () => T0),
+    { env: 'demo', now: () => T0, onRefused: async (id, e) => { told.push(`${id} ${payRefusal(e)}`); throw new Error('db down'); } });
+  await assert.rejects(a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 1, amountCents: 100, customerId: 'cus_old', description: 'x', idempotencyKey: 'k1' }), /cannot be found/);
+  assert.deepEqual(told, ['b1 pay refused: 400 resource_not_found: The Customer with ID cannot be found.']);
+  await assert.rejects(a.chargeOffSession({ customerId: 'cus_old', paymentMethodId: 'cst_1', amountCents: 100, description: 'x', metadata: { booking_id: 'b1' }, idempotencyKey: 'k2' }));
+  assert.equal(told.length, 1);
+  assert.equal(payRefusal({ status: 400, code: 'x', message: 'ID cus_VdAbc123 cannot be found' }), 'pay refused: 400 x: ID cus_*** cannot be found');
 });
 
 test('REQ-1271: a saved-card charge whose request id was used never goes on under another id', async () => {
