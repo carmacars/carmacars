@@ -185,7 +185,7 @@ select test.eq('a grandfathered pair is passed', app.academy_passed(test.id('hea
 -- 7421: the rule in one function, for an approved field person with one section open and one with two open
 select test.mk_user('gf_done', 'field');
 select test.mk_user('gf_part', 'field');
-update staff_profiles set onboarding_approved_at = now(), functions = array['field'], is_active = true where user_id in (test.id('gf_done'), test.id('gf_part'));
+update staff_profiles set onboarding_approved_at = now(), functions = array['field'], whatsapp_joined = array['team'], is_active = true where user_id in (test.id('gf_done'), test.id('gf_part'));
 insert into academy_sections (slug, title) values ('test-gf-new', 'A new section');
 insert into academy_path_sections (path_code, section_id, sort) select 'field', id, 9999 from academy_sections where slug = 'test-gf-new';
 insert into academy_grandfathered (user_id, section_id)
