@@ -1185,6 +1185,8 @@
      "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
      "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
      "Chauffeur: \"New booking with card link\" and \"Card link\" email the client a page to pay by card. No licence, ID or date of birth.",
+     "Cars worth up to $90,000 now offer the Protection Plan, 01 Motors cars included. To turn one off, use the switch on the car page.",
+     "Some expensive cars no longer offer the plan. An exotic car needs a Black Book value or your value up to $90,000 before it offers it.",
      "A renter who sent the three licence photos is no longer told to upload them again before accepting.",
      "Money > Company model: Investor forecast (PDF) makes a forecast for investors from today's numbers. Enter the fleet insurance premium first, read the file, then add it in Investors > Documents.",
      "Rentals over 7 days now get their deposit hold on pickup day, or the deposit link when the card is refused.",
@@ -1199,6 +1201,7 @@
      "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it."
     ],
     "renters": [
+     "The Protection Plan now shows on more cars when you request a booking.",
      "Car photos show sooner on a phone and use less of your data.",
      "Pages answer a tap sooner on a slow phone."
     ],
