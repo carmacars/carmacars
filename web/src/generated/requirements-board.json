@@ -3156,8 +3156,8 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "Dec 23 (third fix, measured on a local copy built like the live site, not live yet): an animation script measured every card on /cars one by one (1.1 s on a slow phone), now it measures the list item; the first 12 cards are whole and the rest fill in while the browser is idle;...",
-  "test": "web/src/lib/response-budget.test.ts"
+  "reason": "Dec 23 (after deploy run 51241076767 stopped 4z52: a tagline saved in Admin did not show on the home page): every rebuild of a public page now drops the ready pages and the shared reads (web/src/lib/platform/next-cache.mjs, web/src/instrumentation.ts, web/src/lib/db/shared-rea...",
+  "test": "web/src/lib/response-budget.test.ts; web/src/lib/db/friendly.test.ts; web/src/lib/edge/page-cache.test.ts"
  },
  {
   "id": "REQ-319",

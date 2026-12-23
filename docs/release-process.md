@@ -48,6 +48,9 @@ fresh, runs the CI gates, the touched database tests and the touched browser tes
    and notification checks, lint, types and unit tests, then only the database tests and browser tests the change touches
    (`scripts/affected-tests.mjs`). When it touches a shared file it says so, and the thread runs ci.yml with full=true
    instead. The deploy thread merges a head only when `scripts/head-accepted.sh <branch>` says accepted.
+   A branch that changes what a visitor is served from memory (`web/scripts/vps-server.mjs`, `web/src/lib/edge/page-cache.ts`,
+   `web/src/lib/platform/node-edge.ts`, the shared reads) also runs signin.spec.ts and admin.spec.ts against the Node build, as
+   deploy-vps.yml's node-smoke job does: ci.yml tests the Worker build only (Dec 23: 4z52 passed ci.yml and stopped at the deploy).
 3. **A nightly full run.** `nightly.yml` runs the full suite (no deploy) at 01:30 Toronto on the newest release/* branch. A
    break is found the morning after it was merged, by the branch that caused it.
 4. **Date-safe tests.** A changed test must not depend on today's date or the clock (`scripts/check-date-safe.mjs`, run in

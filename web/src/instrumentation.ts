@@ -6,6 +6,18 @@ type Ctx = { routerKind?: string; routePath?: string; routeType?: string };
 
 const CONTROL = /^NEXT_(NOT_FOUND|REDIRECT|HTTP_ERROR_FALLBACK)|^DYNAMIC_SERVER_USAGE|^BAILOUT_TO_CLIENT_SIDE_RENDERING/;
 
+/** REQ-318: a rebuild that reaches a public page (next-cache.mjs) makes this server read the shared public data again and tells the
+ *  website's entry (scripts/vps-server.mjs, over the child process channel) to stop answering from the ready copies. */
+export async function register(): Promise<void> {
+  if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.HOSTING_TARGET !== 'node') return;
+  const [{ tagsTouchPublic }, { publicChanged }] = await Promise.all([import('@/lib/edge/page-cache'), import('@/lib/db/shared-read')]);
+  (globalThis as { __ccRebuilt?: (tags: string[]) => void }).__ccRebuilt = (tags) => {
+    if (!tagsTouchPublic(tags)) return;
+    publicChanged();
+    process.send?.({ publicChangedAt: Date.now() });
+  };
+}
+
 export async function onRequestError(err: unknown, request: Req, context: Ctx): Promise<void> {
   try {
     const e = err as { message?: string; stack?: string; digest?: string } | null;

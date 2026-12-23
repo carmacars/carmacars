@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { friendlyDbError, friendlyText, isRawDbError, maskPersonal } from './friendly.ts';
 import { readFileSync } from 'node:fs';
+import { publicChanged, sharedRead } from './shared-read.ts';
 
 test('the database\'s own refusals pass through as written', () => {
   for (const e of [
@@ -76,4 +77,21 @@ test('REQ-1059: vehicle page availability reads the shared copy, never the datab
   assert.match(av, /\/api\/availability\?p=/);
   assert.match(set, /'search_available'/);
   assert.match(src, /search_available: 60_000/);
+});
+
+test('REQ-318: after a public change a shared read is read again before it answers; one begun before the change is not kept', async () => {
+  let v = 'old'; let release = () => {};
+  const read = (k: string) => sharedRead(k, async () => v);
+  assert.equal(await read('site_settings_public:{}'), 'old');
+  v = 'new';
+  assert.equal(await read('site_settings_public:{}'), 'old', 'kept while nothing changed');
+  publicChanged();
+  assert.equal(await read('site_settings_public:{}'), 'new');
+  const slow = sharedRead('fleet:{}', () => new Promise((r) => { release = () => r('before'); }));
+  publicChanged();
+  assert.equal(await sharedRead('fleet:{}', async () => 'after'), 'after');
+  release(); await slow;
+  assert.equal(await sharedRead('fleet:{}', async () => 'again'), 'after');
+  publicChanged();
+  assert.equal(await sharedRead('fleet:{}', async () => { throw new Error('busy'); }), 'after', 'the last good value while the database fails');
 });

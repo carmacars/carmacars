@@ -102,7 +102,8 @@ export function edgeTtl(pathname: string, status: number, headers: { get(name: s
 
 /** REQ-318 (Dec 23): the pages most visits start on. The server's build has no database, so Next.js renders them on every request
  *  (first byte 0.36 s, /book 1.1 s). The website asks itself for each of them every 30 s (scripts/vps-server.mjs) and a visitor
- *  with no session and no query string gets that copy, so a car put on or taken off still shows within about two minutes. */
+ *  with no session and no query string gets that copy, except one asked for before the
+ *  last change to a public page (`changedAt`): a change saved in Admin shows on the next visit. */
 export const FRONT_PAGES: readonly string[] = ['/', '/cars', '/book'];
 export const FRONT_TTL_S = 60;
 export const FRONT_REFRESH_MS = 15_000;
@@ -113,8 +114,9 @@ export const FRONT_REFRESH_MS = 15_000;
  *  process kept (`startedAt`): a copy from an earlier build names other script files. No tag generation on the server:
  *  a car put on or taken off shows on these pages within that time, or at the next deploy (REQ-847: a restart
  *  of the same build keeps the copies). */
-export function keptCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
+export function keptCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number, changedAt = 0): boolean {
   if (storedAt < startedAt || storedAt > now) return false;
+  if (FRONT_PAGES.includes(pathname) && storedAt <= changedAt) return false;
   const ttl = FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
   return ttl > 0 && now - storedAt < ttl * 1000;
 }

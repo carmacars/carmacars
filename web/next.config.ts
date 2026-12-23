@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 
@@ -40,7 +41,7 @@ const config: NextConfig = {
     }
     return cfg;
   },
-  ...(nodeTarget ? { output: 'standalone' as const } : {}),
+  ...(nodeTarget ? { output: 'standalone' as const, cacheHandler: path.join(process.cwd(), 'src/lib/platform/next-cache.mjs') } : {}),
   // r48 SEO: for crawlers, link previews and SEO tools the metadata (title, description, canonical, Open Graph) is in the
   // first <head>. Next 15.2+ streams it into the body for any agent not on its own short list, which leaves out the AI and
   // answer crawlers and most SEO tools. People keep streaming metadata (with /.*/ for every agent, CI 44879129576

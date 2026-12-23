@@ -257,6 +257,9 @@ test('r50 hotfix 2 (dbbusy): on the server a long-tail page answers from a copy 
     assert.equal(keptCopyFresh(p, start + 1, start, start + 61_000), false, p);
     assert.equal(keptCopyFresh(p, start - 1, start, start + 1_000), false, p);
   }
+  // a copy asked for before a public page changed (an Admin saved a setting, a price, a listing) no longer answers; one from after does
+  assert.equal(keptCopyFresh('/', start + 5, start, start + 100, start + 5), false);
+  assert.equal(keptCopyFresh('/', start + 6, start, start + 100, start + 5), true);
   // a car page keeps Next.js's own cache, and sign-in is never from a copy while the app answers
   for (const p of ['/cars/honda-civic', '/sign-in', '/about']) assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), false, p);
 });
