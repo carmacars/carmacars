@@ -167,8 +167,8 @@ export interface KeptCopy { body: Buffer; storedAt: number }
 export interface KeptCopies {
   /** The page's last good copy (HTML as the app sent it), or null: none, or older than a week. */
   get(key: string, now?: number): Promise<KeptCopy | null>;
-  /** Keeps the page when it has no copy or its copy is older than COPY_REFRESH_MS. Never throws. */
-  put(key: string, body: Buffer, now?: number): Promise<void>;
+  /** Keeps the page when it has no copy or its copy is older than refreshMs (COPY_REFRESH_MS). Never throws. */
+  put(key: string, body: Buffer, now?: number, refreshMs?: number): Promise<void>;
   /** Removes copies older than a week, then the oldest above COPY_MAX_FILES; the number removed. */
   prune(now?: number): Promise<number>;
 }
@@ -189,11 +189,11 @@ export async function keptCopies(dir: string, o: { maxFiles?: number; maxAgeMs?:
         return { body: await gunzip(await fs.readFile(f)), storedAt: st.mtimeMs };
       } catch { return null; }
     },
-    async put(key, body, now = Date.now()) {
+    async put(key, body, now = Date.now(), refreshMs = refresh) {
       try {
         const f = file(key);
         const st = await fs.stat(f).catch(() => null);
-        if (st && now - st.mtimeMs < refresh) return;
+        if (st && now - st.mtimeMs < refreshMs) return;
         const tmp = `${f}.${process.pid}.tmp`;
         await fs.writeFile(tmp, await gzip(body));
         await fs.utimes(tmp, new Date(now), new Date(now));
