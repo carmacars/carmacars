@@ -13486,6 +13486,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1265 lines); web/src/features/caller/call-helper.test.ts
 - Done when: a live call from an adjuster's number shows that adjuster's active claims with a note box on each, and a note typed there is on the rental.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_call_card')
+- Live check: sql select exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.insurer_id is not null and a.kind = 'call' and a.started_at > timestamptz '2026-12-22 23:50Z')
+- Live check: sql select exists (select 1 from insurer_adjusters a, jsonb_array_elements(app.insurer_call_card((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), a.insurer_id, a.id) -> 'claims') c where (c ->> 'mine')::boolean)
+- Live check: sql select exists (select 1 from booking_events e where e.kind = 'insurer_claim' and e.note like 'Note added during a call:%')
 
 ### REQ-1266 Insurance companies and adjusters keep their own profile up to date, like leads (Dec 21 2026)
 - Status: in progress
@@ -13496,6 +13499,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1266 lines)
 - Done when: after a live call with an adjuster, the insurer's page lists the call, and an authorization recorded on a rental appears there with no one typing it.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'insurer_contact_log')
+- Live check: sql select exists (select 1 from insurer_contact_log l join phone_activity a on a.id = l.source_id where l.kind = 'call' and l.auto and a.started_at > timestamptz '2026-12-22 23:50Z')
+- Live check: sql select exists (select 1 from insurer_contact_log l where l.kind = 'authorization' and l.auto and l.created_at > timestamptz '2026-12-22 23:50Z')
+- Live check: sql select exists (select 1 from insurer_contact_log l where l.kind = 'email' and l.auto and l.created_at > timestamptz '2026-12-22 23:50Z')
+- Live check: sql select not exists (select 1 from insurer_authorizations a join bookings b on b.id = a.booking_id where b.insurer_id is not null and a.daily_rate_cents is not null and not exists (select 1 from insurer_contact_log l where l.kind = 'authorization' and l.source_id = a.id))
 
 ### REQ-1267 The rates each insurer and adjuster approved before are kept and shown (Dec 21 2026)
 - Status: in progress
@@ -13506,6 +13513,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)
 - Done when: an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rate_history')
+- Live check: sql select exists (select 1 from insurer_adjusters a, jsonb_array_elements(app.insurer_rate_history(a.insurer_id, a.id)) r where (r ->> 'lines')::int >= 2)
+- Live check: sql select exists (select 1 from insurer_adjusters a where jsonb_array_length(app.insurer_call_card((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), a.insurer_id, a.id) #> '{rates,adjuster}') > 0)
+- Live check: sql select exists (select 1 from insurers i, jsonb_array_elements(app.insurer_billing((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), jsonb_build_object('insurer', i.id)) -> 'adjuster_rates') r where jsonb_array_length(r -> 'rates') > 0)
 
 ### REQ-1260 Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)
 - Status: in progress
@@ -13594,6 +13604,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1235 lines)
 - Done when: on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')
+- Live check: sql select exists (select 1 from inbound_emails e where e.insurer_id is not null and e.received_at > timestamptz '2026-12-22 23:50Z')
+- Live check: sql select exists (select 1 from inbound_emails e where e.insurer_id is not null and jsonb_array_length(app.insurer_unmatched_card((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), e.insurer_id, e.adjuster_id) -> 'rentals') > 0)
+- Live check: sql select exists (select 1 from jsonb_array_elements(app.comms_unmatched((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), '{"days": 90}'::jsonb) -> 'emails') e where jsonb_array_length(e #> '{insurer,rentals}') > 0)
+- Live check: sql select exists (select 1 from jsonb_array_elements(app.comms_unmatched((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), '{"days": 90}'::jsonb) -> 'threads') e where jsonb_array_length(e #> '{insurer,rentals}') > 0)
 
 ### REQ-1236 Partners upload their rental agreements and VIN list and say how they track availability
 - Status: in progress
@@ -13653,6 +13667,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1241 lines)
 - Done when: an Admin presses it on a live replacement and both numbers match.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')
+- Live check: sql select exists (select 1 from bookings b join insurer_invoices i on i.booking_id = b.id where b.insurer_invoice_number = i.invoice_number)
 
 ### REQ-1242 Last request step: offer Book instantly for a complete profile (optional)
 - Status: in progress
