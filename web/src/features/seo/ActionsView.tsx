@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import '@/features/usage/usage.css';
 import { Card, Kv, Table, Tiles, d } from '@/features/admin/ui';
 import { GscCard } from './GscCard';
 import { ctrText, goalShare, indexedShare, num, positionText, type SeoData, type SeoRow, type SeoSitemapRow } from './actions-model';

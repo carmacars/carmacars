@@ -740,3 +740,19 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .inv-paper__totals dd { margin: 0; font-variant-numeric: tabular-nums; }
 .inv-paper__total { font-weight: 700; border-top: 1px solid var(--line); padding-top: var(--s-1); }
 .inv-paper__note { white-space: pre-wrap; }
+
+/* ---------------------------------------------------------------- "More" menu (r32): one primary action, the rest behind it */
+.mm { position: relative; display: inline-block; }
+.mm__btn { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4em; }
+.mm__btn::-webkit-details-marker { display: none; }
+.mm[open] > .mm__btn svg { transform: rotate(180deg); }
+.mm__list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 15rem; max-width: min(22rem, calc(100vw - 2 * var(--gutter))); display: grid; padding: var(--s-1);
+  background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); }
+.mm__item { display: flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-2); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; text-decoration: none; }
+.mm__item:hover, .mm__item:focus-visible { background: var(--grey-100); }
+.mm__item:disabled { color: var(--text-2); cursor: default; }
+@media (max-width: 30rem) { .mm__list { left: auto; right: 0; } }
+
+/* REQ-455: the Rental agreements card keeps its summary in view and folds the editing tools */
+.agreement-tools > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-size: var(--fs-sm); font-weight: 600; }
+.agreement-tools[open] > summary { margin-bottom: var(--s-2); }

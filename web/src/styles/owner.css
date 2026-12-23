@@ -302,3 +302,6 @@
 .ow-fee-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem var(--s-3); align-items: center; cursor: pointer; list-style: none; }
 .ow-fee-sum::-webkit-details-marker { display: none; }
 .ow-fee-sum .ow-meta { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0.2rem var(--s-3); }
+
+/* the choices of a form an owner signs (OwnerForms), as on the field pages */
+.fd-choices { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }

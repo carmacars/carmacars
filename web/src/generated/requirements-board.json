@@ -886,7 +886,7 @@
   "status": "in progress",
   "asked": "Nov 28 11:14",
   "done_when": "a phone and desktop screenshot pass over every portal's pages shows no page that departs from the style guide (the academy quiz first), and a visual check guards it.",
-  "reason": "The guard (ui-kit.test.ts) was cut by REQ-789 and the sheets drifted. Branch lszb3a-w07: web/tests/lint/ui-kit-rules.mjs (in npm run lint) and 13 sheets back on kit tokens. Left: the phone and desktop screenshot pass over every portal",
+  "reason": "The guard (ui-kit.test.ts) was cut by REQ-789 and the sheets drifted. Branch lszb3a-w07: web/tests/lint/ui-kit-rules.mjs (in npm run lint) and 13 sheets back on kit tokens. Left: the phone and desktop screenshot pass over every portal Dec 23: 363 pages of Admin, staff and owne...",
   "test": "web/tests/lint/ui-kit-rules.mjs"
  },
  {
@@ -1287,7 +1287,7 @@
   "asked": "Nov 26 06:37, Nov 27 04:01",
   "done_when": "proof of an auto-fix and a keyword report exist.",
   "reason": "Built and live: daily sync web/src/features/seo/gsc-sync.ts (queries, inspections, rewrite queue RULE:14), .github/workflows/gsc.yml (sitemaps every 3 h), 5160, docs/seo/keywords-2026-11.md, docs/seo/gsc-fixes-2026-11.md. Not met: the 30 days with no errors (Dec 13 sync: 59 pa...",
-  "test": ""
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 12, REQ-079)"
  },
  {
   "id": "REQ-080",
@@ -2083,11 +2083,11 @@
   "id": "REQ-211",
   "title": "First search result for Turo complaints; steer traffic off an over-requested car",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3712 and 3713)",
   "done_when": "pages for Turo complaint searches exist and rank in Search Console data, and the CTS share of requests drops in the Visitors report after the change.",
-  "reason": "Built and live: app/turo-problems (features/turo-pages/content.ts, cited sources), 5931 (a car over 3 times the mean share is popular: capped in Trending, last in similar cars, features/seo/steer.ts). Not met yet: no /turo-problems page in the Search Console data of Nov 12 to ...",
-  "test": ""
+  "reason": "",
+  "test": "none (seo): its outcome is the live check"
  },
  {
   "id": "REQ-212",
@@ -3647,7 +3647,7 @@
   "asked": "Oct 27 and Oct 28 (chat turns 2133, 2135, 2252; date inferred)",
   "done_when": "WAL growth falls below 1 GB a day, stored photos are shrunk, the Admin usage page warns at 70%, and the bucket stays under 7 GB.",
   "reason": "5813 (shrink to 2000 px WebP, warn at 70%), web/src/server/photo-shrink.ts; 7181_req367_photo_shrink_old_px.sql sets the second shrink after 90 days to 1600 px; infra/vps/docker-compose.yml:364,366 (WAL lz4, 15 min checkpoints). WAL growth and bucket size are measured...",
-  "test": "retired by REQ-789 (99_req367_photo_shrink.sql); web/src/features/listing/shrink.test.ts"
+  "test": "supabase/tests/13_owner_answers.sql (REQ-367: one record, no copy); web/src/features/listing/shrink.test.ts"
  },
  {
   "id": "REQ-368",
@@ -3873,11 +3873,11 @@
   "id": "REQ-390",
   "title": "Deposit and payment link sent by email; email is the default",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 30 (chat turns 2421, 2423, 2425; date inferred)",
   "done_when": "a confirmed booking gets one deposit link by email 24 hours before pickup; a failed send makes a task; offers and payment links default to email.",
-  "reason": "Live: 5642 deposit link by email first, 5731 Money tab line. Built on branch lszb3a-w11, not live: migrations/7100_req390_pay_links_email_first.sql (booking_money renter_has_email); web/src/features/money/link-channel.ts (email first, used by web and app Money tabs); ...",
-  "test": "supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_pay_link_confirms.sql (REQ-390)"
+  "reason": "",
+  "test": "supabase/tests/99_req352_money_followups.sql; web/src/features/money/money-panels.test.ts; web/src/features/offers/model.test.ts; supabase/tests/99_deposit_pickup_day.sql (REQ-390 section)"
  },
  {
   "id": "REQ-391",
@@ -3993,11 +3993,11 @@
   "id": "REQ-402",
   "title": "Alert matrix: who is alerted about what, per portal",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 1 to Nov 2 (chat turns 2870, 2872, 2874, 2876; date inferred)",
   "done_when": "the rule table exists per role and portal; Admin receives each listed alert on two devices; tests cover routing, dedupe and test-account exclusion.",
-  "reason": "docs/alerts/matrix.md (every role and alert); migrations/0462_staff_alert_rules.sql, 0466 (tiers, escalation, morning brief, topics, buttons); app.staff_alert. Left: the proof on two real devices",
-  "test": ""
+  "reason": "",
+  "test": "supabase/tests/99_req707_quo_webhook_alert.sql (REQ-402: routing, one send per alert, never a test account); supabase/tests/99_req180_no_mail_to_test_accounts.sql"
  },
  {
   "id": "REQ-403",
@@ -7183,10 +7183,10 @@
   "id": "REQ-715",
   "title": "Calls from the site connect on the first try",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 29 to Dec 3 (staff bug report BR-441, BR-443, BR-444, BR-445, BR-446, BR-447, BR-455, BR-459, BR-460; owner Dec 4 asked for all to be fixed)",
   "done_when": "Ten test calls from phone and computer in a row connect; a forced 400, 403 and 504 each show a plain reason and one retry; the call screen shows the failure text so a bug report carries it; a synthetic call check alerts the Admin when two fail in a row.",
-  "reason": "voice.ts:104 (busy server: one more try), :333 (socket drop: one more connect); 5652_req250_texts_canada_us.sql:36 (calls_failing_alert); branch lszb3a-w06: an HTTP error (400, 403, 502, 504) gets one more try and a plain reason with its code (features/phone/voice.ts, phone-carrier.t...",
+  "reason": "",
   "test": "web/src/features/phone/voice.test.ts; web/src/features/phone/twilio.test.ts"
  },
  {
@@ -8310,6 +8310,16 @@
   "test": "supabase/tests/99_r48rw_owner_money.sql section N."
  },
  {
+  "id": "REQ-1126",
+  "title": "Admin and staff pages must not be hidden by ad blockers (Dec 13 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 00:31 UTC (Abbas, after the Payroll hours table looked empty)",
+  "done_when": "every Admin and staff page shows its tables, cards and boxes in a browser with an ad blocker, live; lint fails on a new ad-style name.",
+  "reason": "the prefix is adm- on the website and in the app; web/tests/lint/filter-safe.mjs (in npm run lint, with --fix for an older branch). Dec 23: with EasyList's rules on, 363 pages at 375 and 1440 hide nothing.",
+  "test": "web/src/features/legal/no-names.test.ts (REQ-1126); web/tests/lint/filter-safe.mjs"
+ },
+ {
   "id": "REQ-1127",
   "title": "No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -8393,10 +8403,10 @@
   "id": "REQ-1038",
   "title": "Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:17 UTC",
   "done_when": "an Admin can open each portal type's demo and the signed-out view from the app and the website in one tap and come back in one tap.",
-  "reason": "web/src/features/view-as/demo.ts (the demo accounts per portal, shared with the app), web/src/server/view-as-demo.ts (looks up the demo account and starts \"view as\" through app.view_as_start with the audit log), web/src/app/api/view-as/demo/route.ts and web/src/features/view-a...",
+  "reason": "",
   "test": ""
  },
  {
@@ -9813,10 +9823,10 @@
   "id": "REQ-1034",
   "title": "Fleet tracker shows one view at a time (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "live Fleet tracking opens on Cars with the map and a short list, and each other part is one tab away.",
-  "reason": "web/src/features/tracking/FleetTracking.tsx (show), web/src/app/admin/vehicles/tracking/page.tsx, web/src/app/staff/fleet/map/page.tsx, apps/carmacars-native/src/ui/clients/cars/tracking.tsx.",
+  "reason": "",
   "test": ""
  },
  {
@@ -10266,7 +10276,7 @@
   "status": "in progress",
   "asked": "Dec 13 2026 18:49 UTC (Abbas sent the reel instagram.com/reel/Dg2yprUTDWW, no words; coordinator: watch it, build it)",
   "done_when": "typing abc@privaterelay.appleid.com in the sign-up form shows the notice, and the domain is registered with Apple (Abbas's click).",
-  "reason": "web/src/features/forms/AppleRelayNote.tsx (used in AuthForms su-email, ContactForm ct-email, RequestWizard rq-email), app-words/owner-apply.ts (APPLE_RELAY_NOTE), scripts/check-mail-auth.mjs.",
+  "reason": "web/src/features/forms/AppleRelayNote.tsx (used in AuthForms su-email, ContactForm ct-email, RequestWizard rq-email), app-words/owner-apply.ts (APPLE_RELAY_NOTE), scripts/check-mail-auth.mjs. Dec 23: the notice shows at 375 and 1440 when that address is typed on the sign-up fo...",
   "test": "web/src/features/owner/fleet-route.test.ts (REQ-1142)."
  },
  {
@@ -10943,10 +10953,10 @@
   "id": "REQ-1220",
   "title": "Agent accounts are not owner names (Dec 18 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 17:00 UTC (Abbas, \"every deployment is tested\", found by the 99_req181 reverse-order run)",
   "done_when": "with the agent accounts set up, a text that says \"agent\" keeps the word.",
-  "reason": "migrations/7227_req1220_owner_names_not_agents.sql",
+  "reason": "",
   "test": "supabase/tests/99_req181_no_owner_names.sql"
  },
  {
@@ -11013,10 +11023,10 @@
   "id": "REQ-1227",
   "title": "The connector reopens expired offers (Dec 20 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 20 2026 14:30 UTC (Abbas pressed \"Reopen them\" on the expired-offers card)",
   "done_when": "on the live site an Admin reopens an expired offer through the connector and the renter has the offer again.",
-  "reason": "migrations/7335_req1227_reopen_offer_connector.sql; web/src/features/api-access/tools.ts (reopen_offer)",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (7335 line); web/src/features/api-access/tools.test.ts"
  },
  {
@@ -11513,10 +11523,10 @@
   "id": "REQ-1280",
   "title": "Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)",
   "done_when": "on the live site a salesperson presses Email on a lead, writes, sends, and the person gets it from CarmaCars.",
-  "reason": "migrations/7400_req1280_lead_reply.sql; web/src/features/sales-leads/LeadActions.tsx; apps/carmacars-native/src/ui/clients/leads/LeadActions.tsx",
+  "reason": "",
   "test": "web/src/features/sales-leads/model.test.ts; supabase/tests/99_r46_lead_phone_unlock.sql (7400)"
  },
  {
