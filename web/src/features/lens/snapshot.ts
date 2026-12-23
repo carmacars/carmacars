@@ -47,8 +47,9 @@ export function snapshotHtml(doc: Document = document): string | null {
     const w = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = dots(n.nodeValue ?? '');
   }
+  // not the site's own stylesheet: 220 KB with no visitor text, and masking it held a slow phone for 100 ms on every page (REQ-939)
   const w = doc.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue && n.nodeValue.length > 5) n.nodeValue = maskText(n.nodeValue);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue && n.nodeValue.length > 5 && n.parentNode?.nodeName !== 'STYLE') n.nodeValue = maskText(n.nodeValue);
   // everything resolves against the site, and nothing moves in the viewer
   const head = copy.querySelector('head');
   if (head) {

@@ -156,3 +156,10 @@ test('REQ-1253: several portals mean the person picks one; the tabs follow the p
   assert.deepEqual(tabsFor(r, 'owner').includes('todo'), false);
   assert.equal(onlyPortal(r, 'owner').admin, false);
 });
+
+test('the page for an unknown address opens the website once, not again for every later screen (REQ-1281)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const src = readFileSync(fileURLToPath(new URL('../../app/+not-found.tsx', import.meta.url).href), 'utf8');
+  assert.match(src, /const \[path\] = useState\(usePathname\(\)\)/);
+});

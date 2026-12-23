@@ -41,7 +41,7 @@ export function partyLines(q: BookingParties | null | undefined, opts: { staff?:
 export const PARTNER_PORTAL = {
   title: 'Partner',
   lead: 'Your cars and prices, the days a car is not free, your rules and insurance, and the agreements to sign.',
-  tabs: { cars: 'Cars and prices', availability: 'Availability', agreements: 'Agreements', rules: 'Rules and insurance' },
+  tabs: { cars: 'Cars and prices', availability: 'Availability', agreements: 'Agreements', files: 'Files and availability', rules: 'Rules and insurance' },
   review: { in_review: 'Waiting for our review', approved: 'Approved', declined: 'Not accepted', retired: 'No longer listed' } as Record<string, string>,
   priceNote: 'A new price goes to CarmaCars to approve. You see your own rate here, not what the renter pays.',
   blockNote: 'Blocked days are off the calendar at once. A day with a booking cannot be blocked: call us to change a booking.',

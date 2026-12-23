@@ -38,7 +38,7 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { EDGE_HEADER, FRONT_PAGES, FRONT_REFRESH_MS, FRONT_TTL_S, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
@@ -74,8 +74,16 @@ try {
 } catch (e) { log(`static files of earlier builds not kept: ${e instanceof Error ? e.message : e}`); }
 
 // ------------------------------------------------------------------ the app
-const app = spawn(process.execPath, [path.join(STANDALONE, 'server.js')], { cwd: STANDALONE, stdio: 'inherit', env: { ...env, PORT: String(INNER), HOSTNAME: '127.0.0.1' } });
+const app = spawn(process.execPath, [path.join(STANDALONE, 'server.js')], { cwd: STANDALONE, stdio: ['inherit', 'inherit', 'inherit', 'ipc'], env: { ...env, PORT: String(INNER), HOSTNAME: '127.0.0.1' } });
 app.on('exit', (code) => { log(`the app stopped (${code}); stopping`); process.exit(code || 1); });
+// REQ-318: when a public page last changed (src/instrumentation.ts): the front pages' copies from before it no longer answer, and new
+// ones are made at once
+let publicChangedAt = 0, frontTimer = null;
+app.on('message', (m) => {
+  if (!(m?.publicChangedAt > 0)) return;
+  publicChangedAt = Math.max(publicChangedAt, m.publicChangedAt);
+  frontTimer ??= setTimeout(() => { frontTimer = null; askFront(); }, 1000).unref();
+});
 let ready = false;
 // r50 hotfix 2 (Nov 25: the container "unhealthy" for over 40 minutes while it served pages, restarted 5 times by the heal
 // agent, each restart emptying the shared reads' memory): ready asked for /robots.txt, which reads the whole sitemap (4 to
@@ -196,15 +204,19 @@ const rewarm = new Rewarm();
 setInterval(() => {
   try { for (const row of crawlWatch.flush()) log(`crawl ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
   try { for (const row of aiBotWatch.flush()) log(`aibot ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
-  for (const k of rewarm.take(3)) {
-    try {
-      const [h, p] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/'))];
-      const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html' }, timeout: 60_000 },
-        (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${safePath(p).slice(0, 120)}`); });
-      r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
-    } catch { /* a path Node refuses to send is dropped */ }
-  }
+  for (const k of rewarm.take(3)) askSelf(k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/')));
+  askFront();
 }, 30_000).unref();
+// a page rendered again by the website itself: WARM (new at each start, never sent out) skips the kept copy
+const WARM = randomUUID();
+function askFront() { if (copies && appUrl) for (const p of FRONT_PAGES) askSelf(appUrl.host, p); }
+function askSelf(h, p) {
+  try {
+    const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html', 'x-cc-warm': WARM }, timeout: 60_000 },
+      (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${safePath(p).slice(0, 120)}`); });
+    r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
+  } catch { /* a path Node refuses to send is dropped */ }
+}
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
 let sitemaps = null;
@@ -429,7 +441,7 @@ async function handle(req, res) {
       return;
     }
     const c = await copies.get(sKey);
-    if (c && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
+    if (c && head('x-cc-warm') !== WARM && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now(), publicChangedAt)) {
       req.resume();
       const h = copyHeaders('fresh'); delete h[STALE_HEADER]; h[EDGE_HEADER] = 'HIT';
       return htmlOut(200, h, c.body);
@@ -491,6 +503,9 @@ async function handle(req, res) {
     if (res.destroyed || !res.socket || res.socket.destroyed) { leave(); req.resume(); return; }
     res.on('close', leave);
   }
+  // a front page's copy is dated when it was asked for: one the app was still making when something changed is not taken for new
+  const askedAt = Date.now();
+  const keep = (raw) => FRONT_PAGES.includes(pathname) ? copies.put(sKey, raw, askedAt, askedAt - publicChangedAt < FRONT_TTL_S * 1000 ? 0 : FRONT_REFRESH_MS) : copies.put(sKey, raw);
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
   const up = http.request({ host: '127.0.0.1', port: INNER, method, path: req.url, headers }, (r) => {
     if (slow) clearTimeout(slow);
@@ -499,7 +514,7 @@ async function handle(req, res) {
     const worthy = () => sKey && html && staleWorthy(status, { get: (n) => { const v = r.headers[n]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : String(v); } });
     const collect = (done) => { const chunks = []; r.on('data', (c) => chunks.push(c)); r.on('error', () => done(null)); r.on('end', () => done(Buffer.concat(chunks))); };
     // the copy was already sent (the app was slow): its answer, when good, is the copy from now on
-    if (answered) { collect((raw) => { if (raw && worthy()) copies.put(sKey, raw); }); return; }
+    if (answered) { collect((raw) => { if (raw && worthy()) keep(raw); }); return; }
     const h = {};
     for (const [k, v] of Object.entries(r.headers)) if (!HOP.has(k) && v !== undefined) h[k] = v;
     Object.assign(h, secHeaders());
@@ -534,7 +549,7 @@ async function handle(req, res) {
     }
     if (answered || res.headersSent) { r.resume(); return; }
     answered = true;
-    streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) copies.put(sKey, raw); });
+    streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) keep(raw); });
   });
   up.on('error', () => {
     if (slow) clearTimeout(slow);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import { useApp } from '@/app-state';
 import { usePortalAct } from '@/api/portal';
 import { Button, Card, Notice, useReducedMotion } from '@/ui/kit';
 import { color, font, radius, space, type } from '@/theme';
@@ -9,14 +10,14 @@ import type { ClientComp } from '../types';
 import { Rolling } from './AnimatedNumber';
 import { GAMES } from './games';
 import { Why } from './Why';
-import { gameLine, pointsWhere, type GamePlay, type GamePortal, type GameState } from './rules';
+import { GAME_TITLE } from '../../../../../../web/src/features/app-words/owner-money.ts';
+import { gameLine, pointsWhere, PRACTICE, practicePlay, type GamePlay, type GamePortal, type GameState } from './rules';
 
 // features/rewards/RewardsGameClient.tsx: the game card in Rewards. Play asks the database for a play (the day's cap,
 // the prize drawn there, the points credited there); then the game of that play runs here only to show the prize, and
 // the balance rolls up to the new total with the confetti (the website's "tier" moment). A double tap never plays twice
 // (the button is busy, the database locks).
-const TITLE: Record<string, string> = { wheel: 'Spin the wheel', scratch: 'Scratch the card', blackjack: 'Beat the dealer', cups: 'Find the ball', plinko: 'Drop the disc', pack: 'Rip the pack',
-  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box', jar: 'Guess the cookies' };
+const TITLE = GAME_TITLE;
 
 /** features/motion/moment.ts "tier": the ring bursts round the check and the confetti falls; 1600 ms, fading over the
  *  last 300; over the card, never blocking it. Nothing plays with Reduce Motion. */
@@ -52,8 +53,10 @@ function TierMoment({ onDone }: { onDone: () => void }) {
   );
 }
 
-export const RewardsGameClient: ClientComp<{ portal: GamePortal; initial: GameState }> = ({ p }) => {
+export const RewardsGameClient: ClientComp<{ portal: GamePortal; initial: GameState; practice?: boolean }> = ({ p }) => {
   const act = usePortalAct();
+  // REQ-1253: Preview as is read only, so a play there was refused: it is a practice game instead
+  const practice = !!useApp().preview || !!p.practice;
   const reduced = useReducedMotion();
   const portal = p.portal;
   const [st, setS] = useState<GameState>(p.initial);
@@ -67,7 +70,9 @@ export const RewardsGameClient: ClientComp<{ portal: GamePortal; initial: GameSt
 
   const go = async () => {
     if (busy) return;
-    setError(null); setBusy(true);
+    setError(null);
+    if (practice) { once.current = false; setRevealed(false); setPlay(practicePlay(st, Object.keys(GAMES))); return; }
+    setBusy(true);
     const r = await act<GamePlay>('fn', 'smisc.rewardsGame', { portal });
     setBusy(false);
     if (!r.ok) { setError(r.message); return; }
@@ -85,7 +90,7 @@ export const RewardsGameClient: ClientComp<{ portal: GamePortal; initial: GameSt
     if (!reduced) setMoment((n) => n + 1);
     if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
   };
-  const disabled = !st.on || st.left <= 0;
+  const disabled = !st.on || (!practice && st.left <= 0);
   const Game = play ? GAMES[play.game] : undefined;
   return (
     <Card testID="rewards-game" style={{ overflow: 'hidden' }}>
@@ -112,17 +117,17 @@ export const RewardsGameClient: ClientComp<{ portal: GamePortal; initial: GameSt
       {play && revealed ? (
         <View style={s.won} accessibilityLiveRegion="polite" testID="rewards-game-won">
           <Text style={type.h2}>+{play.prize.points.toLocaleString('en-CA')} points</Text>
-          <Text style={type.small}>{play.credited ? 'Added to your points.' : pointsWhere(play, portal)}</Text>
+          <Text style={type.small}>{practice ? PRACTICE.won : play.credited ? 'Added to your points.' : pointsWhere(play, portal)}</Text>
         </View>
       ) : null}
       {!play || revealed ? (
         <View style={{ marginTop: space.sm }}>
           <Button label={st.played_today > 0 && st.left > 0 ? 'Play again' : 'Play now'} onPress={() => void go()} disabled={disabled} busy={busy}
-            hint={!st.on ? 'The games are off for now' : st.left <= 0 ? 'Come back tomorrow' : undefined} testID="rewards-game-play" />
-          <Why why={!st.on ? 'The games are off for now' : st.left <= 0 ? 'Come back tomorrow' : null} testID="why-rewards-game" />
+            hint={!st.on ? 'The games are off for now' : disabled ? 'Come back tomorrow' : undefined} testID="rewards-game-play" />
+          <Why why={!st.on ? 'The games are off for now' : disabled ? 'Come back tomorrow' : null} testID="why-rewards-game" />
         </View>
       ) : null}
-      <Text style={[type.small, { marginTop: space.sm }]} testID="rewards-game-line">{gameLine(st)}</Text>
+      <Text style={[type.small, { marginTop: space.sm }]} testID="rewards-game-line">{practice && st.on ? PRACTICE.line : gameLine(st)}</Text>
       {error ? <View style={{ marginTop: space.sm }} testID="rewards-game-error"><Notice tone="warn">{error}</Notice></View> : null}
       <Text style={[type.small, { fontSize: 12, marginTop: space.sm }]}>{pointsWhere(st, portal)} Points are never cash: they come off a rental charge only, from 500 points.</Text>
       {moment ? <TierMoment key={moment} onDone={() => setMoment(0)} /> : null}

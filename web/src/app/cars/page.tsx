@@ -5,6 +5,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
 import { FleetBrowser } from '@/features/fleet/FleetBrowser';
 import { ListsBar } from '@/features/car-lists/CarLists';
+import { listCar } from '@/features/fleet/list-car';
 import { FLEET } from '@/features/fleet/fleet-copy';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -40,7 +41,7 @@ export default async function Fleet() {
         </div>
       </section>
       <Suspense fallback={<div className="wrap section--tight"><ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div></li>)}</ul></div>}>
-        <FleetBrowser cars={fleet} labels={labels} classes={used} maxDays={f.max_rental_days} gate={f.phone_gate ?? null} />
+        <FleetBrowser cars={fleet.map(listCar)} labels={labels} classes={used} maxDays={f.max_rental_days} gate={f.phone_gate ?? null} />
       </Suspense>
       <ListsBar />
       {/* every make's vehicle page (migration 0097): its models, years and trims, with our cars */}

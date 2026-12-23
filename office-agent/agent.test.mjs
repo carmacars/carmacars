@@ -157,6 +157,11 @@ test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file
   const { browserCommand } = await import('./agent.mjs');
   const fin = browserCommand('finance', '/s', '/pw.js', () => true);
   assert.match(fin, /--browser chromium .*--user-data-dir \/s\/browser --output-dir \/s\/downloads --secrets \/s\/browser-secrets.env$/);
+  // REQ-1231: with no sign-in (or an empty one) Finance is told to leave the 407 account alone
+  const { signin407 } = await import('./agent.mjs');
+  assert.match(signin407('finance', '/s', () => "CARMA_407_USER='u1'\nCARMA_407_PASSWORD='p1'\n"), /is set up/);
+  for (const f of [() => { throw new Error('ENOENT'); }, () => "CARMA_407_USER='u1'\nCARMA_407_PASSWORD=''\n"]) assert.match(signin407('finance', '/s', f), /NOT set up/);
+  assert.equal(signin407('growth', '/s', () => ''), '');
   const growth = browserCommand('growth', '/s', '/pw.js', () => true);
   assert.doesNotMatch(growth, /secrets/, 'REQ-1232: only Finance gets the 407 sign-in and the card names');
   assert.match(growth, /--user-data-dir \/s\/browser-growth --output-dir \/s\/downloads-growth/);
@@ -172,4 +177,11 @@ test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file
   assert.throws(() => withDownload({ method: 'tools/call', params: { name: 'read_toll_notice', arguments: { file: '../agents.env' } } }, dir), /only the name/);
   const other = { method: 'tools/call', params: { name: 'whoami', arguments: { file: 'x' } } };
   assert.equal(withDownload(other, dir), other);
+});
+
+test('REQ-1276: the log names no customer (it is read in a public CI run), and old lines are cut to their number', () => {
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  for (const line of src.split('\n').filter((l) => /\blog\(/.test(l))) assert.doesNotMatch(line.split('//')[0], /item\.(title|detail)|\.summary|\bwhy\b/, line.trim());
+  const sh = readFileSync(new URL('../scripts/deploy/agents.sh', import.meta.url), 'utf8').split('\n').filter((l) => l.includes('sk-ant-(hidden)'));
+  assert.ok(sh.length > 0 && sh.every((l) => l.includes('takes')));
 });

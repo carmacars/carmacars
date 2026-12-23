@@ -29,5 +29,11 @@ export const DEMOS: readonly Demo[] = [
 ];
 
 export const demoOf = (key: string): Demo | undefined => DEMOS.find((d) => d.key === key);
+const DEMO_EMAILS = new Set(DEMOS.flatMap((d) => d.as?.emails ?? []));
+/** REQ-1253: the one read made with the demo account's own id besides view-as.ts READS: the state of the Rewards game (without
+ *  it every Rewards page in a preview had no game). Demo accounts only: for a real person the same call also moves points
+ *  they have waiting, so it stays refused. A play is never allowed: the preview draws a practice game (game-model.ts). */
+export const demoGameRead = (email: string, fn: string, args: Record<string, unknown>): boolean =>
+  fn === 'server_rewards_game' && args.p_action === 'state' && DEMO_EMAILS.has(email.toLowerCase());
 /** The short line on the preview banner. */
 export const previewLine = (label: string) => `Previewing as ${label}. Read only.`;

@@ -51,9 +51,21 @@ export async function toGeneration(base: string, make: string, model: string, ye
   if (!g && !(await generations(make, model)).length) {
     const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as { redirect?: string } | null;
     const slug = m?.redirect?.split('/').pop();
-    if (slug && slug !== model && ok(slug)) permanentRedirect([base, make, slug, year, ...tail].join('/'));
+    if (slug && slug !== model && ok(slug)) permanentRedirect(await movedTo(base, make, slug, String((await generationOf(make, slug, Number(year)))?.last ?? year), tail));
   }
-  if (g && g.last !== Number(year)) permanentRedirect([base, make, model, String(g.last), ...tail].join('/'));
+  if (g && g.last !== Number(year)) permanentRedirect(await movedTo(base, make, model, String(g.last), tail));
+}
+/** Where an address of another spelling or an older year ends, in one redirect: an old trim, place or colour tail (two or more
+ *  segments) goes straight to its final page, never to an address that redirects again. */
+async function movedTo(base: string, make: string, model: string, year: string, tail: string[]): Promise<string> {
+  const to = tail.length > 1 ? await oldTrimPath(make, model, year, tail) : null;
+  return to ? `${base}${to.slice('/cars'.length)}` : [base, make, model, year, ...tail].join('/');
+}
+/** The live page of an old address below a year (<trim>/<place>[/<colour>], <trim>/colour/<colour>): the year in that place, else closestPath. */
+export async function oldTrimPath(make: string, model: string, year: string, tail: string[]): Promise<string | null> {
+  const place = tail[1];
+  const p = place && place !== 'colour' ? await yearPlacePage(make, model, year, place) : null;
+  return p && !('redirect' in p) ? p.path : closestPath(make, model, year);
 }
 
 /** 2000 (demand steering): the popular cars' ids, once a request; a failed read steers nothing. */

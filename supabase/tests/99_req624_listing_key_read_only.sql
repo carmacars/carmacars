@@ -153,6 +153,8 @@ update bookings set is_placeholder = true, placeholder_reason = 'Insurer hold', 
 select test.eq('2 a declined request and an internal hold are not in the list', (select count(*) from jsonb_array_elements(pg_temp.r78('a', 'partner_leads') -> 'data' -> 'leads') l where l -> 'car' ->> 'model' like '%r78_a'), 2::bigint);
 select test.eq('2 past days are refused', pg_temp.r78('a', 'partner_availability', '{"from": "2026-01-01"}') ->> 'code', 'refused');
 update channel_partners set calls_per_minute = 1 where name = 'R1278 Sauga';
+-- two more calls: the first can open a new minute (Dec 23: CI crossed one here), the second is over the limit of 1
+select count(pg_temp.r78('b', 'partner_leads'));
 select test.eq('2 a partner over its calls a minute is refused', pg_temp.r78('b', 'partner_leads') ->> 'code', 'rate');
 select pg_temp.adm('channel_key_revoke', jsonb_build_object('id', (select id from channel_keys where key_hash = encode(sha256(convert_to((select k from r78k where who = 'a'), 'UTF8')), 'hex'))));
 select test.eq('2 a revoked key is refused at once', pg_temp.r78('a', 'partner_leads') ->> 'code', 'key');

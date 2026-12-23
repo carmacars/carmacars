@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -527,3 +527,109 @@ jobs:
           vault_set app_review_password "$PW" "App Review demo renter verify-appreview@carmacars.ca (apps-native review-account)"
           cd apps/carmacars-native
           APP_REVIEW_PASSWORD="$PW" bundle exec fastlane ios review
+
+  # REQ-1281 (Abbas Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
+  # testers' phones, from App Store Connect. Logs are public: only the version, the iOS version and the stack are printed.
+  crash-reports:
+    if: inputs.platform == 'crash-reports'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Crashes from TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node apps/carmacars-native/scripts/crash-reports.mjs
+
+  # REQ-1281: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
+  # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
+  # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
+  tour-site:
+    if: inputs.platform == 'sim-tour'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - run: tar -czf "$RUNNER_TEMP/site.tgz" --exclude=.next/cache --exclude=.next/standalone -C web .next
+      - uses: actions/upload-artifact@v4
+        with: { name: tour-site, retention-days: 1, path: "${{ runner.temp }}/site.tgz" }
+
+  sim-tour:
+    if: inputs.platform == 'sim-tour'
+    needs: tour-site
+    runs-on: xcode-27
+    timeout-minutes: 100
+    permissions:
+      contents: write   # the pictures of the seeded screens go to the app-shots branch
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:54322/tour
+      CARMACARS_LOCAL_DB: tour
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - name: Newest Xcode on the runner
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: The local site, its database and the app, side by side
+        run: |
+          mkdir -p build
+          (
+            set -e
+            brew list postgresql@16 >/dev/null 2>&1 || brew install -q postgresql@16
+            export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+            cd ../../web
+            npm ci --no-audit --no-fund
+            cp .env.example .env.local
+            bash scripts/local-db.sh up
+          ) > build/site.log 2>&1 &
+          site=$!
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean > build/prebuild.log 2>&1 || { tail -40 build/prebuild.log; exit 1; }
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet || exit 1
+          killall XCBBuildService SourceKitService java 2>/dev/null || true
+          wait $site || { echo "::error::the local site did not build"; tail -60 build/site.log; exit 1; }
+          tail -3 build/site.log
+      - uses: actions/download-artifact@v4
+        with: { name: tour-site, path: "${{ runner.temp }}/site" }
+      # the first look has its result out before the long part starts
+      - name: First look, renter
+        timeout-minutes: 30
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: |
+          (cd ../../web && tar -xzf "$RUNNER_TEMP/site/site.tgz" && PORT=3000 NODE_OPTIONS=--max-old-space-size=1500 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3000/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
+          app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
+          # a Simulator's first start put the Mac at a load of 700 for ten minutes and the app looked stuck (Dec 23): wait for it
+          for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 20 ] && break; sleep 15; done; echo "load $l"
+          xcrun simctl install "$id" "$app"
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          # what the Mac is doing, sent every minute: when it drops out, its own log is lost
+          (while sleep 60; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
+          node scripts/sim-tour.mjs --udid "$id" --out build/tour --who renter --max 12 --minutes 6
+      - name: Its pictures
+        if: always()
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+      - name: Tour
+        if: always() && env.SIM != ''
+        timeout-minutes: 40
+        run: node scripts/sim-tour.mjs --udid "$SIM" --out build/tour --who renter,sales,admin,owner,field --minutes 30
+      - name: Pictures and result to the app-shots branch
+        if: always()
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"

@@ -4,7 +4,7 @@
   "pages": [
     { "path": "/", "portal": "public", "ttfb_ms": 200, "fcp_ms": 1800, "baseline": "first byte 27 to 60 ms (r48)" },
     { "path": "/cars", "portal": "public", "ttfb_ms": 200, "fcp_ms": 1800, "baseline": "first byte 27 to 60 ms (r48)" },
-    { "path": "/cars/mercedes-benz-c300", "portal": "public", "ttfb_ms": 200, "fcp_ms": 1800, "baseline": "first byte 27 to 60 ms (r48)" },
+    { "path": "/cars/mercedes-benz-c300", "portal": "public", "ttfb_ms": 400, "fcp_ms": 1800, "baseline": "live first byte p75 139, 187 and 321 ms (audits Dec 22 to 23; median 187, times 2). Was 200 from a local measurement (r48, 27 to 60 ms). Not a ready copy like / and /cars: rendered at each visit, so its price and dates are current" },
     { "path": "/book", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
     { "path": "/how-it-works", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
     { "path": "/sign-in", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },

@@ -36,6 +36,7 @@ interface PayLinkRow { id: string; covers: string; amount_cents: number; booking
   renter: { id: string; legal_name: string; email: string | null; mobile: string | null; customer_id: string | null } }
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
+const PUBLIC_TOOLS = new Set(['set_setting', 'publish_car', 'unlist_car', 'set_car_rates', 'set_car_fee', 'set_car_status', 'approve_owner_car']);
 const BOOK_NOW_TOOLS = ['send_offer', 'create_offer', 'book_offer_now', 'revive_booking'];
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method?: string; params?: Record<string, unknown> };
@@ -95,7 +96,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'carmacars', title: 'CarmaCars', version: '1.0.0' },
-        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here. Every call is logged with the values before and after, as the person whose key it is.'
+        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here, except payout_run_release_once, which works once, for one run the owner approved. Every call is logged with the values before and after, as the person whose key it is.'
       }));
     }
     case 'notifications/initialized': case 'notifications/cancelled':
@@ -151,8 +152,8 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'pay_link_cancel') r = await payLinkCancel(r.result as Record<string, unknown>);
       // REQ-1129 (6761): a card switched on, frozen or closed is changed at Airwallex now, not at the next tick
       if (r.ok && name === 'staff_card_switch' && (r.result as { done?: boolean } | undefined)?.done) await (await import('@/server/staff-cards')).runStaffCards().catch(() => undefined);
-      // r50 hotfix2 (5112): a setting changed through the connector reaches every page, as Admin > Settings does
-      if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
+      // r50 hotfix2 (5112), REQ-318: a setting, a price or a listing changed through the connector reaches every page, as in Admin
+      if (r.ok && PUBLIC_TOOLS.has(name) && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
       // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does
       if (r.ok && name === 'update_renter') r = await renterSignIn(r);
       // REQ-863 (6372): a confirmed change_signin_email: the sign-in service takes the address and the set-password link goes there

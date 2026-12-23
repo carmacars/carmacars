@@ -926,7 +926,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code not in ('staff_expense_submitted', 'staff_expense_approved', 'staff_expense_declined') -- whose money (3720), built in 99_r50_field_reimbursements
       and c.code not in ('renter_checkin_reminder', 'renter_checkin_followup', 'staff_checkin_booked', 'staff_checkin_today') -- check-in visits (4001), built in 99_r50_checkins
       and c.code not in ('staff_townhall_invite', 'staff_townhall_cancelled') -- calendar invites (5000), built in 99_r50_calendar_invites
-      and c.code <> 'investor_document_updated' -- investor documents (4301), built in 99_r50_investor_library
+      and c.code <> 'investor_document_updated' -- investor documents (4301), built in 99_r50_company_documents (section 9)
       and c.code not in ('owner_stage_your_turn', 'owner_stage_nudge', 'staff_owner_stage_stalled') -- the owner pipeline (4511, 4512), built in 99_r50op_owner_pipeline
       and c.code not in ('staff_resignation_confirmed', 'staff_resignation_received', 'staff_resignation_withdrawn') -- resign (5020, 5021), built in 99_r50_resign
       and c.code not in ('admin_company_document_to_sign', 'admin_company_document_signed') -- company documents (5060, 5061), built in 99_r50_company_documents

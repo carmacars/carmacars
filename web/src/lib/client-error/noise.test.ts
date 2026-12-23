@@ -36,6 +36,15 @@ test('REQ-1059: a thrown value that is not an Error is described, not "Unknown e
   assert.equal(describeThrown(undefined), 'Non-error thrown: undefined');
   assert.equal(describeThrown('plain text'), 'plain text');
   assert.equal(describeThrown(42), 'Non-error thrown: number 42');
+  // an error made in another window (an iframe, an extension's script) keeps its name and stack, so whose it is can be told
+  const { asError, foreignError } = await import('./noise.ts');
+  const other = (await import('node:vm')).runInNewContext("const e = new TypeError('not allowed'); e.stack = 'fill@webkit-masked-url://hidden/:2:1234'; e") as unknown;
+  assert.equal(other instanceof Error, false);
+  assert.equal(asError(other)?.message, 'not allowed');
+  assert.equal(foreignError('https://carmacars.ca', null, asError(other)?.stack), true);
+  assert.equal(asError({ code: 4 }), null);
+  const listener = (await import('node:fs')).readFileSync(new URL('./Listener.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(listener, /instanceof Error/);
   const src = (await import('node:fs')).readFileSync(new URL('./report.ts', import.meta.url), 'utf8');
   assert.match(src, /describeThrown\(e\)/);
   assert.doesNotMatch(src, /'Unknown error'/);

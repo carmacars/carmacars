@@ -3,7 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Crypto from 'expo-crypto';
 import { color, radius, space, TOUCH, type } from '@/theme';
-import { Button, Field, Notice, Small, Wrap } from '@/ui/kit';
+import { Button, Field, Notice, Small, Words, Wrap } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp, ClientCtx } from '../types';
 import { placeCall } from '../sphone/voice';
@@ -59,10 +59,10 @@ export interface ContactProps { phone: string | null | undefined; name?: string 
 function Control({ kind, look, label, onPress, testID, children, quiet }: { kind: 'call' | 'text'; look: 'buttons' | 'icons' | 'link'; label: string; onPress: () => void; testID: string; children?: ReactNode; quiet?: boolean }) {
   const icon = kind === 'call' ? <PhoneIcon /> : <BubbleIcon />;
   if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.icon}>{icon}</Pressable>;
-  if (look === 'link') return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.link}>{typeof children === 'string' || !children ? <Text style={[type.body, { color: color.ink, textDecorationLine: 'underline' }]}>{children}</Text> : children}</Pressable>;
+  if (look === 'link') return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.link}><Words style={[type.body, { color: color.ink, textDecorationLine: 'underline' }]}>{children}</Words></Pressable>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => [s.pill, quiet ? null : s.ghost, pressed && { backgroundColor: color.field }]}>
-      {icon}{typeof children === 'string' || !children ? <Text style={[type.button, { color: color.ink }]} numberOfLines={1}>{children}</Text> : children}
+      {icon}<Words style={[type.button, { color: color.ink }]}>{children}</Words>
     </Pressable>
   );
 }

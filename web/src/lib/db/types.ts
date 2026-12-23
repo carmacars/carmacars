@@ -4501,6 +4501,7 @@ export type Database = {
           to_management_mode: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps: number | null;
           to_is_shareholder: boolean | null;
+          dated: boolean;
         };
         Insert: {
           id?: string;
@@ -4514,6 +4515,7 @@ export type Database = {
           to_management_mode?: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps?: number | null;
           to_is_shareholder?: boolean | null;
+          dated?: boolean;
         };
         Update: {
           id?: string;
@@ -4527,6 +4529,7 @@ export type Database = {
           to_management_mode?: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps?: number | null;
           to_is_shareholder?: boolean | null;
+          dated?: boolean;
         };
         Relationships: [];
       };
@@ -4799,6 +4802,8 @@ export type Database = {
           insurer_at_fault: string | null;
           insurer_claim_outcome: string | null;
           insurer_rental_budget_cents: number | null;
+          insurer_invoice_number: string | null;
+          car_since: string | null;
         };
         Insert: {
           id?: string;
@@ -5047,6 +5052,8 @@ export type Database = {
           insurer_at_fault?: string | null;
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
+          insurer_invoice_number?: string | null;
+          car_since?: string | null;
         };
         Update: {
           id?: string;
@@ -5295,6 +5302,8 @@ export type Database = {
           insurer_at_fault?: string | null;
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
+          insurer_invoice_number?: string | null;
+          car_since?: string | null;
         };
         Relationships: [];
       };
@@ -9323,6 +9332,8 @@ export type Database = {
           task_id: string | null;
           plates: Json;
           created_at: string;
+          place_results: Json;
+          last_check_at: string | null;
         };
         Insert: {
           id?: string;
@@ -9331,6 +9342,8 @@ export type Database = {
           task_id?: string | null;
           plates?: Json;
           created_at?: string;
+          place_results?: Json;
+          last_check_at?: string | null;
         };
         Update: {
           id?: string;
@@ -9339,6 +9352,8 @@ export type Database = {
           task_id?: string | null;
           plates?: Json;
           created_at?: string;
+          place_results?: Json;
+          last_check_at?: string | null;
         };
         Relationships: [];
       };
@@ -14058,6 +14073,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      id_face_trials: {
+        Row: {
+          id: string;
+          kind: string;
+          front_upload: string | null;
+          selfie_upload: string | null;
+          model: string | null;
+          answer: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind: string;
+          front_upload?: string | null;
+          selfie_upload?: string | null;
+          model?: string | null;
+          answer?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: string;
+          front_upload?: string | null;
+          selfie_upload?: string | null;
+          model?: string | null;
+          answer?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      id_reviews: {
+        Row: {
+          id: string;
+          booking_id: string;
+          driver_id: string;
+          front_upload: string;
+          back_upload: string;
+          selfie_upload: string;
+          face: string;
+          decision: string;
+          reasons: string[];
+          model: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          driver_id: string;
+          front_upload: string;
+          back_upload: string;
+          selfie_upload: string;
+          face: string;
+          decision: string;
+          reasons?: string[];
+          model?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          driver_id?: string;
+          front_upload?: string;
+          back_upload?: string;
+          selfie_upload?: string;
+          face?: string;
+          decision?: string;
+          reasons?: string[];
+          model?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       identity_verifications: {
         Row: {
           id: string;
@@ -14139,6 +14226,8 @@ export type Database = {
           linked_by: string | null;
           linked_at: string | null;
           created_at: string;
+          insurer_id: string | null;
+          adjuster_id: string | null;
         };
         Insert: {
           id?: string;
@@ -14157,6 +14246,8 @@ export type Database = {
           linked_by?: string | null;
           linked_at?: string | null;
           created_at?: string;
+          insurer_id?: string | null;
+          adjuster_id?: string | null;
         };
         Update: {
           id?: string;
@@ -14175,6 +14266,8 @@ export type Database = {
           linked_by?: string | null;
           linked_at?: string | null;
           created_at?: string;
+          insurer_id?: string | null;
+          adjuster_id?: string | null;
         };
         Relationships: [];
       };
@@ -14610,6 +14703,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          last_contact_at: string | null;
         };
         Insert: {
           id?: string;
@@ -14622,6 +14716,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          last_contact_at?: string | null;
         };
         Update: {
           id?: string;
@@ -14634,6 +14729,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          last_contact_at?: string | null;
         };
         Relationships: [];
       };
@@ -14688,6 +14784,48 @@ export type Database = {
           created_at?: string;
           vehicle?: string | null;
           class_code?: string | null;
+        };
+        Relationships: [];
+      };
+      insurer_contact_log: {
+        Row: {
+          id: string;
+          insurer_id: string;
+          adjuster_id: string | null;
+          booking_id: string | null;
+          kind: string;
+          auto: boolean;
+          body: string;
+          source_id: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          insurer_id: string;
+          adjuster_id?: string | null;
+          booking_id?: string | null;
+          kind: string;
+          auto?: boolean;
+          body: string;
+          source_id?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          insurer_id?: string;
+          adjuster_id?: string | null;
+          booking_id?: string | null;
+          kind?: string;
+          auto?: boolean;
+          body?: string;
+          source_id?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -15022,6 +15160,7 @@ export type Database = {
           claims_email: string | null;
           claims_phone: string | null;
           never_email: boolean;
+          last_contact_at: string | null;
         };
         Insert: {
           id?: string;
@@ -15038,6 +15177,7 @@ export type Database = {
           claims_email?: string | null;
           claims_phone?: string | null;
           never_email?: boolean;
+          last_contact_at?: string | null;
         };
         Update: {
           id?: string;
@@ -15054,6 +15194,7 @@ export type Database = {
           claims_email?: string | null;
           claims_phone?: string | null;
           never_email?: boolean;
+          last_contact_at?: string | null;
         };
         Relationships: [];
       };
@@ -16626,6 +16767,24 @@ export type Database = {
           by_user?: string | null;
           started_at?: string;
           until?: string;
+        };
+        Relationships: [];
+      };
+      licence_read_tries: {
+        Row: {
+          upload_id: string;
+          tries: number;
+          tried_at: string;
+        };
+        Insert: {
+          upload_id: string;
+          tries?: number;
+          tried_at?: string;
+        };
+        Update: {
+          upload_id?: string;
+          tries?: number;
+          tried_at?: string;
         };
         Relationships: [];
       };
@@ -22236,6 +22395,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      partner_files: {
+        Row: {
+          id: string;
+          partner_id: string;
+          kind: string;
+          title: string | null;
+          document_id: string | null;
+          vins: string[];
+          added_by: string | null;
+          removed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          partner_id: string;
+          kind: string;
+          title?: string | null;
+          document_id?: string | null;
+          vins?: string[];
+          added_by?: string | null;
+          removed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          partner_id?: string;
+          kind?: string;
+          title?: string | null;
+          document_id?: string | null;
+          vins?: string[];
+          added_by?: string | null;
+          removed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       partner_invites: {
         Row: {
           id: string;
@@ -22936,6 +23131,9 @@ export type Database = {
           site_synced_at: string | null;
           rentalcover_enabled: boolean;
           whatsapp_group_name: string | null;
+          availability_method: string | null;
+          availability_detail: string | null;
+          availability_updated_at: string | null;
         };
         Insert: {
           id?: string;
@@ -22976,6 +23174,9 @@ export type Database = {
           site_synced_at?: string | null;
           rentalcover_enabled?: boolean;
           whatsapp_group_name?: string | null;
+          availability_method?: string | null;
+          availability_detail?: string | null;
+          availability_updated_at?: string | null;
         };
         Update: {
           id?: string;
@@ -23016,6 +23217,9 @@ export type Database = {
           site_synced_at?: string | null;
           rentalcover_enabled?: boolean;
           whatsapp_group_name?: string | null;
+          availability_method?: string | null;
+          availability_detail?: string | null;
+          availability_updated_at?: string | null;
         };
         Relationships: [];
       };
@@ -24486,6 +24690,8 @@ export type Database = {
           answered_mark_by: string | null;
           unanswered_alerted_at: string | null;
           automated: boolean;
+          insurer_id: string | null;
+          adjuster_id: string | null;
         };
         Insert: {
           id?: string;
@@ -24519,6 +24725,8 @@ export type Database = {
           answered_mark_by?: string | null;
           unanswered_alerted_at?: string | null;
           automated?: boolean;
+          insurer_id?: string | null;
+          adjuster_id?: string | null;
         };
         Update: {
           id?: string;
@@ -24552,6 +24760,8 @@ export type Database = {
           answered_mark_by?: string | null;
           unanswered_alerted_at?: string | null;
           automated?: boolean;
+          insurer_id?: string | null;
+          adjuster_id?: string | null;
         };
         Relationships: [];
       };
@@ -43561,6 +43771,10 @@ export type Database = {
       server_hiring_prefill: { Args: { p_token: string; p_slug: string }; Returns: Json };
       server_hiring_sales_offer: { Args: { p_token: string }; Returns: Json };
       server_hiring_sales_yes: { Args: { p_token: string }; Returns: Json };
+      server_id_face_trial_due: { Args: { p_limit: number }; Returns: Json };
+      server_id_face_trial_record: { Args: { p: Json }; Returns: undefined };
+      server_id_review_due: { Args: { p_limit: number }; Returns: Json };
+      server_id_review_record: { Args: { p: Json }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
       server_inbound_ack: { Args: { p: Json }; Returns: Json };
       server_inbound_email_store: { Args: { p: Json }; Returns: Json };
@@ -43588,6 +43802,7 @@ export type Database = {
       server_lens_ingest: { Args: { p: Json }; Returns: Json };
       server_lens_state: { Args: never; Returns: Json };
       server_licence_check_due: { Args: { p_booking: string; p_driver: string; p_side: string; p_path: string }; Returns: boolean };
+      server_licence_read_due: { Args: { p_limit: number }; Returns: Json };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };
       server_licence_state: { Args: { p_booking: string; p_by: string }; Returns: Json };
@@ -43718,6 +43933,7 @@ export type Database = {
       server_partner_place_count: { Args: never; Returns: number };
       server_partner_places: { Args: { p_page: number; p_size: number }; Returns: Json };
       server_partner_portal: { Args: { p_by: string; p_action: string; p: Json }; Returns: Json };
+      server_partner_portal_pre7365: { Args: { p_by: string; p_action: string; p: Json }; Returns: Json };
       server_partner_referral: { Args: { p: Json }; Returns: Json };
       server_partner_roots: { Args: never; Returns: Json };
       server_partner_site_add: { Args: { p: Json }; Returns: Json };

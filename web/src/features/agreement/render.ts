@@ -10,7 +10,7 @@ const LOGO_INK = rgb(10 / 255, 10 / 255, 10 / 255), LOGO_RED = rgb(227 / 255, 6 
 const W = 612, H = 792, M = 54;           // US Letter, 0.75 inch margins
 const INK = rgb(0, 0, 0), GREY = rgb(0.37, 0.37, 0.37), LINE = rgb(0.85, 0.85, 0.85), RED = rgb(0.816, 0.067, 0.106), WHITE = rgb(1, 1, 1), ZEBRA = rgb(0.965, 0.965, 0.965);
 // a cell that is an amount (or a percentage, or a count with its unit) is right-aligned in a branded table
-const NUMERIC = /^\**(-?\$[\d,]+\.\d{2}|-?[\d,.]+%|-?[\d,]+(\.\d+)?( days| hours)?)\**$/;
+const NUMERIC = /^\**(-?\$[\d,]+(\.\d{2})?|-?[\d,.]+%|-?[\d,]+(\.\d+)?( days| hours)?)\**$/;
 
 const MAP: Record<string, string> = { '−': '-', '–': '-', '—': '-', '☐': '[ ]', '☑': '[x]', '●': '-', '“': '"', '”': '"', '‘': "'", '’': "'", '…': '...', '\u202f': ' ', '\u2009': ' ' };
 export const pdfSafe = (s: string) => s.replace(/[^\x20-\x7E\xA0-\xFF]/g, (c) => MAP[c] ?? '');

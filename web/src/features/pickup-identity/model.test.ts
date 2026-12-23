@@ -12,6 +12,10 @@ test('a face is "different" only when the model is sure, and anything doubtful i
   assert.equal(faceAnswer({ same_person: 'different' }), 'unsure');
   assert.equal(faceAnswer('I cannot compare faces'), 'unsure');
   assert.equal(faceAnswer(null), 'unsure');
+  // REQ-1282: an approval that depends on it asks for 90
+  assert.equal(faceAnswer({ same_person: 'same', confidence: 89 }, 90), 'unsure');
+  assert.equal(faceAnswer({ same_person: 'same', confidence: 95 }, 90), 'same');
+  assert.equal(faceAnswer({ same_person: 'same' }, 90), 'unsure');
 });
 
 test('staff see the card lines; a renter sees only what their photos were compared on', () => {

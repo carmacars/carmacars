@@ -104,6 +104,44 @@ select test.ok('renter: the request is made too; approval changes the renter rec
   (select r ->> 'status' from rxo_d2) = 'approved' and (select legal_name from renters where user_id = test.id('rxo_rn')) = 'Renata Renter');
 select test.eq('renter: the Admin finds it by the renter record too', jsonb_array_length(test.rxo_d('rxo_admin', 'ops_read', 'name_change_pending', jsonb_build_object('renter_id', (select id from renters where user_id = test.id('rxo_rn'))))), 0);
 
+-- REQ-473 (Dec 22): every portal type changes its own name, phone and email; the sign-in email change follows to the portal's own record.
+-- Portal types: staff (rxo_sp, above), field, owner, renter (rxo_rn, above), investor and referral partner. Password changes are the sign-in service's.
+select test.mk_user('rxo_fld', 'field');
+select test.mk_user('rxo_inv', 'renter');
+insert into investors (id, user_id, legal_name, investor_type, status, email) values (test.id('inv:rxo'), test.id('rxo_inv'), 'Rxo Inv', 'individual', 'active', 'rxo_inv@example.test');
+insert into referral_partners (id, kind, business_name, contact_name, email, referral_code) values (test.id('rxo_partner'), 'body_shop', 'Rxo Collision', 'Pat Rxo', 'rxo.partner@example.test', 'RXOPART1');
+select test.eq('473 name: a field person saves a display name', test.rxo_d('rxo_fld', 'ops_do', 'display_name_save', '{"display_name": "Fran F."}') ->> 'display_name', 'Fran F.');
+select test.eq('473 name: an owner saves a display name', test.rxo_d('rxo_o', 'ops_do', 'display_name_save', '{"display_name": "Olly O."}') ->> 'display_name', 'Olly O.');
+select test.eq('473 name: a renter saves a display name', test.rxo_d('rxo_rn', 'ops_do', 'display_name_save', '{"display_name": "Ren R."}') ->> 'display_name', 'Ren R.');
+select test.eq('473 name: an owner and a field person ask an Admin for a legal name change',
+  (test.rxo_d('rxo_o', 'ops_do', 'name_change_request', '{"requested_name": "Olivia Owner", "reason": "Legal name change"}') ->> 'status') || '/'
+  || (test.rxo_d('rxo_fld', 'ops_do', 'name_change_request', '{"requested_name": "Frances Field", "reason": "Legal name change"}') ->> 'status'), 'requested/requested');
+select test.eq('473 phone: staff, field, owner and renter each save a contact number',
+  (app.account_set_contact_phone(test.id('rxo_sp'), '+63 917 123 4567') ->> 'phone') || (app.account_set_contact_phone(test.id('rxo_fld'), '+1 647 555 0141') ->> 'phone')
+  || (app.account_set_contact_phone(test.id('rxo_o'), '+1 647 555 0142') ->> 'phone') || (app.account_set_contact_phone(test.id('rxo_rn'), '+1 647 555 0143') ->> 'phone'),
+  '+639171234567+16475550141+16475550142+16475550143');
+select test.throws('473 phone: a number without a country code is refused', format($$select app.account_set_contact_phone(%L, '555 0100')$$, test.id('rxo_fld')), 'country code');
+select public.server_partner_contact_save(test.id('rxo_partner'), '{"contact_name": "Pat Partner", "phone": "+16475550144"}');
+select test.eq('473 phone: the partner saves name and phone at once', (select contact_name || '/' || phone from referral_partners where id = test.id('rxo_partner')), 'Pat Partner/+16475550144');
+select public.server_partner_contact_save(test.id('rxo_partner'), '{"contact_name": "Pat Partner", "phone": "+16475550144", "email": "rxo.new.partner@example.test"}');
+select test.eq('473 email: the partner''s new email waits for its confirmation link (the old one stays)',
+  (select email || '/' || pending_email from referral_partners where id = test.id('rxo_partner')), 'rxo.partner@example.test/rxo.new.partner@example.test');
+select test.eq('473 email: one confirmation mail is queued to the new address', (select count(*) from notification_outbox where code = 'partner_email_confirm' and to_address = 'rxo.new.partner@example.test'), 1::bigint);
+select test.eq('473 email: the same, taken and invalid addresses are refused before the sign-in service is asked',
+  (app.account_email_change_check(test.id('rxo_fld'), 'rxo_fld@example.test') ->> 'error') || '/' || (app.account_email_change_check(test.id('rxo_fld'), 'rxo_sp@example.test') ->> 'error')
+  || '/' || (app.account_email_change_check(test.id('rxo_fld'), 'nope') ->> 'error'), 'same/email_taken/invalid');
+select test.eq('473 email: a free address is allowed', app.account_email_change_check(test.id('rxo_fld'), 'rxo.fld.new@example.test') ->> 'ok', 'true');
+select app.account_email_changed(test.id('rxo_sp'), 'rxo.sp.new@example.test');
+select app.account_email_changed(test.id('rxo_fld'), 'rxo.fld.new@example.test');
+select app.account_email_changed(test.id('rxo_o'), 'rxo.o.new@example.test');
+select app.account_email_changed(test.id('rxo_rn'), 'rxo.rn.new@example.test');
+select app.account_email_changed(test.id('rxo_inv'), 'rxo.inv.new@example.test');
+select test.eq('473 email: once confirmed, the account follows for staff and field',
+  (select email from users where id = test.id('rxo_sp')) || '/' || (select email from users where id = test.id('rxo_fld')), 'rxo.sp.new@example.test/rxo.fld.new@example.test');
+select test.eq('473 email: the owner, renter and investor records carry the new address too',
+  (select email from owners where user_id = test.id('rxo_o')) || '/' || (select email from renters where user_id = test.id('rxo_rn')) || '/' || (select email from investors where user_id = test.id('rxo_inv')),
+  'rxo.o.new@example.test/rxo.rn.new@example.test/rxo.inv.new@example.test');
+
 -- ================================================================ 6. the incident card (0813)
 select test.mk_user('rxo_fleet', 'va', 'fleet');
 select test.throws('incident cards: customer service is refused', $$select test.rxo_d('rxo_cs', 'ops_read', 'incident_cards')$$, 'Admin or Fleet');

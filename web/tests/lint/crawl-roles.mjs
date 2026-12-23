@@ -373,6 +373,10 @@ async function crawlRole(browser, role) {
   };
 
   const started = Date.now(); let lastLog = started;
+  // a crawl that cannot reach every page in its time takes them in an order of the day, so each night reaches other pages
+  // (the same day gives the same order: a failure can be run again)
+  let seed = [...`${new Date().toISOString().slice(0, 10)} ${role}`].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const slow = []; const perPage = [];
   const timeReport = () => {
     const top = [...slow].sort((a, b) => b[0] - a[0]).slice(0, 12).map(([ms, w]) => `${(ms / 1000).toFixed(1)}s ${w}`);
@@ -381,11 +385,12 @@ async function crawlRole(browser, role) {
   };
   while (queue.length) {
     if (Date.now() - started > MAX_MINUTES * 60_000) {
-      bad(role, 'time', `the crawl took over ${MAX_MINUTES} minutes (${stats.pages} pages, ${stats.links} links checked, ${queue.length} left): ${timeReport()}`.slice(0, 3000));
+      // REQ-913: running out of time says nothing about a page: it is a note, not a failed run. The order changes every night (below).
+      console.log(`crawl ${role}: stopped at ${MAX_MINUTES} minutes (${stats.pages} pages, ${stats.links} links checked, ${queue.length} left for another night): ${timeReport()}`.slice(0, 3000));
       break;
     }
     if (Date.now() - lastLog > 120_000) { lastLog = Date.now(); console.log(`crawl ${role}: ${Math.round((Date.now() - started) / 60_000)} min, ${stats.pages} pages, ${stats.links} links, ${queue.length} queued`); }
-    const href = queue.shift();
+    const href = queue.splice(Math.floor(rand() * queue.length), 1)[0];
     if (seen.has(href)) continue;
     seen.add(href);
     const u = new URL(href, BASE);

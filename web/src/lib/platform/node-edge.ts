@@ -102,6 +102,10 @@ export class KeptRedirects {
   }
   put(key: string, status: number, location: unknown, now: number): void {
     if ((status !== 301 && status !== 308) || typeof location !== 'string' || !location || location.length > 2000) return;
+    // Dec 23: the key has no slash at the end, so the app's own "/cars/ is now /cars" was kept for /cars, which then redirected to
+    // itself for an hour. A redirect to the address it is kept under is never kept.
+    const pathOf = (u: string) => { try { return new URL(u, 'https://x').pathname.replace(/(.)\/$/, '$1'); } catch { return ''; } };
+    if (pathOf(key).replace(/^\/[^/]+(?=\/|$)/, '') === pathOf(location)) return; // the key is https://edge.stale/<host><path>
     this.m.delete(key);
     this.m.set(key, { status, location, at: now });
     while (this.m.size > this.cap) this.m.delete(this.m.keys().next().value as string);
@@ -167,8 +171,8 @@ export interface KeptCopy { body: Buffer; storedAt: number }
 export interface KeptCopies {
   /** The page's last good copy (HTML as the app sent it), or null: none, or older than a week. */
   get(key: string, now?: number): Promise<KeptCopy | null>;
-  /** Keeps the page when it has no copy or its copy is older than COPY_REFRESH_MS. Never throws. */
-  put(key: string, body: Buffer, now?: number): Promise<void>;
+  /** Keeps the page when it has no copy or its copy is older than refreshMs (COPY_REFRESH_MS). Never throws. */
+  put(key: string, body: Buffer, now?: number, refreshMs?: number): Promise<void>;
   /** Removes copies older than a week, then the oldest above COPY_MAX_FILES; the number removed. */
   prune(now?: number): Promise<number>;
 }
@@ -189,11 +193,11 @@ export async function keptCopies(dir: string, o: { maxFiles?: number; maxAgeMs?:
         return { body: await gunzip(await fs.readFile(f)), storedAt: st.mtimeMs };
       } catch { return null; }
     },
-    async put(key, body, now = Date.now()) {
+    async put(key, body, now = Date.now(), refreshMs = refresh) {
       try {
         const f = file(key);
         const st = await fs.stat(f).catch(() => null);
-        if (st && now - st.mtimeMs < refresh) return;
+        if (st && now - st.mtimeMs < refreshMs) return;
         const tmp = `${f}.${process.pid}.tmp`;
         await fs.writeFile(tmp, await gzip(body));
         await fs.utimes(tmp, new Date(now), new Date(now));

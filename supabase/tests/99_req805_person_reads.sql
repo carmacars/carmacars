@@ -51,6 +51,37 @@ select test.eq('badge: reading a conversation counts again at once',
 select test.ok('badge: the read conversation no longer counts',
   (select r.unread = 0 from app.msg_list_rows(test.id('m1053cs')) r where r.convo = 'r:' || test.id('renter:m1053a')));
 
+-- 7403 (REQ-1053): the date search and the Messages list stay fast: the per-car price functions never read all of program_settings,
+-- the small ones keep their plan, and the settings read this way is the row app.settings() starts from, also right after a change.
+select test.eq('7403: no per-car function reads the whole settings row',
+  (select count(*) from unnest(array['app.delivery_fee(uuid, text, jsonb)', 'app.price_quote_pre1202(uuid, timestamptz, timestamptz, jsonb)',
+     'app.price_quote(uuid, timestamptz, timestamptz, jsonb)', 'app.max_rental_days_now()', 'app.rentalcover_check_pre5820(uuid)',
+     'app.turnaround_minutes(uuid)', 'app.unpaid_hold_until(bookings)']::regprocedure[]) f
+    where pg_get_functiondef(f) ~ 'app\.settings\('), 0);
+select test.ok('7403: the settings read by column are the same settings',
+  (select (n.hst_bps, n.max_rental_days, n.delivery_base_cents, n.rentalcover_max_vehicle_value_cents) is not distinct from
+          (s.hst_bps, s.max_rental_days, s.delivery_base_cents, s.rentalcover_max_vehicle_value_cents) from app.settings_now() n, app.settings() s));
+select test.eq('7403: the list and the open conversation agree on the last message and who sent it',
+  (select count(*) from app.msg_list_rows(test.id('m1053cs')) r
+     cross join lateral (select i.body, i.by from app.msg_items(r.convo, 1) i) i
+    where r.kind <> 'g' and (r.last_body, r.last_by) is distinct from (i.body, i.by)), 0);
+select test.ok('7403: who may read is asked once per conversation, and the raw items are for the server only',
+  pg_get_functiondef('app.msg_list_rows(uuid, text)'::regprocedure) like '%keys as materialized%'
+  and not has_function_privilege('authenticated', 'app.msg_items_raw(text, integer)', 'execute')
+  and not has_function_privilege('anon', 'app.settings_now()', 'execute'));
+
+-- 7405 (REQ-938): the staff Leads page asks about the person and each lead with kept plans, and a load test's errors are not the site's
+select test.eq('7405: no question asked per lead is a sql function (planned again on every call)',
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang
+    where n.nspname = 'app' and l.lanname = 'sql' and (p.proname in ('sl_sees', 'sl_listed', 'sl_type', 'sl_route_ok', 'user_is_admin', 'user_va_has', 'staff_gate_ok',
+      'staff_fully_onboarded', 'staff_is_test', 'email_is_test') or p.proname ~ '^sl_row')), 0);
+select test.ok('7405: not onboarded is still kept out while the onboarding switch is on, onboarded is let in',
+  (select coalesce(bool_and(app.staff_fully_onboarded(sp.user_id) = (not coalesce((app.settings()).staff_onboarding_gate, false) or app.user_is_admin(sp.user_id)
+      or coalesce(sp.onboarding_exempt or sp.onboarding_done, true) or app.staff_is_test(sp.user_id))), true) from staff_profiles sp) and app.staff_fully_onboarded(null));
+select test.ok('7405: load_test errors are kept and left out of the real ones',
+  (select pg_get_constraintdef(oid) like '%load_test%' from pg_constraint where conname = 'client_errors_kind_check')
+  and pg_get_functiondef('app.site_errors(uuid, jsonb)'::regprocedure) like '%when ''real'' then e.kind in (''server'', ''crash'')%');
+
 -- 7041 (REQ-215): each intent signal says where it came from: a call gives the budget and the length, the newer lead form
 -- the class; with no class said, the class of the cars viewed on the site. Fixtures start with "i7041"; addresses example.test.
 insert into leads (id, kind, email, phone, name, message, created_at) values

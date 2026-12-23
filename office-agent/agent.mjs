@@ -94,9 +94,18 @@ function system(role, label, note, handbook) {
     handbook ? `YOUR TRAINING. These are the lessons of the CarmaCars academy for your role, the same ones a person in this role studies. Follow them; where they disagree with the rules above, the rules above win.\n\n${handbook}` : ''
   ].filter(Boolean).join('\n\n');
 }
-function prompt(item) {
+/** REQ-1231: Finance is told whether the 407 sign-in is on this server, so it never tries the account with an empty one. */
+export function signin407(role, state = STATE, read = readFileSync) {
+  if (role !== 'finance') return '';
+  let env = '';
+  try { env = read(join(state, 'browser-secrets.env'), 'utf8'); } catch { /* not there: not set up */ }
+  return ['CARMA_407_USER', 'CARMA_407_PASSWORD'].every((n) => new RegExp(`^${n}=["']?[^"'\\s]`, 'm').test(env))
+    ? 'The 407 sign-in is set up on this server.' : 'The 407 sign-in is NOT set up on this server: do not open the 407 account; do the rest.';
+}
+function prompt(item, role) {
   return [`ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
-    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","summary":"what you did and found, or what a person must do, in plain words"}'].join('\n\n');
+    signin407(role),
+    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","summary":"what you did and found, or what a person must do, in plain words"}'].filter(Boolean).join('\n\n');
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
@@ -133,8 +142,17 @@ async function runClaude(role, sys, text, dir) {
     mcpServers.browser = { type: 'stdio', command, args };
     allowed.push('mcp__browser');
   }
-  const onInit = (servers) => { const bad = (servers ?? []).filter((s) => s.status !== 'connected'); if (bad.length) log(`${role} tool servers not connected: ${bad.map((s) => `${s.name} ${s.status}`).join(', ')}`); };
-  return claude({ role, system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: runGuard(role), cwd: dir, timeoutMs: RUN_LIMIT_MS, onInit });
+  let missing = false;
+  const onInit = (servers) => {
+    const bad = (servers ?? []).filter((s) => s.status !== 'connected');
+    missing = bad.some((s) => s.name === 'carmacars');
+    if (bad.length) log(`${role} tool servers not connected: ${bad.map((s) => `${s.name} ${s.status}`).join(', ')}`);
+  };
+  const go = () => claude({ role, system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: runGuard(role), cwd: dir, timeoutMs: RUN_LIMIT_MS, onInit });
+  const first = await go();
+  // Dec 22: a run that started before the site's tools were connected could do nothing and gave the customer's message to a
+  // person. It gets one more go.
+  return missing && parseResult(first.out).result === 'failed' ? go() : first;
 }
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
@@ -156,7 +174,7 @@ async function pausedFor(role, why) {
     const n = await site(role, 'next');
     if (!n.item) return;
     await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: why });
-    log(role, 'handed back', n.item.number, 'to a person:', why);
+    log(role, 'handed back', n.item.number, 'to a person');
   }
 }
 
@@ -173,11 +191,11 @@ async function work(role) {
   if (!step) return false;
   const n = await site(role, 'next', step);
   if (!n.item) return false;
-  log(role, 'takes', n.item.number, n.item.title);
+  log(role, 'takes', n.item.number);   // the number only: the log is read in a public CI run, a title names the customer
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item), dir);
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item, role), dir);
     const res = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
