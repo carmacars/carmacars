@@ -233,7 +233,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund && node --test --experimental-strip-types --no-warnings src/logic/pdf-shim.deps-test.ts
       - name: Every word in the app is inside a Text, else the app closes on a phone (REQ-1281; reads the types, needs the app packages)
         working-directory: apps/carmacars-native
-        run: node scripts/check-words.mjs
+        run: node scripts/check-words.mjs && npx tsc --noEmit -p tsconfig.check.json
       - run: npx tsc --noEmit -p tests/tsconfig.json
       - name: Types are generated from the schema
         run: |
