@@ -147,15 +147,6 @@ select pg_temp.door_add($b$  if p_call in ('admin_do', 'va_do', 'ops_do') and p_
   end if;
 $b$);
 
--- no agent key bills a client
-do $$
-declare d text := pg_get_functiondef('app.agent_guard(text, text, boolean)'::regprocedure);
-        o text := $o$if p_tool in ('airwallex_dispute_submit', 'review_document') and$o$;
-begin
-  if position(o in d) = 0 then raise exception '7413: the agent guard list was not found'; end if;
-  execute replace(d, o, $n$if p_tool in ('airwallex_dispute_submit', 'review_document', 'chauffeur_booking') and$n$);
-end $$;
-
 -- the connector: chauffeur_booking, previewed then confirmed
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
 language plpgsql as $$
@@ -166,6 +157,19 @@ begin
     if has_function_privilege(g, p_old, 'execute') then execute format('grant execute on function %s to %I', p_new, g); end if;
   end loop;
 end $$;
+-- no agent key bills a client, not even a preview (as 6343, 7313 and 7411)
+alter function app.agent_guard(text, text, boolean) rename to agent_guard_pre7413;
+create function app.agent_guard(p_hash text, p_tool text, p_confirm boolean) returns text
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+begin
+  if p_tool = 'chauffeur_booking' and exists (select 1 from api_keys k join agent_roles ar on ar.user_id = k.user_id where k.key_hash = p_hash) then
+    return 'This tool is not allowed for an agent: a person does it in Admin.';
+  end if;
+  return app.agent_guard_pre7413(p_hash, p_tool, p_confirm);
+end $$;
+select pg_temp.copy_grants('app.agent_guard(text, text, boolean)'::regprocedure, 'app.agent_guard_pre7413(text, text, boolean)'::regprocedure);
+revoke all on function app.agent_guard_pre7413(text, text, boolean) from public, anon, authenticated;
+
 alter function app.api_action(text) rename to api_action_pre7413;
 create function app.api_action(p_tool text) returns jsonb
 language sql immutable set search_path = public, app, pg_temp as $$
