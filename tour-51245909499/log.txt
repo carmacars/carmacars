@@ -34,3 +34,7 @@ renter: 11 screens opened, 75 links left
 05:49:16 renter 17 app:/trip/S-00001/addons-pay
 05:49:34 renter 18 app:/trip/S-00001/cancel
 05:49:43 renter 19 app:/trip/S-00001/change
+05:50:11 renter 20 app:/trip/S-00001/chat
+05:50:20 renter 21 app:/trip/S-00001/check-in
+05:50:24 renter 22 app:/trip/S-00001/checkin
+05:50:48 renter 23 app:/trip/S-00001/checkout
