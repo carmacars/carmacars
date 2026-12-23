@@ -10,6 +10,9 @@ select test.mk_user('hw_cs', 'va', 'cs');
 select test.mk_renter('hw_rita');
 -- the rule as it ships: a car with no value on file counts as over the cap (helpers.sql turns it off for the older suites)
 update program_settings set rentalcover_unknown_value_allowed = false;
+select test.eq('REQ-1286: the cap as shipped is $90,000', (app.settings()).rentalcover_max_vehicle_value_cents, 9000000::bigint);
+-- the rest of this suite checks the cap at $50,000
+update program_settings set rentalcover_max_vehicle_value_cents = 5000000;
 select test.eq('the markup as shipped: on, 20%, no fixed amount; quotes allowed when the key is set',
   (select rentalcover_markup_enabled || '/' || rentalcover_markup_pct || '/' || rentalcover_markup_flat_cents || '/' || rentalcover_api_allowed from app.settings()), 'true/20.00/0/true');
 
@@ -28,7 +31,7 @@ begin
   end loop;
 end $$;
 update vehicles set replacement_value_cents = 3500000 where id = test.s1202v('cheap');
-update vehicles set replacement_value_cents = 5000000 where id = test.s1202v('dear');
+update vehicles set replacement_value_cents = 5000001 where id = test.s1202v('dear');
 insert into vehicle_buyouts (vehicle_id, offered_on, black_book_value_cents) values (test.s1202v('book'), current_date - 30, 4500000);
 update vehicles set black_book_value_cents = 6000000, black_book_value_on = current_date where id = test.s1202v('bbcar');
 update vehicles set estimated_value_cents = 3000000, estimated_value_source = 'ai: example', estimated_value_at = now() where id = test.s1202v('est');
@@ -39,8 +42,8 @@ select test.eq('the value: the car''s Canadian Black Book value, as it is (no x 
 select test.eq('else the last buyout''s Black Book value', (select (c ->> 'value_cents') || '/' || (c ->> 'source') from app.vehicle_cover_value(test.s1202v('book')) c), '4500000/black_book');
 select test.eq('else the AI estimate with its source', (select (c ->> 'value_cents') || '/' || (c ->> 'source') || '/' || (c ->> 'estimate_source') from app.vehicle_cover_value(test.s1202v('est')) c), '3000000/estimate/ai: example');
 select test.eq('the value: else unknown', app.vehicle_cover_value(test.s1202v('none')) ->> 'source', 'unknown');
-select test.eq('the cap is $50,000 by default', (app.settings()).rentalcover_max_vehicle_value_cents, 5000000::bigint);
-select test.eq('offered: under the cap (override, buyout Black Book, estimate) yes; at the cap, over it (Black Book) and unknown no',
+select test.eq('the cap in this suite', (app.settings()).rentalcover_max_vehicle_value_cents, 5000000::bigint);
+select test.eq('offered: under the cap (override, buyout Black Book, estimate) yes; over the cap (override, Black Book) and unknown no',
   app.rentalcover_allowed(test.s1202v('cheap')) || '/' || app.rentalcover_allowed(test.s1202v('book')) || '/' || app.rentalcover_allowed(test.s1202v('est'))
   || '/' || app.rentalcover_allowed(test.s1202v('dear')) || '/' || app.rentalcover_allowed(test.s1202v('bbcar')) || '/' || app.rentalcover_allowed(test.s1202v('none')),
   'true/true/true/false/false/false');
