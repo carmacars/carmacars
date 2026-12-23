@@ -256,3 +256,32 @@ delete from client_errors where path = '/t/echo-7202';
 delete from places where slug like 'ring-t-%';
 delete from app.gsc_coverage_log;
 update program_settings set sitemap_place_ring = 500, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;
+
+-- ================================================================ 12. REQ-1176 (7404): the sitemaps list pages in search only; a stored 404 that answers again clears
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
+  select 5, v.slug, v.name, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.7, -79.4, v.pop from (values ('req1176-in-on', 'Req1176 In', 1), ('req1176-out-on', 'Req1176 Out', 0)) v(slug, name, pop);
+insert into app.sitemap_ring_place (place_id) select id from places where slug = 'req1176-in-on' on conflict do nothing;
+delete from app.sitemap_ring_place where place_id = (select id from places where slug = 'req1176-out-on');
+select app.sitemap_priority_refresh();
+select test.eq('12 the priority sitemap lists a town inside the ring and not one outside it (its pages say noindex)',
+  (select format('%s|%s', count(*) filter (where path like '%/req1176-in-on') > 0, count(*) filter (where path like '%/req1176-out-on')) from app.sitemap_priority_cache), 't|0');
+create temp table _t1176 as select tracker_product_enabled v from program_settings limit 1;
+update program_settings set tracker_product_enabled = true where not tracker_product_enabled;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
+select test.eq('12 the tracker install pages in the sitemap follow the ring too',
+  (select format('%s|%s', v @> '[{"slug": "req1176-in-on"}]', v @> '[{"slug": "req1176-out-on"}]') from (select public.tracker_install_places(300) v) x), 't|f');
+update program_settings set tracker_product_enabled = (select v from _t1176) where true;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
+delete from places where slug like 'req1176-%';
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values
+  ('/req1176/site', 'Not found (404), seen by the site check', 'other', null, now()),
+  ('/req1176/google', 'Not found (404)', 'other', now() - interval '20 days', now()),
+  ('/req1176/still', 'Not found (404)', 'other', now() - interval '20 days', now());
+select test.ok('12 the stored 404s are handed to the live check', app.gsc_missing_paths() @> '["/req1176/site", "/req1176/google", "/req1176/still"]');
+select app.gsc_live_store('["/req1176/site", "/req1176/google"]');
+select test.eq('12 a page that answers again raises no incident; one still missing does',
+  (select string_agg(p, ',' order by p) from app.heal_signals(now()) x, jsonb_array_elements_text(x.evidence -> 'paths') p where x.source = 'gsc' and p like '/req1176/%'), '/req1176/still');
+update app.gsc_url_inspection set last_crawl = now() + interval '1 hour' where path = '/req1176/google';
+select test.ok('12 and it does again when Google meets it missing later',
+  exists (select 1 from app.heal_signals(now()) x where x.source = 'gsc' and x.evidence -> 'paths' @> '["/req1176/google"]'));
+delete from app.gsc_url_inspection where path like '/req1176/%';

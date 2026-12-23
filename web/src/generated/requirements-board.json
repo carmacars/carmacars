@@ -10636,8 +10636,8 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.",
-  "reason": "web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md",
-  "test": ""
+  "reason": "web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md; Dec 22: migrations/7404_req1176_sitemaps_list_indexable.sql (t...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql section 12"
  },
  {
   "id": "REQ-1177",

@@ -107,7 +107,10 @@ jobs:
           fi
           # release 28 (0564): the index coverage report, a sample inspected with the URL Inspection API (2,000 a day; 150 a run)
           COV="$RUNNER_TEMP/coverage.json"
-          AT="$AT" SITE="$SITE" OUT="$COV" PAGES="$PGS" INSPECT="${INSPECT:-150}" node --experimental-strip-types --no-warnings web/scripts/gsc-coverage.mjs || echo "::warning title=coverage::the coverage sample did not finish"
+          # 7404: the stored 404s, asked again on the live site by the same script; after the inspected pages are stored
+          MISS="$RUNNER_TEMP/missing.json"
+          "$sb" sql "select app.gsc_missing_paths() v" > "$MISS" 2>/dev/null || echo '[]' > "$MISS"
+          AT="$AT" SITE="$SITE" OUT="$COV" PAGES="$PGS" MISSING="$MISS" INSPECT="${INSPECT:-150}" node --experimental-strip-types --no-warnings web/scripts/gsc-coverage.mjs || echo "::warning title=coverage::the coverage sample did not finish"
           if [ -s "$COV" ]; then
             tag="j$(openssl rand -hex 6)"
             printf 'select app.gsc_coverage_store($%s$%s$%s$::jsonb) n' "$tag" "$(cat "$COV")" "$tag" > "$RUNNER_TEMP/cov.sql"
@@ -118,6 +121,12 @@ jobs:
             tag="j$(openssl rand -hex 6)"
             printf 'select app.gsc_urls_store($%s$%s$%s$::jsonb) n' "$tag" "$(jq -c '{urls: .urls}' "$COV")" "$tag" > "$RUNNER_TEMP/urls.sql"
             "$sb" sql-file "$RUNNER_TEMP/urls.sql" >/dev/null && echo "::notice title=coverage::inspected pages stored (app.gsc_url_inspection)" || echo "::warning title=coverage::inspected pages not stored (migration 1860 not applied yet?)"
+          fi
+
+          if [ -s "$COV" ] && [ "$(jq '.live_ok | length' "$COV" 2>/dev/null || echo 0)" -gt 0 ]; then
+            tag="j$(openssl rand -hex 6)"
+            printf 'select app.gsc_live_store($%s$%s$%s$::jsonb) n' "$tag" "$(jq -c '.live_ok' "$COV")" "$tag" > "$RUNNER_TEMP/live.sql"
+            "$sb" sql-file "$RUNNER_TEMP/live.sql" >/dev/null && echo "::notice title=coverage::pages that answer again cleared" || echo "::warning title=coverage::pages that answer again not stored (migration 7404 not applied yet?)"
           fi
 
       - name: IndexNow (on, key file, sweep; then batches from here)

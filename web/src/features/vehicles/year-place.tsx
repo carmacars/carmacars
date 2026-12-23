@@ -9,7 +9,7 @@ import { KitToc } from '@/features/seo/kit/Kit';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { fill, getClasses, getTokens } from '@/lib/site';
 import { dimsFor, fit, fuelWord, ratingRange, shortPlace, specs } from './content';
-import { closestPath, tiers as getTiers, toGeneration, vehicleMeta, yearPlacePage, type YearPlacePage } from './data';
+import { oldTrimPath, tiers as getTiers, toGeneration, vehicleMeta, yearPlacePage, type YearPlacePage } from './data';
 import { vehicleProps } from './deep';
 import { CARS_TREE, fullDepth, type PageTree } from './full-depth';
 import { InventoryBlock, productLd, Questions, SpecsTable, standIn, VehicleHead } from './parts';
@@ -40,10 +40,8 @@ export async function matrixPage(tree: PageTree, make: string, model: string, ye
   }
   // an old trim address below the year (<trim>/<place>[/<colour>], <trim>/colour/<colour>): the year in that place, else the year
   if (rest.length > 3 || (place === 'colour' && !colour)) notFound();
-  const p = place && place !== 'colour' ? await yearPlacePage(make, model, year, place) : null;
-  if (p && !('redirect' in p)) permanentRedirect(to(p.path));
   // incident 696: no year page for that car (an old Ford F-150 trim address) goes to its model or make page, never a 404
-  const y = await closestPath(make, model, year);
+  const y = await oldTrimPath(make, model, year, rest);
   if (!y) notFound();
   permanentRedirect(to(y));
 }
