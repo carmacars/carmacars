@@ -13980,3 +13980,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
+
+### REQ-1287 The request setup saves progress (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 19:28 and 19:29 UTC, Abbas
+- Owner: "If someone is working through the steps and then they leave or they refresh, does it reset or does it save progress? Even when they leave the page and come back too" ... "And yes do that" ... "The entire request setup should save progress"
+- Rule: website and app keep a renter's progress across a refresh, leaving and coming back: the request (also when a link opens another car or other dates), the offer's note, the licence and agreement details, the ticked statements, and the signing (kept while the offer and the same text are open, with the typed name and the drawn signature restored). Card details and codes are never kept. A changed agreement starts its signing again; a signature collected on a staff device keeps the 2 hours.
+- Proof: supabase/migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx
+- Test: supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts
+- Done when: on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.

@@ -70,6 +70,14 @@ test('a renter signs on a phone without leaving the name field, and a missing st
     await strongSign(page, page, 'sms', false, true);
     await expect(flow.getByTestId('esign-sig-saving')).toHaveCount(0);
     await noOverflow(page);
+    // REQ-1287: days later, after a reload, the ticks, the name and the drawn signature are still there
+    await sql`update esign_sessions set created_at = now() - interval '3 days' where booking_id = ${bk!.booking_id}`;
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.getByTestId('consents-all')).toBeChecked({ timeout: 20_000 });
+    await expect(page.getByTestId('esign-full-name')).not.toHaveValue('');
+    await expect(page.getByTestId('esign-kept-signature').locator('img')).toBeVisible();
+    await expect(page.getByTestId('esign-flow')).toHaveAttribute('data-complete', 'true');
+    await noOverflow(page);
     await page.getByTestId('rental-sign').click();
     await page.waitForURL(/\?signed=1/, { timeout: 30_000 });
     // the booking can hold earlier agreements voided when the details were saved: exactly one carries the renter's signature

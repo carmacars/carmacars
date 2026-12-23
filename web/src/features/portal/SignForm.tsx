@@ -7,13 +7,17 @@ import type { Clause } from '@/features/agreement/extra';
 import { EsignFlow, showMissing } from '@/features/signing/EsignFlow';
 import type { EsignMissing, EsignReady } from '@/features/signing/types';
 import { useAct } from './useAct';
+import { useKept } from '@/lib/use-kept';
 
 // The rental agreement's signature: the four statements of Part 6 stay on screen word for word, and one tap on "All
 // four" ticks them; then the signature that holds up (0154): the code, the reading, the initials on the key terms, the
 // consents and the drawn signature (EsignFlow); one button.
 export function SignForm({ number, token, sha, companionSha, partnerShas = [], consents, legalName, button, onDone, terms }: { number?: string; token?: string; sha: string; companionSha?: string | null;
   /** REQ-157: the partner agreements signed in the same session (their SHA-256; a change starts a new session) */ partnerShas?: string[]; consents: Consent[]; legalName: string; button: string; onDone?: () => void; fixNameHref?: string; terms: Clause[] }) {
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  // kept for this exact text: a changed agreement starts with nothing ticked
+  const [kept, setKept, drop] = useKept<string[]>(`agree.${sha}.${companionSha ?? ''}.${partnerShas.join('.')}`, []);
+  const ticked = new Set(kept);
+  const setTicked = (n: Set<string>) => setKept([...n]);
   const [sig, setSig] = useState<EsignReady | null>(null);
   const [missing, setMissing] = useState<EsignMissing | null>(null);
   const [local, setLocal] = useState<Record<string, string>>({});
@@ -29,7 +33,7 @@ export function SignForm({ number, token, sha, companionSha, partnerShas = [], c
     setLocal(fe);
     if (Object.keys(fe).length) { requestAnimationFrame(() => { if (!all) document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); else showMissing(missing); }); return; }
     const input = { consents: [...ticked], sha, companionSha: companionSha ?? undefined, session: sig!.session, drawnPath: sig!.method === 'drawn' ? sig!.drawnPath : undefined, typedName: sig!.method === 'typed' ? sig!.typedName : undefined };
-    a.run(() => (token ? signAsDriver(token, input) : signAgreement(number!, input)), (r) => { if (r.ok) { playMoment('signed'); onDone?.(); } });
+    a.run(() => (token ? signAsDriver(token, input) : signAgreement(number!, input)), (r) => { if (r.ok) { drop(); playMoment('signed'); onDone?.(); } });
   };
   return (
     <form className="stack-lg" noValidate onSubmit={submit} aria-label="Sign the rental agreement">
