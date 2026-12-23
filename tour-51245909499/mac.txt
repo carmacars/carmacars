@@ -596,3 +596,55 @@ PID    COMMAND         %CPU MEM
 68865  SimMetalHost    0.0  128M
 3497   postgres        0.0  126M
 68867  SimMetalHost    0.0  105M
+Wed Dec 23 06:14:15 UTC 2026
+ 6:14  up  1:30, 1 user, load averages: 153.45 124.73 157.77
+Wed Dec 23 06:14:16 UTC 2026
+ 6:14  up  1:30, 1 user, load averages: 154.05 125.33 157.79
+Load Avg: 154.05, 125.33, 157.79 
+CPU usage: 64.60% user, 35.39% sys, 0.0% idle 
+SharedLibs: 103M resident, 27M data, 42M linkedit.
+MemRegions: 86850 total, 1142M resident, 93M private, 661M shared.
+PhysMem: 6960M used (1836M wired, 2082M compressor), 197M unused.
+VM: 312T vsize, 57G framework vsize, 2720(0) swapins, 16984(0) swapouts.
+Networks: packets: 4112366/4999M in, 1016701/496M out.
+Disks: 2863949/71G read, 867652/38G written.
+
+PID    COMMAND         %CPU MEM 
+68267  node            0.0  367M
+79234  postgres        0.0  238M
+79231  postgres        0.0  228M
+67263  CarmaCars       0.0  192M
+41800  postgres        0.0  186M
+41815  postgres        0.0  184M
+41835  postgres        0.0  183M
+41814  postgres        0.0  181M
+41809  postgres        0.0  175M
+68788  SimRenderServer 0.0  171M
+51587  postgres        0.0  156M
+68865  SimMetalHost    0.0  136M
+3497   postgres        0.0  126M
+1122   Runner.Worker   0.0  100M
+Load Avg: 154.05, 125.33, 157.79 
+CPU usage: 55.66% user, 44.33% sys, 0.0% idle 
+SharedLibs: 103M resident, 27M data, 42M linkedit.
+MemRegions: 87326 total, 1147M resident, 94M private, 661M shared.
+PhysMem: 6963M used (1836M wired, 2082M compressor), 194M unused.
+VM: 313T vsize, 57G framework vsize, 2720(0) swapins, 16984(0) swapouts.
+Networks: packets: 4112373/4999M in, 1016710/496M out.
+Disks: 2864083/71G read, 867677/38G written.
+
+PID    COMMAND         %CPU MEM 
+68267  node            0.0  367M
+79234  postgres        0.0  238M
+79231  postgres        0.0  228M
+67263  CarmaCars       0.0  192M
+41800  postgres        0.0  186M
+41815  postgres        0.0  184M
+41835  postgres        0.0  183M
+41814  postgres        0.0  181M
+41809  postgres        0.0  175M
+68788  SimRenderServer 0.0  171M
+51587  postgres        0.0  156M
+68865  SimMetalHost    0.0  136M
+3497   postgres        0.0  126M
+1122   Runner.Worker   0.0  100M

@@ -164,3 +164,10 @@ owner: 45 screens opened, 30 links left
 06:11:48 field 9 app:/trackers
 06:12:16 field 10 app:/my-request
 06:12:43 field 11 app:/field/shifts
+06:13:01 field 12 app:/settings/alerts
+06:13:09 field 13 app:/settings/delete-account
+06:13:18 field 14 app:/settings/location
+06:13:35 field 15 app:/settings/notifications
+06:13:41 field 16 app:/settings/passkeys
+06:14:06 field 17 app:/chat
+field: 17 screens opened, 0 links left
