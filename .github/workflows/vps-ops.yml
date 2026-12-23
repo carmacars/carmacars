@@ -59,7 +59,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, open-req-proof]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -1064,15 +1064,3 @@ jobs:
           source scripts/deploy/vps.sh
           rm -f "$RUNNER_TEMP"/vps-ssh/cm-* || true
           timeout 60 bash -c 'source scripts/deploy/vps.sh; vps_ssh "sudo /opt/carmacars/bin/dc ps --format \"{{.Name}} {{.Status}}\"; sudo docker logs --tail 30 supabase-db 2>&1 | cut -c1-240"' || true
-
-  open-req-proof:
-    # temporary, read only: counts that show whether open requests are met on the live site (public logs: no names, numbers or amounts)
-    if: inputs.action == 'open-req-proof'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Counts (read only)
-        run: |
-          source scripts/deploy/vps.sh
-          vps_ssh 'sudo docker exec -i supabase-db psql -U supabase_admin -d postgres -X' < scripts/diag/open-req-proof.sql 2>&1 | cut -c1-260

@@ -3,6 +3,7 @@ import { MessagesButton } from '@/features/messenger/MessagesButton';
 import '@/styles/portal.css';
 import '@/styles/owner.css';
 import '@/styles/admin.css';
+import '@/components/portal-ui/portal-ui.css';
 import '@/styles/admin-ui.css';
 import '@/styles/ui-kit.css';
 import { realUser as currentUser } from '@/server/portal/data';
