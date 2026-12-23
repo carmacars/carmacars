@@ -1,7 +1,6 @@
 'use client';
 import type { Photo } from '@/lib/types';
-import { photoUrl } from '@/lib/photo';
-import { fitSrcSet } from '@/lib/photo-fit';
+import { photoSrcSet, photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
 import { carFitOf } from '@/lib/car-fit';
@@ -38,7 +37,7 @@ function photosOf(slug: string): Promise<Photo[]> {
   }
   return p;
 }
-const srcSetOf = (p: Photo) => (p.variants?.length ? p.variants.map((v) => `${photoUrl(v.path)} ${v.width}w`).join(', ') : fitSrcSet(p.path) ?? '');
+const srcSetOf = (p: Photo) => photoSrcSet(p) ?? '';
 // React marks every element it owns with a fiber key: nothing is added to a card before React has hydrated it
 const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 const coverOf = (c: Card) => c.slides[0]?.querySelector('img') ?? null;

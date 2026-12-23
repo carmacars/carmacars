@@ -68,11 +68,15 @@ test('no box: only the mirror, or nothing; a bad box is no box; the scale is hel
 // REQ-1059 (Dec 13): a stored photo with no smaller copies (a partner's 4284 x 5712 original, about 98 MB decoded) is drawn
 // from the server's copies at card widths, never at full size; the route answers only stored photo paths
 test('REQ-1059: a photo with no copies of its own gets the server copies; the route reads only stored photo paths', async () => {
-  const { fitSrcSet, parseFit } = await import('./photo-fit.ts');
+  const { fitSrcSet, ownSrcSet, parseFit } = await import('./photo-fit.ts');
   const { photoSrcSetWith } = await import('./photo-sizes.ts');
   const partner = { path: 'partners/v1/85c9.jpg', variants: null };
   assert.equal(photoSrcSetWith(partner, (x) => `/p/${x}`), undefined);
   assert.equal(fitSrcSet(partner.path), '/api/photo-fit/480/partners/v1/85c9.jpg.webp 480w, /api/photo-fit/800/partners/v1/85c9.jpg.webp 800w, /api/photo-fit/1200/partners/v1/85c9.jpg.webp 1200w');
+  // REQ-318: our own photo: its card sizes as WebP from the route, its full file last; a small or outside photo as it is
+  assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 1800 }, (x) => `/p/${x}`), '/api/photo-fit/480/vehicles/v1/a.jpg.webp 480w, /api/photo-fit/800/vehicles/v1/a.jpg.webp 800w, /api/photo-fit/1200/vehicles/v1/a.jpg.webp 1200w, /p/vehicles/v1/a.jpg 1800w');
+  assert.equal(ownSrcSet({ path: '/sample-photos/suv.jpg', width: 1800 }, (x) => x), undefined);
+  assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: null }, (x) => x), undefined);
   assert.equal(fitSrcSet('/sample-photos/suv.jpg'), undefined);
   assert.equal(fitSrcSet('https://x.test/a.jpg'), undefined);
   assert.deepEqual(parseFit('800', ['partners', 'v1', '85c9.jpg.webp']), { w: 800, path: 'partners/v1/85c9.jpg' });
@@ -96,12 +100,15 @@ test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-
 });
 
 // REQ-1160: every side cutout is a pull-to-refresh mover (no cap of 24); front angles are not
-import { moversOf } from './movers.ts';
+import { moverUrl, moversOf } from './movers.ts';
 import type { SiteCutout } from './slot-cars.ts';
 
 test('every side cutout becomes a mover, past 24, and a front cutout does not', () => {
   const side = Array.from({ length: 150 }, (_, i) => ({ vehicle_id: `v${i}`, path: `c/${i}.webp`, width: 1600, height: 700, facing: 'left', shot: 'left' }) as unknown as SiteCutout);
   const front = [{ vehicle_id: 'f', path: 'c/f.webp', width: 1600, height: 900, facing: 'left', shot: 'front_left' } as unknown as SiteCutout];
+  // REQ-318: the pull's car is the small copy, never the full file
+  assert.equal(moverUrl('site/cutouts/895ee80c-5e4b-4092-9745-e2843664a135/left-cut-4e273b.png', 'https://x.test', (p) => `/p/${p}`), 'https://x.test/cutout/480/site/cutouts/895ee80c-5e4b-4092-9745-e2843664a135/left-cut-4e273b.png');
+  assert.equal(moverUrl('other/a.png', 'https://x.test', (p) => `/p/${p}`), '/p/other/a.png');
   const m = moversOf([...side, ...front], (p) => `/p/${p}`);
   assert.equal(m.length, 150);
   assert.equal(m[149]!.url, '/p/c/149.webp');

@@ -15,6 +15,14 @@ export function fitSrcSet(path: string): string | undefined {
   if (!PATH.test(path)) return undefined;
   return FIT_WIDTHS.map((w) => `${fitPath(path, w)} ${w}w`).join(', ');
 }
+/** REQ-318 (Dec 23): the srcset of one of our own photos. Its card sizes come as WebP from the same route (21 KB where the stored JPEG
+ *  is 64 KB: the first photo of /cars came after Google's 2.5 s), its full file stays the largest choice. Undefined: not a stored photo,
+ *  or one with no width on file. */
+export function ownSrcSet(p: { path: string; width?: number | null }, url: (path: string) => string): string | undefined {
+  const w = p.width ?? 0;
+  if (!PATH.test(p.path) || w <= FIT_WIDTHS[0]) return undefined;
+  return [...FIT_WIDTHS.filter((x) => x < w).map((x) => `${fitPath(p.path, x)} ${x}w`), `${url(p.path)} ${w}w`].join(', ');
+}
 /** The route's reading of its address: the width and the stored photo's path, or null (any other address is a 404). */
 export function parseFit(w: string, seg: string[]): { w: FitWidth; path: string } | null {
   const n = Number(w) as FitWidth;
