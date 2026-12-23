@@ -866,7 +866,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ### REQ-063 Applicants and referrals
 - Status: in progress
 - Proof: branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview)
-- Test: GAP
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql (hiring section, REQ-063: one-click referral, prefilled form, one interview reminder in 12 hours)
 - Asked: Nov 20, Nov 26 06:23
 - Rule: a referral to Sales is one click and pre-filled; applicants who skip the interview are chased; hiring answers pay questions from the known role pay.
 - Done when: drop-off falls and referrals pre-fill.
@@ -874,6 +874,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'hiring_ai_reminder_hours')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5161')
 - Live check: code web/src/features/careers/model.ts has "The pay is"
+- Live check: sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= timestamptz '2026-11-29' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < timestamptz '2026-11-29' having count(*) >= 20), false)
 
 ### REQ-064 Rushaan off Sales
 - Status: done
@@ -2992,6 +2993,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: All six guides, the deck and the video match the shipped site, with the video player live on the investor page.
 - Live check: ci scripts/check-guides-accuracy.mjs
 - Live check: code web/src/features/deck/DeckVideo.tsx has "REQ-239"
+- Live check: sql select (select count(*) from storage.objects where bucket_id = 'investor-media' and name in ('deck-video/carmacars-investor-1080p.mp4', 'deck-video/carmacars-investor-720p.mp4', 'deck-video/poster.jpg', 'deck-video/captions.vtt')) = 4
+- Live check: sql select coalesce((select min(updated_at) from storage.objects where bucket_id = 'investor-media' and name in ('deck-video/carmacars-investor-1080p.mp4', 'deck-video/carmacars-investor-720p.mp4', 'deck-video/poster.jpg', 'deck-video/captions.vtt')) >= timestamptz '2026-12-14', false)
+
 ### REQ-240 Every personal discount code expires and holders get an expiry reminder
 - Status: done
 - Proof: 0161_promo_code_expiry.sql (promo_code_expiry_guard: a personal code gets an end date and keeps it; reminders 3 days and 1 day; promo_code_problem refuses an expired code)
@@ -3536,7 +3540,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
 - Status: in progress
 - Proof: docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the laptop is on.
-- Test: GAP
+- Test: web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)
 - Asked: Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)
 - Owner: "laptop is on, get the clicks ready for me with instructions" / "ur instructions r unclear as to what to press and what to do for me" / "tell me all the clicks u need me to do" / "You're not being clear enough, but where to click or what to do"
 - Rule: when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.
@@ -3856,7 +3860,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-311 Investor portal documents and updates for every business
 - Status: in progress
 - Proof: Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos
-- Test: GAP
+- Test: supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write)
 - Asked: Nov 24 (chat turns 6052, 6058)
 - Owner: "Every single business's business plan, as well as financial forecast and investor pitch deck and feature decks and what's new / updates of the features being implemented have to all be available in the investor portals for each business." / "There's nothing to build from, but you know every detail about every single business."
 - Rule: Each business's investor portal has a versioned Documents library (business plan, forecast, pitch deck, feature decks) with investor notifications and a what's new feed. Each portal shows only its own business. The documents are written and uploaded. REQ-252 covers only the updates page. Applies to CarmaCars and every Almash business.
@@ -3864,6 +3868,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='investor_library_items')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_save')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_json')
+- Live check: sql select (select count(distinct kind) from investor_library_items where archived_at is null and current_version > 0 and kind in ('business_plan', 'financial_forecast', 'pitch_deck', 'feature_decks')) = 4
+
 
 ### REQ-312 Town hall 100% ready: deck content, call method
 - Status: done
@@ -7175,7 +7181,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-561 Server busy and bad gateway never again
 - Status: in progress
-- Proof: infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour. Dec 22: that run also failed 15 real page renders ("the database is busy") from 08:07:11Z to 08:07:53Z: its public readers held every connection the website shares. The heal engine opened incident 701 (db_pool_timeouts) at 08:08:00Z, about 50 s after the first error, so visitors saw errors before the alert: this is NOT proof of an alert before users notice. The fix (the website's own database pool, branch claude/public-api-limit, 10b062589) is with the release thread. Do not run the full load test again until it is live; then once in the quietest overnight hour, checking the site error log for the test window. Dec 23 03:11 Toronto, with the website's own database pool live (train4z53, run 51283623556, 20 staff and 60 public readers): PASS for staff (3,795 calls under load, 0 refused, p95 293 ms; 65 ms alone) and for the site: 90 page probes of /, /cars and /faq all answered 200 (slowest 1.1 s), and the site error log for the window has 0 errors of any kind, load_test included. The direct public API phase failed on its own numbers as expected: 174 HTTP 500 and 19 pool refusals of 1,027. Detection: the heal agent reported db_pool_timeouts (29 refused calls) at 08:13:15Z while no page had failed; no incident was open when read just after, so an alert reaching an Admin is still not shown. Correction: the Dec 21 full run's exit 137 was the heal agent restarting the website container (restart_web 20:40:00Z to 20:41:18Z, the home page check failing since 20:23Z, before that run began at 20:39:53Z), not memory.
+- Proof: infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour. Dec 22: that run also failed 15 real page renders ("the database is busy") from 08:07:11Z to 08:07:53Z: its public readers held every connection the website shares. The heal engine opened incident 701 (db_pool_timeouts) at 08:08:00Z, about 50 s after the first error, so visitors saw errors before the alert: this is NOT proof of an alert before users notice. The fix (the website's own database pool, branch claude/public-api-limit, 10b062589) is with the release thread. Do not run the full load test again until it is live; then once in the quietest overnight hour, checking the site error log for the test window. Dec 23 03:11 Toronto, with the website's own database pool live (train4z53, run 51283623556, 20 staff and 60 public readers): PASS for staff (3,795 calls under load, 0 refused, p95 293 ms; 65 ms alone) and for the site: 90 page probes of /, /cars and /faq all answered 200 (slowest 1.1 s), and the site error log for the window has 0 errors of any kind, load_test included. The direct public API phase failed on its own numbers as expected: 174 HTTP 500 and 19 pool refusals of 1,027. Detection: the heal agent reported db_pool_timeouts (29 refused calls) at 08:13:15Z while no page had failed; heal incident 703 opened at 08:14:00Z and its automatic fix (reset_db_connections) ran the same minute, with no page failed. No Admin was alerted for it (escalated_at was empty at 08:15Z), so detection and an automatic fix before users notice are shown, an alert to a person is not. Correction: the Dec 21 full run's exit 137 was the heal agent restarting the website container (restart_web 20:40:00Z to 20:41:18Z, the home page check failing since 20:23Z, before that run began at 20:39:53Z), not memory.
 - Test: web/src/lib/db/postgrest.test.ts
 - Asked: Dec 2 19:52; Dec 3; Dec 4
 - Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently"
