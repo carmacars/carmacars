@@ -38,3 +38,7 @@ renter: 11 screens opened, 75 links left
 05:50:20 renter 21 app:/trip/S-00001/check-in
 05:50:24 renter 22 app:/trip/S-00001/checkin
 05:50:48 renter 23 app:/trip/S-00001/checkout
+05:51:24 renter 24 app:/trip/S-00001/condition-report
+05:52:04 renter 25 app:/trip/S-00001/extend
+05:52:24 renter 26 app:/trip/S-00001
+renter: 26 screens opened, 58 links left
