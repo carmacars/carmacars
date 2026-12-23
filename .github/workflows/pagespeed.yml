@@ -8,9 +8,8 @@ name: pagespeed
 on:
   # also when the check itself changes, so a new measure is proven on the live site at once
   push:
-    paths: ['.github/workflows/pagespeed.yml', 'web/tests/lint/lighthouse.mjs']
-  schedule:
-    - cron: '10 8 * * *'
+    paths: ['web/tests/lint/lighthouse.mjs']
+  # its nightly time is in on-live.yml, which runs it on the live branch (REQ-913)
   workflow_dispatch:
     inputs:
       pages:
