@@ -7,6 +7,9 @@
 --      file now, the licence number read on both sides and the same, the first and last name of the driver, a licence valid
 --      past the return, and the face answer "same". Anything else goes to a person: the To do verify_renter says why. It
 --      never rejects, and never decides a proof of coverage. One decision for each set of photos: a new photo is checked again.
+--      Nothing is approved until the face comparison is proven on this site's own photos (id_face_trials): it runs first on IDs
+--      a person approved and on licences put next to the selfie of another person. While fewer than 60 such mismatched pairs
+--      are answered, or one of them was called "same", every ID waits for a person as before.
 --   2. An ID still waiting from 2 hours before the pickup to 3 hours after raises the urgent alert of REQ-1274, repeated every
 --      10 minutes until a person takes the To do renter_id_pickup, the ID is decided or the car is handed over.
 --   3. The connector tool review_document: an Admin approves or rejects one uploaded document. Refused to every agent key.
@@ -40,6 +43,7 @@ create table id_reviews (
   face         text not null check (face in ('same', 'different', 'unsure', 'no_answer')),
   decision     text not null check (decision in ('approved', 'person', 'retry')),
   reasons      text[] not null default '{}',
+  model        text,   -- the model that compared the faces
   created_at   timestamptz not null default now()
 );
 comment on table id_reviews is '7401 (REQ-1282): each run of the ID check on one set of photos (front, back, selfie): the face answer, the decision and why a person must look.';
@@ -64,6 +68,102 @@ select pg_temp.patch_fn('app.licence_read_record(jsonb)'::regprocedure,
     select x.* into u from verification_uploads x join documents d on d.id = x.document_id
      where x.booking_id = v_b and x.driver_id = v_d and x.kind = p ->> 'side' and d.sha256 = p ->> 'sha256' order by x.uploaded_at desc limit 1;
   end if;$n$);
+
+-- the proof of the face comparison, for each model: match = a licence and a selfie a person approved together, mismatch = a
+-- licence and the selfie of another person near the same age, rejected = a selfie a person rejected (counted, decides nothing)
+create table id_face_trials (
+  id            uuid primary key default gen_random_uuid(),
+  kind          text not null check (kind in ('match', 'mismatch', 'rejected')),
+  front_upload  uuid references verification_uploads (id) on delete set null,   -- the row stays: a wrong "same" is never forgotten
+  selfie_upload uuid references verification_uploads (id) on delete set null,
+  model         text,   -- the model that answered, as the provider names it; empty until it did
+  answer        text not null default 'no_answer' check (answer in ('same', 'different', 'unsure', 'no_answer')),
+  created_at    timestamptz not null default now()
+);
+comment on table id_face_trials is '7401 (REQ-1282): the face comparison tried on known pairs before it may approve an ID. Nothing here changes an ID.';
+create index on id_face_trials (front_upload, selfie_upload);
+create index on id_face_trials (selfie_upload);
+alter table id_face_trials enable row level security;
+create policy admin_all on id_face_trials for all to authenticated using (app.is_admin()) with check (app.is_admin());
+revoke all on id_face_trials from public, anon;
+create trigger audit_id_face_trials after insert or update or delete on id_face_trials for each row execute function app.audit_row();
+
+-- the model that answered last: each model is proven by itself, and a change of model on the server is seen from its first answer
+create function app.id_face_model() returns text
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select x.model from (select t.model, t.created_at from id_face_trials t where t.model is not null
+                       union all select i.model, i.created_at from id_reviews i where i.model is not null) x order by x.created_at desc limit 1
+$$;
+
+-- may this model approve? After 60 different mismatched pairs answered with not one "same", and 10 matching pairs answered.
+-- One mismatch called "same" closes it for that model for good. Pairs are counted, not runs.
+create function app.id_face_proven(p_model text) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(p_model <> ''
+     and (select count(distinct coalesce(t.front_upload::text || t.selfie_upload::text, t.id::text)) filter (where t.kind = 'mismatch') >= 60
+             and count(*) filter (where t.kind = 'mismatch' and t.answer = 'same') = 0
+             and count(distinct coalesce(t.front_upload::text || t.selfie_upload::text, t.id::text)) filter (where t.kind = 'match') >= 10
+            from id_face_trials t where t.model = p_model and t.answer <> 'no_answer'), false)
+$$;
+
+-- the pairs still to try with the model in use: 30 matches, 100 mismatches, 20 rejected selfies at most. A pair without an
+-- answer waits 10 minutes, and a day after 3 tries, so one bad pair or an outage never stops the others.
+create function app.id_face_trial_due(p_limit integer default 8) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with up as (
+    select u.id, u.booking_id, u.driver_id, u.kind, u.status, u.uploaded_at, d.storage_path,
+           lower(btrim(bd.full_name)) as who, bd.date_of_birth as born, regexp_replace(upper(coalesce(bd.licence_number, '')), '[^A-Z0-9]', '', 'g') as num
+      from verification_uploads u join documents d on d.id = u.document_id and d.storage_path is not null and d.purged_at is null and d.removed_at is null
+      join booking_drivers bd on bd.booking_id = u.booking_id and bd.driver_id = u.driver_id
+     where u.kind in ('licence_front', 'selfie') and u.status in ('approved', 'rejected') and u.reviewed_by is not null
+       and not exists (select 1 from agent_roles a where a.user_id = u.reviewed_by)   -- a person decided it
+  ), ok as (   -- one licence and one selfie for each driver, from the same booking, both approved by a person
+    select distinct on (f.driver_id) f.driver_id, f.id as front, f.storage_path as front_path, s.id as selfie, s.storage_path as selfie_path, f.who, f.born, f.num
+      from up f join up s on s.booking_id = f.booking_id and s.driver_id = f.driver_id and s.kind = 'selfie' and s.status = 'approved'
+     where f.kind = 'licence_front' and f.status = 'approved' order by f.driver_id, s.uploaded_at desc, f.uploaded_at desc, f.id, s.id
+  ), pairs as (
+    (select 'match' as kind, front, front_path, selfie, selfie_path from ok order by front limit 30)
+    union all
+    (select 'mismatch', a.front, a.front_path, b.selfie, b.selfie_path from ok a
+       cross join lateral (select o.selfie, o.selfie_path from ok o
+                            where o.driver_id <> a.driver_id and o.who <> a.who and o.born <> a.born and (o.num = '' or o.num <> a.num)
+                            order by abs(o.born - a.born), o.selfie limit 5) b
+      order by a.front, b.selfie limit 100)
+    union all
+    (select 'rejected', f.id, f.storage_path, s.id, s.storage_path from up s
+       cross join lateral (select x.id, x.storage_path from up x where x.kind = 'licence_front' and x.status = 'approved'
+                              and x.booking_id = s.booking_id and x.driver_id = s.driver_id order by x.uploaded_at desc, x.id limit 1) f
+      where s.kind = 'selfie' and s.status = 'rejected' order by s.id limit 20)
+  )
+  select coalesce(jsonb_agg(to_jsonb(q)), '[]'::jsonb) from (
+    select p.* from pairs p
+     where not exists (select 1 from id_face_trials t where t.front_upload = p.front and t.selfie_upload = p.selfie and t.model = app.id_face_model() and t.answer <> 'no_answer')
+       and not exists (select 1 from id_face_trials t where t.front_upload = p.front and t.selfie_upload = p.selfie and t.answer = 'no_answer' and t.created_at > now() - interval '10 minutes')
+       and (select count(*) from id_face_trials t where t.front_upload = p.front and t.selfie_upload = p.selfie and t.answer = 'no_answer' and t.created_at > now() - interval '1 day') < 3
+     order by p.front, p.selfie limit greatest(1, least(coalesce(p_limit, 8), 20))) q
+$$;
+
+-- the run takes its pairs: each try is written down before the photos are opened (as id_review_claim does)
+create function app.id_face_trial_claim(p_limit integer default 8) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  d jsonb;
+  v uuid;
+  o jsonb := '[]'::jsonb;
+begin
+  perform pg_advisory_xact_lock(hashtext('id_face_trial_claim'));
+  for d in select x from jsonb_array_elements(app.id_face_trial_due(p_limit)) x loop
+    insert into id_face_trials (kind, front_upload, selfie_upload) values (d ->> 'kind', (d ->> 'front')::uuid, (d ->> 'selfie')::uuid) returning id into v;
+    o := o || (d || jsonb_build_object('id', v));
+  end loop;
+  return o;
+end $$;
+
+create function app.id_face_trial_record(p jsonb) returns void
+language sql security definer set search_path = public, app, pg_temp as $$
+  update id_face_trials set model = left(p ->> 'model', 120), answer = p ->> 'answer'
+   where id = (p ->> 'id')::uuid and answer = 'no_answer' and p ->> 'answer' in ('same', 'different', 'unsure') and nullif(p ->> 'model', '') is not null
+$$;
 
 -- the account the check decides as: the customer service agent, while it is switched on and may review
 create function app.id_review_agent() returns uuid
@@ -96,7 +196,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back', 'selfie') and u.driver_id is not null) c
         join bookings b on b.id = c.booking_id
         cross join lateral app.id_review_set(c.booking_id, c.driver_id) s
-       where app.id_review_agent() is not null
+       where app.id_review_agent() is not null and app.id_face_proven(app.id_face_model())
          and b.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent') and b.return_at > p_now
          and s.front is not null and s.back is not null and s.selfie is not null and s.waiting > 0
          and (s.newest < p_now - interval '15 minutes'
@@ -189,6 +289,13 @@ begin
   if exists (select 1 from id_reviews i where i.front_upload = s.front and i.back_upload = s.back and i.selfie_upload = s.selfie and i.decision <> 'retry') then
     return jsonb_build_object('decision', 'already');
   end if;
+  -- the comparison is not proven, or another model answered than the proven one: nothing is decided, a person does as before.
+  -- The answer's model is kept on the try, so the pairs are tried with it (id_face_model).
+  if not app.id_face_proven(case when v_face = 'no_answer' then app.id_face_model() else p ->> 'model' end) then
+    update id_reviews i set model = left(nullif(p ->> 'model', ''), 120), created_at = clock_timestamp()
+     where i.id = (select x.id from id_reviews x where x.front_upload = s.front and x.back_upload = s.back and x.selfie_upload = s.selfie order by x.created_at desc limit 1);
+    return jsonb_build_object('decision', 'not_proven');
+  end if;
   v_reasons := app.id_review_reasons(b.id, v_driver, s.front, s.back);
   v_reasons := v_reasons || case v_face when 'same' then '{}'::text[]
                                         when 'different' then array['The selfie may show a different person than the licence']
@@ -210,8 +317,8 @@ begin
       v_decision := 'person'; v_reasons := array['Everything agrees, but the approval could not be saved'];
     end;
   end if;
-  insert into id_reviews (booking_id, driver_id, front_upload, back_upload, selfie_upload, face, decision, reasons)
-  values (b.id, v_driver, s.front, s.back, s.selfie, v_face, v_decision, v_reasons);
+  insert into id_reviews (booking_id, driver_id, front_upload, back_upload, selfie_upload, face, decision, reasons, model)
+  values (b.id, v_driver, s.front, s.back, s.selfie, v_face, v_decision, v_reasons, left(nullif(p ->> 'model', ''), 120));
   if v_decision = 'approved' then
     perform app.log_booking_event(b.id, 'licence_auto_approved', b.status::text, b.status::text, null,
       'ID approved by the customer service agent: every licence check passed and the selfie matches the licence', v_agent, 'system', jsonb_build_object('driver_id', v_driver));
@@ -257,11 +364,16 @@ language sql security definer set search_path = public, app, pg_temp as $$ selec
 create function public.server_id_review_record(p jsonb) returns jsonb
 language sql security definer set search_path = public, app, pg_temp as $$ select app.id_review_record(p) $$;
 
+create function public.server_id_face_trial_due(p_limit integer) returns jsonb
+language sql security definer set search_path = public, app, pg_temp as $$ select app.id_face_trial_claim(p_limit) $$;
+create function public.server_id_face_trial_record(p jsonb) returns void
+language sql security definer set search_path = public, app, pg_temp as $$ select app.id_face_trial_record(p) $$;
+
 alter function app.server_jobs_due() rename to server_jobs_due_pre7401;
 create function app.server_jobs_due() returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
-  return app.server_jobs_due_pre7401() || case when jsonb_array_length(app.id_review_due(1)) > 0 then '{"id_review": true}'::jsonb else '{}'::jsonb end;
+  return app.server_jobs_due_pre7401() || case when jsonb_array_length(app.id_review_due(1)) > 0 or jsonb_array_length(app.id_face_trial_due(1)) > 0 then '{"id_review": true}'::jsonb else '{}'::jsonb end;
 end $$;
 select pg_temp.copy_grants('app.server_jobs_due()'::regprocedure, 'app.server_jobs_due_pre7401()'::regprocedure);
 
@@ -357,9 +469,9 @@ do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where (n.nspname = 'app' and p.proname in ('id_review_agent', 'id_review_set', 'id_review_due', 'id_review_claim', 'id_review_reasons', 'id_review_record', 'id_pickup_sweep',
+            where (n.nspname = 'app' and p.proname in ('id_review_agent', 'id_review_set', 'id_review_due', 'id_review_claim', 'id_review_reasons', 'id_review_record', 'id_pickup_sweep', 'id_face_proven', 'id_face_model', 'id_face_trial_due', 'id_face_trial_claim', 'id_face_trial_record',
                                                        'server_jobs_due_pre7401', 'api_action_pre7401', 'api_target_pre7401'))
-               or (n.nspname = 'public' and p.proname in ('server_id_review_due', 'server_id_review_record')) loop
+               or (n.nspname = 'public' and p.proname in ('server_id_review_due', 'server_id_review_record', 'server_id_face_trial_due', 'server_id_face_trial_record')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;

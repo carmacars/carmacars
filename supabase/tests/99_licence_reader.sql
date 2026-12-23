@@ -206,12 +206,33 @@ begin
   perform test.lic_up(p_n, 'selfie', p_n || 's');
 end $$;
 create or replace function test.lic_decide(p_n text, p_face text) returns text language sql as $$
-  select app.id_review_record((select d from jsonb_array_elements(app.id_review_claim(10)) d where d ->> 'booking' = test.id('booking:' || p_n)::text) || jsonb_build_object('face', p_face)) ->> 'decision' $$;
+  select app.id_review_record((select d from jsonb_array_elements(app.id_review_claim(10)) d where d ->> 'booking' = test.id('booking:' || p_n)::text) || jsonb_build_object('face', p_face, 'model', 'm1')) ->> 'decision' $$;
 create or replace function test.lic_state(p_n text) returns text language sql volatile as $$
   select (select status::text from identity_verifications where id = test.id('iv:' || p_n)) || '/' || (select count(*) from verification_uploads where booking_id = test.id('booking:' || p_n) and status = 'approved')
       || '/' || (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.id('booking:' || p_n)) $$;
 
+-- the gate: nothing is due or approved before the comparison is proven, and one mismatched pair called "same" closes it
 select test.lic_id('LID1');
+select test.eq('REQ-1282: not proven, no ID is due', app.id_review_due(10), '[]'::jsonb);
+create or replace function test.lic_direct(p_model text) returns text language sql as $$
+  select app.id_review_record(jsonb_build_object('booking', test.id('booking:LID1'), 'driver', test.id('driver:LID1'), 'front', test.id('up:LID1f'), 'back', test.id('up:LID1b'),
+    'selfie', test.id('up:LID1s'), 'face', 'same', 'model', p_model)) ->> 'decision' $$;
+select test.eq('REQ-1282: not proven, a "same" approves nobody', test.lic_direct('m1') || ' ' || test.lic_state('LID1'), 'not_proven pending/0/false');
+create temp table lic_m as select 'm1'::text as m;
+-- different pairs: the uploads are left empty here, so each row counts as its own pair
+create or replace function test.lic_trials(p_kind text, p_n integer, p_answer text) returns void language sql as $$
+  insert into id_face_trials (kind, model, answer) select p_kind, 'm1', p_answer from generate_series(1, p_n) $$;
+insert into id_face_trials (kind, front_upload, selfie_upload, model, answer) select 'mismatch', test.id('up:LID1f'), test.id('up:LID1s'), 'm1', 'different' from generate_series(1, 80);
+select test.lic_trials('match', 10, 'same');
+select test.ok('REQ-1282: the same pair tried 80 times counts once', not app.id_face_proven('m1'));
+delete from id_face_trials where kind = 'mismatch';
+select test.lic_trials('mismatch', 59, 'different'), test.lic_trials('mismatch', 20, 'no_answer');
+select test.ok('REQ-1282: 59 answered mismatched pairs are not enough', not app.id_face_proven((select m from lic_m)));
+select test.lic_trials('mismatch', 1, 'same');
+select test.ok('REQ-1282: one mismatched pair called the same person closes it', not app.id_face_proven((select m from lic_m)));
+update id_face_trials set answer = 'different' where kind = 'mismatch' and answer = 'same';
+select test.ok('REQ-1282: proven for the model that was tried', app.id_face_proven((select m from lic_m)) and not app.id_face_proven('another model'));
+select test.eq('REQ-1282: an answer of another model approves nobody', test.lic_direct('another model') || ' ' || test.lic_state('LID1'), 'not_proven pending/0/false');
 select test.eq('REQ-1282: a clear ID is approved', test.lic_decide('LID1', 'same') || ' ' || test.lic_state('LID1'), 'approved verified/3/true');
 select test.ok('REQ-1282: in the agent''s name', (select bool_and(reviewed_by = test.id('lic_agent')) from verification_uploads where booking_id = test.id('booking:LID1') and status = 'approved'));
 -- the Dec 12 case: a new selfie after the approval
@@ -267,6 +288,18 @@ select test.eq('REQ-1282: an old barcode does not vouch for a new licence', test
 select test.lic_up('LID3', 'selfie', 'LID3s2');
 select test.lic_decide('LID3', 'different');
 select test.eq('REQ-1282: one line for each driver, the newest', (select regexp_count(detail, 'a person must look') || '/' || (detail like '%different person%') from tasks where dedupe_key = 'verify_renter:' || test.id('booking:LID3')), '1/true');
+-- the pairs it is tried on: two people whose IDs a person approved give their own pair and the crossed ones
+select test.lic_id('LT1'), test.lic_id('LT2');
+update booking_drivers set full_name = 'Other Person', date_of_birth = date '1991-01-01', licence_number = 'P0000-00000-10101' where booking_id = test.id('booking:LT2');
+select app.review_verification_upload(u.id, test.id('lic_admin'), true, null) from verification_uploads u where u.booking_id in (test.id('booking:LT1'), test.id('booking:LT2')) and u.status = 'submitted' order by u.uploaded_at, u.id;
+select test.ok('REQ-1282: a claimed pair is not given out twice', (select jsonb_array_length(app.id_face_trial_claim(1))) = 1
+  and not exists (select 1 from id_face_trials t, jsonb_array_elements(app.id_face_trial_due(20)) d where t.front_upload = (d ->> 'front')::uuid and t.selfie_upload = (d ->> 'selfie')::uuid and t.answer = 'no_answer'));
+delete from id_face_trials where answer = 'no_answer' and front_upload is not null;
+create temp table lic_t as select x ->> 'kind' as kind, (x ->> 'front')::uuid as f, (x ->> 'selfie')::uuid as s from generate_series(1, 1) g, jsonb_array_elements(app.id_face_trial_due(20)) x;
+select test.ok('REQ-1282: a mismatched pair is never one person''s own', not exists (select 1 from lic_t t join verification_uploads a on a.id = t.f join verification_uploads b on b.id = t.s
+  where t.kind = 'mismatch' and a.driver_id = b.driver_id) and not exists (select 1 from lic_t t join verification_uploads a on a.id = t.f join verification_uploads b on b.id = t.s where t.kind = 'match' and a.driver_id <> b.driver_id));
+select test.ok('REQ-1282: an ID the agent approved proves nothing', not exists (select 1 from lic_t t join verification_uploads a on a.id in (t.f, t.s) where a.reviewed_by = test.id('lic_agent')));
+select test.ok('REQ-1282: the crossed pair is tried', exists (select 1 from lic_t where kind = 'mismatch'));
 -- the switch, and who may call it
 update agent_roles set enabled = false where role = 'cs';
 select test.eq('REQ-1282: the agent switched off: nothing is due', app.id_review_due(10), '[]'::jsonb);
