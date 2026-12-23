@@ -10823,10 +10823,10 @@
   "id": "REQ-1195",
   "title": "Process rules: learn from every mistake",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
-  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).",
+  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click). Dec 23 21:48 UTC, Abbas again: ...",
   "test": ""
  },
  {
