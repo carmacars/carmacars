@@ -1417,8 +1417,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2402')
 
 ### REQ-170 Full SEO pages: business info and every offering
-- Status: in progress
-- Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts). Dec 22 live check of 85 pages of every kind in the sitemaps: every search template that opened shows the business block and the ways to rent (vehicle, place, airport, body shop, detailing, deals, events, trackers, guides, Turo pages), all structured data parses, shortest search page 666 words. Open: 32 of 40 sampled addresses in sitemap-priority say noindex; migration 7404 (REQ-1176 follow-up) removes them. Set done when that is live and the sample is clean
+- Status: done
+- Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts). Dec 22 live check of 85 pages of every kind in the sitemaps: every search template that opened shows the business block and the ways to rent (vehicle, place, airport, body shop, detailing, deals, events, trackers, guides, Turo pages), all structured data parses, shortest search page 666 words. Dec 23 after 7404 went live: 300 addresses of sitemap-priority and 241 of 40 other sitemaps, all 200 and none noindex
 - Test: web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)
 - Asked: many times; Nov 28 19:57
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
@@ -11366,7 +11366,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-931 Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)
 - Status: in progress
-- Proof: Dec 22: the image model had the same fault (licence_read 126 of 126 and dash_read 32 of 34 failed Dec 15 to 22): thinking is now off for it (web/src/integrations/ai/api.ts), live test run 51175454091. Text calls fail since about Dec 21 because Cloudflare has the account on the Workers Free plan: Abbas asked to restore Workers Paid. cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.
+- Proof: Dec 23: licence photo reads work again (a read succeeded after the 01:08 UTC deploy; both failures of that day were before it). Open: text calls still answer 403 "not available on the Workers Free plan", so the plan has to be put back by Abbas. Dec 22: the image model had the same fault (licence_read 126 of 126 and dash_read 32 of 34 failed Dec 15 to 22): thinking is now off for it (web/src/integrations/ai/api.ts), live test run 51175454091. Text calls fail since about Dec 21 because Cloudflare has the account on the Workers Free plan: Abbas asked to restore Workers Paid. cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.
 - Test: integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)
 - Asked: Dec 7 2026 14:05 UTC
 - Owner: "I don't understand why the AI stuff is still failing if you switched it out of the local model and onto the Cloudflare Workers AI, as well as switching a bunch of stuff to code instead of AI. And also, Google and Bing shouldn't be struggling to reach pages. What's up with that?"
@@ -11888,21 +11888,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from leads l where lower(btrim(l.name)) = 'google workspace alerts' and l.status::text not in ('new', 'contacted', 'qualified')) and exists (select 1 from leads l where lower(btrim(l.name)) = 'parth' and l.status::text not in ('new', 'contacted', 'qualified'))
 
 ### REQ-1017 Rotate home page cars and lead with edited photos (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 00:10 UTC
 - Owner: asked in the thread "Rotate home page cars and lead with edited photos" (his words are in that thread)
 - Rule: the home page owner band is a drive-through carousel, the delivery band starts at the 10th car, and the All cars list shows cars with studio (edited) photos first
-- Proof: web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx. Dec 22: NOT met live: an unedited interior photo led /cars, because `rendered` counts any real photo since 6145. Fixed: fleet-filter.ts and rail-pool.ts read cover.generated; done after the deploy and a live look at 375 px
+- Proof: web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx. Dec 22: NOT met live: an unedited interior photo led /cars, because `rendered` counts any real photo since 6145. Fixed: fleet-filter.ts and rail-pool.ts read cover.generated; Dec 23, live after 4z51 at 375 and 1440 px: the first cars on /cars and in the home page row all show studio photos, and the home row came in another order on each visit
 - Test: web/src/features/fleet/quiz.test.ts; web/src/features/home/hero-extras.test.ts
 - Done when: the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.
 - Live check: code web/src/features/home/hero-keyframes.ts has "REQ-1017"
 
 ### REQ-1014 A page in the sitemap never answers 410 after a restart
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)
 - Owner: Abbas (Dec 11 rule, REQ-858): a removed page gets one 301 to its closest live page, 410 only when nothing relevant exists; a redirected or removed page is in no sitemap.
 - Rule: the website server answers 410 for a place of a region that is off only after its first tick has read the regions that are on. Before that (a restart, a deploy, a busy database) it passes the page to the app, so the live check does not see the Ontario-only default as a removal. The sitemap and the edge then read the same regions.
-- Proof: web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.
+- Proof: web/scripts/vps-server.mjs (flags.marketKnown). Dec 23, 16 minutes after the 4z51 deploy: 541 addresses drawn from 42 of the 355 sitemaps all answered 200, none 3xx, 404 or 410. If a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.
 - Test: GAP (restart-window behaviour of vps-server.mjs, no unit harness); live check scripts/verify-live.mjs sitemap_page_moved stays strict.
 - Done when: right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.
 - Live check: code web/src/lib/platform/node-edge.test.ts has "REQ-1014"

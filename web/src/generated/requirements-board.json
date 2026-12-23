@@ -1083,10 +1083,10 @@
   "id": "REQ-170",
   "title": "Full SEO pages: business info and every offering",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "many times; Nov 28 19:57",
   "done_when": "every template shows both blocks and the schema validates; no thin page remains in the sitemaps.",
-  "reason": "web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), th...",
+  "reason": "",
   "test": "web/src/features/seo/no-fleet-size.test.ts (every SEO template file renders BusinessInfo, incl. the tracker pages added Dec 19)"
  },
  {
@@ -9126,7 +9126,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 14:05 UTC",
   "done_when": "AI calls succeed on the paid plan and crawlers reach pages with no 5xx.",
-  "reason": "Dec 22: the image model had the same fault (licence_read 126 of 126 and dash_read 32 of 34 failed Dec 15 to 22): thinking is now off for it (web/src/integrations/ai/api.ts), live test run 51175454091. Text calls fail since about Dec 21 because hosting has the account on the...",
+  "reason": "Dec 23: licence photo reads work again (a read succeeded after the 01:08 UTC deploy; both failures of that day were before it). Open: text calls still answer 403 \"not available on the Workers Free plan\", so the plan has to be put back by Abbas. Dec 22: the image model had the ...",
   "test": "integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)"
  },
  {
@@ -9563,20 +9563,20 @@
   "id": "REQ-1017",
   "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 00:10 UTC",
   "done_when": "the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.",
-  "reason": "web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx. Dec 22: NOT met live: an unedited interior photo led /cars, because `rendered` counts any real photo since 6145. Fixed: fleet-filter.ts and rail-pool.ts rea...",
+  "reason": "",
   "test": "web/src/features/fleet/quiz.test.ts; web/src/features/home/hero-extras.test.ts"
  },
  {
   "id": "REQ-1014",
   "title": "A page in the sitemap never answers 410 after a restart",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)",
   "done_when": "right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.",
-  "reason": "web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.",
+  "reason": "",
   "test": ""
  },
  {
