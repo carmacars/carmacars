@@ -17,7 +17,7 @@ test('beneficiary: a Canadian Local EFT bank account, person or company', () => 
   assert.equal(b.beneficiary.entity_type, 'PERSONAL');
   assert.equal(b.beneficiary.first_name, 'Jo');
   assert.equal(b.beneficiary.last_name, 'Example');
-  assert.equal(b.beneficiary.address, undefined, 'no address unless complete');
+  assert.deepEqual(b.beneficiary.address, { country_code: 'CA' }, 'the country always goes: Airwallex refuses a beneficiary without it');
   assert.deepEqual(b.beneficiary.bank_details, { account_currency: 'CAD', account_name: 'Jo Example', account_number: '123456789', bank_country_code: 'CA', local_clearing_system: 'EFT', bank_name: 'Toronto-Dominion Bank',
     account_routing_type1: 'institution_number', account_routing_value1: '004', account_routing_type2: 'transit_number', account_routing_value2: '12345' });
   const c = beneficiaryBody(claim({ payee: { name: 'Example Collision Ltd', company: true, street: '1 Main St', city: 'Mississauga', province: 'Ontario', postal_code: 'l5b 1a1' } }), '1234567') as { beneficiary: Record<string, unknown> };

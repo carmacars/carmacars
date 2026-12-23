@@ -2,7 +2,8 @@
 -- "add your bank account" email skipped anyone with any bank account, and the portal said the pay "goes here by itself". Now:
 --   1. such an account counts as missing: its person is asked by one email per pay run, and their portal asks for the numbers;
 --   2. an employee cannot save a bank account without both numbers;
---   3. the daily payroll job asks anyone added to a run after it was approved.
+--   3. the daily payroll job asks anyone added to a run after it was approved;
+--   4. a staff payout carries the person's home address: Airwallex refused the first one for its missing country and address (Dec 23).
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
@@ -32,7 +33,12 @@ begin
    where r.status = 'approved' and (l.run_id = p_run or (p_run is null and r.payouts_held_at is null))
      and l.status = 'pending' and l.gross_cents > 0 and l.currency = 'CAD' and not app.staff_is_test(l.staff_id)
      and u.email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' and not app.pay_line_on_airwallex(l.id)
-     and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current and app.staff_bank_usable(a))
+     -- the transfer is with the bank already
+     and not exists (select 1 from payout_sources s join payouts q on q.id = s.payout_id
+                      where s.source = 'field_pay_line' and s.source_id = l.id and s.released_at is null and q.awx_transfer_id is not null)
+     -- only an employee needs the two Canadian numbers; anyone else with a bank account (it may be abroad) is not asked, as before
+     and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current and a.method = 'bank_transfer'
+                      and (app.staff_bank_usable(a) or not app.pays_as_employee(l.staff_id)))
   on conflict (dedupe_key) do nothing;
   get diagnostics n = row_count;
   return n;
@@ -62,6 +68,14 @@ select pg_temp.patch_fn('app.staff_payout_submit(uuid, jsonb)'::regprocedure, $o
     raise exception 'Enter the 3-digit institution number and the 5-digit transit number' using errcode = '22023';
   end if;
   if v_m in ('e_transfer', 'paypal', 'wise') and$n$);
+
+-- the payee of a staff payout: the home address on file, split into the parts Airwallex takes
+select pg_temp.patch_fn('app.payout_payee(payouts)'::regprocedure, $o$'email', u.email) from users u where u.id = p.staff_user_id)$o$,
+  $n$'email', u.email,
+        'street', concat_ws('-', h.a ->> 'unit', h.a ->> 'address_line1'), 'city', h.a ->> 'city', 'province', h.a ->> 'province',
+        'postal_code', coalesce(app.ca_postal_code(h.postal), h.a ->> 'postal_code'))
+        from users u left join lateral (select app.split_ca_address(sp.home_address) as a, sp.home_postal_code as postal from staff_profiles sp where sp.user_id = u.id) h on true
+       where u.id = p.staff_user_id)$n$);
 
 do $$
 declare f text;

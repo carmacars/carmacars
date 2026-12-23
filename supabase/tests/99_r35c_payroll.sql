@@ -412,5 +412,18 @@ select test.throws('an employee cannot save a bank account without both numbers'
 select app.staff_payout_submit(test.id('prx_open'), '{"method":"bank_transfer","account_holder":"prx_open","bank_name":"RBC","institution_no":"003","transit_no":"12345","account_no":"v1.a.b","account_last4":"4321"}');
 select test.eq('with both numbers the pay goes out by itself', test.prx_may_line('prx_open') || ' ' || (app.staff_payout_read(test.id('prx_open')) #>> '{current,incomplete}'), 'approved|t false');
 
+update staff_profiles set home_address = '5-10 Example Rd, Toronto, Ontario', home_postal_code = 'm5v1a1' where user_id = test.id('prx_open');
+select test.eq('a staff payout carries the home address Airwallex asks for', (select format('%s|%s|%s|%s', v ->> 'street', v ->> 'city', v ->> 'province', v ->> 'postal_code')
+  from (select app.payout_payee(x) as v from payouts x where x.staff_user_id = test.id('prx_open') and x.payee_type = 'field_staff' order by x.created_at desc limit 1) z), '5-10 Example Rd|Toronto|ON|M5V 1A1');
+
+select public.server_payout_result((select x.id from payouts x where x.staff_user_id = test.id('prx_open') and x.status = 'approved'), '{"error": "This field is required (field: beneficiary.address.country_code)", "final": true}');
+select app.payout_run_build(null);
+select app.payroll_upkeep(app.today());
+select app.payout_run_build(null);
+select app.payroll_upkeep(app.today());
+select test.eq('a staff payout Airwallex refused is made again once by the daily jobs, the same amount, approved without a tap',
+  (select format('%s|%s|%s', count(*) filter (where x.status = 'failed'), count(*) filter (where x.status = 'approved' and x.call_approved_at is not null), count(distinct x.amount_cents) filter (where x.status in ('failed', 'approved')))
+     from payouts x where x.staff_user_id = test.id('prx_open')), '1|1|1');
+
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
