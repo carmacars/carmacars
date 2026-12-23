@@ -102,6 +102,10 @@ export class KeptRedirects {
   }
   put(key: string, status: number, location: unknown, now: number): void {
     if ((status !== 301 && status !== 308) || typeof location !== 'string' || !location || location.length > 2000) return;
+    // Dec 23: the key has no slash at the end, so the app's own "/cars/ is now /cars" was kept for /cars, which then redirected to
+    // itself for an hour. A redirect to the address it is kept under is never kept.
+    const pathOf = (u: string) => { try { return new URL(u, 'https://x').pathname.replace(/(.)\/$/, '$1'); } catch { return ''; } };
+    if (pathOf(key).replace(/^\/[^/]+(?=\/|$)/, '') === pathOf(location)) return; // the key is https://edge.stale/<host><path>
     this.m.delete(key);
     this.m.set(key, { status, location, at: now });
     while (this.m.size > this.cap) this.m.delete(this.m.keys().next().value as string);
