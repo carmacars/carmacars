@@ -503,3 +503,9 @@ test('REQ-1217 (7293): message_thread reads and reply_message writes with a prev
   assert.match(sql, /v_problem := app\.staff_message_problem\(/);
   assert.match(sql, /Preview first: call without confirm/);
 });
+
+test('REQ-1284: the one tool that releases payouts takes only the approved total, and is previewed', () => {
+  const t = TOOLS.find((x) => x.name === 'payout_run_release_once')!;
+  assert.deepEqual([t.scope, t.destructive, t.inputSchema.required], ['admin:write', true, ['total_cents', 'approval']]);
+  assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['approval', 'confirm', 'preview_id', 'silent', 'total_cents']);
+});

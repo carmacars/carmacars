@@ -13971,6 +13971,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
 - Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
+
+### REQ-1284 The held November payout run is approved once through the connector (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card "Release this pay run now")
+- Owner: "Go ahead and issue all of the payouts. I approve them." "Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it." "I don't have my laptop on right now. Just go ahead and approve it on the system." On the card: "Yes, do it for me".
+- Rule: the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).
+- Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts
+- Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
+
 ### REQ-1285 A chauffeur booking takes a card payment with no licence, ID or date of birth (Dec 23 2026)
 - Status: in progress
 - Asked: Dec 23 2026 17:55 UTC, Abbas
