@@ -492,7 +492,8 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          for u in postgres supabase_admin; do echo "== $u"; docker exec supabase-db psql -U $u -d postgres -XAt -c "select rolsuper from pg_roles where rolname = current_user" -c "begin; select set_config('session_replication_role','replica',true); select current_setting('session_replication_role'); rollback" 2>&1; docker exec supabase-db psql -U $u -d postgres -XAt -c "select tableowner = current_user from pg_tables where schemaname='public' and tablename='program_settings'"; done
+          P "select evtname, evtenabled, evtevent, evttags, pg_get_functiondef(evtfoid) from pg_event_trigger where evtname ~ 'pgrst'"
+          docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt -c "select evtname, evtenabled, evtevent, evttags, evtfoid::regproc from pg_event_trigger"
           echo "== done"
           REMOTE
   db-explain:
