@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { AccidentHelpPage } from '@/features/accident-help/AccidentHelpPage';
-import { ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_SCENARIOS, HUB_TITLE, cityPath, cityScenarioPath, findCity, findScenario, scenarioLead, scenarioTitle } from '@/features/accident-help/content';
+import { ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_SCENARIOS, HUB_TITLE, cityPath, cityScenarioPath, findCity, findScenario, scenarioLead, scenarioMeta, scenarioTitle } from '@/features/accident-help/content';
 import { seoMeta, type Trail } from '@/features/seo/meta';
 
 export const revalidate = 3600;
@@ -17,7 +17,7 @@ async function find(params: Params['params']) {
 
 export async function generateMetadata({ params }: Params) {
   const { c, x } = await find(params);
-  return seoMeta({ title: `${scenarioTitle(x.name, c.name)} | CarmaCars`, path: cityScenarioPath(c.slug, x.slug), description: scenarioLead(x.lead, c.name).slice(0, 300) });
+  return seoMeta({ ...scenarioMeta(x, c.name), path: cityScenarioPath(c.slug, x.slug) });
 }
 
 export default async function Page({ params }: Params) {

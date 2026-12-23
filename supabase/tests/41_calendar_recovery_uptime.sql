@@ -274,6 +274,11 @@ update job_runs set status = 'succeeded', error = null where job_name = 'backup-
 update notification_outbox set status = 'sent', sent_at = now() where dedupe_key like 'c62-failed-%';
 select app.uptime_internal(now());
 select test.eq('all pass again: every alert resolved', (select count(*) from site_alerts where resolved_at is null), 0::bigint);
+-- REQ-914: emails that went and bounced are about their addresses, not the sender (Dec 7 2026: six of them raised "Site alert: Emails")
+update notification_outbox set status = 'failed', last_error = case when dedupe_key like '%-1' then 'complaint' else 'bounce: Permanent Suppressed' end where dedupe_key like 'c62-failed-%';
+select app.uptime_internal(now());
+select test.eq('3 emails that bounced: no site alert', (select status || ' ' || last_detail from uptime_checks where key = 'email'), 'ok Sending normally');
+update notification_outbox set status = 'sent', last_error = null where dedupe_key like 'c62-failed-%';
 update job_runs set finished_at = now() - interval '31 hours', started_at = now() - interval '31 hours' where job_name = 'backup-nightly' and run_key = 'c62';
 select app.uptime_internal(now());
 select test.eq('no good backup for 31 hours: failing', (select status || ' ' || (last_detail like 'No good backup for more than 30 hours%') from uptime_checks where key = 'backup'), 'failing true');

@@ -47,6 +47,10 @@ const pendingHydration = (el: Element): boolean => {
   return true; // nothing above it is React's yet: the page itself has not hydrated
 };
 
+// REQ-318 (Dec 23): a phone does not lay out the cards far down /cars (content-visibility on their list item, styles/pages.css). Asking for
+// such a card's own position made the browser lay out each of them, one by one: 1.1 s on a phone. The list item has the same place.
+const boxOf = (el: Element): Element => (el.classList.contains('car-card') && el.parentElement) || el;
+
 export function Effects() {
   const path = usePathname();
 
@@ -241,7 +245,7 @@ export function Effects() {
         done.add(el);
         // Dec 12 (REQ-1044): never in a side column (sticky: its lower cards never scroll into view, so they stayed invisible)
         if (el.closest('dialog, .popover, .filters, .menu-panel, [hidden], .pt-split__aside')) return;
-        const r = el.getBoundingClientRect();
+        const r = boxOf(el).getBoundingClientRect();
         // below the fold only, and never a card off to the side (a horizontal rail: it would wait for good)
         if (r.top > h && r.height > 0 && r.left < w && r.right > 0) later.push(el);
       });
@@ -277,7 +281,7 @@ export function Effects() {
     const net = () => { if (sraf) return; sraf = requestAnimationFrame(() => {
       sraf = 0; const h = vh();
       document.querySelectorAll<HTMLElement>('.fx-rv:not(.is-in)').forEach((el) => {
-        if (el.getBoundingClientRect().top < h) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('fx-rv', 'is-in'), 1300); }
+        if (boxOf(el).getBoundingClientRect().top < h) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('fx-rv', 'is-in'), 1300); }
       });
     }); };
     window.addEventListener('scroll', net, { passive: true });

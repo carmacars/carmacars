@@ -61,7 +61,9 @@ test('r27b: a gateway timeout reads as a sentence that says to check first', () 
 const src = readFileSync(new URL('./repo.ts', import.meta.url), 'utf8');
 const set = src.slice(src.indexOf('const SHARED_READS'), src.indexOf(']);', src.indexOf('const SHARED_READS')));
 
-test('REQ-939: the owner calculator is one shared read, kept an hour', () => {
+test('REQ-939, REQ-318: the owner calculator and the car list of /book are shared reads, kept an hour and a minute', () => {
+  assert.match(set, /'booking_cars'/);
+  assert.match(src, /booking_cars: 60_000/);
   assert.match(set, /'owner_calc_data'/);
   assert.match(src, /owner_calc_data: 3600_000/);
 });

@@ -3156,7 +3156,7 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "Dec 22 (second fix, measured on a local copy, not live yet): the home page carries 21 cars instead of 180 (1,420 KB to 655 KB), the first photo on /cars is no longer loaded last and a phone draws only the cards near the screen: /cars 78 to 87, main content 4.6 s to 3.4 s; home...",
+  "reason": "Dec 23 (third fix, measured on a local copy built like the live site, not live yet): an animation script measured every card on /cars one by one (1.1 s on a slow phone), now it measures the list item; the first 12 cards are whole and the rest fill in while the browser is idle;...",
   "test": "web/src/lib/response-budget.test.ts"
  },
  {
@@ -8953,11 +8953,11 @@
   "id": "REQ-914",
   "title": "Review the frightening email from his screenshot (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 7 2026 15:39 UTC",
   "done_when": "the email is identified, its cause fixed or explained.",
-  "reason": "Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).",
-  "test": ""
+  "reason": "The email is the 10:39 Dec 7 screenshot: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". Cause, read live Dec 23 (yes/no checks on the failed rows of 14:35 to 15:45 UTC): all were marketing emails to renters, all had been sent, and all bounced...",
+  "test": "supabase/tests/41_calendar_recovery_uptime.sql (3 emails that bounced: no site alert)"
  },
  {
   "id": "REQ-915",

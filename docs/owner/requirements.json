@@ -5357,7 +5357,7 @@
     "owner_quote": "\"And website/app is still far too slow with responding\"",
     "rule": "Each page has a measured response budget (for example p75 under a set number of ms, number to be chosen from a measurement) met on phone. Applies to the site and the app.",
     "done_when": "the budget is written per page, met on phone, and checked by a test.",
-    "proof": "Dec 22 (second fix, measured on a local copy, not live yet): the home page carries 21 cars instead of 180 (1,420 KB to 655 KB), the first photo on /cars is no longer loaded last and a phone draws only the cards near the screen: /cars 78 to 87, main content 4.6 s to 3.4 s; home 91 to 92, blocking time 268 ms to 85 to 153 ms. Still over the 2.5 s goal, so this stays open until pagespeed.yml meets it live. Before: Dec 22: the budget is NOT met on phone. pagespeed run 51101216537 (Dec 22): / performance 87, blocking time 490 ms; /cars 78, main content 3.3 s, blocking time 480 ms (goals: 90, 2.5 s, 200 ms). The nightly speed report also stopped on a page with no result (jq), fixed in pagespeed.yml. docs/perf/response-budget.json (budget per page and portal); web/src/lib/response-budget.ts and web/tests/lint/response-budget.mjs, .github/workflows/audits.yml job budget (every night, live public pages, 5 tries, p75 first byte); pagespeed.yml (mobile first paint). Portal pages: no live measurement (needs a session)",
+    "proof": "Dec 23 (third fix, measured on a local copy built like the live site, not live yet): an animation script measured every card on /cars one by one (1.1 s on a slow phone), now it measures the list item; the first 12 cards are whole and the rest fill in while the browser is idle; the page data leaves out what no card reads; /, /cars and /book are kept ready and rendered again every 30 s. Blocking time on /cars 495 to 91 ms, first byte of the three pages 12 to 16 ms on the server. Live before it (Dec 23 01:15Z): / 96, /cars 81, blocking time 740 ms, first byte 364, 359 and 1,180 ms. Dec 22 (second fix, measured on a local copy, not live yet): the home page carries 21 cars instead of 180 (1,420 KB to 655 KB), the first photo on /cars is no longer loaded last and a phone draws only the cards near the screen: /cars 78 to 87, main content 4.6 s to 3.4 s; home 91 to 92, blocking time 268 ms to 85 to 153 ms. Still over the 2.5 s goal, so this stays open until pagespeed.yml meets it live. Before: Dec 22: the budget is NOT met on phone. pagespeed run 51101216537 (Dec 22): / performance 87, blocking time 490 ms; /cars 78, main content 3.3 s, blocking time 480 ms (goals: 90, 2.5 s, 200 ms). The nightly speed report also stopped on a page with no result (jq), fixed in pagespeed.yml. docs/perf/response-budget.json (budget per page and portal); web/src/lib/response-budget.ts and web/tests/lint/response-budget.mjs, .github/workflows/audits.yml job budget (every night, live public pages, 5 tries, p75 first byte); pagespeed.yml (mobile first paint). Portal pages: no live measurement (needs a session)",
     "test": "web/src/lib/response-budget.test.ts",
     "live_checks": [
       "doc docs/perf/response-budget.json has \"ttfb_ms\"",
@@ -15086,15 +15086,17 @@
     "id": "REQ-914",
     "title": "Review the frightening email from his screenshot (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 7 2026 15:39 UTC",
     "owner_quote": "\"It's a pretty frightening email to get.\"",
     "rule": "owned by Group 4 (this thread).",
     "done_when": "the email is identified, its cause fixed or explained.",
-    "proof": "Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).",
-    "test": null,
+    "proof": "The email is the 10:39 Dec 7 screenshot: \"Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row\". Cause, read live Dec 23 (yes/no checks on the failed rows of 14:35 to 15:45 UTC): all were marketing emails to renters, all had been sent, and all bounced because the address is on the mail provider's list of dead addresses. The sender worked. 7407: the site check no longer counts bounces and complaints; an email our sender could not send, or one that waits more than 15 minutes, still raises the alert. Done after the deploy.",
+    "test": "supabase/tests/41_calendar_recovery_uptime.sql (3 emails that bounced: no site alert)",
     "live_checks": [
-      "code docs/owner/requirements.md has \"REQ-914\""
+      "sql select pg_get_functiondef('app.uptime_internal_pre3410(timestamptz)'::regprocedure) like '%(bounce|complaint)%'",
+      "sql select count(*) >= 6 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'",
+      "sql select count(distinct code) = 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'"
     ]
   },
   {

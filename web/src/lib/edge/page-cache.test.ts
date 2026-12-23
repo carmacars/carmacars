@@ -251,8 +251,14 @@ test('r50 hotfix 2 (dbbusy): on the server a long-tail page answers from a copy 
   assert.equal(keptCopyFresh('/t/car-dealership/toyota/corolla/2020/le/acton-on', start + 1, start, start + 25 * hour), false);
   // a copy from before this process (an earlier build's script files) never answers as fresh
   assert.equal(keptCopyFresh('/car-rental/suv/toronto-on', start - 1, start, start + 60_000), false);
-  // the home page, the fleet and a car page keep Next.js's own cache: never from the copy while the app answers
-  for (const p of ['/', '/cars', '/sign-in', '/about']) assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), false, p);
+  // REQ-318: the pages most visits start on answer from a copy of the last minute (the server renders them again every 30 s)
+  for (const p of ['/', '/cars', '/book']) {
+    assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), true, p);
+    assert.equal(keptCopyFresh(p, start + 1, start, start + 61_000), false, p);
+    assert.equal(keptCopyFresh(p, start - 1, start, start + 1_000), false, p);
+  }
+  // a car page keeps Next.js's own cache, and sign-in is never from a copy while the app answers
+  for (const p of ['/cars/honda-civic', '/sign-in', '/about']) assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), false, p);
 });
 
 test('REQ-561: sitemap files are kept 6 hours by this process; robots.txt and pages are not', () => {

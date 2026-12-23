@@ -38,7 +38,7 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { EDGE_HEADER, FRONT_PAGES, FRONT_REFRESH_MS, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
@@ -196,15 +196,18 @@ const rewarm = new Rewarm();
 setInterval(() => {
   try { for (const row of crawlWatch.flush()) log(`crawl ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
   try { for (const row of aiBotWatch.flush()) log(`aibot ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
-  for (const k of rewarm.take(3)) {
-    try {
-      const [h, p] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/'))];
-      const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html' }, timeout: 60_000 },
-        (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${safePath(p).slice(0, 120)}`); });
-      r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
-    } catch { /* a path Node refuses to send is dropped */ }
-  }
+  for (const k of rewarm.take(3)) askSelf(k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/')));
+  if (copies && appUrl) for (const p of FRONT_PAGES) askSelf(appUrl.host, p);
 }, 30_000).unref();
+// a page rendered again by the website itself: WARM (new at each start, never sent out) skips the kept copy
+const WARM = randomUUID();
+function askSelf(h, p) {
+  try {
+    const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html', 'x-cc-warm': WARM }, timeout: 60_000 },
+      (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${safePath(p).slice(0, 120)}`); });
+    r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
+  } catch { /* a path Node refuses to send is dropped */ }
+}
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
 let sitemaps = null;
@@ -429,7 +432,7 @@ async function handle(req, res) {
       return;
     }
     const c = await copies.get(sKey);
-    if (c && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
+    if (c && head('x-cc-warm') !== WARM && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
       req.resume();
       const h = copyHeaders('fresh'); delete h[STALE_HEADER]; h[EDGE_HEADER] = 'HIT';
       return htmlOut(200, h, c.body);
@@ -491,6 +494,7 @@ async function handle(req, res) {
     if (res.destroyed || !res.socket || res.socket.destroyed) { leave(); req.resume(); return; }
     res.on('close', leave);
   }
+  const keep = (raw) => copies.put(sKey, raw, Date.now(), FRONT_PAGES.includes(pathname) ? FRONT_REFRESH_MS : undefined);
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
   const up = http.request({ host: '127.0.0.1', port: INNER, method, path: req.url, headers }, (r) => {
     if (slow) clearTimeout(slow);
@@ -499,7 +503,7 @@ async function handle(req, res) {
     const worthy = () => sKey && html && staleWorthy(status, { get: (n) => { const v = r.headers[n]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : String(v); } });
     const collect = (done) => { const chunks = []; r.on('data', (c) => chunks.push(c)); r.on('error', () => done(null)); r.on('end', () => done(Buffer.concat(chunks))); };
     // the copy was already sent (the app was slow): its answer, when good, is the copy from now on
-    if (answered) { collect((raw) => { if (raw && worthy()) copies.put(sKey, raw); }); return; }
+    if (answered) { collect((raw) => { if (raw && worthy()) keep(raw); }); return; }
     const h = {};
     for (const [k, v] of Object.entries(r.headers)) if (!HOP.has(k) && v !== undefined) h[k] = v;
     Object.assign(h, secHeaders());
@@ -534,7 +538,7 @@ async function handle(req, res) {
     }
     if (answered || res.headersSent) { r.resume(); return; }
     answered = true;
-    streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) copies.put(sKey, raw); });
+    streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) keep(raw); });
   });
   up.on('error', () => {
     if (slow) clearTimeout(slow);

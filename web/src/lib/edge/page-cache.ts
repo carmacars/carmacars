@@ -100,6 +100,13 @@ export function edgeTtl(pathname: string, status: number, headers: { get(name: s
   return 0;
 }
 
+/** REQ-318 (Dec 23): the pages most visits start on. The server's build has no database, so Next.js renders them on every request
+ *  (first byte 0.36 s, /book 1.1 s). The website asks itself for each of them every 30 s (scripts/vps-server.mjs) and a visitor
+ *  with no session and no query string gets that copy, so a car put on or taken off still shows within about two minutes. */
+export const FRONT_PAGES: readonly string[] = ['/', '/cars', '/book'];
+export const FRONT_TTL_S = 60;
+export const FRONT_REFRESH_MS = 15_000;
+
 /** r50 hotfix 2 (dbbusy): on the company's server (scripts/vps-server.mjs) the kept copy of a long-tail page (a place
  *  page or a programmatic page: rendered on demand, the same for everyone) answers as the Worker's edge copy did, for
  *  the same time (PLACE_TTL_S, PROGRAMMATIC_TTL_S), so a crawler no longer renders each of them again. Only a copy this
@@ -108,7 +115,7 @@ export function edgeTtl(pathname: string, status: number, headers: { get(name: s
  *  of the same build keeps the copies). */
 export function keptCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
   if (storedAt < startedAt || storedAt > now) return false;
-  const ttl = isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
+  const ttl = FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
   return ttl > 0 && now - storedAt < ttl * 1000;
 }
 

@@ -60,6 +60,9 @@ test('last good copies: kept, read back, not rewritten while fresh, gone after a
     // fresh: the second write within ten minutes is skipped
     await c.put('https://edge.stale/a', Buffer.from('<html>two</html>'), t0 + 60_000);
     assert.equal((await c.get('https://edge.stale/a', t0 + 60_000))?.body.toString(), '<html>one</html>');
+    // REQ-318: a page the site renders again every 30 s is written again when its caller gives a shorter time
+    await c.put('https://edge.stale/a', Buffer.from('<html>front</html>'), t0 + 60_000, 15_000);
+    assert.equal((await c.get('https://edge.stale/a', t0 + 60_000))?.body.toString(), '<html>front</html>');
     await c.put('https://edge.stale/a', Buffer.from('<html>three</html>'), t0 + 11 * 60_000);
     assert.equal((await c.get('https://edge.stale/a', t0 + 11 * 60_000))?.body.toString(), '<html>three</html>');
     assert.equal(await c.get('https://edge.stale/a', t0 + 8 * 86_400_000), null);

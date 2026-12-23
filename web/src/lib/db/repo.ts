@@ -133,13 +133,15 @@ const SHARED_READS = new Set<string>([
   'fleet', 'fleet_popular_ids', 'app_links', 'site_studio_covers', 'site_cutouts', 'stock_photos_generic', 'review_summary', 'public_reviews',
   // REQ-939 (Dec 12): the earnings calculator's numbers on /list-your-car, read on every render (first byte 1.2 s, LCP 10.8 s)
   'owner_calc_data',
+  // REQ-318 (Dec 23): /book priced the whole fleet for its car list on every render (0.85 s, first byte 1.2 s), and /cars read its make lists
+  'booking_cars', 'coverage_affiliate_public', 'vehicle_makes', 'vehicle_fleet_makes',
   // REQ-899: a car page's calendar, read through /api/availability when the browser's own read failed twice
   'public_vehicle_calendar'
 ]);
 const SHARED_TTL_MS = 5 * 60_000;
 /** REQ-847: a car published, priced or taken off shows within a minute (the other shared reads: SHARED_TTL_MS) */
 // REQ-899: the cars free for a pair of dates, the same for every visitor: kept 60 s (search_available prices every car, 2.5 s on an idle database)
-const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
+const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
 /** r50 hotfix 2 (Nov 25: hundreds of "site_settings_public gave up" and "vehicle_tiers gave up" after each restart of the
  *  website): a shared read is one call for every visitor, and with no copy yet in memory (a restart) every page waits on
  *  it. It gets longer than a page's own read (ANON_DEADLINE_MS) to come back while the database is busy, so one slow
