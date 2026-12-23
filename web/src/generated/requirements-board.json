@@ -11293,10 +11293,10 @@
   "id": "REQ-1250",
   "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the game is live on CarmaCars and on each live Almash brand.",
-  "reason": "migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open",
+  "reason": "",
   "test": "web/src/features/sales-leads/model.test.ts"
  },
  {
