@@ -607,6 +607,21 @@ jobs:
           echo "== ticket sweep runs since Dec 23: created, status, claimed, finished"
           P "select e.number, to_char(e.created_at, 'MM-DD HH24:MI'), e.status, to_char(e.finished_at, 'MM-DD HH24:MI') from agent_escalations e join tasks k on k.id::text = e.source_ref where k.task_type = 'deposit_review_sweep' and e.created_at > '2026-12-23' order by e.created_at"
           REMOTE
+      - name: The stored toll CSV read with today's reader, against the tolls logged without a copy (counts and column names only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null > "$RUNNER_TEMP/tolls.json" <<'REMOTE'
+          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select coalesce(jsonb_agg(jsonb_build_object('plate', app.norm_plate(plate), 'at', to_char(occurred_at at time zone 'America/Toronto', 'YYYY-MM-DD\"T\"HH24:MI:SS'), 'amount', amount_cents)), '[]') from toll_tickets where document_id is null"
+          REMOTE
+          vps_ssh 'sudo bash -s' < /dev/null > "$RUNNER_TEMP/toll.csv" <<'REMOTE'
+          p=$(docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select d.storage_bucket || '/' || d.storage_path from toll_notice_reads r join documents d on d.id = r.document_id where r.method = 'csv' and r.status = 'in_review' order by r.created_at desc limit 1")
+          f=$(find /opt/carmacars/supabase/volumes/storage -type f -path "*/$p/*" | head -1)
+          [ -n "$f" ] || f=$(find /opt/carmacars/supabase/volumes/storage -type f -path "*/$p" | head -1)
+          [ -n "$f" ] && cat "$f"
+          REMOTE
+          echo "bytes $(wc -c < "$RUNNER_TEMP/toll.csv")"
+          node --experimental-strip-types scripts/toll-file-check.mjs "$RUNNER_TEMP/toll.csv" "$RUNNER_TEMP/tolls.json"
+          rm -f "$RUNNER_TEMP/toll.csv" "$RUNNER_TEMP/tolls.json"
 
   todo-pile:
     # REQ-1022: what the open To do pile is made of. Counts only (public logs).
