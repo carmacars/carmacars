@@ -6913,7 +6913,7 @@
     "rule": "The hold is placed automatically on the card on file on pickup day at a set hour (setting). A failure texts the deposit link and opens a staff task. Handover warns when there is no deposit. Renter wording says \"on the day of pickup\"; the agreement wording is flagged for the lawyer. Related: REQ-390, REQ-383, REQ-378.",
     "done_when": "a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.",
     "proof": "supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); supabase/migrations/7418_req412_deposit_hold_long_rentals.sql (any length)",
-    "test": "supabase/tests/99_deposit_pickup_day.sql",
+    "test": "supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts; web/src/features/field/one-screen.test.ts",
     "live_checks": [
       "sql select ((select deposit_timing = 'pickup_day' and deposit_auto_hour is not null from program_settings order by effective_from desc limit 1))"
     ]
@@ -18897,6 +18897,19 @@
     "done_when": "a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a \"Paying by debit\" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.",
     "proof": "web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged \"pay refused: code: reason\"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx",
     "test": "web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1290",
+    "title": "Tell the Admins at once when a renter cannot pay by card (Dec 23 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 23 2026 21:45 UTC (Abbas)",
+    "owner_quote": "\"what's going on with the credit cards or payments not being available all the time? It's kind of annoying. Like, make sure that doesn't happen again.\"",
+    "rule": "when the card processor refuses to open a payment a renter is making, the Admins and Finance get an urgent alert and To do with the booking number and the reason (at most once every 30 minutes a booking), and the Admins an email. A bank's decline is not this. The cause of Dec 23 is REQ-1271.",
+    "done_when": "a payment the processor refuses to open makes one urgent alert with the booking number, live.",
+    "proof": "supabase/migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts",
+    "test": "supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts",
     "live_checks": []
   },
   {

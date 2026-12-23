@@ -3,6 +3,7 @@ import { env, required } from '@/lib/env';
 import type { PaymentsAdapter } from './types';
 import type { FakePayments } from './fake';
 import type { AirwallexAdapter, AwxRisk } from './airwallex';
+import { payRefusal } from '@/server/portal/intent-key';
 import { cardProvider, CardsOffError, type CardProvider } from './provider';
 
 /** The card processor in use (provider.ts): airwallex, off or fake (REQ-689: the old processors removed). */
@@ -23,7 +24,8 @@ export async function payments(): Promise<PaymentsAdapter> {
     const e = env();
     cached = airwallexAdapter(airwallexApi({ clientId: required('AIRWALLEX_CLIENT_ID'), apiKey: required('AIRWALLEX_API_KEY'), env: e.AIRWALLEX_ENV }), { env: e.AIRWALLEX_ENV,
       // REQ-812 (6130): the booking's facts for Airwallex's fraud checks
-      riskOf: async (bookingId) => (await (await import('@/lib/db/repo')).rpc('server_airwallex_risk' as never, { p_booking: bookingId } as never, { role: 'service_role' })) as unknown as AwxRisk | null });
+      riskOf: async (bookingId) => (await (await import('@/lib/db/repo')).rpc('server_airwallex_risk' as never, { p_booking: bookingId } as never, { role: 'service_role' })) as unknown as AwxRisk | null,
+      onRefused: async (bookingId, e) => { await (await import('@/lib/db/repo')).rpc('server_card_payment_refused' as never, { p_booking: bookingId, p_reason: payRefusal(e) } as never, { role: 'service_role' }); } });
   } else if (p === 'off') {
     cached = offAdapter();
   } else {
