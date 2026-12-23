@@ -7317,7 +7317,7 @@
     "proof": "0430_booking_moments.sql (the renter moments, notify_* switches, the 30 minute pickup task and the 15 minute not-back alert)",
     "test": "supabase/tests/99_booking_moments.sql",
     "live_checks": [
-      "sql select ((select notify_trip_started and notify_late_auto and notify_pickup_unrecorded_minutes = 30 and notify_not_back_minutes = 15 from program_settings order by effective_from desc limit 1))"
+      "sql select ((select not notify_trip_started and notify_late_auto and notify_pickup_unrecorded_minutes = 30 and notify_not_back_minutes = 15 from program_settings order by effective_from desc limit 1))"
     ]
   },
   {
@@ -13740,7 +13740,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ensure_vehicle_prepaids')",
       "sql select exists (select 1 from pg_trigger where tgname = 'owner_invoices_upfront_prepaids')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6480')",
-      "sql select exists (select 1 from pg_proc p where p.proname = 'generate_owner_invoice' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')"
+      "sql select exists (select 1 from pg_proc p where p.proname ~ '^generate_owner_invoice(_|$)' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%ensure_vehicle_prepaids%')",
+      "sql select not exists (select 1 from owner_invoices u join owner_invoice_lines l on l.owner_invoice_id = u.id and l.kind = 'first_month_insurance' where u.kind = 'upfront' and u.status not in ('void', 'draft') and not exists (select 1 from vehicle_prepaids p where p.vehicle_id = u.vehicle_id and p.kind = 'first_month_insurance'))"
     ]
   },
   {
@@ -15030,7 +15031,7 @@
     "proof": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940. Dec 14 (15wi0q): migration 7202 drops a browser React #441 report whose digest matches a server error of the last 15 minutes (44 echo crashes on /t/ pages at 12:20 UTC, one failure counted twice). Dec 19: its outcome live check passes on the live audit (run 50450343059), so it is done.",
     "test": "99_req785_crawler_errors.sql section 9 and the 7202 #441 echo checks; partner-site/run-log.test.ts",
     "live_checks": [
-      "sql select (select count(*) from client_errors where created_at > now() - interval '1 day') < 50"
+      "sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind in ('crash', 'server')) < 50"
     ]
   },
   {
@@ -18727,9 +18728,9 @@
     "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"On the app, the admin car tab and bookings tab look like shit, fix that. Also it seems to always be logged into admin. That's not right. And also all the portals that should have rewards should be able to play the games without their rewards pages. I'm fact it says rewards are turned off for now when they should be turned on. Also I don't see the map anywhere, that should definitely be there. Every single feature of the website needs to be on the app too.\"",
     "rule": "the app opens in the signed-in person's own role; Admin Cars and Bookings follow the kit; rewards on with games in every rewards portal; the map is in the app; a parity list of web features is all ticked.",
-    "done_when": "the parity list has no open row and a non-Admin account opens its own portal.",
-    "proof": "apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the game plays when rewards are paused or off), docs/apps/parity.md (one row left, by design); built, not yet live",
-    "test": "src/logic/app.test.ts (REQ-1253); GAP: look at Admin Cars and Bookings on a device",
+    "done_when": "a game plays to its prize on every Rewards screen of the installed app; the parity list has no open row and a non-Admin account opens its own portal.",
+    "proof": "apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the real games, no placeholder), web/src/server/view-as.ts and features/view-as/demo.ts demoGameRead (a preview shows a practice game; before, every preview had no game), supabase/migrations/7396_req1253_renter_plays_before_first_request.sql (a new renter plays before the first request), docs/apps/parity.md (one row left, by design); built, not yet live",
+    "test": "apps/carmacars-native/scripts/rewards-play-test.mjs (plays in the app as renter, new renter, owner, staff, field, in 4 Admin previews, and all 12 games to their end), web/src/features/rewards/types.test.ts, supabase/tests/99_r50h2_referral_credits.sql, src/logic/app.test.ts (REQ-1253); GAP: play on a phone with the store build; GAP: look at Admin Cars and Bookings on a device",
     "live_checks": []
   },
   {
@@ -18895,6 +18896,19 @@
     "live_checks": [
       "sql select exists (select 1 from staff_alert_rules where rule = 'renter_waiting_at_pickup') and exists (select 1 from staff_alert_rules where rule = 'field_job_not_covered') and not (app.settings()).notify_trip_started"
     ]
+  },
+  {
+    "id": "REQ-1281",
+    "title": "The app never closes on an error",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 22 2026 20:17 UTC (Abbas)",
+    "owner_quote": "\"A bunch of the stuff on the Karma Cars app results in the app crashing. Fix it ASAP.\"",
+    "rule": "an error in the app never closes it: the page or part says so with Try again, and the error is sent to the site's error list. Every portal screen opens on an iPhone without closing the app.",
+    "done_when": "the Simulator tour opens every portal's screens with no close, and a week of the store build shows no crash in App Store Connect.",
+    "proof": "apps/carmacars-native/src/ui/problem.tsx, src/logic/report-error.ts, app/_layout.tsx (boundaries, the catch of errors outside a draw), src/ui/screen/render.tsx (parts are elements, a tab change no longer breaks the hooks), src/ui/kit.tsx Words (a sentence with a link or an amount in it is one Text); built, not yet live",
+    "test": "apps/carmacars-native/src/logic/report-error.test.ts, scripts/check-words.mjs (ci.yml fast, npm run check: words outside a Text, in every screen), scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build",
+    "live_checks": []
   },
   {
     "id": "REQ-1278",

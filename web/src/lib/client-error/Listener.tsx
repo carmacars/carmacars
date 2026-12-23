@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { reportClientError } from './report';
 
-import { HYDRATION, NOISE, foreignError, hydrationHints } from './noise';
+import { HYDRATION, NOISE, asError, foreignError, hydrationHints } from './noise';
 import { reloadIfStale } from './recover';
 import { keepInputs, restoreInputs } from './keep-input';
 import { toast } from '@/lib/toast';
@@ -13,13 +13,13 @@ import { toast } from '@/lib/toast';
 export function ClientErrorListener() {
   useEffect(() => {
     const o = window.location.origin;
-    const onError = (ev: ErrorEvent) => { const m = ev.error instanceof Error ? ev.error.message : ev.message; if (!m || NOISE.test(m)) return;
-      if (foreignError(o, ev.filename, ev.error instanceof Error ? ev.error.stack : '')) return; if (reloadIfStale(ev.error ?? m)) return;
+    const onError = (ev: ErrorEvent) => { const err = asError(ev.error); const m = err ? err.message : ev.message; if (!m || NOISE.test(m)) return;
+      if (foreignError(o, ev.filename, err?.stack)) return; if (reloadIfStale(ev.error ?? m)) return;
       // REQ-1059: a hydration error carries what changed the page before React (noise.ts hydrationHints)
-      if (HYDRATION.test(m)) { const e = new Error(m); e.stack = `${hydrationHints(document)}\n${ev.error instanceof Error ? ev.error.stack ?? '' : ''}`; reportClientError(e); return; }
+      if (HYDRATION.test(m)) { const e = new Error(m); e.stack = `${hydrationHints(document)}\n${err?.stack ?? ''}`; reportClientError(e); return; }
       reportClientError(ev.error ?? m); };
-    const onRejection = (ev: PromiseRejectionEvent) => { const r = ev.reason; const m = r instanceof Error ? r.message : String(r ?? ''); if (!m || NOISE.test(m)) return;
-      if (r instanceof Error && foreignError(o, null, r.stack)) return; if (reloadIfStale(r)) return; reportClientError(r); };
+    const onRejection = (ev: PromiseRejectionEvent) => { const r = ev.reason; const err = asError(r); const m = err ? err.message : String(r ?? ''); if (!m || NOISE.test(m)) return;
+      if (err && foreignError(o, null, err.stack)) return; if (reloadIfStale(r)) return; reportClientError(r); };
     // REQ-721: what was typed before a reload for a new build is put back once the page has woken up (the guard in <head> calls __ccKeep)
     (window as unknown as { __ccKeep?: () => void }).__ccKeep = keepInputs;
     const back = window.setTimeout(() => { restoreInputs((m) => toast(m, 8000)); }, 1500);
