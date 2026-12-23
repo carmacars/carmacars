@@ -802,6 +802,7 @@ def build():
         f'When the client agrees, take the payment (a payment link, or at pickup), press {B("Confirm")} and note how it is paid.',
         f'After the trip press {B("Completed")}. {B("Decline")} or {B("Cancel")} closes a request with the reason.',
     ])
+    g.task('Take a card payment', f'No licence, ID or date of birth: we drive. Press {B("Card link")} on the request (or {B("New booking with card link")} for one agreed by phone), check the email and the price before HST, and confirm. The client gets an invoice to pay by card, and the request is confirmed when it is paid.')
     g.tip(f'To do has a line {B("Chauffeur requests to quote")} while any request is new, and the card Chauffeur today lists the confirmed trips of the day.')
     g.task('The vehicles and their rates', f'{P("People", "Partners")} > the partner, card Chauffeur vehicles.')
     g.steps([
