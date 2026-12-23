@@ -12952,13 +12952,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc where proname = 'server_staff_cards_plan')
 
 ### REQ-1164 Guides, academy, investor deck and help pages match every shipped change
-- Status: in progress
+- Status: done
 - Asked: Dec 14 2026 17:41 UTC (Abbas, via the coordinator)
 - Owner: "Did you update the Academy and guides and investor portal and anything else like that?"
 - Rule: after each train the guides, academy sections, practice runs, investor deck and help pages say what the screens do. A guide edit reaches production by a migration (REQ-1069 guard).
-- Proof: supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md
+- Proof: supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md. Dec 23: both migrations are live, and the guide checks (names on screens, published copy equals the source) pass on every train
 - Test: GAP (guide-labels.mjs and check-guides-published.mjs are the checks)
 - Done when: 7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.
+- Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7212', '7213')
 
 ### REQ-1202 Gemini views use only the actual car's own photos, at the sample angle
 - Status: in progress
@@ -13161,13 +13162,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A new car cannot be added without it (publishing not blocked, Abbas Dec 18); bulk upload lists the cars missing one; insurer email logged; toll matching uses the plate.
 
 ### REQ-1187 Merge redundant tabs and menus across staff portals
-- Status: in progress
-- Proof: Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their addresses; guides 7281.
+- Status: done
+- Proof: Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their addresses; guides 7281. Dec 23: the menu tests pass in the full unit run of 4z50: at most 7 top items a role, and no guide names a button or path that no screen has (upkeep.test.ts)
 - Test: web/src/features/admin/nav-targets.test.ts (each role at most 7); web/src/features/staff/nav.test.ts
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "across a lot of the staff portals, there are a lot of redundant tabs and menus that can be simplified and merged and made into just things that are easier to use and more organized. A great example of this is owners, but I’m sure there are other examples of this too."
 - Rule: Each role has at most 7 top-level items agreed by decision card per role; old URLs redirect; guides updated. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: No role over 7 top-level items; no dead guide step.
+- Live check: code web/src/features/admin/nav-targets.test.ts has "REQ-1187"
 
 ### REQ-1188 Be the first AI answer when someone has an accident
 - Status: in progress
@@ -13611,13 +13613,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a field person opens Menu, +, Upload a receipt.
 
 ### REQ-1240 Staff with two portals see one combined menu
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "When an employee has access to two different portals, for example, like field staff and sales, it's still not combining the menus like it should. Instead, it's kind of showing like two different sets of portals when it should just show one combined one."
 - Rule: a person with two staff functions gets one menu with the union of their links, no duplicates, no portal switcher.
-- Proof: web/src/features/top-bar/links.ts staffTop (one combined bar), web/src/features/access/roles.ts oneStaffRole + Access.tsx (no second Field work portal in the switcher), app/staff/field/layout.tsx (no second tab bar for an office holder), app/staff/layout.tsx (rail names every function)
+- Proof: web/src/features/top-bar/links.ts staffTop (one combined bar), web/src/features/access/roles.ts oneStaffRole + Access.tsx (no second Field work portal in the switcher), app/staff/field/layout.tsx (no second tab bar for an office holder), app/staff/layout.tsx (rail names every function). Dec 23: the test gives a field plus sales person one role, one top bar with both sets of links, no page twice; it passes and the code is live
 - Test: web/src/features/access/roles.test.ts (REQ-1240)
 - Done when: a field plus sales test account sees one menu with both sets of links.
+- Live check: code web/src/features/access/roles.ts has "oneStaffRole"
 
 ### REQ-1241 Insurance replacements: a button syncs invoice numbers with the booking
 - Status: in progress

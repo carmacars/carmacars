@@ -10523,10 +10523,10 @@
   "id": "REQ-1164",
   "title": "Guides, academy, investor deck and help pages match every shipped change",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 17:41 UTC (Abbas, via the coordinator)",
   "done_when": "7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.",
-  "reason": "migrations/7212_req1164_guides_sweep.sql, migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md",
+  "reason": "",
   "test": ""
  },
  {
@@ -10743,10 +10743,10 @@
   "id": "REQ-1187",
   "title": "Merge redundant tabs and menus across staff portals",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "No role over 7 top-level items; no dead guide step.",
-  "reason": "Abbas cards Dec 18 2026 10:09Z (all option A): owners Cars, Money, Messages (+ Documents, Rewards, Account); customer service 6, Fleet 5, Finance 7, Sales 7 (web/src/features/admin/hubs.ts STAFF_HUBS/STAFF_SECTIONS, web/src/features/app-words/owner-cars.ts). Pages keep their a...",
+  "reason": "",
   "test": "web/src/features/admin/nav-targets.test.ts (each role at most 7); web/src/features/staff/nav.test.ts"
  },
  {
@@ -11193,10 +11193,10 @@
   "id": "REQ-1240",
   "title": "Staff with two portals see one combined menu",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a field plus sales test account sees one menu with both sets of links.",
-  "reason": "web/src/features/top-bar/links.ts staffTop (one combined bar), web/src/features/access/roles.ts oneStaffRole + Access.tsx (no second Field work portal in the switcher), app/staff/field/layout.tsx (no second tab bar for an office holder), app/staff/layout.tsx (rail names every ...",
+  "reason": "",
   "test": "web/src/features/access/roles.test.ts (REQ-1240)"
  },
  {
