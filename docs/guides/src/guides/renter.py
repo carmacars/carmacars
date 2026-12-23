@@ -94,7 +94,7 @@ def build():
         'Rented with us before? A licence on file that is still valid is used again; nothing to upload.',
         f'The photo shows at once with a bar while it uploads (a few seconds on mobile data), and you can carry on. We read it in the background. Blurry or cut off? A message asks you to take it again: do it straight away. The licence details we read are filled in for you: check them and press {B("These are right")}, or {B("Change them")}.',
     ])
-    g.tip('You need your licence on file to accept the offer.')
+    g.tip('You need your licence on file to accept the offer. If the licence cannot be used, for example a G1, an expired one or an unclear photo, we email you what to send instead, and the same page shows it.')
     g.task('The main driver needs an Ontario licence', 'The main driver of a booking holds an Ontario licence. Drivers with a licence from elsewhere can drive as extra drivers.')
     g.steps([
         'If your licence is not from Ontario, your booking shows: "The main driver needs an Ontario licence. Add a driver with an Ontario licence as the main driver. You\'ll stay on the booking as an extra driver."',

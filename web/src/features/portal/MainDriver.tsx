@@ -42,7 +42,7 @@ export function MainDriverNeeded({ number, own }: { number: string; own: string 
   );
 }
 
-export interface ReadDriver { driver_id: string; role: string; name: string; licence_number: string | null; licence_class: string | null; licence_issuer: string | null; licence_expiry: string | null; read: boolean; confirmed_at: string | null }
+export interface ReadDriver { driver_id: string; role: string; name: string; licence_number: string | null; licence_class: string | null; licence_issuer: string | null; licence_expiry: string | null; read: boolean; confirmed_at: string | null; /** REQ-1290: what the licence check asked for */ ask?: string | null }
 
 /** What the reader filled in from the photo, for the renter to confirm (or change on the form below). */
 export function LicenceReadConfirm({ number, d, onChange }: { number: string; d: ReadDriver; onChange?: string }) {

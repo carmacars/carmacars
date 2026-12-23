@@ -170,6 +170,7 @@ export interface GiftState {
 export interface VerifyView {
   number: string; early: boolean; swap: boolean;
   /** the site's StepHeader: the car's photo and "car (car code) · pickup to return" */ head: { meta: string; photo: { url: string; alt: string } | null };
+  /** REQ-1290: what the licence check asked for */ asks: Array<{ title: string; text: string }>;
   confirm: Array<{ driver_id: string; title: string; rows: Array<[string, string]>; mine: boolean }>;
   licence: { number: string; class: string; issuer: string; expiry: string; ask: boolean; hint: string; complete: boolean } | null;
   ready: { done: number; total: number; steps: Array<{ key: string; text: string; done: boolean }> } | null;

@@ -19022,8 +19022,8 @@
     "owner_quote": "\"just implement the process to check driver licenses for me. That's just an annoying thing for me to have to do manually every single time.\"",
     "rule": "the site checks the name, date of birth, expiry, class, Ontario or not and that the photos can be read. Class: a G or G2 may drive alone, a G1 may not. When a photo is missing, cannot be read, or shows a licence that is not enough, the renter is asked by itself for the exact thing (one message for each new reason, never repeated for the same photo). The face is compared by the staff member at the handover, with customer service as backup, never by Abbas. Only a real exception reaches an Admin, with the reason and one clear choice. Nothing here stops accepting, signing or paying (REQ-1288).",
     "done_when": "on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with \"compare the face\" as the only ID step left; and no plain licence check is in the Admin queue.",
-    "proof": null,
-    "test": null,
+    "proof": "supabase/migrations/7426_req1290_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx",
+    "test": "supabase/tests/99_licence_reader.sql",
     "live_checks": []
   },
   {

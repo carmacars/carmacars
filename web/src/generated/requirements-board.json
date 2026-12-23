@@ -11506,8 +11506,8 @@
   "status": "in progress",
   "asked": "Dec 23 2026 21:36 UTC, Abbas",
   "done_when": "on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with \"compare the face\" as the only ID step left; and no plain licence check is in the Admin queue.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7426_req1290_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx",
+  "test": "supabase/tests/99_licence_reader.sql"
  },
  {
   "id": "REQ-1282",
