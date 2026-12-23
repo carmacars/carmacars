@@ -102,3 +102,29 @@ PID    COMMAND         %CPU MEM
 64353  postgres        0.0  102M
 1090   Runner.Worker   0.0  93M 
 1080   Runner.Listener 0.0  87M 
+Wed Dec 23 03:38:31 UTC 2026
+ 3:38  up 42 mins, 1 user, load averages: 357.64 411.28 290.77
+Load Avg: 357.64, 411.28, 290.77 
+CPU usage: 64.28% user, 35.71% sys, 0.0% idle 
+SharedLibs: 190M resident, 37M data, 69M linkedit.
+MemRegions: 84011 total, 1338M resident, 186M private, 468M shared.
+PhysMem: 7031M used (1790M wired, 1622M compressor), 126M unused.
+VM: 369T vsize, 57G framework vsize, 874(0) swapins, 13544(0) swapouts.
+Networks: packets: 2784246/3594M in, 458862/220M out.
+Disks: 1964420/40G read, 723670/33G written.
+
+PID    COMMAND         %CPU MEM 
+62876  node            0.0  443M
+63285  SimRenderServer 0.0  128M
+3292   postgres        0.0  122M
+64350  postgres        0.0  120M
+64339  postgres        0.0  120M
+64346  postgres        0.0  109M
+63290  SimMetalHost    0.0  108M
+64357  postgres        0.0  107M
+64345  postgres        0.0  106M
+64349  postgres        0.0  105M
+64356  postgres        0.0  105M
+64353  postgres        0.0  103M
+1090   Runner.Worker   0.0  94M 
+338    mds_stores      0.0  91M 

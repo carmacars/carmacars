@@ -1,2 +1,3 @@
   renter: signed in
 CRASH {"who":"renter","path":"app:/chat","kind":"stuck for 90 s"}
+renter: 5 screens opened, 81 links left
