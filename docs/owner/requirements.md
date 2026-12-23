@@ -13683,6 +13683,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql
 - Done when: five messages from one person show as one card on the live Alerts page.
 - Live check: sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '1 day' group by n.user_id, n.entity_id having count(*) >= 5)
+- Checked: Dec 23 live audit: one person's five alerts in a day carry the person's id, which the grouping needs. Left: one look at the live Alerts page, signed in.
 
 ### REQ-1248 Hot visitor alerts show the score, a colour and the reasons
 - Status: in progress
@@ -13693,6 +13694,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/alerts/group.test.ts 'the colour band of a score'; supabase/tests/99_offer_claims.sql
 - Done when: a live hot visitor alert shows score, colour and reasons.
 - Live check: sql select exists (select 1 from notifications n join app_events e on e.id = n.event_id where e.payload ? 'score' and jsonb_array_length(coalesce(e.payload -> 'reasons', '[]'::jsonb)) > 0 and n.created_at > now() - interval '14 days' and n.body like 'Score %')
+- Checked: Dec 23 live audit: a hot visitor alert of the last 14 days carries its score and reasons. Left: one look at the colour on the live Alerts page, signed in.
 
 ### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
 - Status: done
@@ -13882,6 +13884,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a confirmed booking 2 hours from pickup with no signed agreement pushes the assigned staff member and the Admins every 10 minutes until someone takes the To do or the renter signs.
 - Live check: sql select exists (select 1 from tasks t where t.task_type = 'renter_unsigned_pickup')
 - Live check: sql select exists (select 1 from notifications n where n.created_at > '2026-12-22' and n.dedupe_key like '%renter_unsigned_pickup:%')
+- Checked: Dec 23 live audit: no booking has reached 2 hours before pickup unsigned since 7392 went live, so nothing was raised yet.
 
 ### REQ-1276 The role agents last the month on $200: a daily cap and the waste cut (Dec 22 2026)
 - Status: in progress
