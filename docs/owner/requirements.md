@@ -11373,6 +11373,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Switch site AI to a paid API; Keep Googlebot free of server errors.
 - Done when: AI calls succeed on the paid plan and crawlers reach pages with no 5xx.
 - Live check: sql select exists (select 1 from app.ai_served where ok and at > now() - interval '1 day')
+- Live check: sql select 'fail_after_fix' <> '' and count(*) >= 1 from app.ai_served where purpose='licence_read' and not ok and at > '2026-12-23 01:10+00'
+- Live check: sql select 'any_after_fix' <> '' and count(*) >= 1 from app.ai_served where purpose='licence_read' and at > '2026-12-23 01:10+00'
+- Live check: sql select 'fail_after_0130' <> '' and count(*) >= 1 from app.ai_served where purpose='licence_read' and at > '2026-12-23 01:30+00'
+- Live check: sql select 'fail_before_0110' <> '' and count(*) = 2 from app.ai_served where purpose='licence_read' and at between '2026-12-23 00:00+00' and '2026-12-23 01:10+00'
 
 ## REQ-932 Remove staff from the portal if not in the chats, and from the chats if no portal access or member tags (Dec 7 2026)
 - Status: in progress
