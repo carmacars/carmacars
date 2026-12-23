@@ -19,9 +19,9 @@ export const classLabel = (codes: string[], labels: Record<string, string>) => c
 // first. A phone swipes them natively (a scroll-snap track, one photo a snap); a mouse moving across the photo shows photo
 // 1..N by where it is; arrow keys on the focused card do the same. A click or tap on a car whose side render has its matte
 // drives the car off its studio floor as the car page opens (src/lib/card-photos.ts, src/styles/car-card.css). Only the
-// first photo loads with the page: the slides after it are filled when the card is about to be used.
-export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked = false, photosMax }: {
-  c: CarRow; labels: Record<string, string>; tag?: 'h2' | 'h3'; href?: string; price?: string; unit?: string; booked?: boolean; photosMax?: number;
+// first photo loads with the page (`eager`: the card at the top of a list, the largest thing on a phone's first screen, REQ-318): the slides after it are filled when the card is about to be used.
+export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked = false, photosMax, eager = false }: {
+  c: CarRow; labels: Record<string, string>; tag?: 'h2' | 'h3'; href?: string; price?: string; unit?: string; booked?: boolean; photosMax?: number; eager?: boolean;
 }) {
   const real = !!c.cover && !c.cover.sample && !c.cover.placeholder;
   // REQ-417, REQ-420: a page that does not pass the cap stops at the phone box's default free photos (4), never more
@@ -37,7 +37,7 @@ export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked 
       data-facing={matte ? matte.facing : undefined} data-drive-photo={drivePhoto}>
       <div className="car-card__media photo photo--32" data-wm={real ? '' : undefined}>
         <div className="car-card__track" data-testid="card-track">
-          <div className="car-card__slide is-on"><CarImage p={c.cover} fit={real} /></div>
+          <div className="car-card__slide is-on"><CarImage p={c.cover} fit={real} eager={eager} /></div>
           {/* the other photos: filled by card-photos.ts, never by React (an empty innerHTML React leaves alone) */}
           {Array.from({ length: n - 1 }, (_, i) => <div key={i} className="car-card__slide" data-i={i + 1} dangerouslySetInnerHTML={{ __html: '' }} />)}
         </div>
