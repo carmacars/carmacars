@@ -1181,6 +1181,7 @@
    "summary": "What went live on December 23, 2026.",
    "sections": {
     "admins": [
+     "Public pages no longer fail when the website's inner connection drops once.",
      "The ticket sweep To do closes by itself with what each city showed.",
      "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
      "Payment links work again for renters who rented before December.",
@@ -1204,6 +1205,7 @@
     ],
     "renters": [
      "Paying by card works again if you rented with us before December.",
+     "Leave in the middle of a request, your details or signing and come back: what you entered is still there, including your signature.",
      "Car photos show sooner on a phone and use less of your data.",
      "Pages answer a tap sooner on a slow phone."
     ],

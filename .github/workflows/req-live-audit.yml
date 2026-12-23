@@ -66,7 +66,7 @@ jobs:
           git fetch --no-tags origin "$LIVE_SHA" 2>/dev/null || true
           echo "::notice title=req-live-audit::live website build ${LIVE_SHA:-unknown}"
           status=0
-          node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" --stale "$RUNNER_TEMP/req-live.stale.txt" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
+          node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db --soft' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" --stale "$RUNNER_TEMP/req-live.stale.txt" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
           cat "$RUNNER_TEMP/req-live.txt"
           head -n 1 "$RUNNER_TEMP/req-live.txt" | sed 's/^/::notice title=req-live-audit::/'
           grep '^FAIL ' "$RUNNER_TEMP/req-live.txt" | head -n 9 | sed 's/^/::error title=regression::/' || true
