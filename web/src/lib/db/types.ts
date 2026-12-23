@@ -4501,6 +4501,7 @@ export type Database = {
           to_management_mode: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps: number | null;
           to_is_shareholder: boolean | null;
+          dated: boolean;
         };
         Insert: {
           id?: string;
@@ -4514,6 +4515,7 @@ export type Database = {
           to_management_mode?: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps?: number | null;
           to_is_shareholder?: boolean | null;
+          dated?: boolean;
         };
         Update: {
           id?: string;
@@ -4527,6 +4529,7 @@ export type Database = {
           to_management_mode?: Database["public"]["Enums"]["management_mode"] | null;
           to_company_share_bps?: number | null;
           to_is_shareholder?: boolean | null;
+          dated?: boolean;
         };
         Relationships: [];
       };
@@ -4799,8 +4802,8 @@ export type Database = {
           insurer_at_fault: string | null;
           insurer_claim_outcome: string | null;
           insurer_rental_budget_cents: number | null;
-          car_since: string | null;
           insurer_invoice_number: string | null;
+          car_since: string | null;
         };
         Insert: {
           id?: string;
@@ -5049,8 +5052,8 @@ export type Database = {
           insurer_at_fault?: string | null;
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
-          car_since?: string | null;
           insurer_invoice_number?: string | null;
+          car_since?: string | null;
         };
         Update: {
           id?: string;
@@ -5299,8 +5302,8 @@ export type Database = {
           insurer_at_fault?: string | null;
           insurer_claim_outcome?: string | null;
           insurer_rental_budget_cents?: number | null;
-          car_since?: string | null;
           insurer_invoice_number?: string | null;
+          car_since?: string | null;
         };
         Relationships: [];
       };
@@ -14105,8 +14108,8 @@ export type Database = {
           face: string;
           decision: string;
           reasons: string[];
-          created_at: string;
           model: string | null;
+          created_at: string;
         };
         Insert: {
           id?: string;
@@ -14118,8 +14121,8 @@ export type Database = {
           face: string;
           decision: string;
           reasons?: string[];
-          created_at?: string;
           model?: string | null;
+          created_at?: string;
         };
         Update: {
           id?: string;
@@ -14131,8 +14134,8 @@ export type Database = {
           face?: string;
           decision?: string;
           reasons?: string[];
-          created_at?: string;
           model?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
