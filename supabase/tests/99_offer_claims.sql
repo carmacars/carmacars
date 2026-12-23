@@ -276,10 +276,10 @@ select test.ok('the Alerts feed returns entity, entity_id and data',
 
 -- 7429 (REQ-1247): the feed says who an alert is about, so one person's visit, chat, lead and booking are one card
 select test.mk_renter('aw_ren'), test.mk_renter('aw_other');
-update renters set mobile = '416-555-0177' where id = test.id('renter:aw_ren');
-update renters set mobile = '416-555-0178' where id = test.id('renter:aw_other');
+update renters set mobile = '416-555-0641' where id = test.id('renter:aw_ren');
+update renters set mobile = '416-555-0642' where id = test.id('renter:aw_other');
 insert into visitor_sessions (id, visitor_id, known_email, started_at, last_seen_at) values (test.id('ses:aw'), test.id('vis:aw'), 'AW_ren@example.test', '2026-12-01 15:00+00', '2026-12-01 15:05+00');
-insert into leads (id, kind, phone) values (test.id('lead:aw'), 'contact', '(416) 555-0177');
+insert into leads (id, kind, phone) values (test.id('lead:aw'), 'contact', '(416) 555-0641');
 select test.ok('a visit shares a mark with the renter of its known email', app.alert_who('visitor', test.id('vis:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
 select test.ok('a lead shares a mark with the renter of its phone', app.alert_who('lead', test.id('lead:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
 select test.ok('another renter shares none', not (app.alert_who('renter', test.id('renter:aw_other')) && app.alert_who('renter', test.id('renter:aw_ren'))));
