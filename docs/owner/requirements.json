@@ -12720,7 +12720,7 @@
     "id": "REQ-795",
     "title": "The guides and the academy match the screens after the combined release (train 3)",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 6",
     "owner_quote": "\"Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?\" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.",
     "rule": "any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).",
