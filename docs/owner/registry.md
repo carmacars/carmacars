@@ -47,10 +47,15 @@ REQ-1288: licence review never blocks payment (w2joed, renamed from 1286, which 
 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress.
 Next free migration: 7418. Next free REQ: 1289.
 
-## THIS BLOCK IS CURRENT (Dec 23 20:05Z)
+## earlier block (Dec 23 20:05Z)
 7418: b8a0q5, corrects REQ-412 and REQ-1048 (pickup-day deposit hold on rentals over 7 days), no new REQ.
 Still claimed: 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress; 1288 licence review (train4z62).
 Next free migration: 7419. Next free REQ: 1289.
+
+## THIS BLOCK IS CURRENT (Dec 23 20:12Z)
+7419: REQ-1272, ask staff for a missing institution or transit number (session_01A4pzLA18ggQi85sNMXZ8dz).
+Still claimed: 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress; 7418 b8a0q5 deposit hold; 1288 licence review (train4z62).
+Next free migration: 7420. Next free REQ: 1289.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
