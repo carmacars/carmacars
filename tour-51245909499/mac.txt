@@ -362,3 +362,29 @@ PID    COMMAND         %CPU MEM
 68865  SimMetalHost    0.0  131M
 3497   postgres        0.0  125M
 1122   Runner.Worker   0.0  96M 
+Wed Dec 23 06:00:35 UTC 2026
+ 6:01  up  1:17, 1 user, load averages: 248.02 221.63 220.10
+Load Avg: 255.23, 225.01, 221.35 
+CPU usage: 60.97% user, 39.2% sys, 0.0% idle 
+SharedLibs: 110M resident, 34M data, 43M linkedit.
+MemRegions: 94043 total, 925M resident, 95M private, 692M shared.
+PhysMem: 7080M used (2144M wired, 2147M compressor), 77M unused.
+VM: 333T vsize, 57G framework vsize, 2700(0) swapins, 16984(0) swapouts.
+Networks: packets: 3784847/4658M in, 836019/377M out.
+Disks: 2642694/63G read, 854015/37G written.
+
+PID    COMMAND          %CPU MEM 
+68788  SimRenderServer  0.0  339M
+68267  node             0.0  272M
+37758  CarmaCars        0.0  217M
+79234  postgres         0.0  200M
+79231  postgres         0.0  189M
+79223  postgres         0.0  161M
+68865  SimMetalHost     0.0  138M
+3497   postgres         0.0  125M
+1122   Runner.Worker    0.0  103M
+1115   Runner.Listener  0.0  84M 
+68947  SpringBoard      0.0  81M 
+68867  SimMetalHost     0.0  77M 
+9501   SafariViewServic 0.0  69M 
+40959  com.apple.WebKit 0.0  67M 

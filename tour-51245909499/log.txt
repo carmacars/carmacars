@@ -74,3 +74,11 @@ sales: 26 screens opened, 435 links left
 05:59:16 admin 1 /admin
 05:59:27 admin 2 app:/more
 05:59:30 admin 3 app:/
+05:59:37 admin 4 app:/cars
+05:59:42 admin 5 app:/saved
+05:59:45 admin 6 app:/account/profile
+05:59:50 admin 7 app:/account/rewards
+05:59:54 admin 8 app:/settings
+06:00:02 admin 9 app:/trackers
+06:00:21 admin 10 app:/my-request
+06:02:01 admin 11 app:/settings/alerts
