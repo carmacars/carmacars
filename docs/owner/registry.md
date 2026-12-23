@@ -15,9 +15,13 @@ Next free migration: 7409. Next free REQ: 1284.
 Migration 7409 claimed: uhma6p, REQ-1282 (read waiting licence photos again).
 Next free migration: 7410. Next free REQ: 1284.
 
-## THIS BLOCK IS CURRENT (Dec 23 15:15Z)
+## earlier block (Dec 23 15:15Z)
 Migration 7410 claimed: zvypsa, REQ-1231 (ticket sweep tool).
 Next free migration: 7411. Next free REQ: 1284.
+
+## THIS BLOCK IS CURRENT (Dec 23 16:50Z)
+Migration 7411 and REQ-1284 claimed: kzndfv (November payout run approval; payouts stay held until the owner approves).
+Next free migration: 7412. Next free REQ: 1285.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
