@@ -4093,10 +4093,10 @@
   "id": "REQ-412",
   "title": "Deposit hold taken on the morning of pickup day",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Oct 31 (chat turns 2583; date inferred)",
   "done_when": "a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.",
-  "reason": "",
+  "reason": "migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); migrations/7418_req412_deposit_hold_long_rentals.sql (any...",
   "test": "supabase/tests/99_deposit_pickup_day.sql"
  },
  {

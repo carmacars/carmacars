@@ -1187,13 +1187,15 @@
      "Chauffeur: \"New booking with card link\" and \"Card link\" email the client a page to pay by card. No licence, ID or date of birth.",
      "A renter who sent the three licence photos is no longer told to upload them again before accepting.",
      "Money > Company model: Investor forecast (PDF) makes a forecast for investors from today's numbers. Enter the fleet insurance premium first, read the file, then add it in Investors > Documents.",
+     "Rentals over 7 days now get their deposit hold on pickup day, or the deposit link when the card is refused.",
      "The Field jobs page opens without drawing itself a second time.",
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
     ],
     "staff": [
      "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
      "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
-     "The site checks each licence for you. Compare the selfie with the licence photo, then approve."
+     "The site checks each licence for you. Compare the selfie with the licence photo, then approve.",
+     "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it."
     ],
     "renters": [
      "Car photos show sooner on a phone and use less of your data.",

@@ -127,6 +127,27 @@ select public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where 
 select test.ok('REQ-390: no email and no mobile: a "Deposit link not sent" task, not silence',
   exists (select 1 from tasks t where t.booking_id = (test.dpd_b('CC-DPD8')).id and t.title like 'Deposit link not sent%' and t.status = 'open'));
 
+-- ================================================================ REQ-412, REQ-1048 (7418): a rental over 7 days, the same hold
+select test.mk_vehicle('DPDL', 'dpd_o');
+select test.mk_renter('dpd_l');
+insert into payment_method_secrets (payment_method_id, processor, processor_customer_id, processor_method_id, fingerprint)
+values (test.id('card:dpd_l'), 'stripe', 'cus_dpd_l', 'pm_dpd_l', 'fp_dpd_l');
+select test.mk_booking('CC-DPDL', 'DPDL', 'dpd_l', test.dpd_at(30), test.dpd_at(30 + 24 * 10), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPDL';
+select test.dpd_soon('CC-DPDL');
+select test.ok('a 10 day rental: due on the pickup day, the Money tab says scheduled', (test.dpd_b('CC-DPDL')).billable_days > (app.settings()).deposit_hold_max_days
+  and test.dpd_due('CC-DPDL') and app.deposit_auto_state((test.dpd_b('CC-DPDL')).id) ->> 'status' = 'scheduled');
+select test.ok('and staff can make its hold link', (app.payreq_create(test.id('dpd_admin'), jsonb_build_object('booking', 'CC-DPDL', 'kind', 'hold', 'covers', 'deposit', 'channel', 'device', 'token_sha256', test.dpd_tok())) ->> 'amount_cents')::bigint = 50000);
+insert into pd select 'pd10', public.server_deposit_auto_begin((test.dpd_b('CC-DPDL')).id, test.dpd_tok());
+select public.server_payreq_attach((select (v ->> 'id')::uuid from pd where k = 'pd10'), 'pi_dpd_l');
+select public.server_payreq_settle((select (v ->> 'id')::uuid from pd where k = 'pd10'), jsonb_build_object('id', 'pi_dpd_l', 'status', 'requires_capture', 'amount', 50000,
+  'amount_capturable', 50000, 'customer_id', 'cus_dpd_l', 'method_id', 'pm_dpd_l', 'card', '{"brand": "visa", "last4": "4242", "funding": "credit", "fingerprint": "fp_dpd_l", "exp_month": 12, "exp_year": 2030}'::jsonb));
+select test.ok('its hold is recorded as held, once', (select count(*) = 1 from deposits d where d.booking_id = (test.dpd_b('CC-DPDL')).id and d.method = 'card_hold' and d.status = 'held' and d.amount_cents = 50000)
+  and not test.dpd_due('CC-DPDL'));
+select test.mk_booking('CC-DPDM', 'DPDL', 'dpd_x', test.dpd_at(30 + 24 * 20), test.dpd_at(30 + 24 * 30), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPDM';
+select test.ok('a 10 day rental with no saved card: its deposit link is needed', app.deposit_link_needed(test.dpd_b('CC-DPDM')));
+
 -- ================================================================ cash, and the setting back to the handover
 update bookings set deposit_pay_method = 'cash' where booking_number = 'CC-DPD5';
 select test.dpd_soon('CC-DPD5');
