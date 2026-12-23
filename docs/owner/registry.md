@@ -52,10 +52,15 @@ Next free migration: 7418. Next free REQ: 1289.
 Still claimed: 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress; 1288 licence review (train4z62).
 Next free migration: 7419. Next free REQ: 1289.
 
-## THIS BLOCK IS CURRENT (Dec 23 20:12Z)
+## earlier block (Dec 23 20:12Z)
 7419: REQ-1272, ask staff for a missing institution or transit number (session_01A4pzLA18ggQi85sNMXZ8dz).
 Still claimed: 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress; 7418 b8a0q5 deposit hold; 1288 licence review (train4z62).
 Next free migration: 7420. Next free REQ: 1289.
+
+## THIS BLOCK IS CURRENT (Dec 23 20:23Z)
+7420: REQ-1284 follow-up, approved statements get their payout_sources row (kzndfv).
+Still claimed: 7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress; 7418 b8a0q5 deposit hold; 7419 REQ-1272; 1288 licence review (train4z62).
+Next free migration: 7421. Next free REQ: 1289.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
