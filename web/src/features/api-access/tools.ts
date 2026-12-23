@@ -562,6 +562,16 @@ export const GSC_TOOLS: Tool[] = [
 ];
 TOOLS.push(...GSC_TOOLS);
 
+// REQ-1188, REQ-1182 (7430): the weekly check of the 30 accident questions, and which AI and search bots read the site
+export const AI_ANSWER_TOOLS: Tool[] = [
+  read('ai_answers', 'AI answers and AI bots', 'How often AI engines name CarmaCars for the 30 accident questions, by week and engine for 12 weeks (asked, cited), and each AI and search bot\'s visits of the last 7 days: answers, good answers (ok: not an error or a missing page), server errors and the last visit. Read only.'),
+  write('record_ai_answers', 'Record an AI answer check', 'Record one run of the 30 accident questions on one engine, as Admin > Settings > Search > AI answers does: cited lists the numbers of the questions whose answer named CarmaCars or linked carmacars.ca (empty when none did). Only after every question 1 to checked was really asked. The same engine and day again replaces the run.',
+    ['engine', 'cited', 'checked'], { engine: { type: 'string', enum: ['chatgpt', 'gemini', 'perplexity', 'claude', 'brave'] },
+      cited: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 30 }, maxItems: 30, description: 'The question numbers whose answer named us' },
+      checked: { type: 'integer', minimum: 1, maximum: 30, description: 'How many questions were asked, from number 1' }, day: date('The day it was run, today by default') })
+];
+TOOLS.push(...AI_ANSWER_TOOLS);
+
 // Release 50 (5060): Admin > Company documents, Admins only. list_company_documents reads every kind with each document's
 // versions, its state and its signers (never a body or a storage path). company_document_upload adds a document or its next
 // version: a PDF (pdf_base64, under 15 MB; the web layer checks and stores the bytes) or a text to sign (body_md with
