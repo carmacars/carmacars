@@ -231,14 +231,14 @@ migrate() {
 }
 
 # REQ-1059 (Dec 23): the settings table's column defaults cleared on the live database, so the API's table list reloads in about
-# a second instead of 5 to 8 (settings-defaults.sql says why). Never worth failing a deploy: the next one tries again.
+# a second instead of 5 to 8 (settings-defaults.sql says why). Never worth failing a deploy: the next one with a migration tries again.
 settings_defaults() {
   [ "$DB_BACKEND" = vps ] || return 0
   local url left i; url=$(vps_psql_url)
   for i in $(seq 1 20); do
     left=$(psql "$url" -XAtq -v ON_ERROR_STOP=1 -f "$ROOT/scripts/deploy/settings-defaults.sql" \
-      -c "select count(*) from pg_attrdef where adrelid = 'public.program_settings'::regclass" 2>/dev/null) || { warn "settings defaults: not cleared (psql failed or the table was busy); the next deploy tries again"; return 0; }
-    [ "$left" = 0 ] && { log "settings defaults: none left on the live table"; return 0; }
+      -c "select count(*) - 2 from pg_attrdef where adrelid = 'public.program_settings'::regclass" 2>/dev/null) || { warn "settings defaults: not cleared (psql failed or the table was busy); the next deploy with a migration tries again"; return 0; }
+    [ "$left" -le 0 ] && { log "settings defaults: only id and created_at left on the live table"; return 0; }
     sleep 0.5
   done
   warn "settings defaults: $left left after 20 steps"

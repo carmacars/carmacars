@@ -81,6 +81,8 @@ for (const f of files) {
   const sql = readFileSync(join(ROOT, DIR, f), 'utf8').replace(/--[^\n]*/g, '');
   if (/pg_attrdef|column_default/i.test(sql) && /program_settings/i.test(sql))
     problems.push(`${f}: reads a column default of program_settings, which the live database does not have; write the value out, or read it from the settings row`);
+  if (f.slice(0, 4) > '7400' && /insert\s+into\s+(?:public\.)?program_settings\s*\(/i.test(sql))
+    problems.push(`${f}: inserts a settings row by a few columns, which the live database refuses (no defaults there); copy the current row, as app.admin_save does`);
 }
 
 if (problems.length) {
