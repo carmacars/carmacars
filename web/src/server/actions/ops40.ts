@@ -21,7 +21,8 @@ export async function staffResendDriverLink(signerId: string, refresh: string[] 
     const n = await door<{ version: number; expires_at: string; email: string | null }>(user.id, call, 'driver_link_renew', { signer: signerId }, aal);
     const url = await driverLinkUrl(signerId, n.version, n.expires_at);
     let emailed: string | null = null;
-    if (n.email) { await door(user.id, call, 'driver_link_send', { signer: signerId, version: n.version, url }, aal); emailed = n.email; }
+    // 'skipped': the moved main driver has no driver link until a main driver is added (7421)
+    if (n.email && !(await door<{ skipped?: string }>(user.id, call, 'driver_link_send', { signer: signerId, version: n.version, url }, aal))?.skipped) emailed = n.email;
     for (const x of refresh) revalidatePath(x);
     return { ok: true, data: { url, emailed } };
   } catch (e) { return fail(e); }

@@ -78,6 +78,9 @@ select test.eq('REQ-1289: the preview names the renter''s other open request', (
 select test.ok('REQ-1289: the preview shows the price lines before and after with the agreed charge',
   (select exists (select 1 from jsonb_array_elements(r #> '{result,after,price_lines}') x where x ->> 'cents' = (12300 * 113 / 100)::text) and r #> '{result,before,price_lines}' is not null from rxo_q1), (select r::text from rxo_q1));
 select test.eq('REQ-1289: nothing is written by the checks', (select status::text || '/' || (select count(*) from booking_line_items li where li.booking_id = b.id and li.voided_at is null and li.amount_cents = 12300) from bookings b where booking_number = 'RXO-Q1'), 'requested/0');
+select test.ok('REQ-1289: with an edit in the same call the checks leave the price to before and after', (select not (r #> '{result,before_you_send}') ? 'changes' and (r #> '{result,before_you_send}') ? 'others' from rxo_q1));
+select test.mk_booking('RXO-Q3', 'RXOV', 'rxo_r', to_char((now() + interval '100 days') at time zone 'America/Toronto', 'YYYY-MM-DD 10:00'), to_char((now() + interval '102 days') at time zone 'America/Toronto', 'YYYY-MM-DD 10:00'), 'offered', 30000);
+select test.ok('REQ-1289: an offer that is out is not declined as a request', (test.rxo_call('decline_request', '{"booking": "RXO-Q3", "note": "x y z"}') ->> 'error') like '%Already answered%');
 create temp table rxo_d as select test.rxo_call('decline_request', '{"booking": "RXO-Q2", "note": "The renter sent a newer request"}') r;
 select test.rxo_call('decline_request', jsonb_build_object('booking', 'RXO-Q2', 'note', 'The renter sent a newer request', 'confirm', true, 'preview_id', (select r #>> '{result,preview_id}' from rxo_d)));
 select test.eq('REQ-1289: the dropped request is declined from the connector', (select status::text from bookings where booking_number = 'RXO-Q2'), 'declined');

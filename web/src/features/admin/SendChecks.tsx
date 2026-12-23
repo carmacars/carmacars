@@ -24,7 +24,7 @@ export function SendChecks({ c, bookings, admin, refresh }: { c: Checks | null; 
       {c.price_problem && <p className="alert alert--error" role="alert" data-testid="send-checks-problem"><span>The price cannot be worked out: {c.price_problem}</span></p>}
       {c.changes.length > 0 && <div className="alert alert--warn stack" role="note" data-testid="send-checks-price">
         <span className="alert__title">Sending changes the total: {amount(c.total_now_cents)} to {amount(c.total_after_cents)}</span>
-        <ul className="small">{c.changes.map((x) => <li key={x.label}>{x.label}: {amount(x.now_cents)} to {amount(x.after_cents)}</li>)}</ul>
+        <ul className="small">{c.changes.map((x, i) => <li key={`${i}:${x.label}`}>{x.label}: {amount(x.now_cents)} to {amount(x.after_cents)}</li>)}</ul>
       </div>}
       {c.others.length > 0 && <div className="alert alert--warn stack" role="note" data-testid="send-checks-others">
         <span className="alert__title">Also open for this renter or these dates</span>

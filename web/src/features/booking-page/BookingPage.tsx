@@ -313,6 +313,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // REQ-1289: what sending the offer would do, said above the review before Send
   const sendChecks = on('review') && ['requested', 'offered'].includes(String(b.status))
     ? ((await rpc('server_send_checks', { p_booking: b.id }, SR).catch(() => null)) as unknown as Checks | null) : null;
+  // like Competing for these dates: only an Admin sees other renters' bookings
+  if (sendChecks && !can.admin) sendChecks.others = sendChecks.others.filter((o) => o.same_renter);
   // r48 (2970): a car out (or about to go) with the deposit still owed: "Deposit pending $X" in the chip, every role
   const depPending = ['confirmed', 'on_rent'].includes(String(b.status)) && b.bill_to !== 'insurer'
     ? ((await rpc('server_deposit_pending_state', { p_booking: b.id }, SR).catch(() => null)) as unknown as DepositPending | null) : null;
