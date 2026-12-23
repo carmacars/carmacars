@@ -43592,6 +43592,7 @@ export type Database = {
       server_car_values_due: { Args: { p_limit?: number; p_vehicle?: string }; Returns: Json };
       server_card_coverage_preview: { Args: { p_booking: string; p_by: string; p_card?: string }; Returns: Json };
       server_card_off_prepare: { Args: { p_booking: string }; Returns: boolean };
+      server_card_payment_refused: { Args: { p_booking: string; p_reason: string }; Returns: string };
       server_card_payments_state: { Args: never; Returns: Json };
       server_card_processor_due: { Args: { p_provider: string }; Returns: boolean };
       server_card_processor_report: { Args: { p_provider: string; p_charges: boolean; p_payouts: boolean; p_reason?: string }; Returns: Json };
