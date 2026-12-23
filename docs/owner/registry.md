@@ -28,10 +28,14 @@ Migration 7411 and REQ-1284: kzndfv (November payout run approval).
 Migration 7412 claimed: hs4hgn, REQ-311 (Admin guide text).
 Next free migration: 7413. Next free REQ: 1285.
 
-## THIS BLOCK IS CURRENT (Dec 23 18:00Z)
+## earlier block (Dec 23 18:00Z)
 Migration 7411 and REQ-1284: kzndfv. Migration 7412: hs4hgn (REQ-311).
 Migration 7413 and REQ-1285 claimed: thread session_01A4pzLB23 (chauffeur bookings pay by card without ID).
 Next free migration: 7414. Next free REQ: 1286.
+
+## THIS BLOCK IS CURRENT (Dec 23 19:30Z)
+Migration 7413 and REQ-1285: chauffeur card hotfix. Migration 7414 and REQ-1286 claimed: protection plan on cars (claude/project-thread-2fpifw).
+Next free migration: 7415. Next free REQ: 1287.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
