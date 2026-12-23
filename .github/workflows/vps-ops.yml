@@ -488,22 +488,28 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          docker logs -t --since 24h supabase-db > /tmp/w.txt 2>&1
-          echo "== context of the timeout"
-          grep -A14 -F 'statement timeout' /tmp/w.txt | grep -oE 'function [a-z_.0-9]+\(|line [0-9]+ at [A-Z a-z]+|p_tool\\*": ?\\*"[a-z_0-9]+' | head -40
-          echo "== connector calls over 1 s in 24 h, by tool"
+          docker logs -t --since 2026-12-23T21:34:00Z --until 2026-12-23T21:58:00Z supabase-db > /tmp/w.txt 2>&1
+          echo "== statements over 1 s, 21:43 to 21:48: time, ms, user, function or first words"
           python3 -I - <<'PY'
           import re,collections
-          t=None; g=collections.defaultdict(list)
+          per=collections.Counter(); 
           for l in open('/tmp/w.txt',errors='ignore'):
-              m=re.match(r'^\S+T([0-9:]{8})\S* .*duration: (\d+)\.\d+ ms',l)
-              if m: t=(m[1],int(m[2])) if 'server_api_call' in l else None
-              n=re.search(r'p_tool\\*": ?\\*"([a-z_0-9]+)',l)
-              if t and n: g[n[1]].append(t); t=None
-          for n,v in sorted(g.items(),key=lambda x:-max(m for _,m in x[1])): print(n,len(v),'max',max(m for _,m in v),v[-4:])
+              m=re.match(r'^\S+T([0-9:]{8})\S* (.*?)duration: (\d+)\.\d+ ms(.*)',l)
+              if not m or int(m[3])<1000: continue
+              f=re.search(r'"public"\."?([a-z0-9_]+)|app\.([a-z0-9_]+)\(',m[4])
+              name=(f[1] or f[2]) if f else 'sql: '+re.sub(r"'[^']*'","'x'",re.sub(r'\s+',' ',m[4].split(':',1)[-1]))[:70]
+              per[m[1][:5]]+=1
+              if '21:43'<=m[1][:5]<='21:48': print(m[1],m[3],name)
+          print('over 1 s per minute',sorted(per.items()))
           PY
+          echo "== timeouts"; grep -F 'statement timeout' /tmp/w.txt | sed -nE 's/^[0-9-]+T([0-9:]{8}).*/\1/p' | sort | uniq -c
+          echo "== checkpoints, autovacuum"; grep -E 'checkpoint (starting|complete)|automatic (vacuum|analyze)' /tmp/w.txt | sed -nE 's/^[0-9-]+T([0-9:]{8}).*(checkpoint [a-z]+|automatic [a-z]+ of table "[a-z._]+").*/\1 \2/p' | head -20
           rm -f /tmp/w.txt
-          P "select column_name from information_schema.columns where table_name ~ '^api_(call|log)'" | tr '\n' ' '
+          echo "== sql run through docker exec (sudo and docker log lines), 21:34 to 21:58"
+          journalctl --since '2026-12-23 21:34:00 UTC' --until '2026-12-23 21:58:00 UTC' -o short-iso 2>/dev/null | grep -E 'Accepted publickey|session opened for user ubuntu|sudo.*COMMAND' | sed -E 's/from [0-9.a-f:]+/from X/; s/(COMMAND=\S+ \S+).*/\1/; s/SHA256:\S+//' | cut -c1-19,40-150 | uniq | head -40
+          echo "== cron runs 21:44 to 21:47 over 1 s"
+          P "select j.jobname, to_char(d.start_time,'HH24:MI:SS'), round(extract(epoch from d.end_time-d.start_time)::numeric,1) from cron.job_run_details d join cron.job j using(jobid) where d.start_time between '2026-12-23 21:44+00' and '2026-12-23 21:47+00' and d.end_time-d.start_time > interval '1 second' order by 2"
+          P "select to_char(created_at,'HH24:MI:SS'), path, left(message,90) from client_errors where kind='server' and created_at between '2026-12-23 21:30+00' and '2026-12-23 22:20+00' order by 1"
           echo "== done"
           REMOTE
   db-explain:
