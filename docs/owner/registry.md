@@ -113,10 +113,15 @@ Next free migration: 7431. Next free REQ: 1292.
 Still claimed: 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425, 7426 1e9dek; 7427/1290 b8a0q5; 7428/1291 uhma6p; 7429 5sbtcc; 7430 ehxlan. 7414/1286 held.
 Next free migration: 7432. Next free REQ: 1292.
 
-## THIS BLOCK IS CURRENT (Dec 23 23:02Z)
+## earlier block (Dec 23 23:02Z)
 7433: b8a0q5 field guide (REQ-412). 7432 is unused and stays free.
 Still claimed: 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425, 7426 1e9dek; 7427/1290 b8a0q5; 7428/1291 uhma6p; 7429 5sbtcc; 7430 ehxlan; 7431 zvypsa. 7414/1286 held.
 Next free migration: 7434. Next free REQ: 1292.
+
+## THIS BLOCK IS CURRENT (Dec 23 23:37Z)
+7434 and REQ-1292: b8a0q5, a field job given by hand stays with that person.
+Still claimed: 7422/1289 cop6cn; 7423 uhma6p; 7424 be2ath; 7425, 7426 1e9dek; 7428/1291 uhma6p; 7429 5sbtcc; 7430 ehxlan; 7431 zvypsa. In train4z72: 7427, 7433. 7414/1286 held.
+Next free migration: 7435. Next free REQ: 1293.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
