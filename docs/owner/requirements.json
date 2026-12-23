@@ -1166,13 +1166,15 @@
     "owner_quote": null,
     "rule": "a referral to Sales is one click and pre-filled; applicants who skip the interview are chased; hiring answers pay questions from the known role pay.",
     "done_when": "drop-off falls and referrals pre-fill.",
-    "proof": "branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview)",
-    "test": "GAP",
+    "proof": "branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview) Dec 23: the referral, its prefilled form and the reminder are tested, and live no interview sent since Dec 6 expired without a reminder. Left: the drop-off check stays open until 20 interviews sent since Dec 6 are a week old (fewer than 20 so far); before Dec 6 under 30% of invited applicants finished.",
+    "test": "supabase/tests/99_r48fe_fees_evidence_hiring.sql (hiring section, REQ-063: one-click referral, prefilled form, one interview reminder in 12 hours)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hiring_ai_nudge')",
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'hiring_ai_reminder_hours')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5161')",
-      "code web/src/features/careers/model.ts has \"The pay is\""
+      "code web/src/features/careers/model.ts has \"The pay is\"",
+      "sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= timestamptz '2026-12-06' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < timestamptz '2026-12-06' having count(*) >= 20), false)",
+      "sql select not exists (select 1 from ai_interviews i join job_applications j on j.id = i.application_id where i.sent_at >= timestamptz '2026-12-06' and i.state = 'expired' and coalesce(i.reminders_sent, 0) = 0 and i.submitted_at is null and j.hired_user_id is null and j.referred_role_id is null and j.status in ('invited', 'no_show', 'below_bar') and not app.email_is_test(j.email))"
     ]
   },
   {
@@ -2427,7 +2429,7 @@
     "owner_quote": "\"Review every single thing I've discussed\"",
     "rule": "nothing the owner asked is dropped; the ledger and this file list all of it.",
     "done_when": "every item here is Done or has a named owner and date.",
-    "proof": "scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named.",
+    "proof": "scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named. Dec 23: 229 of 1153 items are not done; the daily audit lists the stale ones, and it closes only when each is done or names its owner and date.",
     "test": "scripts/check-requirements.mjs",
     "live_checks": [
       "ci scripts/check-requirements.mjs"
@@ -4022,16 +4024,18 @@
     "id": "REQ-239",
     "title": "Final pass: guides, investor deck and investor video match the shipped site",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "in progress",
+    "status": "done",
     "asked": "Oct 24 to 25 (chat turn 1892)",
     "owner_quote": "\"Once you're done all of this, make sure all of the guides are updated and accurate as well as the investor pitch deck, and investor video\"",
     "rule": "After each batch of releases, all six guides, the investor deck and the investor video voiceover match the shipped site.",
     "done_when": "All six guides, the deck and the video match the shipped site, with the video player live on the investor page.",
-    "proof": "web/src/features/deck/DeckVideo.tsx and server/deck-video.ts (the narrated video above the slides on /investor/deck, signed links to the private investor-media bucket), server/mobile/areas/investor.ts and apps/carmacars-native/app/investor/deck.tsx (the app); scripts/check-guides-accuracy.mjs (guides and academy); supabase/seed/academy/r48.mjs:3 (guide examples, renter portal)",
+    "proof": "web/src/features/deck/DeckVideo.tsx and server/deck-video.ts (the narrated video above the slides on /investor/deck, signed links to the private investor-media bucket), server/mobile/areas/investor.ts and apps/carmacars-native/app/investor/deck.tsx (the app); scripts/check-guides-accuracy.mjs (guides and academy); supabase/seed/academy/r48.mjs:3 (guide examples, renter portal) Dec 23: the video had not updated since Nov 1 (the Dec 1 run was refused at 52 MB, over the 50 MB limit); fixed and made again from the current deck (investor-video run 51290275427: 102 slides, 4 min 44 s, 35 MB, the four signed links answer).",
     "test": "web/src/integrations/storage/browser-url.test.ts",
     "live_checks": [
       "ci scripts/check-guides-accuracy.mjs",
-      "code web/src/features/deck/DeckVideo.tsx has \"REQ-239\""
+      "code web/src/features/deck/DeckVideo.tsx has \"REQ-239\"",
+      "sql select (select count(*) from storage.objects where bucket_id = 'investor-media' and name in ('deck-video/carmacars-investor-1080p.mp4', 'deck-video/carmacars-investor-720p.mp4', 'deck-video/poster.jpg', 'deck-video/captions.vtt')) = 4",
+      "sql select coalesce((select min(updated_at) from storage.objects where bucket_id = 'investor-media' and name in ('deck-video/carmacars-investor-1080p.mp4', 'deck-video/carmacars-investor-720p.mp4', 'deck-video/poster.jpg', 'deck-video/captions.vtt')) >= timestamptz '2026-12-14', false)"
     ]
   },
   {
@@ -4820,7 +4824,7 @@
     "rule": "when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.",
     "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
     "proof": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the laptop is on.",
-    "test": "GAP",
+    "test": "web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)",
     "live_checks": [
       "doc docs/owner/laptop.md has \"Chrome\""
     ]
@@ -5241,12 +5245,13 @@
     "owner_quote": "\"Every single business's business plan, as well as financial forecast and investor pitch deck and feature decks and what's new / updates of the features being implemented have to all be available in the investor portals for each business.\" / \"There's nothing to build from, but you know every detail about every single business.\"",
     "rule": "Each business's investor portal has a versioned Documents library (business plan, forecast, pitch deck, feature decks) with investor notifications and a what's new feed. Each portal shows only its own business. The documents are written and uploaded. REQ-252 covers only the updates page. Applies to CarmaCars and every Almash business.",
     "done_when": "each portal shows its own documents and feed, investors are notified of new versions, and the documents exist.",
-    "proof": "Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos",
-    "test": "GAP",
+    "proof": "Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos Dec 23: library, notices and access tested. Live check: not all four kinds of document exist yet, so they still have to be written and uploaded.",
+    "test": "supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write)",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='investor_library_items')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_save')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_json')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_json')",
+      "sql select (select count(distinct kind) from investor_library_items where archived_at is null and current_version > 0 and kind in ('business_plan', 'financial_forecast', 'pitch_deck', 'feature_decks')) = 4"
     ]
   },
   {
@@ -9563,7 +9568,7 @@
     "owner_quote": "\"this can never happen again ... is the server overloaded or is this a bug? fix it permanently\"",
     "rule": "Find the cause (load or bug) with evidence, fix it permanently, add monitoring and alerts. About 20 staff were affected at once.",
     "done_when": "A load test at staff peak shows no busy errors and an alert fires before users notice.",
-    "proof": "infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour. Dec 22: that run also failed 15 real page renders (\"the database is busy\") from 08:07:11Z to 08:07:53Z: its public readers held every connection the website shares. The heal engine opened incident 701 (db_pool_timeouts) at 08:08:00Z, about 50 s after the first error, so visitors saw errors before the alert: this is NOT proof of an alert before users notice. The fix (the website's own database pool, branch claude/public-api-limit, 10b062589) is with the release thread. Do not run the full load test again until it is live; then once in the quietest overnight hour, checking the site error log for the test window. Dec 23 03:11 Toronto, with the website's own database pool live (train4z53, run 51283623556, 20 staff and 60 public readers): PASS for staff (3,795 calls under load, 0 refused, p95 293 ms; 65 ms alone) and for the site: 90 page probes of /, /cars and /faq all answered 200 (slowest 1.1 s), and the site error log for the window has 0 errors of any kind, load_test included. The direct public API phase failed on its own numbers as expected: 174 HTTP 500 and 19 pool refusals of 1,027. Detection: the heal agent reported db_pool_timeouts (29 refused calls) at 08:13:15Z while no page had failed; no incident was open when read just after, so an alert reaching an Admin is still not shown. Correction: the Dec 21 full run's exit 137 was the heal agent restarting the website container (restart_web 20:40:00Z to 20:41:18Z, the home page check failing since 20:23Z, before that run began at 20:39:53Z), not memory.",
+    "proof": "infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production Dec 21: vps-ops load-test with confirm LOAD-LOW (4 staff readers, 10 crawler readers) on production, run 50893689306: PASS, 0 staff calls refused, staff p95 168 ms with crawler load (53 ms alone). The full-size run (20 and 60) is still to run in a quiet hour. Dec 22: that run also failed 15 real page renders (\"the database is busy\") from 08:07:11Z to 08:07:53Z: its public readers held every connection the website shares. The heal engine opened incident 701 (db_pool_timeouts) at 08:08:00Z, about 50 s after the first error, so visitors saw errors before the alert: this is NOT proof of an alert before users notice. The fix (the website's own database pool, branch claude/public-api-limit, 10b062589) is with the release thread. Do not run the full load test again until it is live; then once in the quietest overnight hour, checking the site error log for the test window. Dec 23 03:11 Toronto, with the website's own database pool live (train4z53, run 51283623556, 20 staff and 60 public readers): PASS for staff (3,795 calls under load, 0 refused, p95 293 ms; 65 ms alone) and for the site: 90 page probes of /, /cars and /faq all answered 200 (slowest 1.1 s), and the site error log for the window has 0 errors of any kind, load_test included. The direct public API phase failed on its own numbers as expected: 174 HTTP 500 and 19 pool refusals of 1,027. Detection: the heal agent reported db_pool_timeouts (29 refused calls) at 08:13:15Z while no page had failed; heal incident 703 opened at 08:14:00Z and its automatic fix (reset_db_connections) ran the same minute, with no page failed. No Admin was alerted for it (escalated_at was empty at 08:15Z), so detection and an automatic fix before users notice are shown, an alert to a person is not. Correction: the Dec 21 full run's exit 137 was the heal agent restarting the website container (restart_web 20:40:00Z to 20:41:18Z, the home page check failing since 20:23Z, before that run began at 20:39:53Z), not memory.",
     "test": "web/src/lib/db/postgrest.test.ts",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_name = 'heal_incidents')",

@@ -667,7 +667,7 @@
   "asked": "Nov 20, Nov 26 06:23",
   "done_when": "drop-off falls and referrals pre-fill.",
   "reason": "branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases...",
-  "test": ""
+  "test": "supabase/tests/99_r48fe_fees_evidence_hiring.sql (hiring section, REQ-063: one-click referral, prefilled form, one interview reminder in 12 hours)"
  },
  {
   "id": "REQ-064",
@@ -1406,7 +1406,7 @@
   "status": "in progress",
   "asked": "Nov 27 07:00",
   "done_when": "every item here is Done or has a named owner and date.",
-  "reason": "scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named.",
+  "reason": "scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named. Dec 23: 229 of 1153 item...",
   "test": "scripts/check-requirements.mjs"
  },
  {
@@ -2363,10 +2363,10 @@
   "id": "REQ-239",
   "title": "Final pass: guides, investor deck and investor video match the shipped site",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 24 to 25 (chat turn 1892)",
   "done_when": "All six guides, the deck and the video match the shipped site, with the video player live on the investor page.",
-  "reason": "web/src/features/deck/DeckVideo.tsx and server/deck-video.ts (the narrated video above the slides on /investor/deck, signed links to the private investor-media bucket), server/mobile/areas/investor.ts and apps/carmacars-native/app/investor/deck.tsx (the app); scripts/check-gui...",
+  "reason": "",
   "test": "web/src/integrations/storage/browser-url.test.ts"
  },
  {
@@ -2837,7 +2837,7 @@
   "asked": "Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)",
   "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
   "reason": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the lap...",
-  "test": ""
+  "test": "web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)"
  },
  {
   "id": "REQ-287",
@@ -3086,8 +3086,8 @@
   "status": "in progress",
   "asked": "Nov 24 (chat turns 6052, 6058)",
   "done_when": "each portal shows its own documents and feed, investors are notified of new versions, and the documents exist.",
-  "reason": "Built for CarmaCars: migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos",
-  "test": ""
+  "reason": "Built for CarmaCars: migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos...",
+  "test": "supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write)"
  },
  {
   "id": "REQ-312",

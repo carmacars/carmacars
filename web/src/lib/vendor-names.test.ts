@@ -91,3 +91,12 @@ test('progress board: lists every requirement; each not-done item has a reason (
   assert.deepEqual(bare.filter((id) => !NO_REASON_YET.has(id)), [], 'a new not-done item has no reason: add a Proof line');
   assert.deepEqual([...NO_REASON_YET].filter((id) => !bare.includes(id)), [], 'these now have a reason: delete them from NO_REASON_YET');
 });
+
+// REQ-286: each click on the owner's laptop list says the page, the button and what happens after it
+test('laptop list: every owner click names its page, its button and what happens after (REQ-286)', () => {
+  const md = readFileSync(new URL('../../../docs/owner/laptop.md', import.meta.url), 'utf8');
+  const clicks = (md.split(/^## /m).find((x) => x.startsWith('Abbas clicks')) ?? '').split('\n').filter((l) => /^\d+\. /.test(l));
+  assert.ok(clicks.length > 0, 'the list "Abbas clicks" is missing');
+  const unclear = clicks.filter((l) => !/Page: https:\/\//.test(l) || (l.match(/\*\*[^*]+\*\*/g) ?? []).length < 2 || !/After: /.test(l));
+  assert.deepEqual(unclear.map((l) => l.slice(0, 60)), []);
+});
