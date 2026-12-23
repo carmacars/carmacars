@@ -3087,7 +3087,7 @@
   "asked": "Nov 24 (chat turns 6052, 6058)",
   "done_when": "each portal shows its own documents and feed, investors are notified of new versions, and the documents exist.",
   "reason": "Built for CarmaCars: migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos...",
-  "test": "supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write)"
+  "test": "supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write); web/src/features/finance-model/engine.test.ts (the investor forecast)"
  },
  {
   "id": "REQ-312",
