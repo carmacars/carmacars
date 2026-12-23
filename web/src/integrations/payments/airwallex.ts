@@ -142,11 +142,19 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     // REQ-1271: a request_id Airwallex refused once stays used (400 duplicate_request ever after). The payment first made under it is
     // handed back when there is one; with none, a payment page (renew) goes on under the next id. A saved-card charge never does.
     const duplicate = (e: unknown) => (e as { code?: string | null }).code === 'duplicate_request';
-    const made = async (rid: string) => (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items.find((x) => x.request_id === rid) ?? null;
+    const made = async (rid: string) => {
+      for (let n = 0; n < 2; n++) {
+        const i = (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items.find((x) => x.request_id === rid);
+        if (i) return cents(i.amount) === amountCents ? i : null;
+        // the same page opened twice at once: the other one's payment can take a moment to be listed
+        if (!n) await new Promise((ok) => setTimeout(ok, 700));
+      }
+      return null;
+    };
     const send = async (k: string, withRisk: boolean): Promise<AwxIntent> => {
       const rid = await requestId(k);
       try { return await api.createIntent(body(rid, withRisk)); } catch (e) {
-        const first = duplicate(e) ? await made(rid) : null;
+        const first = renew && duplicate(e) ? await made(rid) : null;
         if (first) return first;
         throw e;
       }
