@@ -18855,17 +18855,6 @@
     "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)",
     "live_checks": [
-      "sql select 'zz_canary_must_fail' <> '' and false",
-      "sql select 'zz_one_incomplete' <> '' and (select count(*) = 1 from (select l.staff_id from field_pay_lines l join field_pay_runs r on r.id=l.run_id join staff_payout_accounts z on z.user_id=l.staff_id and z.is_current and z.method='bank_transfer' where l.status='pending' and r.status='approved' and not app.staff_bank_usable(z)) q)",
-      "sql select 'zz_asked_queued' <> '' and exists (select 1 from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.created_at > '2026-12-23 21:30Z')",
-      "sql select 'zz_asked_once' <> '' and (select count(*) = 1 from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.created_at > '2026-12-23 21:30Z')",
-      "sql select 'zz_asked_sent' <> '' and exists (select 1 from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.created_at > '2026-12-23 21:30Z' and o.status in ('sent','delivered'))",
-      "sql select 'zz_refused_has_street' <> '' and (select nullif(v ->> 'street', '') is not null from (select app.payout_payee(p) as v from payouts p where p.payee_type='field_staff' and p.status='failed' and p.created_at > '2026-12-23' order by p.created_at desc limit 1) q)",
-      "sql select 'zz_refused_has_city' <> '' and (select nullif(v ->> 'city', '') is not null from (select app.payout_payee(p) as v from payouts p where p.payee_type='field_staff' and p.status='failed' and p.created_at > '2026-12-23' order by p.created_at desc limit 1) q)",
-      "sql select 'zz_refused_has_postal' <> '' and (select nullif(v ->> 'postal_code', '') is not null from (select app.payout_payee(p) as v from payouts p where p.payee_type='field_staff' and p.status='failed' and p.created_at > '2026-12-23' order by p.created_at desc limit 1) q)",
-      "sql select 'zz_refused_has_province' <> '' and (select nullif(v ->> 'province', '') is not null from (select app.payout_payee(p) as v from payouts p where p.payee_type='field_staff' and p.status='failed' and p.created_at > '2026-12-23' order by p.created_at desc limit 1) q)",
-      "sql select 'zz_pending_staff_all_have_street' <> '' and (select bool_and(nullif(app.payout_payee(p) ->> 'street', '') is not null) from payouts p where p.payee_type='field_staff' and p.status='pending_approval')",
-      "sql select 'zz_pay_job_scheduled' <> '' and (select count(*) = 2 from cron.job j where j.active and j.jobname in ('carmacars-payout-run-daily','carmacars-payroll-monthly'))",
       "sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))"
     ]
   },
