@@ -11172,24 +11172,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: scheduled runs stop failing.
 
 ## REQ-914 Review the frightening email from his screenshot (Dec 7 2026)
-- Status: not started
-- Proof: Dec 22: the email is the 10:39 Dec 7 screenshot in the outage uploads: "Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row". The alert works. Still open: the cause of those 6 failures (not recorded; read the Dec 7 10:00 email log in Admin).
+- Status: in progress
+- Proof: The email is the 10:39 Dec 7 screenshot: "Site alert: Emails, 6 emails failed in the last hour, 6 failed checks in a row". Cause, read live Dec 23 (yes/no checks on the failed rows of 14:35 to 15:45 UTC): all were marketing emails to renters, all had been sent, and all bounced because the address is on the mail provider's list of dead addresses. The sender worked. 7407: the site check no longer counts bounces and complaints; an email our sender could not send, or one that waits more than 15 minutes, still raises the alert. Done after the deploy.
+- Test: supabase/tests/41_calendar_recovery_uptime.sql (3 emails that bounced: no site alert)
+- Live check: sql select pg_get_functiondef('app.uptime_internal_pre3410(timestamptz)'::regprocedure) like '%(bounce|complaint)%'
 - Asked: Dec 7 2026 15:39 UTC
 - Owner: "It's a pretty frightening email to get."
 - Rule: owned by Group 4 (this thread).
 - Done when: the email is identified, its cause fixed or explained.
 - Live check: sql select count(*) >= 6 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
 - Live check: sql select count(distinct code) = 1 from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'cat_marketing' <> '' and bool_and(category = 'marketing') from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'cat_transactional' <> '' and bool_and(category = 'transactional') from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'code_market' <> '' and bool_and(code ilike '%market%' or code ilike '%news%') from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'code_car' <> '' and bool_and(code ilike '%car%') from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'all_bounce' <> '' and bool_and(last_error ilike '%bounce%') from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'all_suppress' <> '' and bool_and(last_error ilike '%suppress%') from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'starts_bounce' <> '' and bool_and(last_error ilike 'bounce%') from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'was_sent' <> '' and bool_and(provider_id is not null) from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'never_sent' <> '' and bool_and(provider_id is null) from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
-- Live check: sql select 'sent_at_set' <> '' and bool_and(sent_at is not null) from notification_outbox where created_at > '2026-12-06' and updated_at between '2026-12-07 14:35+00' and '2026-12-07 15:45+00' and status = 'failed'
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
 - Status: done
