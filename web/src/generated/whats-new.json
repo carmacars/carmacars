@@ -1179,14 +1179,17 @@
    "seq": 0,
    "summary": "What went live on December 23, 2026.",
    "sections": {
-    "staff": [
-     "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
-     "The site checks each licence for you. Compare the selfie with the licence photo, then approve."
-    ],
     "admins": [
+     "The ticket sweep To do closes by itself with what each city showed.",
+     "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
      "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
      "The Field jobs page opens without drawing itself a second time.",
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
+    ],
+    "staff": [
+     "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
+     "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
+     "The site checks each licence for you. Compare the selfie with the licence photo, then approve."
     ],
     "renters": [
      "Car photos show sooner on a phone and use less of your data.",
