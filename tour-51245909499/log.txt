@@ -47,3 +47,10 @@ renter: 26 screens opened, 58 links left
 05:53:40 sales 2 /staff?lane=phone
 05:53:49 sales 3 /staff?reset=tab
 05:54:00 sales 4 /staff?tab=mine
+05:54:11 sales 5 /staff?lane=phone&reset=tab
+05:54:18 sales 6 /staff?lane=phone&tab=mine
+05:54:26 sales 7 /staff?clear=1
+05:54:39 sales 8 /staff?clear=1&reset=tab
+05:54:46 sales 9 /staff?clear=1&tab=mine
+05:54:53 sales 10 app:/more
+05:54:57 sales 11 app:/
