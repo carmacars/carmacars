@@ -626,35 +626,53 @@ jobs:
   # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
   # Simulator did not get through its first start in 30 minutes.
-  sim-widgets:
+  # The app is built on one Mac and tried on another (Dec 23): these Macs have 7 GB, and a build beside the Simulator's first
+  # start stood still for half an hour. "before" is the same app with the storage every build up to 1.0.31 had.
+  sim-widgets-build:
     if: inputs.platform == 'sim-widgets'
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-widgets.sh build
+      - uses: actions/upload-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build/apps.tgz, retention-days: 1 }
+
+  sim-widgets:
+    needs: sim-widgets-build
+    runs-on: xcode-27
+    timeout-minutes: 90
     permissions:
       contents: write   # the pictures go to the app-shots branch
     defaults:
       run:
         working-directory: apps/carmacars-native
     env:
-      APP_API_URL: http://localhost:3000
       REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
-      - name: Newest Xcode, and the Simulator's first start beside the build
+      - uses: actions/download-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build }
+      - name: Newest Xcode and the Simulator
         run: |
+          tar -xzf build/apps.tgz -C build
           sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           sudo mdutil -a -i off >/dev/null 2>&1 || true
           id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
           echo "SIM=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
-      - name: The app for the Simulator
-        run: |
-          npm ci --no-audit --no-fund
-          npx expo prebuild --platform ios --clean
-          bash scripts/sim-widgets.sh build
       - name: The widget and the Live Activity, with data
         timeout-minutes: 60
         run: bash scripts/sim-widgets.sh "$SIM" build/tour
