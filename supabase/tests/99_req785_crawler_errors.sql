@@ -284,7 +284,7 @@ select test.eq('12 a page that answers again raises no incident; one still missi
 update app.gsc_url_inspection set last_crawl = now() + interval '1 hour' where path = '/req1176/google';
 select test.ok('12 and it does again when Google meets it missing later',
   exists (select 1 from app.heal_signals(now()) x where x.source = 'gsc' and x.evidence -> 'paths' @> '["/req1176/google"]'));
-insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values ('/req1176/busy', 'Server error (5xx)', 'other', now() - interval '20 days', now());
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values ('/req1176/busy', 'Server error (5xx)', 'other', now() - interval '1 day', now());
 create temp table _g079 as select coalesce(max(x.evidence ->> 'count')::int, 0) n from app.heal_signals(now()) x where x.source = 'gsc' and x.key = 'server_error';
 select test.ok('12 REQ-079 a stored 5xx is handed to the live check too', app.gsc_missing_paths() @> '["/req1176/busy"]');
 select app.gsc_live_store('["/req1176/busy"]');

@@ -40,7 +40,8 @@ begin
   get diagnostics v_ok = row_count;
   return jsonb_build_object('removed', v_gone, 'answering', v_ok);
 end $$;
-select pg_temp.patch_fn('app.heal_signals_pre5101(timestamptz)'::regprocedure,
-  'and g.inspected_at > p_now - interval ''3 days'' having',
-  'and g.inspected_at > p_now - interval ''3 days''
-       and (g.live_ok_at is null or g.last_crawl > g.live_ok_at) having');
+-- the 5xx signal that counts is 6021's (it replaces the one in heal_signals_pre5101)
+select pg_temp.patch_fn('app.heal_signals_pre7336(timestamptz)'::regprocedure,
+  'or g.last_crawl > p_now - interval ''3 days'')',
+  'or g.last_crawl > p_now - interval ''3 days'')
+     and (g.live_ok_at is null or g.last_crawl > g.live_ok_at)');
