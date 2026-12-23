@@ -9459,7 +9459,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6001')
 
 ### REQ-795 The guides and the academy match the screens after the combined release (train 3)
-- Status: done
+- Status: in progress
 - Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py
 - Test: GAP
 - Asked: Dec 6
@@ -9468,6 +9468,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6070')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6071')
+- Correction (Dec 23): 7393 added r1277-check-the-records to every path without the grandfather rows, so staff who had finished lost their portal and a field job could not be assigned. 7421 puts the rule in app.academy_grandfather(slug) and applies it; scripts/check-migrations.mjs refuses a new section without it. Test: supabase/tests/99_r50_heal.sql
 
 ### REQ-785 Googlebot never meets a server error
 - Status: done
@@ -13841,7 +13842,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 22 2026 02:54 UTC (Abbas)
 - Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well."
 - Rule: changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.
-- Proof: supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
+- Rule (Dec 23, 7419): a bank account without its institution or transit number counts as missing: one email per run and the home page ask for it, an employee cannot save one without both, and saving both sends the pay.
+- Rule (Dec 23, 7419): every payout tells Airwallex the address country, and a staff payout the home address on file; Airwallex refused the first staff payout without it. A refused staff payout is made again by the daily jobs, no tap.
+- Proof: supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
 - Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10)
 - Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
 - Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)
@@ -13859,9 +13862,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)
 - Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
+- Owner (Dec 23 2026 21:34 UTC): "[a renter] is unable to pay because it says payment unavailable. [...] Allow him to book it" (the driving details of the message are not kept here)
+- Cause (Dec 23, from the error log): a returning renter's customer id on file is one of the closed processor; Airwallex refuses it (resource_not_found), then refuses the used request id (duplicate_request). Rule: a payment a renter opens never uses the customer id on file; it asks renterCustomer (integrations/payments/renter-customer.ts).
 - Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
-- Proof: web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
-- Test: web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
+- Proof: web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
+- Test: web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
 
 ### REQ-1257 Keep pages fresh for Google's January 2027 core update (Dec 21 2026)
@@ -13979,8 +13984,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card "Release this pay run now")
 - Owner: "Go ahead and issue all of the payouts. I approve them." "Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it." "I don't have my laptop on right now. Just go ahead and approve it on the system." On the card: "Yes, do it for me".
 - Rule: the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).
-- Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once)
-- Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts
+- Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
 
 ### REQ-1286 The Protection Plan shows on the right cars (Dec 23 2026)

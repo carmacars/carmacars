@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { payments, type Intent } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { intentOpened } from '@/server/portal/intent-log';
 
 // Add-ons bought after booking with no card on file (migration 0079): the renter pays them by card on the booking's
@@ -21,7 +22,7 @@ export async function unpaidAddons(bookingId: string, by: string): Promise<Unpai
 /** The PaymentIntent for what is due now; a new amount gets a new intent (the idempotency key carries it). */
 export async function addonIntent(u: UnpaidAddons, by: string): Promise<Intent> {
   const p = await payments();
-  const customerId = u.customer_id ?? (await p.createCustomer({ email: u.email, name: u.legal_name, renterId: u.renter_id, idempotencyKey: `customer:${u.renter_id}` })).id;
+  const customerId = await renterCustomer(p, { id: u.renter_id, legal_name: u.legal_name, email: u.email });
   const keyOf = u.items.map((i) => i.booking_addon_id).sort().join('.');
   const i = await p.createAddonIntent({ bookingId: u.booking_id, bookingNumber: u.booking_number, amountCents: u.total_cents, customerId,
     description: `CarmaCars add-ons for ${u.booking_number}`, idempotencyKey: `addons:${u.booking_id}:${u.total_cents}:${keyOf}` });

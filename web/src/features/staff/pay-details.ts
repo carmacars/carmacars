@@ -6,7 +6,9 @@ export const PAY_METHOD_LABEL: Record<PayMethod, string> = {
   bank_transfer: 'Bank account', e_transfer: 'Interac e-Transfer (Canada)', paypal: 'PayPal', wise: 'Wise', gcash: 'GCash', onlinejobs: 'Through OnlineJobs.ph'
 };
 export interface PayDetailsInput { method: PayMethod; account_holder: string; country?: string; bank_name?: string; institution_no?: string; transit_no?: string; account_no?: string; email?: string }
-export interface PayDetailsView { current: { id: string; method: PayMethod; shown: string; account_holder: string; verified: boolean; at: string } | null; methods: PayMethod[] }
+export interface PayDetailsView { current: { id: string; method: PayMethod; shown: string; account_holder: string; verified: boolean; at: string;
+  /** 7419: a bank account without its institution or transit number: pay cannot be sent to it */ incomplete?: boolean } | null; methods: PayMethod[];
+  /** 7419: paid as an employee in Canada, whatever their home address says */ employee?: boolean }
 
 export function checkPayDetails(p: PayDetailsInput): Record<string, string> {
   const fe: Record<string, string> = {};
@@ -31,7 +33,7 @@ export const payMethodsFor = (canada: boolean, current?: PayMethod | null): PayM
 
 /** REQ-1080: a staff member in Canada without a Canadian bank account on file is asked for one (their pay waits for it). */
 export function needsBankAccount(view: PayDetailsView | null, canada: boolean) {
-  return canada && !!view && view.current?.method !== 'bank_transfer';
+  return !!view && (canada || !!view.employee) && (view.current?.method !== 'bank_transfer' || !!view.current.incomplete);
 }
 
 /** REQ-1114 (6684): My pay, the page of ended staff still owed money. */

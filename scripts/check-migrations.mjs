@@ -63,6 +63,17 @@ for (const f of files) {
     problems.push(`${f}: adds a column to program_settings; after it add select set_config('app.settings_gen', gen_random_uuid()::text, true);`);
 }
 
+// REQ-795 (Dec 23): a section added to an academy path takes the portal from staff who had finished, unless they are
+// grandfathered. 7393 forgot it, and a handover could not be given to its driver. From 7393 on, each section a migration adds
+// to a path has app.academy_grandfather('<slug>') in that file or a later one.
+const later = files.filter((f) => f.slice(0, 4) >= '7393').map((f) => [f, readFileSync(join(ROOT, DIR, f), 'utf8').replace(/^\s*--.*$/gm, '')]);
+for (const [f, sql] of later) {
+  const slugs = new Set([...sql.matchAll(/insert into academy_path_sections[^;]*?slug = '([a-z0-9-]+)'/g)].map((m) => m[1]));
+  for (const slug of slugs)
+    if (!later.some(([g, t]) => g >= f && t.includes(`app.academy_grandfather('${slug}')`)))
+      problems.push(`${f}: adds the academy section ${slug} to a path; after its questions add select app.academy_grandfather('${slug}'); (REQ-795)`);
+}
+
 if (problems.length) {
   console.log(problems.join('\n'));
   console.log(`MIGRATIONS CHECK FAILED: ${problems.length} problem(s)`);

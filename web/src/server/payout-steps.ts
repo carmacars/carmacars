@@ -26,14 +26,16 @@ const CA_BANKS: Record<string, string> = {
 };
 export const caBankName = (institution: string): string => CA_BANKS[(institution ?? '').trim()] ?? `Canadian financial institution ${(institution ?? '').trim()}`;
 
-/** The beneficiary for one verified Canadian bank account (Local EFT). The address goes only when it is complete. */
+/** The beneficiary for one verified Canadian bank account (Local EFT). Airwallex refuses one without
+ *  address.country_code (REQ-1272, Dec 23 live), so the country always goes, with the parts of the address on file. */
 export function beneficiaryBody(c: PayoutClaim, accountNumber: string): Record<string, unknown> {
   const p = c.payee;
   const digits = accountNumber.replace(/\D/g, '');
   if (!/^\d{7,21}$/.test(digits)) throw new Error('The account number on file is not 7 to 21 digits');
   const prov = province(p.province);
-  const address = p.street && p.city && prov && p.postal_code
-    ? { street_address: p.street.trim(), city: p.city.trim(), state: prov, postcode: p.postal_code.replace(/\s/g, '').toUpperCase(), country_code: 'CA' } : null;
+  const postcode = (p.postal_code ?? '').replace(/\s/g, '').toUpperCase();
+  const address = { country_code: 'CA', ...(p.street?.trim() ? { street_address: p.street.trim() } : {}), ...(p.city?.trim() ? { city: p.city.trim() } : {}),
+    ...(prov ? { state: prov } : {}), ...(postcode ? { postcode } : {}) };
   const names = p.company ? { company_name: (p.name ?? c.bank.account_holder).trim() }
     : { first_name: (p.first_name || c.bank.account_holder.split(' ')[0] || '').trim(), last_name: (p.last_name || c.bank.account_holder.split(' ').slice(1).join(' ') || p.first_name || '').trim() };
   return {
@@ -41,7 +43,7 @@ export function beneficiaryBody(c: PayoutClaim, accountNumber: string): Record<s
       type: 'BANK_ACCOUNT',
       entity_type: p.company ? 'COMPANY' : 'PERSONAL',
       ...names,
-      ...(address ? { address } : {}),
+      address,
       bank_details: {
         account_currency: 'CAD', account_name: c.bank.account_holder.trim(), account_number: digits, bank_country_code: 'CA', local_clearing_system: 'EFT',
         bank_name: caBankName(c.bank.institution_no),

@@ -2,7 +2,10 @@
 //   node --test --experimental-strip-types src/integrations/payments/airwallex.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
+import { renterCustomer } from './renter-customer.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
 import { cardProvider, holdWindowDays } from './provider.ts';
 import { bankProblem, debitErrorCode, debitSetupRefusal, permanentRefusal } from '../../features/owner/debit-rules.ts';
@@ -149,6 +152,62 @@ test('booking payment: a hold with the card saved, the browser token, then captu
   assert.equal(done.status, 'succeeded');
   assert.equal((await a.captureIntent(i.id, `capture:${i.id}`)).status, 'succeeded');
   assert.equal(fake.calls.filter((c) => c.path.endsWith('/capture')).length, 1);
+});
+
+/** Airwallex as it answered CC-10985 (Dec 23): a customer it does not know is refused, and the refused request_id stays used. */
+function strict(fake: ReturnType<typeof fakeAirwallex>, known: (id: string) => boolean) {
+  const used = new Map<string, string | null>();
+  const no = (code: string, message: string) => new Response(JSON.stringify({ code, message }), { status: 400, headers: { 'content-type': 'application/json' } });
+  return (async (url: string | URL, init?: RequestInit) => {
+    const u = new URL(String(url));
+    if (u.pathname.endsWith('/payment_intents') && (init?.method ?? 'GET') === 'GET') {
+      const items = [...used].filter(([, id]) => id).map(([rid, id]) => ({ ...fake.intents.get(id!)!, request_id: rid }));
+      return new Response(JSON.stringify({ items, has_more: false }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (!u.pathname.endsWith('/payment_intents/create')) return fake.f(url, init);
+    const b = JSON.parse(String(init!.body)) as { request_id: string; customer_id?: string };
+    if (used.has(b.request_id)) return no('duplicate_request', 'The request ID has been used previously.');
+    used.set(b.request_id, null);
+    if (b.customer_id && !known(b.customer_id)) return no('resource_not_found', 'The Customer with ID cannot be found.');
+    const r = await fake.f(url, init);
+    used.set(b.request_id, ((await r.clone().json()) as { id: string }).id);
+    return r;
+  }) as typeof fetch;
+}
+
+test('REQ-1271: a renter with a customer id of the closed processor pays: their own customer, and a used request id never blocks', async () => {
+  for (const risk of [null, { order: { type: 'car_rental' } }]) {
+    const fake = fakeAirwallex(() => T0);
+    const made = new Set<string>();
+    const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, (id) => made.has(id)), () => T0), { env: 'demo', now: () => T0, riskOf: async () => risk });
+    const pay = (customerId: string) => a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 1, amountCents: 44071, customerId, description: 'x', idempotencyKey: 'booking:b1:total:1' });
+    await assert.rejects(pay('cus_oldProcessor1'), /cannot be found/);
+    const cus = await renterCustomer(a, { id: 'r-1', legal_name: 'Maya Okafor', email: null });
+    made.add(cus);
+    const i = await pay(cus);
+    assert.equal(i.status, 'requires_payment_method');
+    assert.equal(readDropInToken(i.clientSecret!)!.customer, cus);
+    assert.equal((await pay(cus)).id, i.id, 'opened again: the same payment, never a second one');
+    assert.equal(fake.intents.size, 1);
+  }
+});
+
+test('REQ-1271: a saved-card charge whose request id was used never goes on under another id', async () => {
+  const fake = fakeAirwallex(() => T0);
+  let known = false;
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, () => known), () => T0), { env: 'demo', now: () => T0 });
+  const charge = () => a.chargeOffSession({ customerId: 'cus_1', paymentMethodId: 'cst_1', amountCents: 5000, description: 'x', metadata: { booking_number: 'CC-1' }, idempotencyKey: 'payreq:1' });
+  await assert.rejects(charge(), /cannot be found/);
+  known = true;
+  await assert.rejects(charge(), /used previously/);
+  assert.equal(fake.intents.size, 0);
+});
+
+test('REQ-1271: no payment opens with the renter\'s customer id on file', () => {
+  const src = fileURLToPath(new URL('../../', import.meta.url));
+  const bad = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+    .filter((f) => /customer_id\s*\?\?\s*\(?\s*\(?await[^;]*createCustomer/.test(readFileSync(`${src}${f}`, 'utf8')));
+  assert.deepEqual(bad, [], 'use renterCustomer (integrations/payments/renter-customer.ts)');
 });
 
 test('a payment page opened after the client secret expired gets a new intent', async () => {
