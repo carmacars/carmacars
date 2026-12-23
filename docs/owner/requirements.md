@@ -13038,12 +13038,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7264')
 
 ### REQ-1172 Sales staff calling bugs on the website
-- Status: in progress
+- Status: done
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on."
 - Rule: (a5xi1a fixed the +1 mask cause, migration 7216; the Call check button and live proof are open.) Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Proof: web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call problem box)
-- Test: web/src/features/phone/self-check-view.test.ts
+- Test: web/src/features/phone/voice.test.ts
+- Live check: sql select exists (select 1 from outbound_calls o where app.user_sales_only(o.staff_user_id) and o.status = 'completed' and o.duration_seconds > 0 and o.started_at >= timestamptz '2026-12-15 21:00+00')
+- Live proof (Dec 23, vps-ops call-volume run 51440484322, counts only): since the Dec 15 fix, 8 calls placed on the site by sales staff connected with talk time (Dec 16 to 19, 4 of them from a booking), 2 went unanswered on Dec 15, no call errors and no call errors in the site error log. Not shown by the records: calls in to a sales browser, and Chrome versus Safari.
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human

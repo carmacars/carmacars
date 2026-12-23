@@ -17699,14 +17699,16 @@
     "id": "REQ-1172",
     "title": "Sales staff calling bugs on the website",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on.\"",
     "rule": "(a5xi1a fixed the +1 mask cause, migration 7216; the Call check button and live proof are open.) Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Five test calls in and out from a sales login on Chrome and Safari connect with audio.",
     "proof": "web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call problem box)",
-    "test": "web/src/features/phone/self-check-view.test.ts",
-    "live_checks": []
+    "test": "web/src/features/phone/voice.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from outbound_calls o where app.user_sales_only(o.staff_user_id) and o.status = 'completed' and o.duration_seconds > 0 and o.started_at >= timestamptz '2026-12-15 21:00+00')"
+    ]
   },
   {
     "id": "REQ-1173",

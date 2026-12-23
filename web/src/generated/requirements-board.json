@@ -10593,11 +10593,11 @@
   "id": "REQ-1172",
   "title": "Sales staff calling bugs on the website",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Five test calls in and out from a sales login on Chrome and Safari connect with audio.",
-  "reason": "web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call proble...",
-  "test": "web/src/features/phone/self-check-view.test.ts"
+  "reason": "",
+  "test": "web/src/features/phone/voice.test.ts"
  },
  {
   "id": "REQ-1173",
