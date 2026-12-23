@@ -234,7 +234,7 @@ def build():
     ])
 
     g.task('Check renter documents', 'The renter\'s licence photos, selfie and proof of coverage, before the handover.')
-    g.tip('The site checks each licence and selfie within minutes, in the name of the customer service agent, and approves the clear ones: every check a Pass and the selfie the same person as the licence photo. The rest wait for you, and the task says why. An ID still waiting 2 hours before the pickup alerts Admins every 10 minutes until someone takes it.')
+    g.tip('The site checks what is printed on each licence within minutes. You compare the face: the selfie must be the person in the licence photo. The task says whether only the face is left, or what else is wrong. An ID still waiting 2 hours before the pickup alerts Admins every 10 minutes until someone takes it.')
     g.steps([
         f'Open the task "identity documents or coverage proof to review", or open the booking: {B("Review")} shows the documents of any booking being arranged or under way, with no task needed.',
         'Every licence image, selfie and proof of coverage of the booking is on one screen, with what to check written once above them: the selfie matches, no alteration, the coverage is active to the return date.',
