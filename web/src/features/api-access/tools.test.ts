@@ -225,6 +225,10 @@ test('3013: licence_let_go: two-step on admin:write, an Admin only, with the rea
   assert.match(SQL3013, /if p_tool <> 'licence_let_go' then return app\.api_call_pre3013/);
   assert.match(SQL3013, /app\.primary_swap_decide\(k\.user_id, jsonb_build_object\('booking', b\.id, 'action', 'override'/);
   assert.match(SQL3013, /pv\.args is distinct from v_args/);
+  // REQ-1282 (7401): review_document is an Admin's two-step write (the database refuses an agent's key: 99_licence_reader.sql)
+  const r = TOOLS.find((x) => x.name === 'review_document')!;
+  assert.ok(r && !r.readOnly && r.scope === 'admin:write');
+  assert.deepEqual((r.inputSchema as { required: string[] }).required, ['upload', 'approve']);
 });
 
 test('price_tax: the description names plus / included, and the old before_tax / after_tax still work', async () => {

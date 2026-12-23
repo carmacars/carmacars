@@ -14061,6 +14061,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      id_face_trials: {
+        Row: {
+          id: string;
+          kind: string;
+          front_upload: string | null;
+          selfie_upload: string | null;
+          model: string | null;
+          answer: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind: string;
+          front_upload?: string | null;
+          selfie_upload?: string | null;
+          model?: string | null;
+          answer?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: string;
+          front_upload?: string | null;
+          selfie_upload?: string | null;
+          model?: string | null;
+          answer?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      id_reviews: {
+        Row: {
+          id: string;
+          booking_id: string;
+          driver_id: string;
+          front_upload: string;
+          back_upload: string;
+          selfie_upload: string;
+          face: string;
+          decision: string;
+          reasons: string[];
+          created_at: string;
+          model: string | null;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          driver_id: string;
+          front_upload: string;
+          back_upload: string;
+          selfie_upload: string;
+          face: string;
+          decision: string;
+          reasons?: string[];
+          created_at?: string;
+          model?: string | null;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          driver_id?: string;
+          front_upload?: string;
+          back_upload?: string;
+          selfie_upload?: string;
+          face?: string;
+          decision?: string;
+          reasons?: string[];
+          created_at?: string;
+          model?: string | null;
+        };
+        Relationships: [];
+      };
       identity_verifications: {
         Row: {
           id: string;
@@ -43669,6 +43741,10 @@ export type Database = {
       server_hiring_prefill: { Args: { p_token: string; p_slug: string }; Returns: Json };
       server_hiring_sales_offer: { Args: { p_token: string }; Returns: Json };
       server_hiring_sales_yes: { Args: { p_token: string }; Returns: Json };
+      server_id_face_trial_due: { Args: { p_limit: number }; Returns: Json };
+      server_id_face_trial_record: { Args: { p: Json }; Returns: undefined };
+      server_id_review_due: { Args: { p_limit: number }; Returns: Json };
+      server_id_review_record: { Args: { p: Json }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
       server_inbound_ack: { Args: { p: Json }; Returns: Json };
       server_inbound_email_store: { Args: { p: Json }; Returns: Json };

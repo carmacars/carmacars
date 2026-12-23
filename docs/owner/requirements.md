@@ -13910,6 +13910,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Limit: the guard checks that the run read a booking and our messages (an attempted read counts, and it does not check it was this customer's); a message is caught by a pattern of dates, times, amounts and payment words.
 - Done when: a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.
 
+### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 20:33 UTC, Abbas: "Go ahead and approve Renat's ID as well, by the way. And make sure the agents are approving IDs."
+- Found: that ID was approved on Dec 12; a new selfie 13 seconds later replaced the approved one and put the check back to pending until the pickup on Dec 22. No agent had a tool to decide an ID.
+- Rule: for each driver whose licence front, back and selfie are in, the site compares the licence portrait with the selfie and the database decides, in the name of the customer service agent (its switch in Admin > Agents turns this off). Approved only when the number is read the same on both sides, the first and last name and the date of birth are the driver's, the licence is valid past the return, every licence reader check passes and the face answer is "same" at 90 or more. Everything else goes to a person with the reason. Never a rejection, never a proof of coverage. An ID undecided from 2 hours before the pickup alerts every 10 minutes until a person takes it.
+- Proof: supabase/migrations/7401_req1282_id_review_agent.sql, web/src/server/id-review.ts, web/src/features/api-access/tools.ts (review_document), office-agent/briefs/cs.md
+- Test: supabase/tests/99_licence_reader.sql (REQ-1282), web/src/features/pickup-identity/model.test.ts, web/src/features/api-access/tools.test.ts
+- Gate: no ID is approved until the comparison was run on past IDs in the live system (id_face_trials): 60 or more answered pairs of a licence and another person's selfie with none called the same, and 10 or more matching pairs. One wrong "same" closes it for that model. Counts: vps-ops id-check.
+- Limit: the face answer comes from the vision model; a photo it cannot judge waits for a person.
+- Done when: on the live site a clear ID is approved within 20 minutes of the last photo, a doubtful one has its To do with the reason, and no confirmed booking reaches its pickup with an undecided ID and no alert.
+
 ### REQ-1280 Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)
 - Status: in progress
 - Asked: Dec 22 2026 20:17 UTC (Abbas, with a screenshot of texts from Darren)
