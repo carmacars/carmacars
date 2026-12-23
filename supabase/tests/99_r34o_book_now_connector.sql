@@ -70,7 +70,7 @@ select test.throws('Finance does not book offers', format($$select public.door(%
 create temp table rxo_a3 as select public.door(test.id('rxo_admin'), 'aal2', 'ops_do', 'override_decide', jsonb_build_object('id', (select r ->> 'id' from rxo_s3), 'decision', 'approve')) r;
 select test.eq('the Admin''s one-tap approval books it', (select r ->> 'status' from rxo_a3) || '/' || (select status::text from bookings where id = (select (r ->> 'booking_id')::uuid from rxo_o3)), 'approved/pending_payment');
 
--- ================================================================ REQ-1289 (7421): a request becomes an offer in one step, and the preview says what sending does
+-- ================================================================ REQ-1289 (7422): a request becomes an offer in one step, and the preview says what sending does
 select test.mk_booking('RXO-Q1', 'RXOV', 'rxo_r', to_char((now() + interval '90 days') at time zone 'America/Toronto', 'YYYY-MM-DD 10:00'), to_char((now() + interval '92 days') at time zone 'America/Toronto', 'YYYY-MM-DD 10:00'), 'requested', 30000);
 select test.mk_booking('RXO-Q2', 'RXOV', 'rxo_r', to_char((now() + interval '90 days') at time zone 'America/Toronto', 'YYYY-MM-DD 10:00'), to_char((now() + interval '92 days') at time zone 'America/Toronto', 'YYYY-MM-DD 10:00'), 'requested', 30000);
 create temp table rxo_q1 as select test.rxo_call('send_offer', '{"booking": "RXO-Q1", "changes": {"rental_charge_cents": 12300, "price_reason": "Agreed by phone", "price_tax": "plus"}}') r;

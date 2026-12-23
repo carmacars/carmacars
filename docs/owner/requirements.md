@@ -9458,7 +9458,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6001')
 
 ### REQ-795 The guides and the academy match the screens after the combined release (train 3)
-- Status: done
+- Status: in progress
 - Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py
 - Test: GAP
 - Asked: Dec 6
@@ -9467,6 +9467,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6070')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6071')
+- Correction (Dec 23): 7393 added r1277-check-the-records to every path without the grandfather rows, so staff who had finished lost their portal and a field job could not be assigned. 7421 puts the rule in app.academy_grandfather(slug) and applies it; scripts/check-migrations.mjs refuses a new section without it. Test: supabase/tests/99_r50_heal.sql
 
 ### REQ-785 Googlebot never meets a server error
 - Status: done
@@ -13860,9 +13861,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)
 - Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
+- Owner (Dec 23 2026 21:34 UTC): "[a renter] is unable to pay because it says payment unavailable. [...] Allow him to book it" (the driving details of the message are not kept here)
+- Cause (Dec 23, from the error log): a returning renter's customer id on file is one of the closed processor; Airwallex refuses it (resource_not_found), then refuses the used request id (duplicate_request). Rule: a payment a renter opens never uses the customer id on file; it asks renterCustomer (integrations/payments/renter-customer.ts).
 - Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
-- Proof: web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
-- Test: web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
+- Proof: web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
+- Test: web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
 
 ### REQ-1257 Keep pages fresh for Google's January 2027 core update (Dec 21 2026)
@@ -14009,6 +14012,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "It seems like it’s still not clear enough that you can turn requests into offers for customers. Please make sure that process is very smooth and clear."
 - Found: the same day, CC-10985: sending the offer changed the total from $490.09 to $440.71 with nothing shown, charged the only driver an additional driver fee (the licence reader had moved them from main driver) and emailed them that they added themselves. CC-10981: the connector could not set the agreed price on the request, so a second offer was made (CC-10984) and the request stayed open. CC-10974 stayed open after the renter asked to drop it.
 - Rule: a request is turned into an offer in one step, with any agreed price, never by making a second offer. The button says so. Before it is sent, staff and the connector preview see every price line that will change, a missing Ontario main driver, and the renter's other open requests and offers, with a way to close them. A moved main driver is priced as the main driver until another is added.
-- Proof: supabase/migrations/7421_req1289_request_to_offer.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts
+- Proof: supabase/migrations/7422_req1289_request_to_offer.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts
 - Done when: on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.

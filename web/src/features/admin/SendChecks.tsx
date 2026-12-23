@@ -3,7 +3,7 @@ import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { Act } from './Act';
 
-// REQ-1289: what sending this offer would do, said before it is sent (app.send_checks, migration 7421): no Ontario main
+// REQ-1289: what sending this offer would do, said before it is sent (app.send_checks, migration 7422): no Ontario main
 // driver, a price line that would change, and other open requests or offers of the same renter or on the same car.
 export interface Checks {
   main_driver_needed: boolean; total_now_cents: number; total_after_cents: number; price_problem: string | null;

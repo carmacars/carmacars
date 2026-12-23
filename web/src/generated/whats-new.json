@@ -1183,25 +1183,30 @@
     "admins": [
      "The ticket sweep To do closes by itself with what each city showed.",
      "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
+     "Payment links work again for renters who rented before December.",
      "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
      "Chauffeur: \"New booking with card link\" and \"Card link\" email the client a page to pay by card. No licence, ID or date of birth.",
      "A renter who sent the three licence photos is no longer told to upload them again before accepting.",
      "You can decline a second request right from the review screen.",
      "Money > Company model: Investor forecast (PDF) makes a forecast for investors from today's numbers. Enter the fleet insurance premium first, read the file, then add it in Investors > Documents.",
      "Rentals over 7 days now get their deposit hold on pickup day, or the deposit link when the card is refused.",
+     "Staff who had finished the academy can be given field jobs again.",
      "The Field jobs page opens without drawing itself a second time.",
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
     ],
     "staff": [
      "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
+     "Renters who rented before December can pay by card again, on their booking and with a payment link.",
      "If your bank account is missing its institution or transit number, your home page asks for it. Your pay goes out by itself once you save both.",
      "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
      "The site checks each licence for you. Compare the selfie with the licence photo, then approve.",
      "A request's button is now Turn into offer.",
      "The review screen warns you about the driver, price changes and other open requests before you send.",
-     "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it."
+     "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it.",
+     "If your portal sent you back to the academy for one new section after you had finished, it is open again."
     ],
     "renters": [
+     "Paying by card works again if you rented with us before December.",
      "Car photos show sooner on a phone and use less of your data.",
      "Pages answer a tap sooner on a slow phone."
     ],
