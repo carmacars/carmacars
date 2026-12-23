@@ -488,31 +488,11 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -XAtq -F ' | ' <<'SQL' 2>&1 | head -30
-          begin; set local statement_timeout='30s'; set local track_functions='all';
-          create temp table u on commit drop as select row_number() over () i, id from (select u.id from users u where u.status='active' and app.inbox_scope(u.id)='sales' order by u.created_at limit 3) x;
-          create temp table t0 on commit drop as select funcid, calls, total_time, self_time from pg_stat_xact_user_functions;
-          select '== list, default: bytes', length(app.sales_leads((select id from u where i=1),'{}')::text);
-          select f.funcname, f.calls-coalesce(t.calls,0), round((f.total_time-coalesce(t.total_time,0))::numeric) total_ms, round((f.self_time-coalesce(t.self_time,0))::numeric) self_ms from pg_stat_xact_user_functions f left join t0 t using(funcid) order by 4 desc limit 16;
-          rollback;
-          SQL
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -XAtq -F ' | ' <<'SQL' 2>&1 | head -30
-          begin; set local statement_timeout='30s'; set local track_functions='all';
-          create temp table u on commit drop as select row_number() over () i, id from (select u.id from users u where u.status='active' and app.inbox_scope(u.id)='sales' order by u.created_at limit 3) x;
-          create temp table t0 on commit drop as select funcid, calls, total_time, self_time from pg_stat_xact_user_functions;
-          select '== list, all, 200: bytes', length(app.sales_leads((select id from u where i=1),'{"status":"all","limit":200}')::text);
-          select f.funcname, f.calls-coalesce(t.calls,0), round((f.total_time-coalesce(t.total_time,0))::numeric) total_ms, round((f.self_time-coalesce(t.self_time,0))::numeric) self_ms from pg_stat_xact_user_functions f left join t0 t using(funcid) order by 4 desc limit 16;
-          rollback;
-          SQL
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -XAtq -F ' | ' <<'SQL' 2>&1 | head -30
-          begin; set local statement_timeout='30s'; set local track_functions='all';
-          create temp table u on commit drop as select row_number() over () i, id from (select u.id from users u where u.status='active' and app.inbox_scope(u.id)='sales' order by u.created_at limit 3) x;
-          create temp table t0 on commit drop as select funcid, calls, total_time, self_time from pg_stat_xact_user_functions;
-          select '== dashboard: bytes', length(app.sales_dashboard((select id from u where i=1),'{}')::text);
-          select f.funcname, f.calls-coalesce(t.calls,0), round((f.total_time-coalesce(t.total_time,0))::numeric) total_ms, round((f.self_time-coalesce(t.self_time,0))::numeric) self_ms from pg_stat_xact_user_functions f left join t0 t using(funcid) order by 4 desc limit 16;
-          rollback;
-          SQL
-          docker logs --since 24h supabase-db 2>&1 | grep -A3 -E 'duration: [0-9]{4,}.*door' | grep -E 'p_name[^,]{0,8}sales_leads' | grep -oE '(status|sort|limit|age|mine|type|source|assigned|offset)\\*": ?\\*"?[a-z0-9_]+' | tr -d '\\"' | sort | uniq -c | sort -rn | head -20
+          P "select number, key, source, status, to_char(first_seen,'HH24:MI:SS') first, to_char(last_seen,'HH24:MI:SS') last, to_char(escalated_at,'HH24:MI:SS') esc, to_char(healed_at,'HH24:MI:SS') healed, left(detail,90) from heal_incidents where last_seen between '2026-12-23 08:05+00' and '2026-12-23 08:40+00' order by first_seen"
+          P "select action, status, to_char(created_at,'HH24:MI:SS') at, left(result,80) from heal_requests where created_at between '2026-12-23 08:05+00' and '2026-12-23 08:40+00' order by created_at"
+          echo "== earlier: 701, 702"
+          P "select number, key, status, first_seen::text, escalated_at::text, healed_at::text from heal_incidents where key ~ 'pool' order by first_seen desc limit 8"
+          echo "== done"
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
