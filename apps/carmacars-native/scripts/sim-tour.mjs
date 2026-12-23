@@ -23,7 +23,7 @@ const crashes = [];
 // also in a file with the pictures: a job's log cannot be read until the job ends
 const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
 let st = null;
-const NATIVE = ['app:/more', 'app:/', 'app:/cars', 'app:/chat', 'app:/saved', 'app:/account/profile', 'app:/account/rewards', 'app:/settings', 'app:/trackers', 'app:/my-request'];
+const NATIVE = ['app:/more', 'app:/', 'app:/cars', 'app:/saved', 'app:/account/profile', 'app:/account/rewards', 'app:/settings', 'app:/trackers', 'app:/my-request'];
 const server = createServer((req, res) => {
   let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
     const m = JSON.parse(b || '{}');
@@ -35,7 +35,7 @@ const server = createServer((req, res) => {
     const base = st.now?.split('?')[0]; const near = st.queue.findIndex((l) => l.split('?')[0] === base && !st.seen.has(pattern(l)));
     if (near > 0) st.queue.unshift(...st.queue.splice(near, 1));
     while (st.queue.length && st.n < MAX) { const p = st.queue.shift(); if (st.seen.has(pattern(p))) continue; st.seen.add(pattern(p)); next = p; break; }
-    if (next) { st.n++; st.now = next; } else st.done = true;
+    if (next) { st.n++; st.now = next; say(`${new Date().toISOString().slice(11, 19)} ${st.who} ${st.n} ${next}`); } else st.done = true;
     res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(next ? { path: next } : { done: true }));
   });
 }).listen(PORT);
@@ -51,7 +51,7 @@ function reason(file) {
   } catch { return { raw: rest.join('\n').slice(0, 1500) }; }
 }
 for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
-  st = { who, queue: [PEOPLE[who].start, ...NATIVE, ...await ownScreens(who)], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
+  st = { who, queue: [PEOPLE[who].start, ...NATIVE, ...await ownScreens(who), 'app:/chat'], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
   const email = await account(who);
   const until = Date.now() + (MINUTES * 60000) / arg('who', 'admin,renter,owner,sales,field').split(',').length;
   let idle = 0;
@@ -67,6 +67,8 @@ for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
       const stuck = Date.now() - st.at > 90000;
       if (up && !stuck) continue;
       await sleep(4000);
+      // still open but not answering: what its threads are doing
+      if (up) { const s = spawnSync('sample', [pid, '2', '-mayDie'], { encoding: 'utf8', timeout: 60000 }).stdout ?? ''; const i = s.indexOf('Call graph'); say(`STUCK, its threads:\n${s.slice(i, i + 6000)}`); }
       const file = reports().filter((f) => !before.has(f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
       const c = { who, path: st.now ?? 'at start', kind: up ? 'stuck for 90 s' : 'closed', ...(file ? reason(file) : {}) };
       crashes.push(c); say(`CRASH ${JSON.stringify(c)}`);
