@@ -48,7 +48,7 @@ select test.eq('the hold can be captured or released at Stripe from the booking 
 select test.throws('a renter cannot record a card payment', $$select test.r21co('q21co_r', '{"booking": "CO-1", "covers": "later", "amount_cents": 100, "last4": "4242"}')$$, 'Only an Admin');
 select test.throws('Finance within the limits of Program settings', $$select test.r21co('q21co_fin', '{"booking": "CO-1", "covers": "later", "amount_cents": 5000, "last4": "4242"}')$$, 'single limit');
 
--- 7426 (REQ-1290): a card payment that cannot start alerts the Admins and Finance with the booking number, once per 30 minutes
+-- 7427 (REQ-1290): a card payment that cannot start alerts the Admins and Finance with the booking number, once per 30 minutes
 select test.mk_vehicle('COB', 'q21co_o');
 select test.mk_booking('CO-3', 'COB', 'q21co_r', '2026-12-15 10:00', '2026-12-18 10:00', 'pending_payment', 30000);
 select app.card_payment_refused(test.id('booking:CO-3'), 'pay refused: 400 resource_not_found', '2026-12-01 10:01-05');

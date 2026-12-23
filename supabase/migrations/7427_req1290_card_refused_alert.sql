@@ -1,4 +1,4 @@
--- 7426 (REQ-1290, Dec 23): a card payment that could not start was only in the error log; the renter had to call.
+-- 7427 (REQ-1290, Dec 23): a card payment that could not start was only in the error log; the renter had to call.
 --   1. server_card_payment_refused(booking, reason), called by the site when the card processor refuses to open a payment a
 --      renter is making (checkout, pay link, add-ons, extension, balance, tip): one urgent Finance To do for the booking and
 --      the urgent alert card_payment_refused to the Admins and Finance, with the booking number, and the Admin email.
@@ -11,7 +11,7 @@ values ('card_payment_refused', 'A renter cannot pay by card', 'Money', '{admin,
         'The card processor refused to open the payment, on the pay page or when a pay link was made. At most once every 30 minutes a booking.', 20, 'staff_money')
 on conflict (rule) do nothing;
 insert into task_rules (task_type, queue, title, priority, auto_close, auto_close_note)
-values ('card_payment_refused', 'finance', 'A renter cannot pay by card', 'urgent', 'person', 'Closes at once when the booking is confirmed or ends (7426); on a running rental a person closes it.')
+values ('card_payment_refused', 'finance', 'A renter cannot pay by card', 'urgent', 'person', 'Closes at once when the booking is confirmed or ends (7427); on a running rental a person closes it.')
 on conflict (task_type) do nothing;
 
 create function app.card_payment_refused(p_booking uuid, p_reason text, p_now timestamptz default now()) returns uuid
@@ -37,7 +37,7 @@ begin
   begin
     perform app.admin_now_email('card_payment_refused:' || b.id || ':' || v_bucket, v_title,
       rtrim((app.settings()).notify_base_url, '/') || '/admin/bookings/' || b.booking_number, app.notify_type_of('staff_alert_urgent', 'card_payment_refused'));
-  exception when others then raise warning '7426: Admin email not queued for %: %', b.booking_number, sqlerrm;
+  exception when others then raise warning '7427: Admin email not queued for %: %', b.booking_number, sqlerrm;
   end;
   return v_task;
 end $$;
@@ -51,7 +51,7 @@ begin
   perform app.resolve_tasks(array['card_payment_refused'], new.id, null, null, new.status::text not in ('confirmed', 'on_rent'));
   return null;
 exception when others then
-  raise warning '7426: the To do of % was not closed: %', new.booking_number, sqlerrm;
+  raise warning '7427: the To do of % was not closed: %', new.booking_number, sqlerrm;
   return null;
 end $$;
 create trigger bookings_card_refused_done after update of status on bookings

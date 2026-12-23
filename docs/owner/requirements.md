@@ -13873,7 +13873,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 23 2026 21:45 UTC (Abbas)
 - Owner: "what's going on with the credit cards or payments not being available all the time? It's kind of annoying. Like, make sure that doesn't happen again."
 - Rule: when the card processor refuses to open a payment a renter is making, the Admins and Finance get an urgent alert and To do with the booking number and the reason (at most once every 30 minutes a booking), and the Admins an email. A bank's decline is not this. The cause of Dec 23 is REQ-1271.
-- Proof: supabase/migrations/7426_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts
+- Proof: supabase/migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts
 - Test: supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts
 - Done when: a payment the processor refuses to open makes one urgent alert with the booking number, live.
 
