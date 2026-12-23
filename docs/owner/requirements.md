@@ -13981,7 +13981,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
 
-### REQ-1286 A licence review never stops a renter accepting, signing or paying (Dec 23 2026)
+### REQ-1288 A licence review never stops a renter accepting, signing or paying (Dec 23 2026)
 - Status: in progress
 - Asked: Dec 23 2026 19:11 UTC (Abbas)
 - Owner: "What happened to the manual license approving shit and not restricting payments?"

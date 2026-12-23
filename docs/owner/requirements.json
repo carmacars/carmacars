@@ -19066,5 +19066,18 @@
     "proof": "supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1288",
+    "title": "A licence review never stops a renter accepting, signing or paying (Dec 23 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 23 2026 19:11 UTC (Abbas)",
+    "owner_quote": "\"What happened to the manual license approving shit and not restricting payments?\"",
+    "rule": "accepting an offer needs the three photos sent (REQ-697), never an approval and never a detail nobody has read yet. The licence is checked before handover (REQ-294). Agents never tell a renter that an offer or payment waits for a review.",
+    "done_when": "on the live site and app, a renter whose three photos are sent and not approved, with no expiry date read, accepts the offer and reaches Sign and pay.",
+    "proof": "web/src/features/portal/verify-steps.ts (acceptMissing), web/src/features/portal/LicenceNotice.tsx (renterMissing, used by the site and the app); office-agent/briefs/common.md",
+    "test": "web/src/features/portal/verify-steps.test.ts; web/tests/e2e/handover-signing-licence.spec.ts",
+    "live_checks": []
   }
 ]

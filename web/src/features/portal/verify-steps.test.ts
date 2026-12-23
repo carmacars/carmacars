@@ -14,8 +14,8 @@ test('REQ-469: with an additional driver the step shows, to do then done', () =>
   assert.deepEqual(line(verifySteps(['additional_driver_acceptance'], two), 'additional_driver_acceptance'), { key: 'additional_driver_acceptance', done: false, text: 'Each additional driver accepts the agreement' });
   assert.equal(line(verifySteps([], two), 'additional_driver_acceptance')?.done, true);
 });
-test('REQ-469, REQ-1286: the licence step reads reviewed and approved once approved, and asks for photos before', () => {
-  // REQ-1286: with the three photos sent, an unread expiry date never stops the acceptance
+test('REQ-469, REQ-1288: the licence step reads reviewed and approved once approved, and asks for photos before', () => {
+  // REQ-1288: with the three photos sent, an unread expiry date never stops the acceptance
   assert.deepEqual(acceptMissing(['licence expiry date']), []);
   assert.deepEqual(acceptMissing(['selfie with the licence', 'licence expiry date']), ['selfie with the licence']);
   assert.deepEqual(acceptMissing(['a licence valid after the return date']), ['a licence valid after the return date']);

@@ -10,7 +10,7 @@ const TODO: Record<string, string> = {
   pickup_condition_report: 'Condition Report, done at pickup' };
 const DONE: Record<string, string> = { identity: 'Driver\'s licence reviewed and approved', coverage: 'Proof of coverage reviewed and approved' };
 
-// REQ-1286: what stops an offer's acceptance is a photo not sent, never a detail nobody has read yet. An unread expiry
+// REQ-1288: what stops an offer's acceptance is a photo not sent, never a detail nobody has read yet. An unread expiry
 // date (the licence reader, or nobody typed it) is filled in at signing and checked before handover.
 export const acceptMissing = (missing: string[]) => missing.filter((m) => m !== 'licence expiry date');
 

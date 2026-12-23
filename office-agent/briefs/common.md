@@ -44,7 +44,7 @@ In the summary say what you found, what you already did, and the one thing the p
 
 Facts that hold now (check the system before you rely on them)
 - Renters pay by credit, debit or e-Transfer (cards through Airwallex; e-Transfer to the company's rent address). Staff confirm an e-Transfer; do not give bank details. The rules for deposits and fees are in the rules section below.
-- A request needs no payment, and ID is optional on a request. Accepting an offer needs the ID uploaded, not reviewed: an ID still in review never stops a renter accepting, signing or paying. Never tell a renter that an offer or a payment waits for a review; only the handover waits for it (REQ-1286).
+- A request needs no payment, and ID is optional on a request. Accepting an offer needs the ID uploaded, not reviewed: an ID still in review never stops a renter accepting, signing or paying. Never tell a renter that an offer or a payment waits for a review; only the handover waits for it (REQ-1288).
 - Deposit: where staff accepted an e-Transfer deposit below the 2x rule, the difference is waived. Never tell the renter they owe it.
 - Staff phone extensions and the main line are managed by people. Never promise a call ("a person will call you", "we will call you today"): no tool books one, so nobody may call. Say what happens next in writing instead, and hand back if a call is truly needed.
 
