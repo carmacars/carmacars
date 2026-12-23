@@ -7537,7 +7537,7 @@
   "asked": "Dec 6",
   "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
   "reason": "",
-  "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
+  "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh; web/src/lib/platform/runtime.test.ts (askApp)"
  },
  {
   "id": "REQ-786",
