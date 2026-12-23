@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { messageFor, owed, MAX_LINES } from './compose.mjs';
+import { messageFor, owed, MAX_LINES, pairExpired, PAIR_TTL_MS } from './compose.mjs';
 
 const rel = (date, staff) => ({ date, seq: 0, summary: 's', sections: staff ? { staff } : { owners: ['x'] } });
 
@@ -23,4 +23,8 @@ test('owed: only per-day releases since the date, not already on the server, old
   const data = { releases: { r50: rel('2026-11-24', ['old']), u20261211: rel('2026-12-11', ['a']), u20261212: rel('2026-12-12', ['b']), u20261213: rel('2026-12-13', ['c']) } };
   assert.deepEqual(owed(data, '2026-12-12', ['u20261213']).map((m) => m.id), ['u20261212']);
   assert.deepEqual(owed(data, '2026-12-11', []).map((m) => m.id), ['u20261211', 'u20261212', 'u20261213']);
+});
+test('a pair request is dropped after one pair run, so the server stops asking WhatsApp for codes (REQ-1215)', () => {
+  assert.equal(pairExpired(0, PAIR_TTL_MS), false);
+  assert.equal(pairExpired(0, PAIR_TTL_MS + 1), true);
 });

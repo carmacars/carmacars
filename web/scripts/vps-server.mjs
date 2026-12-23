@@ -45,6 +45,7 @@ import { hostAction } from '../src/lib/edge/canonical-host.ts';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
 import { jobsToRun, pushWaiting } from '../src/lib/edge/cron-gate.ts';
 import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
+import { askApp } from '../src/lib/platform/app-link.ts';
 import { cronEnabled, jobsForTick, tickStarts } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
 import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
@@ -507,7 +508,7 @@ async function handle(req, res) {
   const askedAt = Date.now();
   const keep = (raw) => FRONT_PAGES.includes(pathname) ? copies.put(sKey, raw, askedAt, askedAt - publicChangedAt < FRONT_TTL_S * 1000 ? 0 : FRONT_REFRESH_MS) : copies.put(sKey, raw);
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
-  const up = http.request({ host: '127.0.0.1', port: INNER, method, path: req.url, headers }, (r) => {
+  askApp({ port: INNER, method, path: req.url, headers, body: req, log: (why) => log(`app link: ${why} ${method} ${safePath(pathname).slice(0, 120)}`) }, (r) => {
     if (slow) clearTimeout(slow);
     const status = r.statusCode || 502;
     const html = String(r.headers['content-type'] || '').includes('text/html');
@@ -550,8 +551,7 @@ async function handle(req, res) {
     if (answered || res.headersSent) { r.resume(); return; }
     answered = true;
     streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) keep(raw); });
-  });
-  up.on('error', () => {
+  }, () => {
     if (slow) clearTimeout(slow);
     const starting = () => {
       if (answered || res.headersSent) return;
@@ -562,7 +562,6 @@ async function handle(req, res) {
     };
     serveCopy('error').then((ok) => { if (!ok) starting(); }, starting);
   });
-  req.pipe(up);
 }
 
 const PRIVATE_PREFIX = /^\/(api|admin|staff|account|owner|investor|book|sign|auth|partners\/portal|_next|files|d|r|go)(\/|$)/;
