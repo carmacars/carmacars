@@ -18991,12 +18991,12 @@
     "id": "REQ-1279",
     "title": "An insurance replacement on which the renter changed cars part way: each owner is credited for their own days, the insurer's billing stays (Dec 22 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 22 2026 19:55 UTC (Abbas, with the adjuster's email; CC-10858)",
     "owner_quote": "\"I don't think this run tool was updated correctly. The customer actually had the Outlander first until the 15th, and then on the 15th they were given the 2020 CLA 250 that belongs to me, but insurance was billed for a Q7, so make sure to leave it that it was billed for the Q7, but the car that was actually given to the renter are the two cars that I just told you.\"",
     "rule": "Change the car driven takes the day the renter got the car. The rental keeps its first car until that day and has the second from it: the days, the owners' split, statements and tolls follow each car. The vehicle authorized, the rate and the invoice never change with it. No day means one car since pickup. After a change, choosing the car before it with no day takes back that last recorded change only; a swap that really happened is never removed. A rental of the second car that ended before the change is not an overlap. Extends REQ-1206.",
     "done_when": "on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.",
-    "proof": "supabase/migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398",
+    "proof": "supabase/migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398; live in train4z51 Dec 23 2026, CC-10858 recorded with each car's days, the authorized vehicle, rate and invoice read back unchanged",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')"
