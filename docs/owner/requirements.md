@@ -865,7 +865,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-063 Applicants and referrals
 - Status: in progress
-- Proof: branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview)
+- Proof: branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview) Dec 23: the referral, its prefilled form and the reminder are tested, and live no interview sent since Dec 6 expired without a reminder. Left: the drop-off check stays open until 20 interviews sent since Dec 6 are a week old (fewer than 20 so far); before Dec 6 under 30% of invited applicants finished.
 - Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql (hiring section, REQ-063: one-click referral, prefilled form, one interview reminder in 12 hours)
 - Asked: Nov 20, Nov 26 06:23
 - Rule: a referral to Sales is one click and pre-filled; applicants who skip the interview are chased; hiring answers pay questions from the known role pay.
@@ -1813,7 +1813,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-091 Review everything
 - Status: in progress
-- Proof: scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named.
+- Proof: scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named. Dec 23: 229 of 1153 items are not done; the daily audit lists the stale ones, and it closes only when each is done or names its owner and date.
 - Test: scripts/check-requirements.mjs
 - Asked: Nov 27 07:00
 - Owner: "Review every single thing I've discussed"
@@ -3860,7 +3860,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-311 Investor portal documents and updates for every business
 - Status: in progress
-- Proof: Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos
+- Proof: Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos Dec 23: library, notices and access tested. Live check: not all four kinds of document exist yet, so they still have to be written and uploaded.
 - Test: supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write)
 - Asked: Nov 24 (chat turns 6052, 6058)
 - Owner: "Every single business's business plan, as well as financial forecast and investor pitch deck and feature decks and what's new / updates of the features being implemented have to all be available in the investor portals for each business." / "There's nothing to build from, but you know every detail about every single business."

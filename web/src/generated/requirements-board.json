@@ -1406,7 +1406,7 @@
   "status": "in progress",
   "asked": "Nov 27 07:00",
   "done_when": "every item here is Done or has a named owner and date.",
-  "reason": "scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named.",
+  "reason": "scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named. Dec 23: 229 of 1153 item...",
   "test": "scripts/check-requirements.mjs"
  },
  {
@@ -3086,7 +3086,7 @@
   "status": "in progress",
   "asked": "Nov 24 (chat turns 6052, 6058)",
   "done_when": "each portal shows its own documents and feed, investors are notified of new versions, and the documents exist.",
-  "reason": "Built for CarmaCars: migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos",
+  "reason": "Built for CarmaCars: migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos...",
   "test": "supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write)"
  },
  {
