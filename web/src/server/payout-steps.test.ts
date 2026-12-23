@@ -2,7 +2,7 @@
 //   node --test --experimental-strip-types src/server/payout-steps.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beneficiaryBody, refusalIsFinal, refusesRouting, transferBody, type PayoutClaim } from './payout-steps.ts';
+import { beneficiaryBody, cadWallet, createPayee, refusalIsFinal, transferBody, type PayoutClaim } from './payout-steps.ts';
 import { airwallexPayoutsApi, fakePayoutsApi, PAYOUTS_API_VERSION } from '../integrations/payments/airwallex-payouts.ts';
 
 const claim = (over: Partial<PayoutClaim> = {}): PayoutClaim => ({
@@ -30,16 +30,29 @@ test('beneficiary: a Canadian Local EFT bank account, person or company', () => 
   assert.equal(u.beneficiary.bank_details.bank_name, 'Canadian financial institution 999');
 });
 
-test('one routing number: the same bank and branch in one number, tried only when Airwallex asks for it', () => {
+test('one routing number: the same bank and branch in one number, tried only when Airwallex asks for it', async () => {
   const b = beneficiaryBody(claim(), '123456789', true) as { beneficiary: { bank_details: Record<string, unknown> } };
   assert.equal(b.beneficiary.bank_details.account_routing_type1, 'routing_number');
   assert.equal(b.beneficiary.bank_details.account_routing_value1, '000412345');
   assert.ok(!('account_routing_type2' in b.beneficiary.bank_details));
   assert.throws(() => beneficiaryBody(claim({ bank: { ...claim().bank, transit_no: '1234' } }), '123456789', true), /not complete/);
   const live = 'Should be one of the following: [routing_number, biller_id] (field: beneficiary.bank_details.account_routing_type1)';
-  assert.equal(refusesRouting(Object.assign(new Error(live), { status: 400 })), true);
-  assert.equal(refusesRouting(Object.assign(new Error(live), { status: 500 })), false, 'a lost answer is not a refusal');
-  assert.equal(refusesRouting(Object.assign(new Error('This field is required (field: beneficiary.address.city)'), { status: 400 })), false);
+  const sent: string[] = [];
+  const airwallex = (message: string, status: number) => async (body: Record<string, unknown>) => {
+    const kind = String((body.beneficiary as { bank_details: Record<string, unknown> }).bank_details.account_routing_type1);
+    sent.push(kind);
+    if (kind === 'routing_number') return { id: 'ben1' };
+    throw Object.assign(new Error(message), { status });
+  };
+  assert.equal(await createPayee(airwallex(live, 400), claim(), '123456789'), 'ben1');
+  assert.deepEqual(sent, ['institution_number', 'routing_number']);
+  await assert.rejects(createPayee(airwallex(live, 500), claim(), '123456789'), /routing_number/);
+  await assert.rejects(createPayee(airwallex('This field is required (field: beneficiary.address.city)', 400), claim(), '123456789'), /address.city/);
+  assert.equal(sent.length, 4, 'a lost answer and another refusal are not tried in the other form');
+  // the wallet guard reads the CAD cash row, not a yield or credit row
+  const cash = { currency: 'CAD', account_type: 'cash', available_amount: 1 };
+  assert.equal(cadWallet([{ currency: 'CAD', account_type: 'yield', available_amount: 9 }, { currency: 'USD', account_type: 'cash', available_amount: 5 }, cash]), cash);
+  assert.equal(cadWallet([{ currency: 'CAD', available_amount: 2 } as typeof cash])?.available_amount, 2);
 });
 
 test('transfer: the payout\'s own request id, dollars, CAD local', () => {

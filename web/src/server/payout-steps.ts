@@ -82,4 +82,18 @@ export function refusalIsFinal(e: unknown): boolean {
  *  (field: beneficiary.bank_details.account_routing_type1)"). No payee was made, so the other form can be tried. */
 export const refusesRouting = (e: unknown): boolean => refusalIsFinal(e) && /routing_number/.test(errorText(e)) && /account_routing_type1/.test(errorText(e));
 
+/** The payee at Airwallex: the bank's two numbers as documented; when Airwallex wants one routing number, the same two in that form. */
+export async function createPayee(create: (body: Record<string, unknown>) => Promise<{ id: string }>, c: PayoutClaim, accountNumber: string): Promise<string> {
+  const made = await create(beneficiaryBody(c, accountNumber)).catch((e) => {
+    if (!refusesRouting(e)) throw e;
+    return create(beneficiaryBody(c, accountNumber, true));
+  });
+  if (!made?.id) throw new Error('Airwallex made the payee but gave no id');
+  return made.id;
+}
+
+/** The CAD cash balance: Airwallex lists one row per account type (cash, yield, credit), and a payout leaves from cash. */
+export const cadWallet = <T extends { currency?: string; account_type?: string }>(rows: T[]): T | undefined =>
+  rows.find((x) => String(x.currency).toUpperCase() === 'CAD' && (x.account_type ?? 'cash').toLowerCase() === 'cash');
+
 export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 300);
