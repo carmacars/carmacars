@@ -60,13 +60,11 @@ $o$,
   elsif not app.id_face_proven(case when v_face = 'no_answer' then app.id_face_model() else p ->> 'model' end) then
 $n$);
 select pg_temp.patch_fn('app.id_review_record(jsonb)'::regprocedure,
-  $o$  v_reasons := v_reasons || case v_face when$o$,
+  $o$  v_reasons := v_reasons || case v_face when 'same' then '{}'::text[]$o$,
   $n$  v_reasons := v_reasons || case when v_by_person and cardinality(v_reasons) = 0
                                       then array['Everything on the licence agrees. Only compare the selfie with the licence photo, then approve']
                                  when v_by_person then array['Compare the selfie with the licence photo'] else '{}'::text[] end;
-  v_reasons := v_reasons || case when v_by_person then '{}'::text[] else case v_face when$n$);
-select pg_temp.patch_fn('app.id_review_record(jsonb)'::regprocedure,
-  $o$array['The face check did not answer'] end;$o$, $n$array['The face check did not answer'] end end;$n$);
+  v_reasons := v_reasons || case case when v_by_person then 'same' else v_face end when 'same' then '{}'::text[]   -- the reason is said above$n$);
 select pg_temp.patch_fn('app.id_review_record(jsonb)'::regprocedure,
   $o$  v_decision := case when cardinality(v_reasons) = 0 then 'approved'$o$,
   $n$  v_decision := case when v_by_person then 'person'
