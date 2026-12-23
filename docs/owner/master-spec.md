@@ -32,7 +32,7 @@ How to use it:
 | Add-ons | Child seats, chauffeur, flowers, umbrella, charger, prepaid fuel, winter tires (on by default) | REQ-026, REQ-513 |
 | Protection Plan | CarmaCars' own coverage product with its own pricing. RentalCover is never shown to renters; the RentalCover affiliate API with markup waits on the API key | REQ-209, REQ-220, REQ-272, REQ-273 |
 | Rewards | Renter rewards (points, tiers, birthday and holiday discounts), owner rewards, staff perks | REQ-069, REQ-074, REQ-205, REQ-352, REQ-387 |
-| Investments | Investor offer: option 1, 10 to 15% a year paid monthly; option 2, a 20 to 25% profit share (owner Nov 7). Investor materials never reveal the fleet insurance premium, fleet size, utilisation or internal costs | REQ-085, REQ-385, REQ-430, REQ-478 |
+| Investments | Investor offer: option 1, 10 to 15% a year paid monthly; option 2, a 20 to 25% profit share (owner Nov 7). Investor materials never reveal the fleet insurance premium, fleet size, utilisation or internal costs, except the financial forecast, which may show the number of cars, time on rent and costs (owner Dec 23), never the premium | REQ-085, REQ-385, REQ-430, REQ-478 |
 
 ## 3. Pricing and fees
 
