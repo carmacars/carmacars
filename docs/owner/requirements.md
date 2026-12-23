@@ -11993,7 +11993,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.
 - Live check: code web/src/features/handover/PhotoPicker.tsx has "ho-angles small"
 ### REQ-1022 Clear the open To do pile and stop it coming back
-- Status: done
+- Status: in progress
 - Asked: Dec 12 2026 00:27 UTC
 - Owner: "The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that." (Admin To do showed 913 open, 466 overdue)
 - Rule: the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.
@@ -12004,6 +12004,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from tasks where status = 'open') < 400
 - Checked: Dec 20 2026 live audit: 790 open, 275 of them agent hand-backs made in 3 days (the sweep re-queues a waiting conversation and each hand-back opened a new To do). 7332: one hand-back To do per conversation, round or WhatsApp subject (later notes go on it), agent hand-backs and failures close themselves after 2 days, the open copies folded once.
 - Proof: supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).
+- Checked: Dec 23 2026 live count: 733 open, 328 of them on 96 bookings. 150 are of types only a person may close (money, documents, live rentals), and 36 were items the agents handed back unread while they were paused on Dec 22. 7423: those items go back to the agents and their empty To dos close. The pile stays over 400 until people work the money and booking To dos, so the status is back to in progress.
+- Proof: supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).
 
 ### REQ-1023 A separate owner invoice for each charge, and one click to combine them into one master invoice
 - Status: done

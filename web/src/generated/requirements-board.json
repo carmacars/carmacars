@@ -9653,10 +9653,10 @@
   "id": "REQ-1022",
   "title": "Clear the open To do pile and stop it coming back",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 12 2026 00:27 UTC",
   "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
-  "reason": "",
+  "reason": "migrations/7423_req1022_paused_items_go_back.sql; tests/99_req556_manager_invite_door.sql (7423 block).",
   "test": "supabase/tests/99_offer_claims.sql"
  },
  {
