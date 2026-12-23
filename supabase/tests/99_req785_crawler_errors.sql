@@ -293,9 +293,10 @@ create function test.r1188(p_tool text, p jsonb default '{}') returns jsonb lang
 select app.api_key_create(test.id('req1188_adm'), test.id('req1188_adm'), 'Agent', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_r1188_key', 'UTF8')), 'hex'), 'cc_live_r118_');
 create temp table _pv1188 as select test.r1188('record_ai_answers', '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10}') r;
 select test.eq('13 the preview records nothing', (select count(*)::int from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), 0);
-select test.eq('13 the confirmed run is recorded, only the questions asked',
-  (test.r1188('record_ai_answers', (select '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10, "confirm": true}'::jsonb || jsonb_build_object('preview_id', coalesce(r #>> '{result,preview_id}', r ->> 'preview_id')) from _pv1188)) ->> 'ok')
-  || '|' || (select count(*) || '|' || string_agg(prompt_no::text, ',' order by prompt_no) filter (where cited) from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), 'true|10|3,7');
+select test.eq('13 the confirmed run is taken',
+  test.r1188('record_ai_answers', (select '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10, "confirm": true}'::jsonb || jsonb_build_object('preview_id', r #>> '{result,preview_id}') from _pv1188)) ->> 'ok', 'true');
+select test.eq('13 and recorded, only the questions asked',
+  (select count(*) || '|' || string_agg(prompt_no::text, ',' order by prompt_no) filter (where cited) from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), '10|3,7');
 select test.eq('13 a run that does not say what was asked is refused: no false "not cited" rows',
   (select string_agg(coalesce(test.r1188('record_ai_answers', a) ->> 'ok', 'null'), ',') from (values
     ('{"engine": "brave", "cited": []}'::jsonb), ('{"engine": "brave", "checked": 10}'), ('{"engine": "brave", "cited": [11], "checked": 10}'),
