@@ -284,3 +284,29 @@ PID    COMMAND         %CPU MEM
 68865  SimMetalHost    0.0  136M
 3497   postgres        0.0  125M
 1122   Runner.Worker   0.0  100M
+Wed Dec 23 05:56:21 UTC 2026
+ 5:56  up  1:12, 1 user, load averages: 174.35 197.62 214.38
+Load Avg: 174.35, 197.62, 214.38 
+CPU usage: 55.67% user, 44.32% sys, 0.0% idle 
+SharedLibs: 98M resident, 29M data, 42M linkedit.
+MemRegions: 93543 total, 1274M resident, 92M private, 571M shared.
+PhysMem: 7087M used (2044M wired, 2136M compressor), 71M unused.
+VM: 371T vsize, 57G framework vsize, 2575(0) swapins, 16984(0) swapouts.
+Networks: packets: 3682654/4557M in, 777294/341M out.
+Disks: 2515897/59G read, 849869/36G written.
+
+PID    COMMAND         %CPU MEM 
+68267  node            0.0  272M
+68788  SimRenderServer 0.0  256M
+25306  CarmaCars       0.0  205M
+79234  postgres        0.0  165M
+79223  postgres        0.0  164M
+79231  postgres        0.0  162M
+79235  postgres        0.0  159M
+79229  postgres        0.0  158M
+79248  postgres        0.0  156M
+79236  postgres        0.0  155M
+9876   postgres        0.0  153M
+68865  SimMetalHost    0.0  136M
+3497   postgres        0.0  125M
+1122   Runner.Worker   0.0  100M

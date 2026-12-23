@@ -54,3 +54,10 @@ renter: 26 screens opened, 58 links left
 05:54:46 sales 9 /staff?clear=1&tab=mine
 05:54:53 sales 10 app:/more
 05:54:57 sales 11 app:/
+05:55:23 sales 12 app:/cars
+05:55:30 sales 13 app:/saved
+05:55:34 sales 14 app:/account/profile
+05:55:37 sales 15 app:/account/rewards
+05:55:41 sales 16 app:/settings
+05:55:53 sales 17 app:/trackers
+05:56:24 sales 18 app:/my-request
