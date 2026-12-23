@@ -58,16 +58,20 @@ begin
   return v;
 end $$;
 
--- the ID check waits for the tries, and looks again when a read came after a person was asked
+-- the ID check waits for the tries, and looks again when a read came after a person was asked. A face that was called
+-- different or unsure stays with the person.
 select pg_temp.patch_fn('app.id_review_due(integer,timestamptz)'::regprocedure,
   $o$         and not exists (select 1 from id_reviews i where i.front_upload = s.front and i.back_upload = s.back and i.selfie_upload = s.selfie$o$,
   $n$         and not app.licence_read_open(s.front) and not app.licence_read_open(s.back)   -- 7409
          and not exists (select 1 from id_reviews i where i.front_upload = s.front and i.back_upload = s.back and i.selfie_upload = s.selfie
-                           and not (i.decision = 'person' and exists (select 1 from licence_reads r where r.upload_id in (s.front, s.back) and r.created_at > i.created_at))$n$);
+                           and not (i.decision = 'person' and i.face in ('same', 'no_answer') and exists (select 1 from licence_reads r where r.upload_id in (s.front, s.back) and r.created_at > i.created_at))$n$);
 select pg_temp.patch_fn('app.id_review_record(jsonb)'::regprocedure,
   $o$i.selfie_upload = s.selfie and i.decision <> 'retry') then$o$,
   $n$i.selfie_upload = s.selfie and i.decision <> 'retry'
-             and not (i.decision = 'person' and exists (select 1 from licence_reads r where r.upload_id in (s.front, s.back) and r.created_at > i.created_at))) then$n$);
+             and not (i.decision = 'person' and i.face in ('same', 'no_answer') and exists (select 1 from licence_reads r where r.upload_id in (s.front, s.back) and r.created_at > i.created_at))) then$n$);
+
+-- true for a photo read later too: nobody was on the page to be asked
+select pg_temp.patch_fn('app.licence_checks(uuid,uuid)'::regprocedure, $o$the renter was asked to take it again$o$, $n$ask the renter for a new photo$n$);
 
 select pg_temp.patch_fn('app.server_jobs_due()'::regprocedure,
   $o$jsonb_array_length(app.id_face_trial_due(1)) > 0$o$,
