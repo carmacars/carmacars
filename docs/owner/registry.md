@@ -7,59 +7,63 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
-## Next free (Dec 23 2026 02:07Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## THIS BLOCK IS CURRENT (Dec 23 04:35Z)
+Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
+Next free migration: 7409. Next free REQ: 1284.
+
+## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
 - Migration: 7408 (7407 77fdka REQ-914 email failure alert; 7406 and 7404 in train4z51; 7401, 7397-7398 in train4z51)
 
-## Next free (Dec 23 2026 00:06Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 23 2026 00:06Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
 - Migration: 7407 (7406 be2ath REQ-1264/1265 insurer claim lines; 7405 and 7403 77fdka in train4z50; 7404 ehxlan; 7401 uhma6p; 7397-7398 icwgxw)
 
-## Next free (Dec 22 2026 23:08Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 23:08Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
 - Migration: 7406 (7405 77fdka REQ-938/940 staff Leads page speed; 7404 ehxlan; 7403 77fdka REQ-1053; 7401 uhma6p; 7397-7398 icwgxw; 7396 y370u9)
 
-## Next free (Dec 22 2026 21:52Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 21:52Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
 - Migration: 7405 (7404 ehxlan REQ-1176 follow-up sitemaps; 7403 77fdka REQ-1053; 7402 REQ-1283; 7401 uhma6p; 7400 m64vna; 7399 77fdka; 7397-7398 icwgxw; 7396 y370u9)
 
-## Next free (Dec 22 2026 21:45Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 21:45Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
 - Migration: 7404 (7403 77fdka REQ-1053 date search speed; 7402 REQ-1283; 7401 uhma6p; 7400 m64vna; 7399 77fdka; 7397-7398 icwgxw; 7396 y370u9)
 
-## Next free (Dec 22 2026 21:01Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 21:01Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284 (1283 Sales pay statements on Profile; 1282 uhma6p)
 - Migration: 7403 (7402 REQ-1283; 7401 uhma6p; 7400 m64vna; 7399 77fdka; 7397-7398 icwgxw; 7396 y370u9)
 
-## Next free (Dec 22 2026 20:45Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 20:45Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1283 (1282 uhma6p renter ID checks; 1281 y370u9)
 - Migration: 7402 (7401 uhma6p REQ-1282; 7400 m64vna; 7399 77fdka; 7397-7398 icwgxw; 7396 y370u9)
 
-## Next free (Dec 22 2026 20:39Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 20:39Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1282 (1281 y370u9 app never closes on an error, no migration; 1280 m64vna; 1279 icwgxw)
 - Migration: 7401 (7400 m64vna; 7399 77fdka REQ-357; 7397-7398 icwgxw; 7396 y370u9; 7395 77fdka REQ-503)
 
-## Next free (Dec 22 2026 20:31Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 20:31Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1281 (1280 m64vna staff email sends from CarmaCars)
 - Migration: 7401 (7400 m64vna REQ-1280; 7399 77fdka REQ-357; 7397-7398 icwgxw; 7396 y370u9; 7395 77fdka REQ-503)
 
-## Next free (Dec 22 2026 20:25Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 20:25Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1280
 - Migration: 7400 (7399 77fdka REQ-357 request profile name; 7397-7398 icwgxw REQ-1279; 7396 y370u9; 7395 77fdka REQ-503; 7392-7394 in train4z46)
 
-## Next free (Dec 22 2026 20:05Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 20:05Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1280 (1279 icwgxw insurer rental car swap on a past day)
 - Migration: 7399 (7397-7398 icwgxw REQ-1279; 7396 y370u9 REQ-1253; 7395 77fdka REQ-503; 7394 partner APIs; 7392-7393 uhma6p; live maximum 7391)
 
-## Next free (Dec 22 2026 20:00Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 20:00Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1279
 - Migration: 7397 (7396 y370u9 REQ-1253 rewards games in the app; 7395 77fdka REQ-503, head 68cac535f waiting on preflight; 7394 partner APIs; 7392-7393 uhma6p; live maximum 7391)
 
-## Next free (Dec 22 2026 19:20Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 19:20Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1279 (1278 partner APIs PR 55; 1275-1277 uhma6p)
 - Migration: 7396 (7395 77fdka REQ-503 hiring_auto_hire_sales on, renumbered from 7393; 7394 partner APIs; 7392-7393 uhma6p; live maximum 7391)
 
-## Next free (Dec 22 2026 19:05Z, release thread: THIS BLOCK IS CURRENT, the blocks below it are older)
+## Next free (Dec 22 2026 19:05Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1279 (1278 partner APIs for availability and leads, PR 55; 1275-1277 uhma6p)
 - Migration: 7395 (7394 partner APIs, PR 55; 7392-7393 uhma6p; live maximum 7391)
 
