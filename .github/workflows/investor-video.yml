@@ -89,15 +89,17 @@ jobs:
       - name: "Voice (REQ-732, no outside AI provider; the open-weights voice job below speaks)"
         id: tts
         run: echo "voiced=false" >> "$GITHUB_OUTPUT"
+      # the repository is public and so are its artifacts: only the words the voice reads leave this job (the slides do not)
+      - name: The words to speak
+        run: |
+          mkdir -p .video-say
+          jq '{scenes: [.scenes[] | {n, title, say, words}]}' "$OUT/plan.json" > .video-say/plan.json
       - uses: actions/upload-artifact@v4
         with:
           name: investor-video-plan
           retention-days: 1
           include-hidden-files: true
-          path: |
-            web/.video/plan.json
-            web/.video/stage.html
-            web/.video/voice
+          path: web/.video-say/plan.json
 
   # the voice from open weights (Kokoro-82M, Apache 2.0) on the runner's CPU, in a job with no secrets
   voice:
@@ -159,10 +161,14 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - uses: actions/download-artifact@v4
-        with:
-          name: investor-video-plan
-          path: web/.video
+      - name: The deck's figures (app.deck_figures(), read only)
+        run: |
+          source ../scripts/deploy/lib.sh
+          mkdir -p "$OUT"
+          sbq "select app.deck_figures() as f" > "$OUT/figures.json"
+          jq -e '.[0].f.investment.min_cents and .[0].f.settings.deck_return_bps' "$OUT/figures.json" > /dev/null || die "app.deck_figures() did not answer"
+      - name: Plan (the deck rendered with those figures; the script filled and checked against it)
+        run: node scripts/investor-video/build.mjs --figures "$OUT/figures.json" --today "$(TZ=America/Toronto date +%F)" --out "$OUT"
       - uses: actions/download-artifact@v4
         if: needs.voice.result == 'success'
         with:
@@ -196,6 +202,13 @@ jobs:
             -metadata title="CarmaCars investor deck" "$D/carmacars-investor-1080p.mp4"
           ffmpeg -hide_banner -loglevel error -y -i "$D/carmacars-investor-1080p.mp4" -vf scale=1280:720:flags=lanczos -c:v libx264 -preset slow -crf 21 -maxrate 4M -bufsize 8M \
             -pix_fmt yuv420p -profile:v high -c:a copy -movflags +faststart "$D/carmacars-investor-720p.mp4"
+          # Storage takes at most 50 MB: a longer deck gets a smaller 1080p file, never a failed update (Dec 1 2026: 52 MB, the
+          # video stayed on its November version)
+          for crf in 25 28 31; do
+            [ "$(stat -c %s "$D/carmacars-investor-1080p.mp4")" -gt 48000000 ] || break
+            ffmpeg -hide_banner -loglevel error -y -i "$OUT/video.mp4" -i "$OUT/mix.wav" -map 0:v -map 1:a -c:v libx264 -preset slow -tune stillimage -crf "$crf" -maxrate 4M -bufsize 8M \
+              -pix_fmt yuv420p -profile:v high -c:a aac -b:a 160k -ar 48000 -shortest -movflags +faststart -metadata title="CarmaCars investor deck" "$D/carmacars-investor-1080p.mp4"
+          done
           # the poster: the title slide once it has settled
           ffmpeg -hide_banner -loglevel error -y -ss 3 -i "$OUT/video.mp4" -frames:v 1 -vf scale=1600:-2 -q:v 3 "$D/poster.jpg"
           cp "$OUT/captions.vtt" "$D/captions.vtt"
@@ -222,20 +235,10 @@ jobs:
             echo "- Scenes: $(jq -r '[.scenes[] | "\(.n) \(.dur|floor)s"] | join(", ")' "$OUT/timeline.json")"
           } | tee -a "$GITHUB_STEP_SUMMARY" | grep '^- ' | sed 's/^- /::notice title=qa::/'
           size=$(stat -c %s "$V")
+          # no copy is kept as an artifact and no link is printed: the repository is public, the deck is not (REQ-239)
           [ "$size" -le 50000000 ] || { echo "::error title=investor video::the 1080p file is $size bytes (over 50 MB, the Storage upload limit)"; exit 1; }
           awk -v d="$dur" 'BEGIN { exit !(d > 120 && d < 330) }' || { echo "::error title=investor video::duration $dur s is outside 2 to 5.5 minutes"; exit 1; }
           echo "::notice title=investor video::$(printf '%.0f' "$dur") s, 1080p $(( size / 1048576 )) MB, voice $(jq -r .model "$OUT/voice/durations.json")"
-      - name: Keep the outputs for three days
-        uses: actions/upload-artifact@v4
-        with:
-          name: investor-video
-          retention-days: 3
-          include-hidden-files: true
-          path: |
-            web/.video/final
-            web/.video/qa
-            web/.video/plan.json
-            web/.video/timeline.json
       - name: Upload to Storage (private bucket investor-media, folder deck-video)
         if: github.event_name != 'workflow_dispatch' || inputs.upload
         run: |
@@ -272,10 +275,6 @@ jobs:
             echo "- signed fetch ${u%%\?*}: $st $ty, CORS ${acao:-none}" | sed "s#/object/sign/$BUCKET/##" | tee -a "$GITHUB_STEP_SUMMARY" | sed 's/^- /::notice title=storage::/'
             [[ "$st" =~ ^20[06]$ ]] || die "A signed link did not answer ($st)"
           done
-          # the contact sheet, for a look: a link valid 24 hours (stills of the deck only, no file of the video)
-          qa=$(curl -sS -X POST "${H[@]}" -H 'content-type: application/json' "$ST/object/sign/$BUCKET/$FOLDER/qa/contact-sheet.jpg" --data '{"expiresIn":86400}' | jq -r .signedURL)
-          echo "- Contact sheet (24 h): $SB_PUBLIC_URL/storage/v1$qa" >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice title=contact sheet (24 h)::$SB_PUBLIC_URL/storage/v1$qa"
           notice "Uploaded to $BUCKET/$FOLDER (private)"
 
   checks:
