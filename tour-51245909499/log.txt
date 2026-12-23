@@ -82,3 +82,12 @@ sales: 26 screens opened, 435 links left
 06:00:02 admin 9 app:/trackers
 06:00:21 admin 10 app:/my-request
 06:02:01 admin 11 app:/settings/alerts
+06:02:09 admin 12 app:/settings/delete-account
+06:02:17 admin 13 app:/settings/location
+06:02:27 admin 14 app:/settings/notifications
+06:02:42 admin 15 app:/settings/passkeys
+06:02:57 admin 16 app:/account/documents
+06:03:01 admin 17 app:/account/gift-cards
+06:03:05 admin 18 app:/account/guide
+06:03:12 admin 19 app:/account/incident
+06:03:17 admin 20 app:/account/notifications
