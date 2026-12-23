@@ -498,6 +498,10 @@ select test.logout();
 select test.eq('14 a signed-in visitor''s analytics consent is also a consent record (consent code analytics_cookies)',
   (select count(*) from consents where user_id = test.id('oa_rita') and consent_code = 'analytics_cookies' and text_version = 'cookies-2026-10')
   || '/' || (select (user_id = test.id('oa_rita'))::text from cookie_consents where visitor_id = 'oa-visitor-0002'), '1/true');
+select public.record_cookie_notice('oa-visitor-0003', 'cookies-2026-10', 'CA-ON');
+select test.eq('REQ-367 an implied cookie record is kept once; only a stated choice is copied to the audit log',
+  (select string_agg(c.visitor_id || ':' || (select count(*) from audit_log a where a.entity_table = 'cookie_consents' and a.entity_id = c.id::text), ' ' order by c.visitor_id)
+     from cookie_consents c where c.visitor_id in ('oa-visitor-0002', 'oa-visitor-0003')), 'oa-visitor-0002:1 oa-visitor-0003:0');
 
 -- =====================================================================================
 -- New tables follow the conventions
