@@ -7,6 +7,9 @@
 //                part that is really different its own specific name. Next route files (page, layout, loading, error ...) and tests are not counted.
 //   fixed-width  a width or min-width of 320px or more, in CSS (a rule without a max-width) or in an inline style, that
 //                breaks a 320px phone. Use max-width, min(), clamp(), %, rem in a grid, or let the layout flow.
+//   dialog-in-p  a paragraph holding a <dialog>, or an <Act> with fields or a confirmation (it brings its own dialog). HTML does not
+//                allow it: the browser moves the dialog out and React draws the whole page again (error 418, REQ-913). Use a <div>.
+//                No baseline: never allowed.
 // A line (or the line above it) with "adaptive-allow" and a reason is let through (a table that scrolls inside its own
 // box, an art asset). component-rules.baseline.json holds what existed on Dec 21 2026; it may only shrink:
 //   node tests/lint/component-rules.mjs            fails on any breach not in the baseline
@@ -50,6 +53,23 @@ export function componentNames(src, name = 'x.tsx') {
   return out;
 }
 
+/** The lines where a <p> holds a dialog. */
+export function dialogsInP(src, name = 'x.tsx') {
+  const sf = ts.createSourceFile(name, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const out = [];
+  const visit = (n, inP) => {
+    if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+      const tag = n.tagName.getText(sf);
+      const has = (a) => n.attributes.properties.some((x) => ts.isJsxAttribute(x) && x.name.getText(sf) === a);
+      if (inP && (tag === 'dialog' || (tag === 'Act' && !has('inline') && (has('fields') || has('confirm'))))) out.push(sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1);
+    }
+    const p = inP || (ts.isJsxElement(n) && n.openingElement.tagName.getText(sf) === 'p');
+    ts.forEachChild(n, (c) => visit(c, p));
+  };
+  visit(sf, false);
+  return out;
+}
+
 /** Fixed widths in an inline style (tsx) or a stylesheet (css): [{ line, text }]. Exported for the unit test. */
 export function fixedWidths(src, kind) {
   const lines = src.split('\n');
@@ -89,10 +109,12 @@ export function fixedWidths(src, kind) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const byName = new Map(); // component name -> files
   const found = new Map(); // key -> [{ where, text }]
+  const nested = [];
   const add = (k, w) => found.set(k, [...(found.get(k) ?? []), w]);
   for (const f of walk(join(WEB, 'src'), '.tsx')) {
     const rel = relative(WEB, f);
     const src = readFileSync(f, 'utf8');
+    for (const l of dialogsInP(src, rel)) nested.push(`${rel}:${l}`);
     if (!ROUTE.test(basename(f))) for (const n of new Set(componentNames(src, rel))) byName.set(n, [...(byName.get(n) ?? []), rel]);
     if (!WIDTH_EXEMPT.test(rel)) for (const b of fixedWidths(src, 'tsx')) add(`${rel}|fixed-width|${createHash('sha1').update(b.text).digest('hex').slice(0, 12)}`, { where: `${rel}:${b.line}`, text: b.text });
   }
@@ -112,6 +134,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   if (process.argv.includes('--list')) for (const [k, v] of found) for (const b of v) console.log(`${b.where}  ${k.split('|')[k.startsWith('owner|') ? 0 : 1]}  ${b.text}`);
+  if (nested.length) { console.error(`${nested.join('\n')}\n\ncomponent-rules: a dialog inside a paragraph (dialog-in-p). Make the <p> a <div>.`); process.exit(1); }
   const fresh = [...found].filter(([k, v]) => count(k, v) > (base[k] ?? 0));
   if (fresh.length) {
     for (const [k, v] of fresh) console.error(`${v.map((b) => b.where).join(' | ')}  ${k.startsWith('owner|') ? 'owner' : 'fixed-width'}  ${v[0].text}`);

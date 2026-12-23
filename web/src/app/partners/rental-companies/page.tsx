@@ -12,7 +12,7 @@ import '@/styles/seo.css';
 export const revalidate = 86400;
 const trail: Trail = [['Home', '/'], ['Partner program']];
 export async function generateMetadata() {
-  return seoMeta({ title: 'Partner program for car rental companies in the US and Canada | CarmaCars', path: PARTNER_HUB,
+  return seoMeta({ title: 'Partner program for car rental companies, US and Canada | CarmaCars', path: PARTNER_HUB,
     description: 'Car rental companies: list your cars on CarmaCars and receive rental requests. No listing fee, commission only on a booked rental.' });
 }
 export default async function Page() {

@@ -31,7 +31,7 @@ export function GscCard({ g, readOnly, flash, settingsHref }: { g: Gsc; readOnly
   return (
     <Card title="Google Search Console" testId="gsc-card" tone={g.status === 'error' ? 'warn' : undefined}>
       {f && <p className={`alert ${f[1] ? 'alert--ok' : 'alert--error'}`} role={f[1] ? 'status' : 'alert'}><span>{f[0]}</span></p>}
-      <p className="small row" style={{ gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="small row" style={{ gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <span data-testid="gsc-status">{on
           ? <><b>Connected</b>{g.account_email ? ` as ${g.account_email}` : ''}{g.property ? `, property ${g.property}` : ''}. The site reads Search Console once a day{g.sync_on ? '' : ' (turned off in Program settings)'}.</>
           : g.status === 'error'
@@ -42,7 +42,7 @@ export function GscCard({ g, readOnly, flash, settingsHref }: { g: Gsc; readOnly
           <a className={`btn btn--sm ${on ? 'btn--ghost' : 'btn--primary'}`} href="/api/google/search-console/connect" data-testid="gsc-connect">{on ? 'Connect again' : 'Connect Google Search Console'}</a>
           {g.status !== 'not_connected' && <Act action="gsc_disconnect" label="Disconnect" confirm="The site stops reading Search Console. The figures already read stay." refresh={['/admin/marketing/seo']} testId="gsc-disconnect" />}
         </>}
-      </p>
+      </div>
       {g.last_error && <p className="small error" data-testid="gsc-error">Last sync problem{g.last_error_at ? ` (${d(g.last_error_at)})` : ''}: {g.last_error}</p>}
       {g.status !== 'not_connected' && <>
         <Kv rows={[
