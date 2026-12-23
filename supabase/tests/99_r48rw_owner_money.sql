@@ -870,6 +870,26 @@ select test.eq('P the hold is off, the expense is owed once, and the payouts are
 select test.eq('P each released owner payout is tied to its statement for its amount, with no build in between',
   (select count(*) from payouts p join payout_sources s on s.payout_id = p.id and s.source = 'owner_statement' and s.source_id = p.owner_statement_id and s.released_at is null and s.amount_cents = p.amount_cents
     where p.owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a')) and p.status in ('pending_approval', 'approved')), 2::bigint);
+-- the repair ties the approved run's payouts and no other: here one of the run, one of another month, one made after the approval
+create temp table zrp_u as select p.id, p.owner_id, p.status from payouts p where p.owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a')) and p.status in ('pending_approval', 'approved');
+set session_replication_role = replica;
+delete from payout_sources where payout_id in (select id from zrp_u);
+update payouts set status = 'approved', approved_by = test.id('zrm_admin'), approved_at = now() where id in (select id from zrp_u);
+update payouts set created_at = clock_timestamp() + interval '1 hour' where owner_id = test.id('owner:zrp_a') and id in (select id from zrp_u);
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, approved_by, approved_at)
+values (test.id('st:zrpx'), 'ST-ZRPX', test.id('owner:zrp_a'), date '2019-03-01', date '2019-04-10', 'approved', 700, 700, test.id('zrm_admin'), now());
+insert into payouts (payee_type, owner_id, kind, owner_statement_id, amount_cents, hst_cents, method, scheduled_for, status, approved_by, approved_at, created_at)
+values ('owner', test.id('owner:zrp_a'), 'owner_statement', test.id('st:zrpx'), 700, 0, 'bank_transfer', date '2019-04-10', 'approved', test.id('zrm_admin'), now(), now() - interval '1 day');
+set session_replication_role = default;
+select test.eq('P the repair ties one payout', app.payout_tie_released_run(date '2026-11-01'), 1);
+select test.eq('P and it is the one of the approved run', (select string_agg(st.statement_number, ',') from payout_sources s join owner_statements st on st.id = s.source_id
+   where s.source = 'owner_statement' and s.released_at is null and st.owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'))), 'ST-ZRP');
+select test.eq('P run again it does nothing', app.payout_tie_released_run(date '2026-11-01'), 0);
+set session_replication_role = replica;
+delete from payouts where owner_statement_id = test.id('st:zrpx');
+delete from owner_statements where id = test.id('st:zrpx');
+update payouts p set status = u.status, created_at = now() from zrp_u u where p.id = u.id;
+set session_replication_role = default;
 insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at)
 values (test.id('owner:zrp_o'), 'bank_transfer', 'Zrp Owner', '004', '12345', 'v1.aaaa.bbbb', '1234', true, now());
 update owners set payout_invoice_choice_at = now() where id = test.id('owner:zrp_o');
