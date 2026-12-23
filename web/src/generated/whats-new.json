@@ -1190,6 +1190,7 @@
      "You get an urgent alert and an email with the booking number when a renter's card payment cannot start.",
      "Money > Company model: Investor forecast (PDF) makes a forecast for investors from today's numbers. Enter the fleet insurance premium first, read the file, then add it in Investors > Documents.",
      "Rentals over 7 days now get their deposit hold on pickup day, or the deposit link when the card is refused.",
+     "The deposit hold on pickup day goes through on the saved card by itself again.",
      "Staff who had finished the academy can be given field jobs again.",
      "The Field jobs page opens without drawing itself a second time.",
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
@@ -1202,6 +1203,7 @@
      "The site checks each licence for you. Compare the selfie with the licence photo, then approve.",
      "Finance: a new urgent To do, \"the renter cannot pay by card\", with the booking number and the reason. Offer e-Transfer and tell an Admin.",
      "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it.",
+     "Finance: \"Hold on the card on file\" and charges on a saved card work again. If a deposit was not taken today, try it once more on the Money tab.",
      "If your portal sent you back to the academy for one new section after you had finished, it is open again."
     ],
     "renters": [

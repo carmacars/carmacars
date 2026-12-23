@@ -261,7 +261,9 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       if (i0.status !== 'requires_payment_method') return i0;
       if (!r.paymentMethodId) return { ...i0, clientSecret: null, lastError: 'No card is saved for this renter: send a pay link', lastErrorCode: 'no_saved_card' };
       try {
-        const i = await api.confirm(i0.id, { request_id: await requestId(`confirm:${r.idempotencyKey}`), payment_consent_id: r.paymentMethodId,
+        // the account answers in an API version before 2024-02-22: the saved card goes as payment_consent_reference (payment_consent_id
+        // is ignored there and the card number is asked for: live Dec 23, every saved-card charge was refused)
+        const i = await api.confirm(i0.id, { request_id: await requestId(`confirm:${r.idempotencyKey}`), payment_consent_reference: { id: r.paymentMethodId },
           payment_method_options: { card: { auto_capture: mode === 'auto', ...(mode === 'preauth' ? { authorization_type: 'pre_auth' } : {}) } } });
         return view(i);
       } catch (e) {

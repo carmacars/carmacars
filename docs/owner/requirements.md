@@ -5093,8 +5093,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-412 Deposit hold taken on the morning of pickup day
 - Status: in progress
 - Correction (Dec 23): the hold, its link and staff's hold link skipped every rental over 7 days (an old limit left in 0213, 0261 and 0129). 7418 removes it: a rental of any length gets the hold on the pickup day.
+- Correction 2 (Dec 23): Airwallex refused every hold and charge on a saved card: the card went as payment_consent_id, which our account's older API version does not read. It now goes as payment_consent_reference (the hold, tolls, later charges, extensions). Not done until one hold on a saved card is seen live.
 - Proof: supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); supabase/migrations/7418_req412_deposit_hold_long_rentals.sql (any length)
-- Test: supabase/tests/99_deposit_pickup_day.sql
+- Test: supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Oct 31 (chat turns 2583; date inferred)
 - Owner: "Shouldn't the deposit get taken right now? I feel like deposits should be taken day of, not right on the spot"
 - Rule: The hold is placed automatically on the card on file on pickup day at a set hour (setting). A failure texts the deposit link and opens a staff task. Handover warns when there is no deposit. Renter wording says "on the day of pickup"; the agreement wording is flagged for the lawyer. Related: REQ-390, REQ-383, REQ-378.

@@ -6913,7 +6913,7 @@
     "rule": "The hold is placed automatically on the card on file on pickup day at a set hour (setting). A failure texts the deposit link and opens a staff task. Handover warns when there is no deposit. Renter wording says \"on the day of pickup\"; the agreement wording is flagged for the lawyer. Related: REQ-390, REQ-383, REQ-378.",
     "done_when": "a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.",
     "proof": "supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); supabase/migrations/7418_req412_deposit_hold_long_rentals.sql (any length)",
-    "test": "supabase/tests/99_deposit_pickup_day.sql",
+    "test": "supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts",
     "live_checks": [
       "sql select ((select deposit_timing = 'pickup_day' and deposit_auto_hour is not null from program_settings order by effective_from desc limit 1))"
     ]
