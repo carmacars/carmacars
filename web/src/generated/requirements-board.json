@@ -7283,10 +7283,10 @@
   "id": "REQ-725",
   "title": "Backups run every day even when GitHub delays or drops the schedule",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 10:56",
   "done_when": "on main, and over 7 days the backup site check never fails and each day has a backup-nightly and a backup-restore-test success.",
-  "reason": "branch claude/project-thread-e096nk, commit b1fc8be8e. Manual backup Dec 4 15:58 UTC; restore test passed on 748 of 748 tables; the site check is green.",
+  "reason": "",
   "test": "to be added with the work"
  },
  {

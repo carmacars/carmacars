@@ -9173,8 +9173,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.server_sound_marks((select u.id from users u where u.status = 'active' and app.user_is_admin(u.id) order by u.created_at limit 1), 'admin') ?& array['lead', 'visitor', 'chat', 'alert']
 
 ### REQ-725 Backups run every day even when GitHub delays or drops the schedule
-- Status: in progress
-- Proof: branch claude/project-thread-e096nk, commit b1fc8be8e. Manual backup Dec 4 15:58 UTC; restore test passed on 748 of 748 tables; the site check is green.
+- Status: done
+- Proof: branch claude/project-thread-e096nk, commit b1fc8be8e. Manual backup Dec 4 15:58 UTC; restore test passed on 748 of 748 tables; the site check is green. Dec 23 live audit (run 51206672451): the nightly backup and the restore test each succeeded on 7 of the last 7 days
 - Test: to be added with the work
 - Asked: Dec 4 10:56
 - Owner: "There are a bunch of bug reports and really bad notifications about site health and no good backups that I'm getting."
@@ -13599,7 +13599,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines); supabase/tests/08_booking_app.sql
 - Done when: the bug report is closed with the person's progress restored and a test guards the cause.
 - Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7290', '7321')
-- Live check: sql select not exists (select 1 from bug_reports where number = 'BR-493' and status <> 'fixed')
+- Live check: sql select not exists (select 1 from bug_reports where number = 493 and status <> 'fixed')
 
 ### REQ-1239 Field staff can upload receipts from the menu's + button
 - Status: in progress

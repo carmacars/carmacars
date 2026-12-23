@@ -12315,12 +12315,12 @@
     "id": "REQ-725",
     "title": "Backups run every day even when GitHub delays or drops the schedule",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 4 10:56",
     "owner_quote": "\"There are a bunch of bug reports and really bad notifications about site health and no good backups that I'm getting.\"",
     "rule": "the nightly logical backup and its restore test run at least every 24 hours. GitHub delayed the 07:23 UTC schedule by up to 11 hours and dropped it on Dec 1 and Dec 4. vps-backup also runs at 01:23, 13:23 and 19:23 UTC, and backs up only when the last good backup is 18 hours old or more.",
     "done_when": "on main, and over 7 days the backup site check never fails and each day has a backup-nightly and a backup-restore-test success.",
-    "proof": "branch claude/project-thread-e096nk, commit b1fc8be8e. Manual backup Dec 4 15:58 UTC; restore test passed on 748 of 748 tables; the site check is green.",
+    "proof": "branch claude/project-thread-e096nk, commit b1fc8be8e. Manual backup Dec 4 15:58 UTC; restore test passed on 748 of 748 tables; the site check is green. Dec 23 live audit (run 51206672451): the nightly backup and the restore test each succeeded on 7 of the last 7 days",
     "test": "to be added with the work",
     "live_checks": [
       "sql select (select count(distinct (started_at at time zone 'America/Toronto')::date) from public.job_runs where job_name = 'backup-nightly' and status = 'succeeded' and started_at > now() - interval '7 days') >= 7",
@@ -18533,7 +18533,7 @@
     "test": "supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines); supabase/tests/08_booking_app.sql",
     "live_checks": [
       "sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7290', '7321')",
-      "sql select not exists (select 1 from bug_reports where number = 'BR-493' and status <> 'fixed')"
+      "sql select not exists (select 1 from bug_reports where number = 493 and status <> 'fixed')"
     ]
   },
   {
