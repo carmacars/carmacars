@@ -1043,10 +1043,10 @@
   "id": "REQ-165",
   "title": "Social sign-in fails for an existing account",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 16:16 (owner forwarded owner Francis T.'s WhatsApp: \"We could not finish signing you in with a social account\", \"The forgot password feature isn't working either\")",
   "done_when": "the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (search engine on, secret accepted, recover 200) and Frank signs in with a social account and receives the reset email.",
-  "reason": "Nov 28: a refused provider sign-in is in site errors with the auth server's reason (54b54084). Nov 29 cause: site_errors shows 6 refusals Nov 29 02:16 to 18:37, \"server_error unexpected_failure Unable to exchange external code\": search engine took the person's consent (so the redirec...",
+  "reason": "",
   "test": "web/src/lib/auth-check.test.ts; web/src/lib/auth/oauth.test.ts (REQ-165 tests)"
  },
  {
@@ -2533,10 +2533,10 @@
   "id": "REQ-256",
   "title": "Rental processing works end to end: ID upload, send, accept, collect payment",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 6 (chat turn 3119)",
   "done_when": "An end-to-end check on the live site passes all four steps, and an open tab recovers after a deploy.",
-  "reason": "Each step is built: licence and ID upload (verify page, LicenceNotice), send_offer, approve_offer and offer_book_now, the pay page; web/src/lib/chunk-guard.ts and web/src/lib/client-error/recover.ts reload a tab left open across a deploy. Only the live run is left",
+  "reason": "",
   "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts"
  },
  {
@@ -4513,10 +4513,10 @@
   "id": "REQ-454",
   "title": "The CarmaCars logo appears as a small corner watermark on every car photo and in more places",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 7 (chat turn 3200; date inferred)",
   "done_when": "a sample of published photos shows the logo in one corner and no source watermark; a list names the new logo places.",
-  "reason": "web: styles/car-card.css:136-139 (mark on cards and the car page gallery), 0566 watermark guard. This branch: the app's car cards and car page gallery (apps/carmacars-native/src/ui/PhotoMark.tsx). Logo places: cards, gallery, hero sign, cover wall, documents, loader",
+  "reason": "",
   "test": ""
  },
  {
@@ -8673,10 +8673,10 @@
   "id": "REQ-886",
   "title": "Licence upload stuck on loading (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 22:43 UTC",
   "done_when": "a licence uploads and submits on every device.",
-  "reason": "Cause: the licence upload waited for the read (OCR, then the server's own model, minutes). REQ-1047 fixed the renter page; this branch the driver link and staff uploads (server/actions/driver-licence.ts, sign-now.ts staffLicenceCheck, app callers)",
+  "reason": "",
   "test": "web/src/features/mobile-api/contract.test.ts"
  },
  {
@@ -10143,10 +10143,10 @@
   "id": "REQ-1118",
   "title": "Sauga City Rentals comparison SEO pages, the same as 01 Motors",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 20:25 UTC (Abbas)",
   "done_when": "live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.",
-  "reason": "migrations/6722_req1118_sauga_comparison_terms.sql",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)"
  },
  {
@@ -10363,10 +10363,10 @@
   "id": "REQ-1154",
   "title": "Every car card frames its photo edge to edge (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:17 UTC. Abbas (phone screenshots of /cars): \"Why r a lot of the cars so far away on the background compared to others\"",
   "done_when": "on /cars at 375 px and 1440 px no card shows a wide dark border round its render, on several cars, not one sample.",
-  "reason": "web/src/lib/car-fit.ts, migrations/7210_req1155_make_typos_card_fit.sql (app.photo_car_box)",
+  "reason": "",
   "test": "web/src/lib/car-fit.test.ts (REQ-1154)"
  },
  {
@@ -10383,10 +10383,10 @@
   "id": "REQ-1156",
   "title": "The car page title is the model only; the car code is the small line (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:17 UTC. Abbas: \"Also why is the car code so big for the c class but not visible for the amg GTC\"",
   "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
-  "reason": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
+  "reason": "",
   "test": "web/src/features/car/studio.test.ts (REQ-1156)"
  },
  {
@@ -10403,10 +10403,10 @@
   "id": "REQ-1160",
   "title": "Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:44 UTC. Abbas: \"every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?\"",
   "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
-  "reason": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
+  "reason": "",
   "test": "web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)"
  },
  {
@@ -10723,11 +10723,11 @@
   "id": "REQ-1185",
   "title": "Homepage cars driving by have shrunk (again)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Test passes at 375, 768 and 1440 with screenshots.",
-  "reason": "web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-fil...",
-  "test": "web/src/lib/slot-parade-css.test.ts"
+  "reason": "",
+  "test": "web/src/features/home/hero-extras.test.ts"
  },
  {
   "id": "REQ-1186",

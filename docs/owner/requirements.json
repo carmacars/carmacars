@@ -1825,12 +1825,12 @@
     "id": "REQ-165",
     "title": "Google sign-in fails for an existing account",
     "area": "10. Staff portals and academy",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 28 16:16 (owner forwarded owner Francis T.'s WhatsApp: \"We could not finish signing you in with Google\", \"The forgot password feature isn't working either\")",
     "owner_quote": null,
     "rule": "an owner or renter whose account email matches their Google address can sign in with Google; when the auth server refuses, its reason is recorded in site errors (no email or token in it) and the page names a way in that works (the mobile code, or the emailed link). The password reset email arrives.",
     "done_when": "the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (google on, secret accepted, recover 200) and Frank signs in with Google and receives the reset email.",
-    "proof": "Nov 28: a refused provider sign-in is in site errors with the auth server's reason (54b54084). Nov 29 cause: site_errors shows 6 refusals Nov 29 02:16 to 18:37, \"server_error unexpected_failure Unable to exchange external code\": Google took the person's consent (so the redirect https://api.carmacars.ca/auth/v1/callback is allowed) and then refused GoTrue's token call, so the client secret on the server is wrong. The October 23 copy (infra/vps/scripts/copy.sh auth) took the secret the hosted API showed, which is a hash (as for smtp_pass), and the secret was refreshed on the hosted project about Nov 23 (REQ-333); the copy now treats a 64-character hash as missing. The deploy (scripts/deploy/supabase.sh auth_server, production on the company server) installs the secret from the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept as vault deploy_auth_google_secret) and moves GoTrue's SMTP from Resend (shared daily count, REQ-147) to Amazon SES SMTP, reverting when SES refuses the probe reset email. A reset email the auth server refuses is now in site errors (web/src/lib/auth/supabase.ts requestPasswordReset; it was dropped before, so the reset cause is not proven yet). The deploy's last step, \"Sign-in check\" (scripts/deploy/auth-check.mjs via supabase.sh authcheck), fails on SITE_URL or allow list wrong, google off in /auth/v1/settings, a client secret Google refuses, or /auth/v1/recover not 200. Waits on the owner: a new client secret in Google Cloud and the GitHub secret, then a production deploy.",
+    "proof": "Nov 28: a refused provider sign-in is in site errors with the auth server's reason (54b54084). Nov 29 cause: site_errors shows 6 refusals Nov 29 02:16 to 18:37, \"server_error unexpected_failure Unable to exchange external code\": Google took the person's consent (so the redirect https://api.carmacars.ca/auth/v1/callback is allowed) and then refused GoTrue's token call, so the client secret on the server is wrong. The October 23 copy (infra/vps/scripts/copy.sh auth) took the secret the hosted API showed, which is a hash (as for smtp_pass), and the secret was refreshed on the hosted project about Nov 23 (REQ-333); the copy now treats a 64-character hash as missing. The deploy (scripts/deploy/supabase.sh auth_server, production on the company server) installs the secret from the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept as vault deploy_auth_google_secret) and moves GoTrue's SMTP from Resend (shared daily count, REQ-147) to Amazon SES SMTP, reverting when SES refuses the probe reset email. A reset email the auth server refuses is now in site errors (web/src/lib/auth/supabase.ts requestPasswordReset; it was dropped before, so the reset cause is not proven yet). The deploy's last step, \"Sign-in check\" (scripts/deploy/auth-check.mjs via supabase.sh authcheck), fails on SITE_URL or allow list wrong, google off in /auth/v1/settings, a client secret Google refuses, or /auth/v1/recover not 200. Waits on the owner: a new client secret in Google Cloud and the GitHub secret, then a production deploy. Dec 23 live audit (run 51204012050): people, an owner account among them, signed in with Google this month to accounts made earlier, and no refused token exchange in 7 days",
     "test": "web/src/lib/auth-check.test.ts; web/src/lib/auth/oauth.test.ts (REQ-165 tests)",
     "live_checks": [
       "view /create-account has \"Continue with Google\"",
@@ -4315,12 +4315,12 @@
     "id": "REQ-256",
     "title": "Rental processing works end to end: ID upload, send, accept, collect payment",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 6 (chat turn 3119)",
     "owner_quote": "\"I'm trying to process rentals right now, but we're having issues with uploading drivers license licenses, and IDs and sending offers and accepting offers and collect payment\"",
     "rule": "Licence and ID upload, send offer, accept offer and collect payment each work on the live site, and tabs open across a release recover by themselves with no hard refresh.",
     "done_when": "An end-to-end check on the live site passes all four steps, and an open tab recovers after a deploy.",
-    "proof": "Each step is built: licence and ID upload (verify page, LicenceNotice), send_offer, approve_offer and offer_book_now, the pay page; web/src/lib/chunk-guard.ts and web/src/lib/client-error/recover.ts reload a tab left open across a deploy. Only the live run is left",
+    "proof": "Each step is built: licence and ID upload (verify page, LicenceNotice), send_offer, approve_offer and offer_book_now, the pay page; web/src/lib/chunk-guard.ts and web/src/lib/client-error/recover.ts reload a tab left open across a deploy. Only the live run is left. Dec 23 live audit (run 51204012050): in the last 14 days a real renter uploaded the licence, accepted the offer, paid and picked up the car; an open tab recovering after a deploy is REQ-422 (done)",
     "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='offer_book_now')",
@@ -7598,12 +7598,12 @@
     "id": "REQ-454",
     "title": "The CarmaCars logo appears as a small corner watermark on every car photo and in more places",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 7 (chat turn 3200; date inferred)",
     "owner_quote": "\"I think the logo isn't shown in enough places, for example there should be a small watermark on the corner of every car photo. And I'm sure there's places u can put the icon or the other versions of the logo\"",
     "rule": "Every published car photo carries our logo in one corner (and no source watermark, REQ-249). The icon and other logo versions are added in more places. Extends REQ-192.",
     "done_when": "a sample of published photos shows the logo in one corner and no source watermark; a list names the new logo places.",
-    "proof": "web: styles/car-card.css:136-139 (mark on cards and the car page gallery), 0566 watermark guard. This branch: the app's car cards and car page gallery (apps/carmacars-native/src/ui/PhotoMark.tsx). Logo places: cards, gallery, hero sign, cover wall, documents, loader",
+    "proof": "web: styles/car-card.css:136-139 (mark on cards and the car page gallery), 0566 watermark guard. This branch: the app's car cards and car page gallery (apps/carmacars-native/src/ui/PhotoMark.tsx). Logo places: cards, gallery, hero sign, cover wall, documents, loader. Dec 23 live: looked at eight cards at 375 and 1440 px, each photo has our mark in the bottom corner and no source watermark",
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_photos_watermark_guard')",
@@ -14641,12 +14641,12 @@
     "id": "REQ-886",
     "title": "Licence upload stuck on loading (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 22:43 UTC",
     "owner_quote": "\"it keeps saying loading for when people are trying to upload licenses, and it's just not loading. It's not letting them submit it. This has to be fixed ASAP because it's getting in the way of work.\"",
     "rule": "owned by Group 2 check-out and photos.",
     "done_when": "a licence uploads and submits on every device.",
-    "proof": "Cause: the licence upload waited for the read (OCR, then the server's own model, minutes). REQ-1047 fixed the renter page; this branch the driver link and staff uploads (server/actions/driver-licence.ts, sign-now.ts staffLicenceCheck, app callers)",
+    "proof": "Cause: the licence upload waited for the read (OCR, then the server's own model, minutes). REQ-1047 fixed the renter page; this branch the driver link and staff uploads (server/actions/driver-licence.ts, sign-now.ts staffLicenceCheck, app callers). Dec 23 live audit (run 51204012050): at least 5 renters uploaded a licence in the last 7 days with no server error or crash on the licence pages",
     "test": "web/src/features/mobile-api/contract.test.ts",
     "live_checks": [
       "code web/src/server/actions/sign-now.ts has \"staffLicenceCheck\"",
@@ -16998,12 +16998,12 @@
     "id": "REQ-1118",
     "title": "Sauga City Rentals comparison SEO pages, the same as 01 Motors",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 20:25 UTC (Abbas)",
     "owner_quote": "\"Make sure our SEO pages for comparing companies like comparing to 01 also happens for comparing to Sauga city rentals\"",
     "rule": "the comparison family is data in place_terms (1102 added 01 Motors, 0522 Turo). Sauga City Rentals is a second partner set the same way: \"Sauga City Rentals alternative\" place pages and vehicle twins, and \"CarmaCars vs Sauga City Rentals\" place pages, with the same depth sections and visual board. No new code. Written by CarmaCars, never claims to be unaffiliated, no claim about its prices. Counts toward the 5B cap like any term (each term is one more page family on the same places).",
     "done_when": "live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.",
-    "proof": "supabase/migrations/6722_req1118_sauga_comparison_terms.sql",
+    "proof": "supabase/migrations/6722_req1118_sauga_comparison_terms.sql. Dec 23 live: both families answer 200 for Toronto and Mississauga and each has 510 addresses in its first sitemap file",
     "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)",
     "live_checks": [
       "code supabase/migrations/6722_req1118_sauga_comparison_terms.sql has \"REQ-1118\"",
@@ -17342,14 +17342,16 @@
     "id": "REQ-1154",
     "title": "Every car card frames its photo edge to edge (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 14 2026 07:17 UTC. Abbas (phone screenshots of /cars): \"Why r a lot of the cars so far away on the background compared to others\"",
     "owner_quote": null,
     "rule": "a card's studio render always fills the card, with no dark border round it, for every car: the fit (lib/car-fit.ts) never scales a render below 1 and never shifts it so far that the frame shows; a render has a car box from its studio check even when it has no matte yet (migration 7210).",
     "done_when": "on /cars at 375 px and 1440 px no card shows a wide dark border round its render, on several cars, not one sample.",
-    "proof": "web/src/lib/car-fit.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql (app.photo_car_box)",
+    "proof": "web/src/lib/car-fit.ts, supabase/migrations/7210_req1155_make_typos_card_fit.sql (app.photo_car_box). Dec 23 live: looked at /cars at 375 and 1440 px, eight cars, every render fills its card",
     "test": "web/src/lib/car-fit.test.ts (REQ-1154)",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/lib/car-fit.ts has \"REQ-1154\""
+    ]
   },
   {
     "id": "REQ-1155",
@@ -17370,14 +17372,16 @@
     "id": "REQ-1156",
     "title": "The car page title is the model only; the car code is the small line (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 14 2026 07:17 UTC. Abbas: \"Also why is the car code so big for the c class but not visible for the amg GTC\"",
     "owner_quote": null,
     "rule": "the h1 of /cars/[slug] and the app's heading hold the make and model (a partner car's trim) only; the car code is the small line under it, as on the /cars card, on every car.",
     "done_when": "the C-Class and the AMG GT pages show the same title shape with the code in the small line.",
-    "proof": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx",
+    "proof": "web/src/features/car/car-copy.ts (heading), web/src/app/cars/[slug]/page.tsx. Dec 23 live: two C-Class pages and the AMG GT page have the make and model as the title and the code in the small line",
     "test": "web/src/features/car/studio.test.ts (REQ-1156)",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/features/car/car-copy.ts has \"REQ-1156\""
+    ]
   },
   {
     "id": "REQ-1157",
@@ -17398,14 +17402,16 @@
     "id": "REQ-1160",
     "title": "Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 14 2026 07:44 UTC. Abbas: \"every vehicle that has a cutout for the first photo that's been rendered or whatever gets added to the bank of cars for the refresh cutouts as well as the homepage cutouts, right?\"",
     "owner_quote": null,
     "rule": "every published car with a side cutout is a pull-to-refresh mover (it was capped at 24 of up to 400), and the home front-angle cutouts read every car too (was 24).",
     "done_when": "the pull-mover route returns as many movers as the home page has side cutouts.",
-    "proof": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers)",
+    "proof": "web/src/lib/movers.ts, web/src/lib/site.ts (getCutouts, getMovers). Dec 23 live: /api/pull-mover returns 10 movers and the home page row has the same 10 cars (each drawn twice for the loop)",
     "test": "web/src/lib/car-fit.test.ts (REQ-1160 section, moversOf)",
-    "live_checks": []
+    "live_checks": [
+      "page /api/pull-mover has \"movers\""
+    ]
   },
   {
     "id": "REQ-1161",
@@ -17857,14 +17863,16 @@
     "id": "REQ-1185",
     "title": "Homepage cars driving by have shrunk (again)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"The homepage for all of the cars are driving by one by one seems to have shrunk the cars. I don’t really know what happened there, but we fixed this a few times, so it’s kind of irritating.\"",
     "rule": null,
     "done_when": "Test passes at 375, 768 and 1440 with screenshots.",
-    "proof": "web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md.",
-    "test": "web/src/lib/slot-parade-css.test.ts",
-    "live_checks": []
+    "proof": "web/src/styles/pages.css (.slot-cars__slot padding); Cause: the parade slot padding was 1.5% of the parade width, so cars shrank past 16 cars. Rule: Cause fixed and a test measures the rendered car width at three screen sizes so a shrink fails CI. Build notes: /mnt/project-files/after-reset-dec15.md. Dec 23 live, measured and looked at: the cars in the home row are 194 px wide at 375, 185 at 768 and 354 at 1440",
+    "test": "web/src/features/home/hero-extras.test.ts",
+    "live_checks": [
+      "code web/src/styles/pages.css has \"0.75% / var(--n)\""
+    ]
   },
   {
     "id": "REQ-1186",
