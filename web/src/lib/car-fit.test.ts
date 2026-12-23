@@ -91,6 +91,8 @@ test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-
   assert.match(live[0], new RegExp(`above ${MAX_MP} MP`));
   assert.match(live[2], new RegExp(`budget ${BUDGET_MB} MB`));
   assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, crashes: ['sort price'] }), ['the page broke after sort price']);
+  // REQ-318: a card wider than the phone (Dec 22: 416 px on a 375 px screen)
+  assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, over: 61 }), ['a car card passes the right edge of the phone by 61 px']);
 });
 
 // REQ-1160: every side cutout is a pull-to-refresh mover (no cap of 24); front angles are not
