@@ -18692,7 +18692,10 @@
     "done_when": "a game plays to its prize on every Rewards screen of the installed app; the parity list has no open row and a non-Admin account opens its own portal.",
     "proof": "apps/carmacars-native/app/_layout.tsx and src/logic/roles.ts mustChoosePortal (several portals: pick one, never Admin by default), app/(tabs)/more.tsx (More follows the picked portal, Switch portal row, Maps group), src/ui/screen/render.tsx RowCard (Admin Cars and Bookings rows as iOS list cards), app/account/rewards.tsx and app/owner/rewards.tsx (the real games, no placeholder), web/src/server/view-as.ts and features/view-as/demo.ts demoGameRead (a preview shows a practice game; before, every preview had no game), supabase/migrations/7396_req1253_renter_plays_before_first_request.sql (a new renter plays before the first request), docs/apps/parity.md (one row left, by design); built, not yet live",
     "test": "apps/carmacars-native/scripts/rewards-play-test.mjs (plays in the app as renter, new renter, owner, staff, field, in 4 Admin previews, and all 12 games to their end), web/src/features/rewards/types.test.ts, supabase/tests/99_r50h2_referral_credits.sql, src/logic/app.test.ts (REQ-1253); GAP: play on a phone with the store build; GAP: look at Admin Cars and Bookings on a device",
-    "live_checks": []
+    "live_checks": [
+      "sql select pg_get_functiondef('app.rewards_game_may(uuid,text)'::regprocedure) like '%user_roles%'",
+      "sql select coalesce(bool_and(game_enabled and rewards_game_on), false) from program_settings"
+    ]
   },
   {
     "id": "REQ-1254",
