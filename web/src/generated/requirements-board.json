@@ -3156,7 +3156,7 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "Done Dec 23 07:10Z (4z53, deploy-vps 51270329701): /cars shows its main content at 2.1 and 2.3 s (pagespeed runs 51273778852, 51274767320; 2.7 s before), and every public page is inside its response budget (run 51258599925). Live Dec 23 05:40Z (4z52): /, /cars and /book answer...",
+  "reason": "Live Dec 23 07:10Z (4z53, deploy-vps 51270329701): /cars shows its main content at 2.1 and 2.3 s (pagespeed runs 51273778852, 51274767320; 2.7 s before), and every public page is inside its response budget (run 51258599925). Live Dec 23 05:40Z (4z52): /, /cars and /book answer...",
   "test": "web/src/lib/response-budget.test.ts; web/src/lib/db/friendly.test.ts; web/src/lib/edge/page-cache.test.ts"
  },
  {
