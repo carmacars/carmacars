@@ -1,4 +1,4 @@
-import { verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, verifySteps } from '@/features/portal/verify-steps';
 import { ChecklistProgress } from '@/features/motion/Progress';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -11,7 +11,7 @@ import { rpc } from '@/lib/db/repo';
 import type { CardList } from '@/features/coverage/cards';
 import { myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
 import { StepHeader } from '@/features/portal/trip';
-import { licenceReadState, licenceState, renterMissing } from '@/features/portal/LicenceNotice';
+import { licenceReadState, licenceState } from '@/features/portal/LicenceNotice';
 import { LicenceReadConfirm, MainDriverNeeded } from '@/features/portal/MainDriver';
 import { LicenceForm } from '@/features/portal/LicenceForm';
 
@@ -64,7 +64,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           <LicenceForm number={b.booking_number} initial={{ licence_number: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_number ?? '', licence_class: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_class ?? 'G', licence_issuer: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_issuer ?? 'ON', licence_expiry: me.licence.expiry ?? '' }} />
         </section>
       )}
-      {me && !renterMissing(lic) && early && <p className="alert alert--ok" role="status" data-testid="licence-complete" data-guide="licence-complete"><span className="alert__title">Licence received</span><span>Nothing more is needed before you accept the offer.</span></p>}
+      {me && !acceptMissing(me.licence.missing).length && early && <p className="alert alert--ok" role="status" data-testid="licence-complete" data-guide="licence-complete"><span className="alert__title">Licence received</span><span>Nothing more is needed before you accept the offer.</span></p>}
       {!early && b.readiness && (
         <section className="pt-card" aria-labelledby="pt-ready" data-testid="readiness"><h2 className="d4" id="pt-ready">Before pickup</h2>
           {/* r36: how far along the checklist is, the bar filling to it */}
