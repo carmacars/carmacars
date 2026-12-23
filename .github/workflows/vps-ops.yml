@@ -48,6 +48,8 @@ name: vps-ops
 #   id-check             read only (REQ-1282): how the face comparison did on known pairs, and the ID decisions so far. Counts only.
 #   agent-runs           read only (REQ-1276): agent runs per day since Dec 14 by role, source, result, repeats of the same subject,
 #                        and the runner's ledger. Counts only (public logs).
+#   charges-check        read only (REQ-1219): tolls with and without a statement copy, returns with and without readings, what the
+#                        hourly charge job did, and the ticket sweep runs. Counts only (public logs).
 #   todo-pile            read only (REQ-1022): open To dos by type, queue and age, how many carry an agent note, and the 7320 dedupe state.
 #                        Counts only.
 #   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
@@ -59,7 +61,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -558,6 +560,38 @@ jobs:
           P "select c.created_at::date::text, r.role, c.tool, c.ok, count(*), string_agg(distinct coalesce(substring(c.args::text from 'CC-[0-9]+'), c.target, ''), ' ') from api_calls c join agent_roles r on r.user_id = c.user_id where c.tool ~ 'offer' and c.created_at >= '2026-12-18' group by 1, 2, 3, 4 order by 1, 2, 3"
           echo "== offers made since Dec 18 by actor kind (status changed to offered)"
           P "select $K, count(*), string_agg(distinct b.booking_number, ' ') from audit_log a join bookings b on a.entity_table = 'bookings' and a.entity_id = b.id::text where a.at >= '2026-12-18' and a.after ->> 'status' = 'offered' and coalesce(a.before ->> 'status', '') <> 'offered' group by 1 order by 2 desc"
+          REMOTE
+
+  charges-check:
+    # REQ-1219: is anything not billed in silence? Counts only (public logs): no name, plate, booking or amount.
+    if: inputs.action == 'charges-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tolls, return charges and the ticket sweep (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | grep -vE '^(BEGIN|SET|ROLLBACK)$' | head -n 60; }
+          echo "== tolls: kind, status, matched to, has a copy, its import has a file, n"
+          P "select t.kind, t.status, t.matched_to, t.document_id is not null, ib.document_id is not null, count(*) from toll_tickets t left join toll_import_batches ib on ib.id = t.import_batch_id group by 1, 2, 3, 4, 5 order by 6 desc"
+          echo "== import batches: n, with a file; notice reads: n, with a file, by status"
+          P "select count(*), count(document_id) from toll_import_batches"
+          P "select status, method, count(*), count(document_id) from toll_notice_reads group by 1, 2"
+          echo "== stored documents that look like a 407 statement"
+          P "select doc_type::text, count(*) from documents where title ilike '%407%' or storage_path ilike 'tolls/%' group by 1"
+          echo "== returns (not owner use, not test) by age: n, with a done return report, both odometers, both fuel readings, over the km allowance, of those with a km line, fuel short, of those with a fuel line"
+          P "select case when coalesce(b.checked_in_at, b.return_at) > now() - interval '14 days' then 'last 14 days' else '15 to 90 days' end, count(*), count(*) filter (where exists (select 1 from condition_reports c where c.booking_id = b.id and c.kind = 'return' and c.completed_at is not null)), count(*) filter (where b.odometer_in_km is not null and b.odometer_out_km is not null), count(*) filter (where b.fuel_in_pct is not null and b.fuel_out_pct is not null), count(*) filter (where b.odometer_in_km - b.odometer_out_km > b.km_allowance_total), count(*) filter (where b.odometer_in_km - b.odometer_out_km > b.km_allowance_total and exists (select 1 from booking_line_items l where l.booking_id = b.id and l.charge_type = 'mileage_overage')), count(*) filter (where b.fuel_in_pct < b.fuel_out_pct), count(*) filter (where b.fuel_in_pct < b.fuel_out_pct and exists (select 1 from booking_line_items l where l.booking_id = b.id and l.charge_type in ('fuel', 'recharging', 'fuel_service_fee'))) from bookings b where b.status in ('returned', 'closed') and b.booking_type::text <> 'owner' and not app.booking_is_test(b.id) and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' group by 1 order by 1"
+          echo "== return charge lines never put on a statement: type, evidence, voided, n"
+          P "select l.charge_type, l.evidence_status, l.voided_at is not null, count(*) from booking_line_items l join bookings b on b.id = l.booking_id where l.stage in ('check_in', 'after_return') and l.statement_id is null and b.status in ('returned', 'closed') and not app.booking_is_test(b.id) group by 1, 2, 3 order by 4 desc"
+          echo "== readings in the return report but not on the booking (last 90 days)"
+          P "select count(distinct b.id) from bookings b join condition_reports c on c.booking_id = b.id where b.status in ('returned', 'closed') and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' and ((c.kind = 'return' and c.odometer_km is not null and b.odometer_in_km is null) or (c.kind = 'pickup' and c.odometer_km is not null and b.odometer_out_km is null))"
+          echo "== the hourly charge job, last 6 runs"
+          P "select to_char(started_at, 'MM-DD HH24:MI'), status, summary - 'failed' from job_runs where job_name = 'recover-charges' order by started_at desc limit 6"
+          echo "== ticket sweep runs since Dec 23: created, status, claimed, finished"
+          P "select e.number, to_char(e.created_at, 'MM-DD HH24:MI'), e.status, to_char(e.finished_at, 'MM-DD HH24:MI') from agent_escalations e join tasks k on k.id::text = e.source_ref where k.task_type = 'deposit_review_sweep' and e.created_at > '2026-12-23' order by e.created_at"
           REMOTE
 
   todo-pile:
