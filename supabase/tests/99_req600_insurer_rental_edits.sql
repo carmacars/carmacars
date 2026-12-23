@@ -405,6 +405,14 @@ select test.ok('REQ-1235: the sender''s address is not saved on the adjuster', n
 update inbound_emails set booking_id = (test.rq6b('past')).id, match_how = 'claim_number' where message_id in ('rq6-dom-2', 'rq6-dom-3');
 select test.eq('REQ-1235: tied to a rental later: the automated one is the rental''s insurer''s too, each entry once and with the booking',
   (select (count(*), count(distinct l.source_id), bool_and(l.booking_id = (test.rq6b('past')).id))::text from insurer_contact_log l join inbound_emails e on e.id = l.source_id where e.message_id in ('rq6-dom-2', 'rq6-dom-3') and l.insurer_id = test.rq6ins()), '(2,2,t)');
+insert into insurers (name) values ('Rq6named Mutual');
+insert into inbound_emails (message_id, from_address, subject, body, booking_id) values
+  ('rq6-dom-5', 'billing@rq6group.test', 'Domain five', 'x', (select b.id from bookings b where b.insurer_id is null order by b.created_at limit 1)),
+  ('rq6-dom-6', 'kp@rq6namedinsurance.test', 'Domain six', 'x', null), ('rq6-dom-7', 'kp@rq6namedtires.test', 'Domain seven', 'x', null);
+select test.eq('REQ-1235: an exact address is never moved to a sister company; a domain counts as the company''s name only when it is the name',
+  (select string_agg(right(e.message_id, 1) || ':' || coalesce(i.name, '-'), ' ' order by e.message_id) from inbound_emails e left join insurers i on i.id = e.insurer_id where e.message_id in ('rq6-dom-5', 'rq6-dom-6', 'rq6-dom-7')),
+  '5:Rq6 Group Sister 6:Rq6named Mutual 7:-');
+delete from insurers where name = 'Rq6named Mutual';
 delete from insurers where name = 'Rq6 Group Sister';
 select set_config('test.rq6_paid', (select i.booking_id::text from insurer_invoices i join bookings b on b.id = i.booking_id where i.insurer_id = test.rq6ins() and i.status = 'paid' limit 1), false);
 select test.ok('REQ-1267: (setup) this file has a paid insurer invoice', nullif(current_setting('test.rq6_paid', true), '') is not null);
