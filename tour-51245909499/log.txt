@@ -117,3 +117,15 @@ admin: 33 screens opened, 2226 links left
 06:06:19 owner 9 app:/trackers
 06:06:42 owner 10 app:/my-request
 06:06:53 owner 11 app:/owner/account
+06:07:06 owner 12 app:/owner/banking
+06:07:12 owner 13 app:/owner/bookings
+06:07:17 owner 14 app:/owner/guide
+06:07:24 owner 15 app:/owner/money
+06:07:29 owner 16 app:/owner/not-an-owner
+06:07:32 owner 17 app:/owner/notifications
+06:07:37 owner 18 app:/owner/partner-agreement
+06:07:40 owner 19 app:/owner/payouts
+06:07:48 owner 20 app:/owner/profile
+06:07:53 owner 21 app:/owner/review
+06:07:57 owner 22 app:/owner/rewards
+06:08:06 owner 23 app:/owner/documents/form-d
