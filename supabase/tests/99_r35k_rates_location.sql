@@ -130,10 +130,13 @@ select app.hiring_ai_auto_decide(now());
 select test.eq('REQ-503: over the bar is a hire, under it is not', (select outcome from hiring_ai_outcomes where application_id = test.id('r503_pass')) || '/' || ((select outcome from hiring_ai_outcomes where application_id = test.id('r503_low')) = 'hire'), 'hire/false');
 select test.eq('REQ-503: only the one who passed is due for the hire', (select string_agg(e ->> 'id', ',') from jsonb_array_elements(public.server_hire_auto_due(50) -> 'applications') e
   where (e ->> 'id')::uuid in (test.id('r503_pass'), test.id('r503_low'), test.id('r503_held'), test.id('r503_old'))), test.id('r503_pass')::text);
-select app.townhall_field_slots(now());
+-- a fixed Monday far ahead: within 2 hours of a Wednesday townhall the function opens no new slots, and this failed by the clock
+select app.townhall_field_slots((timestamp '2031-03-03 10:00') at time zone 'America/Toronto');
 select test.ok('REQ-503 (7399): the Wednesday call slots stay open to a Sales applicant invited before auto-hire came on', (select bool_and(r.id = any (d.role_ids)) from hiring_roles r, interview_days d
   where r.va_function = 'sales' and d.note = 'Field calls in the hour before the weekly townhall (1068)' and d.day = (select max(day) from interview_days where note = d.note)));
 update program_settings p set hiring_auto_hire_sales = w.h, hiring_ai_auto_decide = w.d from r503_was w where w.id = p.id;
+delete from interview_slots where day_id in (select id from interview_days where day between '2031-03-01' and '2031-03-31');
+delete from interview_days where day between '2031-03-01' and '2031-03-31';
 delete from job_applications where id in (test.id('r503_pass'), test.id('r503_low'), test.id('r503_held'), test.id('r503_old'));
 
 -- ================================================================ 5. the townhall (item 16)
