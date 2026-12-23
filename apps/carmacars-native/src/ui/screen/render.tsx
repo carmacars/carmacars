@@ -19,6 +19,7 @@ import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 're
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
+import { formQuery, formStart, tickKey } from '@/logic/get-form';
 import { useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
@@ -206,6 +207,8 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const scope = useScope();
   if (n.t === 'text') return null;
   if (n.t === 'c') {
+    // the site's own filter form (dates, methods, reports): a GET form here too, or its button has nothing to send
+    if (n.c === 'components/GetForm.tsx#GetForm') return <GetForm n={{ t: 'el', tag: 'form', a: n.p as Record<string, never>, kids: n.kids ?? [] }} />;
     const C = clientFor(n.c);
     if (C) return <Part key={n.c} id={n.c}><C p={n.p} kids={n.kids} ctx={ctx} /></Part>;
     // the area maps of the Admin slices (src/ui/clients): children arrive already drawn
@@ -226,6 +229,8 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   // unclassed <div> took its lead's full width and ran the words off the screen)
   const fit = [inRow ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
   const css = m && m.any ? [m.v, ...fit] : null;
+  const tick = tag === 'label' ? n.kids.find((k) => k.t === 'el' && k.tag === 'input' && (k.a?.type === 'checkbox' || k.a?.type === 'radio')) : undefined;
+  if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
   if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
   if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
@@ -590,13 +595,13 @@ const FormCtx = createContext<FormState>(null);
 
 function GetForm({ n }: { n: SNode }) {
   const ctx = useScreen();
-  const init = useMemo(() => { const v: Record<string, string> = {}; const visit = (k: SNode) => { if (k.t !== 'el') return; const nm = k.a?.name; if (typeof nm === 'string' && (k.tag === 'input' || k.tag === 'select' || k.tag === 'textarea')) { if (k.a?.type === 'checkbox' || k.a?.type === 'radio') { if (k.a?.checked) v[nm] = String(k.a?.value ?? 'on'); } else v[nm] = String(k.a?.value ?? (k.tag === 'select' ? firstOption(k) : '')); } k.kids.forEach(visit); }; visit(n); return v; }, [n]);
+  const init = useMemo(() => formStart(n), [n]);
   const [values, setValues] = useState(init);
   const a = n.t === 'el' ? n.a ?? {} : {};
   const method = String(a.method ?? 'get').toLowerCase();
   const action = typeof a.action === 'string' ? a.action : ctx.path.split('?')[0]!;
   const submit = () => {
-    const q = Object.entries(values).filter(([, v]) => v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+    const q = formQuery(values);
     ctx.open(q ? `${action}?${q}` : action);
   };
   if (method !== 'get') return <View style={boxStyle(classes(n))}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
@@ -604,7 +609,6 @@ function GetForm({ n }: { n: SNode }) {
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
   return <FormCtx.Provider value={{ values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n))]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
 }
-const firstOption = (sel: SNode): string => { let v = ''; const visit = (k: SNode) => { if (v || k.t !== 'el') return; if (k.tag === 'option') v = String(k.a?.value ?? textOf(k.kids)); else k.kids.forEach(visit); }; visit(sel); return v; };
 /** A form field's value and change, inside a GET form; null outside one. */
 export const useFormField = (name: string | undefined): { value: string; set: (v: string) => void; submit: () => void } | null => {
   const f = useContext(FormCtx);
@@ -612,11 +616,20 @@ export const useFormField = (name: string | undefined): { value: string; set: (v
   return { value: f.values[name] ?? '', set: (v) => f.set(name, v), submit: f.submit };
 };
 
+/** A box or a round choice inside its <label>: one control with its words, pressed anywhere on it, as on the site. */
+function Tick({ input, label }: { input: SNode; label: string }) {
+  const a = input.t === 'el' ? input.a ?? {} : {};
+  const value = String(a.value ?? 'on');
+  const f = useFormField(typeof a.name !== 'string' ? undefined : a.type === 'radio' ? a.name : tickKey(a.name, a.value));
+  if (a.type === 'radio') return <Chip label={label} on={f?.value === value} onPress={() => f?.set(value)} />;
+  return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? value : '')} />;
+}
+
 function Input({ n }: { n: SNode }) {
   const a = n.t === 'el' ? n.a ?? {} : {};
   const name = typeof a.name === 'string' ? a.name : undefined;
-  const f = useFormField(name);
   const kind = String(a.type ?? (n.t === 'el' ? n.tag : 'text'));
+  const f = useFormField(name && kind === 'checkbox' ? tickKey(name, a.value) : name);
   if (kind === 'hidden' || kind === 'submit') return kind === 'submit' && f ? <Button label={String(a.value ?? 'Search')} variant="outline" onPress={f.submit} /> : null;
   const label = String(a['aria-label'] ?? a.placeholder ?? a.title ?? '');
   if (n.t === 'el' && n.tag === 'select') {
