@@ -7535,9 +7535,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/portable/motion/feedback.ts has "REQ-590"
 
 ### REQ-591 Internal linking improved
-- Status: in progress
-- Proof: Branch lszb3a-w09: web/tests/lint/linkcheck.mjs (npm run check:links, audits.yml) fails on an orphan page: an address of the pages, landing, guides, hubs or notes sitemap that no crawled page links to. Every search page now links the 8 offers (REQ-076)
-- Test: GAP
+- Status: done
+- Proof: Dec 23, audits run 51215969406: 1,764 pages, 224,291 links, 0 broken, 0 orphan pages. How: web/tests/lint/linkcheck.mjs (npm run check:links, audits.yml) fails on an orphan page: an address of the pages, landing, guides, hubs or notes sitemap that no crawled page links to. Every search page now links the 8 offers (REQ-076)
+- Test: web/tests/lint/linkcheck.mjs (audits.yml, every night)
 - Asked: Dec 4 01:17
 - Owner: "fix our internal linking so that our seo gets better"
 - Rule: Audit and improve internal links across all page types.

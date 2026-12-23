@@ -10053,13 +10053,13 @@
     "id": "REQ-591",
     "title": "Internal linking improved",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 4 01:17",
     "owner_quote": "\"fix our internal linking so that our seo gets better\"",
     "rule": "Audit and improve internal links across all page types.",
     "done_when": "A link audit shows the fixes; orphan pages have links.",
-    "proof": "Branch lszb3a-w09: web/tests/lint/linkcheck.mjs (npm run check:links, audits.yml) fails on an orphan page: an address of the pages, landing, guides, hubs or notes sitemap that no crawled page links to. Every search page now links the 8 offers (REQ-076)",
-    "test": "GAP",
+    "proof": "Dec 23, audits run 51215969406: 1,764 pages, 224,291 links, 0 broken, 0 orphan pages. How: web/tests/lint/linkcheck.mjs (npm run check:links, audits.yml) fails on an orphan page: an address of the pages, landing, guides, hubs or notes sitemap that no crawled page links to. Every search page now links the 8 offers (REQ-076)",
+    "test": "web/tests/lint/linkcheck.mjs (audits.yml, every night)",
     "live_checks": [
       "code web/tests/lint/linkcheck.mjs has \"orphan page\""
     ]
