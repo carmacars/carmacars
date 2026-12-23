@@ -5,7 +5,7 @@ The deposit hold on pickup day, and every later charge on a saved card, was refu
 At the check-in, the deposit button is now the card hold for every rental. Rentals over 7 days showed "Save the card on this phone", which the card processor refuses.
 
 ## Guides
-Field guide, A handover: a rental of any length takes the hold at the check-in (published by 7433).
+`field/a-handover`: a rental of any length takes the hold at the check-in (published by 7433).
 
 ## For staff
 - Finance: "Hold on the card on file" and charges on a saved card work again. If a deposit was not taken today, try it once more on the Money tab.
