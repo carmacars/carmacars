@@ -2,7 +2,8 @@ import 'server-only';
 import { hasAddress } from './car-address';
 import { withStudio, type StudioCover } from './studio-covers';
 import type { SiteCutout } from './slot-cars';
-import { moversOf, type PullMover } from './movers';
+import { moverUrl, moversOf, type PullMover } from './movers';
+import { publicEnv } from './public-env';
 import { deliveryArea, deliveryFrom } from './delivery';
 export { deliveryArea, deliveryFrom } from './delivery';
 import { cache } from 'react';
@@ -36,7 +37,7 @@ export const getCutouts = cache(async () => {
 export type { PullMover } from './movers';
 /** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout, a different one on each pull. REQ-1160: no
  *  cap of 24 (the home parade already takes every car with a cutout), and the front angle reads every car too. */
-export const getMovers = cache(async (): Promise<PullMover[]> => moversOf(await getCutouts().catch(() => []), photoUrl));
+export const getMovers = cache(async (): Promise<PullMover[]> => moversOf(await getCutouts().catch(() => []), (p) => moverUrl(p, publicEnv.appUrl, photoUrl)));
 export const getMover = cache(async (): Promise<PullMover | null> => (await getMovers())[0] ?? null);
 export const getStudioCovers = cache(async () => ((await rpc('site_studio_covers', { p_limit: 24 }).catch(() => [])) ?? []) as unknown as StudioCover[]);
 /** The fleet; a card whose photo is a sample photo carries real cars' studio covers to show in turn (`studio`). */

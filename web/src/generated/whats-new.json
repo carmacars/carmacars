@@ -1179,6 +1179,9 @@
    "seq": 0,
    "summary": "What went live on December 23, 2026.",
    "sections": {
+    "renters": [
+     "Car photos show sooner on a phone and use less of your data."
+    ],
     "admins": [
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
     ]
