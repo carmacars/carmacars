@@ -282,7 +282,9 @@ select test.throws('customer service cannot bill a chauffeur booking', $$select 
 insert into x49m_k select 'ch', test.x49m('x49_admin', 'chauffeur_bill', (select p from x49m_ch));
 select test.eq('billed: HST added, emailed, quoted', (select (v ->> 'total_cents') || '/' || (v ->> 'emailed_to') || '/' || (v ->> 'status') from x49m_k where k = 'ch'), '113000/x49-wed@example.test/quoted');
 select test.eq('the link is the invoice pay page', (select (v ->> 'pay_url') like '%/pay/invoice/%' from x49m_k where k = 'ch'), true);
+select pg_sleep(1.1);
 select test.eq('billing it again resends the same invoice', (select test.x49m('x49_admin', 'chauffeur_bill', jsonb_build_object('request', v ->> 'reference')) ->> 'invoice_number' = v ->> 'invoice_number' from x49m_k where k = 'ch'), true);
+select pg_sleep(1.1);
 select test.eq('a corrected address is the one it goes to', (select test.x49m('x49_admin', 'chauffeur_bill', jsonb_build_object('request', v ->> 'reference', 'email', 'x49-right@example.test')) ->> 'emailed_to' from x49m_k where k = 'ch'), 'x49-right@example.test');
 select test.throws('another price needs the invoice voided', $$select test.x49m('x49_admin', 'chauffeur_bill', jsonb_build_object('request', (select v ->> 'reference' from x49m_k where k = 'ch'), 'amount_cents', 5000))$$, 'void it first');
 update partner_invoices set paid_cents = total_cents where invoice_number = (select v ->> 'invoice_number' from x49m_k where k = 'ch');

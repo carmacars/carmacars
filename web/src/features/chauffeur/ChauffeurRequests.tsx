@@ -33,7 +33,7 @@ export function ChauffeurRequests({ data, base, status, canBill = false }: { dat
             fields={[{ name: 'vehicle_id', label: 'Vehicle', type: 'select', options: vehicles, required: true }, { name: 'name', label: 'Client name', required: true }, { name: 'email', label: 'Email', type: 'email', required: true },
               { name: 'phone', label: 'Phone', type: 'tel' }, { name: 'date', label: 'Date of the drive', type: 'date', required: true }, { name: 'start_time', label: 'Pickup time (24 hour, 00:30)', required: true },
               { name: 'hours', label: 'Hours (2 or more)', type: 'number', min: 2, max: 24, value: 2 }, { name: 'passengers', label: 'Passengers', type: 'number', min: 1, max: 20, value: 2 },
-              { name: 'pickup_address', label: 'Pickup address', required: true, wide: true }, { name: 'dropoff_address', label: 'Drop-off address', wide: true }, { name: 'amount_cents', label: 'Price before HST', type: 'money', required: true }]} />}
+              { name: 'pickup_address', label: 'Pickup address', type: 'address', required: true, wide: true }, { name: 'dropoff_address', label: 'Drop-off address', type: 'address', wide: true }, { name: 'amount_cents', label: 'Price before HST', type: 'money', required: true }]} />}
         </Card>
       </div>
       <Card title={`Requests (${data.rows.length})`} testId="chauffeur-requests">

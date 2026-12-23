@@ -111,6 +111,7 @@ begin
   return new;
 end $$;
 revoke all on function app.chauffeur_invoice_paid() from public, anon, authenticated;
+grant execute on function app.chauffeur_invoice_paid() to service_role;
 drop trigger if exists chauffeur_invoice_paid on partner_invoices;
 create trigger chauffeur_invoice_paid after update of paid_cents on partner_invoices
   for each row when (new.partner_id is null and new.total_cents > 0 and new.paid_cents >= new.total_cents and old.paid_cents < old.total_cents)
@@ -125,6 +126,7 @@ begin
   return new;
 end $$;
 revoke all on function app.chauffeur_closed_void() from public, anon, authenticated;
+grant execute on function app.chauffeur_closed_void() to service_role;
 drop trigger if exists chauffeur_closed_void on chauffeur_requests;
 create trigger chauffeur_closed_void after update of status on chauffeur_requests
   for each row when (new.invoice_id is not null and new.status in ('cancelled', 'declined'))
