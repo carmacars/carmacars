@@ -889,8 +889,9 @@ update program_settings set payouts_held_at = now() where id = (app.settings()).
 select test.ok('P it works once: a second preview is refused even when the run is held again', test.zrp(jsonb_build_object('total_cents', (select cents from zrp_t))) ->> 'error' like 'This approval was for one run and was already used%');
 update program_settings set payouts_held_at = null where id = (app.settings()).id;
 set session_replication_role = replica;
-update payouts set status = 'cancelled' where staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'));
-update payout_sources set released_at = now() where released_at is null and payout_id in (select id from payouts where staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a')));
+-- every payout made since this section began, the ones the build made for other fixtures too
+update payouts set status = 'cancelled' where id not in (select id from zrp_p);
+update payout_sources set released_at = now() where released_at is null and payout_id not in (select id from zrp_p);
 update owner_statements set status = 'void', held_at = null where id in (test.id('st:zrp'), test.id('st:zrpa'));
 update field_pay_runs set status = 'void', void_reason = 'zrp' where id = test.id('zrp_run');
 -- nothing is owed to the fixture's person any more: a later pay run would try to pay it back (99_r35c_payroll in reverse order)
