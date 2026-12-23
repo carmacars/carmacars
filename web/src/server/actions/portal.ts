@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import { payments, fakeOnly } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { storage, type Bucket } from '@/integrations/storage';
 import { readLicence } from '@/server/licence-read';
 import { consents, CONSENT_VERSION, consentLine, SIGN_STATEMENT } from '@/features/agreement/model';
@@ -404,7 +405,7 @@ async function extensionLink(number: string, userId: string, extensionId: string
   const q = (await rpc('renter_extension_payreq', { p_extension: extensionId, p_by: userId, p_token_sha256: await payTokenHash(token) }, SR)) as unknown as
     { id: string; amount_cents: number; booking_id: string; booking_number: string; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } };
   const pay = await payments();
-  const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+  const customerId = await renterCustomer(pay, q.renter);
   const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: extension`,
     metadata: { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'extension', extension_id: extensionId }, idempotencyKey: `payreq:${q.id}` });
   await rpc('server_payreq_attach', { p_id: q.id, p_intent: intent.id }, SR);

@@ -139,11 +139,29 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       ? await Promise.race([o.riskOf(md.booking_id).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), RISK_WAIT_MS))]) : null;
     const body = (rid: string, withRisk = true) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: DESCRIPTOR, metadata: { ...md, description: description.slice(0, 500) },
       ...(customerId ? { customer_id: customerId } : {}), ...(withRisk ? riskParts(risk, customerId) : {}) });
+    // REQ-1271: a request_id Airwallex refused once stays used (400 duplicate_request ever after). The payment first made under it is
+    // handed back when there is one; with none, a payment page (renew) goes on under the next id. A saved-card charge never does.
+    const duplicate = (e: unknown) => (e as { code?: string | null }).code === 'duplicate_request';
+    const made = async (rid: string) => (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items.find((x) => x.request_id === rid) ?? null;
+    const send = async (k: string, withRisk: boolean): Promise<AwxIntent> => {
+      const rid = await requestId(k);
+      try { return await api.createIntent(body(rid, withRisk)); } catch (e) {
+        const first = duplicate(e) ? await made(rid) : null;
+        if (first) return first;
+        throw e;
+      }
+    };
     // a field Airwallex refuses in the risk data must not stop the payment: the same intent again without it (its own request_id)
     const createOnce = async (k: string) => {
-      try { return await api.createIntent(body(await requestId(k))); } catch (e) {
-        if (!risk || (e as { status?: number }).status !== 400) throw e;
-        return api.createIntent(body(await requestId(`${k}:plain`), false));
+      for (let n = 0; ; n++) {
+        const kn = n ? `${k}:again:${n}` : k;
+        try { return await send(kn, true); } catch (e) {
+          let last = e;
+          if (risk && (e as { status?: number }).status === 400) {
+            try { return await send(`${kn}:plain`, false); } catch (e2) { last = e2; }
+          }
+          if (!renew || n >= 5 || !duplicate(last)) throw last;
+        }
       }
     };
     let i = await createOnce(key);
