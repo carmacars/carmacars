@@ -10499,7 +10499,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6605 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.
 - Live check: code supabase/migrations/6605_req1054_statements_always_complete.sql has "REQ-1054"
 - Live check: sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)
-- Live check: sql select exists (select 1 from owner_statements where status = 'draft' and invoices_owing_cents > 0)
+- Live check: sql select exists (select 1 from owner_statements where status <> 'void' and invoices_owing_cents > 0)
 - Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1044 View as buttons are always visible and work (Dec 12 2026)

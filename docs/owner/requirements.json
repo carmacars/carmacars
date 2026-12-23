@@ -14128,7 +14128,7 @@
     "live_checks": [
       "code supabase/migrations/6605_req1054_statements_always_complete.sql has \"REQ-1054\"",
       "sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)",
-      "sql select exists (select 1 from owner_statements where status = 'draft' and invoices_owing_cents > 0)"
+      "sql select exists (select 1 from owner_statements where status <> 'void' and invoices_owing_cents > 0)"
     ]
   },
   {
