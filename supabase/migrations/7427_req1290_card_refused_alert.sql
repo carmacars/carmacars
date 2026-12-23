@@ -58,4 +58,4 @@ create trigger bookings_card_refused_done after update of status on bookings
   for each row when (old.status = 'pending_payment' and new.status is distinct from old.status) execute function app.tg_card_refused_done();
 
 revoke all on function app.card_payment_refused(uuid, text, timestamptz), public.server_card_payment_refused(uuid, text), app.tg_card_refused_done() from public, anon, authenticated;
-grant execute on function public.server_card_payment_refused(uuid, text), app.card_payment_refused(uuid, text, timestamptz) to service_role;
+grant execute on function public.server_card_payment_refused(uuid, text), app.card_payment_refused(uuid, text, timestamptz), app.tg_card_refused_done() to service_role;
