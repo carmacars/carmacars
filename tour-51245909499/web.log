@@ -4,3 +4,15 @@ serve: http://localhost:3000 (next on 3100)
 - Network:       http://127.0.0.1:3100
 ✓ Ready in 853ms
 ✓ Running next.config.ts took 400ms
+⨯ unhandledRejection: Error: NEXT_REDIRECT
+    at i (.next/server/app/unsubscribe/page.js:1:641)
+    at j (.next/server/app/unsubscribe/page.js:1:819)
+    at g (.next/server/app/owner/profile/page.js:1:11203) {
+  digest: 'NEXT_REDIRECT;replace;/owner/account?tab=profile;307;'
+}
+⨯ unhandledRejection: Error: NEXT_REDIRECT
+    at i (.next/server/app/unsubscribe/page.js:1:641)
+    at j (.next/server/app/unsubscribe/page.js:1:819)
+    at g (.next/server/app/owner/profile/page.js:1:11203) {
+  digest: 'NEXT_REDIRECT;replace;/owner/account?tab=profile;307;'
+}

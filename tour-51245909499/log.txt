@@ -142,3 +142,14 @@ admin: 33 screens opened, 2226 links left
 06:09:18 owner 34 app:/account/guide
 06:09:23 owner 35 app:/account/incident
 06:09:26 owner 36 app:/account/notifications
+06:09:42 owner 37 app:/chat
+06:09:48 owner 38 /owner/guide
+06:09:53 owner 39 /owner/account
+06:09:58 owner 40 /owner/account?tab=banking
+06:10:01 owner 41 /owner/money?tab=invoices
+06:10:07 owner 42 /owner/money
+06:10:17 owner 43 /owner/money?show=earned
+06:10:29 owner 44 /owner/profile
+06:10:34 owner 45 /owner/vehicles/32d37609-00ed-4d39-ae12-9284421fb969
+owner: 45 screens opened, 30 links left
+06:10:55 field 1 /staff/field
