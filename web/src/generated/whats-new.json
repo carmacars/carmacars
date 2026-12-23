@@ -411,6 +411,7 @@
      "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "Chauffeur bookings take a card payment from an emailed invoice, with no licence, ID or date of birth",
      "Published cars that had no seat count (sedans, coupes, exotics, 2-row SUVs) now show one (REQ-426).",
      "When the days an insurer covers change, the per-day fees on the next invoice version follow them",
      "Cars on the road from before Dec 12 show insurer confirmed; one licence alert per booking and one live-chat alert per chat burst (restored after a Dec 14 revert)",
@@ -1183,6 +1184,7 @@
      "The ticket sweep To do closes by itself with what each city showed.",
      "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
      "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
+     "Chauffeur: \"New booking with card link\" and \"Card link\" email the client a page to pay by card. No licence, ID or date of birth.",
      "A renter who sent the three licence photos is no longer told to upload them again before accepting.",
      "Money > Company model: Investor forecast (PDF) makes a forecast for investors from today's numbers. Enter the fleet insurance premium first, read the file, then add it in Investors > Documents.",
      "The Field jobs page opens without drawing itself a second time.",

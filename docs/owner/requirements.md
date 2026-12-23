@@ -13992,3 +13992,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/portal/verify-steps.ts (acceptMissing), web/src/features/portal/LicenceNotice.tsx (renterMissing, used by the site and the app); office-agent/briefs/common.md
 - Test: web/src/features/portal/verify-steps.test.ts; web/tests/e2e/handover-signing-licence.spec.ts
 - Done when: on the live site and app, a renter whose three photos are sent and not approved, with no expiry date read, accepts the offer and reaches Sign and pay.
+### REQ-1285 A chauffeur booking takes a card payment with no licence, ID or date of birth (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 17:55 UTC, Abbas
+- Owner: "Make it a chauffeur booking. Those shouldn’t need id. Fix that workflow and send the card link asap"
+- Rule: a chauffeur booking (we drive) asks for no licence, ID or date of birth anywhere it is created, billed or paid. Admin > Chauffeur and the connector (chauffeur_booking) make it, email the client a card payment page for the agreed price plus HST, and it confirms when paid. Self-drive rentals keep their ID rules.
+- Proof: supabase/migrations/7413_req1285_chauffeur_card_link.sql; web/src/features/chauffeur/ChauffeurRequests.tsx; web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_r49fin_finance.sql (7413)
+- Done when: on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.
+- Live check: code web/src/features/chauffeur/ChauffeurRequests.tsx has "chauffeur_bill"

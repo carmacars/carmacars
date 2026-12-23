@@ -26,7 +26,7 @@ export async function RequestsPage({ ctx, sp }: { ctx: PageCtx; sp: Record<strin
         {/* r35 UX: the same head as Bookings (the style guide's PageHeader and segmented tabs) */}
         <PageHeader title="Requests and offers" lead={`${data.counts.new ?? 0} chauffeur requests new`} actions={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/chauffeur">The public chauffeur page</Link>}
           tabs={<RequestTabs current="chauffeur" />} />
-        <ChauffeurRequests data={data} base="/admin/requests?tab=chauffeur" status={status} />
+        <ChauffeurRequests data={data} base="/admin/requests?tab=chauffeur" status={status} canBill />
       </>
     );
   }
