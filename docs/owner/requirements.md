@@ -13178,13 +13178,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Baseline recorded and citations rise over four weeks.
 
 ### REQ-1189 Smarter discounting of offers: fee order and rate floor
-- Status: in progress
+- Status: done
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When staff are discounting an offer so that the customers are paying less than the requested rate, they should be able to input what they want the quote to be, but it should be like slightly more intelligent when it’s done, because the daily rates are just dropping too low where the owners are unhappy. So it needs some work. Like, I don’t know if maybe like the protection plan, well, the first priority should be that the short notice fee goes down, and then after the short notice fee goes down, then young driver fee can be reduced. Then after that, the next priority is protection plan, and then it’s daily rate. The real solution would be just to make the UI easier for editing the feeds, because currently it’s just such a mess. It’s so much shit to look through. There’s so much stuff to edit."
 - Rule: One shared function cuts short notice fee, then young driver fee, then protection plan, then daily rate (never below a floor without manager approval); every offer path uses it; the fee editor is one simple table. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Unit test shows the order; below-floor offer needs approval.
-- Proof: web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/fleet/OfferComposer.tsx) and the assistant (web/src/features/assistant/agent.ts). The short notice fee goes with any typed price (0360, line 211). The floor already exists: the owner's or car's minimum daily rate adds a price_limit line unless an Admin overrides it (1205); a price under the Program floor is flagged below_floor for an Admin (0058). The fee editor is one table (feeTableRows in web/src/features/offers/model.ts, both offer forms): every fee in the cut order, its box open, the Protection Plan price in it (7282 guide).
-- Test: web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
+- Proof: web/src/features/sales/taxIncluded.ts discountOrder (one rule) used by Send an offer (web/src/features/offers/OfferComposer.tsx), the Admin review of a request or offer out (web/src/features/admin/BookingReview.tsx), the app's offer form (apps/carmacars-native/src/ui/clients/fleet/OfferComposer.tsx) and the assistant (web/src/features/assistant/agent.ts). The short notice fee goes with any typed price (0360, line 211). The floor already exists: the owner's or car's minimum daily rate adds a price_limit line unless an Admin overrides it (1205); a price under the Program floor is flagged below_floor for an Admin (0058). The fee editor is one table (feeTableRows in web/src/features/offers/model.ts, both offer forms): every fee in the cut order, its box open, the Protection Plan price in it (7282 guide). Dec 23: the order test and the price limit tests pass; staff cannot go under the minimum, and an Admin who allows it must say why (99_r35h_price_limits lines 108 and 109)
+- Test: supabase/tests/99_r35h_price_limits.sql; web/src/features/sales/taxIncluded.test.ts (REQ-1189 order); web/src/features/offers/model.test.ts (REQ-1189 fee table order); web/tests/e2e/send-offer-flow.spec.ts (a fee typed in its open box); web/tests/e2e/offer-total-typed.spec.ts step 1 (the Protection Plan is cut, the rental part is not)
+- Live check: code web/src/features/sales/taxIncluded.ts has "discountOrder"
 
 ### REQ-1190 Voice input on every long text field
 - Test: web/src/features/mobile-api/contract.test.ts (REQ-1190); apps/carmacars-native/src/ui/speak-core.test.ts
@@ -13589,13 +13590,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.
 
 ### REQ-1238 A staff member's Academy progress was reset: fix it
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "A staff member put in a bug issue about the Academy being reset for them. Please fix that ASAP."
 - Rule: Academy progress is never lost; the affected person's passed sections are restored (see REQ-1216, REQ-1226).
-- Proof: Cause and fix are BR-493 (Dec 15, the same report): supabase/migrations/7290_req1216_academy_passed_required.sql and 7321_req1226_staff_access_alerts.sql (a section passed in the 14 days before an assignment is never required again; open rows that match are closed)
+- Proof: Cause and fix are BR-493 (Dec 15, the same report): supabase/migrations/7290_req1216_academy_passed_required.sql and 7321_req1226_staff_access_alerts.sql (a section passed in the 14 days before an assignment is never required again; open rows that match are closed). Dec 23: BR-493 is marked fixed on the live site and both migrations are live
 - Test: supabase/tests/99_req786_academy_practice.sql (REQ-1226 lines); supabase/tests/08_booking_app.sql
 - Done when: the bug report is closed with the person's progress restored and a test guards the cause.
+- Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7290', '7321')
+- Live check: sql select not exists (select 1 from bug_reports where number = 'BR-493' and status <> 'fixed')
 
 ### REQ-1239 Field staff can upload receipts from the menu's + button
 - Status: in progress
