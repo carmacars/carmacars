@@ -13980,3 +13980,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
+
+### REQ-1286 A licence review never stops a renter accepting, signing or paying (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 19:11 UTC (Abbas)
+- Owner: "What happened to the manual license approving shit and not restricting payments?"
+- Found: CC-10980, Dec 23: front, back and selfie were sent, the licence reader had not given an expiry date, and the offer page and the app counted that as a missing licence: "Approve and continue" was replaced by "Upload your licence to accept" while the photos read "In review". The database did not require it (booking_licence_before_payment is off, REQ-294). A role agent also told the renter the offer could be approved after the review.
+- Rule: accepting an offer needs the three photos sent (REQ-697), never an approval and never a detail nobody has read yet. The licence is checked before handover (REQ-294). Agents never tell a renter that an offer or payment waits for a review.
+- Proof: web/src/features/portal/verify-steps.ts (acceptMissing), web/src/features/portal/LicenceNotice.tsx (renterMissing, used by the site and the app); office-agent/briefs/common.md
+- Test: web/src/features/portal/verify-steps.test.ts; web/tests/e2e/handover-signing-licence.spec.ts
+- Done when: on the live site and app, a renter whose three photos are sent and not approved, with no expiry date read, accepts the offer and reaches Sign and pay.
