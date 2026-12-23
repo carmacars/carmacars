@@ -481,17 +481,31 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: connections (read only; counts only)
+      - name: staff leads busy error Dec 22 22:13Z (read only; counts, function names and times only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -X <<'SQL' 2>&1 | head -n 40
-          show max_connections;
-          select usename, application_name, count(*), max(state) from pg_stat_activity group by 1,2 order by 3 desc limit 15;
-          SQL
-          for c in supabase-rest carmacars-rest-staff; do echo "$c pool=$(docker inspect $c --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^PGRST_DB_POOL=' | cut -d= -f2)"; done
-          free -m | head -2
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
+          docker logs -t --since 2026-12-22T22:10:00Z --until 2026-12-22T22:17:00Z supabase-db > /tmp/w.txt 2>&1
+          echo "== errors by second"
+          grep -E 'ERROR:|FATAL:' /tmp/w.txt | sed -nE 's/^[0-9-]+T([0-9:]{8}).*(statement timeout|deadlock detected|could not serialize|lock timeout|user request|FATAL).*/\1 \2/p' | sort | uniq -c | head -40
+          echo "== timed out: function and door call"
+          grep -A4 -F 'statement timeout' /tmp/w.txt | grep -oE '"public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\(|p_name\\?": ?\\?"[a-z_]+|function app\.[a-z0-9_]+' | sort | uniq -c | sort -rn | head -30
+          echo "== slow statements over 1 s: time, ms, function"
+          sed -nE 's/^[0-9-]+T([0-9:]{8}).*duration: ([0-9]{4,})\.[0-9]+ ms.*("public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\().*/\1 \2 \3/p' /tmp/w.txt | head -60
+          echo "== waits, checkpoints, autovacuum"
+          grep -oE 'still waiting for [A-Za-z]+Lock|checkpoint (starting|complete)|automatic (vacuum|analyze) of table "[a-z._]+"' /tmp/w.txt | sort | uniq -c | head -20
+          echo "== staff rest 5xx"
+          docker logs --since 2026-12-22T22:10:00Z --until 2026-12-22T22:17:00Z carmacars-rest-staff 2>&1 | grep -E '" 50[0-9] ' | sed -nE 's#.*:([0-9]{2}:[0-9]{2}:[0-9]{2}) .*(rpc/[a-z0-9_]+).*" (50[0-9]).*#\1 \2 \3#p' | sort | uniq -c | head
+          echo "== cron jobs 22:12:30 to 22:14, longest"
+          P "select j.jobname, to_char(d.start_time,'HH24:MI:SS'), round(extract(epoch from d.end_time-d.start_time)::numeric,1) s, d.status from cron.job_run_details d join cron.job j using(jobid) where d.start_time between '2026-12-22 22:12:30+00' and '2026-12-22 22:14:00+00' order by 3 desc nulls last limit 15"
+          echo "== sales_leads and sales_dashboard now, for up to 4 Sales members (ms)"
+          P "select p.proname, pg_get_function_identity_arguments(p.oid), p.provolatile, p.proconfig from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname in ('sales_leads','sales_dashboard','sales_lead_rows')"
+          P "select count(*) from leads"
+          echo "== busy errors on staff and admin pages, 14 days"
+          P "select date_trunc('hour',created_at)::text, regexp_replace(path,'[0-9a-f-]{30,}',':id'), count(*) from client_errors where kind='server' and message ~ 'busy' and path ~ '^/(staff|admin)' and created_at > now()-interval '14 days' group by 1,2 order by 1"
           REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
