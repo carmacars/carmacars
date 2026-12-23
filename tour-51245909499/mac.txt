@@ -76,3 +76,29 @@ PID    COMMAND          %CPU MEM
 79235  postgres         0.0  96M 
 10053  com.apple.WebKit 0.0  90M 
 79236  postgres         0.0  90M 
+Wed Dec 23 05:46:27 UTC 2026
+ 5:46  up  1:02, 1 user, load averages: 345.66 280.79 241.45
+Load Avg: 345.66, 280.79, 241.45 
+CPU usage: 58.23% user, 41.76% sys, 0.0% idle 
+SharedLibs: 147M resident, 34M data, 42M linkedit.
+MemRegions: 98981 total, 1102M resident, 128M private, 516M shared.
+PhysMem: 6982M used (2078M wired, 2054M compressor), 175M unused.
+VM: 414T vsize, 57G framework vsize, 2261(0) swapins, 16984(0) swapouts.
+Networks: packets: 3424760/4315M in, 636759/274M out.
+Disks: 2254466/49G read, 840547/36G written.
+
+PID    COMMAND          %CPU MEM 
+68267  node             0.0  270M
+68788  SimRenderServer  0.0  246M
+5595   CarmaCars        0.0  175M
+68865  SimMetalHost     0.0  128M
+79231  postgres         0.0  125M
+3497   postgres         0.0  125M
+1122   Runner.Worker    0.0  100M
+79248  postgres         0.0  99M 
+79229  postgres         0.0  98M 
+79223  postgres         0.0  97M 
+79235  postgres         0.0  96M 
+79236  postgres         0.0  90M 
+10053  com.apple.WebKit 0.0  90M 
+79234  postgres         0.0  87M 

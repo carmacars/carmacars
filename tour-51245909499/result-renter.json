@@ -1,0 +1,10 @@
+{
+ "crashes": [
+  {
+   "who": "renter",
+   "path": "app:/account/documents",
+   "kind": "stuck for 90 s"
+  }
+ ],
+ "caught": []
+}

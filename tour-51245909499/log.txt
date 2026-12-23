@@ -10,3 +10,7 @@
 05:41:46 renter 9 app:/trackers
 05:42:19 renter 10 app:/my-request
 05:45:19 renter 11 app:/account/documents
+STUCK, its threads:
+
+CRASH {"who":"renter","path":"app:/account/documents","kind":"stuck for 90 s"}
+renter: 11 screens opened, 75 links left
