@@ -42,3 +42,8 @@ renter: 11 screens opened, 75 links left
 05:52:04 renter 25 app:/trip/S-00001/extend
 05:52:24 renter 26 app:/trip/S-00001
 renter: 26 screens opened, 58 links left
+  sales: signed in
+05:53:10 sales 1 /staff
+05:53:40 sales 2 /staff?lane=phone
+05:53:49 sales 3 /staff?reset=tab
+05:54:00 sales 4 /staff?tab=mine
