@@ -1,4 +1,4 @@
--- REQ-1059 (Dec 23): run by the deploy after the migrations (supabase.sh migrate), on the live database, until none is left.
+-- REQ-1059 (Dec 23): run by the deploy before its first migration (supabase.sh migrate), on the live database, until none is left.
 -- The database API reads every column default when it reloads its table list, and Postgres names all of a table's columns to
 -- write out each default. program_settings has over 1,000 columns with defaults: 4.6 s of a 4.8 s read, at every deploy, while
 -- the page reads wait (Dec 23 21:46 UTC: pages gave up "the database is busy").

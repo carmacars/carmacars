@@ -204,6 +204,8 @@ migrate() {
   for f in "$ROOT"/supabase/migrations/*.sql; do
     name=$(basename "$f" .sql); v="${name%%_*}"
     grep -qx "$v" <<<"$applied" && continue
+    # before the first one: every migration makes the API reload its table list, and that reload is the slow part (REQ-1059)
+    [ "$count" = 0 ] && settings_defaults
     log "applying $name"
     # The file and its history row in one call: one implicit transaction, so a failure leaves nothing behind.
     # REQ-1059 (Dec 12): a table lock is waited for at most 5 s (lock_timeout). A migration that waits on a busy table
@@ -223,7 +225,7 @@ migrate() {
     count=$((count + 1))
   done
   notice "Migrations: $count new migration(s) applied; history has $(sbq "select count(*)::int as n from supabase_migrations.schema_migrations" | jq -r '.[0].n') rows"
-  [ "$count" -gt 0 ] && { settings_defaults; fresh_api_sessions; }
+  [ "$count" -gt 0 ] && fresh_api_sessions
   # REQ-1059 (7345): a job a migration put on '*/5' (or */10, */15, */30) starts 1 to 4 minutes into its period, so the
   # jobs never all start on the same minute (that stalled the public pages at :00)
   [ "$count" -gt 0 ] && log "scheduled jobs spread: $(sbq "select app.spread_cron_schedules() as n" | jq -r '.[0].n')"
