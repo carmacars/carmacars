@@ -1,0 +1,21 @@
+name: nightly
+
+# REQ-913 (Dec 23): GitHub can start a workflow on another branch only when a file of the same name is on main. Without it the nightly full suite never started.
+# The real workflow is this file on the release branches: on-live.yml starts it there, on the live branch. No schedule here.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to test. Empty means the newest release branch, else main'
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  use-the-live-branch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "::error::run this workflow on the live release branch, not on main"; exit 1
