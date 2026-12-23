@@ -19,6 +19,7 @@ export function verdict(s) {
   if (s.decodedMB > BUDGET_MB) fails.push(`${s.decodedMB} MB of decoded photos (budget ${BUDGET_MB} MB)`);
   if (s.over > 0) fails.push(`a car card passes the right edge of the phone by ${s.over} px`);
   for (const c of s.crashes ?? []) fails.push(`the page broke after ${c}`);
+  if (s.form && !(s.form.asked && s.form.drawn)) fails.push('the contact form did not get its security check');
   return fails;
 }
 
@@ -66,6 +67,17 @@ async function measure() {
     await broken('the Book instantly filter');
   }
   await p.reload({ waitUntil: 'load', timeout: 60_000 }); await broken('a refresh with a sort and filter in the address');
+  // REQ-939 (Dec 23): a public form asks for Cloudflare's check once it comes near, and the check is drawn. Nothing is typed or sent.
+  // Only in the daily audit (Safari's engine), so a slow answer from Cloudflare never holds a deploy.
+  if (process.env.PHONE_BROWSER === 'webkit') {
+    let asked = false;
+    p.on('response', (r) => { if (r.url().startsWith('https://challenges.cloudflare.com/turnstile/') && r.ok()) asked = true; });
+    await p.goto(`${BASE}/contact`, { waitUntil: 'load', timeout: 60_000 });
+    await p.locator('form:has(.cf-turnstile)').first().scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
+    await p.waitForTimeout(8000);
+    s.form = { asked, ...(await p.evaluate(() => { const x = document.querySelector('.cf-turnstile');
+      return { box: !!x, drawn: x?.getAttribute('data-rendered') === '1', error: x?.getAttribute('data-error') ?? null, token: !!document.querySelector('input[name="cf-turnstile-response"]')?.value }; })) };
+  }
   await b.close();
   return s;
 }
@@ -74,6 +86,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const s = await measure();
   const fails = verdict(s);
   console.log(`phone memory on ${BASE}/cars (${process.env.PHONE_BROWSER || 'chromium'}): ${s.cards} cards, ${s.images.length} photos drawn, ${s.decodedMB} MB decoded, ${s.driveLayers} drive-off sets, ${s.crashes.length} broken steps`);
+  if (s.form) console.log(`contact form security check: script ${s.form.asked ? 'loaded' : 'NOT loaded'}, ${s.form.drawn ? 'drawn' : 'NOT drawn'}, token ${s.form.token ? 'given' : 'not given'}, error ${s.form.error ?? 'none'}`);
   for (const f of fails) console.log(`::error title=phone memory (/cars)::${f}`);
   process.exit(fails.length ? 1 : 0);
 }

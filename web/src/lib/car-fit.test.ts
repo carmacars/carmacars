@@ -97,6 +97,10 @@ test('REQ-1059: the phone memory budget of /cars fails a full-size photo, drive-
   assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, crashes: ['sort price'] }), ['the page broke after sort price']);
   // REQ-318: a card wider than the phone (Dec 22: 416 px on a 375 px screen)
   assert.deepEqual(verdict({ images: [], driveLayers: 0, decodedMB: 0, over: 61 }), ['a car card passes the right edge of the phone by 61 px']);
+  // REQ-939: a public form without its security check fails the daily audit
+  const f = { images: [], driveLayers: 0, decodedMB: 0 };
+  assert.deepEqual(verdict({ ...f, form: { asked: true, drawn: false } }), ['the contact form did not get its security check']);
+  assert.deepEqual(verdict({ ...f, form: { asked: true, drawn: true } }), []);
 });
 
 // REQ-1160: every side cutout is a pull-to-refresh mover (no cap of 24); front angles are not
