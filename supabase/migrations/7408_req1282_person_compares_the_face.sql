@@ -20,6 +20,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select exists (select 1 from id_face_trials t where t.model = p_model and t.kind = 'mismatch' and t.answer = 'same')
 $$;
 revoke all on function app.id_face_failed(text) from public, anon, authenticated;
+grant execute on function app.id_face_failed(text) to service_role;
 
 select pg_temp.patch_fn('app.id_review_due(integer,timestamptz)'::regprocedure,
   $o$app.id_face_proven(app.id_face_model())$o$,
