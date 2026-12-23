@@ -107,15 +107,29 @@ async function resolve(ctx: EsignContext): Promise<Resolved> {
       ...(link.version.blindspot_sha256 ? [{ title: `Blind Spot rental agreement, version ${link.version.version_no}`, sha256: link.version.blindspot_sha256 }] : [])] };
 }
 
-/** The session of this signer and these documents (the same one when they come back within two hours). */
+/** The session of this signer and these documents. A renter's own stays for as long as what it signs is open with the
+ *  same text; every other one for two hours. */
 export async function esignStart(ctx: EsignContext): Promise<R<EsignView>> {
   try {
     const r = await resolve(ctx);
     const meta = await requestMeta();
     const v = (await rpc('server_esign_start', { p: { context: r.context, signer_ref: r.signer_ref, booking_id: r.booking_id, method: r.method, collected_by: r.collected_by,
       documents: r.documents, owner_id: r.owner_id ?? null, role: r.role ?? null, ip: meta.ip ?? null, user_agent: meta.userAgent } as unknown as Json }, SR)) as unknown as EsignView;
-    return { ok: true, data: v };
+    // coming back to a signing: the name and the drawings (resolve() above has just checked who is asking)
+    return { ok: true, data: { ...v, ...(await keptOf(v.id).catch(() => ({}))) } };
   } catch (e) { return fail(e); }
+}
+
+async function keptOf(session: string): Promise<Pick<EsignView, 'kept' | 'path'>> {
+  const k = (await rpc('server_esign_kept', { p_session: session }, SR)) as unknown as { full_name: string | null; signature_path: string | null; initials_path: string | null } | null;
+  if (!k) return {};
+  const png = async (key: string | null) => {
+    const b = key ? await (await storage()).get('agreements', key) : null;
+    return b ? `data:image/png;base64,${btoa(Array.from(b, (c) => String.fromCharCode(c)).join(''))}` : null;
+  };
+  const [signature_png, initials_png] = await Promise.all([png(k.signature_path), png(k.initials_path)]);
+  // the path only with its picture: the page never signs with a drawing it cannot show
+  return { kept: { full_name: k.full_name, signature_png, initials_png }, ...(signature_png && k.signature_path ? { path: k.signature_path } : {}) };
 }
 
 /** Is this session the signer's? Each step checks it again from the records (a session id alone is not enough), without
@@ -178,7 +192,9 @@ export async function esignCheckCode(ctx: EsignContext, session: string, code: s
     await own(ctx, session);
     const meta = await requestMeta();
     const v = (await rpc('server_esign_code_check', { p_session: session, p_hash: await sha256Hex(new TextEncoder().encode(`${session}:${code.replace(/\D/g, '')}`)), p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent }, SR)) as unknown as EsignView & { wrong?: boolean };
-    return v.wrong ? { ok: false, code: 'invalid', message: 'That code does not match. Check it and try again, or ask for a new one.', fieldErrors: { code: 'That code does not match.' } } : { ok: true, data: v };
+    return v.wrong ? { ok: false, code: 'invalid', message: 'That code does not match. Check it and try again, or ask for a new one.', fieldErrors: { code: 'That code does not match.' } }
+      // the code is confirmed: what was kept behind it comes back now
+      : { ok: true, data: { ...v, ...(await keptOf(session).catch(() => ({}))) } };
   } catch (e) { return fail(e); }
 }
 
