@@ -19066,5 +19066,18 @@
     "proof": "supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1286",
+    "title": "The Protection Plan shows on the right cars (Dec 23 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 23 2026 19:20 UTC, Abbas; 19:30 UTC on the card \"Turn the Protection Plan on for 01 Motors cars?\"",
+    "owner_quote": "\"A lot of the cars don't show protection plan when they should\". On the card: \"On for 01 cars under $50k\". 19:30 UTC, project chat: \"Make it a soft 50k, like 90k and under is fine\".",
+    "rule": "the plan is offered on a car worth $90,000 or less (replaces the $50,000 cap of REQ-220), 01 Motors cars included (this replaces REQ-220's \"01 Motors off\"; the per-car and per-partner switches stay). An exotic car's AI estimate under the cap is not trusted: it needs a Black Book or Admin value. A wrong value on file is corrected from market listings.",
+    "done_when": "on the live site the 2018 Yukon XL, the 2018 Cayenne and 01 Motors cars up to $90,000 offer the plan in the request form, and no Lamborghini, McLaren, Rolls-Royce or other car over $90,000 does.",
+    "proof": "supabase/migrations/7414_req1286_protection_plan_right_cars.sql",
+    "test": "supabase/tests/99_r35h_rentalcover.sql (7414); supabase/tests/99_req220_rentalcover_switch.sql",
+    "live_checks": []
   }
 ]

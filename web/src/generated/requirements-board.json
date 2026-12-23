@@ -11538,5 +11538,15 @@
   "done_when": "the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.",
   "reason": "migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once)",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1286",
+  "title": "The Protection Plan shows on the right cars (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 19:20 UTC, Abbas; 19:30 UTC on the card \"Turn the Protection Plan on for 01 Motors cars?\"",
+  "done_when": "on the live site the 2018 Yukon XL, the 2018 Cayenne and 01 Motors cars up to $90,000 offer the plan in the request form, and no Lamborghini, McLaren, Rolls-Royce or other car over $90,000 does.",
+  "reason": "migrations/7414_req1286_protection_plan_right_cars.sql",
+  "test": "supabase/tests/99_r35h_rentalcover.sql (7414); supabase/tests/99_req220_rentalcover_switch.sql"
  }
 ]

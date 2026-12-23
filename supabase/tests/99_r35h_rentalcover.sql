@@ -32,7 +32,7 @@ begin
 end $$;
 update vehicles set replacement_value_cents = 3500000 where id = test.s1202v('cheap');
 update vehicles set replacement_value_cents = 5000001 where id = test.s1202v('dear');
-insert into vehicle_buyouts (vehicle_id, offered_on, black_book_value_cents) values (test.s1202v('book'), current_date - 30, 4500000);
+insert into vehicle_buyouts (vehicle_id, offered_on, black_book_value_cents) values (test.s1202v('book'), current_date - 30, 4500000);   -- date-safe: only its order among one car's buyouts is read
 update vehicles set black_book_value_cents = 6000000, black_book_value_on = current_date where id = test.s1202v('bbcar');
 update vehicles set estimated_value_cents = 3000000, estimated_value_source = 'ai: example', estimated_value_at = now() where id = test.s1202v('est');
 
