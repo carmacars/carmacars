@@ -37,10 +37,15 @@ Next free migration: 7414. Next free REQ: 1286.
 Migration 7413 and REQ-1285: chauffeur card hotfix. Migration 7414 and REQ-1286 claimed: protection plan on cars (claude/project-thread-2fpifw).
 Next free migration: 7415. Next free REQ: 1287.
 
-## THIS BLOCK IS CURRENT (Dec 23 19:32Z)
+## earlier block (Dec 23 19:32Z)
 Migration 7413 / REQ-1285: chauffeur card hotfix. 7414 / REQ-1286: protection plan on cars.
 Migrations 7415 to 7417 / REQ-1287 claimed: request setup saves progress (claude/project-thread-ydc0k7).
 Next free migration: 7418. Next free REQ: 1288.
+
+## THIS BLOCK IS CURRENT (Dec 23 19:45Z)
+REQ-1288: licence review never blocks payment (w2joed, renamed from 1286, which is the protection plan thread's).
+7413/1285 chauffeur; 7414/1286 protection plan; 7415-7417/1287 request progress.
+Next free migration: 7418. Next free REQ: 1289.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
