@@ -24,7 +24,8 @@ Weekly search job (REQ-851, indexing plan)
 AI answer check, once a week (REQ-1188)
 - Why: the owner wants AI engines to name CarmaCars first when someone has had an accident. The 30 questions are fixed, so one week compares with the next.
 - Engines: chatgpt (chatgpt.com), perplexity (perplexity.ai), brave (search.brave.com, the AI answer), gemini (gemini.google.com). Use each as your browser shows it, signed in or not. Never sign in, make an account, pay or get past a robot check: an engine that asks for one is skipped and named in the report.
-- Ask each question exactly as written, each in a new chat, with web search on when the engine has that switch. A question is cited when the answer names CarmaCars or links carmacars.ca. Do not add our name to a question.
+- Two new chats an engine: questions 1 to 15 in the first, 16 to 30 in the second, sent as one message: "Answer each question on its own in one or two sentences, with web search, and name the companies you would call." and then the questions as written. Always this way, so weeks compare and one run is enough. A question is cited when its answer names CarmaCars or links carmacars.ca. Never put our name in a message.
+- Claude is not in your list: it needs a sign-in, so a person's own Claude records it.
 - After one engine's questions: record_ai_answers (preview, then confirm) with engine, cited (the numbers) and checked (how many you asked, from number 1). Never record a question you did not ask.
 - Report: cited out of asked by engine against last week, the companies named most, and any bot in ai_answers with visits but no good answers.
 1. What should I do after a car accident in Ontario?

@@ -17,7 +17,33 @@ begin
   end loop;
 end $$;
 
--- ================================================================ 1. the write: the door, the action and what the preview shows
+-- ================================================================ 1. the write: only what was asked, then the door, the action and what the preview shows
+create function app.ai_check_run(p_user uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  v_today date := (now() at time zone 'America/Toronto')::date;
+  v_day date;
+  v_checked integer;
+begin
+  perform app.assert_admin(p_user);
+  v_day := coalesce((p ->> 'day')::date, v_today);
+  if v_day > v_today then raise exception 'The day is in the future' using errcode = '22023'; end if;
+  if jsonb_typeof(p -> 'checked') is distinct from 'number' or (p ->> 'checked')::numeric not in (select generate_series(1, 30)) then
+    raise exception 'checked: how many questions were asked, from 1 to 30' using errcode = '22023';
+  end if;
+  v_checked := (p ->> 'checked')::numeric::integer;
+  if jsonb_typeof(p -> 'cited') is distinct from 'array' or exists (
+       select 1 from jsonb_array_elements(case when jsonb_typeof(p -> 'cited') = 'array' then p -> 'cited' else '[]'::jsonb end) e
+        where jsonb_typeof(e) <> 'number' or e::text::numeric not in (select generate_series(1, v_checked))) then
+    raise exception 'cited: the numbers of the questions whose answer named us, each from 1 to checked ([] when none did)' using errcode = '22023';
+  end if;
+  -- the same engine and day again replaces the run
+  delete from app.ai_answer_checks where engine = p ->> 'engine' and checked_on = v_day;
+  return app.ai_check_record(p_user, jsonb_build_object('engine', p ->> 'engine', 'day', v_day, 'cited', p -> 'cited', 'checked', v_checked));
+end $$;
+revoke all on function app.ai_check_run(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.ai_check_run(uuid, jsonb) to service_role;
+
 create function pg_temp.door_add(p_branch text) returns void
 language plpgsql as $f$
 declare d text := pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure);
@@ -27,7 +53,7 @@ begin
 end $f$;
 select pg_temp.door_add($b$  if p_call = 'admin_do' and p_name = 'ai_check_record' then
     perform app.door_begin(p_user, p_aal);
-    return app.ai_check_record(p_user, coalesce(p, '{}'::jsonb));
+    return app.ai_check_run(p_user, coalesce(p, '{}'::jsonb));
   end if;
 $b$);
 

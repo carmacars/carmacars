@@ -296,6 +296,10 @@ select test.eq('13 the preview records nothing', (select count(*)::int from app.
 select test.eq('13 the confirmed run is recorded, only the questions asked',
   (test.r1188('record_ai_answers', (select '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10, "confirm": true}'::jsonb || jsonb_build_object('preview_id', coalesce(r #>> '{result,preview_id}', r ->> 'preview_id')) from _pv1188)) ->> 'ok')
   || '|' || (select count(*) || '|' || string_agg(prompt_no::text, ',' order by prompt_no) filter (where cited) from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), 'true|10|3,7');
+select test.eq('13 a run that does not say what was asked is refused: no false "not cited" rows',
+  (select string_agg(coalesce(test.r1188('record_ai_answers', a) ->> 'ok', 'null'), ',') from (values
+    ('{"engine": "brave", "cited": []}'::jsonb), ('{"engine": "brave", "checked": 10}'), ('{"engine": "brave", "cited": [11], "checked": 10}'),
+    ('{"engine": "brave", "cited": [], "checked": 31}'), ('{"engine": "brave", "cited": [], "checked": 3, "day": "2099-01-01"}')) v(a)), 'false,false,false,false,false');
 insert into app.ai_bot_minutes (minute, bot, hits, e5xx, e4xx) values (now() - interval '1 hour', 'Req1188Bot', 5, 1, 1) on conflict do nothing;
 select test.eq('13 ai_answers shows the visits of a bot and its good answers',
   (select x ->> 'ok' from jsonb_array_elements(test.r1188('ai_answers') #> '{result,bots_7_days}') x where x ->> 'bot' = 'Req1188Bot'), '3');
