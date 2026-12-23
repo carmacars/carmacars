@@ -5,7 +5,7 @@
 --      ever sent to it. An email tied to a rental later is looked at again.
 --   2. The rates before also count the daily rate of a paid insurer invoice when the rental has no authorized rate on record.
 --   3. The claims card of an insurance call stays 15 minutes after the call (3 for other calls) and through a call of up to 90
---      minutes: Quo may report a call placed in its app only once it has ended, and insurers keep people on hold.
+--      minutes: Quo may report a call placed in its app only once it has ended, and insurers keep people on hold. Three newer calls no longer push it out of the pop-up.
 -- No applied migration is edited: functions are replaced or patched in place (the patch refuses when the text is not found).
 set local check_function_bodies = off;
 
@@ -133,6 +133,14 @@ select pg_temp.patch_fn('app.caller_live_pre7362(uuid, jsonb)'::regprocedure,
 select pg_temp.patch_fn('app.caller_live_pre7362(uuid, jsonb)'::regprocedure,
   $o$o.ended_at > now() - interval '3 minutes'$o$,
   $n$o.ended_at > now() - case when t.insurer_id is not null then interval '15 minutes' else interval '3 minutes' end$n$);
+
+-- the pop-up lists the three newest calls: an insurance call is listed beside them, so newer calls do not take its card away
+select pg_temp.patch_fn('app.caller_live_pre7362(uuid, jsonb)'::regprocedure,
+  $o$select x.started_at, x.j from ($o$,
+  $n$select x.started_at, x.j from (select y.*, row_number() over (order by y.started_at desc) as newest from ($n$);
+select pg_temp.patch_fn('app.caller_live_pre7362(uuid, jsonb)'::regprocedure,
+  $o$) x order by x.started_at desc limit 3) c$o$,
+  $n$) y) x where x.newest <= 3 or exists (select 1 from phone_threads it where it.id = (x.j ->> 'thread_id')::uuid and it.insurer_id is not null)) c$n$);
 
 -- ================================================================ 4. the server's own functions
 revoke all on function app.email_company_domain(text), app.insurer_for_email(text, text, uuid, boolean) from public, anon, authenticated;

@@ -424,6 +424,8 @@ select (e ->> 'lines', e ->> 'last_rate_cents')::text as rq6_paid_rate from json
 rollback;
 select test.eq('REQ-1267: a paid invoice of a rental with no authorized rate counts, at its rental line over its days', :'rq6_paid_rate', '(1,6100)');
 update phone_activity set started_at = now() - interval '50 minutes', ended_at = now() - interval '10 minutes' where thread_id = (select id from phone_threads where number = '+14165550377');
+insert into phone_activity (thread_id, kind, direction, started_at) select t.id, 'call', 'in', now() - g * interval '1 minute' from app.phone_thread_for('+14165550399') t, generate_series(1, 4) g;
+select test.eq('REQ-1265: other calls stay at the three newest', (select count(*) from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' <> 'insurer'), 3::bigint);
 select test.ok('REQ-1265: the card is still there 10 minutes after a 40 minute call', exists (select 1 from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377' and e ->> 'kind' = 'insurer'));
 update phone_activity set ended_at = now() - interval '16 minutes' where thread_id = (select id from phone_threads where number = '+14165550377');
 select test.ok('REQ-1265: it closes 15 minutes after the call', not exists (select 1 from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377'));
