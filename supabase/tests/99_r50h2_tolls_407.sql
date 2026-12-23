@@ -230,6 +230,10 @@ create table test.rt7_ar as select role, user_id from agent_roles where role = '
 update agent_roles set user_id = test.id('rt7_ag') where role = 'finance';
 select test.eq('connector: the Finance agent cannot record a payment',
   app.api_call(test.rt7_h('cc_live_rt7_agent'), 'record_ticket_paid', jsonb_build_object('id', test.id('rt7:g1'), 'reference', 'AG-1'), 'test') ->> 'status', '403');
+-- REQ-1231 (7410): the agent's key reads the sweep, and its steps never send it to the portal
+select test.eq('connector: the Finance agent reads the ticket sweep and is never sent to a portal page',
+  (app.api_call(test.rt7_h('cc_live_rt7_key'), 'ticket_sweep', '{}', 'test') ->> 'ok') || '/' || (app.agent_finance_steps('deposit_review_sweep') like '%Money > Deposit reviews%')::text
+  || '/' || (app.api_action('record_ticket_check') ->> 'name'), 'true/false/ticket_sweep_record');
 update agent_roles a set user_id = r.user_id from test.rt7_ar r where r.role = a.role;
 update program_settings p set api_access_enabled = r.e, api_calls_per_minute = r.n from test.rt7_ps r where r.id = p.id;
 -- REQ-1232 (7342): a ticket no booking matches is disputed after its first hour (a person may tie it meanwhile); a 407 trip is not

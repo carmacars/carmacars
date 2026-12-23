@@ -9332,6 +9332,8 @@ export type Database = {
           task_id: string | null;
           plates: Json;
           created_at: string;
+          place_results: Json;
+          last_check_at: string | null;
         };
         Insert: {
           id?: string;
@@ -9340,6 +9342,8 @@ export type Database = {
           task_id?: string | null;
           plates?: Json;
           created_at?: string;
+          place_results?: Json;
+          last_check_at?: string | null;
         };
         Update: {
           id?: string;
@@ -9348,6 +9352,8 @@ export type Database = {
           task_id?: string | null;
           plates?: Json;
           created_at?: string;
+          place_results?: Json;
+          last_check_at?: string | null;
         };
         Relationships: [];
       };
