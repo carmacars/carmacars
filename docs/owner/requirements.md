@@ -13734,11 +13734,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(distinct d.r) = 5 and bool_and(jsonb_typeof(d.j -> 'sources') = 'array' and jsonb_typeof(d.j -> 'series') = 'array') from (select r, app.lead_dashboard((select u.id from users u where app.live_staff_ok(u.id) order by u.created_at limit 1), jsonb_build_object('range', r)) as j from unnest(array['today', '7', '30', '90', 'all']) r) d)
 
 ### REQ-1250 A cookie jar guessing game, on CarmaCars and every Almash brand
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
 - Rule: the game is built once (kit for Almash) with the same lead capture and reward rules as the other games.
-- Proof: supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open
+- Proof: supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. Live Dec 23: live audit run 51440268137 passes on production (the jar is in the draw and has been played); Zillions, Ajar, CleanGuys and Boook deployed with it
 - Test: web/src/features/sales-leads/model.test.ts
 - Done when: the game is live on CarmaCars and on each live Almash brand.
 - Live check: sql select 'jar' = any (app.game_kinds()) and coalesce((app.settings()).game_weights ->> 'jar', '0')::numeric > 0
