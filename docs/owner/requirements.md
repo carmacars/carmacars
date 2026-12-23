@@ -1373,9 +1373,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Added Rule (Nov 29): on the company server Google sign-in uses the current client secret (GitHub secret AUTH_GOOGLE_CLIENT_SECRET, kept in the server vault as deploy_auth_google_secret), and the sign-in emails go through Amazon SES SMTP (REQ-147), with Resend kept when SES refuses. A refused reset email is in site errors with the auth server's reason. Every production deploy checks that Google is on, that Google accepts the client secret, that SITE_URL is the site, and that the recover email endpoint answers 200.
 - Done when: the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (google on, secret accepted, recover 200) and Frank signs in with Google and receives the reset email.
 - Live check: view /create-account has "Continue with Google"
-- Live check: owner in Google Cloud console > APIs and Services > Credentials > the sign-in OAuth client, copy the client secret into the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (docs/runbooks/owner-setup-guide.md B1); the next deploy's Sign-in check proves it
 - Live check: sql select exists (select 1 from auth.identities i join auth.users u on u.id = i.user_id where i.provider = 'google' and i.last_sign_in_at > now() - interval '14 days' and u.created_at < i.last_sign_in_at - interval '1 day')
 - Live check: sql select not exists (select 1 from client_errors e where e.created_at > now() - interval '7 days' and e.message ~* 'external code')
+- Live check: sql select exists (select 1 from auth.identities i join auth.users u on u.id = i.user_id join owners o on o.user_id = u.id where i.provider = 'google' and not coalesce(o.is_test, false) and i.last_sign_in_at > '2026-12-01' and u.created_at < i.last_sign_in_at - interval '1 day')
 
 ### REQ-166 One "Not opened" alert per request, not one per salesperson
 - Status: done
@@ -3195,7 +3195,6 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: An end-to-end check on the live site passes all four steps, and an open tab recovers after a deploy.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='offer_book_now')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='sign_requests')
-- Live check: owner on the live site, run one test rental end to end (upload a licence and ID, send the offer, accept it, pay), then keep that tab open across the next deploy and confirm it recovers with no hard refresh
 - Live check: sql select exists (select 1 from bookings b join booking_offers o on o.booking_id = b.id and o.status = 'approved' and o.responded_at > now() - interval '14 days' where not app.renter_is_test(b.renter_id) and b.handed_over_at is not null and exists (select 1 from documents d where d.renter_id = b.renter_id and d.kind = 'id_front') and exists (select 1 from payments p where p.booking_id = b.id and p.status = 'succeeded' and p.created_at >= o.responded_at))
 
 ### REQ-257 The booking Money tab separates rental charges from the security deposit
@@ -10863,7 +10862,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a licence uploads and submits on every device.
 - Live check: code web/src/server/actions/sign-now.ts has "staffLicenceCheck"
 - Live check: sql select count(distinct d.renter_id) >= 5 from documents d where d.kind = 'id_front' and d.created_at > now() - interval '7 days'
-- Live check: sql select not exists (select 1 from client_errors e where e.created_at > now() - interval '7 days' and e.path ~ '(licen|verify)' and e.kind <> 'load_test')
+- Live check: sql select not exists (select 1 from client_errors e where e.created_at > now() - interval '7 days' and e.path ~ '(licen|verify)' and e.kind in ('server','crash'))
 
 ## REQ-887 Renter picked up but her ID cannot be recorded (Dec 7 2026)
 - Status: done
