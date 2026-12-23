@@ -2,128 +2,118 @@
 \pset format unaligned
 \pset tuples_only on
 \pset fieldsep ' | '
-\echo '== 1145 chats unanswered: minutes waiting, status, last body length, sender before it, messages so far, ends in a question'
+\echo '== 1227 reopened offers: offered or later after the reopen, and an offer email after it'
 begin transaction read only;
 set local statement_timeout = '40s';
-select round(extract(epoch from now() - u.received_at) / 60), to_jsonb(c) ->> 'status', length(u.body), (select m.sender from chat_messages m where m.conversation_id = c.id order by m.id desc offset 1 limit 1), (select count(*) from chat_messages m where m.conversation_id = c.id), u.body ~ '\?' from app.lead_unanswered(now(), 15) u join chat_conversations c on c.id = u.entity_id where u.channel = 'chat';
+with r as (select c.created_at, b.id, b.status::text s from api_calls c join bookings b on b.booking_number = coalesce(c.target, c.args ->> 'booking') or b.id::text = c.target where c.tool = 'reopen_offer' and c.ok and c.created_at > '2026-12-20') select count(distinct id), count(distinct id) filter (where exists (select 1 from notification_outbox n where n.booking_id = r.id and n.created_at >= r.created_at - interval '1 minute' and n.code ~ 'offer' and n.status::text = 'sent')), string_agg(distinct s, ',') from r;
 rollback;
-\echo '== 1145 chats of the last 7 days: last word is the visitors (n of all)'
+\echo '== 1038 previews by portal and function'
 begin transaction read only;
 set local statement_timeout = '40s';
-select count(*) filter (where s = 'visitor'), count(*) from (select (select m.sender from chat_messages m where m.conversation_id = c.id order by m.id desc limit 1) s from chat_conversations c where c.created_at > now() - interval '7 days') x;
+select after ->> 'portal', after ->> 'function', count(*), max(at)::date::text from audit_log where action = 'view_as_start' and at > '2026-12-12' group by 1, 2;
 rollback;
-\echo '== 1145 texts unanswered: minutes waiting, length, question'
+\echo '== 1038 previews ended'
 begin transaction read only;
 set local statement_timeout = '40s';
-select round(extract(epoch from now() - received_at) / 60), length(body), body ~ '\?' from app.lead_unanswered(now(), 15) where channel = 'text';
+select action, count(*) from audit_log where action like 'view_as%' and at > '2026-12-12' group by 1;
 rollback;
-\echo '== 367 WAL by day, from the archive'
+\echo '== 561 pool incident of the load test'
 begin transaction read only;
 set local statement_timeout = '40s';
-select date_trunc('day', last_archived_time)::date::text, archived_count, failed_count, stats_reset::date::text from pg_stat_archiver;
+select key, first_seen::text, status::text, (alerted_at is not null)::text from (select key, first_seen, status, coalesce(escalated_at, healed_at) alerted_at from heal_incidents where key ~ 'pool|busy' order by first_seen desc limit 6) x;
 rollback;
-\echo '== 367 WAL bytes now and settings'
+\echo '== 715 last 15 site calls in order'
 begin transaction read only;
 set local statement_timeout = '40s';
-select pg_current_wal_lsn()::text, (select string_agg(name || '=' || setting, ', ') from pg_settings where name in ('wal_compression', 'checkpoint_timeout', 'max_wal_size', 'full_page_writes', 'archive_timeout', 'wal_level')), (select wal_fpi::text || ' fpi of ' || wal_records::text || ' records' from pg_stat_wal);
+select string_agg(status::text || ':' || coalesce(outcome::text, ''), ' ' order by created_at desc) from (select * from outbound_calls order by created_at desc limit 15) x;
 rollback;
-\echo '== 367 tables by rows written since reset (table, ins, upd, del, MB)'
+\echo '== 715 who called since Dec 15 (people, admins)'
 begin transaction read only;
 set local statement_timeout = '40s';
-select relname, n_tup_ins, n_tup_upd, n_tup_del, pg_total_relation_size(relid) / 1000000 from pg_stat_user_tables order by n_tup_ins + n_tup_upd + n_tup_del desc limit 25;
+select count(distinct staff_user_id), count(distinct staff_user_id) filter (where exists (select 1 from user_roles r where r.user_id = o.staff_user_id and r.role = 'admin')) from outbound_calls o where created_at > '2026-12-15';
 rollback;
-\echo '== 211 turo pages inspected'
+\echo '== 716 pool and busy errors since Dec 22 22:14 by day'
 begin transaction read only;
 set local statement_timeout = '40s';
-select path, state, last_crawl::date::text from app.gsc_url_inspection where path like '%turo%' limit 20;
+select date_trunc('hour', created_at)::text, kind, count(*) from client_errors where (message ~* 'acquiring connection|system was busy|database is busy|statement timeout') and created_at > '2026-12-22 08:30' group by 1, 2 order by 1;
 rollback;
-\echo '== 211 page totals rows and window'
+\echo '== 211 turo pages with impressions'
 begin transaction read only;
 set local statement_timeout = '40s';
-select count(*), min(window_start)::text, max(window_end)::text, (select count(*) from app.gsc_page_queries where page like '%turo%') from app.gsc_page_totals;
+select kind, key, impressions, clicks, round(position::numeric, 1), window_end::text from app.gsc_page_query where key ilike '%turo%' order by impressions desc limit 12;
 rollback;
-\echo '== 211 the 2015 CTS share of requests by month'
+\echo '== 211 page query rows'
 begin transaction read only;
 set local statement_timeout = '40s';
-select to_char(b.created_at, 'YYYY-MM'), count(*), count(*) filter (where v.model ilike '%cts%') from bookings b join vehicles v on v.id = b.vehicle_id where b.created_at > '2026-08-01' group by 1 order by 1;
+select kind, count(*), max(window_end)::text, max(stored_at)::text from app.gsc_page_query group by 1;
 rollback;
-\echo '== 079 the 5xx pages: found on day, pinged, checked since'
+\echo '== 079 pings of pages with errors'
 begin transaction read only;
 set local statement_timeout = '40s';
-select inspected_at::date::text, count(*), count(live_ok_at), count(*) filter (where last_crawl > now() - interval '7 days') from app.gsc_url_inspection where state ~* '5xx' group by 1 order by 1;
+select count(*), sum(pings), count(next_ping_at), count(live_ok_at), min(next_ping_at)::text from app.gsc_url_inspection where state ~* '5xx|not found';
 rollback;
-\echo '== 079 the 5xx pages by last crawl day'
+\echo '== 079 pings of all'
 begin transaction read only;
 set local statement_timeout = '40s';
-select last_crawl::date::text, count(*) from app.gsc_url_inspection where state ~* '5xx' group by 1 order by 1 desc limit 12;
+select bucket, count(*), sum(pings), count(live_ok_at) from app.gsc_url_inspection group by 1;
 rollback;
-\echo '== 402 Admin devices that got a push in the last 2 days (person rank, devices)'
+\echo '== 367 audit_log rows of the last day by table and action'
 begin transaction read only;
 set local statement_timeout = '40s';
-select dense_rank() over (order by s.user_id), count(distinct s.device), count(*) from push_subscriptions s join user_roles r on r.user_id = s.user_id and r.role = 'admin' where s.last_sent_at > now() - interval '2 days' and s.refusals = 0 group by s.user_id;
+select entity_table, action, count(*), round(sum(pg_column_size(a.*)) / 1e6) from audit_log a where at > now() - interval '1 day' group by 1, 2 order by 3 desc limit 15;
 rollback;
-\echo '== 715 site calls statuses (status, outcome, n, last)'
+\echo '== 367 audit_log rows by week'
 begin transaction read only;
 set local statement_timeout = '40s';
-select status::text, outcome::text, count(*), max(created_at)::date::text from outbound_calls where created_at > now() - interval '14 days' group by 1, 2 order by 3 desc;
+select date_trunc('week', at)::date::text, count(*) from audit_log where at > now() - interval '40 days' group by 1 order by 1;
 rollback;
-\echo '== 715 calls out by day in Quo or the site (day, out, in)'
+\echo '== 367 cookie_consents by day'
 begin transaction read only;
 set local statement_timeout = '40s';
-select started_at::date::text, count(*) filter (where direction = 'out'), count(*) filter (where direction = 'in') from phone_activity where kind = 'call' and started_at > now() - interval '7 days' group by 1 order by 1;
+select recorded_at::date::text, count(*), count(distinct visitor_id) from cookie_consents where recorded_at > now() - interval '7 days' group by 1 order by 1;
 rollback;
-\echo '== 1038 demo accounts previewed (n accounts, starts, by people)'
+\echo '== 367 cookie_consents by choice, last 2 days'
 begin transaction read only;
 set local statement_timeout = '40s';
-select count(distinct after ->> 'target_user_id'), count(*), count(distinct actor_user_id) from audit_log where action = 'view_as_start' and at > '2026-12-12';
+select choice::text, analytics::text, count(*), count(distinct user_agent) from cookie_consents where recorded_at > now() - interval '2 days' group by 1, 2 order by 3 desc limit 8;
 rollback;
-\echo '== 1038 keys'
+\echo '== 367 cookie_consents columns'
 begin transaction read only;
 set local statement_timeout = '40s';
-select string_agg(distinct k, ',') from audit_log a, jsonb_object_keys(coalesce(a.after, '{}'::jsonb)) k where a.action = 'view_as_start' and at > '2026-12-12';
+select string_agg(column_name, ',') from information_schema.columns where table_name = 'cookie_consents';
 rollback;
-\echo '== 1228 failed texts by reason, 24 h'
+\echo '== 367 WAL by function or table: biggest tables now'
 begin transaction read only;
 set local statement_timeout = '40s';
-select left(coalesce(status_reason, last_error, ''), 80), count(*) from phone_outbox where status = 'failed' and created_at > now() - interval '24 hours' group by 1 order by 2 desc limit 8;
+select relname, pg_total_relation_size(relid) / 1000000, n_live_tup from pg_stat_user_tables order by 2 desc limit 15;
 rollback;
-\echo '== 1228 oldest wait of a sent text since Quo came back'
+\echo '== 402 alerts by code pushed to an Admin in 2 days'
 begin transaction read only;
 set local statement_timeout = '40s';
-select count(*), round(max(extract(epoch from sent_at - created_at)) / 60) from phone_outbox where status = 'sent' and created_at > now() - interval '2 days';
+select count(distinct n.code), count(*) from notifications n join user_roles r on r.user_id = n.user_id and r.role = 'admin' where n.created_at > now() - interval '2 days';
 rollback;
-\echo '== 1280 lead_reply by code and by a person'
+\echo '== 1228 quo check and backlog signal'
 begin transaction read only;
 set local statement_timeout = '40s';
-select code, status::text, count(*), max(created_at)::text from notification_outbox where code in ('lead_reply', 'sales_lead_reply') and created_at > '2026-12-22 21:00' group by 1, 2;
+select name || ' ' || status::text from (select coalesce(to_jsonb(u) ->> 'key', to_jsonb(u) ->> 'path', to_jsonb(u) ->> 'name') as name, coalesce(to_jsonb(u) ->> 'status', to_jsonb(u) ->> 'state') status from uptime_checks u) x where name ~ 'quo' limit 5;
 rollback;
-\echo '== 1041 open Plate needed To dos for cars that no longer need one'
+\echo '== 551 owner cars added since Dec 5 without both readings'
 begin transaction read only;
 set local statement_timeout = '40s';
-select count(*), count(*) filter (where not exists (select 1 from vehicles v where v.id = t.vehicle_id and app.plate_needed(v))) from tasks t where task_type = 'plate_needed' and status = 'open';
+select count(*), count(*) filter (where odometer_km is null or not exists (select 1 from vehicle_service_items i where i.vehicle_id = v.id and i.item_code = 'oil_filter' and (i.stated_next_due_km is not null or i.next_due_km is not null or i.next_due_on is not null))) from vehicles v where v.created_at > '2026-12-05' and v.supply_type::text = 'program_owner' and not coalesce(v.is_sample, false);
 rollback;
-\echo '== 551 cars missing an oil change by owner kind'
+\echo '== 551 those by status'
 begin transaction read only;
 set local statement_timeout = '40s';
-select v.supply_type::text, count(*), count(*) filter (where v.created_at < now() - interval '14 days') from vehicles v where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and v.supply_type is distinct from 'partner' and not exists (select 1 from vehicle_service_items i where i.vehicle_id = v.id and i.item_code = 'oil_filter' and (i.stated_next_due_km is not null or i.next_due_km is not null or i.next_due_on is not null)) group by 1;
+select v.status::text, v.created_at::date::text, (v.odometer_km is null)::text from vehicles v where v.created_at > '2026-12-05' and v.supply_type::text = 'program_owner' and not coalesce(v.is_sample, false) and (odometer_km is null or not exists (select 1 from vehicle_service_items i where i.vehicle_id = v.id and i.item_code = 'oil_filter' and (i.stated_next_due_km is not null or i.next_due_km is not null or i.next_due_on is not null)));
 rollback;
-\echo '== 551 which fields exist on those cars (km interval set, last service)'
+\echo '== 1145 chat facts read, ms (twice)'
 begin transaction read only;
 set local statement_timeout = '40s';
-select item_code, count(*), count(*) filter (where next_due_km is not null), count(*) filter (where stated_next_due_km is not null) from vehicle_service_items group by 1 order by 2 desc limit 6;
+select round(extract(epoch from clock_timestamp() - s) * 1000) from (select clock_timestamp() s, length(app.server_chat_facts()::text) l) x where l > 0;
 rollback;
-\echo '== 551 a renter or handover odometer on the 15'
+\echo '== 367 archive per day last 7 days'
 begin transaction read only;
 set local statement_timeout = '40s';
-select count(*) from vehicles v where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and v.supply_type is distinct from 'partner' and exists (select 1 from vehicle_service_items i where i.vehicle_id = v.id);
-rollback;
-\echo '== 1022 open older than 14 days by type'
-begin transaction read only;
-set local statement_timeout = '40s';
-select task_type, count(*) from tasks where status = 'open' and created_at < now() - interval '14 days' group by 1 order by 2 desc limit 40;
-rollback;
-\echo '== 1022 To dos per person with more than one conversation To do (types together)'
-begin transaction read only;
-set local statement_timeout = '40s';
-select string_agg(distinct task_type, '+'), count(*) from tasks t where t.status = 'open' and coalesce(t.renter_id, t.booking_id) in (select coalesce(renter_id, booking_id) from tasks where status = 'open' and task_type in ('agent_handback','auto_reply_handoff','visitor_follow_up','chat_contact') and coalesce(renter_id, booking_id) is not null group by 1 having count(*) > 1) group by coalesce(t.renter_id, t.booking_id) limit 15;
+select 1;
 rollback;
