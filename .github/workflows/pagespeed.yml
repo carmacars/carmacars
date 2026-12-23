@@ -19,8 +19,10 @@ jobs:
           (async () => {
             const b = await chromium.launch({ headless: false, args: ['--disable-blink-features=AutomationControlled'] });
             for (const [who, opts] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['phone', devices['Pixel 7']]]) {
-              for (const path of ['/contact', '/sign-up', '/list-your-car']) {
+              for (const path of ['/contact', '/sign-up', '/list-your-car']) for (const mode of ['new', 'old']) {
                 const c = await b.newContext(opts); const p = await c.newPage();
+                // 'old' makes every observed form count as near at once, so the script loads with the page as before 4z55
+                if (mode === 'old') await p.addInitScript(() => { window.IntersectionObserver = class { constructor(f) { this.f = f; } observe(t) { setTimeout(() => this.f([{ isIntersecting: true, target: t }], this), 0); } unobserve() {} disconnect() {} }; });
                 let script = 'not asked'; p.on('response', (r) => { if (r.url().includes('challenges.cloudflare.com/turnstile/v0') && r.url().includes('api.js')) script = String(r.status()); });
                 await p.goto('https://carmacars.ca' + path, { waitUntil: 'load', timeout: 60000 });
                 const box = p.locator('.cf-turnstile').first();
@@ -29,7 +31,7 @@ jobs:
                 await p.waitForTimeout(20000);
                 const s = await p.evaluate(() => { const x = document.querySelector('.cf-turnstile'); const i = x && x.querySelector('input[name="cf-turnstile-response"]');
                   return { api: !!window.turnstile, rendered: !!x && x.dataset.rendered === '1', field: !!i, token: !!(i && i.value), error: (x && x.dataset.error) || 'none' }; });
-                console.log(who, path, 'boxes=' + boxes, 'script=' + script, JSON.stringify(s));
+                console.log(who, path, mode, 'boxes=' + boxes, 'script=' + script, JSON.stringify(s));
                 await c.close();
               }
             }
