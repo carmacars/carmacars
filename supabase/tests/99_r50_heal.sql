@@ -182,6 +182,22 @@ select test.eq('a pair with no row is not passed', (select app.academy_passed(ge
 insert into academy_grandfathered (user_id, section_id) select test.id('heal_admin'), id from academy_sections where slug = 'r795-meetings' on conflict do nothing;
 select test.eq('a grandfathered pair is passed', app.academy_passed(test.id('heal_admin'), (select id from academy_sections where slug = 'r795-meetings')), true);
 
+-- 7421: the rule in one function, for an approved field person with one section open and one with two open
+select test.mk_user('gf_done', 'field');
+select test.mk_user('gf_part', 'field');
+update staff_profiles set onboarding_approved_at = now(), functions = array['field'], is_active = true where user_id in (test.id('gf_done'), test.id('gf_part'));
+insert into academy_sections (slug, title) values ('test-gf-new', 'A new section');
+insert into academy_path_sections (path_code, section_id, sort) select 'field', id, 9999 from academy_sections where slug = 'test-gf-new';
+insert into academy_grandfathered (user_id, section_id)
+select u, p.section_id from unnest(array[test.id('gf_done'), test.id('gf_part')]) u cross join academy_path_sections p
+ where p.path_code = 'field' and p.section_id <> (select id from academy_sections where slug = 'test-gf-new') on conflict do nothing;
+delete from academy_grandfathered where user_id = test.id('gf_part') and section_id = (select section_id from academy_path_sections where path_code = 'field' and sort < 9999 order by sort limit 1);
+select app.academy_grandfather('test-gf-new');
+select test.ok('REQ-795 a new section: staff who had finished do not need it, a person part way does',
+  app.academy_passed(test.id('gf_done'), (select id from academy_sections where slug = 'test-gf-new'))
+  and not app.academy_passed(test.id('gf_part'), (select id from academy_sections where slug = 'test-gf-new')));
+delete from academy_sections where slug = 'test-gf-new';
+
 -- 99_req829_busy_errors: the promo job and the "busy" errors of Dec 6 (6210).
 
 -- ================================================================ 1. a promo's post sits beside the daily seasonal post
