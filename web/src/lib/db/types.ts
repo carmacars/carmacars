@@ -6596,6 +6596,7 @@ export type Database = {
           confirmed_at: string | null;
           created_at: string;
           updated_at: string;
+          invoice_id: string | null;
         };
         Insert: {
           id?: string;
@@ -6631,6 +6632,7 @@ export type Database = {
           confirmed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          invoice_id?: string | null;
         };
         Update: {
           id?: string;
@@ -6666,6 +6668,7 @@ export type Database = {
           confirmed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          invoice_id?: string | null;
         };
         Relationships: [];
       };
