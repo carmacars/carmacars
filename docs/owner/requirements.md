@@ -10838,14 +10838,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%smoke%' and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) ilike '%dirt%'
 
 ## REQ-884 Speak instead of typing on all these fields (Dec 7 2026)
-- Status: in progress
+- Status: done
 - Test: GAP
-- Proof: SpeakButton (features/dictation) on the check-in and check-out notes, ConditionFound, field Checklist; this branch adds it to every other handover text field: field JobChecklist notes, ReadyResolve reason, FieldReport details, OwnerHandoffForm notes
+- Proof: SpeakButton (features/dictation) on the check-in and check-out notes, ConditionFound, field Checklist; this branch adds it to every other handover text field: field JobChecklist notes, ReadyResolve reason, FieldReport details, OwnerHandoffForm notes. Dec 23, read in the live release: all seven check-in, check-out and field forms with a text box carry SpeakButton, and VoiceEnhancer in the staff and Admin layouts adds it to every other long text box
 - Asked: Dec 7 2026 20:52 UTC
 - Owner: "The speak instead of typing should be for all of these fields."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: the voice button is on every listed text field.
 - Live check: code web/src/features/field/JobChecklist.tsx has "SpeakButton"
+- Live check: code web/src/app/staff/layout.tsx has "VoiceEnhancer"
 
 ## REQ-885 Video attached: look and fix (Dec 7 2026)
 - Status: done

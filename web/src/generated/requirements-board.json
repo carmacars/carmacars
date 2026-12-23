@@ -8653,10 +8653,10 @@
   "id": "REQ-884",
   "title": "Speak instead of typing on all these fields (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 20:52 UTC",
   "done_when": "the voice button is on every listed text field.",
-  "reason": "SpeakButton (features/dictation) on the check-in and check-out notes, ConditionFound, field Checklist; this branch adds it to every other handover text field: field JobChecklist notes, ReadyResolve reason, FieldReport details, OwnerHandoffForm notes",
+  "reason": "",
   "test": ""
  },
  {

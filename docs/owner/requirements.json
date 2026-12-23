@@ -14613,15 +14613,16 @@
     "id": "REQ-884",
     "title": "Speak instead of typing on all these fields (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 20:52 UTC",
     "owner_quote": "\"The speak instead of typing should be for all of these fields.\"",
     "rule": "owned by Group 2 check-out and photos.",
     "done_when": "the voice button is on every listed text field.",
-    "proof": "SpeakButton (features/dictation) on the check-in and check-out notes, ConditionFound, field Checklist; this branch adds it to every other handover text field: field JobChecklist notes, ReadyResolve reason, FieldReport details, OwnerHandoffForm notes",
+    "proof": "SpeakButton (features/dictation) on the check-in and check-out notes, ConditionFound, field Checklist; this branch adds it to every other handover text field: field JobChecklist notes, ReadyResolve reason, FieldReport details, OwnerHandoffForm notes. Dec 23, read in the live release: all seven check-in, check-out and field forms with a text box carry SpeakButton, and VoiceEnhancer in the staff and Admin layouts adds it to every other long text box",
     "test": "GAP",
     "live_checks": [
-      "code web/src/features/field/JobChecklist.tsx has \"SpeakButton\""
+      "code web/src/features/field/JobChecklist.tsx has \"SpeakButton\"",
+      "code web/src/app/staff/layout.tsx has \"VoiceEnhancer\""
     ]
   },
   {
