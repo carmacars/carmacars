@@ -157,6 +157,11 @@ test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file
   const { browserCommand } = await import('./agent.mjs');
   const fin = browserCommand('finance', '/s', '/pw.js', () => true);
   assert.match(fin, /--browser chromium .*--user-data-dir \/s\/browser --output-dir \/s\/downloads --secrets \/s\/browser-secrets.env$/);
+  // REQ-1231: with no sign-in (or an empty one) Finance is told to leave the 407 account alone
+  const { signin407 } = await import('./agent.mjs');
+  assert.match(signin407('finance', '/s', () => "CARMA_407_USER='u1'\nCARMA_407_PASSWORD='p1'\n"), /is set up/);
+  for (const f of [() => { throw new Error('ENOENT'); }, () => "CARMA_407_USER='u1'\nCARMA_407_PASSWORD=''\n"]) assert.match(signin407('finance', '/s', f), /NOT set up/);
+  assert.equal(signin407('growth', '/s', () => ''), '');
   const growth = browserCommand('growth', '/s', '/pw.js', () => true);
   assert.doesNotMatch(growth, /secrets/, 'REQ-1232: only Finance gets the 407 sign-in and the card names');
   assert.match(growth, /--user-data-dir \/s\/browser-growth --output-dir \/s\/downloads-growth/);

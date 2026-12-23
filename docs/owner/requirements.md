@@ -13413,9 +13413,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time."
 - Rule: the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.
 - Proof: office-agent/agent.mjs (--browser chromium); supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (agent_finance_steps, tasks_agent_finance for ticket_pay, re-send of open To dos); office-agent/roles.json
-- Test: office-agent/agent.test.mjs (REQ-1230 browser); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 block)
+- Checked: Dec 23 2026 live: the browser started on the server, but the sweep (17 cars, 44 bookings) checked no plate: its steps sent the agent to Money > Deposit reviews, where its browser has no sign-in. Most cities also need the ticket number (Vaughan, Markham, Whitby, Oakville, Barrie, Pickering, Toronto cameras, Ontario), so a ticket there can only be seen on its mailed notice. 7410: the agent gets what is left from ticket_sweep and records with record_ticket_check; a place that cannot be searched by plate is found out once; an unfinished sweep goes on (at most 4 runs); the To do closes by itself with a result per place.
+- Proof: supabase/migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md
+- Test: office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)
 - Done when: on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')
 
 ### REQ-1232 Finance pays 407 and ticket balances with the company card, and disputes a ticket that matches no booking (Dec 21 2026)
 - Status: in progress
