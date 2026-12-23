@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# REQ-1123: the signed app and its widget extension must both carry the app group, or the widget never sees what the app
-# writes (Dec 13: the archive was built unsigned, the export kept no entitlements, and every widget said "Sign in" while
-# signed in). Run on the exported .ipa before the upload; it fails the build when a needed entitlement is missing.
+# REQ-1123: the signed app and its widget extension must both carry the shared keychain group, or the widget never sees what
+# the app writes and a Live Activity is an empty black box (Dec 13 to 23: every widget said "Sign in" while signed in). Run on
+# the exported .ipa before the upload; it fails the build when a needed entitlement is missing.
 set -euo pipefail
 ipa=${1:-build/CarmaCars.ipa}
-group=${2:-group.ca.carmacars.app}
-mode=${3:-group} # nogroup: a build made on purpose without the group still needs push
+suffix=.ca.carmacars.app.widgets
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 unzip -q "$ipa" -d "$dir"
 app=$(ls -d "$dir"/Payload/*.app | head -1)
 fail=0
 check() { # bundle, label, keys...
   local b=$1 label=$2; shift 2
-  local ent; ent=$(codesign -d --entitlements - --xml "$b" 2>/dev/null | plutil -convert xml1 -o - - 2>/dev/null || true)
+  local ent team; ent=$(codesign -d --entitlements - --xml "$b" 2>/dev/null | plutil -convert xml1 -o - - 2>/dev/null || true)
   echo "== $label entitlements"; echo "$ent" | grep -E '<key>|<string>' | sed 's/^[[:space:]]*//' | head -40
-  for k in "$@"; do
-    [ "$mode" = nogroup ] && [ "$k" = com.apple.security.application-groups ] && continue
-    if ! grep -q "<key>$k</key>" <<<"$ent"; then echo "::error::$label is signed without $k"; fail=1; fi
-  done
-  if [ "$mode" != nogroup ] && ! grep -q "<string>$group</string>" <<<"$ent"; then echo "::error::$label has no app group $group"; fail=1; fi
+  for k in "$@"; do grep -q "<key>$k</key>" <<<"$ent" || { echo "::error::$label is signed without $k"; fail=1; }; done
+  # the group's prefix must be the one Apple gave this app, or the phone refuses the storage
+  team=$(grep -A1 '<key>application-identifier</key>' <<<"$ent" | sed -n 's/.*<string>\([A-Z0-9]*\)\..*/\1/p')
+  grep -q "<string>$team$suffix</string>" <<<"$ent" || { echo "::error::$label has no keychain group $team$suffix"; fail=1; }
 }
-check "$app" "app" com.apple.security.application-groups aps-environment
-for ext in "$app"/PlugIns/*.appex; do
+check "$app" "app" keychain-access-groups aps-environment
+n=0
+for ext in "$app"/PlugIns/ExpoWidgets*.appex; do
   [ -d "$ext" ] || continue
-  case "$(basename "$ext")" in ExpoWidgets*) check "$ext" "$(basename "$ext")" com.apple.security.application-groups ;; esac
+  n=$((n + 1)); check "$ext" "$(basename "$ext")" keychain-access-groups
 done
+[ "$n" = 1 ] || { echo "::error::the widget extension is not in the app"; fail=1; }
 exit $fail

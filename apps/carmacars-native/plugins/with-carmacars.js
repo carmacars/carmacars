@@ -4,7 +4,37 @@
 // One AudioSwitch on Android: LiveKit (team calls) ships its fork of Twilio's AudioSwitch (com.github.davidliu) and the Twilio
 // Voice SDK (phone calls) pulls com.twilio:audioswitch, the same classes twice, so the release build stops at
 // checkReleaseDuplicateClasses. The app keeps the fork, which keeps the original API the Voice SDK calls.
-const { withAndroidManifest, withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
+const fs = require('node:fs');
+const path = require('node:path');
+const { withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties } = require('expo/config-plugins');
+
+// REQ-1123: the app hands the widget and the Live Activities their data through a keychain group of the team, not an App
+// Group (WidgetsStorage.swift says why). The app's own group stays first: that is where the sign-in is kept, out of the
+// widget's reach.
+const TEAM = process.env.APP_APPLE_TEAM_ID || 'MU84735TV9';
+const WIDGET_GROUP = `${TEAM}.ca.carmacars.app.widgets`;
+const EXT = 'ExpoWidgetsTarget';
+const withWidgetStorage = (config) => withDangerousMod(withEntitlementsPlist(config, (c) => {
+  for (const e of [c.modResults, c.ios?.entitlements]) if (e) delete e['com.apple.security.application-groups'];
+  c.modResults['keychain-access-groups'] = [`${TEAM}.${c.ios.bundleIdentifier}`, WIDGET_GROUP];
+  return c;
+}), ['ios', (c) => {
+  const root = c.modRequest.projectRoot;
+  const file = path.join(path.dirname(require.resolve('expo-widgets/package.json', { paths: [root] })), 'ios/WidgetsStorage.swift');
+  const now = fs.readFileSync(file, 'utf8');
+  const names = (s) => [...new Set([...s.matchAll(/static (?:func|var) (\w+)/g)].map((m) => m[1]))].filter((n) => n !== 'query' && n !== 'write' && n !== 'read').sort().join();
+  const ours = fs.readFileSync(path.join(__dirname, 'WidgetsStorage.swift'), 'utf8').replace('__KEYCHAIN_GROUP__', WIDGET_GROUP);
+  // a new expo-widgets with other storage calls stops the build here instead of shipping widgets that show nothing
+  if (names(now) !== names(ours)) throw new Error(`expo-widgets' WidgetsStorage.swift changed (${names(now)}): update plugins/WidgetsStorage.swift`);
+  fs.writeFileSync(file, ours);
+  const ent = path.join(c.modRequest.platformProjectRoot, EXT, `${EXT}.entitlements`);
+  if (!fs.existsSync(ent)) throw new Error(`${ent} is missing: the widget would not see the app's data`);
+  fs.writeFileSync(ent, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>keychain-access-groups</key><array><string>${WIDGET_GROUP}</string></array></dict></plist>
+`);
+  return c;
+}]);
 
 // R8 on the release build runs out of Gradle's default 2 GB heap (android-test run 25: Java heap space)
 const withBigHeap = (config) => withGradleProperties(config, (c) => {
@@ -21,7 +51,7 @@ const withOneAudioSwitch = (config) => withAppBuildGradle(config, (c) => {
 });
 
 module.exports = function withCarmaCars(config) {
-  return withAndroidManifest(withBigHeap(withOneAudioSwitch(config)), (c) => {
+  return withAndroidManifest(withBigHeap(withOneAudioSwitch(withWidgetStorage(config))), (c) => {
     const manifest = c.modResults.manifest;
     const app = manifest.application?.[0];
     if (app) {

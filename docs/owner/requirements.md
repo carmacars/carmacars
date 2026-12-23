@@ -12646,9 +12646,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 12 2026 20:51 UTC (Abbas, via the coordinator)
 - Owner: "And widgets and what not r being used"
-- Rule: one shared glance model (web/src/features/glance/model.ts) feeds an iPhone and Android widget: Admin sees what needs them on To do, staff see today's check-ins and check-outs, renters see their trip and its countdown, owners see this month's earnings. A renter's pickup or return within a day shows as a Live Activity on the Lock Screen and in the Dynamic Island with a live countdown. Cards never show a person's name, a phone number or an address, because they show on the Lock Screen.
-- Proof: web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets)
-- Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)
+- Owner (Dec 13 23:54 UTC): "It seems like the widgets just say sign in to see your day on Karma Cars and nothing else."
+- Owner (Dec 18 10:27 UTC): "Have you fixed the widgets?"
+- Owner (Dec 23 21:48 UTC, with a Lock Screen picture): "the top big black square is the Karma Cars app showing a blank thing. And also the widgets still say sign in, fix all this stuff ASAP."
+- Rule: one shared glance model (web/src/features/glance/model.ts) feeds an iPhone and Android widget: Admin sees what needs them on To do, staff see today's check-ins and check-outs, renters see their trip and its countdown, owners see this month's earnings. A renter's pickup or return within a day shows as a Live Activity on the Lock Screen and in the Dynamic Island with a live countdown. Cards never show a person's name, a phone number or an address, because they show on the Lock Screen. A widget without data says what to do (Open CarmaCars, Sign in only when signed out, All clear), never a bare CC; a Live Activity that has nothing to draw is never started, so there is no black box. It is called fixed only after it was seen with data in a real build or on the Simulator.
+- Proof: web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets). Dec 23: every store build up to 1.0.31 was signed without the App Group (it needs a hand registration at Apple), so the widget and the Live Activity never got the app's data. Now they share a keychain group, which needs no registration: plugins/WidgetsStorage.swift, plugins/with-carmacars.js, scripts/check-ipa-entitlements.sh (checked before every upload), scripts/sim-widgets.mjs (the Simulator check)
+- Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day); apps/carmacars-native/src/logic/app.test.ts (shared keychain group, starting words)
 - Done when: the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.
 - Live check: code apps/carmacars-native/app.config.ts has "REQ-1123"
 
@@ -13156,7 +13159,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Build attached, entitlements verified, screenshots done and the app submitted for review; Play AAB uploaded. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: ASC shows Waiting for review or In review.
 - Proof: apps/carmacars-native/fastlane and .github/workflows/apps-native.yml (platform listing, review-account, screenshots, submit); build 1.0.26 (6900) was submitted for App Review on Dec 15 15:48Z. The builds after it (1.0.27, Dec 18 23:33Z and Dec 19 05:52Z runs) failed at check-app: css.gen.ts was out of date with web/src/styles; regenerated Dec 20 (node scripts/css-native.mjs, check-app ok).
-- Live check: owner App Store Connect > CarmaCars > App Store tab shows 1.0.26 Waiting for review or In review (or Ready for Sale); then run apps-native (platform ios, app_group true after the App Group is registered) for the widget build
+- Live check: owner App Store Connect > CarmaCars > App Store tab shows 1.0.26 Waiting for review or In review (or Ready for Sale); then run apps-native (platform ios, version 1.0.32 or newer) for the widget build
 
 ### REQ-1185 Homepage cars driving by have shrunk (again)
 - Status: done
@@ -13224,7 +13227,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: apps/carmacars-native/src/widgets/trip.ios.tsx and work.ios.tsx (trip and work Live Activities), src/widgets/sync.ts (starts, updates, ends them; posts each activity's push token), web/src/features/glance/model.ts (liveProps), web/src/server/live-activity-push.ts (APNs liveactivity update while the app is closed, migration 7234); docs/changes/2026-12-18-req1179-1180-1190-1191-wallet-tracker-voice-island.md
 - Test: web/src/features/glance/model.test.ts
 - Live check: code apps/carmacars-native/src/widgets/work.ios.tsx has "work"
-- Live check: owner on an iPhone with the build after 1.0.26 (with the App Group and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
+- Live check: owner on an iPhone with build 1.0.32 or newer (and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
 - Dec 21: roadside help activity (a renter's open accident or breakdown with its report clock; migration 7347 server_renter_open_incident, glance.ts, model.ts workOf kind help, work.ios.tsx) and the call timer activity (apps/carmacars-native/src/widgets/call.ios.tsx, callProps in props.ts, useCallActivity in sync.ts, from the staff phone state in sphone/voice.ts) are built. Push-to-start (iOS 17.2): the app posts its start token to live.start (sync.ts addPushToStartTokenListener, routes.ts), 7347 live_activity_starts, live-activity-push.ts starts a trip or work activity by APNs (livePushStart), once per change.
 - Test (Dec 21): web/src/features/glance/model.test.ts (roadside help, push-to-start), apps/carmacars-native/src/widgets/call-props.test.ts, supabase/tests/99_req351_wallet.sql (7347)
 

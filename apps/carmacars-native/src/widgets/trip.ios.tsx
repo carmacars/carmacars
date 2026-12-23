@@ -11,8 +11,10 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
   'widget';
   const RED = '#E30613';
   const due = new Date(p.until);
+  // past its time there is nothing to count down: it says so instead of an empty space
+  const late = env.isStale || due.getTime() <= Date.now();
   const icon = p.pickup ? 'key.fill' : 'car.fill';
-  const head = p.pickup ? 'Pickup in' : 'Return in';
+  const head = late ? (p.pickup ? 'Pickup' : 'Return') : p.pickup ? 'Pickup in' : 'Return in';
   const tint = env.isLuminanceReduced ? '#FFFFFF' : RED;
   return {
     banner: (
@@ -26,11 +28,11 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
         <Spacer />
         <VStack alignment="trailing" spacing={2}>
           <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{head}</Text>
-          <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]} />
+          {late ? <Text modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]} />}
         </VStack>
       </HStack>),
     compactLeading: <Image systemName={icon} color={tint} />,
-    compactTrailing: <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]} />,
+    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]} />,
     minimal: <Image systemName={icon} color={tint} />,
     expandedLeading: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
@@ -38,7 +40,7 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
         <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{head}</Text>
       </VStack>),
     expandedTrailing: (
-      <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]} />),
+      late ? <Text modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]} />),
     expandedBottom: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
         <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1)]}>{p.car}</Text>

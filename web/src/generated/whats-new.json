@@ -1180,7 +1180,19 @@
    "seq": 0,
    "summary": "What went live on December 23, 2026.",
    "sections": {
+    "staff": [
+     "The CarmaCars widget on your iPhone now shows your day instead of \"Sign in\". Update the app to 1.0.32 and open it once.",
+     "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
+     "In the app you can fill in an offer by speaking: tap Fill by voice, say the quote, check it, and it fills the form.",
+     "Pull down on any app screen, chats too, to refresh it.",
+     "If your bank account is missing its institution or transit number, your home page asks for it. Your pay goes out by itself once you save both.",
+     "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
+     "The site checks each licence for you. Compare the selfie with the licence photo, then approve.",
+     "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it.",
+     "If your portal sent you back to the academy for one new section after you had finished, it is open again."
+    ],
     "admins": [
+     "The CarmaCars widget on your iPhone now shows what needs you, and the black box on the Lock Screen is gone. Update the app to 1.0.32 and open it once.",
      "The ticket sweep To do closes by itself with what each city showed.",
      "Most cities only find a ticket by its number: those tickets show up when the notice arrives, so read every mailed notice in.",
      "Renter IDs are no longer approved by the site. It checks the licence, and the To do asks a person to compare the face and approve.",
@@ -1194,22 +1206,17 @@
      "The Field jobs page opens without drawing itself a second time.",
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
     ],
-    "staff": [
-     "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
-     "If your bank account is missing its institution or transit number, your home page asks for it. Your pay goes out by itself once you save both.",
-     "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
-     "The site checks each licence for you. Compare the selfie with the licence photo, then approve.",
-     "The deposit hold on pickup day now runs for rentals of any length. The booking's Money tab shows it.",
-     "If your portal sent you back to the academy for one new section after you had finished, it is open again."
+    "owners": [
+     "The CarmaCars widget on your iPhone now shows this month's earnings. Update the app to 1.0.32 and open it once.",
+     "The forms on the website load their security check with the page again.",
+     "The List your car page shows sooner on a phone."
     ],
     "renters": [
+     "The CarmaCars widget on your iPhone now shows your trip and its countdown. Update the app to 1.0.32 and open it once.",
+     "Pull down on any app screen, your chat too, to refresh it.",
      "The Protection Plan now shows on more cars when you request a booking.",
      "Car photos show sooner on a phone and use less of your data.",
      "Pages answer a tap sooner on a slow phone."
-    ],
-    "owners": [
-     "The forms on the website load their security check with the page again.",
-     "The List your car page shows sooner on a phone."
     ]
    }
   }
