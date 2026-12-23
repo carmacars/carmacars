@@ -22,6 +22,7 @@ try {
     const r = runs[Math.floor(runs.length / 2)];
     const c = r.lhr.categories; const a = r.lhr.audits;
     out[p] = {
+      machine: Math.round(r.lhr.environment?.benchmarkIndex ?? 0), // how fast this runner is: a low number makes tbtMs high on the same page
       performance: Math.round(c.performance.score * 100), accessibility: Math.round(c.accessibility.score * 100),
       bestPractices: Math.round(c['best-practices'].score * 100), seo: Math.round(c.seo.score * 100),
       lcpMs: Math.round(a['largest-contentful-paint'].numericValue), tbtMs: Math.round(a['total-blocking-time'].numericValue),
