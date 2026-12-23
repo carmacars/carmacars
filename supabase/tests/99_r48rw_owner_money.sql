@@ -876,6 +876,9 @@ set session_replication_role = replica;
 update payouts set status = 'cancelled' where staff_user_id = test.id('zrp_f') or owner_id in (test.id('owner:zrp_o'), test.id('owner:zrp_a'));
 update owner_statements set status = 'void', held_at = null where id in (test.id('st:zrp'), test.id('st:zrpa'));
 update field_pay_runs set status = 'void', void_reason = 'zrp' where id = test.id('zrp_run');
+-- nothing is owed to the fixture's person any more: a later pay run would try to pay it back (99_r35c_payroll in reverse order)
+delete from staff_reimbursements where field_spend_id = test.id('zrp_sp');
+delete from field_spends where id = test.id('zrp_sp');
 update owner_statements s set status = z.status, held_at = z.held_at from zrp_s z where s.id = z.id;
 update field_pay_runs s set status = z.status, payouts_held_at = z.payouts_held_at from zrp_r z where s.id = z.id;
 update payouts s set status = z.status from zrp_p z where s.id = z.id;
