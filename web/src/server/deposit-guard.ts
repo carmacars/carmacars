@@ -2,6 +2,7 @@ import 'server-only';
 import { checkCardProcessor } from '@/server/card-provider';
 import { rpc } from '@/lib/db/repo';
 import { payments } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { airwallexSweep } from '@/server/airwallex-sweep';
 import { siteUrl } from '@/lib/site';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
@@ -93,7 +94,7 @@ export async function collectBalance(bookingId: string, depth = 0): Promise<{ ac
     const token = newPayToken();
     const q = (await call('server_balance_payreq', { p_booking: bookingId, p_token_sha256: await payTokenHash(token), p_amount: n.open_cents })) as { id: string; booking_number: string };
     const p = await payments();
-    const customerId = n.renter.customer_id ?? (await p.createCustomer({ email: n.renter.email ?? '', name: n.renter.legal_name, renterId: n.renter.id, idempotencyKey: `customer:${n.renter.id}` })).id;
+    const customerId = await renterCustomer(p, n.renter);
     const intent = await p.createStaffIntent({ amountCents: n.open_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: charges after the rental`,
       metadata: { booking_id: bookingId, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'later' }, idempotencyKey: `payreq:${q.id}` });
     await call('server_payreq_attach', { p_id: q.id, p_intent: intent.id });
@@ -199,7 +200,7 @@ export async function sendDepositLinks(limit = 20): Promise<{ sent: number; not_
         { ok: boolean; id: string; booking_number: string; amount_cents: number; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } } | null;
       if (!q?.ok) continue;
       const p = await payments();
-      const customerId = q.renter.customer_id ?? (await p.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(p, q.renter);
       const intent = await p.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: deposit hold`,
         extendedHold: Boolean(await call('server_deposit_extended_holds', {}).catch(() => false)),
         metadata: { booking_id: d.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'deposit' }, idempotencyKey: `payreq:${q.id}` });
@@ -255,7 +256,7 @@ export async function retryPendingDeposits(limit = 10): Promise<{ held: number; 
         { ok: boolean; id: string; booking_number: string; amount_cents: number; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } } | null;
       if (!q?.ok) continue;
       const p = await payments();
-      const customerId = q.renter.customer_id ?? (await p.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(p, q.renter);
       const intent = await p.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: deposit hold (still owed)`,
         extendedHold, metadata: { booking_id: d.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'deposit' }, idempotencyKey: `payreq:${q.id}` });
       await call('server_payreq_attach', { p_id: q.id, p_intent: intent.id });
@@ -278,7 +279,7 @@ export async function sendRollingWeekLinks(limit = 20): Promise<{ sent: number; 
         { ok: boolean; id: string; booking_number: string; amount_cents: number; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } } | null;
       if (!q?.ok) continue;
       const p = await payments();
-      const customerId = q.renter.customer_id ?? (await p.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(p, q.renter);
       const intent = await p.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: next week`,
         metadata: { booking_id: d.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'extension' }, idempotencyKey: `payreq:${q.id}` });
       await call('server_payreq_attach', { p_id: q.id, p_intent: intent.id });
