@@ -47,3 +47,19 @@ select test.eq('the hold can be captured or released at Stripe from the booking 
   app.door(test.id('q21co_admin'), 'aal2', 'ops_do', 'hold_action_begin', '{"booking": "CO-2", "action": "release", "reason": "Recorded hold, released for the test"}') ->> 'intent_id', 'pi_dep1234567');
 select test.throws('a renter cannot record a card payment', $$select test.r21co('q21co_r', '{"booking": "CO-1", "covers": "later", "amount_cents": 100, "last4": "4242"}')$$, 'Only an Admin');
 select test.throws('Finance within the limits of Program settings', $$select test.r21co('q21co_fin', '{"booking": "CO-1", "covers": "later", "amount_cents": 5000, "last4": "4242"}')$$, 'single limit');
+
+-- 7427 (REQ-1290): a card payment that cannot start alerts the Admins and Finance with the booking number, once per 30 minutes
+select test.mk_vehicle('COB', 'q21co_o');
+select test.mk_booking('CO-3', 'COB', 'q21co_r', '2026-12-15 10:00', '2026-12-18 10:00', 'pending_payment', 30000);
+select app.card_payment_refused(test.id('booking:CO-3'), 'pay refused: 400 resource_not_found', '2026-12-01 10:01-05');
+select app.card_payment_refused(test.id('booking:CO-3'), 'pay refused: 400 duplicate_request', '2026-12-01 10:09-05');
+select test.eq('a refused card payment: one urgent To do with the booking number', (select string_agg(t.queue || '/' || t.priority || '/' || t.title || '/' || t.status, ' ') from tasks t
+  where t.booking_id = test.id('booking:CO-3') and t.task_type = 'card_payment_refused'), 'finance/urgent/CO-3: the renter cannot pay by card/open');
+select test.eq('...one urgent alert for both tries, to the Admin and to Finance, and one email to the Admin',
+  (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'card_payment_refused' and payload ->> 'booking_id' = test.id('booking:CO-3')::text)
+  || '/' || (select count(*) from app.staff_alert_users('card_payment_refused', '{}') u where u.user_id in (test.id('q21co_admin'), test.id('q21co_fin')))
+  || '/' || (select count(*) from notification_outbox o where o.dedupe_key like 'admin_now|card_payment_refused:' || test.id('booking:CO-3') || '%|' || test.id('q21co_admin')), '1/2/1');
+update bookings set status = 'cancelled' where id = test.id('booking:CO-3');
+select test.eq('...the To do closes when the booking ends', (select t.status from tasks t where t.booking_id = test.id('booking:CO-3') and t.task_type = 'card_payment_refused'), 'cancelled');
+select test.ok('...browsers cannot raise it', not has_function_privilege('authenticated', 'public.server_card_payment_refused(uuid, text)', 'execute')
+  and not has_function_privilege('anon', 'public.server_card_payment_refused(uuid, text)', 'execute'));

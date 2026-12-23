@@ -6913,7 +6913,7 @@
     "rule": "The hold is placed automatically on the card on file on pickup day at a set hour (setting). A failure texts the deposit link and opens a staff task. Handover warns when there is no deposit. Renter wording says \"on the day of pickup\"; the agreement wording is flagged for the lawyer. Related: REQ-390, REQ-383, REQ-378.",
     "done_when": "a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.",
     "proof": "supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); supabase/migrations/7418_req412_deposit_hold_long_rentals.sql (any length)",
-    "test": "supabase/tests/99_deposit_pickup_day.sql",
+    "test": "supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts; web/src/features/field/one-screen.test.ts",
     "live_checks": [
       "sql select ((select deposit_timing = 'pickup_day' and deposit_auto_hour is not null from program_settings order by effective_from desc limit 1))"
     ]
@@ -14128,7 +14128,8 @@
     "live_checks": [
       "code supabase/migrations/6605_req1054_statements_always_complete.sql has \"REQ-1054\"",
       "sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_take_owed')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_take_owed')",
+      "sql select exists (select 1 from owner_statements where status <> 'void' and invoices_owing_cents > 0)"
     ]
   },
   {
@@ -18900,6 +18901,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1290",
+    "title": "Tell the Admins at once when a renter cannot pay by card (Dec 23 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 23 2026 21:45 UTC (Abbas)",
+    "owner_quote": "\"what's going on with the credit cards or payments not being available all the time? It's kind of annoying. Like, make sure that doesn't happen again.\"",
+    "rule": "when the card processor refuses to open a payment a renter is making, the Admins and Finance get an urgent alert and To do with the booking number and the reason (at most once every 30 minutes a booking), and the Admins an email. A bank's decline is not this. The cause of Dec 23 is REQ-1271.",
+    "done_when": "a payment the processor refuses to open makes one urgent alert with the booking number, live.",
+    "proof": "supabase/migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts",
+    "test": "supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1257",
     "title": "Keep pages fresh for Google's January 2027 core update (Dec 21 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -19063,8 +19077,8 @@
     "owner_quote": "\"Go ahead and issue all of the payouts. I approve them.\" \"Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it.\" \"I don't have my laptop on right now. Just go ahead and approve it on the system.\" On the card: \"Yes, do it for me\".",
     "rule": "the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).",
     "done_when": "the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.",
-    "proof": "supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does)",
-    "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts",
+    "proof": "supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does); web/src/integrations/payments/airwallex-payouts.ts (PAYOUTS_API_VERSION: every payout request names its API version; Dec 23 21:50 UTC Airwallex refused the four owner payouts because the account's old default version reads the bank numbers in another form); web/src/server/airwallex-payouts.ts (one routing number when Airwallex asks for it)",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts",
     "live_checks": []
   },
   {
