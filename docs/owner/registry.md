@@ -11,9 +11,13 @@ when the train merges, which is the point: the release thread resolves it before
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
 Next free migration: 7409. Next free REQ: 1284.
 
-## THIS BLOCK IS CURRENT (Dec 23 07:30Z)
+## earlier block (Dec 23 07:30Z)
 Migration 7409 claimed: uhma6p, REQ-1282 (read waiting licence photos again).
 Next free migration: 7410. Next free REQ: 1284.
+
+## THIS BLOCK IS CURRENT (Dec 23 15:15Z)
+Migration 7410 claimed: zvypsa, REQ-1231 (ticket sweep tool).
+Next free migration: 7411. Next free REQ: 1284.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
