@@ -27,7 +27,8 @@ async function measure() {
   const ctx = await b.newContext({ ...devices['iPhone 13'] });
   const p = await ctx.newPage();
   const errors = [];
-  p.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 160)));
+  // WebKit reports a request that the refresh itself cancelled as "due to access control checks": not a broken page.
+  p.on('pageerror', (e) => { const m = String(e.message || e); if (!/due to access control checks/.test(m)) errors.push(m.slice(0, 160)); });
   await p.goto(`${BASE}/cars`, { waitUntil: 'load', timeout: 60_000 });
   await p.waitForTimeout(5000);
   for (let k = 0; k < 8; k++) { await p.evaluate(() => window.scrollBy(0, 2500)); await p.waitForTimeout(1200); }
