@@ -61,3 +61,9 @@ renter: 26 screens opened, 58 links left
 05:55:41 sales 16 app:/settings
 05:55:53 sales 17 app:/trackers
 05:56:24 sales 18 app:/my-request
+05:56:37 sales 19 app:/sales/offer
+05:56:53 sales 20 app:/settings/alerts
+05:57:02 sales 21 app:/settings/delete-account
+05:57:12 sales 22 app:/settings/location
+05:57:38 sales 23 app:/settings/notifications
+05:57:49 sales 24 app:/settings/passkeys
