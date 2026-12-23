@@ -157,6 +157,20 @@ set session_replication_role = default;
 select app.field_route_run();
 select test.eq('worked shift: the job goes to the person on it and stays on the shift',
   (select (assigned_to = test.id('r35t_ok2'))::text || '/' || (shift_slot_id is not null)::text from field_jobs where id = (select id from r35t_worked)), 'true/true');
+-- 7434 (REQ-1292): the shift ended: a job given to a person by hand stays with them, a job nobody chose by hand carries over
+create temp table r35t_over as select gen_random_uuid() as id;
+create temp table r35t_kept as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '2 hours', test.id('r35t_fleet')) as id;
+create temp table r35t_moves as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '2 hours', test.id('r35t_fleet')) as id;
+set session_replication_role = replica;
+insert into field_shift_slots (id, starts_at, ends_at, published_at) select id, now() - interval '5 hours', now() - interval '1 hour', now() - interval '1 day' from r35t_over;
+insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at) select id, test.id('r35t_ok'), now() - interval '5 hours', now() - interval '1 hour' from r35t_over;
+update field_jobs set assigned_to = test.id('r35t_ok'), shift_slot_id = (select id from r35t_over), shift_pinned = id = (select id from r35t_kept), status = 'scheduled'
+ where id in (select id from r35t_kept union all select id from r35t_moves);
+set session_replication_role = default;
+select app.field_route_run();
+select test.eq('shift over: the hand-picked person keeps the job, the other job goes to the next shift''s person',
+  (select (k.assigned_to = test.id('r35t_ok'))::text || '/' || (m.assigned_to = test.id('r35t_ok2'))::text
+     from field_jobs k, field_jobs m where k.id = (select id from r35t_kept) and m.id = (select id from r35t_moves)), 'true/true');
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
 update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g from r35t_ps x where s.id = x.id;
 delete from field_shift_offers; delete from field_shift_plans where staff_id in (select id from users where full_name like 'R35t %'); delete from field_shift_slots; -- REQ-1075: open slots left behind also take the next file's job (a field job at that time is given to the slot's pick) -- shifts left behind make the next file's field jobs auto-assign to these people
