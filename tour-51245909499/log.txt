@@ -18,3 +18,11 @@ renter: 11 screens opened, 75 links left
 05:46:53 renter 1 /account
 05:47:04 renter 2 app:/more
 05:47:08 renter 3 app:/
+05:47:16 renter 4 app:/cars
+05:47:19 renter 5 app:/saved
+05:47:22 renter 6 app:/account/profile
+05:47:25 renter 7 app:/account/rewards
+05:47:28 renter 8 app:/settings
+05:47:34 renter 9 app:/trackers
+05:48:03 renter 10 app:/my-request
+05:48:29 renter 11 app:/account/documents
