@@ -488,11 +488,22 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          for c in supabase-rest carmacars-rest-web carmacars-rest-staff; do echo "== $c: schema cache log lines around 21:46"; docker logs -t --since 2026-12-23T21:45:30Z --until 2026-12-23T21:47:30Z $c 2>&1 | grep -iE 'schema cache|reload|listen|connection' | sed -E 's/^[0-9-]+T([0-9:]{8})[^ ]* (.*)/\1 \2/' | cut -c1-190 | head -16; done
-          echo "== rest-web: reload times 48 h (time, ms queried)"
-          docker logs -t --since 48h carmacars-rest-web 2>&1 | grep -iE 'schema cache (queried|loaded)' | sed -E 's/^([0-9-]+T[0-9:]{8})[^ ]* .*(queried|loaded) in ([0-9.]+).*/\1 \2 \3/' | tail -70
-          echo "== WITH statements over 1 s, 24 h: per minute count and longest"
-          docker logs -t --since 24h supabase-db 2>&1 | grep -E 'duration: [0-9]{4,}.* (WITH|with) ?$|duration: [0-9]{4,}.*: +WITH' | sed -nE 's/^([0-9-]+T[0-9:]{5}).*duration: ([0-9]+)\..*/\1 \2/p' | awk '{n[$1]++; if($2>m[$1])m[$1]=$2} END{for(k in n)print k,n[k],m[k]}' | sort | tail -50
+          echo "== the API's own catalog statements over 2 s around the 20:58 reload (PostgREST's SQL: no data of ours)"
+          docker logs --since 2026-12-23T20:58:00Z --until 2026-12-23T20:58:40Z supabase-db 2>&1 | python3 -I -c "
+          import sys,re
+          t=sys.stdin.read(); seen=set()
+          for m in re.finditer(r'duration: (\d+)\.\d+ ms([^\n]*\n(?:[\t ][^\n]*\n|\n)*)',t):
+              q=m[2]
+              if 'pg_catalog' in q or 'pg_class' in q or 'pg_proc' in q or 'pg_' in q:
+                  k=re.sub(r'\s+',' ',q)[:120]
+                  print('##',m[1],k)
+                  if k not in seen and len(seen)<3: seen.add(k); print(q[:9000])
+          "
+          echo "== pg_stat_statements: catalog reads of the API"
+          P "select calls, round(mean_exec_time) mean, round(max_exec_time) max, left(regexp_replace(query,'\s+',' ','g'),110) from pg_stat_statements p join pg_roles r on r.oid=p.userid where r.rolname in ('authenticator','anon') and query ~ 'pg_(class|proc|timezone|catalog)' order by mean_exec_time desc limit 12"
+          P "select rolname, rolconfig from pg_roles where rolname='authenticator'"
+          P "select relkind, count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where nspname in ('public','app') group by 1"
+          P "select count(*) from pg_event_trigger where evtname ~ 'pgrst'"
           echo "== done"
           REMOTE
   db-explain:
