@@ -874,7 +874,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'hiring_ai_reminder_hours')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5161')
 - Live check: code web/src/features/careers/model.ts has "The pay is"
-- Live check: sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= timestamptz '2026-11-29' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < timestamptz '2026-11-29' having count(*) >= 20), false)
+- Live check: sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= timestamptz '2026-12-06' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < timestamptz '2026-12-06' having count(*) >= 20), false)
+- Live check: sql select not exists (select 1 from ai_interviews i join job_applications j on j.id = i.application_id where i.sent_at >= timestamptz '2026-12-06' and i.state = 'expired' and coalesce(i.reminders_sent, 0) = 0 and i.submitted_at is null and j.hired_user_id is null and j.referred_role_id is null and j.status in ('invited', 'no_show', 'below_bar') and not app.email_is_test(j.email))
 
 ### REQ-064 Rushaan off Sales
 - Status: done
