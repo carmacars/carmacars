@@ -13067,8 +13067,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "We really need to fix the quantity of pages that are indexed and the quantity of pages that are discovered by Google, because it is extremely bad at the moment."
 - Rule: Today's numbers recorded; indexable set limited to the strongest pages with the rest noindex or redirected; ring links and HTML hubs; weekly indexed-share dashboard by family. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md
-- Test: GAP (SEO checks are not mandatory tests, docs/testing.md)
+- Proof: web/src/app/admin/settings/[section]/page.tsx (indexed share by family, 6580 and 7200 already shipped under REQ-851, 1045, 1153); baseline Dec 18 in docs/changes/2026-12-18-req1176-1182-1188-visibility.md; Dec 22: supabase/migrations/7404_req1176_sitemaps_list_indexable.sql (the priority and tracker sitemaps list only pages in search)
+- Test: supabase/tests/99_req785_crawler_errors.sql section 12
 - Done when: Indexed share rises three weeks in a row and discovered-not-crawled falls. Extends REQ-667, 851, 1153.
 
 ### REQ-1177 Port every CarmaCars change to the other builds
@@ -13453,11 +13453,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 21 2026 20:34 UTC (Abbas: "every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. ... This is all stuff I've mentioned before, and I don't like that I'm repeating it. Please make sure that anything else I've said before also gets done.")
 - Owner: "every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact"
-- Rule: each insurer's claims and billing phone is a Quo contact named as the company ("Intact Insurance", company field the same); each adjuster's phone is a contact named "Jane Doe (Intact Insurance)". They follow every edit (new insurer, new adjuster, a changed phone, a renamed company) through the Quo contact sync, and the site's call and text threads carry the same name and the insurer id. A phone typed with an extension ("416 555 0100 x123") is the number without the extension.
-- Proof: supabase/migrations/7362_req1264_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts
+- Rule: each insurer's claims and billing phone is a Quo contact named as the company ("Intact Insurance", company field the same); each adjuster's phone is a contact named "Jane Doe (Intact Insurance)". They follow every edit (new insurer, new adjuster, a changed phone, a renamed company) through the Quo contact sync, and the site's call and text threads carry the same name and the insurer id. A phone typed with an extension ("416 555 0100 x123") is the number without the extension. A line several people or companies share is named as the company (or companies), and its call lists the claims of each. A company without a claims phone gets the line it publishes.
+- Proof: supabase/migrations/7406_req1264_insurer_lines.sql, supabase/migrations/7362_req1264_insurers_like_leads.sql (app.quo_people_v, app.insurer_for_number, app.phone_thread_for, insurer_quo_touch triggers); web/src/features/caller/model.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1264 lines)
 - Done when: on the live site a call or text from an adjuster's or insurer's number shows the company (and adjuster) as the caller's name in the call log, and Admin > Settings > Quo contacts lists the insurer and adjuster numbers as synced.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7362')
+- Live check: sql select not exists (select 1 from insurers i where i.is_active and i.claims_phone is null and exists (select 1 from bookings b where b.insurer_id = i.id))
+- Live check: sql select not exists (select 1 from app.insurer_lines_v l left join quo_contacts c on c.number = l.n where l.n is not null and c.state is distinct from 'synced')
 
 ### REQ-1265 The Call helper opens an insurer's active claims on every insurance call, with notes (Dec 21 2026)
 - Status: in progress
@@ -13912,6 +13914,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (REQ-1277)
 - Limit: the guard checks that the run read a booking and our messages (an attempted read counts, and it does not check it was this customer's); a message is caught by a pattern of dates, times, amounts and payment words.
 - Done when: a live agent run that tries to confirm a renter's date without reading the booking and our messages is refused by the guard, and staff see the rule in the guide and the academy.
+
+### REQ-1279 An insurance replacement on which the renter changed cars part way: each owner is credited for their own days, the insurer's billing stays (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 19:55 UTC (Abbas, with the adjuster's email; CC-10858)
+- Owner: "I don't think this run tool was updated correctly. The customer actually had the Outlander first until the 15th, and then on the 15th they were given the 2020 CLA 250 that belongs to me, but insurance was billed for a Q7, so make sure to leave it that it was billed for the Q7, but the car that was actually given to the renter are the two cars that I just told you."
+- Rule: Change the car driven takes the day the renter got the car. The rental keeps its first car until that day and has the second from it: the days, the owners' split, statements and tolls follow each car. The vehicle authorized, the rate and the invoice never change with it. No day means one car since pickup. After a change, choosing the car before it with no day takes back that last recorded change only; a swap that really happened is never removed. A rental of the second car that ended before the change is not an overlap. Extends REQ-1206.
+- Proof: supabase/migrations/7397_req1279_insurer_car_changed_on_a_day.sql (app.insurer_car_changed_on, bookings.car_since); web/src/features/insurance/InsuranceRental.tsx (From, Cars driven); web/src/features/api-access/tools.ts (driven_from); guides 7398
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)
+- Done when: on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')
+
+### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
+- Status: in progress
+- Asked: Dec 22 2026 20:33 UTC, Abbas: "Go ahead and approve Renat's ID as well, by the way. And make sure the agents are approving IDs."
+- Found: that ID was approved on Dec 12; a new selfie 13 seconds later replaced the approved one and put the check back to pending until the pickup on Dec 22. No agent had a tool to decide an ID.
+- Rule: for each driver whose licence front, back and selfie are in, the site compares the licence portrait with the selfie and the database decides, in the name of the customer service agent (its switch in Admin > Agents turns this off). Approved only when the number is read the same on both sides, the first and last name and the date of birth are the driver's, the licence is valid past the return, every licence reader check passes and the face answer is "same" at 90 or more. Everything else goes to a person with the reason. Never a rejection, never a proof of coverage. An ID undecided from 2 hours before the pickup alerts every 10 minutes until a person takes it.
+- Proof: supabase/migrations/7401_req1282_id_review_agent.sql, web/src/server/id-review.ts, web/src/features/api-access/tools.ts (review_document), office-agent/briefs/cs.md
+- Test: supabase/tests/99_licence_reader.sql (REQ-1282), web/src/features/pickup-identity/model.test.ts, web/src/features/api-access/tools.test.ts
+- Gate: no ID is approved until the comparison was run on past IDs in the live system (id_face_trials): 60 or more answered pairs of a licence and another person's selfie with none called the same, and 10 or more matching pairs. One wrong "same" closes it for that model. Counts: vps-ops id-check.
+- Limit: the face answer comes from the vision model; a photo it cannot judge waits for a person.
+- Done when: on the live site a clear ID is approved within 20 minutes of the last photo, a doubtful one has its To do with the reason, and no confirmed booking reaches its pickup with an undecided ID and no alert.
 
 ### REQ-1280 Staff email people from CarmaCars, never from their own mailbox (Dec 22 2026)
 - Status: in progress

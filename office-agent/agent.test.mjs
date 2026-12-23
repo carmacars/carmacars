@@ -173,3 +173,10 @@ test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file
   const other = { method: 'tools/call', params: { name: 'whoami', arguments: { file: 'x' } } };
   assert.equal(withDownload(other, dir), other);
 });
+
+test('REQ-1276: the log names no customer (it is read in a public CI run), and old lines are cut to their number', () => {
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  for (const line of src.split('\n').filter((l) => /\blog\(/.test(l))) assert.doesNotMatch(line.split('//')[0], /item\.(title|detail)|\.summary|\bwhy\b/, line.trim());
+  const sh = readFileSync(new URL('../scripts/deploy/agents.sh', import.meta.url), 'utf8').split('\n').filter((l) => l.includes('sk-ant-(hidden)'));
+  assert.ok(sh.length > 0 && sh.every((l) => l.includes('takes')));
+});

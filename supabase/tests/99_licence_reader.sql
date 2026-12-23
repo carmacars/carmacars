@@ -175,3 +175,150 @@ update licence_reads set document_id = test.id('doc:lic') where booking_id = tes
 update documents set purged_at = now(), storage_path = null where id = test.id('doc:lic');
 select test.eq('the read goes with its image', (select count(*) from licence_reads where document_id = test.id('doc:lic')), 0::bigint);
 select test.ok('the audit log never has the number', not exists (select 1 from audit_log where entity_table = 'licence_reads' and (coalesce(before::text, '') || coalesce(after::text, '')) like '%R1234-56789%'));
+
+-- ================================================================ REQ-1282 (7401): the ID check approves clear IDs in the customer service agent's name
+select test.mk_user('lic_agent', 'admin');
+create temp table lic_ar as select role, user_id, enabled from agent_roles where role = 'cs';
+update agent_roles set user_id = test.id('lic_agent'), enabled = true where role = 'cs';
+create or replace function test.lic_up(p_n text, p_kind text, p_file text, p_at timestamptz default now() - interval '1 hour') returns uuid language plpgsql as $$
+begin
+  insert into documents (id, kind, title, storage_bucket, storage_path, mime_type, retention, booking_id)
+  values (test.id('doc:' || p_file), case p_kind when 'licence_front' then 'id_front' when 'licence_back' then 'id_back' else 'face_photo' end::document_kind, p_kind, 'identity', 'lic/' || p_file, 'image/jpeg', 'id_face_90d', test.id('booking:' || p_n));
+  update verification_uploads set status = 'replaced' where booking_id = test.id('booking:' || p_n) and kind = p_kind and status in ('submitted', 'approved');
+  insert into identity_verifications (id, driver_id, booking_id, method) values (test.id('iv:' || p_n), test.id('driver:' || p_n), test.id('booking:' || p_n), 'staff_review')
+  on conflict (id) do update set status = 'pending', verified_at = null, verified_by = null;
+  insert into verification_uploads (id, booking_id, driver_id, kind, document_id, identity_verification_id, uploaded_at)
+  values (test.id('up:' || p_file), test.id('booking:' || p_n), test.id('driver:' || p_n), p_kind, test.id('doc:' || p_file), test.id('iv:' || p_n), p_at);
+  return test.id('up:' || p_file);
+end $$;
+-- a renter with the three photos in and both sides read; p changes what the front says
+create or replace function test.lic_id(p_n text, p_front jsonb default '{}') returns void language plpgsql as $$
+declare v jsonb := '{"quality": "ok", "source": "vision", "first_name": "Lic", "last_name": "Idee", "full_name": "Lic Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}';
+begin
+  perform test.mk_renter(p_n);
+  perform test.mk_vehicle('CAR' || p_n, 'lic_olga');
+  perform test.mk_booking(p_n, 'CAR' || p_n, p_n, '2031-08-02 10:00', '2031-08-05 10:00', 'confirmed');
+  insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+  values (test.id('booking:' || p_n), test.id('driver:' || p_n), 'renter', 'Lic Test Idee', date '1990-05-05', 41, '26_plus');
+  perform test.lic_up(p_n, 'licence_front', p_n || 'f'), test.lic_up(p_n, 'licence_back', p_n || 'b');
+  perform test.lic_read(p_n, p_n, v || '{"side": "licence_back", "source": "barcode"}');
+  perform test.lic_read(p_n, p_n, v || '{"side": "licence_front"}' || p_front);
+  perform test.lic_up(p_n, 'selfie', p_n || 's');
+end $$;
+create or replace function test.lic_decide(p_n text, p_face text) returns text language sql as $$
+  select app.id_review_record((select d from jsonb_array_elements(app.id_review_claim(10)) d where d ->> 'booking' = test.id('booking:' || p_n)::text) || jsonb_build_object('face', p_face, 'model', 'm1')) ->> 'decision' $$;
+create or replace function test.lic_state(p_n text) returns text language sql volatile as $$
+  select (select status::text from identity_verifications where id = test.id('iv:' || p_n)) || '/' || (select count(*) from verification_uploads where booking_id = test.id('booking:' || p_n) and status = 'approved')
+      || '/' || (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.id('booking:' || p_n)) $$;
+
+-- the gate: nothing is due or approved before the comparison is proven, and one mismatched pair called "same" closes it
+select test.lic_id('LID1');
+select test.eq('REQ-1282: not proven, no ID is due', app.id_review_due(10), '[]'::jsonb);
+create or replace function test.lic_direct(p_model text) returns text language sql as $$
+  select app.id_review_record(jsonb_build_object('booking', test.id('booking:LID1'), 'driver', test.id('driver:LID1'), 'front', test.id('up:LID1f'), 'back', test.id('up:LID1b'),
+    'selfie', test.id('up:LID1s'), 'face', 'same', 'model', p_model)) ->> 'decision' $$;
+select test.eq('REQ-1282: not proven, a "same" approves nobody', test.lic_direct('m1') || ' ' || test.lic_state('LID1'), 'not_proven pending/0/false');
+create temp table lic_m as select 'm1'::text as m;
+-- different pairs: the uploads are left empty here, so each row counts as its own pair
+create or replace function test.lic_trials(p_kind text, p_n integer, p_answer text) returns void language sql as $$
+  insert into id_face_trials (kind, model, answer) select p_kind, 'm1', p_answer from generate_series(1, p_n) $$;
+insert into id_face_trials (kind, front_upload, selfie_upload, model, answer) select 'mismatch', test.id('up:LID1f'), test.id('up:LID1s'), 'm1', 'different' from generate_series(1, 80);
+select test.lic_trials('match', 10, 'same');
+select test.ok('REQ-1282: the same pair tried 80 times counts once', not app.id_face_proven('m1'));
+delete from id_face_trials where kind = 'mismatch';
+select test.lic_trials('mismatch', 59, 'different'), test.lic_trials('mismatch', 20, 'no_answer');
+select test.ok('REQ-1282: 59 answered mismatched pairs are not enough', not app.id_face_proven((select m from lic_m)));
+select test.lic_trials('mismatch', 1, 'same');
+select test.ok('REQ-1282: one mismatched pair called the same person closes it', not app.id_face_proven((select m from lic_m)));
+update id_face_trials set answer = 'different' where kind = 'mismatch' and answer = 'same';
+select test.ok('REQ-1282: proven for the model that was tried', app.id_face_proven((select m from lic_m)) and not app.id_face_proven('another model'));
+select test.eq('REQ-1282: an answer of another model approves nobody', test.lic_direct('another model') || ' ' || test.lic_state('LID1'), 'not_proven pending/0/false');
+select test.eq('REQ-1282: a clear ID is approved', test.lic_decide('LID1', 'same') || ' ' || test.lic_state('LID1'), 'approved verified/3/true');
+select test.ok('REQ-1282: in the agent''s name', (select bool_and(reviewed_by = test.id('lic_agent')) from verification_uploads where booking_id = test.id('booking:LID1') and status = 'approved'));
+-- the Dec 12 case: a new selfie after the approval
+select test.lic_up('LID1', 'selfie', 'LID1s2');
+select test.eq('REQ-1282: a new selfie after the approval is checked again, not left pending', test.lic_decide('LID1', 'same') || ' ' || test.lic_state('LID1'), 'approved verified/3/true');
+
+-- nothing but a certain "same" approves, and a licence that is not clear is never approved whatever the face says
+select test.lic_id('LID2');
+select test.eq('REQ-1282: another face goes to a person', test.lic_decide('LID2', 'different') || ' ' || test.lic_state('LID2'), 'person pending/0/false');
+select test.ok('REQ-1282: the To do says why', (select detail like '%different person%' from tasks where dedupe_key = 'verify_renter:' || test.id('booking:LID2') and status = 'open'));
+select test.eq('REQ-1282: decided once for the same photos', (select count(*)::integer from jsonb_array_elements(app.id_review_due(10)) d where d ->> 'booking' = test.id('booking:LID2')::text), 0);
+select test.lic_id('LID3');
+select test.eq('REQ-1282: unsure goes to a person', test.lic_decide('LID3', 'unsure') || ' ' || test.lic_state('LID3'), 'person pending/0/false');
+select test.lic_id('LID4', '{"licence_number": "I1234-56789-10505"}');
+select test.eq('REQ-1282: two different numbers', test.lic_decide('LID4', 'same') || ' ' || test.lic_state('LID4'), 'person pending/0/false');
+select test.lic_id('LID5', '{"expires_on": "2031-08-05"}');
+select test.eq('REQ-1282: a licence ending on the return day', test.lic_decide('LID5', 'same') || ' ' || test.lic_state('LID5'), 'person pending/0/false');
+select test.lic_id('LID6');
+update booking_drivers set full_name = 'Sam Idee' where booking_id = test.id('booking:LID6');
+select test.eq('REQ-1282: a relative''s licence (the same last name)', test.lic_decide('LID6', 'same') || ' ' || test.lic_state('LID6'), 'person pending/0/false');
+-- a front that was replaced: the read of the old one does not count
+select test.lic_id('LID7');
+select test.lic_up('LID7', 'licence_front', 'LID7f2');
+select test.eq('REQ-1282: a new front that was not read', test.lic_decide('LID7', 'same') || ' ' || test.lic_state('LID7'), 'person pending/0/false');
+-- no answer: asked again later, then a person
+select test.lic_id('LID8');
+select test.eq('REQ-1282: no answer never approves and is asked again', test.lic_decide('LID8', 'no_answer') || ' ' || test.lic_state('LID8'), 'retry pending/0/false');
+select test.eq('REQ-1282: photos changed during the check: nothing is decided', app.id_review_record(jsonb_build_object('booking', test.id('booking:LID8'), 'driver', test.id('driver:LID8'),
+  'front', test.id('up:LID8f'), 'back', test.id('up:LID8b'), 'selfie', test.id('up:LID1s'), 'face', 'same')) ->> 'decision', 'changed');
+update id_reviews set created_at = now() - interval '11 minutes' where booking_id = test.id('booking:LID8');
+select test.eq('REQ-1282: a second try', test.lic_decide('LID8', 'no_answer'), 'retry');
+update id_reviews set created_at = now() - interval '11 minutes' where booking_id = test.id('booking:LID8');
+select jsonb_array_length(app.id_review_claim(10));   -- the third run dies before it answers
+update id_reviews set created_at = now() - interval '11 minutes' where booking_id = test.id('booking:LID8');
+select app.id_review_claim(10);
+select test.eq('REQ-1282: 3 tries without an answer, then a person', (select string_agg(decision, ',' order by decision) from id_reviews where booking_id = test.id('booking:LID8')), 'person,retry,retry,retry');
+-- a read of the old front that ends after the new front came belongs to the old one
+select test.lic_id('LID9');
+update documents set sha256 = repeat('a', 64) where id = test.id('doc:LID9f');
+select test.lic_up('LID9', 'licence_front', 'LID9f2');
+update documents set sha256 = repeat('b', 64) where id = test.id('doc:LID9f2');
+select test.lic_read('LID9', 'LID9', jsonb_build_object('side', 'licence_front', 'quality', 'ok', 'source', 'vision', 'licence_number', 'I1234-56789-00505', 'sha256', repeat('a', 64)));
+select test.ok('REQ-1282: a late read is not the new photo''s', not exists (select 1 from licence_reads where upload_id = test.id('up:LID9f2')));
+-- the front sent as the back, and an older barcode that says another class than the licence on file now
+select test.lic_id('LID10');
+update licence_reads set source = 'vision' where upload_id = test.id('up:LID10b');
+select test.eq('REQ-1282: the front sent twice', test.lic_decide('LID10', 'same') || ' ' || test.lic_state('LID10'), 'person pending/0/false');
+select test.lic_id('LID11');
+select test.lic_up('LID11', 'licence_back', 'LID11b2');
+select test.lic_read('LID11', 'LID11', '{"side": "licence_back", "quality": "ok", "source": "vision", "licence_number": "I1234-56789-00505", "licence_class": "G1"}');
+select test.eq('REQ-1282: an old barcode does not vouch for a new licence', test.lic_decide('LID11', 'same') || ' ' || test.lic_state('LID11'), 'person pending/0/false');
+-- a new selfie: the To do keeps one line for the driver
+select test.lic_up('LID3', 'selfie', 'LID3s2');
+select test.lic_decide('LID3', 'different');
+select test.eq('REQ-1282: one line for each driver, the newest', (select regexp_count(detail, 'a person must look') || '/' || (detail like '%different person%') from tasks where dedupe_key = 'verify_renter:' || test.id('booking:LID3')), '1/true');
+-- the pairs it is tried on: two people whose IDs a person approved give their own pair and the crossed ones
+select test.lic_id('LT1'), test.lic_id('LT2');
+update booking_drivers set full_name = 'Other Person', date_of_birth = date '1991-01-01', licence_number = 'P0000-00000-10101' where booking_id = test.id('booking:LT2');
+select app.review_verification_upload(u.id, test.id('lic_admin'), true, null) from verification_uploads u where u.booking_id in (test.id('booking:LT1'), test.id('booking:LT2')) and u.status = 'submitted' order by u.uploaded_at, u.id;
+select test.ok('REQ-1282: a claimed pair is not given out twice', (select jsonb_array_length(app.id_face_trial_claim(1))) = 1
+  and not exists (select 1 from id_face_trials t, jsonb_array_elements(app.id_face_trial_due(20)) d where t.front_upload = (d ->> 'front')::uuid and t.selfie_upload = (d ->> 'selfie')::uuid and t.answer = 'no_answer'));
+delete from id_face_trials where answer = 'no_answer' and front_upload is not null;
+create temp table lic_t as select x ->> 'kind' as kind, (x ->> 'front')::uuid as f, (x ->> 'selfie')::uuid as s from generate_series(1, 1) g, jsonb_array_elements(app.id_face_trial_due(20)) x;
+select test.ok('REQ-1282: a mismatched pair is never one person''s own', not exists (select 1 from lic_t t join verification_uploads a on a.id = t.f join verification_uploads b on b.id = t.s
+  where t.kind = 'mismatch' and a.driver_id = b.driver_id) and not exists (select 1 from lic_t t join verification_uploads a on a.id = t.f join verification_uploads b on b.id = t.s where t.kind = 'match' and a.driver_id <> b.driver_id));
+select test.ok('REQ-1282: an ID the agent approved proves nothing', not exists (select 1 from lic_t t join verification_uploads a on a.id in (t.f, t.s) where a.reviewed_by = test.id('lic_agent')));
+select test.ok('REQ-1282: the crossed pair is tried', exists (select 1 from lic_t where kind = 'mismatch'));
+-- the switch, and who may call it
+update agent_roles set enabled = false where role = 'cs';
+select test.eq('REQ-1282: the agent switched off: nothing is due', app.id_review_due(10), '[]'::jsonb);
+update agent_roles set enabled = true where role = 'cs';
+select test.ok('REQ-1282: the server''s only', not has_function_privilege('authenticated', 'public.server_id_review_record(jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.server_id_review_record(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.server_id_review_due(integer)', 'execute'));
+insert into api_keys (user_id, name, key_hash, prefix, scopes) values (test.id('lic_agent'), 'lic agent', repeat('7', 64), 'cc_lic', array['admin:write']);
+select test.ok('REQ-1282: review_document is refused to an agent''s key', app.agent_guard(repeat('7', 64), 'review_document', true) like 'This tool is not allowed for an agent%');
+
+-- the pickup is near and the ID still waits: an urgent To do and alert every 10 minutes until it is decided
+select app.id_pickup_sweep(timestamptz '2031-08-02 07:30 America/Toronto');
+select test.eq('REQ-1282: 2.5 hours before the pickup, no alert yet', (select count(*)::integer from tasks where task_type = 'renter_id_pickup'), 0);
+select app.id_pickup_sweep(timestamptz '2031-08-02 08:31 America/Toronto');
+select app.id_pickup_sweep(timestamptz '2031-08-02 08:35 America/Toronto');
+select app.id_pickup_sweep(timestamptz '2031-08-02 08:42 America/Toronto');
+select test.eq('REQ-1282: within 2 hours, urgent, every 10 minutes',
+  (select priority || '/' || queue from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LID2'))
+  || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:LID2')::text), 'urgent/cs/2');
+select app.review_verification_upload(u.id, test.id('lic_admin'), true, null) from verification_uploads u where u.booking_id = test.id('booking:LID2') and u.status = 'submitted';
+select app.id_pickup_sweep(timestamptz '2031-08-02 08:55 America/Toronto');
+select test.eq('REQ-1282: a person decided: it closes', (select status || '/' || completion_note from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LID2')), 'done/The ID was decided');
+update agent_roles a set user_id = r.user_id, enabled = r.enabled from lic_ar r where a.role = r.role;

@@ -1,5 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getHub, type Vertical } from './data';
+import { fullPlacePath, getHub, type Vertical } from './data';
 import { HubPage, hubMeta } from './HubPage';
 import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
 
@@ -10,7 +10,11 @@ import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
 export async function loadHub(vertical: Vertical, term: string, place: string) {
   if (vertical === 'rental' && term === 'car-rental') permanentRedirect(`/car-rental/${place}`);
   const h = await getHub(vertical, term, place);
-  if (!h) notFound();
+  if (!h) {
+    const to = await fullPlacePath(vertical, term, place);
+    if (to) permanentRedirect(to);
+    notFound();
+  }
   // 2402: a synonym of a service group answers 301 with the group's page
   if (h.redirect) permanentRedirect(h.redirect);
   if (vertical === 'rental' && place === 'toronto' && h.term.landing_path) permanentRedirect(h.term.landing_path);

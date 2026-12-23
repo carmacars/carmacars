@@ -38,7 +38,8 @@ export default function TabsLayout() {
   return (
     <InTabs.Provider value>
     <Tabs screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display },
-      tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line, height: 66 + bottom, paddingTop: 6, paddingBottom: Math.max(bottom, 6) }, tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontFamily: font.semi } }}>
+      tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line, height: 66 + bottom, paddingTop: 6, paddingBottom: Math.max(bottom, 6) }, // the whole width of its tab: at the width of its own words a 402 pt iPhone cut More to "M..." (Simulator, Dec 23)
+      tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontFamily: font.semi, alignSelf: 'stretch', textAlign: 'center' } }}>
       {ALL.map((t) => (
         <Tabs.Screen key={t} name={FILE[t]} options={{ title: t === 'home' ? 'CarmaCars' : label(t), tabBarLabel: label(t), ...(mine.includes(t) ? null : NO_BUTTON), ...(PUBLIC.includes(t) ? { header: () => <SiteHeader /> } : WORK_HEAD),
           tabBarAccessibilityLabel: label(t), tabBarIcon: ({ color: c }) => <Icon name={glyph(t)} tint={String(c)} size={24} /> }} />

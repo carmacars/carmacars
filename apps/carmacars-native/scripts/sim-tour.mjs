@@ -7,7 +7,7 @@
 //   DATABASE_URL=postgresql://postgres@127.0.0.1:54322/<db> node scripts/sim-tour.mjs --udid <simulator> --bundle ca.carmacars.app --who admin,renter --max 60
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { account, ownScreens, pattern, PEOPLE, PW, sql } from './local-people.mjs';
@@ -20,12 +20,14 @@ mkdirSync(out, { recursive: true });
 const sim = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8' });
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const crashes = [];
+// also in a file with the pictures: a job's log cannot be read until the job ends
+const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
 let st = null;
 const NATIVE = ['app:/more', 'app:/', 'app:/cars', 'app:/chat', 'app:/saved', 'app:/account/profile', 'app:/account/rewards', 'app:/settings', 'app:/trackers', 'app:/my-request'];
 const server = createServer((req, res) => {
   let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
     const m = JSON.parse(b || '{}');
-    st.at = Date.now(); if (m.note && m.note !== 'shown') console.log(`  ${st.who}: ${m.note}`);
+    st.at = Date.now(); if (m.note && m.note !== 'shown') say(`  ${st.who}: ${m.note}`);
     if (st.now) spawnSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=jpeg', `${out}/${st.who}-${String(st.n).padStart(3, '0')}.jpg`], { stdio: 'ignore' });
     for (const l of m.links ?? []) if (l.startsWith(PEOPLE[st.who].start) && !/logout|sign-out/.test(l)) st.queue.push(l);
     let next;
@@ -67,12 +69,12 @@ for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
       await sleep(4000);
       const file = reports().filter((f) => !before.has(f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
       const c = { who, path: st.now ?? 'at start', kind: up ? 'stuck for 90 s' : 'closed', ...(file ? reason(file) : {}) };
-      crashes.push(c); console.log(`CRASH ${JSON.stringify(c)}`);
+      crashes.push(c); say(`CRASH ${JSON.stringify(c)}`);
       break;
     }
     idle = st.n > from + 1 ? 0 : idle + 1;
   }
-  console.log(`${who}: ${st.n} screens opened, ${st.queue.length} links left`);
+  say(`${who}: ${st.n} screens opened, ${st.queue.length} links left`);
 }
 server.close();
 const caught = await sql`select path, message, left(stack, 600) as stack, count(*)::int as n from client_errors where message like 'App %' group by 1, 2, 3 order by n desc limit 80`;
