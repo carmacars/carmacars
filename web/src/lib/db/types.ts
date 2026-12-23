@@ -16764,6 +16764,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      licence_read_tries: {
+        Row: {
+          upload_id: string;
+          tries: number;
+          tried_at: string;
+        };
+        Insert: {
+          upload_id: string;
+          tries?: number;
+          tried_at?: string;
+        };
+        Update: {
+          upload_id?: string;
+          tries?: number;
+          tried_at?: string;
+        };
+        Relationships: [];
+      };
       licence_reads: {
         Row: {
           id: string;
@@ -43778,6 +43796,7 @@ export type Database = {
       server_lens_ingest: { Args: { p: Json }; Returns: Json };
       server_lens_state: { Args: never; Returns: Json };
       server_licence_check_due: { Args: { p_booking: string; p_driver: string; p_side: string; p_path: string }; Returns: boolean };
+      server_licence_read_due: { Args: { p_limit: number }; Returns: Json };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };
       server_licence_state: { Args: { p_booking: string; p_by: string }; Returns: Json };
