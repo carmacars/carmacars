@@ -2,8 +2,8 @@
 //   node --test --experimental-strip-types src/server/payout-steps.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beneficiaryBody, refusalIsFinal, transferBody, type PayoutClaim } from './payout-steps.ts';
-import { airwallexPayoutsApi, fakePayoutsApi } from '../integrations/payments/airwallex-payouts.ts';
+import { beneficiaryBody, refusalIsFinal, refusesRouting, transferBody, type PayoutClaim } from './payout-steps.ts';
+import { airwallexPayoutsApi, fakePayoutsApi, PAYOUTS_API_VERSION } from '../integrations/payments/airwallex-payouts.ts';
 
 const claim = (over: Partial<PayoutClaim> = {}): PayoutClaim => ({
   ok: true, payout_id: 'p1', request_id: 'cc_payout_abc', recover: false, amount_cents: 123456, reason: 'wages_salary', reference: 'CARMACARS PAYOUT ABC',
@@ -28,6 +28,18 @@ test('beneficiary: a Canadian Local EFT bank account, person or company', () => 
   // REQ-1061 (Dec 21 live): Airwallex asks for bank_details.bank_name; an institution not in the table still gets a name
   const u = beneficiaryBody(claim({ bank: { ...claim().bank, institution_no: '999' } }), '1234567') as { beneficiary: { bank_details: Record<string, unknown> } };
   assert.equal(u.beneficiary.bank_details.bank_name, 'Canadian financial institution 999');
+});
+
+test('one routing number: the same bank and branch in one number, tried only when Airwallex asks for it', () => {
+  const b = beneficiaryBody(claim(), '123456789', true) as { beneficiary: { bank_details: Record<string, unknown> } };
+  assert.equal(b.beneficiary.bank_details.account_routing_type1, 'routing_number');
+  assert.equal(b.beneficiary.bank_details.account_routing_value1, '000412345');
+  assert.ok(!('account_routing_type2' in b.beneficiary.bank_details));
+  assert.throws(() => beneficiaryBody(claim({ bank: { ...claim().bank, transit_no: '1234' } }), '123456789', true), /not complete/);
+  const live = 'Should be one of the following: [routing_number, biller_id] (field: beneficiary.bank_details.account_routing_type1)';
+  assert.equal(refusesRouting(Object.assign(new Error(live), { status: 400 })), true);
+  assert.equal(refusesRouting(Object.assign(new Error(live), { status: 500 })), false, 'a lost answer is not a refusal');
+  assert.equal(refusesRouting(Object.assign(new Error('This field is required (field: beneficiary.address.city)'), { status: 400 })), false);
 });
 
 test('transfer: the payout\'s own request id, dollars, CAD local', () => {
@@ -55,9 +67,9 @@ test('the fake Airwallex refuses a second transfer with the same request id', as
 });
 
 test('the payouts client: paths, bearer, the request id lookup', async () => {
-  const calls: Array<{ url: string; method: string; body?: string; auth?: string }> = [];
+  const calls: Array<{ url: string; method: string; body?: string; auth?: string; version?: string }> = [];
   const fetchFake = (async (url: string, init: RequestInit) => {
-    calls.push({ url, method: String(init.method), body: init.body as string | undefined, auth: (init.headers as Record<string, string>).authorization });
+    calls.push({ url, method: String(init.method), body: init.body as string | undefined, auth: (init.headers as Record<string, string>).authorization, version: (init.headers as Record<string, string>)['x-api-version'] });
     if (url.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 'tok', expires_at: new Date(Date.now() + 1800_000).toISOString() }), { status: 201 });
     if (url.endsWith('/beneficiaries/create')) return new Response(JSON.stringify({ id: 'ben9' }), { status: 201 });
     if (url.endsWith('/transfers/create')) return new Response(JSON.stringify({ id: 'tr9', request_id: 'r9', status: 'PROCESSING' }), { status: 201 });
@@ -73,7 +85,8 @@ test('the payouts client: paths, bearer, the request id lookup', async () => {
   assert.deepEqual(calls.slice(1).map((c) => `${c.method} ${c.url.replace('https://api.sandbox.airwallex.com', '')}`),
     ['POST /api/v1/beneficiaries/create', 'POST /api/v1/transfers/create', 'GET /api/v1/transfers?request_id=r9', 'GET /api/v1/transfers/tr9']);
   assert.ok(calls.slice(1).every((c) => c.auth === 'Bearer tok'), 'one sign-in, reused');
-  // REQ-1225: the account's API version names them payment_methods / payment_method (Airwallex refused transfer_methods live)
-  assert.deepEqual(JSON.parse(calls[1]!.body!), { payment_methods: ['LOCAL'] });
-  assert.deepEqual(JSON.parse(calls[2]!.body!), { request_id: 'r9', payment_method: 'LOCAL' });
+  // REQ-1284: each request names the version it is written for, so its documented field names are the ones Airwallex reads
+  assert.ok(calls.slice(1).every((c) => c.version === PAYOUTS_API_VERSION));
+  assert.deepEqual(JSON.parse(calls[1]!.body!), { transfer_methods: ['LOCAL'] });
+  assert.deepEqual(JSON.parse(calls[2]!.body!), { request_id: 'r9', transfer_method: 'LOCAL' });
 });
