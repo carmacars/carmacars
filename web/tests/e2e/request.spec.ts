@@ -119,6 +119,9 @@ test('the wizard keeps a draft and resumes it', async ({ page }) => {
   const d = await sql`select count(*)::int n from form_drafts where form_code = 'booking_request' and submitted_at is null and data ->> 'car' = 'honda-civic'`;
   expect(d[0]!.n).toBeGreaterThan(0);
   await sql.end();
+  // REQ-1287: a link to another car starts at step 1 and keeps what was chosen
+  await page.goto('/book/toyota-corolla');
+  await expect(page.locator('#rq-airport1')).not.toHaveValue('', { timeout: 10_000 });
 });
 
 test('car page: calendar shows the turnaround, estimate comes from the database, bar carries the total', async ({ page }) => {

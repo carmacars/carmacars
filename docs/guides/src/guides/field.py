@@ -155,7 +155,7 @@ def build():
     g.steps([
         f'Press {B("Card hold: hand this phone to the renter")}. They type their credit card in Stripe\'s secure form and press the button with the amount.',
         f'They see "Hold placed": take the phone back and press {B("Back to the job")}. The ready check shows the deposit taken.',
-        f'A rental longer than the hold limit shows {B("Save the card on this phone (long rental)")} instead: Finance charges the deposit to that card.',
+        'A rental of any length takes the hold here, a long one too.',
         'No credit card? When CarmaCars allows it, the renter pays the deposit by e-Transfer or in cash: record it under the Deposit line.',
     ])
     g.task('Add-ons to put in the car', 'A booking may come with add-ons: a baby seat, a child or booster seat, flowers, an umbrella, a phone charger or a prepaid full tank.')

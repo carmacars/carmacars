@@ -64,7 +64,7 @@ const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
 import { INSURANCE_COMPANIES } from '@/features/insurers/companies';
 const LAST = STEPS.length;
-type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number };
+type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number; how?: BookHow };
 const readStore = (): Store | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null; } catch { return null; } };
 const writeStore = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
 const newKey = () => `web-${crypto.randomUUID()}`;
@@ -148,6 +148,9 @@ export function RequestWizard(p: WizardProps) {
     const linkCar = p.initialSlug; const linkFrom = sp.get('from');
     const fresh = (linkCar && s && s.data.car !== linkCar) || (validIso(linkFrom) && s && linkFrom !== s.data.from);
     meta.current = { token: s?.token ?? null, draftId: s?.draftId ?? null, key: s?.key || newKey() };
+    // Book instantly or Request: the page's ?how= wins, else what was chosen before the refresh
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (s?.how && !sp.get('how')) setHow(s.how);
     const fromLink: Partial<RequestData> = {};
     if (linkCar) fromLink.car = linkCar;
     if (validIso(linkFrom) && linkFrom >= today && validIso(sp.get('to'))) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
@@ -167,14 +170,15 @@ export function RequestWizard(p: WizardProps) {
       if (next.from && next.from < today) { next.from = ''; next.to = ''; }
       setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true; setReadyTick((n) => n + 1);
     };
-    if (s && !fresh) apply({ ...emptyRequest(), ...s.data }, s.step, true);
+    // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
+    if (s) apply({ ...emptyRequest(), ...s.data, ...(linkCar && s.data.car !== linkCar ? { addons: [] } : {}) }, s.step, true);
     else {
       // 0102: the link's car and dates show at once (the price starts loading) while a draft from another device is looked up
       setD((x) => { const next = migrateExtras({ ...x, ...fromLink }); if (next.from && next.from < today) { next.from = ''; next.to = ''; } return next; });
       // another device: a signed-in person's draft, or the token kept here
       loadRequestDraft(meta.current.token).then((r) => {
-        if (touched.current) { if (r.ok && r.data && !fresh) meta.current.draftId = r.data.draftId; ready.current = true; setReadyTick((n) => n + 1); return; }
-        if (r.ok && r.data && !fresh) { meta.current.draftId = r.data.draftId; apply({ ...emptyRequest(), ...r.data.data }, r.data.step, true); }
+        if (touched.current) { if (r.ok && r.data) meta.current.draftId = r.data.draftId; ready.current = true; setReadyTick((n) => n + 1); return; }
+        if (r.ok && r.data) { meta.current.draftId = r.data.draftId; apply({ ...emptyRequest(), ...r.data.data }, r.data.step, true); }
         else apply({ ...emptyRequest(), car: p.initialSlug ?? '' }, 1, false);
       }).catch(() => { if (touched.current) { ready.current = true; setReadyTick((n) => n + 1); } else apply(emptyRequest(), 1, false); });
     }
@@ -184,14 +188,14 @@ export function RequestWizard(p: WizardProps) {
   // autosave: this device at once, the server after a pause
   useEffect(() => {
     if (!ready.current) return;
-    writeStore({ data: d, step, ...meta.current, at: Date.now() });
+    writeStore({ data: d, step, ...meta.current, at: Date.now(), how });
     const t = setTimeout(() => {
       saveRequestDraft({ data: d, step, token: meta.current.token }).then((r) => {
-        if (r.ok) { meta.current.token = r.data.token; meta.current.draftId = r.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now() }); setSaved(true); relink(); }
+        if (r.ok) { meta.current.token = r.data.token; meta.current.draftId = r.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now(), how }); setSaved(true); relink(); }
       }).catch(() => setSaved(true));
     }, 800);
     return () => clearTimeout(t);
-  }, [d, step, relink, readyTick]);
+  }, [d, step, relink, readyTick, how]);
 
   // 0102: the car's details come with the page for the car it opens on, and are read when another car is chosen
   const [cars, setCars] = useState<Record<string, WizardCar>>(() => (p.initialCar ? { [p.initialCar.slug]: p.initialCar } : {}));
@@ -306,8 +310,8 @@ export function RequestWizard(p: WizardProps) {
     setSending(false);
     if (!r || !r.ok) {
       // 2670: nothing typed is lost: the draft is saved at once (this device already has it), whatever the reason
-      writeStore({ data: d, step, ...meta.current, at: Date.now() });
-      void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now() }); } }).catch(() => undefined);
+      writeStore({ data: d, step, ...meta.current, at: Date.now(), how });
+      void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now(), how }); } }).catch(() => undefined);
     }
     if (!r) { setFailure(WIZ.offline); return; }
     if (!r.ok) {

@@ -28,10 +28,14 @@ export const caBankName = (institution: string): string => CA_BANKS[(institution
 
 /** The beneficiary for one verified Canadian bank account (Local EFT). Airwallex refuses one without
  *  address.country_code (REQ-1272, Dec 23 live), so the country always goes, with the parts of the address on file. */
-export function beneficiaryBody(c: PayoutClaim, accountNumber: string): Record<string, unknown> {
+export function beneficiaryBody(c: PayoutClaim, accountNumber: string, oneRoutingNumber = false): Record<string, unknown> {
   const p = c.payee;
   const digits = accountNumber.replace(/\D/g, '');
   if (!/^\d{7,21}$/.test(digits)) throw new Error('The account number on file is not 7 to 21 digits');
+  if (!/^\d{3}$/.test(c.bank.institution_no) || !/^\d{5}$/.test(c.bank.transit_no)) throw new Error('The institution or transit number on file is not complete');
+  // one number: the electronic form of the same two, a leading zero, the institution (3 digits), the transit (5 digits)
+  const routing = oneRoutingNumber ? { account_routing_type1: 'routing_number', account_routing_value1: `0${c.bank.institution_no}${c.bank.transit_no}` }
+    : { account_routing_type1: 'institution_number', account_routing_value1: c.bank.institution_no, account_routing_type2: 'transit_number', account_routing_value2: c.bank.transit_no };
   const prov = province(p.province);
   const postcode = (p.postal_code ?? '').replace(/\s/g, '').toUpperCase();
   const address = { country_code: 'CA', ...(p.street?.trim() ? { street_address: p.street.trim() } : {}), ...(p.city?.trim() ? { city: p.city.trim() } : {}),
@@ -47,8 +51,7 @@ export function beneficiaryBody(c: PayoutClaim, accountNumber: string): Record<s
       bank_details: {
         account_currency: 'CAD', account_name: c.bank.account_holder.trim(), account_number: digits, bank_country_code: 'CA', local_clearing_system: 'EFT',
         bank_name: caBankName(c.bank.institution_no),
-        account_routing_type1: 'institution_number', account_routing_value1: c.bank.institution_no,
-        account_routing_type2: 'transit_number', account_routing_value2: c.bank.transit_no
+        ...routing
       }
     },
     nickname: `${(p.name ?? c.bank.account_holder).trim()} ${c.bank.account_last4}`.slice(0, 100),
@@ -74,5 +77,23 @@ export function refusalIsFinal(e: unknown): boolean {
   if (code === 'request_id_duplicate') return false;
   return status >= 400 && status < 500 && ![401, 403, 404, 408, 409, 429].includes(status);
 }
+
+/** Airwallex refused the kind of routing number (Dec 23 live: "Should be one of the following: [routing_number, biller_id]
+ *  (field: beneficiary.bank_details.account_routing_type1)"). No payee was made, so the other form can be tried. */
+export const refusesRouting = (e: unknown): boolean => refusalIsFinal(e) && /routing_number/.test(errorText(e)) && /account_routing_type1/.test(errorText(e));
+
+/** The payee at Airwallex: the bank's two numbers as documented; when Airwallex wants one routing number, the same two in that form. */
+export async function createPayee(create: (body: Record<string, unknown>) => Promise<{ id: string }>, c: PayoutClaim, accountNumber: string): Promise<string> {
+  const made = await create(beneficiaryBody(c, accountNumber)).catch((e) => {
+    if (!refusesRouting(e)) throw e;
+    return create(beneficiaryBody(c, accountNumber, true));
+  });
+  if (!made?.id) throw new Error('Airwallex made the payee but gave no id');
+  return made.id;
+}
+
+/** The CAD cash balance: Airwallex lists one row per account type (cash, yield, credit), and a payout leaves from cash. */
+export const cadWallet = <T extends { currency?: string; account_type?: string }>(rows: T[]): T | undefined =>
+  rows.find((x) => String(x.currency).toUpperCase() === 'CAD' && (x.account_type ?? 'cash').toLowerCase() === 'cash');
 
 export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 300);

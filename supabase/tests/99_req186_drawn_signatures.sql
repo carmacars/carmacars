@@ -119,6 +119,44 @@ select driver_id, test.h67b(), 'staff_review', test.id('doc:h67_lic') from booki
 select test.eq('ID image: the front of the signer''s ID check', public.server_esign_id_image((select v::uuid from h67_x where k = 's')) ->> 'path', 'h67/licence-front.jpg');
 select test.throws('functions: the ID image is for the server only', 'set local role authenticated; select public.server_esign_id_image(gen_random_uuid())', 'permission denied');
 
+-- ---------------------------------------------------------------- REQ-1287 (7415): signing progress is kept
+create function test.h67_start(p_method text default 'remote') returns uuid language sql as $$
+  select (public.server_esign_start(jsonb_build_object('context', 'rental_agreement', 'signer_ref', test.h67_signer(), 'method', p_method,
+            'collected_by', case when p_method = 'in_person' then test.id('h67_cs') end,
+            'documents', public.server_esign_signer(null, null, test.h67_signer()) -> 'documents')) ->> 'id')::uuid $$;
+insert into h67_x values ('k', test.h67_start()::text);
+select public.server_esign_code_set((select v::uuid from h67_x where k = 'k'), 'email', repeat('c', 64), '203.0.113.67', 'h67 device');
+select public.server_esign_code_check((select v::uuid from h67_x where k = 'k'), repeat('c', 64), '203.0.113.67', 'h67 device');
+select public.server_esign_step((select v::uuid from h67_x where k = 'k'), 'viewed', '{}');
+select public.server_esign_step((select v::uuid from h67_x where k = 'k'), 'initial', jsonb_build_object('code', c, 'path', 'esign/k/initials-' || c || '.png'))
+  from unnest((select required_initials from esign_sessions where id = (select v::uuid from h67_x where k = 'k'))) c;
+select public.server_esign_step((select v::uuid from h67_x where k = 'k'), 'consent', jsonb_build_object('code', c, 'text', 'I agree'))
+  from unnest((select required_consents from esign_sessions where id = (select v::uuid from h67_x where k = 'k'))) c;
+select public.server_esign_step((select v::uuid from h67_x where k = 'k'), 'signature',
+  '{"method":"drawn","path":"esign/k/signature-k.png","full_name":"Hana Signer"}');
+update esign_sessions set created_at = now() - interval '3 days', otp_sent_at = now() - interval '3 days', otp_verified_at = now() - interval '3 hours'
+ where id = (select v::uuid from h67_x where k = 'k');
+select test.eq('kept: three days later the same session is picked up', test.h67_start()::text, (select v from h67_x where k = 'k'));
+select test.eq('kept: and it is still ready to sign', (select app.esign_is_ready(s) from esign_sessions s where id = (select v::uuid from h67_x where k = 'k')), true);
+select test.eq('kept: the name and the drawings come back',
+  (select (j ->> 'full_name') || '/' || (j ->> 'signature_path') || '/' || (j ->> 'initials_path' like 'esign/k/initials-%')
+     from public.server_esign_kept((select v::uuid from h67_x where k = 'k')) j), 'Hana Signer/esign/k/signature-k.png/true');
+create temp table h67_sha as select a.id, a.document_sha256 from rental_agreements a where a.booking_id = test.h67b() and a.status = 'open';
+update rental_agreements set document_sha256 = repeat('b', 64) where id = (select id from h67_sha);
+select test.eq('kept: a changed text ends the old session (not ready, nothing restored)',
+  (select app.esign_is_ready(s)::text || '/' || coalesce(public.server_esign_kept(s.id)::text, 'none') from esign_sessions s where id = (select v::uuid from h67_x where k = 'k')), 'false/none');
+select test.eq('kept: and the new text starts a new session', test.h67_start()::text <> (select v from h67_x where k = 'k'), true);
+update rental_agreements set document_sha256 = (select document_sha256 from h67_sha) where id = (select id from h67_sha);
+update esign_sessions set otp_verified_at = now() - interval '2 days', created_at = now() + interval '1 second' - interval '3 hours'
+ where id = (select v::uuid from h67_x where k = 'k');
+select test.eq('kept: a required code from two days ago is asked again', test.h67_start()::text, (select v from h67_x where k = 'k'));
+select test.eq('kept: until then nothing is restored or ready',
+  (select app.esign_is_ready(s)::text || '/' || coalesce(public.server_esign_kept(s.id)::text, 'none') from esign_sessions s where id = (select v::uuid from h67_x where k = 'k')), 'false/none');
+insert into h67_x values ('ip', test.h67_start('in_person')::text);
+update esign_sessions set created_at = now() - interval '3 hours' where id = (select v::uuid from h67_x where k = 'ip');
+select test.eq('kept: a signature collected by staff still starts again after 2 hours', test.h67_start('in_person')::text <> (select v from h67_x where k = 'ip'), true);
+select test.eq('kept: the server only', has_function_privilege('authenticated', 'public.server_esign_kept(uuid)', 'execute'), false);
+
 -- ---------------------------------------------------------------- 3. the renter signs; the connector reads this agreement
 select test.lives('sign: the renter signs with the session''s drawing',
   format($$select public.renter_sign_agreement(test.h67b(), test.h67u(), 'I sign.', repeat('a', 64), test.h67_consents(), null, %L, '203.0.113.68', 'h67 device')$$,

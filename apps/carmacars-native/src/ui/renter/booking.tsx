@@ -15,6 +15,7 @@ import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { forgetTrip } from './load';
 import { Icon } from '@/ui/icons';
 import { addToPhoneCalendar, phoneCalendar } from '@/native-calendar';
+import { useKept } from '@/ui/use-kept';
 
 // The booking page's forms that change the booking (REQ-844 wave 2), each calling the server action the site's form calls:
 // Change my protection (MyProtection), Add an add-on (PortalAddons), a driver's new signing link (DriverLink), the
@@ -233,7 +234,7 @@ export function DetailsForm({ number, d, onDone, then }: { number: string; d: De
   const { api } = useApp();
   const a = useAct();
   const fields = detailFields(d.missing);
-  const [v, setV] = useState<Record<string, string>>({ province: 'ON', country: 'Canada', licence_issuer: 'ON', ...d.known });
+  const [v, setV, drop] = useKept<Record<string, string>>(`complete.${number}`, { province: 'ON', country: 'Canada', licence_issuer: 'ON', ...d.known }, ['card_last4', 'card_issuer']);
   const [errs, setErrs] = useState<Record<string, string>>({});
   if (!fields.length) return null;
   const err = (k: string) => errs[k] ?? a.fieldErrors[k];
@@ -245,7 +246,7 @@ export function DetailsForm({ number, d, onDone, then }: { number: string; d: De
     setErrs(e);
     if (Object.keys(e).length) return;
     const r = await a.act('save', () => api.call('renter.details', { params: { number }, body: { p: detailPayload(fields, vals) } }));
-    if (r.ok) { forgetTrip(); onDone(); }
+    if (r.ok) { drop(); forgetTrip(); onDone(); }
   };
   return (
     <View testID="complete-details">
