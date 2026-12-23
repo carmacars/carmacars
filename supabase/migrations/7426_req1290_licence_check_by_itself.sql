@@ -2,10 +2,10 @@
 -- but every result ended in a To do for a person, most of them because the back of an Ontario licence, which prints no name, was
 -- read as a second front. Now:
 --   1. app.licence_issue gives the one thing that is wrong with a driver's licence, from the photos on file now: a photo that
---      cannot be read, an expiry before the return, an Ontario class that may not drive alone (G1), a main driver without an
+--      cannot be read, an expiry not after the return, an Ontario class that may not drive alone (G1), a main driver without an
 --      Ontario licence, an age under the minimum, or a name, date of birth or number that is not the driver's. Null: all agrees.
 --   2. What the renter can fix is asked by email and on the verify page, for that exact thing: 10 minutes after the last photo,
---      once for each photo and reason, 3 times at most. The photo keeps its status, so accepting, signing and paying go on
+--      once for each photo and reason, 3 times at most. Nobody is asked before an offer. The photo keeps its status, so accepting, signing and paying go on
 --      (REQ-1288). Photos sent before this release are not asked about.
 --   3. All agrees: no To do. The face is compared by the person who hands over the car, on the job. Without one, customer
 --      service gets the To do of 7401 from 2 hours before the pickup.
@@ -22,6 +22,12 @@ begin
 end $$;
 
 -- ================================================================ 1. the one thing that is wrong
+-- let go: an Admin accepted this driver's licence for the booking (or put them back as the main driver)
+create function app.licence_let_go(p_booking uuid, p_driver uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select exists (select 1 from booking_primary_swaps w where w.booking_id = p_booking and w.from_driver_id = p_driver and w.state in ('undone', 'overridden'))
+$$;
+
 -- {code, upload, kind, why (staff), ask (the renter; only for what the renter can fix)}, or null when everything agrees.
 create function app.licence_issue(p_booking uuid, p_driver uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -32,7 +38,9 @@ declare
   s record;
   fr licence_reads;
   bk licence_reads;
+  v_back text;
   v_on boolean;
+  v_let_go boolean := app.licence_let_go(p_booking, p_driver);
   v_num jsonb;
   v_class text;
   v_exp date;
@@ -53,13 +61,13 @@ begin
   if fr.id is null then return '{"code": "unread", "why": "The front of the licence could not be read by the site"}'; end if;
   if fr.quality <> 'ok' then
     return jsonb_build_object('code', 'front_photo', 'upload', s.front, 'kind', 'licence_front', 'why', 'The photo of the front cannot be read',
-      'ask', 'We cannot read the photo of the front of your licence. Take it again: the whole card, sharp, with no glare.');
+      'ask', 'We cannot read the photo of the front of the licence. Take it again: the whole card, sharp, with no glare.');
   end if;
-  -- the barcode is exact; the back read without one prints no name and is not used
+  -- the barcode is exact; the back read without one prints no name and only says whether the photo can be used. The same
+  -- name, number and date of birth as the front is the front sent twice.
   if bk.source is distinct from 'barcode' then
-    if bk.id is not null and bk.quality <> 'ok' then
-      return jsonb_build_object('code', 'back_photo', 'upload', s.back, 'kind', 'licence_back', 'why', 'The photo of the back cannot be read',
-        'ask', 'We cannot read the photo of the back of your licence. Take it again: the whole card, sharp, with no glare.');
+    if bk.id is not null and bk.quality <> 'ok' then v_back := 'The photo of the back cannot be read';
+    elsif bk.last_name = fr.last_name and bk.date_of_birth = fr.date_of_birth and bk.licence_number = fr.licence_number then v_back := 'The photo of the back shows the front';
     end if;
     bk := null;
   end if;
@@ -67,26 +75,31 @@ begin
   v_class := upper(coalesce(bk.licence_class, fr.licence_class));
   v_exp := coalesce(bk.expires_on, fr.expires_on);
   v_dob := coalesce(bk.date_of_birth, fr.date_of_birth);
-  if v_exp < app.local_date(b.return_at) then
-    return jsonb_build_object('code', 'expired', 'upload', s.front, 'kind', 'licence_front', 'why', format('The licence ends on %s, before the return', app.fmt_day(v_exp)),
-      'ask', format('This licence ends on %s, before you return the car. Send both sides of your renewed licence%s.', app.fmt_day(v_exp),
+  if v_exp <= app.local_date(b.return_at) and not v_let_go then
+    return jsonb_build_object('code', 'expired', 'upload', s.front, 'kind', 'licence_front', 'why', format('The licence ends on %s, not after the return', app.fmt_day(v_exp)),
+      'ask', format('This licence ends on %s. It must be valid past the day the car comes back. Send both sides of the renewed licence%s.', app.fmt_day(v_exp),
                     case when v_on then ', or the temporary licence paper from ServiceOntario' else '' end));
   end if;
-  if v_on and v_class is not null and not v_class = any (cfg.accepted_licence_classes) then
+  -- a G1 or a motorcycle class alone; D, AZ, GM2 and the like include a car. No province read: a class named G1 is Ontario's.
+  if (v_on or (coalesce(bk.issuer, fr.issuer) is null and v_class ~ '^G1')) and not v_class = any (cfg.accepted_licence_classes) and v_class ~ '(G1|^M[12]?$)' and not v_let_go then
     return jsonb_build_object('code', 'class', 'upload', s.front, 'kind', 'licence_front', 'why', format('The licence is a %s, which may not drive alone', v_class),
-      'ask', format('This is a %s licence, and a %s driver cannot drive a rental alone. Send both sides of your %s licence. If the card is lost, send the temporary licence paper from ServiceOntario.',
+      'ask', format('This is a %s licence, and a %s driver cannot drive a rental alone. Send both sides of a %s licence. If the card is lost, send the temporary licence paper from ServiceOntario.',
                     v_class, v_class, array_to_string(cfg.accepted_licence_classes, ' or ')));
   end if;
-  if cfg.licence_primary_ontario and not v_on and coalesce(bk.issuer, fr.issuer) is not null
+  if cfg.licence_primary_ontario and not v_let_go and not v_on and coalesce(bk.issuer, fr.issuer) is not null
      and exists (select 1 from booking_primary_swaps w where w.booking_id = p_booking and w.from_driver_id = p_driver and w.state = 'needed' and w.to_driver_id is null) then
     return jsonb_build_object('code', 'not_ontario', 'upload', s.front, 'kind', 'licence_front', 'why', format('The main driver''s licence is from %s, not from Ontario', coalesce(bk.issuer, fr.issuer)),
-      'ask', format('The main driver needs an Ontario %s licence, and this one is from somewhere else. If you have one, send both sides of it. If not, add a main driver who has one on the same page.',
+      'ask', format('The main driver needs an Ontario %s licence, and this one is from somewhere else. If the driver has one, send both sides of it. If not, add a main driver who has one on the same page.',
                     array_to_string(cfg.accepted_licence_classes, ' or ')));
   end if;
   if v_dob is not null and app.age_on(v_dob, app.local_date(b.pickup_at)) < cfg.min_renter_age then
     return jsonb_build_object('code', 'age', 'why', format('The driver is %s on the pickup day; the minimum is %s', app.age_on(v_dob, app.local_date(b.pickup_at)), cfg.min_renter_age));
   end if;
-  if v_exp is null or v_dob is null or coalesce(bk.issuer, fr.issuer) is null or (v_on and v_class is null) then
+  if v_back is not null then
+    return jsonb_build_object('code', 'back_photo', 'upload', s.back, 'kind', 'licence_back', 'why', v_back,
+      'ask', 'We need a clear photo of the back of the licence. Take it again: the whole card, sharp, with no glare.');
+  end if;
+  if v_exp is null or v_dob is null or coalesce(bk.issuer, fr.issuer) is null or (v_on and not v_let_go and coalesce(v_class, '') !~ '^(G|[A-F])') then
     return '{"code": "unread", "why": "The expiry, the date of birth, the class or the province could not be read by the site"}';
   end if;
   v_name := ' ' || lower(btrim(regexp_replace(coalesce(bd.full_name, ''), '[^[:alnum:]]+', ' ', 'g'))) || ' ';
@@ -108,14 +121,16 @@ begin
   return null;
 end $$;
 
--- every driver whose ID waits has the three photos in and a licence that agrees: only the face is left
+-- an ID waits, and every driver of the booking is verified already or has the three photos in and a licence that agrees: only the
+-- face is left
 create function app.licence_clear(p_booking uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select count(*) > 0 and coalesce(bool_and(x.driver_id is not null and s.front is not null and s.back is not null and s.selfie is not null
-                                            and app.licence_issue(p_booking, x.driver_id) is null), false)
-    from (select distinct u.driver_id from verification_uploads u
-           where u.booking_id = p_booking and u.status = 'submitted' and u.kind in ('licence_front', 'licence_back', 'selfie')) x
-    left join lateral app.id_review_set(p_booking, x.driver_id) s on true
+  select exists (select 1 from verification_uploads u where u.booking_id = p_booking and u.status = 'submitted' and u.kind in ('licence_front', 'licence_back', 'selfie'))
+     and not exists (select 1 from verification_uploads u where u.booking_id = p_booking and u.status = 'submitted' and u.kind in ('licence_front', 'licence_back', 'selfie')
+                        and not exists (select 1 from booking_drivers d where d.booking_id = p_booking and d.driver_id = u.driver_id))
+     and not exists (select 1 from booking_drivers d left join lateral app.id_review_set(p_booking, d.driver_id) s on true
+                      where d.booking_id = p_booking and d.identity_verified_on is null
+                        and (d.driver_id is null or s.front is null or s.back is null or s.selfie is null or app.licence_issue(p_booking, d.driver_id) is not null))
 $$;
 
 -- ================================================================ 2. asking the renter, and the exceptions of an Admin
@@ -152,16 +167,17 @@ begin
     from bookings b
    where t.task_type = 'licence_exception' and t.status in ('open', 'in_progress', 'waiting') and b.id = t.booking_id
      and (b.handed_over_at is not null or b.status::text not in ('pending_payment', 'confirmed')
-          or exists (select 1 from booking_primary_swaps w where w.booking_id = b.id and w.state in ('undone', 'overridden'))
+          or exists (select 1 from booking_primary_swaps w where w.booking_id = b.id and w.state in ('undone', 'overridden')
+                        and t.dedupe_key = 'licence_exception:' || b.id || ':' || w.from_driver_id)
           or not exists (select 1 from verification_uploads u where u.booking_id = b.id and u.status = 'submitted' and u.kind in ('licence_front', 'licence_back', 'selfie')));
   for r in select b.id, b.booking_number, b.status::text as status, b.pickup_at, b.vehicle_id, b.renter_id, d.driver_id, d.full_name, s.newest
              from bookings b join booking_drivers d on d.booking_id = b.id
              cross join lateral app.id_review_set(b.id, d.driver_id) s
              join verification_uploads f on f.id = s.front
-            where b.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed') and b.handed_over_at is null and b.return_at > p_now
+            where b.status::text in ('offered', 'tentative', 'pending_payment', 'confirmed') and b.handed_over_at is null and b.return_at > p_now
               and b.booking_type <> 'owner' and not coalesce(b.is_placeholder, false)
               and f.status = 'submitted' and s.newest < p_now - interval '10 minutes' and s.newest > timestamptz '2026-12-24 00:00+00'
-              and not exists (select 1 from booking_primary_swaps w where w.booking_id = b.id and w.state in ('undone', 'overridden')) loop
+              and d.identity_verified_on is null and not app.licence_let_go(b.id, d.driver_id) loop
     v := app.licence_issue(r.id, r.driver_id);
     continue when v is null;
     if v ? 'ask' and (select count(*) from licence_asks a where a.booking_id = r.id and a.driver_id = r.driver_id) < 3 then
@@ -178,7 +194,9 @@ begin
     end if;
     if r.status in ('pending_payment', 'confirmed') and r.pickup_at between p_now - interval '3 hours' and p_now + interval '24 hours'
        and (v ->> 'code' = 'age' or (v ->> 'code' in ('expired', 'class', 'not_ontario')
-            and exists (select 1 from licence_asks a where a.booking_id = r.id and a.driver_id = r.driver_id and a.asked_at < p_now - interval '1 hour'))) then
+            and exists (select 1 from licence_asks a where a.booking_id = r.id and a.driver_id = r.driver_id and a.code = v ->> 'code' and a.asked_at < p_now - interval '1 hour')))
+       -- an Admin who closed it without a change is not asked again about the same photos
+       and not exists (select 1 from tasks t where t.dedupe_key = 'licence_exception:' || r.id || ':' || r.driver_id and t.created_at > r.newest) then
       perform app.raise_task(p_type => 'licence_exception', p_title => format('%s: allow this licence or not?', r.booking_number),
         p_detail => format('%s. Driver: %s. Pickup %s. The renter was asked and nothing better came. Allow it: %s. Do nothing and the car is not released.', v ->> 'why', r.full_name, app.fmt_at(r.pickup_at),
           case when v ->> 'code' = 'not_ontario' then 'open the booking and press Let it go' else 'open the booking, Documents, and press Approve all' end),
@@ -204,7 +222,6 @@ select pg_temp.patch_fn('public.renter_licence_read(uuid,uuid)'::regprocedure,
   $o$        'confirmed_at', d.licence_read_confirmed_at)$o$,
   $n$        'ask', (select a.message from licence_asks a join verification_uploads u on u.id = a.upload_id and u.status = 'submitted'
                   where a.booking_id = p_booking and a.driver_id = d.id and a.code = app.licence_issue(p_booking, d.id) ->> 'code'
-                    and not exists (select 1 from booking_primary_swaps w where w.booking_id = p_booking and w.state in ('undone', 'overridden'))
                   order by a.asked_at desc limit 1),   -- 7426
         'confirmed_at', d.licence_read_confirmed_at)$n$);
 
@@ -263,7 +280,7 @@ select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedur
 do $$
 declare f text;
 begin
-  foreach f in array array['app.licence_issue(uuid,uuid)', 'app.licence_clear(uuid)', 'app.licence_ask_sweep(timestamptz)'] loop
+  foreach f in array array['app.licence_let_go(uuid,uuid)', 'app.licence_issue(uuid,uuid)', 'app.licence_clear(uuid)', 'app.licence_ask_sweep(timestamptz)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

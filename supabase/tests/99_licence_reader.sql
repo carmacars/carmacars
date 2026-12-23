@@ -371,6 +371,12 @@ select test.eq('REQ-1290: each thing that is wrong has its own code; a back read
   || '/' || coalesce(test.lic_ask('LQ4', '{"quality": "blurry"}'), 'clear') || '/' || coalesce(test.lic_ask('LQ5', '{}', '{"quality": "blurry"}'), 'clear') || '/' || coalesce(test.lic_ask('LQ6', '{"issuer": "PAKISTAN", "licence_number": "PK-1"}'), 'clear')
   || '/' || coalesce(test.lic_ask('LQ7', '{"first_name": "Sam"}'), 'clear') || '/' || coalesce(test.lic_ask('LQ8', '{"licence_class": null}'), 'clear'),
   'clear/class/expired/front_photo/back_photo/not_ontario/name/unread');
+select test.eq('REQ-1290: a class above G is fine, the return day itself is too short, a G1 is found behind a bad back, the front sent twice is seen',
+  coalesce(test.lic_ask('LR1', '{"licence_class": "DZ"}'), 'clear') || '/' || coalesce(test.lic_ask('LR2', '{"expires_on": "2031-08-05"}'), 'clear') || '/' || coalesce(test.lic_ask('LR3', '{"licence_class": "G1"}', '{"quality": "blurry"}'), 'clear')
+  || '/' || coalesce(test.lic_ask('LR4', '{}', '{"last_name": "Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505"}'), 'clear'), 'clear/expired/class/back_photo');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+values (test.id('booking:LR1'), test.id('driver:LQ1'), 'additional', 'Second Driver', date '1990-05-05', 41, '26_plus');
+select test.ok('REQ-1290: a second driver who sent nothing: not clear', not app.licence_clear(test.id('booking:LR1')) and app.licence_clear(test.id('booking:LQ1')));
 create or replace function test.lic_asked(p_n text) returns text language sql volatile as $$
   select (select count(*) from licence_asks where booking_id = test.id('booking:' || p_n)) || '/' || (select count(*) from app_events where code = 'renter_identity_rejected' and entity_id = test.id('booking:' || p_n))
       || '/' || (select count(*) from tasks where task_type = 'licence_exception' and booking_id = test.id('booking:' || p_n) and status = 'open') $$;
@@ -384,10 +390,14 @@ select test.eq('REQ-1288, REQ-1290: the photos keep their status, so nothing wai
 select test.ok('REQ-1290: the renter''s page shows it', (select d ->> 'ask' like 'This is a G1%' from jsonb_array_elements(public.renter_licence_read(test.id('booking:LQ2'), test.id('LQ2')) -> 'drivers') d));
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:00+00');
 select test.eq('REQ-1290: within a day of the pickup an Admin decides a licence that may not drive, never a blurry photo', test.lic_asked('LQ2') || ' ' || test.lic_asked('LQ4'), '1/1/1 1/1/0');
+update tasks set status = 'done', completed_at = now(), created_at = timestamptz '2031-08-01 15:00+00' where task_type = 'licence_exception' and booking_id = test.id('booking:LQ2');
+select app.licence_ask_sweep(timestamptz '2031-08-01 15:03+00');
+select test.eq('REQ-1290: an Admin who closed it is not asked again about the same photos', test.lic_asked('LQ2'), '1/1/0');
+update tasks set status = 'open', completed_at = null where task_type = 'licence_exception' and booking_id = test.id('booking:LQ2');
 insert into booking_primary_swaps (booking_id, from_driver_id, state, issuer) values (test.id('booking:LQ2'), test.id('driver:LQ2'), 'overridden', 'X');
 delete from licence_asks where booking_id = test.id('booking:LQ2');
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:05+00');
-select test.eq('REQ-1290: a licence let go for the booking is never asked about again and the To do closes', test.lic_asked('LQ2'), '0/1/0');
+select test.eq('REQ-1290: a licence let go for the booking is never asked about again and the To do closes', test.lic_asked('LQ2') || '/' || coalesce(app.licence_issue(test.id('booking:LQ2'), test.id('driver:LQ2')) ->> 'code', 'clear'), '0/1/0/clear');
 select app.review_verification_upload(u.id, test.id('lic_admin'), true, null) from verification_uploads u where u.booking_id = test.id('booking:LQ3') and u.status = 'submitted';
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:10+00');
 select test.eq('REQ-1290: a licence a person approved is settled', test.lic_asked('LQ3'), '1/1/0');
