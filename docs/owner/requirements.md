@@ -11373,11 +11373,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Switch site AI to a paid API; Keep Googlebot free of server errors.
 - Done when: AI calls succeed on the paid plan and crawlers reach pages with no 5xx.
 - Live check: sql select exists (select 1 from app.ai_served where ok and at > now() - interval '1 day')
-- Live check: sql select 'fail_after_fix' <> '' and count(*) >= 1 from app.ai_served where purpose='licence_read' and not ok and at > '2026-12-23 01:10+00'
-- Live check: sql select 'any_after_fix' <> '' and count(*) >= 1 from app.ai_served where purpose='licence_read' and at > '2026-12-23 01:10+00'
-- Live check: sql select 'fail_after_0130' <> '' and count(*) >= 1 from app.ai_served where purpose='licence_read' and at > '2026-12-23 01:30+00'
-- Live check: sql select 'fail_before_0110' <> '' and count(*) = 2 from app.ai_served where purpose='licence_read' and at between '2026-12-23 00:00+00' and '2026-12-23 01:10+00'
 
+- Live check: sql select exists (select 1 from app.ai_served where purpose = 'licence_read' and ok and at > '2026-12-23 01:10+00')
 ## REQ-932 Remove staff from the portal if not in the chats, and from the chats if no portal access or member tags (Dec 7 2026)
 - Status: in progress
 - Proof: Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.
