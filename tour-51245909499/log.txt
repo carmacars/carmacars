@@ -67,3 +67,10 @@ renter: 26 screens opened, 58 links left
 05:57:12 sales 22 app:/settings/location
 05:57:38 sales 23 app:/settings/notifications
 05:57:49 sales 24 app:/settings/passkeys
+05:58:29 sales 25 app:/chat
+05:58:42 sales 26 /staff/profile#home-t
+sales: 26 screens opened, 435 links left
+  admin: signed in
+05:59:16 admin 1 /admin
+05:59:27 admin 2 app:/more
+05:59:30 admin 3 app:/
