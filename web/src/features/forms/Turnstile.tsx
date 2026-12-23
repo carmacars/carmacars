@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
 import { publicEnv } from '@/lib/public-env';
 import { turnstileRetry } from './turnstile-retry';
@@ -43,6 +43,20 @@ export const TURNSTILE_FAILED = 'The security check did not load. Check your con
 
 export function Turnstile({ action }: { action: string }) {
   const box = useRef<HTMLDivElement>(null);
+  // REQ-939 (Dec 23): Cloudflare's script is asked for when the form is within a screen of the visitor or is touched, not with
+  // the page: a form at the foot of /list-your-car took time from the first picture (2.5 to 2.6 s against Google's 2.5 s)
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (publicEnv.turnstileMode !== 'cloudflare' || near) return;
+    const form = box.current?.closest('form') ?? box.current;
+    const go = () => setNear(true);
+    if (!form || !('IntersectionObserver' in window)) { const t = setTimeout(go, 0); return () => clearTimeout(t); }
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) go(); }, { rootMargin: '100% 0px' });
+    io.observe(form);
+    form.addEventListener('focusin', go);
+    form.addEventListener('pointerdown', go);
+    return () => { io.disconnect(); form.removeEventListener('focusin', go); form.removeEventListener('pointerdown', go); };
+  }, [near]);
   useEffect(() => {
     if (publicEnv.turnstileMode !== 'cloudflare') return;
     let id: string | undefined;
@@ -56,7 +70,7 @@ export function Turnstile({ action }: { action: string }) {
   if (publicEnv.turnstileMode !== 'cloudflare') return <input type="hidden" name="cf-turnstile-response" value={FAKE_TOKEN} />;
   return (
     <>
-      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" />
+      {near && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" />}
       <div ref={box} className="cf-turnstile" data-action={action} />
     </>
   );

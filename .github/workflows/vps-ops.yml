@@ -623,6 +623,9 @@ jobs:
           echo "== face trials (kind, answer, pairs)"; P "select kind, answer, count(*) from id_face_trials group by 1, 2 order by 1, 2"
           echo "== proven for the model in use, pairs still to try (20 at most)"; P "select app.id_face_proven(app.id_face_model()), jsonb_array_length(app.id_face_trial_due(20))"
           echo "== ID decisions (decision, face, runs)"; P "select decision, face, count(*) from id_reviews group by 1, 2 order by 1, 2"
+          echo "== licence photos waiting on open bookings (side, day sent, read or not, photos)"; P "select u.kind, u.uploaded_at::date, coalesce((select r.quality || '/' || r.source from licence_reads r where r.upload_id = u.id order by r.created_at desc limit 1), 'never read'), count(*) from verification_uploads u join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and b.return_at > now() group by 1, 2, 3 order by 2, 1"
+          echo "== of those never read: photo fingerprint missing, car handed over (photos)"; P "select d.sha256 is null, b.handed_over_at is not null, count(*) from verification_uploads u join documents d on d.id = u.document_id join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and b.return_at > now() and not exists (select 1 from licence_reads r where r.upload_id = u.id) group by 1, 2"
+          echo "== licence reads by the image model (day, answered, calls)"; P "select created_at::date, ok, count(*) from provider_calls where purpose = 'licence_read' and created_at > now() - interval '12 days' group by 1, 2 order by 1, 2"
           REMOTE
           echo "::notice title=id-check::done"
 

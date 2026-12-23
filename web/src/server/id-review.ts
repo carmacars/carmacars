@@ -6,6 +6,7 @@ import { storage } from '@/integrations/storage';
 import { decodeImage, smallJpegDataUrl } from '@/features/licence/barcode';
 import { faceAnswer } from '@/features/pickup-identity/model';
 import { models, sideBySide } from '@/server/pickup-identity';
+import { readLicence } from '@/server/licence-read';
 
 // REQ-1282 (7401): the renters' IDs waiting for a decision. The server compares the portrait on the licence with the person in
 // the selfie; app.id_review_record decides (every licence check must pass and the face must be the same, else a person looks).
@@ -39,12 +40,24 @@ async function face(d: Pair): Promise<Answer | null> {
   }
 }
 
-/** One run: the drivers whose three photos are in, the nearest pickup first (none before the comparison is proven,
+/** The licence photos that were never read (the model was down when they came in) are read now (7409). */
+async function readMissed(): Promise<number> {
+  let n = 0;
+  for (const u of ((await rpc('server_licence_read_due', { p_limit: 4 }, SR)) ?? []) as unknown as { booking: string; driver: string; side: string; path: string }[]) {
+    const bytes = await (await storage()).get('identity', u.path).catch(() => null);
+    if (bytes && (await readLicence({ booking_id: u.booking, driver_id: u.driver }, u.side, bytes)).read) n++;
+  }
+  return n;
+}
+
+/** One run: the licence photos never read, then the drivers whose three photos are in, the nearest pickup first (none before the comparison is proven,
  *  app.id_face_proven), then for 2 minutes at most the known pairs that prove it. */
 export async function runIdReview(limit = 4): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   const add = (k: string) => { out[k] = (out[k] ?? 0) + 1; };
   const failed = (e: unknown) => { console.error('id review record', e instanceof Error ? e.name : 'error'); return null; };
+  const read = await readMissed().catch((e: unknown) => { failed(e); return 0; });
+  if (read) out.read = read;
   for (const d of ((await rpc('server_id_review_due', { p_limit: limit }, SR)) ?? []) as unknown as Due[]) {
     const a = await face(d);
     const r = (await rpc('server_id_review_record', { p: { ...d, model: a?.model ?? '', face: a?.face ?? 'no_answer' } as unknown as Json }, SR).catch(failed)) as unknown as { decision: string } | null;
