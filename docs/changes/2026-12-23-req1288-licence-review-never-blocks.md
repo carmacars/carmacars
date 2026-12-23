@@ -6,4 +6,4 @@ A renter who has sent the licence front, back and the selfie can now accept the 
 - A renter who sent the three licence photos is no longer told to upload them again before accepting.
 
 ## Guides
-None: the guides already say the licence is checked before handover.
+No guide change: the guides already say the licence is checked before handover.
