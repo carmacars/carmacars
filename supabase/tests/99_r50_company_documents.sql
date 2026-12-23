@@ -311,6 +311,25 @@ select test.ok('the new functions are the server''s alone, with pg_temp last on 
                       or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg\_temp'))));
 select test.ok('the foreign keys have indexes', exists (select 1 from pg_indexes where tablename = 'company_document_versions' and indexdef like '%(document_id, version)%'));
 
+-- ================================================================ 9. the investor Documents library (REQ-311, migration 4300)
+create temp table cdoc_l1 as select test.cdoc_do('cdoc_admin', 'investor_library_save', jsonb_build_object('kind', 'business_plan', 'title', 'Cdoc plan',
+  'file_kind', 'link', 'link_url', 'https://example.test/plan-1')) as r;
+create temp table cdoc_l2 as select test.cdoc_do('cdoc_admin', 'investor_library_save', jsonb_build_object('item', (select r ->> 'item' from cdoc_l1),
+  'file_kind', 'link', 'link_url', 'https://example.test/plan-2')) as r;
+select app.process_events();
+select test.eq('REQ-311: a replacement is version 2 of the same document', (select (r ->> 'version') || '/' || (r ->> 'new') || '/' || (r ->> 'item') from cdoc_l2), '2/false/' || (select r ->> 'item' from cdoc_l1));
+select test.eq('REQ-311: the investor is emailed once for each version, never one with a missing word',
+  (select count(*) || '/' || count(*) filter (where cardinality(missing_variables) > 0) from notification_outbox where code = 'investor_document_updated' and to_address = 'cdoc_inv@example.test'), '2/0');
+select test.eq('REQ-311: the investor sees the newest version under its section, without the history',
+  (select string_agg((k ->> 'label') || '/' || (i ->> 'version') || '/' || (i ->> 'link_url') || '/' || (i ? 'history')::text, ' ')
+     from jsonb_array_elements(public.door(test.id('cdoc_inv'), 'aal2', 'investor_read', 'library', '{}') -> 'kinds') k, jsonb_array_elements(k -> 'items') i
+    where i ->> 'id' = (select r ->> 'item' from cdoc_l1)), 'Business plan/2/https://example.test/plan-2/false');
+select test.throws('REQ-311: a renter cannot read the library', format($$select public.door(%L, 'aal2', 'investor_read', 'library', '{}')$$, test.id('cdoc_renter')));
+select test.throws('REQ-311: an investor cannot add a document', format($$select test.cdoc_do('cdoc_inv', 'investor_library_save', %L::jsonb)$$,
+  '{"kind": "business_plan", "title": "Cdoc other", "file_kind": "link", "link_url": "https://example.test/x"}'));
+select test.cdoc_do('cdoc_admin', 'investor_library_archive', jsonb_build_object('item', (select r ->> 'item' from cdoc_l1)));
+select test.ok('REQ-311: an archived document leaves the investor''s page', public.door(test.id('cdoc_inv'), 'aal2', 'investor_read', 'library', '{}')::text not like '%Cdoc plan%');
+
 update program_settings s set api_access_enabled = p.e, api_calls_per_minute = p.n, esign_strict = p.x from cdoc_ps p where s.id = p.id;
 
 -- the audit log keeps the change, never the text or the fill-ins (redact)

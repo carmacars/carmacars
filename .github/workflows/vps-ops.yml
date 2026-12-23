@@ -45,8 +45,13 @@ name: vps-ops
 #                        in the next 72 hours has nobody: its last runs and their result, the two settings, how many field people
 #                        may get work, and per job (id prefix only) the shift checks and who each pick would choose (yes/no). No names.
 #   offer-audit          read only (REQ-1217): who created and sent the offer on recent bookings (agent role, person kind or system) and every offer tool call by an agent key.
+#   id-check             read only (REQ-1282): how the face comparison did on known pairs, and the ID decisions so far. Counts only.
+#   agent-runs           read only (REQ-1276): agent runs per day since Dec 14 by role, source, result, repeats of the same subject,
+#                        and the runner's ledger. Counts only (public logs).
 #   todo-pile            read only (REQ-1022): open To dos by type, queue and age, how many carry an agent note, and the 7320 dedupe state.
 #                        Counts only.
+#   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
+#                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -54,7 +59,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, texts-check, offer-audit, alert-trace]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -332,6 +337,14 @@ jobs:
           P "with u as (select u.id from users u where u.status = 'active' and app.inbox_scope(u.id) = 'sales' order by u.created_at limit 1) select split_part(k, ':', 1), count(*), count(*) filter (where app.msg_can(u.id, k, true)) from u, (select 'l:' || l.id as k from leads l where l.created_at >= now() - interval '30 days' and l.status not in ('closed', 'converted', 'spam') union all select 'c:' || c.id from chat_conversations c where c.last_message_at >= now() - interval '7 days' union all select 'r:' || r.id from renters r where exists (select 1 from messages m where m.renter_id = r.id and m.occurred_at >= now() - interval '30 days')) x group by 1"
           echo "== Sales Messages list: inner statements by time for one call (track all, function text only)"
           docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "set pg_stat_statements.track = 'all'" -c "create temp table s2 as select userid, queryid, calls, total_exec_time from pg_stat_statements" -c "select count(*) from app.msg_list_rows('$SU'::uuid)" -c "select p.calls - coalesce(s.calls, 0) as calls, round((p.total_exec_time - coalesce(s.total_exec_time, 0))::numeric) as ms, left(regexp_replace(p.query, '\s+', ' ', 'g'), 160) from pg_stat_statements p left join s2 s on s.userid = p.userid and s.queryid = p.queryid where p.total_exec_time - coalesce(s.total_exec_time, 0) > 20 order by 2 desc limit 25" 2>&1 | head -n 40
+          echo "== deadlocks (96 h): the minute, and the functions in the error context (names and line numbers only)"
+          docker logs --since 96h supabase-db 2>&1 | grep -A24 'deadlock detected' | grep -oE '^[0-9. ]*[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{5}|PL/pgSQL function [a-z0-9_.]+|SQL function "?[a-z0-9_.]+|in relation "[a-z_]+"' | uniq | head -n 40
+          echo "== last 18 h: slow Leads reads by minute"
+          docker logs -t --since 18h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | sed -nE 's/^([0-9-]+T[0-9]{2}:[0-9]{2}).*duration.*/H \1/p; s/.*p_name\\?": ?\\?"(sales_dashboard|sales_leads|sales_lead|lead_context)\\?".*/F \1/p' | awk '/^H/{h=$2; next} /^F/{print h, $2}' | sort | uniq -c | tail -n 40
+          for fn in sales_dashboard sales_leads; do
+            echo "== $fn for one Sales member: time and inner statements (rolled back; function text only)"
+            docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "set pg_stat_statements.track = 'all'" -c "create temp table s3 as select userid, queryid, calls, total_exec_time from pg_stat_statements" -c "begin" -c "select length(app.$fn('$SU'::uuid, '{}'::jsonb)::text)" -c "rollback" -c "select p.calls - coalesce(s.calls, 0) as calls, round((p.total_exec_time - coalesce(s.total_exec_time, 0))::numeric) as ms, left(regexp_replace(p.query, '\s+', ' ', 'g'), 200) from pg_stat_statements p left join s3 s on s.userid = p.userid and s.queryid = p.queryid where p.total_exec_time - coalesce(s.total_exec_time, 0) > 15 and p.query !~ 'pgrst_' order by 2 desc limit 22" 2>&1 | head -n 34
+          done
           echo "== seo_snapshot_refresh: time"
           P "explain (analyze, timing off, summary on) select app.seo_snapshot_refresh()" | grep -E 'Execution Time'
           echo "== AI calls by feature and provider (96 h; app.ai_served)"
@@ -432,6 +445,31 @@ jobs:
             console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
           } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
           JS
+          echo "== image test (a plain red square, never a person's photo): as the site asked until REQ-931's photo fix, then with thinking off"
+          docker exec -i carmacars-web node - <<'JS'
+          const zlib = require('node:zlib');
+          const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+          const part = (t, d) => { const h = Buffer.concat([Buffer.from(t), d]); const o = Buffer.alloc(12 + d.length); o.writeUInt32BE(d.length); h.copy(o, 4); o.writeUInt32BE(crc(h), 8 + d.length); return o; };
+          const n = 96, head = Buffer.alloc(13); head.writeUInt32BE(n, 0); head.writeUInt32BE(n, 4); head[8] = 8; head[9] = 2;
+          const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(n * 3).map((_, i) => (i % 3 === 0 ? 220 : 10))]);
+          const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', zlib.deflateSync(Buffer.concat(Array(n).fill(row)))), part('IEND', Buffer.alloc(0))]).toString('base64');
+          const key = process.env.AI_API_KEY, acct = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const base = (process.env.AI_API_BASE || (acct ? `https://api.cloudflare.com/client/v4/accounts/${acct}/ai/v1` : '')).replace(/\/$/, '');
+          const model = process.env.AI_VISION_MODEL || '@cf/qwen/qwen3.8-27b';
+          const schema = { type: 'object', properties: { colour: { type: 'string' }, shape: { type: 'string' } }, required: ['colour', 'shape'] };
+          (async () => {
+            for (const [name, extra] of [['as before', {}], ['thinking off', { chat_template_kwargs: { enable_thinking: false } }], ['reasoning none', { reasoning_effort: 'none' }]]) {
+              const t0 = Date.now();
+              try {
+                const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(90000),
+                  body: JSON.stringify({ model, max_tokens: 300, temperature: 0, ...extra, response_format: { type: 'json_schema', json_schema: { name: 'answer', schema } },
+                    messages: [{ role: 'system', content: 'Describe the picture. Reply with one JSON object only.' }, { role: 'user', content: [{ type: 'text', text: 'Which colour and shape is this?' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }] }] }) });
+                const j = await r.json().catch(() => null); const m = j?.choices?.[0]?.message ?? {}; const z = (v) => JSON.stringify(v ?? null).replace(/\s+/g, ' ').slice(0, 110);
+                console.log(`image test (${name}): HTTP ${r.status} in ${Date.now() - t0} ms; finish ${j?.choices?.[0]?.finish_reason}; out tokens ${j?.usage?.completion_tokens}; content ${z(m.content)}; reasoning_content ${z(m.reasoning_content ?? m.reasoning)}; errors ${z(j?.errors)}`);
+              } catch (e) { console.log(`image test (${name}): FAILED in ${Date.now() - t0} ms: ${String(e?.message || e).slice(0, 150)}`); }
+            }
+          })();
+          JS
           REMOTE
           echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
 
@@ -487,6 +525,10 @@ jobs:
           P "select case when exists (select 1 from user_roles ur where ur.user_id = s.user_id and ur.role = 'admin') then 'admin' else 'staff' end, count(distinct s.user_id), count(*), count(*) filter (where s.refusals > 0) from push_subscriptions s join users u on u.id = s.user_id where u.status = 'active' group by 1"
           echo "== field people with a push subscription (field job assignees of the next 3 days: has one?)"
           P "select left(j.assigned_to::text, 8), bool_or(exists (select 1 from push_subscriptions s where s.user_id = j.assigned_to)), count(*) from field_jobs j where j.scheduled_at between now() - interval '1 day' and now() + interval '3 days' and j.assigned_to is not null group by 1"
+          echo "== field job notices to one assignee in the last 3 h (assignee prefix f25adc33): app events by code; push outbox by status; jobs acknowledged"
+          P "select e.code, count(*) from app_events e where e.created_at > now() - interval '3 hours' and e.payload ->> 'recipient_user_id' like 'f25adc33%' group by 1 order by 2 desc limit 20"
+          P "select coalesce(p.status, '?'), count(*) from push_outbox p where p.created_at > now() - interval '3 hours' and p.user_id::text like 'f25adc33%' group by 1"
+          P "select j.status, count(*) from field_jobs j where j.assigned_to::text like 'f25adc33%' and j.scheduled_at > now() - interval '12 hours' group by 1"
           echo "== owner WhatsApp: contacts active, outbox last 24 h by status"
           P "select count(*) from agent_wa_contacts where active"
           P "select case when sent_at is not null then 'sent' when failed_at is not null then 'failed' else 'waiting' end, count(*), max(tries) from agent_wa_outbox where created_at > now() - interval '24 hours' group by 1"
@@ -542,6 +584,82 @@ jobs:
           echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
           REMOTE
           echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"
+
+  call-volume:
+    # REQ-546: real call usage for the Quo plus forwarding versus Twilio-only cost comparison. Totals only (public logs).
+    if: inputs.action == 'call-volume'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Calls and minutes (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/cv.txt
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 60; }
+          echo "== calls per month (month, direction, missed, calls, minutes)"
+          P "select to_char(date_trunc('month', started_at), 'YYYY-MM'), direction, missed, count(*), round(sum(coalesce(duration_seconds, 0)) / 60.0) from phone_activity where kind = 'call' and started_at >= now() - interval '90 days' group by 1, 2, 3 order by 1, 2, 3"
+          echo "== last 90 days (calls, outside numbers, staff lines that took or made a call)"
+          P "select count(*), count(distinct thread_id), count(distinct staff_user_id) from phone_activity where kind = 'call' and started_at >= now() - interval '90 days'"
+          echo "== texts last 90 days (in, out)"
+          P "select count(*) filter (where direction = 'in'), count(*) filter (where direction = 'out') from phone_activity where kind = 'text' and started_at >= now() - interval '90 days'"
+          REMOTE
+          echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
+
+  id-check:
+    # REQ-1282: is the face comparison proven, and what did the ID check decide. Counts only (public logs).
+    if: inputs.action == 'id-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Face trials and ID decisions (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 60; }
+          echo "== face trials (kind, answer, pairs)"; P "select kind, answer, count(*) from id_face_trials group by 1, 2 order by 1, 2"
+          echo "== proven for the model in use, pairs still to try (20 at most)"; P "select app.id_face_proven(app.id_face_model()), jsonb_array_length(app.id_face_trial_due(20))"
+          echo "== ID decisions (decision, face, runs)"; P "select decision, face, count(*) from id_reviews group by 1, 2 order by 1, 2"
+          echo "== licence photos waiting on open bookings (side, day sent, read or not, photos)"; P "select u.kind, u.uploaded_at::date, coalesce((select r.quality || '/' || r.source from licence_reads r where r.upload_id = u.id order by r.created_at desc limit 1), 'never read'), count(*) from verification_uploads u join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and b.return_at > now() group by 1, 2, 3 order by 2, 1"
+          echo "== of those never read: photo fingerprint missing, car handed over (photos)"; P "select d.sha256 is null, b.handed_over_at is not null, count(*) from verification_uploads u join documents d on d.id = u.document_id join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and b.return_at > now() and not exists (select 1 from licence_reads r where r.upload_id = u.id) group by 1, 2"
+          echo "== licence reads by the image model (day, answered, calls)"; P "select created_at::date, ok, count(*) from provider_calls where purpose = 'licence_read' and created_at > now() - interval '12 days' group by 1, 2 order by 1, 2"
+          REMOTE
+          echo "::notice title=id-check::done"
+
+  agent-runs:
+    # REQ-1276: where the agents' API credit goes. Counts only (public logs): no titles, names or message text.
+    if: inputs.action == 'agent-runs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Agent runs per day, role and source (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 150; }
+          echo "== ledger"; cat /var/lib/carmacars-agents/spend.json 2>/dev/null; echo
+          echo "== runs per day (day, finished runs, done, hand_back, failed, distinct subjects)"
+          P "select finished_at::date::text, count(*), count(*) filter (where status = 'done'), count(*) filter (where status = 'handed_back'), count(*) filter (where status = 'failed'), count(distinct coalesce(split_part(source_ref, '@', 1), id::text)) from agent_escalations where finished_at >= '2026-12-14' group by 1 order by 1"
+          echo "== runs since Dec 14 by role and source (role, source, ref kind, runs, distinct subjects, max runs on one subject)"
+          P "with x as (select role, source, case when source = 'todo' then 'todo' else split_part(coalesce(source_ref, ''), ':', 1) end k, coalesce(split_part(source_ref, '@', 1), id::text) subj from agent_escalations where finished_at >= '2026-12-14') select role, source, k, count(*), count(distinct subj), (select max(c) from (select count(*) c from x y where y.role = x.role and y.source = x.source and y.k = x.k group by subj) z) from x group by 1, 2, 3 order by 4 desc limit 40"
+          echo "== subjects run 5 or more times since Dec 14 (role, source, ref kind, runs, results)"
+          P "select role, source, split_part(coalesce(source_ref, ''), ':', 1), count(*), string_agg(distinct status, ',') from agent_escalations where finished_at >= '2026-12-14' and source_ref is not null group by role, source, split_part(source_ref, '@', 1), 3 having count(*) >= 5 order by 4 desc limit 30"
+          echo "== To do runs since Dec 14 by role and To do type (role, type, runs, done, hand_back)"
+          P "select e.role, coalesce(t.task_type, '?'), count(*), count(*) filter (where e.status = 'done'), count(*) filter (where e.status = 'handed_back') from agent_escalations e left join tasks t on t.id::text = e.source_ref where e.source = 'todo' and e.finished_at >= '2026-12-14' group by 1, 2 order by 3 desc limit 40"
+          echo "== handbook size per role (characters of lessons)"
+          P "select r.role, (select sum(length(app.agent_lesson_text(l.scenes))) from academy_path_sections ps join academy_lessons l on l.section_id = ps.section_id where ps.path_code = app.agent_path(r.role)) from agent_roles r order by 1"
+          echo "== runs per hour of day Toronto since Dec 18 (hour, runs)"
+          P "select extract(hour from finished_at at time zone 'America/Toronto')::int, count(*) from agent_escalations where finished_at >= '2026-12-18' group by 1 order by 1"
+          echo "== queued now by role and priority"; P "select role, priority, count(*) from agent_escalations where status = 'queued' group by 1, 2 order by 1, 2"
+          echo "== container log: sweeps and takes per day (last 20000 lines)"
+          docker logs --tail 20000 carmacars-agents 2>&1 | awk '{d=substr($1,1,10)} / takes /{t[d]++} /sweep queued/{s[d]++} /handed back/{h[d]++} END{for(k in t) print k, "takes", t[k], "sweeps", s[k]+0, "paused hand-backs", h[k]+0}' | sort
+          REMOTE
+          echo "::notice title=agent-runs::done"
 
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
@@ -735,8 +853,12 @@ jobs:
           [[ "$aid" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::no active Admin found"; exit 1; }
           set +e
           w="-e STAFF_WORKERS=20 -e PUBLIC_WORKERS=60"; [ "${{ inputs.confirm }}" = LOAD-LOW ] && w="-e STAFF_WORKERS=4 -e PUBLIC_WORKERS=10"   # LOAD-LOW (REQ-561): a gentle run for a quiet hour
+          from=$(date -u +%FT%TZ)
           vps_ssh "sudo docker exec -i -e NODE_OPTIONS=--max-old-space-size=160 -e ADMIN_ID=$aid $w carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
           rc=${PIPESTATUS[0]}
+          # the errors this run caused get their own kind (7405), so the busy checks count only what happened by itself; 15 s for the last ones to land
+          sleep 15; to=$(date -u +%FT%TZ)
+          vps_ssh "sudo docker exec supabase-db psql -U supabase_admin -d postgres -XAtc \"update client_errors set kind = 'load_test' where kind = 'server' and created_at between '$from' and '$to' and (message ilike '%the database is busy%' or message ilike '%connection from connection pool%')\"" < /dev/null || echo "::warning::the errors of this run could not be marked as load_test"
           echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
           exit $rc
   map-tiles-status:

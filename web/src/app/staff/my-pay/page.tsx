@@ -32,7 +32,7 @@ export default async function MyPay() {
         <h2 className="d4" id="payee-st">Pay statements</h2>
         {s.statements.length ? <ul className="stack" data-testid="payee-statements">{s.statements.map((x, i) => (
           <li key={`${x.statement_number ?? x.period}-${x.currency}-${i}`} className="row"><span className="small"><b>{x.period}</b>{x.statement_number ? ` · ${x.statement_number}` : ''}</span>
-            <span className="small">{x.amount}, {payeeState(x)}</span></li>))}</ul>
+            <span className="small">{x.amount}, {payeeState(x)}{x.id && <> · <a className="link" href={`/files/pay_statement/${x.id}`}>PDF</a></>}</span></li>))}</ul>
           : <p className="small muted">Your final pay is worked out on the 10th for the month before.</p>}
       </section>
       <p><SignOutOrExit className="btn btn--ghost btn--sm" /></p>

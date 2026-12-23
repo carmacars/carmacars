@@ -1,13 +1,13 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { memo, startTransition as later, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CarCard } from '@/components/CarCard';
 import { DateRange } from '@/features/calendar/DateRange';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
 import { browserRpc } from '@/lib/browser-rpc';
 import { shortDate, torontoInstant, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money, plural } from '@/lib/format';
-import type { CarRow } from '@/lib/types';
+import type { ListCar } from '@/features/fleet/list-car';
 import { cardPhotoCap, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate } from '@/features/phone-gate/usePhoneGate';
 import { FleetQuiz } from '@/features/fleet/FleetQuiz';
@@ -21,7 +21,7 @@ import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity'
 import { FLEET as W, SEATS, SORTS, TRANS } from './fleet-copy';
 import { fleetRows, priceRange, type Avail } from './fleet-filter';
 
-type Props = { cars: CarRow[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null };
+type Props = { cars: ListCar[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null };
 
 // The server renders every car with the default filters (useSearchParams would leave only a skeleton in the
 // static HTML, and crawlers would see no car links). After hydration the address's filters and dates are
@@ -32,6 +32,29 @@ export function FleetBrowser(props: Props) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setQs(window.location.search); }, []);
   return <Browser key={qs ?? ''} {...props} p={new URLSearchParams(qs ?? '')} sync={qs !== null} />;
+}
+
+// REQ-318 (Dec 23): with about 180 cars, React took every card's photo and buttons in one go and the page did not answer a tap for
+// 0.7 s on a phone. The first cards are whole in the HTML; the ones after them start light (every name, link and price is
+// there, at the same size) and become whole a few at a time while the browser is idle.
+const FIRST = 12, STEP = 12;
+const FleetCard = memo(CarCard);
+type Row = { c: ListCar; busy: boolean; href: string; price?: string; unit?: string };
+function FleetCards({ rows, labels, photosMax }: { rows: Row[]; labels: Record<string, string>; photosMax: number }) {
+  const [whole, setWhole] = useState(FIRST);
+  const done = whole >= rows.length;
+  useEffect(() => {
+    if (done) return;
+    const idle = typeof window.requestIdleCallback === 'function';
+    const more = () => later(() => setWhole((n) => n + STEP));
+    const t = idle ? window.requestIdleCallback(more, { timeout: 500 }) : window.setTimeout(more, 60);
+    return () => { if (idle) window.cancelIdleCallback(t); else window.clearTimeout(t); };
+  }, [whole, done]);
+  return rows.map(({ c, busy, href, price, unit }, i) => (
+    <li key={c.slug} className={busy ? 'is-booked' : undefined}>
+      <FleetCard key={i < whole ? 'whole' : 'light'} light={i >= whole} c={c} labels={labels} tag="h2" eager={i === 0} href={href} booked={busy} photosMax={photosMax} price={price} unit={unit} />
+    </li>
+  ));
 }
 
 function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p: URLSearchParams; sync: boolean }) {
@@ -292,12 +315,8 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
             {hasDates && booked > 0 && !showBooked && <p className="alert"><span>{W.someBooked}</span> <button type="button" className="link" onClick={() => setShowBooked(true)}>{W.showAnyway}</button></p>}
             {loading && <ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div><div className="skeleton sk-title"></div><div className="skeleton sk-line" style={{ width: '40%' }}></div></li>)}</ul>}
             <ul className="fleet-grid" id="fleet-grid" hidden={!shown.length} aria-busy={loading || undefined}>
-              {shown.map(({ c, busy, a }) => (
-                <li key={c.slug} className={busy ? 'is-booked' : undefined}>
-                  <CarCard c={c} labels={labels} tag="h2" href={carHref(c.slug)} booked={busy} photosMax={cardPhotoCap(gate)}
-                    price={a ? money(a.rental_charge_cents) : undefined} unit={a ? W.card.days(a.billable_days) : undefined} />
-                </li>
-              ))}
+              <FleetCards rows={shown.map(({ c, busy, a }) => ({ c, busy, href: carHref(c.slug), price: a ? money(a.rental_charge_cents) : undefined, unit: a ? W.card.days(a.billable_days) : undefined }))}
+                labels={labels} photosMax={cardPhotoCap(gate)} />
             </ul>
             {!shown.length && (
               <div className="empty">

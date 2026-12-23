@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
-import { ipKey } from '@/lib/track/shared';
+import { ipKey, storedPage } from '@/lib/track/shared';
 import { env } from '@/lib/env';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { clientIp } from '@/lib/security/client-ip';
@@ -54,7 +54,7 @@ async function start(raw: unknown) {
   const seen = Array.isArray(q.seen) ? q.seen.filter((x): x is string => typeof x === 'string' && /^[a-z]{3,12}$/.test(x)).slice(0, 10) : [];
   // 0171: Play again on a replay prize (the database checks the play is this visitor's or this account's)
   const replay = typeof q.replay_of === 'string' && /^[0-9a-f]{64}$/.test(q.replay_of) ? { replay_of: q.replay_of } : {};
-  const p = { vid: q.vid, sid: typeof q.sid === 'string' && UUID.test(q.sid) ? q.sid : undefined, device: str(q.device, 10), path: str(q.path, 300), context: q.context === 'site' ? 'site' : 'booking', seen, dry: q.dry === true, ...replay };
+  const p = { vid: q.vid, sid: typeof q.sid === 'string' && UUID.test(q.sid) ? q.sid : undefined, device: str(q.device, 10), path: storedPage(q.path), context: q.context === 'site' ? 'site' : 'booking', seen, dry: q.dry === true, ...replay };
   const user = await currentUser().catch(() => null);
   try {
     const r = await rpc('server_game_start', { p: p as unknown as Json, p_user: user?.id }, SR);

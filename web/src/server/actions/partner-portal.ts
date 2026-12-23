@@ -94,6 +94,53 @@ export async function partnerPolicy(_: unknown, fd: FormData): Promise<R> {
   } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
 }
 
+/** REQ-1236 (7365): a rental agreement file (PDF, JPEG or PNG) of the partner, under its own folder of the documents bucket. */
+export async function partnerAgreementFile(_: unknown, fd: FormData): Promise<R> {
+  try {
+    const user = await requireOwnerUser();
+    const desk = (await rpc('server_partner_desk', { p_by: user.id }, SR)) as unknown as { partner: { id: string } };
+    const file = fd.get('file');
+    if (!(file instanceof File) || file.size === 0) return { ok: false, code: 'invalid', message: 'Choose the file.' };
+    if (file.size > 15_000_000) return { ok: false, code: 'invalid', message: 'The file must be under 15 MB.' };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const pdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+    const { jpg, png } = imageSniff(bytes);
+    if (!pdf && !jpg && !png) return { ok: false, code: 'invalid', message: 'Use a PDF, JPEG or PNG file.' };
+    const mime = pdf ? 'application/pdf' : jpg ? 'image/jpeg' : 'image/png';
+    const path = `partners/${desk.partner.id}/agreements/${randomUUID()}.${pdf ? 'pdf' : jpg ? 'jpg' : 'png'}`;
+    await (await storage()).put('documents', path, bytes, mime);
+    await portal('file_save', { kind: 'agreement', title: fd.get('title'), document: { path, sha256: await sha256Hex(bytes), mime } });
+    return { ok: true, data: null };
+  } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
+}
+
+/** The VINs pasted, or in a CSV or text file: every run of 17 letters and digits is read (the database refuses a bad one). */
+export async function partnerVinList(_: unknown, fd: FormData): Promise<R> {
+  try {
+    let text = String(fd.get('vins') ?? '');
+    const file = fd.get('file');
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 1_000_000) return { ok: false, code: 'invalid', message: 'The file must be under 1 MB.' };
+      text += `\n${await file.text()}`;
+    }
+    const vins = text.split(/[^A-Za-z0-9]+/).filter((w) => w.length === 17);
+    const other = text.split(/[\s,;]+/).filter((w) => w && w.length !== 17 && /^[A-Za-z0-9]{8,}$/.test(w));
+    if (!vins.length) return { ok: false, code: 'invalid', message: 'No VIN found. A VIN is 17 letters and digits.' };
+    if (other.length) return { ok: false, code: 'invalid', message: `Not a VIN (17 characters): ${other.slice(0, 5).join(', ')}` };
+    await portal('file_save', { kind: 'vin_list', vins, title: fd.get('title') });
+    return { ok: true, data: null };
+  } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
+}
+
+export async function partnerFileRemove(id: string): Promise<R> {
+  try { await portal('file_remove', { id }); return { ok: true, data: null }; } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
+}
+
+/** How the partner keeps track of availability, and where we find it. */
+export async function partnerAvailability(_: unknown, fd: FormData): Promise<R> {
+  try { await portal('availability', { method: fd.get('method'), detail: fd.get('detail') }); return { ok: true, data: null }; } catch (e) { return { ok: false, code: 'refused', message: msg(e) }; }
+}
+
 /** The partner's side of a booking agreement, with the signing session's drawn signature (the same steps as every portal signature). */
 export async function partnerSignBooking(spec: { id: string; sha: string; title: string }, input: PackageInput): Promise<PackageResult> {
   try {

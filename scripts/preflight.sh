@@ -83,6 +83,8 @@ step whats-new node scripts/check-whats-new.mjs
 step scheduled-runner node scripts/check-scheduled-runner.mjs
 step test-budget node scripts/check-test-budget.mjs
 step app bash -c 'cd apps/carmacars && node scripts/check-app.mjs'
+# REQ-1281: words outside a Text close the app on a phone; ci.yml runs the same check once the app packages are in
+[ -d apps/carmacars-native/node_modules/typescript ] && step app-words bash -c 'cd apps/carmacars-native && node scripts/check-words.mjs'
 # REQ-326 (Dec 20): a web style change left the native app's css.gen.ts stale twice; ci.yml fast runs the same check
 step css-native bash -c 'd="${TMPDIR:-/tmp}/cssdeps-$$"; npm i -s --no-save --no-package-lock --no-audit --no-fund --prefix "$d" css-tree@1.1.3 && cd apps/carmacars-native && NODE_PATH="$d/node_modules" node scripts/css-native.mjs --check; r=$?; rm -rf "$d"; exit $r'
 step guides-accuracy node scripts/check-guides-accuracy.mjs
@@ -130,8 +132,28 @@ else
   else echo "  ok    migrations and base files"; mkdir -p "$CACHE" && cp "$LOGS"/db-base/base.dump* "$CACHE/"; fi
 fi
 if [ -n "${DBF// /}" ] && [ -f "$LOGS/db-base/base.dump" ]; then
-  CARMACARS_TEST_PHASE=release CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_ONLY="$DBF" scripts/test.sh > "$LOGS/db-release.log" 2>&1
-  if [ $? -ne 0 ]; then echo "  FAIL  release files"; grep -E "^FAILED|WARNING:  FAIL" "$LOGS/db-release.log" | head -30 | sed 's/^/        /'; FAIL=1; else echo "  ok    release files: $DBF"; fi
+  # three lists at once, each on its own server (a 99_ file never needs another's data; a slice-with pair stays together):
+  # one after another they took 30 minutes (Dec 22). The longest files first, by supabase/tests/timings.json.
+  node -e '
+const fs = require("fs"); const t = JSON.parse(fs.readFileSync("supabase/tests/timings.json", "utf8")); const secs = t.files ?? t;
+const list = process.argv.slice(1); const groups = []; const of = {};
+for (const f of list) {
+  const p = "supabase/tests/" + f; const m = fs.existsSync(p) && /slice-with: (99_\S+\.sql)/.exec(fs.readFileSync(p, "utf8").slice(0, 2000));
+  const g = m && of[m[1]] ? of[m[1]] : { files: [], s: 0 };
+  if (!g.files.length) groups.push(g);
+  g.files.push(f); g.s += Number(secs[f]) || 5; of[f] = g;
+}
+const lanes = [0, 1, 2].map(() => ({ files: [], s: 0 }));
+for (const g of groups.sort((a, b) => b.s - a.s)) { const l = lanes.sort((a, b) => a.s - b.s)[0]; l.files.push(...g.files); l.s += g.s; }
+console.log(lanes.filter((l) => l.files.length).map((l) => l.files.join(" ")).join("\n"));' $DBF > "$LOGS/db-lanes.txt"
+  n=0; pids=()
+  while IFS= read -r lane; do
+    n=$((n + 1))
+    CARMACARS_TEST_PHASE=release CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_ONLY="$lane" scripts/test.sh > "$LOGS/db-release-$n.log" 2>&1 < /dev/null &
+    pids+=($!)
+  done < "$LOGS/db-lanes.txt"
+  BAD=0; for pid in "${pids[@]}"; do wait "$pid" || BAD=1; done
+  if [ "$n" = 0 ] || [ "$BAD" = 1 ]; then echo "  FAIL  release files"; grep -hE "^FAILED|WARNING:  FAIL|ERROR:" "$LOGS"/db-release-*.log | head -30 | sed 's/^/        /'; FAIL=1; else echo "  ok    release files: $DBF"; fi
 fi
 
 if [ "$E2E" = 1 ] && [ -n "${E2EF// /}" ]; then

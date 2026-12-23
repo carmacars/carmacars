@@ -5,8 +5,8 @@ CC-10023 (a Yukon XL) was marked returned on Dec 15 while the renter still had i
 - One check now guards every offer, approval, car change, confirmation and booking: a car on rent past its return time, or marked returned with no person having seen it back, takes nothing until a person extends the rental or confirms the return. It names the booking in the refusal. Agents send offers as before and pass the same check.
 - A renter's own "I returned it" report no longer completes the trip by itself. It waits for staff Confirm on the existing To do (setting self_return_auto_complete turns the old behaviour back on).
 - A booking closed from a message, and a returned booking whose renter then writes or calls as if she still has the car, raise a Fleet To do "Is the car really back?". Marking it done frees the car.
-- A rental out for 2 days with no renter signature raises a Fleet To do.
-- Migration 7366.
+- A rental out for 2 days with no renter signature raises a Fleet To do, once: marked done, it does not come back (7367, Dec 22).
+- Migrations 7366, 7367.
 
 ## Guides
 - No guide change: two new Fleet To do types and a refusal message; no button, menu or page changed

@@ -39,7 +39,9 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
     // r40 (2423): every discount code the renter holds
     rpc('server_my_discounts' as never, { p_user: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as SavedDiscount[]).catch(() => [] as SavedDiscount[])]);
   if (!r.enabled || !r.renter) {
-    return <><ChromePageHeader title="Rewards" purpose="Points on every rental." /><section className="pt-card"><p>{r.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</p></section></>;
+    return <><ChromePageHeader title="Rewards" purpose="Points on every rental." /><section className="pt-card"><p>{r.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</p></section>
+      {/* REQ-1253: as in the app, the game plays before the first request; its points wait for the account */}
+      <RewardsGame userId={user.id} portal="renter" /></>;
   }
   const l = r.ladder ?? null;
   const lv = l ? ladderView(l) : null;

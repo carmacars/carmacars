@@ -97,7 +97,7 @@ def build():
     ], head=['Role', 'Schedule'])
     g.steps([
         f'Clock in when you start and out when you stop. A clock-in more than 10 minutes after your start counts as late.',
-        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. If you work in person in Ontario, 4% vacation pay is added and CPP, EI and income tax come off; enter your legal name, SIN and a void cheque on Profile. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved.',
+        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. If you work in person in Ontario, 4% vacation pay is added and CPP, EI and income tax come off; enter your legal name, SIN and a void cheque on Profile. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved. In Sales they are on Profile, under Pay details.',
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
@@ -128,6 +128,7 @@ def build():
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',
     ], shot=S('va-cs/04-booking-review-desktop', 0, 60, 1440, 1060, pins=[(3, 1000, 300), (4, 1380, 1040)]))
+    g.warn('Never trust only what a renter says about dates, prices, payments or promises. Before you confirm or change one, check the booking or offer, the agreement, the payments and our own messages and calls. If our records do not show it, say what they show and ask an Admin. The agents follow the same rule.')
     g.tip('Reply within 5 minutes: send the offer, or ask the renter what you need. That is the "First reply in opening hours" measure on your scorecard. Requests waiting longer show in red.')
     g.para('Opening a request takes it for you: the others see "Being answered by" your name and cannot answer it until you send, decline or leave (20 minutes, renewed while you work). One someone else holds shows who, with the buttons off; it opens to you when their claim runs out, or ask an Admin to take it over. Sales: a request from the website shows "Opens to you at" a time for its first 15 minutes, and a To do task says when it opens; after that whoever opens it first answers it, customer service included.')
 
@@ -233,6 +234,7 @@ def build():
     ])
 
     g.task('Check renter documents', 'The renter\'s licence photos, selfie and proof of coverage, before the handover.')
+    g.tip('The site checks what is printed on each licence within minutes. You compare the face: the selfie must be the person in the licence photo. The task says whether only the face is left, or what else is wrong. An ID still waiting 2 hours before the pickup alerts Admins every 10 minutes until someone takes it.')
     g.steps([
         f'Open the task "identity documents or coverage proof to review", or open the booking: {B("Review")} shows the documents of any booking being arranged or under way, with no task needed.',
         'Every licence image, selfie and proof of coverage of the booking is on one screen, with what to check written once above them: the selfie matches, no alteration, the coverage is active to the return date.',

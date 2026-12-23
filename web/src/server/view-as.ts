@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { auth, type SessionUser } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { readToken } from '@/server/links';
+import { demoGameRead } from '@/features/view-as/demo';
 import { ADMIN_AREA_HEADER, VIEW_AS_COOKIE } from '@/lib/security/view-as-guard';
 
 // "View as": an Admin opens another person's portal, read only. The choice is a signed (LINK_SIGNING_KEY),
@@ -76,7 +77,7 @@ export const isViewAsRead = (fn: string) => READS.test(fn);
 /** For the database layer: is this call made for the person being viewed, and is it a write? */
 export function refusedForViewAs(v: ViewAs, fn: string, args: Record<string, unknown>, userId: string | undefined): boolean {
   const forTarget = userId === v.target.id || args.p_by === v.target.id || args.p_user === v.target.id;
-  return forTarget && !isViewAsRead(fn);
+  return forTarget && !isViewAsRead(fn) && !demoGameRead(v.target.email, fn, args);
 }
 
 /** The person's access token for this render (made once). */

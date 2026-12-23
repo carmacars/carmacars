@@ -68,8 +68,12 @@ if [ -f $t/anthropic.env ] && grep -q '^CARMA_ANTHROPIC_KEY=.' $t/anthropic.env;
     echo "[agents] Anthropic key updated on the server"
   fi
 fi
-for kv in CARMA_SITE=https://carmacars.ca CARMA_CREDIT_USD=150; do
+for kv in CARMA_SITE=https://carmacars.ca; do
   grep -q "^\${kv%%=*}=" $APP/agents.env || { echo "\$kv" >> $APP/agents.env; changed=1; }
+done
+# REQ-1276 (Abbas Dec 22: "the agents have to last a month with the \$200"): these are set on every install, not only when absent
+for kv in CARMA_CREDIT_USD=200 CARMA_PAUSE_PERCENT=95 CARMA_DAILY_USD=6; do
+  grep -qxF "\$kv" $APP/agents.env || { { grep -v "^\${kv%%=*}=" $APP/agents.env || true; echo "\$kv"; } > $APP/agents.env.new; install -m 600 $APP/agents.env.new $APP/agents.env; rm -f $APP/agents.env.new; changed=1; }
 done
 grep -q '^CARMA_KEY_' $APP/agents.env || { APP=$APP ROLES="\$ROLES" $APP/make-keys.sh; changed=1; }
 if [ -f $t/browser-secrets.env ]; then
@@ -111,7 +115,7 @@ if [ ! -d $APP ]; then echo "not installed"; exit 0; fi
 echo "keys set: \$(sed -n 's/^\(CARMA_[A-Z_]*\)=.\+/\1/p' $APP/agents.env | tr '\n' ' ')"
 echo "ledger: \$(cat $ST/spend.json 2>/dev/null || echo 'no run yet')"
 docker ps -a --format 'container: {{.Names}} {{.Status}}' | grep carmacars-agents || echo "container: not created"
-docker logs --tail 40 carmacars-agents 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g' || true
+docker logs --tail 40 carmacars-agents 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g; s/ \(takes\|handed back\) \(AG-[0-9]*\).*/ \1 \2/' || true
 echo "connector relay errors (last 10):"; tail -n 10 $ST/relay.log 2>/dev/null || echo "  none"
 REMOTE
 }
@@ -124,7 +128,7 @@ cd $APP
 grep -q '^CARMA_ANTHROPIC_KEY=.' agents.env || { echo "[agents] no Anthropic key on the server yet"; exit 1; }
 was=0; docker ps --format '{{.Names}}' | grep -qx carmacars-agents && { was=1; docker compose stop 2>&1 | tail -1; }
 trap '[ \$was = 1 ] && docker compose start 2>&1 | tail -1' EXIT
-docker compose run --rm --no-deps -T agents node agent.mjs $flag 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g'
+docker compose run --rm --no-deps -T agents node agent.mjs $flag 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g; s/ \(takes\|handed back\) \(AG-[0-9]*\).*/ \1 \2/'
 REMOTE
 }
 

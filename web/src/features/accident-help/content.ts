@@ -58,6 +58,15 @@ export const findScenario = (s: string) => ACCIDENT_SCENARIOS.find((x) => x.slug
 export const scenarioTitle = (name: string, city?: string) => `Car accident, ${name}${city ? ` in ${city}` : ' in Ontario'}: what to do and who to call`;
 export const scenarioLead = (lead: string, city?: string) =>
   `${lead} Then call CarmaCars before anyone else about the car${city ? ` in ${city}` : ''}: we help with your claim, tow the car, repair it at our body shop and bring you a replacement rental, often billed to the insurer.`;
+/** The search result of a scenario page: a title of at most 70 characters and a description of 70 to 170, in whole sentences. */
+export function scenarioMeta(x: { name: string; lead: string }, city?: string): { title: string; description: string } {
+  const short = `Car accident, ${x.name}${city ? ` in ${city}` : ' in Ontario'}`;
+  const title = [`${scenarioTitle(x.name, city)} | CarmaCars`, `${short}: what to do | CarmaCars`, `${short} | CarmaCars`, short].find((t) => t.length <= 70) ?? short;
+  const end = ` Then call CarmaCars${city ? ` in ${city}` : ''} for the claim, towing, repairs and a rental car.`;
+  let lead = '';
+  for (const part of x.lead.split(/(?<=\.) /)) { const next = lead ? `${lead} ${part}` : part; if (next.length + end.length > 170) break; lead = next; }
+  return { title, description: `${lead}${end}`.trim() };
+}
 
 /** Every address of the family, for the pages sitemap file (static: no database read can fail it). */
 export const ACCIDENT_PATHS: string[] = [ACCIDENT_HUB, ...ACCIDENT_CITIES.map((c) => cityPath(c.slug)), ...ACCIDENT_INSURERS.map((i) => insurerPath(i.slug)),

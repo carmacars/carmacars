@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { absUrl } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
+import { ownSrcSet } from '@/lib/photo-fit';
 import { approxNote, credit, heightAt, imageObjectLd, largest, photoAlt, pickFor, sizePath, srcSet, type GenericPhoto, type StockPhoto } from './stock-photos';
 
 // The licensed stock photos on the pages (migration 0149; docs/changes/2026-10-24-seo-photos.md): one read per page
@@ -54,7 +55,7 @@ export function StockFigure({ p, alt, className = '', main = false, sizes = '(mi
   return (
     <figure className={`vp-photo ${className}`.trim()} data-testid="stock-photo">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={absUrl(sizePath(p, w))} srcSet={srcSet(p, absUrl)} sizes={sizes} width={w} height={heightAt(p, w)} alt={alt} decoding="async"
+      <img src={absUrl(sizePath(p, w))} srcSet={ownSrcSet({ path: sizePath(p, w), width: w }, absUrl) ?? srcSet(p, absUrl)} sizes={sizes} width={w} height={heightAt(p, w)} alt={alt} decoding="async"
         {...(main ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
       <PhotoCredit p={p} note={note} />
     </figure>

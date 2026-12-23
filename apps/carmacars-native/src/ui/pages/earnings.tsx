@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { money } from '@/logic/format';
@@ -194,7 +194,7 @@ export function Earnings({ data }: { data: CalcData | null }) {
               [W.fees, e.fees !== null ? <Text key="f" style={s.line}>−<Running cents={e.fees} style={s.line} /></Text> : <Text key="f" style={s.line}>{W.feesQuoted}</Text>],
               ...(after && after.costs > 0 ? [[W.ownCosts, <Text key="o" style={s.line}>−<Running cents={after.costs} style={s.line} /></Text>],
                 [W.left, <Text key="l" style={s.line}>{after.left < 0 ? '−' : ''}<Running cents={Math.abs(after.left)} style={s.line} /></Text>]] : [])].map(([k, v], i) => (
-              <Row key={i} style={s.lineRow}><Text style={[type.small, { color: color.quiet, flex: 1 }]}>{k}</Text>{v}</Row>))}
+              <Row key={i} style={s.lineRow}><Text style={[type.small, { color: color.quiet, flex: 1 }]}>{k as string}</Text>{v as ReactNode}</Row>))}
             {insurance ? (
               <View style={s.ins} testID="ecalc-insurance-box">
                 <Text style={[type.small, { color: color.white }]}><Text style={{ fontFamily: font.semi }}>{W.insFleet}</Text>{W.insLine(fees.insurance_cents !== null ? dollars(fees.insurance_cents) : null, fees.tracker_cents !== null ? dollars(fees.tracker_cents) : null)}</Text>

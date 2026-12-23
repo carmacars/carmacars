@@ -35,6 +35,9 @@ test('state: won and lost first, then handled, the outcome, new or open', () => 
 test('contact links: tel, sms and mailto, or none', () => {
   assert.deepEqual(contactLinks({ phone: '+1 (416) 555-0142', email: 'a@example.test' }), { call: 'tel:+14165550142', text: 'sms:+14165550142', email: 'mailto:a@example.test' });
   assert.deepEqual(contactLinks({ phone: null, email: null }), { call: null, text: null, email: null });
+  // REQ-1280: no staff Email opens the person's own mail app: the lead's sends from CarmaCars, the tables open the lead
+  for (const f of ['LeadActions.tsx', '../games/GameLeads.tsx', '../capture/CapturedContacts.tsx', '../../app/staff/owners/[id]/page.tsx'])
+    assert.doesNotMatch(readFileSync(join(import.meta.dirname, f), 'utf8'), /mailto:\$\{|href=\{links\.email\}/, f);
 });
 
 test('list query: only known values reach the database; the fixed type wins', () => {

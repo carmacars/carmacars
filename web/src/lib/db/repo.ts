@@ -3,6 +3,8 @@ import { env } from '@/lib/env';
 import { hostingTarget } from '@/lib/platform/runtime';
 import type { Database, Json } from './types';
 import { staffPool } from './postgrest';
+import { sharedRead } from './shared-read';
+export { sharedRead };
 
 // The one way the app reaches the database: by calling a function in the public schema, as one
 // of the three API roles, exactly as PostgREST would. Two backends:
@@ -133,38 +135,19 @@ const SHARED_READS = new Set<string>([
   'fleet', 'fleet_popular_ids', 'app_links', 'site_studio_covers', 'site_cutouts', 'stock_photos_generic', 'review_summary', 'public_reviews',
   // REQ-939 (Dec 12): the earnings calculator's numbers on /list-your-car, read on every render (first byte 1.2 s, LCP 10.8 s)
   'owner_calc_data',
+  // REQ-318 (Dec 23): /book priced the whole fleet for its car list on every render (0.85 s, first byte 1.2 s), and /cars read its make lists
+  'booking_cars', 'coverage_affiliate_public', 'vehicle_makes', 'vehicle_fleet_makes',
   // REQ-899: a car page's calendar, read through /api/availability when the browser's own read failed twice
   'public_vehicle_calendar'
 ]);
-const SHARED_TTL_MS = 5 * 60_000;
 /** REQ-847: a car published, priced or taken off shows within a minute (the other shared reads: SHARED_TTL_MS) */
 // REQ-899: the cars free for a pair of dates, the same for every visitor: kept 60 s (search_available prices every car, 2.5 s on an idle database)
-const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
+const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
 /** r50 hotfix 2 (Nov 25: hundreds of "site_settings_public gave up" and "vehicle_tiers gave up" after each restart of the
  *  website): a shared read is one call for every visitor, and with no copy yet in memory (a restart) every page waits on
  *  it. It gets longer than a page's own read (ANON_DEADLINE_MS) to come back while the database is busy, so one slow
  *  moment does not fail every page at once; the front serves kept copies to visitors meanwhile (ORIGIN_WAIT_MS). */
 const SHARED_DEADLINE_MS = 20_000;
-const SHARED_STALE_MS = 24 * 3600_000;
-const shared = new Map<string, { at: number; value?: unknown; pending?: Promise<unknown> }>();
-/** One shared read: fresh for SHARED_TTL_MS, refreshed by one caller at a time, the last good value on an error. */
-export async function sharedRead(key: string, load: () => Promise<unknown>, now = Date.now(), ttlMs = SHARED_TTL_MS): Promise<unknown> {
-  const e = shared.get(key);
-  const has = e !== undefined && 'value' in e;
-  if (has && now - e.at < ttlMs) return e.value;
-  if (e?.pending) return has ? e.value : e.pending;
-  const entry = e ?? { at: 0 };
-  const p = load().then(
-    (v) => { entry.at = Date.now(); entry.value = v; entry.pending = undefined; return v; },
-    (err) => { entry.pending = undefined; if ('value' in entry && Date.now() - entry.at < SHARED_STALE_MS) return entry.value; if (!('value' in entry)) shared.delete(key); throw err; }
-  );
-  entry.pending = p;
-  if (has) p.catch(() => {});
-  shared.set(key, entry);
-  if (shared.size > 2000) shared.delete(shared.keys().next().value as string);
-  return has ? entry.value : p;
-}
-
 /** Functions the browser may call through the local bridge (the same set anon may execute). */
 export const BROWSER_FUNCTIONS = new Set<FnName>([
   'public_vehicle_calendar', 'quote_booking', 'addons_for_car', 'search_available', 'record_cookie_choice', 'record_cookie_notice', 'cookie_choice', 'handover_places', 'chat_poll', 'chat_typing',

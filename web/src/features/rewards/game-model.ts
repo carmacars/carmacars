@@ -6,6 +6,14 @@ export interface GameState { on: boolean; cap: number; played_today: number; lef
   prizes: GamePrize[]; recent: Array<{ at: string; game: string; points: number }> }
 export interface GamePlay extends GameState { id: string; game: string; prize: GamePrize; credited: boolean }
 
+/** REQ-1253: the game in an Admin's preview of a portal, which is read only: a practice game drawn on the screen, any game the
+ *  database deals here (never pump, a public game only) with any prize of the table. No server call, no points, no play used. */
+export function practicePlay(s: GameState, games: readonly string[], r: () => number = Math.random): GamePlay {
+  const pick = <T,>(l: readonly T[]): T => l[Math.min(l.length - 1, Math.floor(r() * l.length))]!;
+  return { ...s, id: 'practice', game: pick(games.filter((g) => g !== 'pump')), prize: pick(s.prizes), credited: false };
+}
+export const PRACTICE = { line: 'Preview: play as often as you like. Nothing is saved.', won: 'Practice game: no points were added.' };
+
 /** The line under the Play button. */
 export function gameLine(s: Pick<GameState, 'on' | 'left' | 'cap'>): string {
   if (!s.on) return 'The games are off for now.';

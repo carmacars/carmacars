@@ -1,8 +1,9 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { SeoShell } from '@/features/seo/Shell';
 import { seoMeta } from '@/features/seo/meta';
 import { getMaintenance } from '@/features/seo/depth-data';
+import { closestPath } from '@/features/vehicles/data';
 import { rpc } from '@/lib/db/repo';
 import { money } from '@/lib/format';
 import { getClasses, getFleet, getSettings } from '@/lib/site';
@@ -17,6 +18,14 @@ const load = cache(async (make: string, model: string, year: string, city: strin
   // a database error is a server error (5xx, the crawler retries), never a 404: Googlebot drops a page it is told is gone (Dec 6: every page here answered 404 after the 5 s timeout)
   return ((await rpc('rent_vs_own_page', { p_make: make, p_model: model, p_year: Number(year), p_city: city as string })) ?? null) as unknown as Page | null;
 });
+/** REQ-858, incident 697: a page we no longer have (a town that is not a city page, a model's old spelling) answers with the closest one: the
+ *  model year here, else the car's own page. A real 404 only when we have neither. */
+async function moved(make: string, model: string, year: string, city: string | null): Promise<never> {
+  const y = city ? await load(make, model, year, null) : null;
+  const to = y ? pathOf(y) : await closestPath(make, model, year);
+  if (to) permanentRedirect(to);
+  notFound();
+}
 const pathOf = (p: Page) => `/rent-vs-own/${p.make_slug}/${p.model_slug}/${p.year}${p.city ? `/${p.city.slug}` : ''}`;
 
 export async function rvoMeta(make: string, model: string, year: string, city: string | null) {
@@ -29,7 +38,7 @@ export async function rvoMeta(make: string, model: string, year: string, city: s
 }
 export async function RentVsOwn({ make, model, year, city }: { make: string; model: string; year: string; city: string | null }) {
   const p = await load(make, model, year, city);
-  if (!p) notFound();
+  if (!p) return moved(make, model, year, city);
   const [s, fleet, classes, maint] = await Promise.all([getSettings(), getFleet().catch(() => []), getClasses(), getMaintenance(p.make, p.catalog?.vclass ?? null)]);
   const { lines, insurance, msrp } = ownLines({ ...p, maintenance: maint }, p.year);
   const total = lines.reduce((n, l) => n + l.monthly_cents, 0);

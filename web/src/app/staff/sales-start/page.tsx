@@ -28,9 +28,9 @@ export default async function SalesStart() {
           <div className="row" style={{ gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary btn--sm" href={`/staff/academy/${st.path}`}>Continue the Sales path</Link>
             <Act ops action="finance_sales_optin" payload={{ on: false }} label="Stop" testId="sales-off" refresh={R} confirm="Take the Sales path off your academy?" /></div></>
         : <><p className="small">You do sales too. Your Sales pages are in the menu.</p>
-          <p className="row" style={{ gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/requests">Requests and offers</Link>
+          <div className="row" style={{ gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/requests">Requests and offers</Link>
             <Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/my-sales">My sales numbers</Link>
-            <Act ops action="finance_sales_optin" payload={{ on: false }} label="Stop doing sales" testId="sales-off" refresh={R} confirm="Stop doing sales? The Sales pages close." /></p></>}
+            <Act ops action="finance_sales_optin" payload={{ on: false }} label="Stop doing sales" testId="sales-off" refresh={R} confirm="Stop doing sales? The Sales pages close." /></div></>}
     </Card>
   </>);
 }
