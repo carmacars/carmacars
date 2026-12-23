@@ -70,8 +70,9 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
     if (!w) return;
     const signs = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
     const off = () => signs.forEach((e) => window.removeEventListener(e, record));
-    function record() {
-      off();
+    // a second later, so a tap or key on "Opt out" is recorded as that choice alone; a page left sooner records on the next one
+    function record() { off(); setTimeout(store, 1000); }
+    function store() {
       const have = current(w!.version);
       if (have?.choice !== 'implied' || !have.wait) return;
       writeCookie(CHOICE, encodeURIComponent(JSON.stringify({ version: have.version, choice: have.choice, analytics: have.analytics })));

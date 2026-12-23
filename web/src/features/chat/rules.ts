@@ -51,7 +51,9 @@ export function datesIn(text: string, today: string): string[] {
   for (const m of t.matchAll(/(?<![\d/-])(\d{4})\/(\d{1,2})\/(\d{1,2})(?![\d/])/g)) take(m.index!, m.index! + m[0].length, validDate(+m[1]!, +m[2]!, +m[3]!));
   for (const m of t.matchAll(/(?<![\d/-])(\d{1,2})([/-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-])/g)) if (free(m.index!, m.index! + m[0].length)) take(m.index!, m.index! + m[0].length, slashed(today, +m[1]!, +m[3]!, +m[4]! < 100 ? 2000 + +m[4]! : +m[4]!));
   const short = [...t.matchAll(/(?<![\d/$.-])(\d{1,2})\/(\d{1,2})(?![\d/%])/g)].filter((m) => m[0] !== '24/7' && free(m.index!, m.index! + m[0].length));
-  for (const m of short) if (short.length > 1 || /\b(from|on|pick ?up|drop ?off|return|until|till|to|by|date)\b[\s:]*(date|is|on|for|the|\s|:)*$/.test(t.slice(0, m.index!))) take(m.index!, m.index! + m[0].length, slashed(today, +m[1]!, +m[2]!));
+  // "is the tank 1/2 or 3/4 full" names no day
+  const fuel = /\b(tank|fuel|gas|full|empty)\b/.test(t);
+  for (const m of short) if (!(fuel && /^(1\/[2348]|2\/3|[357]\/8|3\/4)$/.test(m[0])) && (short.length > 1 || /\b(from|on|pick ?up|drop ?off|return|until|till|to|by|date)\b[\s:]*(date|is|on|for|the|\s|:)*$/.test(t.slice(0, m.index!)))) take(m.index!, m.index! + m[0].length, slashed(today, +m[1]!, +m[2]!));
   // "dec 10 to 14", "dec 10-14", "december 10 until dec 14"
   for (const m of t.matchAll(new RegExp(`\\b${MON}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:-|–|to|until|till|through|thru)\\s*(?:${MON}\\.?\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b`, 'g'))) {
     if (!free(m.index!, m.index! + m[0].length)) continue;
@@ -254,6 +256,9 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   // asked for both dates again, then "I do not want to repeat myself")
   if (!slots.range && slots.pickup && datesIn(text, f.today).length) {
     if (slots.pickup < f.today) return { action: 'reply', reply: 'That pickup date has already passed. What are your pickup and return dates?' };
+    if (/\b(return(ing)?|bring(ing)? (it|the car) back|drop(ping)? (it |the car )?off|until|till|back (on|by))\b/i.test(text) && !/\b(pick(ing)? ?(it |the car )?up|start(ing)?|from)\b/i.test(text)) {
+      return { action: 'reply', reply: `Return on ${slots.pickup}, got it. What day would you like to pick the car up? If you already have the car, say so and a team member will help you here.` };
+    }
     return { action: 'reply', reply: `Pickup on ${slots.pickup}, got it${slots.car ? `: ${carLine(slots.car)}` : ''}. What day will you bring the car back? Then I check it is free and give you the total with HST.` };
   }
 

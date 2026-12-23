@@ -21,6 +21,9 @@ grant execute on function app.chat_facts_only(chat_conversations) to service_rol
 
 select pg_temp.patch_fn('app.server_chat_visitor_message(text, text)'::regprocedure,
   $o$'staff_replied', false,$o$, $n$'staff_replied', false, 'facts_only', v_on and app.chat_facts_only(c),$n$);
+-- the automatic words answer nobody's To do: the chat still needs the person's reply, and stays on the list of leads with no answer
+select pg_temp.patch_fn('app.chat_needs_reply(chat_conversations)'::regprocedure,
+  $o$and m.sender in ('visitor', 'staff', 'ai')$o$, $n$and m.sender in ('visitor', 'staff', 'ai') and not coalesce((m.meta ->> 'waiting')::boolean, false)$n$);
 select pg_temp.patch_fn('app.server_chat_ai_reply(text, jsonb)'::regprocedure,
   $o$if c.status <> 'ai' or$o$, $n$if (c.status <> 'ai' and not (coalesce((p ->> 'facts_only')::boolean, false) and app.chat_facts_only(c))) or$n$);
 
@@ -37,5 +40,9 @@ select pg_temp.patch_fn('app.lead_unanswered(timestamptz, integer)'::regprocedur
   $o$and not app.sender_is_automated(t.number, a.body)$o$, $n$and not app.sender_is_automated(t.number, a.body) and not app.message_is_closing(a.body)$n$);
 select pg_temp.patch_fn('app.lead_unanswered(timestamptz, integer)'::regprocedure,
   $o$and not exists (select 1 from chat_messages r where r.conversation_id = c.id and r.sender in ('ai', 'staff') and r.at > m.at)$o$,
-  $n$and not exists (select 1 from chat_messages r where r.conversation_id = c.id and r.sender in ('ai', 'staff') and r.at > m.at)
-     and not app.message_is_closing(m.body) and (c.status <> 'closed' or app.chat_has_contact(c))$n$);
+  $n$and not exists (select 1 from chat_messages r where r.conversation_id = c.id and r.sender in ('ai', 'staff') and r.at > m.at and not coalesce((r.meta ->> 'waiting')::boolean, false))
+     and (c.status <> 'closed' or app.chat_has_contact(c))$n$);
+
+-- the newest message that asks something: "ok thanks" after an unanswered question does not hide the question
+select pg_temp.patch_fn('app.lead_unanswered(timestamptz, integer)'::regprocedure,
+  $o$mm.sender = 'visitor' order by mm.id desc$o$, $n$mm.sender = 'visitor' and not app.message_is_closing(mm.body) order by mm.id desc$n$);

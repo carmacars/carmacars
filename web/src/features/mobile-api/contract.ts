@@ -9,6 +9,7 @@
 import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
 export type { ScreenDoc, SNode } from './screen.ts';
+export { SKIN_HEADER } from './screen.ts';
 import { OWNER_CARS } from './routes/owner-cars.ts';
 import { OWNER_MONEY } from './routes/owner-money.ts';
 import { OWNER_DOCS } from './routes/owner-docs.ts';

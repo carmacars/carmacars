@@ -3,7 +3,7 @@
 // database's own pricing functions, and its reply may only repeat amounts those calls returned (guardrails.ts). It
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
-import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnCase, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
 import { POLICY_TOPICS, policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
@@ -238,7 +238,7 @@ export async function aiAnswer(deps: AgentDeps, input: AgentInput): Promise<stri
 /** The answer the site already has in words (the policies and the common questions), or null. REQ-1145: also used while a chat waits for a
  *  person, so "can I pay the deposit with a debit card?" is answered at once and not left for hours. */
 export function knownAnswer(f: ChatFacts, input: Pick<AgentInput, 'text' | 'history'>): { reply: string; topic: string } | null {
-  if (escalationFor(input.text)) return null;
+  if (escalationFor(input.text) || isOwnCase(input.text)) return null;
   const a = policyReply(f, input.text, faqReply(f, input.text)) ?? faqReply(f, input.text);
   const c = a && checkReply(a.reply, replyContext(f, [], input.history));
   return a && c && c.ok ? { reply: c.text, topic: a.topic } : null;

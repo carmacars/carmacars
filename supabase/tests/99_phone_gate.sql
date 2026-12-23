@@ -205,4 +205,9 @@ select test.eq('only the known answer is kept, and the chat still waits', (selec
 update chat_conversations set status = 'human', assigned_to = (select user_id from user_roles where role = 'admin' limit 1) where id = test.id('pg-chat-w');
 select app.server_chat_ai_reply(repeat('7', 64), '{"body": "Not kept.", "facts_only": true}');
 select test.ok('a chat a person took gets no automatic answer', not exists (select 1 from chat_messages where conversation_id = test.id('pg-chat-w') and body = 'Not kept.'));
+insert into chat_messages (conversation_id, sender, body, at, meta) values (test.id('pg-chat-w'), 'visitor', 'Can I get the van tomorrow?', now() + interval '2 minutes', '{}'),
+  (test.id('pg-chat-w'), 'ai', 'By card or e-Transfer.', now() + interval '3 minutes', '{"waiting": true}'), (test.id('pg-chat-w'), 'visitor', 'ok thanks', now() + interval '4 minutes', '{}'),
+  (test.id('pg-chat-w'), 'ai', 'By card or e-Transfer.', now() + interval '5 minutes', '{"waiting": true}');
+select test.ok('the automatic words do not take the chat off the person''s list', (select app.chat_needs_reply(c) from chat_conversations c where c.id = test.id('pg-chat-w')));
+select test.eq('and "ok thanks" does not hide the question before it', (select body from app.lead_unanswered(now() + interval '20 minutes') where entity_id = test.id('pg-chat-w')), 'Can I get the van tomorrow?');
 select test.eq('a closing word is not a lead waiting', (select string_agg(app.message_is_closing(b)::text, ',' order by n) from (values (1, 'Ok'), (2, 'Okay thanks!'), (3, 'ok is it free?'), (4, 'Luxury?')) v(n, b)), 'true,true,false,false');

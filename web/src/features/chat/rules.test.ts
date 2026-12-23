@@ -35,6 +35,7 @@ describe('dates', () => {
     assert.deepEqual(rangeIn('Pickup date 12/23/2026.  Return date 12/30/2026', '2026-12-22'), { from: '2026-12-23', to: '2026-12-30' });
     assert.deepEqual(rangeIn('23/12/2026 - 30/12/26', '2026-12-22'), { from: '2026-12-23', to: '2026-12-30' });
     assert.deepEqual(rangeIn('12/23 to 1/2', '2026-12-22'), { from: '2026-12-23', to: '2027-01-02' });
+    assert.deepEqual(datesIn('is the tank 1/2 or 3/4 full', '2026-12-22'), []);
     assert.deepEqual(datesIn('from 23rd December 2026', '2026-12-22'), ['2026-12-23']);
     for (const no of ['are you open 24/7', 'call 416/555/1234', 'is it 1/2 price']) assert.deepEqual(datesIn(no, '2026-12-22'), [], no);
   });
@@ -58,8 +59,13 @@ describe('chat in plain code', () => {
     assert.equal(calls.length, 1);
     assert.match(knownAnswer(FACTS, { history: [], text: 'I just wanted to know if I could use a debit card to pay the deposit instead of a credit card because I don\'t have one in my name.' })?.reply ?? '', /e-Transfer|card/);
     assert.equal(knownAnswer(FACTS, { history: [], text: 'okay so where is he' }), null);
+    // the visitor's own case waits for the person
+    for (const text of ['Why was my deposit taken twice?', 'Where is my deposit?', 'you charged my credit card twice', 'I got a parking ticket', 'I still haven\'t received the deposit back']) assert.equal(knownAnswer(FACTS, { history: [], text }), null, text);
     assert.equal(knownAnswer(FACTS, { history: [], text: 'No one contacted me yet' })?.topic, 'offer_status');
     assert.equal(planStep(FACTS, { history: [], text: 'Yes' }).action, 'reply');
+    // one date said to be the return is not taken for the pickup
+    assert.match((planStep(FACTS, { history: [], text: 'return date 2026-12-30' }) as { reply: string }).reply, /^Return on 2026-12-30/);
+    assert.match((planStep(FACTS, { history: [], text: 'pickup 2026-12-30' }) as { reply: string }).reply, /^Pickup on 2026-12-30/);
   });
   it('quotes a named car on dates through the pricing tool, then asks for the details', async () => {
     calls.length = 0;
