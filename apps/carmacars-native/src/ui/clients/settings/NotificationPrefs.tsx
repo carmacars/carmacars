@@ -48,7 +48,8 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
     setBusy((b) => new Set(b).add(key));
     setMsg(null);
     const pl = p.idp === 'np-partner' ? partnerOf(ctx.path) : null;
-    const r = p.save ? await p.save(change) : pl ? await fn<PrefState>('settings.savePartnerNotifyPref', { id: pl[1], key: decodeURIComponent(pl[2]!), change })
+    // on a page from the website `save` is that page's server action: a description here, not a function
+    const r = typeof p.save === 'function' ? await p.save(change) : pl ? await fn<PrefState>('settings.savePartnerNotifyPref', { id: pl[1], key: decodeURIComponent(pl[2]!), change })
       : await fn<PrefState>('settings.saveNotifyPref', { user: p.initial.user_id ?? null, portal: p.initial.portal, change });
     setBusy((b) => { const n = new Set(b); n.delete(key); return n; });
     if (r.ok) { saved.current = r.data; setS(r.data); setMsg({ ok: true, text: done }); } else { setS(saved.current); setMsg({ ok: false, text: r.message }); }

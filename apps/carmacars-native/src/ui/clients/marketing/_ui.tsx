@@ -10,6 +10,7 @@ import { useAct } from '../act';
 import { takePhoto, photoProblem } from '@/native';
 import { color, space, type } from '@/theme';
 import { Chip, Notice, Small, Wrap } from '@/ui/kit';
+import { LongPick, MANY } from '../money/parts';
 
 export type Msg = { ok: boolean; text: string } | null;
 export const MsgNotice = ({ m }: { m: Msg }) => (m ? <Notice tone={m.ok ? 'ok' : 'bad'}>{m.text}</Notice> : null);
@@ -103,6 +104,7 @@ export async function shareFile(uri: string, type: string) {
 
 /** One choice of a few (the website's select), as chips. */
 export function Pick<T extends string>({ label, value, options, onChange, testID }: { label?: string; value: T; options: Array<[T, string]>; onChange: (v: T) => void; testID?: string }) {
+  if (options.length > MANY) return <LongPick label={label} value={value} options={options} onChange={onChange} testID={testID} />;
   return (
     <View style={{ marginBottom: space.md }}>
       {label ? <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text> : null}
