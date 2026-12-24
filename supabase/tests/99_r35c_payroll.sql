@@ -162,7 +162,7 @@ select test.throws('My pay opens nothing else: a field read is refused', format(
 update staff_reimbursements set status = 'declined', decline_reason = 'prx test: nothing owed' where staff_id = test.id('prx_gone');
 select test.eq('once nothing is owed My pay closes by itself', app.my_roles(test.id('prx_gone')) ->> 'payee_only', 'false');
 select test.throws('and its door call is refused', format($$select app.door(%L, 'aal1', 'ops_read', 'payee_summary')$$, test.id('prx_gone')), 'Nothing is owed');
--- REQ-1283 (7446): once paid, My pay stays open for the statements for a year, and pay details can no longer be changed
+-- REQ-1283 (7581): once paid, My pay stays open for the statements for a year, and pay details can no longer be changed
 insert into field_pay_runs (period_start, period_end, status) values (date '2019-03-01', date '2019-03-31', 'draft');
 insert into field_pay_lines (run_id, staff_id, currency, rate_cents, commission_cents, gross_cents, status, method, paid_on)
 select id, test.id('prx_gone'), 'CAD', 2000, 5000, 5000, 'paid', 'bank_transfer', app.today() - 10 from field_pay_runs where period_start = date '2019-03-01';
