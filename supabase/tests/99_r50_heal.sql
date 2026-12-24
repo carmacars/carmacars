@@ -220,7 +220,7 @@ select test.eq('REQ-1303 the runs too', (select string_agg(r ->> 'required', ' '
 begin;
 update academy_sections set title = title || ' (new)', blurb = 'Changed', updated_at = now();
 update academy_lessons set title = left('New: ' || title, 100), updated_at = now();
-update academy_questions set prompt = left('Changed: ' || prompt, 400), answer = 0, updated_at = now() where section_id in (select section_id from academy_path_sections where path_code = 'field');
+update academy_questions set prompt = left('Changed: ' || prompt, 400), answer = case when options ->> 0 is distinct from joke then 0 else 1 end, updated_at = now() where section_id in (select section_id from academy_path_sections where path_code = 'field');
 insert into academy_questions (section_id, sort, prompt, options, answer) select section_id, 990, 'A new question', '["a", "b"]', 1 from academy_path_sections where path_code = 'field';
 update program_settings set academy_pass_bps = 10000;
 select test.gf_state() as gf_after \gset
