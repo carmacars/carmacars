@@ -32,16 +32,16 @@ export function ConnectForm({ partnerId, connected, locationId, hint }: { partne
     });
   };
   return (
-    <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="crm-connect-form">
-      <div className="ad-fields">
-        <div className={`field ad-field ad-field--wide${errs.token ? ' has-error' : ''}`}>
+    <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="crm-connect-form">
+      <div className="adm-fields">
+        <div className={`field adm-field adm-field--wide${errs.token ? ' has-error' : ''}`}>
           <label className="label" htmlFor={`${idp}-tok`}>{connected ? `New Private Integration token (replaces the one ending ${hint ?? '????'})` : 'Their Private Integration token'}</label>
           <input id={`${idp}-tok`} className="input" type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)}
             placeholder="pit-..." aria-invalid={errs.token ? true : undefined} aria-describedby={`${idp}-tokh`} data-testid="crm-token" />
           <p className="hint" id={`${idp}-tokh`}>Kept in the vault. Never shown again, never emailed, never in the code.</p>
           {errs.token && <p className="error" role="alert">{errs.token}</p>}
         </div>
-        <div className={`field ad-field${errs.location_id ? ' has-error' : ''}`}>
+        <div className={`field adm-field${errs.location_id ? ' has-error' : ''}`}>
           <label className="label" htmlFor={`${idp}-loc`}>Their location ID</label>
           <input id={`${idp}-loc`} className="input" type="text" autoComplete="off" spellCheck={false} value={loc} onChange={(e) => setLoc(e.target.value)}
             aria-invalid={errs.location_id ? true : undefined} aria-describedby={`${idp}-loch`} data-testid="crm-location" />
@@ -70,12 +70,12 @@ export function RunButtons({ partnerId, connected }: { partnerId: string; connec
     router.refresh();
   });
   return (
-    <div className="ad-inline">
-      <div className="ad-actions">
+    <div className="adm-inline">
+      <div className="adm-actions">
         <><button className="btn btn--ghost btn--sm" type="button" disabled={pending || !connected} onClick={() => go('test')} data-testid="crm-test" aria-describedby="why-partnercrmclient-74">{pending ? 'Working' : 'Test connection'}</button><WhyDisabled id="why-partnercrmclient-74" why={((!connected)) ? 'Connect the partner first: paste their token above' : null} /></>
         <><button className="btn btn--primary btn--sm" type="button" disabled={pending || !connected} onClick={() => go('sync')} data-testid="crm-sync-now" aria-describedby="why-partnercrmclient-75">{pending ? 'Working' : 'Run sync now'}</button><WhyDisabled id="why-partnercrmclient-75" why={((!connected)) ? 'Connect the partner first: paste their token above' : null} /></>
       </div>
-      {msg && <p className={`small ${msg.tone === 'error' ? 'ad-err' : ''}`} role={msg.tone === 'ok' ? 'status' : 'alert'} data-testid="crm-run-result">{msg.text}</p>}
+      {msg && <p className={`small ${msg.tone === 'error' ? 'adm-err' : ''}`} role={msg.tone === 'ok' ? 'status' : 'alert'} data-testid="crm-run-result">{msg.text}</p>}
     </div>
   );
 }
@@ -84,7 +84,7 @@ export function CopyField({ label, value, testId }: { label: string; value: stri
   const idp = useId().replace(/:/g, '');
   const [copied, setCopied] = useState(false);
   return (
-    <div className="field ad-field ad-field--wide">
+    <div className="field adm-field adm-field--wide">
       <label className="label" htmlFor={`${idp}-v`}>{label}</label>
       <div className="row">
         <input id={`${idp}-v`} className="input" readOnly value={value} onFocus={(e) => e.currentTarget.select()} data-testid={testId} />

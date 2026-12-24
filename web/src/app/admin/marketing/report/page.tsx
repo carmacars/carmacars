@@ -1,4 +1,5 @@
 import { pageMeta } from '@/features/seo/meta';
+import '@/features/visitors/history.css';
 import { QuickRange } from '@/components/QuickRange';
 import { torontoToday } from '@/lib/nav/range';
 import { GetForm } from '@/components/GetForm';

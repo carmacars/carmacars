@@ -102,13 +102,13 @@ export function Commissions({ c, own, compact, rowAction }: { c: StaffCommission
       ]} /></More></div>
       <Table<CommissionRow & Record<string, unknown>> testId="commission-rows" caption="Commissions" rows={c.rows as Array<CommissionRow & Record<string, unknown>>} rowKey={(r) => r.id}
         empty={own ? 'No commissions yet. Mark a rental "I sourced this client" when you found the renter.' : 'No commissions yet.'} cols={[
-          { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <>{r.booking_number}{r.what ? <span className="ad-sub">{r.what}</span> : null}</> },
+          { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <>{r.booking_number}{r.what ? <span className="adm-sub">{r.what}</span> : null}</> },
           { key: 'month_label', label: 'Month' },
           { key: 'rental_days', label: 'Days', num: true, render: (r) => (r.kind === 'commission' ? r.rental_days : '') },
-          { key: 'base_cents', label: 'Rental charge and add-ons', num: true, render: (r) => (r.scheme === 'recruit_flat' ? '' : <>{$(r.base_cents)}{Number(r.addon_base_cents ?? 0) > 0 ? <span className="ad-sub" data-testid="commission-addons">incl. {$(r.addon_base_cents)} add-ons</span> : null}</>) },
-          { key: 'rate_bps', label: 'Rate', num: true, render: (r) => <>{r.scheme === 'recruit_flat' ? 'flat' : pctBps(r.rate_bps)}{r.work_mode ? <span className="ad-sub">{r.work_mode === 'remote' ? 'remote' : 'in person'}</span> : null}</> },
+          { key: 'base_cents', label: 'Rental charge and add-ons', num: true, render: (r) => (r.scheme === 'recruit_flat' ? '' : <>{$(r.base_cents)}{Number(r.addon_base_cents ?? 0) > 0 ? <span className="adm-sub" data-testid="commission-addons">incl. {$(r.addon_base_cents)} add-ons</span> : null}</>) },
+          { key: 'rate_bps', label: 'Rate', num: true, render: (r) => <>{r.scheme === 'recruit_flat' ? 'flat' : pctBps(r.rate_bps)}{r.work_mode ? <span className="adm-sub">{r.work_mode === 'remote' ? 'remote' : 'in person'}</span> : null}</> },
           { key: 'amount_cents', label: 'Commission', num: true, render: (r) => $(r.amount_cents) },
-          { key: 'status', label: 'Status', className: 'wrap', render: (r) => <span data-testid={`commission-status-${r.booking_number}-${r.kind}`}>{statusWords(r)}{r.reason ? <span className="ad-sub">{r.reason}</span> : null}{r.note ? <span className="ad-sub">{r.note}</span> : null}</span> },
+          { key: 'status', label: 'Status', className: 'wrap', render: (r) => <span data-testid={`commission-status-${r.booking_number}-${r.kind}`}>{statusWords(r)}{r.reason ? <span className="adm-sub">{r.reason}</span> : null}{r.note ? <span className="adm-sub">{r.note}</span> : null}</span> },
           ...(rowAction ? [{ key: 'act', label: 'Actions', render: (r: CommissionRow & Record<string, unknown>) => rowAction(r) }] : [])]} />
       {c.months && c.months.length > 0 && (
         <div data-testid="commission-months"><h3 className="va-duty-h">By month</h3>

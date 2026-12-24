@@ -23591,6 +23591,8 @@ export type Database = {
           opened_at: string | null;
           emailed_at: string | null;
           extension_id: string | null;
+          saved_hold_key: string | null;
+          saved_hold_at: string | null;
         };
         Insert: {
           id?: string;
@@ -23617,6 +23619,8 @@ export type Database = {
           opened_at?: string | null;
           emailed_at?: string | null;
           extension_id?: string | null;
+          saved_hold_key?: string | null;
+          saved_hold_at?: string | null;
         };
         Update: {
           id?: string;
@@ -23643,6 +23647,8 @@ export type Database = {
           opened_at?: string | null;
           emailed_at?: string | null;
           extension_id?: string | null;
+          saved_hold_key?: string | null;
+          saved_hold_at?: string | null;
         };
         Relationships: [];
       };
@@ -43694,6 +43700,7 @@ export type Database = {
       server_deposit_reauth_begin: { Args: { p_deposit: string }; Returns: Json };
       server_deposit_reauth_due: { Args: { p_limit?: number }; Returns: Json };
       server_deposit_reauth_finish: { Args: { p: Json }; Returns: Json };
+      server_deposit_unclear: { Args: never; Returns: Json };
       server_dispute_airwallex_sent: { Args: { p_by: string; p_pack: string; p: Json }; Returns: Json };
       server_dispute_airwallex_target: { Args: { p_by: string; p_booking: string }; Returns: Json };
       server_dispute_evidence: { Args: { p_pack: string }; Returns: Json };
@@ -44002,11 +44009,15 @@ export type Database = {
       server_payreq_card_refused: { Args: { p_id: string }; Returns: boolean };
       server_payreq_debit_deposit: { Args: { p_id: string }; Returns: number };
       server_payreq_facts: { Args: { p_token_sha256: string }; Returns: Json };
+      server_payreq_hold_match: { Args: { p_id: string; p_intent: string; p_key?: string }; Returns: string };
       server_payreq_hold_required: { Args: { p_id: string; p_card: Json }; Returns: number };
       server_payreq_hold_reset: { Args: { p_id: string; p_intent: string; p_amount: number }; Returns: undefined };
       server_payreq_opened: { Args: { p_token_sha256: string }; Returns: undefined };
       server_payreq_reader: { Args: { p_id: string }; Returns: Json };
       server_payreq_reader_fail: { Args: { p_id: string; p_reason: string }; Returns: Json };
+      server_payreq_saved_card: { Args: { p_id: string }; Returns: Json };
+      server_payreq_saved_claim: { Args: { p_id: string }; Returns: Json };
+      server_payreq_saved_release: { Args: { p_id: string }; Returns: undefined };
       server_payreq_settle: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_settle_pre0202: { Args: { p_id: string; p_intent: Json }; Returns: Json };
       server_payreq_settle_pre0203: { Args: { p_id: string; p_intent: Json }; Returns: Json };

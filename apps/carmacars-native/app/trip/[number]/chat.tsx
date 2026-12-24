@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { when } from '@/logic/format';
 import { color, radius, space, type } from '@/theme';
 import { Busy, Button, Empty, Failed, Notice } from '@/ui/kit';
 import { loadTrip, type TripData } from '@/trip-data';
+import { PullActions } from '@/ui/screen/pull-actions';
 import { ASK } from '@/logic/renter/shared';
 
 // The trip's messages with the CarmaCars team: the same thread as on the booking's page. New messages are read every
@@ -30,10 +30,17 @@ export default function Chat() {
   if (!trip.data) return <Failed message={trip.error ?? 'The messages could not be loaded.'} onRetry={trip.reload} />;
   const msgs = trip.data.messages;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['bottom', 'left', 'right']}>
+    <View style={{ flex: 1, backgroundColor: color.white }}>
       <Stack.Screen options={{ title: `Messages · ${number}` }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-        <FlatList ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: space.lg, gap: space.sm, flexGrow: 1 }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+        <PullActions onRefresh={trip.reload} refreshing={trip.refreshing} testID="trip-chat" rawFooter footer={<>
+          {error ? <View style={{ paddingHorizontal: space.lg }}><Notice tone="bad">{error}</Notice></View> : null}
+          <View style={s.bar}>
+            <TextInput value={text} onChangeText={setText} placeholder={online ? 'Write a message' : 'No connection'} placeholderTextColor={color.muted} multiline maxLength={4000} accessibilityLabel="Your message" style={s.input} editable={online} testID="message" />
+            <Button label="Send" onPress={() => void send()} busy={busy === 'send'} disabled={text.trim().length < 2 || !online} style={{ marginBottom: 0, minWidth: 84 }} testID="send" />
+          </View>
+        </>} list={(pl) => (
+        <FlatList {...pl} ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: space.lg, gap: space.sm, flexGrow: 1 }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={<Empty title="No messages yet" body="Ask us anything about this trip. We answer here and by alert." />}
           renderItem={({ item }) => {
             const mine = item.direction === 'inbound';
@@ -43,14 +50,9 @@ export default function Chat() {
                 <Text style={{ fontSize: 11, color: mine ? '#F3C6C9' : color.muted }}>{mine ? 'You' : item.from} · {when(item.at)}</Text>
               </View>
             );
-          }} />
-        {error ? <View style={{ paddingHorizontal: space.lg }}><Notice tone="bad">{error}</Notice></View> : null}
-        <View style={s.bar}>
-          <TextInput value={text} onChangeText={setText} placeholder={online ? 'Write a message' : 'No connection'} placeholderTextColor={color.muted} multiline maxLength={4000} accessibilityLabel="Your message" style={s.input} editable={online} testID="message" />
-          <Button label="Send" onPress={() => void send()} busy={busy === 'send'} disabled={text.trim().length < 2 || !online} style={{ marginBottom: 0, minWidth: 84 }} testID="send" />
-        </View>
+          }} />)}>{null}</PullActions>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 const s = StyleSheet.create({

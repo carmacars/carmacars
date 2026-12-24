@@ -61,7 +61,7 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
       <VinScan prefix="vin-list-scan" onVin={(vin) => { setText((t) => (t.split(/[\s,;]+/).includes(vin) ? t : `${t.trim() ? `${t.replace(/\s+$/, '')}\n` : ''}${vin}`)); setRows(null); setMade(null); }} />
       <Button label="Or a file (CSV or text)" variant="outline" testID="vin-list-file" onPress={() => void pickTextFile().then((f) => { if (!f.ok) { if (f.message) setErr(f.message); return; } setText(f.text); setRows(null); setMade(null); })} />
       <Button label={pending && !rows ? 'Reading the VINs' : 'Preview'} variant="outline" busy={pending && !rows} disabled={!text.trim()} onPress={() => void preview()} testID="vin-list-preview" />
-      {!text.trim() ? <Small>Type the message first</Small> : null}
+      {!text.trim() ? <Small>Paste, scan or photograph a VIN first</Small> : null}
       {extra > 0 ? <Small>Only the first {VIN_LIST_MAX} are read; {extra} more were left for the next list.</Small> : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}
       {rows ? rows.map((r, i) => (

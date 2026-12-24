@@ -60,7 +60,7 @@ export async function ProfitExtras({ userId, aal, level, id, sp, base, claimId, 
           { key: 'cents', label: 'Amount', num: true, render: (r) => $(r.cents) }, { key: 'tax_cents', label: 'Tax', num: true, render: (r) => $(r.tax_cents) },
           { key: 'paid_by', label: 'Paid by', render: (r) => paidByLabel(String(r.paid_by)) }, { key: 'claim_number', label: 'Claim' },
           { key: 'receipt', label: 'Receipt', render: (r) => (r.receipt ? <a className="link" href={`/api/staff/profit-extras?receipt=${String(r.id)}`} target="_blank" rel="noreferrer">View</a> : '') },
-          { key: 'act', label: '', render: (r) => <span className="ad-actions"><RepairCostForm partners={x.partners ?? []} claims={x.claims} edit={r as never} refresh={refresh} />
+          { key: 'act', label: '', render: (r) => <span className="adm-actions"><RepairCostForm partners={x.partners ?? []} claims={x.claims} edit={r as never} refresh={refresh} />
             <Act ops action="repair_cost_void" payload={{ id: r.id }} label="Remove" variant="danger" fields={[{ name: 'reason', label: 'Why' }]} refresh={refresh} /></span> }]} />
       </Card>
       {!claimId && <p className="small muted">Kickbacks are the money received on partner invoices, before HST, on the day it came in.</p>}

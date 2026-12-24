@@ -2,7 +2,7 @@ import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
-import { answer, answerFailed, personFirst, staffNote, type VisitorMessageState } from '@/server/chat';
+import { answer, answerFailed, answerWaiting, personFirst, staffNote, type VisitorMessageState } from '@/server/chat';
 import { pausedNote } from '@/features/chat/reply-path';
 import { chatAutoReplyOn } from '@/server/auto-reply';
 import { foreignOrigin } from '@/lib/security/same-origin';
@@ -53,6 +53,8 @@ export async function POST(req: Request) {
             try { await answer(token, st, text); }
             catch (e) { await answerFailed(token, st, e).catch(() => undefined); }
           });
+        } else if (st.facts_only && (await chatAutoReplyOn())) {
+          after(async () => { await answerWaiting(token, st, text).catch((e: unknown) => console.error('chat waiting answer', e instanceof Error ? e.message : e)); });
         } else if (st.status === 'ai' && st.ai_reason === 'off') {
           await staffNote(token, pausedNote(st.reason ?? 'the AI assistant is turned off'));
           await rpc('server_chat_handoff', { p_token: token, p_reason: st.reason ?? 'the AI assistant is turned off' }, SR);

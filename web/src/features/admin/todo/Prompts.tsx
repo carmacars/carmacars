@@ -55,7 +55,7 @@ function Control({ p }: { p: Prompt }) {
       return p.claim && !p.claim.mine ? go(`/admin/bookings/${encodeURIComponent(p.booking_number!)}?tab=review`, 'Open', tid, 'ghost') : go(`/admin/bookings/${encodeURIComponent(p.booking_number!)}?tab=review`, 'Answer it', tid);
     case 'changes':
       return (
-        <span className="ad-actions">
+        <span className="adm-actions">
           <Act action="approve_change" payload={{ request: p.request_id }} label="Approve" variant="primary" confirm="The renter is told and the booking changes as they asked." refresh={R} testId={`${tid}-approve`} />
           <Act action="decline_change" payload={{ request: p.request_id }} label="Decline" fields={[{ name: 'reason', label: 'Reason the renter sees', type: 'text', required: true }]} refresh={R} testId={`${tid}-decline`} />
           {go(`/admin/bookings/${encodeURIComponent(p.booking_number!)}?tab=changes`, 'Details', `${tid}-open`, 'ghost')}
@@ -86,7 +86,7 @@ function Control({ p }: { p: Prompt }) {
     }
     case 'forms':
       return (
-        <span className="ad-actions">
+        <span className="adm-actions">
           <Act ops action="form_verify" payload={{ template: p.template_id }} label="Checked: use for owners" variant="primary" testId={tid} refresh={['/admin', '/admin/settings/forms']}
             confirm="Owners' forms of this kind that are not signed yet are filled again from the official PDF, and owners sign that instead of the data sheet. Preview it filled for a car first if you have not." />
           {go(`/admin/settings/forms#${encodeURIComponent(p.form_code ?? '')}`, 'Preview it', `${tid}-preview`, 'ghost')}
@@ -107,7 +107,7 @@ function Control({ p }: { p: Prompt }) {
       return (
         <Pop label="Open" title={p.title} testId={tid}>
           {p.why && <p className="small">{p.why}</p>}
-          <div className="ad-actions">
+          <div className="adm-actions">
             {href !== '/admin/tasks' && go(href, 'Go to where it is done', `${tid}-go`)}
             <Act action="task_complete" payload={{ id: p.task_id }} label="Done" variant={href === '/admin/tasks' ? 'primary' : 'ghost'} fields={[{ name: 'note', label: 'What you did (optional)' }]} refresh={R} testId={`${tid}-done`} />
             <Act action="task_snooze" payload={{ id: p.task_id }} label="Later" fields={[{ name: 'until', label: 'Bring it back', type: 'datetime', required: true, value: inADay() }, { name: 'reason', label: 'Waiting for', required: true }]} refresh={R} testId={`${tid}-later`} />

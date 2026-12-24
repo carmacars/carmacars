@@ -43,7 +43,7 @@ export default function Trips() {
           {/* past three numbers, the count and the list folded (the site's LinkedNotice) */}
           <P>{n > 0 && n <= 3 ? `${n === 1 ? 'Request' : 'Requests'} ${l.bookings.join(', ')} ${n === 1 ? 'is' : 'are'} now in your trips. ` : ''}{n > 3 ? `${n} requests are now in your trips. ` : ''}
             {l.drivers > 0 ? `You are named as a driver on ${l.drivers === 1 ? 'a booking' : `${l.drivers} bookings`}; see below. ` : ''}</P>
-          {n > 3 ? <Text accessibilityRole="button" accessibilityState={{ expanded: numbersOpen }} onPress={() => setNumbersOpen(!numbersOpen)} style={[type.small, { color: color.red, textDecorationLine: 'underline' }]} testID="linked-numbers">Show the numbers</Text> : null}
+          {n > 3 ? <Button label={numbersOpen ? 'Hide the numbers' : 'Show the numbers'} variant="text" size="sm" testID="linked-numbers" onPress={() => setNumbersOpen(!numbersOpen)} /> : null}
           {n > 3 && numbersOpen ? <Appear><Small>{l.bookings.join(', ')}</Small></Appear> : null}
           <Button label="Got it" variant="text" size="sm" busy={!!seen.busy} testID="linked-seen"
             onPress={() => void seen.act('seen', () => api.call('renter.linkedSeen')).then((r) => { if (r.ok) home.reload(); })} />

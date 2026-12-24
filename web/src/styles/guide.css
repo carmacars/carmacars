@@ -144,12 +144,12 @@
 /* ------------------------------------------------------------------ print: the layout of the PDF guides */
 @media print {
   @page { size: letter; margin: 0.6in 0.65in 0.75in; }
-  html, body, .pt, .pt__body, .ad, .ad__frame, .ad__main, .fd, main, .gd, .gd-body, .gd-sec { background: var(--white) !important; }
+  html, body, .pt, .pt__body, .adm, .adm__frame, .adm__main, .fd, main, .gd, .gd-body, .gd-sec { background: var(--white) !important; }
   body { font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .site-header, .site-footer, .skip, .pt__top, .ad__rail, .fd__top, .fd__frame > nav, .portal-switch, .cookie-banner, .gd-noprint, .gd-banner,
+  .site-header, .site-footer, .skip, .pt__top, .adm__rail, .fd__top, .fd__frame > nav, .portal-switch, .cookie-banner, .gd-noprint, .gd-banner,
   .view-as-banner, [data-view-as-banner] { display: none !important; }
-  .ad__frame, .gd { display: block !important; }
-  .wrap, .container, .ad__main, .pt__body, .fd__frame { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .adm__frame, .gd { display: block !important; }
+  .wrap, .container, .adm__main, .pt__body, .fd__frame { max-width: none !important; padding: 0 !important; margin: 0 !important; }
   .gd-hidden { display: revert !important; }
   .gd-cover { display: flex; flex-direction: column; justify-content: space-between; height: 9.4in; break-after: page; background: var(--black) !important; color: var(--white); padding: 0.55in; margin: -0.1in 0 0; }
   .gd-cover .gd-wm { font: 800 24pt/1 var(--font-display); letter-spacing: -0.045em; }

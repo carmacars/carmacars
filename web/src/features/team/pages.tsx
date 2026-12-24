@@ -21,12 +21,12 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
         {!r.manager_passed ? <div className="alert alert--warn stack" role="status" data-testid="team-followups-locked"><span className="alert__title">Pass the Manager section first</span>
             <span>{r.followups_waiting ? `${r.followups_waiting} follow-up${r.followups_waiting === 1 ? ' is' : 's are'} waiting. ` : ''}The academy&apos;s Manager section teaches how to follow up, coach, escalate and check hours. Pass it to open your follow-ups.</span>
             <p><Link prefetch={false} className="btn btn--primary" href={r.manager_section} data-testid="team-manager-section">Open the Manager section</Link></p></div>
-          : r.followups.length === 0 ? <p className="ad-empty">Nothing to follow up. New ones come when someone stalls in the academy, has onboarding steps open, misses a shift or a job, or was below a KPI target last week.</p>
-          : <ul className="ad-list" data-testid="team-followup-list">{r.followups.map((f) => (
+          : r.followups.length === 0 ? <p className="adm-empty">Nothing to follow up. New ones come when someone stalls in the academy, has onboarding steps open, misses a shift or a job, or was below a KPI target last week.</p>
+          : <ul className="adm-list" data-testid="team-followup-list">{r.followups.map((f) => (
             <li key={f.id} className="stack" data-testid={`team-followup-${f.id}`}>
-              <span><b>{f.name}</b> · {FOLLOWUP_LABEL[f.kind]}{f.overdue ? <span className="ad-flag ad-flag--red"> Overdue: sent to the Admins</span> : <span className="small muted"> · due {t(f.due_at)}</span>}</span>
+              <span><b>{f.name}</b> · {FOLLOWUP_LABEL[f.kind]}{f.overdue ? <span className="adm-flag adm-flag--red"> Overdue: sent to the Admins</span> : <span className="small muted"> · due {t(f.due_at)}</span>}</span>
               <span className="small">{f.detail}</span>
-              <span className="ad-actions">
+              <span className="adm-actions">
                 <ContactButtons phone={f.phone} name={f.name} testId={`team-followup-contact-${f.id}`} />
                 <Act ops action="team_followup_done" payload={{ id: f.id }} label="Mark followed up" variant="primary" title={`Followed up with ${f.name}`} submitLabel="Save" refresh={['/staff/team']} done="Followed up."
                   testId={`team-followup-done-${f.id}`} fields={[{ name: 'note', label: 'What you agreed', type: 'textarea', required: true, placeholder: 'For example: two sections by Friday' }]} />
@@ -71,7 +71,7 @@ export async function TeamMemberPage({ userId, aal, id }: { userId: string; aal:
     <>
       <PageHead title={m.name} kicker={<><Link prefetch={false} className="link" href="/staff/team">My team</Link> · read only</>} purpose={m.functions.map(label).join(', ')} />
       <Card title="At a glance" testId="team-member-facts">
-        <ul className="ad-list">
+        <ul className="adm-list">
           <li><span>Hours, last 7 days</span><span className="num">{hoursWords(m.minutes_7d)}</span></li>
           <li><span>Academy</span><span>{academyWords(m.academy)}</span></li>
           <li><span>Pay owed (pay lines {$(m.pay.pay_lines_cents)}, commissions {$(m.pay.commission_cents)})</span><span className="num">{$(owedCents(m.pay))}{m.pay.held ? ' (held until the whole academy is passed)' : ''}</span></li>
@@ -79,7 +79,7 @@ export async function TeamMemberPage({ userId, aal, id }: { userId: string; aal:
           <li><span>Last on</span><span>{t(m.last_seen_at) || 'Not yet'}</span></li>
         </ul>
       </Card>
-      {score ? <Scorecard s={score} /> : <p className="ad-empty">No KPIs for this role yet.</p>}
+      {score ? <Scorecard s={score} /> : <p className="adm-empty">No KPIs for this role yet.</p>}
       <Card title="Field jobs (last 14 days and next 7)" testId="team-member-jobs">
         <Table rows={m.jobs as unknown as Array<TeamMember['jobs'][number] & Record<string, unknown>>} testId="team-jobs" empty="No field jobs in this window." cols={[
           { key: 'at', label: 'When', render: (j) => t(j.at) }, { key: 'kind', label: 'Job', render: (j) => label(j.kind) }, { key: 'status', label: 'Status', render: (j) => label(j.status) },

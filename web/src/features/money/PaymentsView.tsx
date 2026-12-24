@@ -36,7 +36,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
         { k: 'Refunded', v: $(sum('out')) }
       ]} /></More>
       {/* a base with its own query (Admin: /admin/money?tab=day) keeps it: a GET form drops the action's query */}
-      <GetForm className="ad-filters pay-filters" action={base.split('?')[0]!} data-testid="payments-filters" data-guide="payments-filters">
+      <GetForm className="adm-filters pay-filters" action={base.split('?')[0]!} data-testid="payments-filters" data-guide="payments-filters">
         {[...new URLSearchParams(base.split('?')[1] ?? '')].map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <QuickRange base={base.split('?')[0]!} keep={{ ...Object.fromEntries(new URLSearchParams(base.split('?')[1] ?? '')), ...Object.fromEntries(new URLSearchParams(q.toString())) }} from={l.from} to={l.to} today={torontoToday()} customId="pay-from-input" />
         <DateRangePicker id="pay-from-input" label="Dates" from={l.from} to={l.to} quick={false} />
@@ -56,7 +56,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
           { key: 'amount_cents', label: 'Refund', num: true, render: (r) => <b>{$(r.amount_cents)}</b> },
           { key: 'status', label: 'Status', render: (r) => <Badge s={r.status}>{r.status === 'pending_approval' ? 'Waiting' : undefined}</Badge> },
           { key: 'act', label: 'Decide', render: (r) => r.status === 'pending_approval' ? (
-            <span className="ad-actions">
+            <span className="adm-actions">
               {r.can_approve ? <Act ops action="refund_decide" payload={{ id: r.id, approve: true }} label="Approve" variant="primary" refresh={refresh} testId={`refund-approve-${r.booking_number}`} done="Approved." />
                 : <span className="small muted">Above your limit: an Admin approves</span>}
               {r.can_decline && <Act ops action="refund_decide" payload={{ id: r.id, approve: false }} label="Decline" refresh={refresh} testId={`refund-decline-${r.booking_number}`}
@@ -87,7 +87,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
               : <span data-testid={`cash-counted-${r.day}`}>{$(r.cash_counted_cents)}{r.cash_counted_by ? <span className="small muted"> {r.cash_counted_by}</span> : null}</span> },
           { key: 'cash_difference_cents', label: 'Difference', num: true, render: (r) => r.cash_difference_cents === null ? '' : r.cash_difference_cents === 0
               ? <span className="small" data-testid={`cash-diff-${r.day}`}>balanced</span>
-              : <span className="ad-flag ad-flag--red" data-testid={`cash-diff-${r.day}`}>{r.cash_difference_cents > 0 ? 'over ' : 'short '}{$(Math.abs(r.cash_difference_cents))}</span> },
+              : <span className="adm-flag adm-flag--red" data-testid={`cash-diff-${r.day}`}>{r.cash_difference_cents > 0 ? 'over ' : 'short '}{$(Math.abs(r.cash_difference_cents))}</span> },
           { key: 'act', label: '', render: (r) => <Act ops action="cash_drawer_count" payload={{ day: r.day }} label={r.cash_counted_cents === null ? 'Record the count' : 'Count again'} testId={`cash-count-${r.day}`}
               fields={[{ name: 'counted_cents', label: 'Cash counted in the drawer', type: 'money', required: true, value: r.cash_counted_cents ?? r.cash_expected_cents }, { name: 'note', label: 'Note' }]} refresh={refresh} done="Count recorded." /> }]} />
       </Card>

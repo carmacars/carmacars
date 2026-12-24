@@ -12,7 +12,7 @@ export const metadata = pageMeta({ title: 'Owner recruitment', path: '/admin/mar
 type Lead = { id: string; name: string | null; business_name: string | null; email: string | null; phone: string | null; listing_url: string | null; listing_site: string | null; contact_kind: string | null;
   vehicle_text: string | null; status: string; created_at: string; do_not_contact_at: string | null; email_state: ConsentState; text_state: ConsentState; last_message_at: string | null; last_call: { outcome: string; at: string } | null };
 const word = (xs: Array<[string, string]>, k: string | null) => xs.find((x) => x[0] === k)?.[1] ?? '';
-const state = (s: ConsentState) => s.allowed ? <Badge s="published">Allowed</Badge> : <span><Badge s="closed">No</Badge><span className="ad-sub">{s.reason}</span></span>;
+const state = (s: ConsentState) => s.allowed ? <Badge s="published">Allowed</Badge> : <span><Badge s="closed">No</Badge><span className="adm-sub">{s.reason}</span></span>;
 
 // Admin > Marketing > Owner recruitment (migration 0167, the spec's task 9 and section 5): owners and co-hosts found in
 // classified ads. Phone first (a live call is not covered by the anti-spam law); an email or a text goes only when the
@@ -43,7 +43,7 @@ export default async function Recruit({ searchParams }: { searchParams: Promise<
     <Table<Lead> testId="rc-leads" rows={r.rows} rowKey={(x) => x.id} empty="No recruitment lead yet. Add one from a classified ad." cols={[
       { key: 'name', label: 'Lead', render: (x) => <Link prefetch={false} className="link" href={`/admin/marketing/recruit/${x.id}`} data-testid="rc-lead-link">{x.business_name ?? x.name ?? x.phone ?? x.email}</Link> },
       { key: 'contact_kind', label: 'Who', render: (x) => word(CONTACT_KINDS, x.contact_kind) },
-      { key: 'vehicle_text', label: 'Car', render: (x) => <>{x.vehicle_text}{x.listing_url ? <span className="ad-sub"><a className="link" href={x.listing_url} target="_blank" rel="noopener noreferrer nofollow">{word(LISTING_SITES, x.listing_site) || 'Ad'}</a></span> : null}</> },
+      { key: 'vehicle_text', label: 'Car', render: (x) => <>{x.vehicle_text}{x.listing_url ? <span className="adm-sub"><a className="link" href={x.listing_url} target="_blank" rel="noopener noreferrer nofollow">{word(LISTING_SITES, x.listing_site) || 'Ad'}</a></span> : null}</> },
       { key: 'status', label: 'Status', render: (x) => x.do_not_contact_at ? <Badge s="closed">Do not contact</Badge> : LEAD_STATUS[x.status] ?? x.status },
       { key: 'email_state', label: 'Email', className: 'wrap', render: (x) => state(x.email_state) },
       { key: 'text_state', label: 'Text', className: 'wrap', render: (x) => state(x.text_state) },

@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LogoDraw } from '@/ui/logo-draw';
 import { SlotScene } from '@/ui/slot-scene';
-import { Linking, Platform, Pressable, Settings, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
+import { PullActions } from '@/ui/screen/pull-actions';
+import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { useApp } from '@/app-state';
+import { reloadAllLoaded, useApp } from '@/app-state';
 import type { PageBlock, PageDoc, PageLink, Rich } from '@/shared';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useViewport, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
@@ -85,13 +86,14 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   return (
     <PageCtx.Provider value={ctx}>
       <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
-        <ScrollView ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" onScroll={view.onScroll} scrollEventThrottle={100}
-          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
+        {/* REQ-1251: the public pages take the same branded pull-down as every other screen */}
+        <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} list={(pl) => (
+        <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <view.Provider value={view.vp}>
           <PageHead doc={doc} />
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
           </view.Provider>
-        </ScrollView>
+        </ScrollView>)}>{null}</PullActions>
         {bar ? <Sticky b={bar} /> : null}
       </SafeAreaView>
     </PageCtx.Provider>

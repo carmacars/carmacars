@@ -42,7 +42,7 @@ export function LeadDashboard({ d, base, sp, settingsHref }: { d: LeadDashboardD
         <p className="small muted">Requests and bookings match on the same email or phone within 60 days. A game or referral code matches exactly. A lead counts once.</p>
       </Card>
       <details data-testid="lead-dashboard-games"><summary className="link">Discount games, game by game and prize by prize</summary>
-        <div className="ad-cols ad-cols--2">
+        <div className="adm-cols adm-cols--2">
           <Card title="By game"><Table rows={d.games.by_game as unknown as R[]} rowKey={(x) => String(x.game)} cols={[{ key: 'game', label: 'Game', render: (x) => GAME[String(x.game)] ?? String(x.game) },
             { key: 'plays', label: 'Plays', num: true }, { key: 'claims', label: 'Claims', num: true }, { key: 'bookings', label: 'Bookings', num: true }]} /></Card>
           <Card title="By prize" aside={settingsHref ? <Link prefetch={false} className="link small" href={settingsHref}>Settings</Link> : undefined}>

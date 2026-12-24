@@ -29,7 +29,7 @@ function Reject({ testId, pending, onReject }: { testId: string; pending: boolea
   const [reason, setReason] = useState('');
   const id = useId().replace(/[^\w-]/g, '');
   return (
-    <details className="ad-reject">
+    <details className="adm-reject">
       <summary className="small" data-testid={`${testId}-reject-open`}>Reject this one</summary>
       <div className="stack">
         <label className="label" htmlFor={`rj-${id}`}>The reason the renter sees</label>
@@ -47,7 +47,7 @@ function Upload({ u, pending, reject }: { u: DocUpload; pending: boolean; reject
       {u.status === 'submitted' && u.url ? (u.mime_type === 'application/pdf'
         ? <p><a className="link" href={u.url} target="_blank" rel="noreferrer">Open the PDF (link valid one minute)</a></p>
         // eslint-disable-next-line @next/next/no-img-element -- a one-minute signed private image, never cached
-        : <img className="ad-idimg" src={u.url} alt={KIND[u.kind] ?? u.kind} referrerPolicy="no-referrer" />) : null}
+        : <img className="adm-idimg" src={u.url} alt={KIND[u.kind] ?? u.kind} referrerPolicy="no-referrer" />) : null}
       {(u.status !== 'submitted' || u.purged_at) && <DocView upload={u.id} label={KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} purgedAt={u.purged_at} testId={`doc-${u.kind}-view`} />}
       {u.status === 'rejected' && u.reject_reason && <p className="small muted">Rejected: {u.reject_reason}</p>}
       {u.status === 'submitted' && !u.purged_at && <Reject testId={`doc-${u.kind}`} pending={pending} onReject={reject} />}
@@ -98,7 +98,7 @@ export function DocumentReview({ booking, label = 'Review documents', variant = 
     <>
       <button className={`btn btn--sm ${variant === 'primary' ? 'btn--primary' : 'btn--ghost'}`} type="button" aria-haspopup="dialog" data-testid="doc-review-open"
         onClick={() => { setD(null); setMsg(null); dlg.current?.showModal(); load(); }}>{label}</button>
-      <dialog ref={dlg} className="ad-dialog gd-dialog--wide" aria-labelledby={`${idp}-t`} data-testid="doc-review-dialog" onClose={() => { if (changed.current) { changed.current = false; router.refresh(); } }}>
+      <dialog ref={dlg} className="adm-dialog gd-dialog--wide" aria-labelledby={`${idp}-t`} data-testid="doc-review-dialog" onClose={() => { if (changed.current) { changed.current = false; router.refresh(); } }}>
         <div className="gd-dialog__head">
           <h2 className="d4" id={`${idp}-t`}>Renter documents, booking {booking}</h2>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => dlg.current?.close()}>Close</button>
@@ -110,7 +110,7 @@ export function DocumentReview({ booking, label = 'Review documents', variant = 
               Identity {d.readiness.all_drivers_verified ? 'verified' : 'not verified yet'}{licenceOnly ? '.' : `; coverage ${d.readiness.coverage_confirmed ? 'confirmed' : 'not confirmed yet'}.`}</p>
             {done && <p className="alert alert--ok" role="status" data-testid="doc-review-done"><span>{needs.length ? 'Nothing to approve: it waits for the renter (below).' : 'Nothing waiting for review.'}</span></p>}
             {!done && (
-              <div className="ad-approve-all stack" data-testid="doc-review-checks">
+              <div className="adm-approve-all stack" data-testid="doc-review-checks">
                 <p className="pt-kicker">Look at each item below, then approve them together</p>
                 <ul className="small">{(licenceOnly ? CHECKS : [...CHECKS, COVERAGE_CHECK]).map((c) => <li key={c}>{c}</li>)}</ul>
                 <div className="row"><button className="btn btn--primary" type="button" disabled={pending} onClick={approveAll} data-testid="doc-review-approve-all">{pending ? 'Working' : approveLabel(items)}</button>

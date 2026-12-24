@@ -18,8 +18,8 @@ export function LiveWait({ minutes, target, testId, prefix = '' }: { minutes: nu
   }, [minutes]);
   const over = target !== undefined && m > target;
   return (
-    <span className={`ad-wait${over ? ' is-over' : ''}`} data-testid={testId}>
-      <span className="ad-wait__dot" aria-hidden="true" />
+    <span className={`adm-wait${over ? ' is-over' : ''}`} data-testid={testId}>
+      <span className="adm-wait__dot" aria-hidden="true" />
       {prefix}{ago(m)}{over ? <span className="vh">, past the reply target</span> : null}
     </span>
   );

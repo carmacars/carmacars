@@ -14,7 +14,7 @@ export function Pop({ label, title, children, variant = 'primary', testId, onOpe
     <>
       <button className={`btn btn--sm ${variant === 'primary' ? 'btn--primary' : 'btn--ghost'}`} type="button" aria-haspopup="dialog" data-testid={testId}
         onClick={() => { setOpen(true); dlg.current?.showModal(); onOpen?.(); }}>{label}</button>
-      <dialog ref={dlg} className={`ad-dialog${wide ? ' gd-dialog--wide' : ''}`} aria-labelledby={`${idp}-t`} onClose={() => setOpen(false)} data-testid={testId ? `${testId}-dialog` : undefined}>
+      <dialog ref={dlg} className={`adm-dialog${wide ? ' gd-dialog--wide' : ''}`} aria-labelledby={`${idp}-t`} onClose={() => setOpen(false)} data-testid={testId ? `${testId}-dialog` : undefined}>
         <div className="gd-dialog__head">
           <h2 className="d4" id={`${idp}-t`}>{title}</h2>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => dlg.current?.close()} aria-label="Close">Close</button>

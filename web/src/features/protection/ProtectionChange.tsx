@@ -81,7 +81,7 @@ export function ProtectionChange({ x, cards, proofUrl, admin }: { x: ProtectionO
                   {!o.current && o.change_cents !== null && <span className="small">New total {fmt(o.new_total_cents)}</span>}
                   {o.option === 3 && x.plan_cents !== null && <span className="small muted">{planText(x)}</span>}
                   <span className="small muted">Renter provides: {o.needs}.</span>
-                  {o.problem && !o.current && <span className="small ad-late">{o.problem}.</span>}
+                  {o.problem && !o.current && <span className="small adm-late">{o.problem}.</span>}
                 </label>);
             })}
           </fieldset>

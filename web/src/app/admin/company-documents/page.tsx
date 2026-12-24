@@ -22,15 +22,15 @@ export default async function AdminCompanyDocuments() {
   const docs = await read<CompanyDocs>('company_documents');
   return (<>
     <PageHead title="Company documents" kicker="Settings" purpose="CarmaCars's own corporate documents. Only Admins can see them." />
-    <section className="ad-card stack" aria-labelledby="cdoc-add" data-testid="cdoc-add">
+    <section className="adm-card stack" aria-labelledby="cdoc-add" data-testid="cdoc-add">
       <h2 className="d4" id="cdoc-add">Add a document</h2>
       <p className="small muted">A PDF (under 20 MB) is stored privately. A text to sign is signed here by the Admins you name, with the same signature as every agreement on the site.</p>
       <CompanyDocUpload kinds={docs.kinds.map((k) => ({ key: k.key, label: k.label }))} admins={docs.admins} testId="cdoc-new" />
     </section>
     {docs.kinds.map((k) => (
-      <section key={k.key} className="ad-card stack" aria-labelledby={`cdoc-${k.key}`} data-testid={`cdoc-kind-${k.key}`}>
+      <section key={k.key} className="adm-card stack" aria-labelledby={`cdoc-${k.key}`} data-testid={`cdoc-kind-${k.key}`}>
         <h2 className="d4" id={`cdoc-${k.key}`}>{k.label}</h2>
-        {!k.documents.length && <p className="ad-empty small muted">No {k.label.toLowerCase()} yet. Add one above.</p>}
+        {!k.documents.length && <p className="adm-empty small muted">No {k.label.toLowerCase()} yet. Add one above.</p>}
         {k.documents.map((d) => (
           <article key={d.id} className="stack" data-testid="cdoc-item">
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>

@@ -1,5 +1,5 @@
 /* Owner terms per car (0135): the table of an owner's cars, its edit and history rows. On a phone each row is a card
-   (portal.css, .ad-table--cards); the edit and history rows span the card. */
+   (portal.css, .adm-table--cards); the edit and history rows span the card. */
 .ct-table th[scope="row"] { text-align: left; white-space: normal; min-width: 11rem; font-weight: 400; }
 .ct-table tbody th { text-transform: none; letter-spacing: normal; font-size: var(--fs-sm); }
 .ct-table th[scope="row"] .ct-state { display: block; color: var(--text-2); }
@@ -26,4 +26,4 @@
   .ct-table .ct-mode { min-width: 0; width: 100%; }
   .ct-fields li > :first-child { min-width: 0; flex-basis: 100%; }
 }
-.ad-span-2 { grid-column: 1 / -1; min-width: 0; }
+.adm-span-2 { grid-column: 1 / -1; min-width: 0; }

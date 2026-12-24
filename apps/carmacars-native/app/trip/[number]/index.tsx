@@ -231,7 +231,7 @@ function DetailsBox({ d, number, onDone }: { d: import('@/logic/renter/shared').
   return (
     <View testID="todo-details" style={{ marginTop: space.md }}>
       <Vh>Complete your details</Vh>
-      <Text accessibilityRole="button" onPress={() => setOpen(!open)} style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Your details for the agreement  <Text style={[type.label, { color: color.red }]}>Needed</Text></Text>
+      <Text accessibilityRole="button" onPress={() => setOpen(!open)} style={[type.body, { fontFamily: font.semi, color: color.ink, paddingVertical: 10 }]}>Your details for the agreement  <Text style={[type.label, { color: color.red }]}>Needed</Text></Text>
       {open ? <Appear><DetailsForm number={number} d={d} onDone={onDone} /></Appear> : null}
     </View>
   );

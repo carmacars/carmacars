@@ -37,25 +37,25 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {key && <div className="alert alert--info" role="status" data-testid="channel-new-key"><span className="alert__title">The key for {key.partner}: copy it now, it is shown once</span><code className="pt-mono" style={{ wordBreak: 'break-all' }}>{key.key}</code></div>}
 
-      <section className="pt-card ad-card stack" aria-labelledby="ch-h-new">
+      <section className="pt-card adm-card stack" aria-labelledby="ch-h-new">
         <h2 className="d4" id="ch-h-new">Add a partner</h2>
-        <form className="ad-form stack" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
+        <form className="adm-form stack" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
           run('channel_partner_save', { name: fd.get('name'), markup_bps: Math.round(Number(fd.get('markup') || 0) * 100), commission_bps: Math.round(Number(fd.get('commission') || 0) * 100),
             calls_per_minute: Number(fd.get('rpm') || 60), allowed_classes: String(fd.get('classes') || '').split(',').map((x) => x.trim()).filter(Boolean) }, 'Partner saved.'); }}>
-          <div className="ad-fields">
-            <div className="field ad-field"><label className="label" htmlFor="ch-name">Name</label><input className="input" id="ch-name" name="name" required maxLength={80} placeholder="VIPCars" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="ch-markup">Markup on our price (%)</label><input className="input" id="ch-markup" name="markup" type="number" min={0} max={100} step="0.01" defaultValue={0} /></div>
-            <div className="field ad-field"><label className="label" htmlFor="ch-comm">Their commission (%)</label><input className="input" id="ch-comm" name="commission" type="number" min={0} max={100} step="0.01" defaultValue={0} /></div>
-            <div className="field ad-field"><label className="label" htmlFor="ch-rpm">Calls a minute</label><input className="input" id="ch-rpm" name="rpm" type="number" min={1} max={600} defaultValue={60} /></div>
-            <div className="field ad-field"><label className="label" htmlFor="ch-classes">Classes they may sell (comma separated; empty: all)</label><input className="input" id="ch-classes" name="classes" placeholder="economy, suv" /></div>
+          <div className="adm-fields">
+            <div className="field adm-field"><label className="label" htmlFor="ch-name">Name</label><input className="input" id="ch-name" name="name" required maxLength={80} placeholder="VIPCars" /></div>
+            <div className="field adm-field"><label className="label" htmlFor="ch-markup">Markup on our price (%)</label><input className="input" id="ch-markup" name="markup" type="number" min={0} max={100} step="0.01" defaultValue={0} /></div>
+            <div className="field adm-field"><label className="label" htmlFor="ch-comm">Their commission (%)</label><input className="input" id="ch-comm" name="commission" type="number" min={0} max={100} step="0.01" defaultValue={0} /></div>
+            <div className="field adm-field"><label className="label" htmlFor="ch-rpm">Calls a minute</label><input className="input" id="ch-rpm" name="rpm" type="number" min={1} max={600} defaultValue={60} /></div>
+            <div className="field adm-field"><label className="label" htmlFor="ch-classes">Classes they may sell (comma separated; empty: all)</label><input className="input" id="ch-classes" name="classes" placeholder="economy, suv" /></div>
           </div>
           <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="channel-partner-save">Save the partner</button></div>
         </form>
       </section>
 
       {s.partners.map((p) => (
-        <section key={p.id} className="pt-card ad-card stack" aria-labelledby={`ch-${p.id}`} data-testid="channel-partner">
-          <div className="pt-card__head"><h2 className="d4" id={`ch-${p.id}`}>{p.name} <span className="ad-sub">{p.status === 'active' ? 'Active' : 'Paused'}</span></h2>
+        <section key={p.id} className="pt-card adm-card stack" aria-labelledby={`ch-${p.id}`} data-testid="channel-partner">
+          <div className="pt-card__head"><h2 className="d4" id={`ch-${p.id}`}>{p.name} <span className="adm-sub">{p.status === 'active' ? 'Active' : 'Paused'}</span></h2>
             <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => run('channel_partner_save', { ...p, status: p.status === 'active' ? 'paused' : 'active' }, p.status === 'active' ? 'Paused: its keys are refused.' : 'Active again.')}>{p.status === 'active' ? 'Pause' : 'Resume'}</button></div>
           <p className="small">Markup {pct(p.markup_bps)} · commission {pct(p.commission_bps)} · {p.calls_per_minute} calls a minute · classes: {p.allowed_classes.length ? p.allowed_classes.join(', ') : 'all'} · {p.calls_today} calls in the last day</p>
           <form className="row" style={{ flexWrap: 'wrap', gap: '0.75rem' }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
@@ -64,16 +64,16 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
             <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="channel-key-create">Make a key</button>
           </form>
           <p className="small muted">A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</p>
-          {p.keys.length > 0 && <ul className="ad-list">{p.keys.map((k) => (
+          {p.keys.length > 0 && <ul className="adm-list">{p.keys.map((k) => (
             <li key={k.id}><span className="pt-mono">{k.prefix}…</span> <span className="small">{k.scopes.join(', ')} · made {when(k.created_at)} · used {when(k.last_used_at)}{k.revoked_at ? ` · revoked ${when(k.revoked_at)}` : ''}</span>
               {!k.revoked_at && <button className="btn btn--danger btn--sm" type="button" disabled={pending} onClick={() => { if (confirm('Revoke this key? The partner is refused at once.')) run('channel_key_revoke', { id: k.id }, 'Key revoked.'); }} data-testid="channel-key-revoke">Revoke</button>}</li>))}</ul>}
         </section>))}
 
-      <section className="pt-card ad-card stack" aria-labelledby="ch-h-log">
+      <section className="pt-card adm-card stack" aria-labelledby="ch-h-log">
         <h2 className="d4" id="ch-h-log">Call log (last 100)</h2>
-        {s.calls.length ? <div className="ad-table-wrap"><table className="ad-table" data-testid="channel-calls"><thead><tr><th scope="col">When</th><th scope="col">Partner</th><th scope="col">Call</th><th scope="col">Result</th></tr></thead>
-          <tbody>{s.calls.map((c, i) => <tr key={i}><td>{when(c.at)}</td><td>{c.partner ?? 'unknown key'}<span className="ad-sub pt-mono">{c.key ?? ''}</span></td><td><code className="pt-mono">{c.call}</code></td><td>{c.ok ? 'Answered' : `Refused (${c.code})`}</td></tr>)}</tbody></table></div>
-          : <p className="ad-empty">No calls yet.</p>}
+        {s.calls.length ? <div className="adm-table-wrap"><table className="adm-table" data-testid="channel-calls"><thead><tr><th scope="col">When</th><th scope="col">Partner</th><th scope="col">Call</th><th scope="col">Result</th></tr></thead>
+          <tbody>{s.calls.map((c, i) => <tr key={i}><td>{when(c.at)}</td><td>{c.partner ?? 'unknown key'}<span className="adm-sub pt-mono">{c.key ?? ''}</span></td><td><code className="pt-mono">{c.call}</code></td><td>{c.ok ? 'Answered' : `Refused (${c.code})`}</td></tr>)}</tbody></table></div>
+          : <p className="adm-empty">No calls yet.</p>}
       </section>
     </div>
   );

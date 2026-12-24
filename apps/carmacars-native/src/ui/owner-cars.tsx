@@ -8,6 +8,7 @@ import { torontoDay } from '@/logic/format';
 import { API_URL, fileBlob, openSite, photoProblem, takePhoto } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
+import { FadeRow } from '@/ui/fade-row';
 import { WhenField } from '@/ui/inputs';
 import { Milestones } from '@/ui/clients/booking/changes';
 import { APP_TASK, BOOKINGS, CARS, HOME, LIMITS, OWN_BOOKING, VEHICLE } from '../../../../web/src/features/app-words/owner-cars.ts';
@@ -297,10 +298,10 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
       <H2 style={{ marginTop: 0 }}>{payouts ? 'Payouts by month' : `Rental charges by month${carName && !only ? `: ${carName}` : ''}`}</H2>
       {!only ? <Wrap style={{ marginBottom: space.sm }}><Chip label="Rental charges" on={view === 'rental'} onPress={() => setView('rental')} /><Chip label="Payouts" on={view === 'payout'} onPress={() => { setView('payout'); setCar('all'); }} testID="months-payouts" /></Wrap> : null}
       {!only && cars.length > 1 && view === 'rental' ? (
-        <Wrap style={{ marginBottom: space.sm }}>
+        <FadeRow tint={color.white} style={{ marginBottom: space.sm }} contentContainerStyle={{ gap: space.sm }}>
           <Chip label="All cars" on={car === 'all'} onPress={() => setCar('all')} />
           {cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} testID="months-car" />)}
-        </Wrap>
+        </FadeRow>
       ) : null}
       <Card>
         <Row style={{ alignItems: 'flex-end', height: 140, gap: 4 }}>
@@ -530,7 +531,7 @@ export function OwnBookingForm({ cars, initial }: { cars: Array<{ id: string; na
   return (
     <View testID="own-booking">
       <Small>{OWN_BOOKING.vehicle}</Small>
-      <Wrap style={{ marginVertical: space.sm }}>{cars.map((c) => <Chip key={c.id} label={c.name} on={c.id === car} onPress={() => setCar(c.id)} />)}</Wrap>
+      <FadeRow tint={color.white} style={{ marginVertical: space.sm }} contentContainerStyle={{ gap: space.sm }}>{cars.map((c) => <Chip key={c.id} label={c.name} on={c.id === car} onPress={() => setCar(c.id)} />)}</FadeRow>
       <Row style={{ alignItems: 'flex-start' }}>
         <WhenField label={OWN_BOOKING.pickup} mode="date" value={from.d} min={today} onChange={(d) => setFrom({ ...from, d })} error={fieldErrors.pickup} testID="own-from" />
         <WhenField label="Time" mode="time" value={from.t} onChange={(t) => setFrom({ ...from, t })} testID="own-from-time" />
