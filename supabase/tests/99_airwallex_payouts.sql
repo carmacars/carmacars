@@ -213,6 +213,29 @@ select test.ok('7443: the wallet To do is open exactly while an approved payout 
   ((select count(*) from tasks where dedupe_key like 'wallet_short:%' and status not in ('done', 'cancelled')) > 0)
   = exists (select 1 from payouts p where p.status = 'approved' and p.call_approved_at is not null and p.scheduled_for <= app.today() and app.payout_bank(p) is not null));
 select test.eq('7443: the To do rule is the server''s only', has_function_privilege('authenticated', 'app.payout_todos_settle()', 'execute'), false);
+-- 7501 (REQ-1127): the To dos that asked a person to approve a statement or check an owner's bank close once the step is over
+begin;
+insert into job_runs (id, job_name, run_key, status) values (test.id('apo_job'), 'statements-draft', '2031-01', 'succeeded');
+insert into owner_payout_accounts (id, owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, created_at)
+values (test.id('apo_old_bank'), test.id('owner:apo_owner'), 'bank_transfer', 'Apo Owner', '004', '12345', 'v1.old.old', '1111', false, now() - interval '9 days'),
+       (test.id('apo_new_bank'), test.id('owner:apo_owner'), 'bank_transfer', 'Apo Owner', '004', '12345', 'v1.new.new', '2222', false, now() + interval '1 day');
+insert into owner_statements (id, owner_id, statement_month, payout_date, status, payout_cents) values (test.id('apo_dr'), test.id('owner:apo_owner'), date '2031-03-01', date '2031-04-10', 'draft', 100);
+insert into tasks (queue, task_type, title, related_table, related_id, dedupe_key) values
+  ('admin', 'approve_owner_statements', 'apo1', 'job_runs', test.id('apo_job'), null),
+  ('admin', 'statements_still_draft', 'apo2', null, null, 'statements_still_draft:2031-01'),
+  ('admin', 'statements_still_draft', 'apo3', null, null, 'statements_still_draft:2031-03'),
+  ('finance', 'owner_statement_problem', 'apo4', 'owner_statements', test.id('apo_st'), null),
+  ('finance', 'owner_statement_problem', 'apo5', 'owner_statements', test.id('apo_dr'), null),
+  ('admin', 'verify_payout_account', 'apo6', 'owner_payout_accounts', test.id('apo_old_bank'), null),
+  ('admin', 'verify_payout_account', 'apo7', 'owner_payout_accounts', test.id('apo_new_bank'), null);
+create temp table apo_before as select md5(string_agg(p::text, ',' order by p.id)) h from payouts p;
+select app.payout_todos_settle();
+select string_agg(title, ',' order by title) as apo_left from tasks where title ~ '^apo[1-7]$' and status not in ('done', 'cancelled') \gset
+select (select h from apo_before) = (select md5(string_agg(p::text, ',' order by p.id)) from payouts p) as apo_same \gset
+rollback;
+select test.eq('7501: over: the approved month, the held statement that was approved, the replaced bank details; still open: a month and a statement in draft, details newer than those in use',
+  :'apo_left', 'apo3,apo5,apo7');
+select test.eq('7501: ...and no payout changed', :'apo_same', 't');
 
 -- 7021 (REQ-473): the partner changes their contact name and mobile at once; a new email waits for its link
 select public.server_partner_contact_save(test.id('apo_partner'), '{"contact_name": "Sam Apo-Lee", "phone": "+639171234567", "email": "apo.new@example.test"}'::jsonb);
