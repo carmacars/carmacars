@@ -714,7 +714,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx expo prebuild --platform android --clean --no-install
-          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:usesCleartextTraffic="false"/android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
           cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
       - name: Emulator acceleration
         run: |

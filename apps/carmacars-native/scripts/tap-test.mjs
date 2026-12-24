@@ -54,6 +54,7 @@ async function go(p) {
 }
 // every control a person can tap, by its accessible name, in page order
 const controls = () => page.evaluate(() => {
+  for (const e of document.querySelectorAll('[data-tap]')) e.removeAttribute('data-tap'); // the tags of the screen before
   const els = [...document.querySelectorAll('[role=button],[role=link],a[href],button,[role=switch],[role=tab]')]
     .filter((e) => {
       // only the screen in front: other tabs stay mounted beside it (off to one side) or under an aria-hidden layer
@@ -87,6 +88,8 @@ if (paths.includes('tabs')) {
 for (const p of paths) {
   await go(p);
   // --from 80: a long screen in parts
+  // a slow first answer: up to 20 s for the page's own controls
+  for (let k = 0; k < 10 && !(await controls()).length; k++) await page.waitForTimeout(2000);
   const list = (await controls()).slice(Number(arg('from', 0)));
   console.log(`${p}: ${list.length} controls`);
   for (const c of list) {
@@ -100,14 +103,18 @@ for (const p of paths) {
     let result;
     try {
       // tagged on this load; after a reload the same control is found again by its name and place
-      if (!(await page.locator(`[data-tap="${c.id}"]`).count())) { const again = await controls(); const m = again.find((x) => x.name === c.name && x.nth === c.nth); if (m) c.id = m.id; }
+      if (!(await page.locator(`[data-tap="${c.id}"]`).count())) { const again = await controls(); const m = again.find((x) => x.name === c.name && x.nth === c.nth); if (m) c.id = m.id;
+        // a filter or an opened part before it took it away: the page from the start
+        else { await page.goto(`${APP}/`, { waitUntil: 'networkidle' }).catch(() => {}); await go(p); const f = (await controls()).find((x) => x.name === c.name && x.nth === c.nth); if (f) c.id = f.id; else { report.push({ page: p, name: c.name, nth: c.nth, result: 'gone' }); console.log(`  gone         ${c.name}`); continue; } } }
       const target = page.locator(`[data-tap="${c.id}"]`);
       await target.scrollIntoViewIfNeeded({ timeout: 2000 });
       before = await snapshot();
       await target.click({ timeout: 2000 });
-      await page.waitForTimeout(1500);
-      const after = await snapshot();
-      result = errors.length ? 'crash' : after.url !== before.url || after.dialogs !== before.dialogs || after.opened !== before.opened || Math.abs(after.scroll - before.scroll) > 40 || calls > 0 || after.text !== before.text ? 'ok' : 'no effect';
+      let after; const moved = () => after.url !== before.url || after.dialogs !== before.dialogs || after.opened !== before.opened || Math.abs(after.scroll - before.scroll) > 40 || calls > 0 || after.text !== before.text;
+      // as soon as something moved, 1.5 s at most (then a moment for an error it may still throw)
+      for (let k = 0; k < 6; k++) { await page.waitForTimeout(250); after = await snapshot(); if (errors.length || moved()) break; }
+      await page.waitForTimeout(250); after = await snapshot();
+      result = errors.length ? 'crash' : moved() ? 'ok' : 'no effect';
       if (result === 'ok' && after.url !== before.url) await go(p);
       else if (after.dialogs !== before.dialogs) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
     } catch (e) { result = errors.length ? 'crash' : `not tappable: ${String(e.message).split('\n')[0].slice(0, 120)}`; await go(p); }
