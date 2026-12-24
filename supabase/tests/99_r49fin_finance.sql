@@ -287,7 +287,21 @@ select test.eq('billing it again resends the same invoice', (select test.x49m('x
 select pg_sleep(1.1);
 select test.eq('a corrected address is the one it goes to', (select test.x49m('x49_admin', 'chauffeur_bill', jsonb_build_object('request', v ->> 'reference', 'email', 'x49-right@example.test')) ->> 'emailed_to' from x49m_k where k = 'ch'), 'x49-right@example.test');
 select test.throws('another price needs the invoice voided', $$select test.x49m('x49_admin', 'chauffeur_bill', jsonb_build_object('request', (select v ->> 'reference' from x49m_k where k = 'ch'), 'amount_cents', 5000))$$, 'void it first');
+-- 7458 (REQ-1309): a client who cannot pay on the link: one urgent To do and one alert each 30 minutes, closed when it is paid
+select app.invoice_pay_trouble(i.view_token, x.r, x.at) from partner_invoices i, (values ('The card window stayed empty', '2026-12-01 10:01-05'::timestamptz), ('The card was refused', '2026-12-01 10:09-05')) x (r, at)
+ where i.invoice_number = (select v ->> 'invoice_number' from x49m_k where k = 'ch');
+create temp view x49m_trouble as select t.*, i.invoice_number, i.view_token from tasks t join partner_invoices i on i.id = t.related_id
+ where t.task_type = 'invoice_pay_trouble' and i.invoice_number = (select v ->> 'invoice_number' from x49m_k where k = 'ch');
+select test.eq('card trouble on an invoice link: one urgent Finance To do naming the chauffeur booking', (select string_agg(queue || '/' || priority || '/' || status || '/'
+  || (title = (select v ->> 'reference' from x49m_k where k = 'ch') || ' ' || invoice_number || ': the client cannot pay by card'), ' ') from x49m_trouble), 'finance/urgent/open/true');
+select test.eq('...one alert for both tries', (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'invoice_pay_trouble'
+  and payload ->> 'invoice_number' = (select v ->> 'invoice_number' from x49m_k where k = 'ch')), 1::bigint);
+select test.eq('...the client''s email goes with the payment', (select public.server_invoice_payer(view_token) ->> 'email' from x49m_trouble), 'x49-right@example.test');
+select test.eq('...an unknown link raises nothing', app.invoice_pay_trouble(gen_random_uuid(), 'x') is null, true);
+select test.ok('...browsers can call neither', not exists (select 1 from unnest(array['anon', 'authenticated']) r, unnest(array['public.server_invoice_pay_trouble(uuid, text)', 'public.server_invoice_payer(uuid)']) f
+  where has_function_privilege(r, f, 'execute')));
 update partner_invoices set paid_cents = total_cents where invoice_number = (select v ->> 'invoice_number' from x49m_k where k = 'ch');
+select test.eq('paid: the card trouble To do is closed', (select status from x49m_trouble), 'done');
 select test.eq('paid: the chauffeur booking is confirmed', (select status from chauffeur_requests where reference = (select v ->> 'reference' from x49m_k where k = 'ch')), 'confirmed');
 insert into x49m_k select 'ch2', test.x49m('x49_admin', 'chauffeur_bill', (select p || '{"name": "X49 Called off"}'::jsonb from x49m_ch));
 update chauffeur_requests set status = 'cancelled' where reference = (select v ->> 'reference' from x49m_k where k = 'ch2');
