@@ -68,3 +68,14 @@ begin
   if position(v_old in v_def) = 0 then raise exception '7570: the text to change was not found in %', v_fn; end if;
   execute replace(v_def, v_old, 'o.on_date, o.vehicle_id, app.vehicle_name(o.vehicle_id) as vehicle_name');
 end $$;
+
+-- Pages added with REQ-1339 and REQ-1340 that an alert may open (the list of 7534).
+do $$
+declare
+  v_fn regprocedure := 'app.alert_routes()'::regprocedure;
+  v_def text := pg_get_functiondef(v_fn);
+begin
+  if position($o$'^/admin$',$o$ in v_def) = 0 then raise exception '7570: the text to change was not found in %', v_fn; end if;
+  execute replace(v_def, $o$'^/admin$',$o$,
+    $n$'^/admin$', '^/admin/send-to-sign$', '^/admin/send-to-sign/[^/]+$', '^/admin/supplier-quotes$', '^/staff/send-to-sign$', '^/staff/send-to-sign/[^/]+$',$n$);
+end $$;
