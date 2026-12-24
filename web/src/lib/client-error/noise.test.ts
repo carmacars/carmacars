@@ -23,6 +23,7 @@ test('hydrationHints (REQ-1059): names what changed the page before React, no te
     body: { getAttributeNames: () => ['data-gr-ext-installed'], children: [owned, { tagName: 'GRAMMARLY-DESKTOP-INTEGRATION' }, { tagName: 'SCRIPT' }] },
     querySelectorAll: (sel: string) => ({ length: sel === 'font' ? 0 : 2 }) };
   assert.equal(hydrationHints(doc), 'hints html[lang class] body[data-gr-ext-installed] foreign[grammarly-desktop-integration] font=0 tel=2');
+  assert.ok(hydrationHints(doc, { tz: 'Asia/Manila', age: 4 }).endsWith(' tel=2 tz=Asia/Manila age=4s'));
   assert.ok(HYDRATION.test('Minified React error #418; visit https://react.dev/errors/418?args[]=HTML'));
   assert.ok(!HYDRATION.test('error #4180'));
 });
