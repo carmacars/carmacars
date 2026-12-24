@@ -24,3 +24,29 @@ PID   COMMAND         %CPU MEM
 362   ControlCenter   0.0  28M 
 366   Finder          0.0  27M 
 276   softwareupdated 0.0  23M 
+Thu Dec 24 23:38:52 UTC 2026
+23:38  up 8 mins, 1 user, load averages: 491.17 297.91 144.32
+Load Avg: 492.68, 301.43, 146.46 
+CPU usage: 13.47% user, 86.52% sys, 0.0% idle 
+SharedLibs: 119M resident, 32M data, 26M linkedit.
+MemRegions: 79028 total, 400M resident, 88M private, 269M shared.
+PhysMem: 7021M used (2204M wired, 1849M compressor), 135M unused.
+VM: 361T vsize, 57G framework vsize, 128(0) swapins, 8972(0) swapouts.
+Networks: packets: 758029/1053M in, 39323/7131K out.
+Disks: 427876/13G read, 196714/5475M written.
+
+PID   COMMAND          %CPU MEM  
+1820  SimRenderServer  0.0  2503M
+1909  SimMetalHost     0.0  347M 
+1082  Runner.Worker    0.0  88M  
+1958  SpringBoard      0.0  77M  
+1072  Runner.Listener  0.0  74M  
+174   WindowServer     0.0  58M  
+399   Siri AI          0.0  52M  
+2126  amsengagementd   0.0  48M  
+1739  diskimagesiod    0.0  48M  
+1910  SimMetalHost     0.0  44M  
+5160  MercuryPosterExt 0.0  33M  
+5161  MercuryPosterExt 0.0  33M  
+5162  MercuryPosterExt 0.0  33M  
+123   mds              0.0  32M  
