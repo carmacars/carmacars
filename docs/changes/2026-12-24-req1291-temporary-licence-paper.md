@@ -4,7 +4,7 @@ An Ontario temporary licence paper was read as class M1, because its title names
 car. Migration 7436 refuses only a G1 by its class. A paper is shown to a person, who looks at it together with the photo card.
 
 ## Guides
-No chapter changes: no screen, button or path is different.
+No guide change: no screen, button or path is different.
 
-## For Field staff
+## For staff
 - A temporary licence paper can be approved at the handover. Ask for the photo card with it.
