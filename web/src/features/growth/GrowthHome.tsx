@@ -46,7 +46,7 @@ export function GrowthHome({ g, base }: { g: GrowthData; base: '/admin' | '/staf
             { key: 'open_leads', label: 'Open leads', num: true }, { key: 'offers_30', label: 'Offers sent', num: true }, { key: 'bookings_30', label: 'Bookings', num: true }]} />
       </Card>
       <Card title="Each car" aside={<span className="small muted">last 30 days</span>} testId="growth-cars">
-        <Table<GrowthData['cars'][number]> order="a ranking of cars" rows={g.cars} rowKey={(r) => r.id} empty="No car is listed yet."
+        <Table<GrowthData['cars'][number]> order="a ranking of cars" rows={g.cars} carOf={(r) => r.id} rowKey={(r) => r.id} empty="No car is listed yet."
           cols={[{ key: 'name', label: 'Car', className: 'wrap', render: (r) => <>{r.fleet_number ? <span className="muted">{r.fleet_number} </span> : null}{r.name}</> },
             { key: 'views_30', label: 'Views', num: true }, { key: 'requests_30', label: 'Requests', num: true },
             { key: 'conv', label: 'Views to request', num: true, render: (r) => pct(r.requests_30, r.views_30) },
