@@ -29,7 +29,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-001 Full angle set, identical backgrounds, real photos after
 - Status: in progress
-- Proof: 5080 (sample order, one room, real photos after), 5270, 5812 (drive_import_unmatched, photo_cf_redo), web features/listing/r48.ts R48_ANGLES, studio-composite.ts; views are made on the Gemini subscription (REQ-743). Not built: the Google Photos source step (not free, not licensed)
+- Proof: 5080 (sample order, one room, real photos after), 5270, 5812 (drive_import_unmatched, photo_cf_redo), web features/listing/r48.ts R48_ANGLES, studio-composite.ts; views are made on the Gemini subscription (REQ-743). Not built: the Google Photos source step (not free, not licensed). Dec 24 live, a sample of 60 cars: 2 have the studio set, 50 show only their own photos, 2 a sample photo, 6 none; 532 views still to make. Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio. Two cars need new photos (all lie on their side), one has inside photos only.
 - Test: retired by REQ-789 (99_r50h2_studio_composite.sql) (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts; retired by REQ-789 (99_req001_owner_photos.sql)
 - Asked: Nov 25 (repeated Nov 25 20:13, Nov 27)
 - Owner: "generate each vehicle in every single angle ... same angles as the sample photos, same order ... real photos after, still cut out on the same background"
@@ -1067,8 +1067,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-144 AI listing photos in the right order and angles
 - Status: in progress
-- Proof: 5270 (one order, side first), 5360 (facing, size), 5370, 5400; web features/listing/r48.ts R48_ANGLES; the views are made and checked by eye on Admin > Gemini studio (REQ-743, REQ-841 rules), no image API (REQ-774)
-- Test: retired by REQ-789 (99_photo_angles_order.sql); retired by REQ-789 (team.test.ts) (a variant never takes a taken cover); retired by REQ-789 (marketing-stuck.spec.ts) (covers of the two listings differ); retired by REQ-789 (photo-order.test.ts); web/src/features/listing/r48.test.ts (order, camera words, no side drawing for a three-quarter, the check's view words); retired by REQ-789 (slot-cars.test.ts) and retired by REQ-789 (studio-covers.test.ts) (slot to angle match); the vision check on live renders: GAP until deployed (no Gemini key here); retired by REQ-789 (99_req144_facing_size.sql) (facing recorded, mirror, cutouts turn, redo once and live, box on the cover); web/src/lib/car-fit.test.ts (the fit for several boxes, mirrored, the sample box from studio.ts); web/src/features/listing/r48.test.ts (facing words); 99_req144_facing_size.sql also runs a redo pass through the worker result (nose recorded, the cached card cover loses its mirror); retired by REQ-789 (studio-covers.test.ts) (studio covers keep mirror and box); retired by REQ-789 (99_render_queue_moves.sql) (5370: under the production settings a queued view is claimed and a stubbed Gemini answer makes it done and live; the queue state and the ops-watch To do); retired by REQ-789 (99_req144_studio_claim.sql) (5400: the not_claimed state reproduced with the worker's claim of 4 and due steps ranked ahead; the fixed claim hands out 2 studio steps of 4, oldest first; a passed side render opens the gallery, faces left and is a home cutout; stand-ins open on the side profile)
+- Proof: 5270 (one order, side first), 5360 (facing, size), 5370, 5400; web features/listing/r48.ts R48_ANGLES; the views are made and checked by eye on Admin > Gemini studio (REQ-743, REQ-841 rules), no image API (REQ-774). Dec 24 live: the home hero and the first cards of /cars show the side view, nose left, same size. 13 partner cars led with an inside or hood photo because the import called its first photo front left unseen: fixed by migration 7520 (app.photo_view_set, the photos of 22 cars filed by eye) and the car page part "What each photo shows" (web/src/features/listing/PhotoViews.tsx). Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio.
+- Test: supabase/tests/99_r48_plates_present.sql (7520 block: an inside photo filed by a person never leads); retired by REQ-789 (99_photo_angles_order.sql); retired by REQ-789 (team.test.ts) (a variant never takes a taken cover); retired by REQ-789 (marketing-stuck.spec.ts) (covers of the two listings differ); retired by REQ-789 (photo-order.test.ts); web/src/features/listing/r48.test.ts (order, camera words, no side drawing for a three-quarter, the check's view words); retired by REQ-789 (slot-cars.test.ts) and retired by REQ-789 (studio-covers.test.ts) (slot to angle match); the vision check on live renders: GAP until deployed (no Gemini key here); retired by REQ-789 (99_req144_facing_size.sql) (facing recorded, mirror, cutouts turn, redo once and live, box on the cover); web/src/lib/car-fit.test.ts (the fit for several boxes, mirrored, the sample box from studio.ts); web/src/features/listing/r48.test.ts (facing words); 99_req144_facing_size.sql also runs a redo pass through the worker result (nose recorded, the cached card cover loses its mirror); retired by REQ-789 (studio-covers.test.ts) (studio covers keep mirror and box); retired by REQ-789 (99_render_queue_moves.sql) (5370: under the production settings a queued view is claimed and a stubbed Gemini answer makes it done and live; the queue state and the ops-watch To do); retired by REQ-789 (99_req144_studio_claim.sql) (5400: the not_claimed state reproduced with the worker's claim of 4 and due steps ranked ahead; the fixed claim hands out 2 studio steps of 4, oldest first; a passed side render opens the gallery, faces left and is a home cutout; stand-ins open on the side profile)
 - Asked: Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27); Nov 28 11:10
 - Owner: "the AI photos are still not in the correct order and are still not generating in the right angles."
 - Owner (Nov 29 04:11): "the photos are still not set up properly, car is still facing the wrong way and the cars arent generated in the correct angles and the cutouts arent in the home page, we've discussed this plenty of times."
@@ -1087,6 +1087,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_render_queue_state')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5270')
 - Live check: owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_view_set')
 
 ### REQ-145 The insurance dashboard can be found
 - Status: done
@@ -2171,7 +2172,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-108 Website needs real photos
 - Status: in progress
-- Proof: 5814 app.photo_page_check (Admin > Settings > Vehicle pages, Every page's photo), features/vehicles/photo.tsx PhotoCredit, components/Picture.tsx SlotCredit; free licensed stock photos only
+- Proof: 5814 app.photo_page_check (Admin > Settings > Vehicle pages, Every page's photo), features/vehicles/photo.tsx PhotoCredit, components/Picture.tsx SlotCredit; free licensed stock photos only. Dec 24 live: the check is false: about 30 published cars have a gap and cards on /cars still say Representative photo or Example car. Left: Admin > Settings > Vehicle pages > Every page's photo lists the cars; upload real photos of each (or make them on the Gemini studio).
 - Test: retired by REQ-789 (99_req108_photo_check.sql)
 - Asked: ~Oct 25 (T1769, T1773)
 - Owner: "My website also desperately needs photos."
@@ -4029,7 +4030,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-324 Cards and heroes show the logo and vehicle name on the dealership background
 - Status: in progress
-- Proof: web/src/features/car/studio.ts:140 (logo sign and name lettering) draws only on stand-ins. A real car needs its studio matte (REQ-768); the render pipeline has made none and paused itself on Dec 4 (listing_photo_r48_paused_at: 24 calls for 0 passed views)
+- Proof: web/src/features/car/studio.ts:140 (logo sign and name lettering) draws only on stand-ins. A real car needs its studio matte (REQ-768); the render pipeline has made none and paused itself on Dec 4 (listing_photo_r48_paused_at: 24 calls for 0 passed views). Dec 24 live at 375 and 1440: the home hero and the cards of cars with a studio cover show the car, the logo and the model name; cards of cars with only their own photos do not. Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio, and the cover follows.
 - Test: GAP
 - Asked: Nov 25 (chat turn 6267, also 6280)
 - Owner: "the logo isn't on the dealership background anymore either, or the name of the vehicle"
@@ -4076,7 +4077,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-328 Each reel and each brand's design language checked on every surface
 - Status: in progress
-- Proof: CarmaCars: docs/style-guide.md and docs/blueprint/00-overview.md section 11 (rules per surface), checks web/tests/lint/design-rules.mjs, density-rules.mjs, ui-kit-rules.mjs. Open: the other brands' rules and checks live in their own repositories, and the native app has no style check
+- Proof: CarmaCars: docs/style-guide.md and docs/blueprint/00-overview.md section 11 (rules per surface), checks web/tests/lint/design-rules.mjs, density-rules.mjs, ui-kit-rules.mjs. Open: the other brands' rules and checks live in their own repositories, and the native app has no style check. Dec 24: the website's design, density and kit checks pass on the live commit. Left: a style check in each brand's own repository and one for the phone app.
 - Test: GAP
 - Asked: Nov 25 (chat turns 6159, 6161)
 - Owner: "make sure every one of those reels I've sent and the design language we've discussed for the website is accurate EVERYWHERE and the same goes for the design language for each business"
@@ -5191,9 +5192,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from staff_commissions c join owner_recruit_requests r on r.id = c.owner_recruit_request_id where c.kind = 'owner_recruit' and r.status <> 'approved' and c.status not in ('void', 'reversed'))
 
 ### REQ-420 Front end: hover photo scroll, animations and interactive effects
-- Status: in progress
-- Proof: Live: hover photo scroll (6145, web/src/lib/card-photos.ts), capped at the free photos on home, fleet and car pages (cardPhotoCap). Branch lszb3a-w09: components/CarCard.tsx caps every other card (search pages) at the phone box default of 4. Open: a look at the live hover from a browser that may reach api.carmacars.ca (Dec 22: the cloud session may not)
-- Test: GAP
+- Status: done
+- Proof: Live: hover photo scroll (6145, web/src/lib/card-photos.ts), capped at the free photos on home, fleet and car pages (cardPhotoCap). Branch lszb3a-w09: components/CarCard.tsx caps every other card (search pages) at the phone box default of 4. The cap holds live (4 photos). Dec 24 live: at 1440 the pointer moved over a card shows photos 1 to 4 and leaving goes back to the cover (the photo list was answered in the test browser, because this network blocks api.carmacars.ca); at 375 the swipe goes through the same 4; a click or tap plays the drive-off and opens the car at both widths, and reduced motion plays none. The other listed effects: docs/changes/2026-12-06-req823-animations-live.md.
+- Test: none (REQ-789: animations get no test); checked live with a browser on Dec 24
 - Asked: Nov 1 (chat turns 2714; date inferred)
 - Owner: "Also hovering a cursor over a car on the website should do something cool too, maybe it can like start scrolling through the pics automatically whenever a cursor is hovering over a photo. In general the front end could use some love and animations and interactive effects"
 - Rule: Hovering a car card scrolls its photos automatically (stops at the free-photo limit of REQ-417). A listed set of interaction effects works on phone and desktop. REQ-317 holds the card swipe, hover and button motion rules. Related: REQ-317, REQ-003.
@@ -5523,7 +5524,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-447 Interior photos lose the background; Luup, RideAlike and Turo are search synonyms
 - Status: in progress
-- Proof: web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop)
+- Proof: web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop). Dec 24 live: /turo-problems/alternatives-toronto names Turo, RideAlike and Luup. Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio (the inside views too).
 - Test: GAP
 - Asked: Nov 5 (chat turn 2974; date inferred)
 - Owner: "More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms." (from the audit file, not re-pulled)
@@ -6915,7 +6916,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.ai_route('text') = 'local_only' and app.ai_route('vision') = 'local_only' and not exists (select 1 from usage_services where enabled and service in ('workers_ai','claude'))
 ### REQ-743 Gemini subscription photo studio: every angle in the owner's order and backdrop, made and uploaded by Claude
 - Status: in progress
-- Proof: 5740, 5741, web/src/app/admin/gemini-studio/page.tsx, features/gemini-studio, server/gemini-studio.ts, app/api/admin/gemini-studio/paste/route.ts, worker.ts makeR48 and marketingFromStudio
+- Proof: 5740, 5741, web/src/app/admin/gemini-studio/page.tsx, features/gemini-studio, server/gemini-studio.ts, app/api/admin/gemini-studio/paste/route.ts, worker.ts makeR48 and marketingFromStudio. Dec 24: 9 studio views are public on the sample of 60 cars, the last made on Dec 6. Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio.
 - Test: retired by REQ-789 (99_req743_gemini_studio.sql), 99_req743_gemini_studio_marketing.sql, retired by REQ-789 (studio.test.ts), r48.test.ts and marketing-studio.test.ts (REQ-743 tests)
 - Asked: Dec 4 12:20 (Toronto), after REQ-661 (no Gemini API key)
 - Owner: "But make sure there's something built where we have a Gemini subscription and all of the photos get prompted to be in the exact order that I want, with the exact same angles that I want, and they get generated in those angles with the exact same backdrop as needed. And you are prompting Gemini for me and putting in the photos into the website for me."
@@ -9729,7 +9730,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-815 SEO pages are organized visual data layouts, not a wall of questions
 - Status: in progress
-- Proof: web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)
+- Proof: web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot). Dec 24 live at 375 and 1440: the model, year, year-in-place, place hub and car pages show the board with no sideways scroll (a car page has its rates and specs first, then two cards). A yearly estimate broke over two lines on a phone: now whole dollars (web/src/features/seo/depth.ts). Left: the other Almash brands' SEO pages, in their own repositories, take the kit's blocks.
 - Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440). Overflow: see REQ-827.
 - Asked: Dec 6 05:58
 - Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
@@ -9986,7 +9987,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-841 Listing photos: sample angles and order, every view, no plates (Dec 7 2026)
 - Status: in progress
-- Proof: This branch: the rules above the views on Admin > Gemini studio (web/src/features/gemini-studio/studio.ts STUDIO_RULES, GeminiStudio.tsx); order 5080 and 5270, alt text with the car name (5810 public_listing_photos)
+- Proof: This branch: the rules above the views on Admin > Gemini studio (web/src/features/gemini-studio/studio.ts STUDIO_RULES, GeminiStudio.tsx); order 5080 and 5270, alt text with the car name (5810 public_listing_photos). Dec 24: 2 of 60 cars have the set, 1 of them all 8 views. Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio.
 - Test: web/src/features/listing/r48.test.ts
 - Asked: Dec 7 2026 07:51 to 07:53 UTC (Abbas, with the coordinator)
 - Owner: "And then the photos are getting input onto our system after right and the photos are all facing the same directions and in the same angles and in the same order and have metadata and are being used on the homepage hero's and on their listing photos and marketplace listings and wherever else" / "No d I'm being very specific, the listing photos must be in the exact same angles as the sample photos and same order and the cars are almost always not in the exact same angles so they need to be put into those angles" / "Using a few real photos of a car, Gemini should be able to give u all of the angles" / "Make sure I never need to repeat these instructions again" (earlier: cutouts at the exact sample-car angle, licence plates removed)
@@ -10422,11 +10423,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from owner_statement_lines l join owner_statements o on o.id = l.owner_statement_id join bookings b on b.id = l.booking_id where b.booking_number = 'CC-10293' and o.voided_at is null and o.period_ends_on > date '2026-11-30' and l.owner_revenue_cents > 0)
 
 ### REQ-1126 Admin and staff pages must not be hidden by ad blockers (Dec 13 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 00:31 UTC (Abbas, after the Payroll hours table looked empty)
 - Owner: "That's not possible, field staff definitely clocked in and out"
 - Cause: class names started with ad- (ad-card, ad-table, ad-field, ad-tabs, ad-head). Ad blockers hide 18 of those names, so the data loaded and the boxes were not drawn. The fix of Dec 13 was never merged; two staff reports followed (BR-479, BR-500).
-- Proof: the prefix is adm- on the website and in the app; web/tests/lint/filter-safe.mjs (in npm run lint, with --fix for an older branch). Dec 23: with EasyList's rules on, 363 pages at 375 and 1440 hide nothing.
+- Proof: the prefix is adm- on the website and in the app; web/tests/lint/filter-safe.mjs (in npm run lint, with --fix for an older branch). Dec 23: with EasyList's rules on, 363 pages at 375 and 1440 hide nothing. Dec 24: the rename (e81c90bb7) is in the live release; the name check passes on the exact live commit, with no such name left on the website or in the app; no bug report is open.
 - Test: web/src/features/legal/no-names.test.ts (REQ-1126); web/tests/lint/filter-safe.mjs
 - Done when: every Admin and staff page shows its tables, cards and boxes in a browser with an ad blocker, live; lint fails on a new ad-style name.
 - Live check: code web/package.json has "filter-safe.mjs"
@@ -11643,7 +11644,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-984 Simpler navigation in every portal (Mahad doc 2 edit 36)
 - Status: in progress
-- Proof: Live: web/src/features/portal/menu.ts:6-12 (renter), features/app-words/owner-cars.ts:6-12 (owner), features/top-bar/CreateMenu.tsx, TopLinks.tsx, components/AccountMenu.tsx:20-22, /staff/search (6490). Left: the team step
+- Proof: Live: web/src/features/portal/menu.ts:6-12 (renter), features/app-words/owner-cars.ts:6-12 (owner), features/top-bar/CreateMenu.tsx, TopLinks.tsx, components/AccountMenu.tsx:20-22, /staff/search (6490). Left: the team step. Dec 24: the menus are live. Left: Mahad or a team lead asks three renters and three staff to find five common things and lists what was slow.
 - Test: supabase/tests/99_r48_site_calls.sql; web/src/features/staff/nav.test.ts; web/tests/e2e/signin.spec.ts
 - Asked: Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow."
@@ -11660,10 +11661,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Photos should cycle back to the beginning once you swipe on the last photo."
 - Rule: every photo carousel, swipe, arrow keys and buttons, goes from the last photo to the first and from the first to the last, on the website and in the phone app, from one rule each (web/src/lib/carousel-loop.ts, apps/carmacars-native/src/ui/loopPaging.ts). Number taken from the unassigned range after 978: the deploy thread confirms it.
 - Done when: a swipe on the last photo of a car card, the car page gallery and the full-screen viewer (web and app) shows the first photo, and a swipe right on the first shows the last; the Next and Previous buttons and the arrow keys wrap too.
-- Proof: web/src/lib/carousel-loop.ts, card-photos.ts, card-photos-model.ts, features/car/Gallery.tsx (live); apps/carmacars-native/src/ui/loopPaging.ts, src/ui/book/CarCard.tsx, app/car/[slug].tsx (next app build)
+- Proof: web/src/lib/carousel-loop.ts, card-photos.ts, card-photos-model.ts, features/car/Gallery.tsx (live); apps/carmacars-native/src/ui/loopPaging.ts, src/ui/book/CarCard.tsx, app/car/[slug].tsx (TestFlight). Dec 24 live at 375 and 1440: Previous on photo 1 of 15 shows 15, Next on 15 shows 1, both arrow keys wrap, a swipe right on the first shows the last and a swipe left on the last the first, on the car page and on a card (a visitor who gave no number gets the phone number box on the way round, as built). The website has no separate full-screen viewer. The rule is in the TestFlight build uploaded Dec 24 10:51 UTC. Left: on an iPhone, open that build, a car, then the full-screen photos, and swipe past the last and the first; the Android build is not uploaded.
 - Test: GAP (UI behaviour, no mandatory test)
 - Live check: code web/src/lib/carousel-loop.ts has "export"
-- Live check: owner start the phone app build: GitHub Actions > apps-native > Run workflow (platform both, upload on), then check it on the TestFlight build
+- Live check: owner open the newest TestFlight build, a car, the full-screen photos, and swipe past the last and the first photo
 
 ## REQ-986 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
 - Status: done
@@ -11684,7 +11685,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Uploads section on every booking page in Admin and renter portal (like Turo trip photos) ... insurance slip and policy, receipts (car wash, gas, oil change, parking), tickets/tolls/fines, damage or condition photos, any other with free note ... add one or many photos at once ... Emergency contact is a separate form (name, phone, relationship) saved to booking and renter profile, shown to staff on booking and check-in, reusable next booking."
 - Rule: one shared Photos and files card (web/src/features/booking-files) on the renter booking page and the Admin and staff booking page. Many files at once, camera or library, an amount and a note. Check-in and check-out photos show in the same gallery under their stage. Staff and Admin see everything with who added it and when, and can tie a file to a toll, claim or cost line. Renters see what they added and the stage photos, and remove their own before the trip starts. Field staff see damage photos, owners see receipts, tickets, tolls and damage of their own car only. A renter's upload raises a To do (Admin for a receipt with an amount, Finance for a ticket or toll, customer service otherwise). Every view is logged. Files are private, photos and PDFs up to 10 MB, the real type read from the first bytes. The emergency contact is the existing secondary contact (1302), renamed and on its own card. HELD: the credit card photo upload (card data: privacy officer and a lawyer first); a virus scan is not built (no scanner on the server).
 - Done when: a renter and a staff member each add several photos at once to a booking, the other side sees them with the right label, a stranger and an owner see none of the insurance files, every open is in booking_file_views.
-- Proof: Live: migration 6432, web/src/app/api/booking-files/route.ts, features/booking-files; emergency contact card on the renter booking page (account/bookings/[number]/page.tsx:331) and staff booking page (BookingPage.tsx:461). Branch lszb3a-w04 (not live): migration 7032 (field job shows it at check-in), staff/field/jobs/[id]/page.tsx. Dec 22 live: no file has been viewed yet and only one side or none has added files, so the use is unproven
+- Proof: Live: migration 6432, web/src/app/api/booking-files/route.ts, features/booking-files; emergency contact card on the renter booking page (account/bookings/[number]/page.tsx:331) and staff booking page (BookingPage.tsx:461). Branch lszb3a-w04 (not live): migration 7032 (field job shows it at check-in), staff/field/jobs/[id]/page.tsx. Dec 22 live: no file has been viewed yet and only one side or none has added files, so the use is unproven. Dec 24 production check: no booking has files from both sides and no file was opened yet. Left: on one real booking the renter adds two photos (My bookings > the booking > Photos and files), a staff member adds two on the same booking and opens the renter's.
 - Test: supabase/tests/99_record_now_renter_details_vlf.sql; supabase/tests/99_req556_manager_invite_door.sql (7032 block)
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'booking_files')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'booking_file_views')
@@ -11713,7 +11714,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Reviews on our own site (until Google page is live). Only renters with a completed booking can review, tied to that booking and car, marked Verified rental. Ask every renter the same way: after return send text and email with review link (about a day later, one reminder); same link on booking page in renter portal."
 - Rule: published reviews show a Verified rental badge; the Review your rental link shows from the return, not only once closed. The ask by text and email, a day after return with one reminder, already exists (0146).
 - Done when: NOT YET DONE for the rest of item 37 (its second half was not readable: the original is an image).
-- Proof: web/src/components/Reviews.tsx:26 (Verified rental); review link from the return: web/src/app/account/bookings/[number]/page.tsx:270, app: web/src/server/mobile/renter-views.ts:229; supabase/migrations/7091_req991_review_from_return.sql (a returned booking can be reviewed); ask by text and email: supabase/migrations/0146_review_requests.sql
+- Proof: web/src/components/Reviews.tsx:26 (Verified rental); review link from the return: web/src/app/account/bookings/[number]/page.tsx:270, app: web/src/server/mobile/renter-views.ts:229; supabase/migrations/7091_req991_review_from_return.sql (a returned booking can be reviewed); ask by text and email: supabase/migrations/0146_review_requests.sql. Dec 24: the badge, the link from the return and the ask are live. Left: Mahad sends the second half of edit 37 as text.
 - Test: supabase/tests/06_request_to_book.sql; supabase/tests/21_audit_fixes.sql
 - Live check: code web/src/components/Reviews.tsx has "Verified rental"
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-review-requests' and active and command ilike '%job_review_requests%')
@@ -12267,8 +12268,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 01:54 UTC
 - Owner: "The what's new stuff doesn't seem to be working anymore because I see a bunch of things getting deployed, but I don't know what the changes are because the what's new isn't popping up, and also it seems like the WhatsApp chat is not being messaged anymore with the updates, which is problematic. You need to figure out a way to automatically message stuff on WhatsApp instead of needing my computer open."
 - Rule: What's new is one release per day built from the "## For <portal>" lines of docs/changes notes (web/scripts/whats-new.mjs); a person who missed days sees them together. Every deploy-vps run then hands the new "## For staff" lines to a poster on the server (infra/vps/wa-relay, a linked device on the CarmaCars Business number, never a personal number) that posts them to the group named CarmaCars Team. No laptop or Chrome. Every change note written from now on carries its "## For <portal>" lines (docs/engineering-rules.md).
-- Proof: web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)
-- Test: infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)
+- Proof: web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step). Dec 24: lines that shipped later the same day were never shown or posted, because a day had one id: the pop-up now opens again when the day gains lines (web/src/lib/whats-new.ts) and the group gets the new lines only (infra/vps/wa-relay/compose.mjs). The server poster waits for its link: 11 posts ready, 0 sent. Left: the owner links the number once: GitHub > Actions > wa-relay > Run workflow, action pair, with the CarmaCars WhatsApp Business number; then WhatsApp Business > Linked devices > Link with phone number, and type the code the run shows.
+- Test: infra/vps/wa-relay/compose.test.mjs (the post text, which updates are owed, same-day lines once); web/src/features/investor/updates.test.ts (the pop-up opens again when the day gains lines)
 - Done when: after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.
 - Live check: code .github/workflows/ci.yml has "REQ-1042"
 
@@ -12476,7 +12477,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:10 UTC (Abbas)
 - Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
 - Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
-- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md
+- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md. Dec 24: the code and migration 6673 are live. Left: an Admin opens Visitors > the map on a phone and on a computer while a car is on rent, sees the renter on their car, and presses each of the three chips.
 - Test: web/src/lib/track/shared.test.ts
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 - Live check: code supabase/migrations/6673_req1086_live_map_window.sql has "REQ-1086"
@@ -13009,7 +13010,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 (Abbas, via the coordinator)
 - Owner: "i want the exact same angles" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)
 - Rule: a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again (the three-quarter views still have no reference drawing: open).
-- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql
+- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql. Dec 24: one live C-Class listing (car code CC-SY2B) holds photos of a silver and of a blue car. Left: Admin > Vehicles > that car > Listing > Photos, Remove the photos of the other car (the partner says which colour is right); then the Gemini studio pass in the CarmaCars Chrome re-checks the made views and picks a three-quarter sample picture.
 - Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)
 - Done when: the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.
 

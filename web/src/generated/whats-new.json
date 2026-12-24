@@ -1277,27 +1277,32 @@
      "Shifts in the app: swipe through the week, one day at a time.",
      "Filters on Payments and reports work in the app.",
      "In the app, tap a day on My shifts to go straight to that day.",
+     "What's new opens again when more updates go live on the same day.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
      "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
+     "Fleet and customer service: on a car's Listing tab, choose what each photo shows, and the page puts the outside views first.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
+     "What's new opens again when more updates go live on the same day, and the Team group gets them too once the number is linked.",
      "Public pages keep loading while the database is updated.",
      "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "Open a car, then Listing: \"What each photo shows\" lets you choose the view of each photo. The side and front views lead the page, never an inside photo."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
      "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
-     "Your deposit hold goes on your saved card in one tap. No need to type it again."
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "Car pages start with a photo of the outside of the car."
     ]
    }
   }
