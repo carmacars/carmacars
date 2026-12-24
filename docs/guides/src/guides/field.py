@@ -66,10 +66,12 @@ def build():
     g.steps([
         f'My jobs shows {B("Licences to check")} when the licence front, back or selfie of a renter on one of your jobs waits for a decision. The same check is on the job itself, under {B("Check the licence")}.',
         f'Press {B("Review the licence")}. The images open with the name, date of birth and licence details on the booking.',
-        'Look at each image and the licence reader\'s lines under each driver (Pass or Flag: valid to the return, class, age, name and date of birth, the Ontario number, front and back): no sign of alteration, and the selfie matches the licence photo.',
+        f'The licence already agrees? The panel asks one thing: is this the same person? Compare the person in front of you with the licence photo and the selfie, and press {B("Yes, same person")}.',
+        f'Not sure, or somebody else? Press {B("Not the same, or not sure")}. Nothing is approved, the office is told at once and calls you. Keep the keys until then.',
+        'Anything not clear? Look at each image and the licence reader\'s lines under each driver (Pass or Flag: valid to the return, class, age, name and date of birth, the Ontario number, front and back): no sign of alteration, and the selfie matches the licence photo.',
         'A photo you take that is blurry or cut off says so at once: take it again.',
         f'One is wrong? Open {B("Reject this one")} under it, type the reason the renter reads and press {B("Reject")}. The renter is told why and sends a new one.',
-        f'Then press {B("Approve all")}: everything still waiting is approved at once.',
+        f'Then press {B("Approve all")}: everything still waiting is approved at once. A licence that may not drive alone (a G1) or that ends before the return is refused here: only an Admin allows it.',
     ])
     g.tip('The renter\'s proof of coverage stays with the office. Meeting the renter at the handover? You can still check the original licence in person from the ready check (see A handover).')
 
@@ -155,7 +157,7 @@ def build():
     g.steps([
         f'Press {B("Card hold: hand this phone to the renter")}. They type their credit card in Stripe\'s secure form and press the button with the amount.',
         f'They see "Hold placed": take the phone back and press {B("Back to the job")}. The ready check shows the deposit taken.',
-        f'A rental longer than the hold limit shows {B("Save the card on this phone (long rental)")} instead: Finance charges the deposit to that card.',
+        'A rental of any length takes the hold here, a long one too.',
         'No credit card? When CarmaCars allows it, the renter pays the deposit by e-Transfer or in cash: record it under the Deposit line.',
     ])
     g.task('Add-ons to put in the car', 'A booking may come with add-ons: a baby seat, a child or booster seat, flowers, an umbrella, a phone charger or a prepaid full tank.')

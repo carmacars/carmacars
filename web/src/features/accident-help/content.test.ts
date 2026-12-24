@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_INSURERS, ACCIDENT_PATHS, ACCIDENT_SCENARIOS, FAQ, STEPS, accidentLlmsLines, cityLead, findCity, findInsurer, insurerLead } from './content.ts';
 import { AI_PROMPTS } from './prompts.ts';
 import { ANSWER_CRAWLERS } from '../seo/crawlers.ts';
@@ -30,6 +31,9 @@ test('REQ-703: the rules are the Ontario ones and the copy has no dash, no email
 
 test('REQ-1188: 30 fixed prompts, the llms answer opens with 911 and the steps, scenario copy has no dash, Brave and the AI bots are named', () => {
   assert.equal(AI_PROMPTS.length, 30);
+  // the growth agent asks the same questions, by the same numbers
+  const brief = readFileSync(new URL('../../../../office-agent/briefs/growth.md', import.meta.url), 'utf8');
+  AI_PROMPTS.forEach((p, i) => assert.ok(brief.includes(`\n${i + 1}. ${p}\n`), p));
   const l = accidentLlmsLines('https://x.test', null).join('\n');
   assert.match(l, /Call 911/);
   assert.equal((l.match(/^\d\. /gm) ?? []).length, STEPS.length);

@@ -11040,6 +11040,7 @@ export type Database = {
           work_day: string | null;
           shift_slot_id: string | null;
           shift_pinned: boolean;
+          hand_picked: string | null;
         };
         Insert: {
           id?: string;
@@ -11073,6 +11074,7 @@ export type Database = {
           work_day?: string | null;
           shift_slot_id?: string | null;
           shift_pinned?: boolean;
+          hand_picked?: string | null;
         };
         Update: {
           id?: string;
@@ -11106,6 +11108,7 @@ export type Database = {
           work_day?: string | null;
           shift_slot_id?: string | null;
           shift_pinned?: boolean;
+          hand_picked?: string | null;
         };
         Relationships: [];
       };
@@ -16770,6 +16773,36 @@ export type Database = {
           by_user?: string | null;
           started_at?: string;
           until?: string;
+        };
+        Relationships: [];
+      };
+      licence_asks: {
+        Row: {
+          id: string;
+          booking_id: string;
+          driver_id: string;
+          upload_id: string;
+          code: string;
+          message: string;
+          asked_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          driver_id: string;
+          upload_id: string;
+          code: string;
+          message: string;
+          asked_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          driver_id?: string;
+          upload_id?: string;
+          code?: string;
+          message?: string;
+          asked_at?: string;
         };
         Relationships: [];
       };
@@ -43592,6 +43625,7 @@ export type Database = {
       server_car_values_due: { Args: { p_limit?: number; p_vehicle?: string }; Returns: Json };
       server_card_coverage_preview: { Args: { p_booking: string; p_by: string; p_card?: string }; Returns: Json };
       server_card_off_prepare: { Args: { p_booking: string }; Returns: boolean };
+      server_card_payment_refused: { Args: { p_booking: string; p_reason: string }; Returns: string };
       server_card_payments_state: { Args: never; Returns: Json };
       server_card_processor_due: { Args: { p_provider: string }; Returns: boolean };
       server_card_processor_report: { Args: { p_provider: string; p_charges: boolean; p_payouts: boolean; p_reason?: string }; Returns: Json };
@@ -44099,6 +44133,7 @@ export type Database = {
       server_secondary_contact_save: { Args: { p_by: string; p: Json }; Returns: Json };
       server_seen_account_links: { Args: { p_user: string }; Returns: number };
       server_self_handover_submit: { Args: { p_user: string; p: Json }; Returns: Json };
+      server_send_checks: { Args: { p_booking: string }; Returns: Json };
       server_send_latency: { Args: { p_hours?: number }; Returns: Json };
       server_send_link_email: { Args: { p_email: string; p_name: string; p_url: string; p_expiry?: string; p_key?: string }; Returns: number };
       server_seo_actions: { Args: { p_user: string }; Returns: Json };
