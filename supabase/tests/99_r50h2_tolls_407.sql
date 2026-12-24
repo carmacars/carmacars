@@ -318,6 +318,25 @@ select test.eq('toll with no return statement: the next run bills nothing twice'
 select test.eq('toll email: plain words, and never "was taken" while it is still to pay',
   (select (x ->> 'charge_type') || '/' || (x ->> 'charge_payment_note') from (select app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) x from app_events e
     where e.code = 'renter_extra_charge' and e.payload ->> 'booking_id' = test.dgb('DG-QR')::text) q) like 'Toll/$% is still to pay. We charge your card on file, or send you a secure link to pay it.', true);
+-- a toll and km billed together with a card on file: the notice is marked billed, and a card not tried yet is never "was charged"
+select test.mk_vehicle('DGMX', 'dgx_o');
+select test.mk_booking('DG-MX', 'DGMX', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+update bookings set odometer_out_km = 1000, odometer_in_km = 1000 + km_allowance_total + 100, fuel_out_pct = 100, fuel_in_pct = 100 where id = test.dgb('DG-MX');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at, odometer_km, fuel_pct)
+values (test.id('vehicle:DGMX'), test.dgb('DG-MX'), 'return', test.dgl(-2)::timestamp at time zone 'America/Toronto', test.dgl(-2)::timestamp at time zone 'America/Toronto',
+        (select odometer_in_km from bookings where id = test.dgb('DG-MX')), 100);
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, assessment_key, supporting_refs, evidence_status)
+select test.dgb('DG-MX'), charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, assessment_key, supporting_refs, evidence_status
+  from booking_line_items where id = test.id('line:DG-R-km');
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, booking_id, matched_to, status, match_confidence, dispute_stage)
+select test.id('rt7:mx'), 'toll_invoice', '407 ETR', 'MX-1', (select plate from vehicles where id = test.id('vehicle:DGMX')), test.id('vehicle:DGMX'),
+       test.dgl(-4)::timestamp at time zone 'America/Toronto', 2000, test.rt7('doc5'), test.dgb('DG-MX'), 'renter', 'matched', 'high', 'not_disputed';
+select test.dgk_job('19:00');
+select test.eq('toll billed with km: one email, the notice is on the statement and marked sent, and the card line is the truth',
+  (select (t.booking_statement_id is not null) || '/' || (t.notified_at is not null) from toll_tickets t where t.id = test.id('rt7:mx')) || '/' ||
+  (select string_agg(regexp_replace(app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) ->> 'charge_payment_note', '[$][0-9.,]+', '$N', 'g'), '|') from app_events e
+    where e.code = 'renter_extra_charge' and e.payload ->> 'booking_id' = test.dgb('DG-MX')::text),
+  'true/true/$N will be charged to your card on file. If the card is declined, we send you a secure link to pay it.');
 select test.eq('charge emails: every kind of event has its payment line (the sender refuses a missing one)',
   (select count(*) from app_events e where e.code = 'renter_extra_charge' and nullif(app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) ->> 'charge_payment_note', '') is null), 0::bigint);
 

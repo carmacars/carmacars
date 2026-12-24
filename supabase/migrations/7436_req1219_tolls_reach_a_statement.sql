@@ -30,7 +30,8 @@ select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
   $o$    -- 4. the return charges (km, fuel, late return, cleaning, keys), a day after the return
 $o$,
   $n$    -- 3b (7436). tolls and tickets charged on a return that never got its statement: it is issued now, a day after the return
-    for r in select bk.id, bk.booking_number, bk.renter_id, array_agg(distinct li.toll_ticket_id) as ids, min(tt.kind) as kind
+    for r in select bk.id, bk.booking_number, bk.renter_id, array_agg(distinct li.toll_ticket_id) as ids,
+                    case when count(distinct tt.kind) = 1 then min(tt.kind::text) else 'tolls_tickets' end as kind
                from bookings bk join booking_line_items li on li.booking_id = bk.id join toll_tickets tt on tt.id = li.toll_ticket_id
               where bk.status in ('returned', 'closed') and bk.booking_type::text <> 'owner'
                 and coalesce(bk.checked_in_at, bk.return_at) < p_now - interval '24 hours'
@@ -75,7 +76,7 @@ $o$,
                 and exists (select 1 from booking_line_items o left join fee_types f on f.code = o.charge_type
                              where o.booking_id = bk.id and o.statement_id is null and o.voided_at is null and o.charged_to_renter and o.toll_ticket_id is null
                                and o.stage in ('check_in', 'after_return', 'on_decline') and o.amount_cents > 0
-                               and (o.assessment_key is null or f.family = 'damage' or coalesce(bk.checked_in_at, bk.return_at) < p_now - interval '90 days'))
+                               and (o.assessment_key is null or o.stage = 'on_decline' or f.family = 'damage' or coalesce(bk.checked_in_at, bk.return_at) < p_now - interval '90 days'))
                 and not exists (select 1 from tasks k where k.dedupe_key = 'recover_charge_review:' || bk.id)
     loop
       perform app.raise_task(p_type => 'recover_charge_review',
@@ -90,16 +91,24 @@ $n$);
 select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
   $o$'charged_from', case when app.booking_balance_open(b.id) > 0 then 'pay_link' else 'deposit' end)$o$,
   $n$'charged_from', app.statement_paid_from(v_stmt))$n$);
+-- tolls billed together with the return charges are marked billed too
+select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
+  $o$          n_returns := n_returns + 1;$o$,
+  $n$          update toll_tickets t set booking_statement_id = v_stmt, notified_at = coalesce(t.notified_at, p_now),
+                 charged_from = case app.statement_paid_from(v_stmt) when 'deposit' then 'deposit' else 'card_on_file' end
+           where t.booking_statement_id is null and exists (select 1 from booking_line_items li where li.toll_ticket_id = t.id and li.statement_id = v_stmt and li.voided_at is null);
+          n_returns := n_returns + 1;$n$);
 
 -- ================================================================ 2. the email: plain words, and what is still to pay
 -- what a renter reads about the money, from the records (never from who called): deposit, card, and what is still to pay
 create function app.charge_payment_note(p_booking uuid, p_lines uuid[]) returns text
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare v_total bigint; v_open bigint; v_dep bigint; v_paid bigint; v_card boolean; v_billed boolean;
+declare v_total bigint; v_open bigint; v_dep bigint; v_paid bigint; v_card boolean; v_trying boolean; v_billed boolean;
 begin
   select coalesce(sum(l.amount_cents + l.hst_cents), 0), coalesce(sum(app.line_open_cents(l.id)), 0), bool_or(l.statement_id is not null),
-         bool_or(coalesce(p.purpose <> 'deposit' and p.method = 'card' and p.status in ('succeeded', 'pending', 'authorized', 'requires_action'), false))
-    into v_total, v_open, v_billed, v_card
+         bool_or(coalesce(p.purpose <> 'deposit' and p.method = 'card' and p.status in ('succeeded', 'pending', 'authorized', 'requires_action'), false)),
+         bool_or(coalesce(p.purpose <> 'deposit' and p.method = 'card' and p.status in ('pending', 'requires_action'), false))
+    into v_total, v_open, v_billed, v_card, v_trying
     from booking_line_items l left join payments p on p.id = l.payment_id where l.id = any (p_lines) and l.voided_at is null;
   if v_total <= 0 then return 'The charge is on your booking.'; end if;
   if v_billed then v_open := least(v_open, app.booking_balance_open(p_booking)); end if;
@@ -109,7 +118,8 @@ begin
   v_paid := v_total - v_open - v_dep;
   return concat_ws(' ',
     case when v_dep > 0 then app.fmt_money(v_dep) || ' was taken from your deposit.' end,
-    case when v_paid > 0 then app.fmt_money(v_paid) || case when v_card then ' is charged to your card on file.' else ' is paid.' end end,
+    case when v_paid > 0 then app.fmt_money(v_paid) || case when v_trying then ' will be charged to your card on file. If the card is declined, we send you a secure link to pay it.'
+                                                         when v_card then ' was charged to your card on file.' else ' is paid.' end end,
     case when v_open > 0 then app.fmt_money(v_open) || ' is still to pay. We charge your card on file, or send you a secure link to pay it.' end);
 end $$;
 revoke all on function app.charge_payment_note(uuid, uuid[]) from public, anon, authenticated;
@@ -118,7 +128,7 @@ grant execute on function app.charge_payment_note(uuid, uuid[]) to service_role;
 create function app.charge_kind_words(p_kind text) returns text
 language sql immutable set search_path = public, app, pg_temp as $$
   select case p_kind when 'toll_invoice' then 'Toll' when 'camera_offence' then 'Camera ticket' when 'parking' then 'Parking ticket' when 'mileage' then 'Extra km'
-                     when 'tow' then 'Tow' when 'return' then 'Return' else initcap(replace(coalesce(nullif(p_kind, ''), 'charge'), '_', ' ')) end
+                     when 'tolls_tickets' then 'Tolls and tickets' when 'tow' then 'Tow' when 'return' then 'Return' else initcap(replace(coalesce(nullif(p_kind, ''), 'charge'), '_', ' ')) end
 $$;
 revoke all on function app.charge_kind_words(text) from public, anon, authenticated;
 grant execute on function app.charge_kind_words(text) to service_role;
