@@ -50,24 +50,25 @@ update renters set user_id = test.mk_user('rq467_u2', 'renter'), email = 'rq467.
 insert into booking_statements (id, booking_id, statement_number, kind, issued_at) values (test.id('rq467_st'), test.id('booking:RQ467-1'), 'RS-RQ467', 'check_in', timestamptz '2033-03-05 12:00 America/Toronto');
 insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, statement_id)
 select test.id('booking:RQ467-1'), f.code, 'Cleaning', 1, 5000, 5000, true, 650, f.revenue_class, 'check_in', test.id('rq467_st') from fee_types f where f.code = 'custom_fee';
+create function test.rq467_tok(p text) returns text language sql immutable as $$ select encode(sha256(('rq467-' || p)::bytea), 'hex') $$;
 create function test.rq467_bal(p_number text, p_user text) returns jsonb language sql stable as $$ select public.renter_balance(test.id('booking:' || p_number), test.id(p_user)) $$;
 select test.eq('a charge after the return shows as owed on the closed booking', test.rq467_bal('RQ467-1', 'rq467_u1') ->> 'later_cents', '5650');
 select test.eq('and on the page of the renter''s trips', public.renter_owed(test.id('rq467_u1')) #>> '{trips,0,cents}', '5650');
 select test.throws('another renter cannot open it', $$select test.rq467_bal('RQ467-1', 'rq467_u2')$$);
-select test.throws('nor make its pay link', $$select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u2'), repeat('a', 64))$$);
-create temp table rq467_pay as select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), repeat('b', 64)) v;
+select test.throws('nor make its pay link', $$select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u2'), test.rq467_tok('a'))$$);
+create temp table rq467_pay as select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), test.rq467_tok('b')) v;
 select test.eq('the renter''s pay link is for exactly what is owed', (select (v ->> 'covers') || ' ' || (v ->> 'amount_cents') from rq467_pay), 'later 5650');
 select test.eq('still owed: the money may be taken', (select public.server_payreq_still_owed((v ->> 'id')::uuid) ->> 'ok' from rq467_pay), 'true');
 -- two links by staff: one for what the statement asks, one for more (something not on a statement yet)
 insert into payment_requests (booking_id, renter_id, kind, covers, amount_cents, reason, token_sha256, channel, expires_at, created_by)
-select test.id('booking:RQ467-1'), test.id('renter:rq467_r1'), 'charge', 'later', x.c, 'Charges', repeat(x.t, 64), 'link', now() + interval '1 day', test.id('rq467_admin') from (values (5650, 'd'), (99900, 'e')) x (c, t);
+select test.id('booking:RQ467-1'), test.id('renter:rq467_r1'), 'charge', 'later', x.c, 'Charges', test.rq467_tok(x.t), 'link', now() + interval '1 day', test.id('rq467_admin') from (values (5650, 'd'), (99900, 'e')) x (c, t);
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
 values (test.id('booking:RQ467-1'), test.id('renter:rq467_r1'), 'post_rental', 'charge', 'card', 5650, 'succeeded', now());
 select test.eq('paid another way meanwhile: the open link takes nothing', (select public.server_payreq_still_owed((v ->> 'id')::uuid) ->> 'ok' from rq467_pay), 'false');
 select test.eq('nor does the staff link for the same charge; one for something else still works',
-  (select string_agg(public.server_payreq_still_owed(id) ->> 'ok', ',' order by amount_cents) from payment_requests where token_sha256 in (repeat('d', 64), repeat('e', 64))), 'false,true');
+  (select string_agg(public.server_payreq_still_owed(id) ->> 'ok', ',' order by amount_cents) from payment_requests where token_sha256 in (test.rq467_tok('d'), test.rq467_tok('e'))), 'false,true');
 select test.eq('and nothing is owed any more', test.rq467_bal('RQ467-1', 'rq467_u1') ->> 'later_cents', '0');
-select test.throws('so no new link', $$select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), repeat('c', 64))$$, 'Nothing is owing');
+select test.throws('so no new link', $$select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), test.rq467_tok('c'))$$, 'Nothing is owing');
 
 select test.mk_user('rq467_sales', 'va', 'sales');
 select test.mk_booking('RQ467-3', 'RQ467A', 'rq467_r2', '2033-04-10 10:00', '2033-04-12 10:00', 'expired', 20000);

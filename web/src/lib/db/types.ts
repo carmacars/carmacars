@@ -23593,6 +23593,7 @@ export type Database = {
           extension_id: string | null;
           saved_hold_key: string | null;
           saved_hold_at: string | null;
+          on_statement: boolean | null;
         };
         Insert: {
           id?: string;
@@ -23621,6 +23622,7 @@ export type Database = {
           extension_id?: string | null;
           saved_hold_key?: string | null;
           saved_hold_at?: string | null;
+          on_statement?: boolean | null;
         };
         Update: {
           id?: string;
@@ -23649,6 +23651,7 @@ export type Database = {
           extension_id?: string | null;
           saved_hold_key?: string | null;
           saved_hold_at?: string | null;
+          on_statement?: boolean | null;
         };
         Relationships: [];
       };
