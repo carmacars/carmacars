@@ -33,9 +33,12 @@ comment on table missed_call_replies is '7573 (REQ-1357): the automatic reply to
 create index missed_call_replies_due on missed_call_replies (due_at) where status in ('waiting', 'working');
 create index missed_call_replies_thread on missed_call_replies (thread_id, created_at desc);
 create index missed_call_replies_outbox on missed_call_replies (outbox_id) where outbox_id is not null;
+create index missed_call_replies_booking on missed_call_replies (booking_id) where booking_id is not null;
 alter table missed_call_replies enable row level security;
 revoke all on missed_call_replies from public, anon, authenticated;
 grant select, insert, update, delete on missed_call_replies to service_role;
+create policy admin_all on missed_call_replies for all to authenticated using (app.is_admin()) with check (app.is_admin());
+create trigger audit_missed_call_replies after insert or update or delete on missed_call_replies for each row execute function app.audit_row();
 
 -- ================================================================ 1. a missed call waits for its reply
 -- the booking a renter most likely calls about: the car they have, else the nearest pickup, else an offer or a request
