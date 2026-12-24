@@ -14168,3 +14168,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1294)
 - Done when: on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.
 - Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.price_on_request and l.status in ('published', 'paused'))
+
+### REQ-1295 Data health lists only real problems (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 08:28 UTC (Abbas)
+- Owner: "Data health is bad and widgets r ugly and not showing useful enough data" (the widgets are REQ-1123's thread)
+- Rule: fix what the records support, look facts up, never guess, fix false alarms at the root, and give him one short list of what only he can settle.
+- Proof: supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts
+- Test: supabase/tests/99_r50_heal.sql (REQ-1295); web/src/features/auto-reply/faq.test.ts
+- Done when: on the live site the data health card no longer counts answered leads, repeat sample requests or readable model names, and non-customer emails make no lead.

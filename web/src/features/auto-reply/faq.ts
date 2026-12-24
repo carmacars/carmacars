@@ -66,6 +66,15 @@ export function robotEmail(h: Record<string, string>, from: string, ownDomains: 
   return ownDomains.some((d) => new RegExp(`@([a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}>?$`).test(a.trim()));
 }
 
+/** REQ-1295: a real sender who is not a customer (a government office, a marketing desk, a reply to our own hiring
+ *  emails): no lead is made. The email itself is still stored and listed under Unmatched. */
+export function notACustomer(from: string, subject: string): boolean {
+  const a = from.trim().toLowerCase();
+  if (/@([a-z0-9-]+\.)*(gc\.ca|ontario\.ca)>?$/.test(a)) return true;
+  if (/(^|<)(affiliates?|newsletter|marketing)@/.test(a)) return true;
+  return /your carmacars interview/i.test(subject);
+}
+
 /** The reply email as MIME (text only), answering the message it replies to (In-Reply-To, References). */
 export function replyMime(o: { from: string; to: string; subject: string; text: string; inReplyTo: string | null; id: string; date: Date }): string {
   const enc = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(s)))}?=`);
