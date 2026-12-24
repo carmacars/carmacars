@@ -228,6 +228,9 @@ export function RequestWizard(p: WizardProps) {
   }, [cardKey, d.car, d.from, d.to, d.coverageCard]);
   const set = <K extends keyof RequestData>(k: K, v: RequestData[K]) => { setMoved(true); setD((x) => ({ ...x, [k]: v })); setErrors((e) => { const n = { ...e }; delete n[k as string]; if (k === 'from' || k === 'to') delete n.dates; if (String(k).startsWith('dob')) delete n.dob; return n; }); };
 
+  // every way to change the car: a car without its owner's location moves that choice to ours
+  const pickCar = (slug: string) => { setMoved(true); setD((x) => (cars[slug] && !cars[slug]!.ownerLocation ? noOwnerPlace({ ...x, car: slug }) : { ...x, car: slug })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); };
+
   const age = ageOn(d.dobY, d.dobM, d.dobD, d.from || today);
   // the non-refundable discount needs the pickup far enough ahead (0241): an earlier choice counts as standard until it is
   const nonRefOk = nonRefAllowed(d.from, today, p.rules.nonRefMinDays);
@@ -442,18 +445,18 @@ export function RequestWizard(p: WizardProps) {
           <section data-step="1" data-guide="book-step-1" className="req__step stack-lg" aria-labelledby="rs1" hidden={step !== 1}>
             <h2 className="d3" id="rs1" tabIndex={-1}>{WIZ.s1}</h2>
             <div className={fieldCls('car')}><label className="label" htmlFor="rq-car">{WIZ.car}</label>
-              <select className="select" id="rq-car" data-testid="request-car" value={d.car} onChange={(e) => { const v = e.target.value; const c = cars[v]; setD((x) => (c && !c.ownerLocation ? noOwnerPlace({ ...x, car: v }) : { ...x, car: v })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); }} {...aria('car', 'rq-car', !!option && !option.yearConfirmed)}>
+              <select className="select" id="rq-car" data-testid="request-car" value={d.car} onChange={(e) => pickCar(e.target.value)} {...aria('car', 'rq-car', !!option && !option.yearConfirmed)}>
                 <option value="">{WIZ.chooseCar}</option>{p.options.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}
               </select>{option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">{WIZ.yearLater}</p>}{errEl('car', 'rq-car')}</div>
             {car?.isSample && <SampleMatch vehicleId={car.vehicleId} name={[car.year, car.name].filter(Boolean).join(' ')} from={d.from} to={d.to} tf={d.tf} tt={d.tt}
-              onSwitch={(slug) => { setD((x) => (cars[slug] && !cars[slug]!.ownerLocation ? noOwnerPlace({ ...x, car: slug }) : { ...x, car: slug })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); }} />}
+              onSwitch={pickCar} />}
             <div className={fieldCls('dates')}>
               <span className="label">{WIZ.dates}</span>
               <p className="hint">{WIZ.datesHint(p.tokens.maxDays)}</p>
               <div className="req__cal"><Calendar months={2} min={today} today={today} maxDays={p.rules.maxDays} blocks={blocks} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} /></div>
               <p className="error" role="alert">{err('dates') ?? ''}</p>
-              {car && haveDates && clash(d.from, d.tf, d.to, d.tt, blocks) && <FreeInstead slug={car.slug} daily={car.daily} from={d.from} to={d.to} tf={d.tf} tt={d.tt} blocks={blocks} noticeMinutes={p.rules.noticeMinutes}
-                examples={p.options.filter((c) => c.isSample).map((c) => c.slug)} onDates={(v) => { set('from', v.from); set('to', v.to); }} onCar={(slug) => { set('car', slug); setErrors({}); }} />}
+              {step === 1 && car && haveDates && clash(d.from, d.tf, d.to, d.tt, blocks) && <FreeInstead slug={car.slug} daily={car.daily} from={d.from} to={d.to} tf={d.tf} tt={d.tt} blocks={blocks} noticeMinutes={p.rules.noticeMinutes}
+                examples={p.options.filter((c) => c.isSample).map((c) => c.slug)} options={options} onDates={(v) => { set('from', v.from); set('to', v.to); }} onCar={(slug) => { pickCar(slug); setErrors({}); }} />}
             </div>
             <div className="field-row"><TimeSelect id="rq-tf" label={WIZ.pickupTime} value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect id="rq-tt" label={WIZ.returnTime} value={d.tt} onChange={(v) => set('tt', v)} /></div>
             <p className="hint">{WIZ.timesHint(p.tokens.notice, p.tokens.turnaround)}</p>

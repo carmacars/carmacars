@@ -6,24 +6,28 @@ import { BOOKING as W } from '@/features/car/booking-copy';
 import { browserRpc } from '@/lib/browser-rpc';
 import { addDays, shortDate, torontoInstant, torontoMinutesNow, torontoToday } from '@/lib/dates';
 import { money } from '@/lib/format';
+import { freeCarFilters } from './request-options';
 
 // REQ-1311: the car is taken on the dates asked for: its nearest free dates of the same length, and up to three cars that
 // are free on those dates (public.search_available, with the total the database quotes), the same class and the closest
 // daily rate first. On the car page and in the request form's first step.
 interface Free { slug: string; vehicle_year: number | null; make: string; model: string; vehicle_class: string; daily_rate_cents: number; billable_days: number; total_cents: number }
 
-export function FreeInstead({ slug, cls, daily, from, to, tf, tt, blocks, noticeMinutes, examples, onDates, onCar }: {
+export function FreeInstead({ slug, cls, daily, from, to, tf, tt, blocks, noticeMinutes, examples, options, onDates, onCar }: {
   slug: string; cls?: string; daily: number; from: string; to: string; tf: string; tt: string; blocks: Block[]; noticeMinutes: number; examples: string[];
+  /** the drivers and options the price beside is quoted for */
+  options: Parameters<typeof freeCarFilters>[0];
   onDates: (v: { from: string; to: string }) => void; onCar?: (slug: string) => void;
 }) {
-  const key = `${from}|${tf}|${to}|${tt}`;
+  const filters = JSON.stringify(freeCarFilters(options));
+  const key = `${from}|${tf}|${to}|${tt}|${filters}`;
   const [got, setGot] = useState<{ key: string; cars: Free[] } | null>(null);
   useEffect(() => {
     let live = true;
-    browserRpc<Free[]>('search_available', { p_pickup: torontoInstant(from, tf), p_return: torontoInstant(to, tt), p_filters: {} })
+    browserRpc<Free[]>('search_available', { p_pickup: torontoInstant(from, tf), p_return: torontoInstant(to, tt), p_filters: JSON.parse(filters) })
       .then((rows) => { if (live) setGot({ key, cars: rows }); }).catch(() => undefined);
     return () => { live = false; };
-  }, [key, from, to, tf, tt]);
+  }, [key, from, to, tf, tt, filters]);
   const today = torontoToday();
   const dates = nearestFree({ from, tf, to, tt, blocks, earliest: at(today) + torontoMinutesNow() + noticeMinutes, until: addDays(today, 182) });
   const far = (c: Free) => Math.abs(c.daily_rate_cents - daily) + (cls && c.vehicle_class !== cls ? daily : 0);

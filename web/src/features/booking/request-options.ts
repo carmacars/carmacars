@@ -23,15 +23,12 @@ export const dobIso = (y: string, m: string, d: string) => `${y.padStart(4, '0')
 // REQ-1310: a driver's name and "is this the same person", the same rules as the database (app.person_names_match, 7460).
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
 const sameWord = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-const endsWith = (x: string[], y: string[]) => y.length > 0 && x.length > y.length && y.every((w, i) => sameWord(w, x[x.length - y.length + i]!));
-const startsWith = (x: string[], y: string[]) => y.length > 0 && x.length > y.length && y.every((w, i) => sameWord(w, x[i]!));
-/** The first and last name boxes without a name typed twice: the full name in one box and part of it again in the other. */
+/** The whole name typed in both boxes ("Ana Diaz" and "Ana Diaz") is split once. Anything less is left as typed: a word in
+ *  both boxes can be the legal name ("Juan Carlos" + "Carlos", "Singh" + "Singh Gill"). */
 export function cleanName<T extends { first: string; last: string }>(d: T): T {
-  let f = words(d.first); let l = words(d.last);
-  if (f.length > 1 && f.length === l.length && f.every((w, i) => sameWord(w, l[i]!))) { l = f.slice(-1); f = f.slice(0, -1); }
-  else if (endsWith(f, l)) f = f.slice(0, f.length - l.length);
-  else if (startsWith(l, f)) l = l.slice(f.length);
-  return { ...d, first: f.join(' '), last: l.join(' ') };
+  const f = words(d.first); const l = words(d.last);
+  const twice = f.length > 1 && f.length === l.length && f.every((w, i) => sameWord(w, l[i]!));
+  return { ...d, first: (twice ? f.slice(0, -1) : f).join(' '), last: (twice ? l.slice(-1) : l).join(' ') };
 }
 export const fullName = (d: { first: string; last: string }) => { const c = cleanName(d); return `${c.first} ${c.last}`.trim(); };
 const nameTokens = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'`\u2019\u2018]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
@@ -76,3 +73,8 @@ export function quoteOptions(d: OptionsInput, ctx: { todayIso: string; bookingTy
     rentalcover_quote_id: d.coverage === '3' && ctx.coverQuote ? ctx.coverQuote : undefined
   };
 }
+/** REQ-1311: what public.search_available is asked for the form's drivers and options: a driver of 18 to 20 is offered only the
+ *  cars that take one, and each total has the form's fees. A RentalCover quote is for one car, so it is left out. */
+export const freeCarFilters = (options: { drivers: Array<{ age_band: string }>; [k: string]: unknown }) => ({
+  young: options.drivers.some((x) => x.age_band === '18_to_20'), options: { ...options, rentalcover_quote_id: undefined }
+});

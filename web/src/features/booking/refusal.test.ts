@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { at, nearestFree, timeProblem } from '../calendar/availability.ts';
-import { cleanName, sameName } from './request-options.ts';
+import { cleanName, freeCarFilters, sameName } from './request-options.ts';
 import { KEPT_HERE, addonsNote, refusalResult, transient, uniqueDrivers } from './refusal.ts';
 
 test('a refusal with a field puts the same message beside that field', () => {
@@ -37,12 +37,13 @@ test('the add-ons a request is sent without are named for staff, inside the note
   assert.equal(addonsNote('y'.repeat(600), [{ code: 'baby_seat', quantity: 1 }], 500).length, 500);
 });
 
-test('REQ-1310: a name typed twice over the two boxes is cleaned, a real repeated name is kept', () => {
+test('REQ-1310: the whole name typed in both boxes is split, a legal name is never shortened', () => {
   const c = (first: string, last: string) => { const n = cleanName({ first, last }); return `${n.first}|${n.last}`; };
-  assert.equal(c('Ana Maria Diaz', 'Maria Diaz'), 'Ana|Maria Diaz');
-  assert.equal(c('Ana  DIAZ', 'Diaz'), 'Ana|Diaz');
-  assert.equal(c('Ana', 'Ana Diaz'), 'Ana|Diaz');
-  assert.equal(c('Ana Diaz', 'Ana Diaz'), 'Ana|Diaz');
+  assert.equal(c('Ana Diaz', 'ana  DIAZ'), 'Ana|DIAZ');
+  assert.equal(c('Ana Maria Diaz', 'Ana Maria Diaz'), 'Ana Maria|Diaz');
+  assert.equal(c('Juan Carlos', 'Carlos'), 'Juan Carlos|Carlos');
+  assert.equal(c('Singh', 'Singh Gill'), 'Singh|Singh Gill');
+  assert.equal(c('Ana Maria Diaz', 'Maria Diaz'), 'Ana Maria Diaz|Maria Diaz');
   assert.equal(c('Ali', 'Ali'), 'Ali|Ali');
   assert.equal(c('Mary Jane', 'Watson'), 'Mary Jane|Watson');
 });
@@ -51,6 +52,12 @@ test('REQ-1310: the same person whatever the case, accents or middle name; a rel
   assert.ok(sameName('avery TESTER', 'Avery Middle Tester'));
   assert.ok(sameName('Zoë O\'Neil', 'zoe oneil'));
   assert.ok(!sameName('Dina Tester', 'Maya Tester'));
+});
+
+test('REQ-1311: the free cars are asked for the drivers and options of the form', () => {
+  const ask = (...bands: string[]) => JSON.parse(JSON.stringify(freeCarFilters({ drivers: bands.map((age_band) => ({ age_band })), pickup_method: 'delivered', rentalcover_quote_id: 'q1' })));
+  assert.deepEqual(ask('26_plus', '18_to_20'), { young: true, options: { drivers: [{ age_band: '26_plus' }, { age_band: '18_to_20' }], pickup_method: 'delivered' } });
+  assert.equal(ask('21_to_25').young, false);
 });
 
 test('REQ-1311: a taken car offers its nearest free dates of the same length, never in the past', () => {

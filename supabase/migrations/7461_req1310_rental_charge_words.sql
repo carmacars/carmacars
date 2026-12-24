@@ -2,7 +2,8 @@
 --
 -- A renter's request and offer emails listed "Rental charge (daily, weekend, weekly or monthly rate)", the name of the fee
 -- type. The line now reads "Rental charge, 3 days" for the booking's own rental charge, and "Rental charge" on an
--- extension. Only the words in emails change: the stored line, the agreement and every amount stay as they are.
+-- extension. A line that no longer holds the whole rental charge (a change of booking left it beside a difference line)
+-- says no days: the booking's days are not what that amount paid for. Only the words in emails change: the stored line, the agreement and every amount stay as they are.
 create or replace function app.ntf_lines(p_booking uuid, p_stage text default null, p_statement uuid default null, p_payment uuid default null, p_extension uuid default null)
 returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
@@ -10,6 +11,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     select li.*, regexp_replace(coalesce(nullif(li.description, ''), f.label, initcap(replace(li.charge_type, '_', ' '))),
                    ' \(daily, weekend, weekly or monthly rate\)$',
                    case when li.extension_id is null and li.stage = 'booking' and b.billable_days > 0
+                          and li.amount_cents = b.rental_charge_cents
                           and not exists (select 1 from booking_line_items e where e.booking_id = b.id and e.extension_id is not null and e.voided_at is null)
                         then ', ' || b.billable_days || case when b.billable_days = 1 then ' day' else ' days' end else '' end) as label
       from booking_line_items li join bookings b on b.id = li.booking_id left join fee_types f on f.code = li.charge_type

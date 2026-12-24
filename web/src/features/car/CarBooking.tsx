@@ -160,7 +160,7 @@ export function CarBooking(p: CarBookingProps) {
       <h2 className="d2" id="h-dates">{W.title}</h2>
       {open && <p className="alert alert--ok" data-testid="any-car-note"><span className="alert__title">{W.anyCar}</span><span>{W.anyCarBody(anyCarHours)}{ready && clash(from, tf, to, tt, blocks) ? W.anyCarTaken : ''}</span></p>}
       {clashNote && <p className="alert alert--warn"><span className="alert__title">{W.taken}</span><span>{clashNote}</span></p>}
-      {clashNote && taken && <FreeInstead slug={p.slug} cls={p.cls} daily={p.rates.daily} from={taken.from} to={taken.to} tf={tf} tt={tt} blocks={blocks} noticeMinutes={p.noticeMinutes} examples={p.examples}
+      {clashNote && taken && <FreeInstead slug={p.slug} cls={p.cls} daily={p.rates.daily} from={taken.from} to={taken.to} tf={tf} tt={tt} blocks={blocks} noticeMinutes={p.noticeMinutes} examples={p.examples} options={options}
         onDates={(v) => { setFrom(v.from); setTo(v.to); setClashNote(''); }} />}
       {failed && <p className="alert alert--warn"><span className="alert__title">{W.noLive}</span><span>{W.noLiveBody}</span></p>}
       <div className="booking">
