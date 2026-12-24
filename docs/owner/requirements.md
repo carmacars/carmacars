@@ -14148,7 +14148,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The sprinters are showing the hourly rates for chauffeur services for daily rental rates. Fix that. It's for the partner cars."
 - Found: the only listed Sprinter rental is a partner chauffeur van with no daily price. It showed the Standard class default, $60 a day. Three more cars of that partner with no daily price showed class defaults.
 - Rule: a car marked price on request is not listed until a person sets its rates. Sales still sees it and sets the price on the offer. (Hiding rather than showing "Price on request" was the coordinator's pick, easy to reverse.)
-- Proof: supabase/migrations/7439_req1294_no_price_no_listing.sql
+- Proof: built, not live yet: it waits for the release with supabase/migrations/7439_req1294_no_price_no_listing.sql.
 - Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1294)
 - Done when: on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.
 - Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.price_on_request and l.status in ('published', 'paused'))
