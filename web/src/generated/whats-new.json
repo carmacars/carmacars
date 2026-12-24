@@ -1269,7 +1269,8 @@
    "sections": {
     "owners": [
      "Booking your own car: sign the agreement and it is confirmed. No card is asked for.",
-     "The phone widget now shows what you earned this month, how many cars are out and what is booked next."
+     "The phone widget now shows what you earned this month, how many cars are out and what is booked next.",
+     "Earnings by car: every booking of the month for each of your cars, with CSV and PDF"
     ],
     "staff": [
      "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
@@ -1287,9 +1288,22 @@
      "Finance: a new urgent To do, \"the client cannot pay by card\", names the invoice and the chauffeur booking. Contact the client and offer e-Transfer.",
      "Sales: Web presence has tabs now. The partners to ask for a link are under Links.",
      "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
-     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
+     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear.",
+     "Finance: Money has Car earnings, the same view and downloads",
+     "You get one alert when a request turns into an instant booking",
+     "Alerts stay on when the browser drops them"
+    ],
+    "renters": [
+     "Our guides now say clearly that you can pay with a debit card: the deposit is higher and a fee is added, both shown before you pay.",
+     "The phone widget now shows your car, when it is due and a countdown.",
+     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "A card page works whenever you open it, also hours after the email came.",
+     "Your profile page lists what is missing, and a complete profile turns your open request into an instant booking when the car is still free"
     ],
     "admins": [
+     "Place, city and car pages are shorter again and lead with their own local facts.",
+     "Every page and guide gives the same answer about debit cards.",
      "Public pages keep loading while the database is updated.",
      "The black CarmaCars box on the iPhone Lock Screen goes away once you open the app. Your next check-ins and check-outs are in the widget.",
      "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
@@ -1307,13 +1321,11 @@
      "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
      "Our claims opens again when it holds a claim.",
      "The investor deck, Live sheets and their downloads describe both investment options the way the agreement does.",
-     "The monthly investor video describes only features that are switched on today."
-    ],
-    "renters": [
-     "The phone widget now shows your car, when it is due and a countdown.",
-     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
-     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
-     "A card page works whenever you open it, also hours after the email came."
+     "The monthly investor video describes only features that are switched on today.",
+     "Money, Company has Car earnings: every dollar each car made and cost in a month, with CSV and PDF",
+     "An open request turns into an instant booking by itself once the renter's profile and ID are complete",
+     "A deposit release cannot be asked for while a toll or ticket is still open",
+     "Alerts stay on when the browser drops them"
     ],
     "investors": [
      "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
