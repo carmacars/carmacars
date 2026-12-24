@@ -25,9 +25,15 @@ when the train merges, which is the point: the release thread resolves it before
 - uhma6p (REQ-1330, agent per staff type): migrations 7562..7567
 - REQ-1355: Abbas Dec 18 reel DhEDCSFoWnw ("Implement this"), mockups/TikTok thread
 - portal requests thread (REQ-478 guide text): migration 7568
+- cars filter by owner/make/class: REQ-1356, migrations 7570..7571
+- REQ-1283 My pay after leaving: migration 7572
+- missed calls and voicemails: REQ-1357..1358, migrations 7573..7576
+- security fixes thread: REQ-1359
+- ehxlan (REQ-1107, 1045): migration 7577
+- field jobs default person: REQ-1360, migrations 7578..7579
 - 7445 uhma6p in train4z83; live through 4z82
 
-Next free migration: 7569. Next free REQ: 1356.
+Next free migration: 7580. Next free REQ: 1361.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
