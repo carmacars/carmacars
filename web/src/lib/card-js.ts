@@ -116,7 +116,7 @@ function airwallexJs(): CardJs {
           const msg = String((ev.detail?.error as { message?: string } | undefined)?.message ?? '');
           cardFail('Drop-in error event', ev.detail);
           o.onTrouble?.('refused');
-          if (/client.?secret|expired/i.test(msg)) finish({ error: { code: 'lapsed', message: 'The payment form timed out. Reload the page and pay again: nothing was charged.' } });
+          if (/client.?secret|intent.{0,20}expired/i.test(msg)) finish({ error: { code: 'lapsed', message: 'The payment form timed out. Reload the page and pay again: nothing was charged.' } });
         });
       }).catch((err) => { cardFail('createElement or mount failed', err); finish({ error: { message: 'The payment form did not load. Reload the page: nothing was charged.' } }); });
     });

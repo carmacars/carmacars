@@ -24,11 +24,11 @@ export async function invoiceByToken(token: string): Promise<PublicInvoice | nul
   return j && j.general ? j : null;
 }
 
-export async function generalInvoiceIntent(inv: PublicInvoice): Promise<Intent> {
+export async function generalInvoiceIntent(inv: PublicInvoice, after: string | null = null): Promise<Intent> {
   const p = await payments();
   const payer = (await rpc('server_invoice_payer', { p_token: inv.view_token }, SR).catch(() => null)) as unknown as Record<string, unknown> | null;
   const i = await p.createStaffIntent({ payer, amountCents: inv.balance_cents, customerId: '', capture: 'automatic', description: `CarmaCars invoice ${inv.invoice_number}`,
-    metadata: { purpose: 'general_invoice', invoice_id: inv.id, invoice_number: inv.invoice_number }, idempotencyKey: `general-invoice:${inv.id}:${inv.balance_cents}:${inv.paid_cents}` });
+    metadata: { purpose: 'general_invoice', invoice_id: inv.id, invoice_number: inv.invoice_number }, idempotencyKey: `general-invoice:${inv.id}:${inv.balance_cents}:${inv.paid_cents}${after ? `:after:${after}` : ''}` });
   await rpc('server_invoice_card_intent', { p_token: inv.view_token, p_intent: i.id }, SR);
   return i;
 }

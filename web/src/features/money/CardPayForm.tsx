@@ -115,7 +115,12 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
         let r = await ask();
         let at = p;
         if (r.error?.code === 'lapsed') {
-          const again = await open(() => true);
+          const again = await open(() => true).catch((err) => {
+            reportClientError(new Error(`invoice pay form did not load again: ${err instanceof Error ? err.message : String(err)}`));
+            trouble('not_loaded');
+            setMsg({ kind: 'error', text: PAY_FORM.noLoad });
+            return null;
+          });
           if (!again) { setBusy(false); return; }
           at = again;
           r = await ask();

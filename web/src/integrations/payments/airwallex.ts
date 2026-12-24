@@ -200,8 +200,10 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     // a renewal made on an earlier visit: still open it is used again, paid it is never paid twice
     const slot = Math.floor(now() / (40 * 60_000));
     const keys = new Set(await Promise.all(Array.from({ length: 36 }, (_, n) => requestId(`${key}~${slot - n}`))));
+    // a booking's payment renewed under another key before 7458 (server/portal/payment.ts, :after:) is the same payment: never two holds
+    const sameBooking = (x: AwxIntent) => md.purpose === 'booking_total' && x.metadata?.purpose === md.purpose && x.metadata?.booking_id === md.booking_id && x.metadata?.offer_version === md.offer_version;
     const renewals = (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items
-      .filter((x) => x.id !== i.id && cents(x.amount) === amountCents && (x.metadata?.renews === i.id || keys.has(String(x.request_id ?? ''))) && statusOf(x.status) !== 'canceled');
+      .filter((x) => x.id !== i.id && cents(x.amount) === amountCents && (x.metadata?.renews === i.id || keys.has(String(x.request_id ?? '')) || sameBooking(x)) && statusOf(x.status) !== 'canceled');
     const kept = renewals.find((x) => !open(x)) ?? renewals.find((x) => !old(x));
     if (kept) return view(kept);
     for (const x of renewals) { const late = await retire(x); if (late) return view(late); }

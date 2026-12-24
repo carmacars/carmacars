@@ -1283,6 +1283,7 @@
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
+     "Finance: a new urgent To do, \"the client cannot pay by card\", names the invoice and the chauffeur booking. Contact the client and offer e-Transfer.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1292,12 +1293,14 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "You get an urgent alert when a client cannot pay an invoice link by card."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
      "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
-     "Your deposit hold goes on your saved card in one tap. No need to type it again."
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "A card page works whenever you open it, also hours after the email came."
     ]
    }
   }

@@ -271,6 +271,19 @@ test('REQ-1309: an invoice link opened again and again always has a payment that
   assert.equal((fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.customer as { email: string }).email, 'x@example.test');
 });
 
+test('REQ-1309: a booking payment renewed before under another key is found again: never two holds', async () => {
+  const fake = fakeAirwallex(() => T0);
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, () => true), () => T0), { env: 'demo', now: () => T0 });
+  const pay = (idempotencyKey: string) => a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 1, amountCents: 44071, customerId: 'cus_1', description: 'x', idempotencyKey });
+  const first = await pay('k');
+  await a.cancelIntent(first.id, 'void:1');
+  const second = await pay(`k:after:${first.id}`);
+  assert.equal((await pay('k')).id, second.id);
+  fake.intents.get(second.id)!.status = 'REQUIRES_CAPTURE';
+  assert.equal((await pay('k')).status, 'requires_capture', 'a hold already placed is handed back');
+  assert.equal(fake.intents.size, 2);
+});
+
 test('deposit hold on the saved card: a pre_auth up to 30 days; a declined card is an answer, not an error', async () => {
   const { a } = setup();
   const h = await a.chargeOffSession({ customerId: 'cus_1', paymentMethodId: 'cst_saved', amountCents: 50000, capture: 'manual', extendedHold: true, description: 'Deposit hold',
