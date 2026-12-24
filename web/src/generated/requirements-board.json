@@ -11643,10 +11643,10 @@
   "id": "REQ-1294",
   "title": "A partner car with no daily price never shows a made-up one (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 01:21 UTC (Abbas)",
   "done_when": "on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.",
-  "reason": "built, not live yet: it waits for the release with migrations/7439_req1294_no_price_no_listing.sql.",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1294)"
  }
 ]
