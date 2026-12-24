@@ -301,4 +301,22 @@ select test.eq('readings: it closes by itself once they are in', test.dgk_job('1
 update bookings set odometer_in_km = null where id = test.dgb('DG-QR');
 select test.eq('readings: closed by a person, it is not asked again', test.dgk_job('16:00'), '1/0/1');
 
+-- REQ-1219 (7436): a toll charged on a return that never got its statement is billed all the same: statement, email, amount owed
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, booking_id, matched_to, status, match_confidence, dispute_stage)
+select test.id('rt7:qr'), 'toll_invoice', '407 ETR', 'QR-1', (select plate from vehicles where id = test.id('vehicle:DGQR')), test.id('vehicle:DGQR'),
+       test.dgl(-4)::timestamp at time zone 'America/Toronto', 2000, test.rt7('doc5'), test.dgb('DG-QR'), 'renter', 'matched', 'high', 'not_disputed';
+create function test.dgq() returns text language sql as $$
+  select (select count(*) || ':' || count(distinct statement_id) || ':' || count(*) filter (where statement_id is null) from booking_line_items where booking_id = test.dgb('DG-QR') and toll_ticket_id is not null)
+    || '/' || (select count(*) || ':' || min(payload ->> 'charged_from') from app_events where code = 'renter_extra_charge' and payload ->> 'booking_id' = test.dgb('DG-QR')::text)
+    || '/' || (app.booking_balance_open(test.dgb('DG-QR')) = (select sum(amount_cents + hst_cents) from booking_line_items where booking_id = test.dgb('DG-QR') and toll_ticket_id is not null)) $$;
+update bookings set card_on_file_id = null where id = test.dgb('DG-QR');   -- paid by e-Transfer: no card, so it is owed
+select test.eq('toll fixture: no deposit and no card', (select count(*) from deposits where booking_id = test.dgb('DG-QR')), 0::bigint);
+select test.dgk_job('17:00');
+select test.eq('toll with no return statement: one statement with the toll and its fee, one email, the amount is owed', test.dgq(), '2:1:0/1:pay_link/true');
+select test.dgk_job('18:00');
+select test.eq('toll with no return statement: the next run bills nothing twice', test.dgq(), '2:1:0/1:pay_link/true');
+select test.eq('toll email: plain words, and never "was taken" while it is still to pay',
+  (select (x ->> 'charge_type') || '/' || (x ->> 'charge_payment_note') from (select app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) x from app_events e
+    where e.code = 'renter_extra_charge' and e.payload ->> 'booking_id' = test.dgb('DG-QR')::text) q) like 'Toll/$% is still to pay for the charges after your rental. We send you a secure link to pay it.', true);
+
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;
