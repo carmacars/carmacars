@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
 import { opsAct } from '@/server/actions/ops';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from './ended';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -27,7 +28,7 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
   const close = () => start(async () => {
     setMsg('');
     const r = await opsAct<{ closed: number; failed: Array<{ booking: string; problem: string }> }>('ended_trips_close_many', {
-      bookings: picked.map((x) => x.booking_id), mark, deposit: dep || null, return_at: mark === 'late' && at ? new Date(at).toISOString() : null, deposit_waiver_reason: admin && waive ? waive : null }, [`${base}/bookings`]);
+      bookings: picked.map((x) => x.booking_id), mark, deposit: dep || null, return_at: mark === 'late' ? instantOfTorontoInput(at) : null, deposit_waiver_reason: admin && waive ? waive : null }, [`${base}/bookings`]);
     if (!r.ok) { setMsg(r.message ?? 'Not closed.'); return; }
     setMsg(`${r.data.closed} closed.${r.data.failed.length ? ` Not closed: ${r.data.failed.map((f) => `${f.booking} (${f.problem.replace(/^.*?ERROR:\s*/, '')})`).join('; ')}` : ''}`);
     setSel([]);

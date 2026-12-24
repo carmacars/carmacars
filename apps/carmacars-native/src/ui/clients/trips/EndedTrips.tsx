@@ -6,6 +6,7 @@ import { usePortalAct } from '@/api/portal';
 import type { ClientComp } from '../types';
 import { DateTime, Go, Pick } from './parts';
 import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from './pure/ended';
+import { instantOfTorontoInput } from './pure/format';
 
 // Close ended trips (web/src/features/past-trips/EndedTrips.tsx): tick trips past their return, mark them returned on
 // time, late at a time, or a no-show, choose the deposit decision, and Close. Nothing is released by itself: the decision
@@ -30,7 +31,7 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
   const close = async () => {
     setPending(true); setMsg('');
     const r = await act<{ closed: number; failed: Array<{ booking: string; problem: string }> }>('ops', 'ended_trips_close_many', {
-      bookings: picked.map((x) => x.booking_id), mark, deposit: dep || null, return_at: mark === 'late' && at ? new Date(at).toISOString() : null, deposit_waiver_reason: admin && waive ? waive : null });
+      bookings: picked.map((x) => x.booking_id), mark, deposit: dep || null, return_at: mark === 'late' && at ? instantOfTorontoInput(at) : null, deposit_waiver_reason: admin && waive ? waive : null });
     setPending(false);
     if (!r.ok) { setMsg(r.message ?? 'Not closed.'); return; }
     setMsg(`${r.data.closed} closed.${r.data.failed.length ? ` Not closed: ${r.data.failed.map((f) => `${f.booking} (${f.problem.replace(/^.*?ERROR:\s*/, '')})`).join('; ')}` : ''}`);

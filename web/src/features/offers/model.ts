@@ -1,6 +1,7 @@
 // Offers without a request and rentals input fast (migration 0129): the choices and the payload the database takes.
 // Pure, so the screens and the unit tests share it.
 import { linesBeforeTax } from '../sales/taxIncluded.ts';
+import { instantOfTorontoInput } from '../../lib/dates.ts';
 
 export type Role = 'admin' | 'cs' | 'sales';
 export type PlaceKind = 'our_location' | 'delivery' | 'airport' | 'owner_location';
@@ -46,14 +47,11 @@ export const cents = (s: string): number | null => {
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
-const iso = (local: string): string | null => {
-  if (!local) return null;
-  const d = new Date(local);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-};
+// REQ-1297: a date and time box is Toronto time, never the browser's own zone (a remote staff member's 10:00 went out as 5:00 a.m.)
+const iso = instantOfTorontoInput;
 /** Rental days as the dates make them (24-hour periods, at least one); the database's count is shown once priced. */
 export function daysBetween(from: string, to: string): number {
-  const a = new Date(from).getTime(); const b = new Date(to).getTime();
+  const a = new Date(instantOfTorontoInput(from) ?? from).getTime(); const b = new Date(instantOfTorontoInput(to) ?? to).getTime();
   if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
   return Math.max(1, Math.ceil((b - a) / 86_400_000));
 }
