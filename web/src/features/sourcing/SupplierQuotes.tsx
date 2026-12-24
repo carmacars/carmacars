@@ -25,7 +25,7 @@ function Quotes({ i }: { i: Item }) {
     <Table<Quote & Record<string, unknown>> order="the lowest confirmed price first" testId={`quotes-${i.id}`} caption={`Quotes for ${i.title}`} rows={i.quotes as Array<Quote & Record<string, unknown>>} cols={[
       { key: 'supplier', label: 'Supplier', className: 'wrap', render: (q) => <><b>{q.supplier}</b> <span className="muted">{platformLabel(q.platform)}</span><Out href={q.link ?? q.supplier_url} name={q.supplier} /></> },
       { key: 'unit_price', label: 'Unit price', className: 'wrap', render: (q) => (q.unit_price === null ? gap(q, 'unit_price') : <><b>{priceText(q)}</b> {q.price_terms === null ? <span className="muted">EXW {q.gaps.price_terms}</span> : q.price_terms === 'exw' ? 'EXW' : <span className="muted">{q.price_terms === 'other' ? 'Other terms' : cap(q.price_terms)}, not EXW</span>}{' '}
-        {q.best ? <Badge s="confirmed">Lowest price</Badge> : null}{q.verified ? null : <Badge s="open">Unverified</Badge>}</>) },
+        {q.best ? <Badge s="confirmed">Lowest quote</Badge> : null}{q.verified ? null : <Badge s="open">Unverified</Badge>}</>) },
       { key: 'moq', label: 'MOQ', render: (q) => q.moq?.toLocaleString('en-CA') ?? gap(q, 'moq') },
       { key: 'shipping', label: 'Shipping', className: 'wrap', render: (q) => q.shipping ?? gap(q, 'shipping') },
       { key: 'lead_time', label: 'Lead time', className: 'wrap', render: (q) => q.lead_time ?? gap(q, 'lead_time') },
