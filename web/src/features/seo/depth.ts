@@ -394,7 +394,7 @@ export function buildDepth(x: DepthInput): DepthText {
     if (rt.length) { sections.push({ id: 'who-for', heading: `Who the ${v.name} suits`, paras: [T(`From its own figures: ${list(rt.map((r) => `${r.type.toLowerCase()} (${r.why})`))}.`)] }); faq.push({ question: `Who is the ${v.name} best for?`, answer: T(`${list(rt.map((r) => r.type.toLowerCase()))}, going by its figures.`) }); }
     if (v.maintenance) {
       const m = v.maintenance;
-      sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, stats: [{ value: money(m.per_year_cents), unit: 'a year', label: 'Maintenance, estimated', icon: 'wrench', key: true }, { value: money(m.per_10k_km_cents), unit: 'per 10,000 km', label: 'Maintenance by distance', icon: 'route' }], paras: [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
+      sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, stats: [{ value: money(Math.round(m.per_year_cents / 100) * 100), unit: 'a year', label: 'Maintenance, estimated', icon: 'wrench', key: true }, { value: money(m.per_10k_km_cents), unit: 'per 10,000 km', label: 'Maintenance by distance', icon: 'route' }], paras: [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
       attributions.push(`Maintenance costs: ${m.source_url}`);
     }
   }
