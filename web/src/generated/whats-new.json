@@ -1283,6 +1283,9 @@
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
+     "Change or add a fee: the renter is emailed what changed. Turn off Tell the renter by email to keep it quiet.",
+     "A lower price after payment makes a credit that waits in Finance for approval.",
+     "The message you type with an offer is now always in the renter's email.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1292,12 +1295,16 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "Charge with an invoice on the Money tab bills a fee on a returned, cancelled or expired booking, with its pay link."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
      "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
-     "Your deposit hold goes on your saved card in one tap. No need to type it again."
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "Still to pay: charges after your trip and invoices show on Your trips with a Pay button.",
+     "Pick your credit card in a request and see up to what car value it covers you.",
+     "When the price of your booking changes, you get an email with the new total and what is left to pay or your credit."
     ]
    }
   }

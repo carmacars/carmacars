@@ -62,3 +62,49 @@ select test.eq('REQ-571: delivery removed: version 2', (app.door(test.id('q5_adm
 select test.eq('REQ-571: our location keeps no address of its own', (select pickup_location_kind || '|' || pickup_method || '|' || coalesce(pickup_place, 'none') from bookings where booking_number = 'Q5-2'), 'our_location|collected|none');
 select test.eq('REQ-571: the offer email and pages show the CarmaCars address', app.booking_leg_place(test.id('booking:Q5-2'), 'pickup'),
   coalesce(nullif(btrim((app.settings()).company_address), ''), 'Our location'));
+
+-- 6. REQ-1347: the message staff type with an offer is in its email, also when the dates are the request's own
+select test.mk_booking('Q5-3', 'Q5V', 'q5_r', to_char(app.today() + 20, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 23, 'YYYY-MM-DD') || ' 10:00', 'requested', 30000);
+select test.eq('REQ-1347: an offer goes out with a message', (app.door(test.id('q5_cs'), 'aal2', 'va_do', 'send_offer', jsonb_build_object('booking', test.id('booking:Q5-3'), 'sales_choice', 'for_carmacars', 'message', 'Bring the child seat form with you')) ->> 'version'), '1');
+select test.flush();
+select test.eq('REQ-1347: the email carries the message and shows it by itself',
+  (select (o.payload ->> 'has_note') || '|' || (o.payload ->> 'offer_note') || '|' || (o.missing_variables = '{}')
+     from notification_outbox o where o.code = 'renter_offer_ready' and o.booking_id = test.id('booking:Q5-3')), 'true|Bring the child seat form with you|true');
+
+-- 7. REQ-1335: add-ons and winter tires on an offer that is out send its next version (they asked for a withdrawal before)
+select test.eq('REQ-1335: winter tires on an offer that is out: version 2',
+  (app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-3', 'rate_cents', 1000, 'reason', 'Agreed on the phone')) ->> 'offer_version'), '2');
+select test.eq('REQ-1335: the add-on taken off: version 3',
+  (app.booking_addon_remove(test.id('q5_admin'), (select id from booking_addons where booking_id = test.id('booking:Q5-3') and status = 'confirmed'), 'Not needed') ->> 'offer_version'), '3');
+create function test.q5_same(p_number text) returns text language sql stable as $$
+  select (o.total_cents = b.total_due_at_booking_cents) || '|' || b.status from bookings b join booking_offers o on o.booking_id = b.id and o.version = b.current_offer_version where b.booking_number = p_number $$;
+select test.eq('REQ-1335: the offer that is out equals the booking', test.q5_same('Q5-3'), 'true|offered');
+
+-- 8. REQ-1335: on a confirmed, paid booking a dearer charge is a balance and a lower one a credit; the renter is told each time
+create function test.q5_events(p_code text) returns bigint language sql stable as $$ select count(*) from app_events where code = p_code and entity_id = test.id('booking:Q5-4') $$;
+create function test.q5_money() returns text language sql stable as $$
+  select app.booking_part_open(test.id('booking:Q5-4'), 'balance') || '|' || app.booking_credit_cents(test.id('booking:Q5-4')) || '|'
+    || (select count(*) from tasks where task_type = 'change_refund' and booking_id = test.id('booking:Q5-4') and status in ('open', 'in_progress', 'waiting')) $$;
+create function test.q5_fee(p jsonb) returns jsonb language sql as $$
+  select app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'booking_custom_fee', jsonb_build_object('booking', 'Q5-4', 'hst', false) || p) $$;
+select test.mk_booking('Q5-4', 'Q5V', 'q5_r', to_char(app.today() + 30, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 33, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 30000);
+select app.sync_booking_price(test.id('booking:Q5-4'));
+select test.eq('paid in full: nothing owed either way', test.q5_money(), '0|0|0');
+select test.eq('a dearer charge: the renter is told', test.q5_fee('{"label": "Second key", "amount_cents": 5000}') ->> 'told', 'true');
+select test.eq('and owes it', test.q5_money() || ' ' || test.q5_events('renter_charge_added'), '5000|0|0 1');
+select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-4", "lines": {"custom_fee": 0}, "reason": "Key found", "tell_renter": false}');
+select test.eq('taken off again, quietly: nothing owed and no email', test.q5_money() || ' ' || test.q5_events('renter_price_changed'), '0|0|0 0');
+select test.q5_fee('{"label": "Second key", "amount_cents": 5000}');
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+select id, renter_id, 'booking_total', 'charge', 'card', 5000, 'succeeded', now() from bookings where booking_number = 'Q5-4';
+select test.eq('added again and paid', test.q5_money(), '0|0|0');
+select test.eq('a charge taken off after it was paid: the renter is told',
+  app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-4", "lines": {"custom_fee": 0}, "reason": "Key found"}') ->> 'told', 'true');
+select test.eq('and has a credit that waits for approval, with its To do', test.q5_money() || ' ' || test.q5_events('renter_price_changed'), '0|5000|1 1');
+select test.eq('money out only waits: nothing is refunded', (select string_agg(status::text || ':' || refund_of, ',') from refunds where booking_id = test.id('booking:Q5-4')), 'pending_approval:booking_change');
+select test.q5_fee('{"label": "Car seat", "amount_cents": 2000}');
+select test.eq('a charge after it takes the credit down', test.q5_money(), '0|3000|1');
+select test.q5_fee('{"label": "Second key", "amount_cents": 6000}');
+select test.eq('and past it: the credit is gone and the rest is owed', test.q5_money(), '3000|0|0');
+select test.flush();
+select test.eq('the price changed email is built with every variable', (select count(*) filter (where missing_variables = '{}') || '/' || count(*) from notification_outbox where code = 'renter_price_changed' and booking_id = test.id('booking:Q5-4')), '2/2');

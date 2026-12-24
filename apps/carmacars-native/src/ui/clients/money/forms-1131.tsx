@@ -23,11 +23,11 @@ interface GeneralInvoiceIn { id?: string; to_name?: string | null; to_email?: st
 const blank = (): DraftLine => ({ description: '', quantity: '1', unit: '', percent: '', base: '', hst: true });
 const d2 = (c: number | null | undefined) => (c ? (c / 100).toFixed(2) : '');
 
-export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { booking?: string; claim?: string; vehicle_id?: string } }> = ({ p, ctx }) => {
+export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { to_name?: string; to_email?: string; to_phone?: string; booking?: string; claim?: string; vehicle_id?: string } }> = ({ p, ctx }) => {
   const { act } = useCall();
   const [pending, run] = useRun();
   const inv = p.inv, preset = p.preset ?? {}, cars = p.cars ?? [];
-  const [f, setF] = useState({ to_name: inv?.to_name ?? '', to_email: inv?.to_email ?? '', to_phone: inv?.to_phone ?? '', to_address: inv?.to_address ?? '',
+  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? '',
     booking: inv?.booking_number ?? preset.booking ?? '', claim: inv?.company_claim_number ?? preset.claim ?? '', vehicle_id: inv?.vehicle_id ?? preset.vehicle_id ?? '', due_on: inv?.due_on ?? '', notes: inv?.notes ?? '' });
   const [lines, setLines] = useState<DraftLine[]>(() => (inv?.lines?.length ? inv.lines.map((l) => ({ description: l.description, quantity: String(l.quantity), unit: d2(l.unit_cents), percent: '', base: '', hst: l.hst })) : [blank()]));
   const [msg, setMsg] = useState<Msg>(null);

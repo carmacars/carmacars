@@ -11668,5 +11668,45 @@
   "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
   "reason": "",
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)"
+ },
+ {
+  "id": "REQ-1335",
+  "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
+  "reason": "migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx",
+  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)"
+ },
+ {
+  "id": "REQ-1344",
+  "title": "Tell a renter whether their card covers them and for how much (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 4 2026 20:27 UTC (Abbas)",
+  "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
+  "reason": "migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)",
+  "test": "web/src/features/coverage/cards.test.ts"
+ },
+ {
+  "id": "REQ-1346",
+  "title": "Renters can pay what they owe, including separate invoices (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
+  "reason": "migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tool...",
+  "test": "supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts"
+ },
+ {
+  "id": "REQ-1347",
+  "title": "The message typed on an offer reaches the offer email (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "an offer sent with a message shows that message in the email.",
+  "reason": "migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs",
+  "test": "supabase/tests/99_req570_offer_edit_fees.sql (section 6)"
  }
 ]

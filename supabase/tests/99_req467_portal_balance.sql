@@ -42,3 +42,36 @@ select test.eq('the portal invoice balance is fees and HST less what is paid',
 -- no one-page balance email for an owner
 select test.eq('there is no owner balance-page notice in the catalogue',
   (select count(*) from notification_catalogue where audience = 'owner' and (code ilike '%balance_page%' or code ilike '%balance_summary%' or code ilike '%owner_balance%')), 0::bigint);
+
+-- REQ-1346: anything a renter owes has a way to pay it. A charge after the return (rq467_r1, closed), and an invoice of its
+-- own on an expired booking (rq467_r2), each seen and payable only by that renter.
+update renters set user_id = test.mk_user('rq467_u1', 'renter'), email = 'rq467.one@example.test' where id = test.id('renter:rq467_r1');
+update renters set user_id = test.mk_user('rq467_u2', 'renter'), email = 'rq467.two@example.test' where id = test.id('renter:rq467_r2');
+insert into booking_statements (id, booking_id, statement_number, kind, issued_at) values (test.id('rq467_st'), test.id('booking:RQ467-1'), 'RS-RQ467', 'check_in', timestamptz '2033-03-05 12:00 America/Toronto');
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, statement_id)
+select test.id('booking:RQ467-1'), f.code, 'Cleaning', 1, 5000, 5000, true, 650, f.revenue_class, 'check_in', test.id('rq467_st') from fee_types f where f.code = 'custom_fee';
+create function test.rq467_bal(p_number text, p_user text) returns jsonb language sql stable as $$ select public.renter_balance(test.id('booking:' || p_number), test.id(p_user)) $$;
+select test.eq('a charge after the return shows as owed on the closed booking', test.rq467_bal('RQ467-1', 'rq467_u1') ->> 'later_cents', '5650');
+select test.eq('and on the page of the renter''s trips', public.renter_owed(test.id('rq467_u1')) #>> '{trips,0,cents}', '5650');
+select test.throws('another renter cannot open it', $$select test.rq467_bal('RQ467-1', 'rq467_u2')$$);
+select test.throws('nor make its pay link', $$select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u2'), repeat('a', 64))$$);
+create temp table rq467_pay as select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), repeat('b', 64)) v;
+select test.eq('the renter''s pay link is for exactly what is owed', (select (v ->> 'covers') || ' ' || (v ->> 'amount_cents') from rq467_pay), 'later 5650');
+select test.eq('still owed: the money may be taken', (select public.server_payreq_still_owed((v ->> 'id')::uuid) ->> 'ok' from rq467_pay), 'true');
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+values (test.id('booking:RQ467-1'), test.id('renter:rq467_r1'), 'post_rental', 'charge', 'card', 5650, 'succeeded', now());
+select test.eq('paid another way meanwhile: the open link takes nothing', (select public.server_payreq_still_owed((v ->> 'id')::uuid) ->> 'ok' from rq467_pay), 'false');
+select test.eq('and nothing is owed any more', test.rq467_bal('RQ467-1', 'rq467_u1') ->> 'later_cents', '0');
+select test.throws('so no new link', $$select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), repeat('c', 64))$$, 'Nothing is owing');
+
+select test.mk_user('rq467_sales', 'va', 'sales');
+select test.mk_booking('RQ467-3', 'RQ467A', 'rq467_r2', '2033-04-10 10:00', '2033-04-12 10:00', 'expired', 20000);
+select test.throws('Sales does not make invoices', $$select app.door(test.id('rq467_sales'), 'aal2', 'ops_do', 'invoice_quick', '{"booking": "RQ467-3", "description": "Late cancellation", "amount_cents": 10000}')$$);
+create temp table rq467_inv as select app.door(test.id('rq467_admin'), 'aal2', 'ops_do', 'invoice_quick', '{"booking": "RQ467-3", "description": "Late cancellation", "amount_cents": 10000}') v;
+select test.eq('a fee on an expired booking: an invoice with HST, emailed, with its pay link',
+  (select (v ->> 'total_cents') || ' ' || (v ->> 'emailed') || ' ' || (v ->> 'pay_url' = rtrim((app.settings()).notify_base_url, '/') || '/pay/invoice/' || i.view_token) || ' ' || i.sent_to
+     from rq467_inv join partner_invoices i on i.id = (v ->> 'id')::uuid), '11300 true true rq467.two@example.test');
+select test.eq('the renter finds it on the booking and on their trips', (test.rq467_bal('RQ467-3', 'rq467_u2') #>> '{invoices,0,balance_cents}') || ' ' || jsonb_array_length(public.renter_owed(test.id('rq467_u2')) -> 'invoices'), '11300 1');
+select app.door(test.id('rq467_admin'), 'aal2', 'ops_do', 'invoice_quick', '{"booking": "RQ467-3", "description": "Repair", "amount_cents": 90000, "to_name": "Some Insurer", "to_email": "claims@insurer.example.test"}');
+select test.eq('an invoice to an insurer about the same booking is never shown to the renter', jsonb_array_length(public.renter_owed(test.id('rq467_u2')) -> 'invoices'), 1);
+select test.eq('the invoice builder opens with the renter of the booking', app.door(test.id('rq467_admin'), 'aal2', 'ops_read', 'invoice_for', '{"booking": "RQ467-3"}') ->> 'to_email', 'rq467.two@example.test');
