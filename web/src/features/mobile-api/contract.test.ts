@@ -187,7 +187,7 @@ test('REQ-1123: the widget board has the Admin figures and money by Toronto day,
   // 11:30 p.m. Dec 23 in Toronto is Dec 24 in UTC: it counts for the 23rd
   const paid = [{ at: '2026-12-24T04:30:00.000Z', cents: 50_000 }, { at: '2026-12-24T14:00:00.000Z', cents: 100_000 }];
   const b = glanceView({ now, roles: { ...no, admin: true }, need: 9, handovers, trip: null, earned: null, paid,
-    dash: { requests: [{ awaiting_renter: false }, { awaiting_renter: true }], late: [{}], fleet: { by_status: { on_rent: 23 } }, cash: { in_cents: 4_826_000 } } }).board!;
+    dash: { requests: [{ awaiting_renter: false }, { awaiting_renter: true }], late: [{}], rented: { on_rent: 23 }, cash: { in_cents: 4_826_000 } } }).board!;
   assert.deepEqual(b.stats.map((s) => `${s.value} ${s.label}`), ['1 Requests', '23 On rent', '1 Late', '$48.3k This month']);
   assert.equal(b.lead.value, '9');
   assert.equal(b.chart!.value, '$1,500');
@@ -214,6 +214,7 @@ test('REQ-1126: an app build from before the class rename gets the names its sty
 });
 
 test('REQ-1322: a page style reaches the app only as the plain values it draws', () => {
+  assert.equal(screenStyle({ background: 'var(--fd-hair)', left: '12.5%' }), 'backgroundColor:#C9C9C9;left:12.5%');
   assert.equal(screenStyle({ width: '40%', background: 'var(--red-600)' }), 'width:40%;backgroundColor:#D0111B');
   assert.equal(screenStyle({ position: 'absolute', inset: '0 auto 0 0', borderRadius: 'var(--r-1)' }), 'position:absolute;top:0;bottom:0;left:0;borderRadius:4');
   assert.equal(screenStyle({ display: 'grid', gridTemplateColumns: 'minmax(7rem, 11rem) 1fr', gap: '0.5rem 1.25rem' }), 'display:grid;tracks:112,fr;rowGap:8;columnGap:20');

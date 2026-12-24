@@ -23,8 +23,8 @@ function Row({ t, s, busy, onSwitch, idp, last }: { t: PrefType; s: PrefState; b
             const k = switchKey(t.code, c.key);
             const cannot = c.key === 'email' ? !s.channels.email.address : !s.channels[c.key].on;
             return has
-              ? <Check key={c.key} label={`${t.label}: ${c.label}`} on={t[c.key]} onChange={(on) => { if (!busy.has(k) && !cannot) onSwitch(t, c.key, on); }} testID={`${idp}-${t.code}-${c.key}`} />
-              : <Small key={c.key}>{`${c.label}: n/a (not sent this way)`}</Small>;
+              ? <Check key={c.key} label={c.label} say={`${t.label}: ${c.label}`} on={t[c.key]} onChange={(on) => { if (!busy.has(k) && !cannot) onSwitch(t, c.key, on); }} testID={`${idp}-${t.code}-${c.key}`} />
+              : null;
           })}
         </View>
       )}
@@ -36,6 +36,8 @@ function Row({ t, s, busy, onSwitch, idp, last }: { t: PrefType; s: PrefState; b
 const partnerOf = (path: string) => /^\/partners\/portal\/([0-9a-f-]{36})\/([^/?#]+)/.exec(path);
 
 /** save: a page without a sign-in saves its own way (the referral partner's native page: link.partnerNotify with its id and key). */
+// the site says to install the app or use its bell; here the person is in the app
+const PHONE_OFF = 'This phone has no alerts turned on yet. Allow notifications for CarmaCars in the phone\'s Settings, then choose here.';
 export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: string }; idp?: string; save?: (change: PrefChange) => Promise<{ ok: true; data: PrefState } | { ok: false; message: string }> }> = ({ p, ctx }) => {
   const idp = p.idp ?? 'np';
   const { fn } = useCall();
@@ -55,7 +57,7 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
     if (r.ok) { saved.current = r.data; setS(r.data); setMsg({ ok: true, text: done }); } else { setS(saved.current); setMsg({ ok: false, text: r.message }); }
   };
   const quietTime = (which: 'quiet_from' | 'quiet_until', v: string) => { const m = timeToMinutes(v); if (m !== null) void send({ [which]: m } as PrefChange, which); };
-  const notes = CHANNELS.map((c) => ({ ...c, note: channelNote(s, c.key) })).filter((c) => c.note);
+  const notes = CHANNELS.map((c) => ({ ...c, note: c.key === 'push' && s.kind === 'user' && s.channels.push.on && !s.channels.push.devices ? PHONE_OFF : channelNote(s, c.key) })).filter((c) => c.note);
   const optional = s.groups.filter((g) => !g.locked);
   const locked = s.groups.filter((g) => g.locked);
   return (
@@ -78,7 +80,7 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
           <Small>{s.profile.quiet_on ? `Optional phone alerts and texts wait from ${clockWords(s.profile.quiet_from)} until ${clockWords(s.profile.quiet_until)}, Toronto time.` : 'Optional phone alerts and texts wait until morning while quiet hours are on.'}</Small>
           <Check label="Turn every optional notification off. You still see them in your portal. The kinds marked Always on still reach you." on={s.profile.all_off} onChange={(on) => { if (!busy.has('all_off')) void send({ all_off: on }, 'all_off', on ? 'Every optional notification is off.' : 'Your own choices are back on.'); }} testID={`${idp}-all-off`} />
           <Check label={APP_INSTEAD.label} on={!!s.profile.app_instead} onChange={(on) => { if (!busy.has('app_instead') && (appInsteadShown(s) || !on)) void send({ app_instead: on }, 'app_instead', on ? APP_INSTEAD.done : APP_INSTEAD.undone); }} testID={`${idp}-app-instead`} />
-          <Small>{appInsteadShown(s) ? APP_INSTEAD.hint : APP_INSTEAD.noApp}</Small>
+          <Small>{appInsteadShown(s) ? APP_INSTEAD.hint : 'Turn on alerts for this phone to use this.'}</Small>
         </Card>
       ) : null}
 

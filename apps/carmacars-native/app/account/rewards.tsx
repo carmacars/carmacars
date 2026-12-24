@@ -90,7 +90,7 @@ export default function Rewards() {
       </Section>
 
       <Section title="Ways to earn" testID="rewards-earn" delay={160}>
-        {w.actions.map((x) => (
+        {w.actions.filter((x) => x.points > 0).map((x) => (
           <Text key={x.code} style={[type.body, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{x.label}</Text>: {x.code === 'rental' ? `${x.points} point${x.points === 1 ? '' : 's'} a dollar` : `${x.points} points`} <Text style={type.small}>({x.limit}){x.detail ? ` ${x.detail}` : ''}</Text></Text>))}
         <Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>Refer a friend</Text>
         <Small>Share your link. When a friend books with it and completes their first rental, you both get points.</Small>
@@ -104,7 +104,7 @@ export default function Rewards() {
         {w.site_reviews.length > 0 ? (<>
           <Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>Review your rental on carmacars.ca</Text>
           {w.site_reviews.map((b) => <Text key={b.number} style={[type.body, { marginBottom: space.xs }]}>{b.vehicle} ({b.number}): {b.reviewed ? 'reviewed, thank you'
-            : <Text accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => open(`/account/bookings/${b.number}/review`)}>Write a review</Text>}</Text>)}
+            : <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => open(`/account/bookings/${b.number}/review`)}>Write a review</Text>}</Text>)}
         </>) : null}
         {w.google && w.google.bookings.length > 0 ? (
           <View testID="rewards-google">
@@ -253,7 +253,7 @@ function Follow({ s, onDone }: { s: RewardsState['socials'][number]; onDone: () 
     const x = await a.act('follow', () => api.call('account.rewardsAct', { body: { action: 'follow', p: { platform: s.platform } } }));
     if (x.ok) { await openSite((x.data as { url: string }).url, config?.site_url); onDone(); }
   };
-  return <Button variant="ghost" label={`${s.label.replace('Follow us on ', '')}${s.done ? ' (points added)' : `: ${s.points} points`}`} busy={!!a.busy} onPress={() => void go()} testID={`rewards-follow-${s.platform}`} />;
+  return <Button variant="outline" label={`${s.label.replace('Follow us on ', '')}${s.done ? ' (points added)' : `: ${s.points} points`}`} busy={!!a.busy} onPress={() => void go()} testID={`rewards-follow-${s.platform}`} />;
 }
 
 const PILL: Record<string, 'ok' | 'red' | 'muted'> = { open: 'ok', on_request: 'red', used: 'muted', expired: 'muted' };
@@ -265,7 +265,7 @@ export function Discounts({ list, compact, onAll }: { list: SavedDiscount[]; com
   if (compact && !rows.length) return null;
   return (
     <Section title="Your discounts" testID={compact ? 'my-discounts-compact' : 'my-discounts'} delay={80}
-      aside={compact && onAll ? <Text accessibilityRole="link" onPress={onAll} style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>See all</Text> : undefined}>
+      aside={compact && onAll ? <Text accessibilityRole="link" onPress={onAll} style={[type.small, { color: color.red }]}>See all</Text> : undefined}>
       {rows.length ? rows.map((d) => (
         <View key={d.code} style={{ marginBottom: space.md, gap: space.xs }} testID="my-discount">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>

@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { useApp, useCopyAt } from '@/app-state';
 import { when } from '@/logic/format';
 import { color, font, space, type } from '@/theme';
 import { Button, Small } from '@/ui/kit';
+import { useRail } from '@/ui/layout';
 
 /** REQ-1003: while an Admin previews another portal (or the app signed out), a bar above the tabs says so and takes
  *  them back in one tap. */
 export function PreviewBar() {
   const { preview, endPreview, unlock } = useApp();
   const insets = useSafeAreaInsets();
+  const rail = useRail();
   if (!preview) return null;
   const locked = preview.kind === 'public' && !!preview.locked;
   return (
-    <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + 58 }]}>
+    <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + (rail ? space.sm : 58) }]}>
       <View style={s.pv} accessibilityRole="alert" testID="preview-bar">
         <View style={s.pvDot} />
         <View style={{ flex: 1 }}>

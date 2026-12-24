@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp } from '@/app-state';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, Screen, Small } from '@/ui/kit';
+import { Bullets } from '@/ui/bullets';
 import { StepHead, useGo } from '@/ui/renter/parts';
 import { useView } from '@/ui/renter/load';
 import { STAGES, walkView, type Walk, type WalkStep } from '@/logic/renter/shared';
@@ -14,7 +15,7 @@ import { STAGES, walkView, type Walk, type WalkStep } from '@/logic/renter/share
 function Body({ s, small }: { s: WalkStep; small?: boolean }) {
   return (<>
     <Text style={[small ? type.small : type.body, { marginBottom: space.xs }]}>{s.body}</Text>
-    {s.points.map((p) => <Text key={p} style={[small ? type.small : type.body, { marginLeft: space.sm }]}>{'•'} {p}</Text>)}
+    {s.points.length ? <Bullets items={s.points} small={small} /> : null}
   </>);
 }
 
@@ -24,8 +25,8 @@ function Actions({ s, busy, onGotIt, primary }: { s: WalkStep; busy: string | nu
   if (!s.cta && !read) return null;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
-      {s.cta ? <Button variant={primary && !read ? 'primary' : 'ghost'} label={s.cta.label} testID={`walk-cta-${s.key}`} onPress={() => go(s.cta!.href)} /> : null}
-      {read ? <Button variant={primary ? 'primary' : 'ghost'} label={busy === s.key ? 'Saving' : 'Got it'} busy={busy === s.key} testID={`walk-got-${s.key}`} onPress={() => onGotIt(s.key)} /> : null}
+      {s.cta ? <Button variant={primary && !read ? 'primary' : 'outline'} label={s.cta.label} testID={`walk-cta-${s.key}`} onPress={() => go(s.cta!.href)} /> : null}
+      {read ? <Button variant={primary ? 'primary' : 'outline'} label={busy === s.key ? 'Saving' : 'Got it'} busy={busy === s.key} testID={`walk-got-${s.key}`} onPress={() => onGotIt(s.key)} /> : null}
     </View>
   );
 }
@@ -83,7 +84,9 @@ function Walkthrough({ initial, facts, number }: { initial: Walk; facts: Paramet
             </View>
             {list.map((x) => (
               <View key={x.key} testID={`walk-step-${x.key}`} style={{ flexDirection: 'row', gap: space.sm, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: color.line }}>
-                <Text accessibilityElementsHidden style={[type.body, { width: 22, color: x.state === 'done' ? color.ok : x.state === 'now' ? color.red : color.muted }]}>{x.state === 'done' ? '✓' : x.state === 'now' ? '●' : '○'}</Text>
+                <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: 20, height: 20, marginTop: 3, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: x.state === 'done' ? color.ok : x.state === 'now' ? color.red : color.muted, backgroundColor: x.state === 'done' ? color.ok : 'transparent' }}>
+                  {x.state === 'done' ? <Text style={{ fontSize: 11, lineHeight: 14, color: color.white, fontFamily: font.semi }}>{'✓'}</Text> : x.state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.red }} /> : null}
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[type.body, { fontFamily: font.semi, color: x.state === 'done' ? color.muted : color.ink }]} accessibilityLabel={`${x.title}${x.state === 'done' ? ' (done)' : x.state === 'now' ? ' (next)' : ''}`}>{x.title}</Text>
                   {x.state !== 'now' ? <Body s={x} small /> : null}
@@ -93,7 +96,7 @@ function Walkthrough({ initial, facts, number }: { initial: Walk; facts: Paramet
               </View>))}
           </View>);
       })}
-      {facts.phone ? <Small>Questions at any step? Call us at <Text accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(`tel:${facts.phone!.replace(/[^\d+]/g, '')}`)}>{facts.phone}</Text> or message us on your booking.</Small> : null}
+      {facts.phone ? <Small>Questions at any step? Call us at <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(`tel:${facts.phone!.replace(/[^\d+]/g, '')}`)}>{facts.phone}</Text> or message us on your booking.</Small> : null}
     </View>
   );
 }

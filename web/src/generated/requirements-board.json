@@ -11668,5 +11668,45 @@
   "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
   "reason": "",
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)"
+ },
+ {
+  "id": "REQ-1321",
+  "title": "The app keeps working with no signal (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.",
+  "reason": "apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)"
+ },
+ {
+  "id": "REQ-1322",
+  "title": "Renter extras: licence scan, directions, parked car, rating (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "on an iPhone build a renter scans an Ontario licence and sees the right name, birth date and expiry, opens directions, and finds the parked car again.",
+  "reason": "apps/carmacars-native/src/ui/licence-scan.tsx; apps/carmacars-native/src/ui/renter/on-the-road.tsx; apps/carmacars-native/src/ui/renter/rate-app.ts; web/src/features/licence/aamva.ts",
+  "test": "web/src/features/licence/aamva.test.ts (REQ-1322)"
+ },
+ {
+  "id": "REQ-1323",
+  "title": "The app opens without a lock, and no screen looks broken (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)",
+  "done_when": "a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.",
+  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7470_req1323_guides_plain_words.sql",
+  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts"
+ },
+ {
+  "id": "REQ-1365",
+  "title": "\"Rented now\" is one count, the same everywhere (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 22:00 UTC (Abbas)",
+  "done_when": "on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.",
+  "reason": "migrations/7587_req1365_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx",
+  "test": "supabase/tests/99_r35k_rates_location.sql (REQ-1365); web/src/features/glance/model.test.ts (REQ-1365)"
  }
 ]

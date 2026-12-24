@@ -12,6 +12,7 @@ import { FLEET } from '@/logic/book/web';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
 import { Icon } from '@/ui/icons';
+import { CarPhoto } from '@/ui/car-photo';
 import { PhotoMark } from '@/ui/PhotoMark';
 import { useCarList } from './lists';
 import { img } from './img';
@@ -112,11 +113,11 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
               renderItem={({ item, index: i }) => (
                 <Pressable onPress={open} onPressIn={() => { setArmed(true); sink(0.985); }} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
                   <View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2 }}>
-                    <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+                    <CarPhoto uri={img(item.url)} style={StyleSheet.absoluteFill} transition={150} accessibilityIgnoresInvertColors />
                   </View>
                 </Pressable>
               )} />
-          ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}
+          ) : <CarPhoto alt={width > 0 ? c.cover?.alt : undefined} style={{ aspectRatio: row ? 4 / 3 : 3 / 2 }} />}
           {width > 0 && armed && !reduce && c.cover?.matte ? <CutDrive render={c.cover.url} matte={c.cover.matte} width={width} ratio={row ? 3 / 4 : 2 / 3} tx={tx} show={cut} onReady={setReady} /> : null}
           {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} ratio={row ? 3 / 4 : 2 / 3} reduce={reduce} /> : null}
           {width > 0 && slides.length ? <PhotoMark /> : null}

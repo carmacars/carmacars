@@ -1,5 +1,7 @@
+import { Bullets } from '@/ui/bullets';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import type { BookResponses } from '@/logic/book/web';
 import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
 import { clock, diffDays, longDate, monthAdd, monthCells, monthTitle, shortDate, SLOTS } from '@/logic/book/dates';
@@ -99,7 +101,7 @@ export function DateRange({ from, to, min, maxDays, days = {}, onChange, error, 
               <Text style={[type.label, !small && { fontSize: 15 }]}>{label}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${v ? shortDate(v) : DATE_RANGE.addDate}`} onPress={() => setOpen(true)} testID={testID ? `${testID}-${k}` : undefined}
                 style={({ pressed }) => [s.datefield, small && { minHeight: 46 }, !!error && { borderColor: color.red, borderWidth: 2 }, pressed && { borderColor: color.black }]}>
-                <Text style={[type.body, { color: v ? color.black : color.muted, flexShrink: 1 }]} numberOfLines={1}>{v ? shortDate(v) : DATE_RANGE.addDate}</Text>
+                <Text style={[type.body, { color: v ? color.black : color.muted, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{v ? shortDate(v) : DATE_RANGE.addDate}</Text>
                 <CalIcon />
               </Pressable>
             </View>
@@ -271,7 +273,7 @@ export function RequestNotice({ line = false }: { line?: boolean }) {
   return (
     <View style={s.rqn} accessibilityRole="summary">
       <Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.sm }]}>{REQUEST_TITLE}</Text>
-      {REQUEST_POINTS.map((t) => <Text key={t} style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink, paddingLeft: space.md, marginBottom: space.sm }]}>{t}</Text>)}
+      <Bullets items={REQUEST_POINTS} textStyle={{ fontSize: 14, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
     </View>
   );
 }
@@ -413,8 +415,8 @@ const s = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 9 },
   tick: { width: 6, height: 11, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }], marginTop: 3, marginLeft: 3, marginRight: 2 },
   nudge: { backgroundColor: color.track, borderRadius: radius.md, padding: space.md, marginVertical: space.sm, gap: space.sm },
-  rqn: { backgroundColor: color.track, borderLeftWidth: 4, borderLeftColor: color.red, paddingVertical: space.md, paddingHorizontal: space.md, marginVertical: space.md },
-  link: { color: color.red, textDecorationLine: 'underline', marginTop: -space.xs, marginBottom: space.sm },
+  rqn: { backgroundColor: color.track, borderRadius: radius.md, paddingVertical: space.md, paddingHorizontal: space.md, marginVertical: space.md },
+  link: { color: color.red, marginTop: -space.xs, marginBottom: space.sm },
   addon: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
   box: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   moment: { backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }

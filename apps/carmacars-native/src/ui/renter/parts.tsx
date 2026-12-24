@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { CarPhoto } from '@/ui/car-photo';
 import { useApp } from '@/app-state';
 import { moneyOf } from '@/logic/renter/shared';
 
@@ -235,7 +236,7 @@ export function Tracker({ t, children }: { t: TrackView; children?: ReactNode })
           </View>
         </View>
       </View>
-      {t.todos.length ? <><Text style={[type.eyebrow, { color: color.muted, marginTop: space.md }]}>To do</Text><Todos list={t.todos} /></> : null}
+      {t.todos.length ? <><Text style={[type.eyebrow, { color: color.muted, marginTop: space.md, marginBottom: space.sm }]}>To do</Text><Todos list={t.todos} /></> : null}
       {children}
     </Section>
   );
@@ -246,9 +247,9 @@ export function HeroCard({ h, children, onPress }: { h: Hero; children?: ReactNo
   const go = useGo();
   return (
     <Appear><Card style={{ padding: 0, overflow: 'hidden' }} onPress={onPress} label={onPress ? h.car : undefined} testID="trip-hero">
-      {h.photo ? <Image source={{ uri: h.photo.url }} style={{ width: '100%', aspectRatio: 16 / 10 }} contentFit="cover" transition={200} accessibilityLabel={h.photo.alt} /> : <View style={{ width: '100%', aspectRatio: 16 / 10, backgroundColor: color.field }} />}
+      <CarPhoto uri={h.photo?.url} alt={h.photo?.alt ?? h.car} icon={56} style={{ width: '100%', aspectRatio: 16 / 10 }} />
       <View style={{ padding: space.lg }}>
-        <Row><StatusBadge s={h.status} /><Small>{h.number}</Small></Row>
+        <Row style={{ flexWrap: 'wrap', rowGap: 2 }}><StatusBadge s={h.status} /><Small>{h.number}</Small></Row>
         <Text accessibilityRole="header" style={[type.h2, { marginTop: space.sm }]}>{h.car}</Text>
         <Small>{h.subtitle}</Small>
         {h.clock ? <View style={{ marginTop: space.xs }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{h.clock.label}</Text><LiveCount c={h.clock} style={{ fontFamily: font.semi, color: color.ink }} /></View> : null}
@@ -296,7 +297,7 @@ export function MoneyCard({ paid, owing, parts, pay, children }: { paid: number;
           <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{p.label}</Text>
             {STATE_WORD[p.state] || p.note ? <Small><Text style={{ fontFamily: font.semi }}>{STATE_WORD[p.state]}</Text>{STATE_WORD[p.state] && p.note ? ' ' : ''}{p.note}</Small> : null}</View>
           <View style={{ alignItems: 'flex-end' }}><Text style={[type.body, { color: color.ink, fontVariant: ['tabular-nums'] }]}>{p.amount}</Text>
-            {p.href && p.cta ? <Text onPress={() => go(p.href!)} style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>{p.cta}</Text> : null}</View>
+            {p.href && p.cta ? <Text onPress={() => go(p.href!)} style={[type.small, { color: color.red }]}>{p.cta}</Text> : null}</View>
         </View>
       ))}
       {children}

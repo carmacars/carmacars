@@ -30,7 +30,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Choose'
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} accessibilityState={{ disabled }} disabled={disabled} onPress={() => setOpen(true)}
-        style={{ opacity: disabled ? 0.5 : 1, minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.white }}>
+        style={{ opacity: disabled ? 0.5 : 1, minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.sm, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.field }}>
         <Text style={[type.body, { color: shown ? color.ink : color.muted, flexShrink: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
@@ -171,7 +171,7 @@ export function Addons({ number, data, onDone, onPay }: { number: string; data: 
           <Text style={[type.body, { fontVariant: ['tabular-nums'] }]}>{x.amount}</Text>
         </Row>)) : <Small style={{ color: color.muted }}>No add-ons on this booking.</Small>}
       {data.can_add ? (<View style={{ marginTop: space.sm }}>
-        <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]} accessibilityRole="button" onPress={() => setOpen(!open)}>Add something to your trip</Text>
+        <Text style={[type.body, { color: color.red }]} accessibilityRole="button" onPress={() => setOpen(!open)}>Add something to your trip</Text>
         {open || pick.length ? <Appear>
           <Small style={{ marginVertical: space.sm }}>Until {data.until} (some need more notice). Charged now on your card{data.card_last4 ? ` ending ${data.card_last4}` : ''}.</Small>
           <AddonList options={data.options} value={pick} onChange={(v) => setPick(v.filter((c) => c.code === v[v.length - 1]?.code))} />

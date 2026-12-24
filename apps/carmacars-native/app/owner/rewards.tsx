@@ -95,7 +95,7 @@ export default function RewardsScreen() {
           const st = v?.milestones[m.kind];
           return (
             <View key={m.kind} style={{ marginBottom: space.md }} testID={`or-ms-${m.kind}`}>
-              <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{m.name}</Text>
+              <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{m.name}</Text>
                 <Badge tone="muted" label={st?.state === 'shipped' ? REWARDS.shipped : st?.state === 'requested' ? REWARDS.gettingReady : st?.state === 'ready' ? REWARDS.ready : REWARDS.atMonths(m.months)} /></Row>
               <Progress fill={st?.fill ?? 0} label={`${m.name}: ${m.months} months`} />
               {st ? <Small>{st.line}</Small> : null}

@@ -21,6 +21,7 @@ type Dash = {
   late: Array<{ booking_number: string; vehicle: string; renter: string; minutes_late: number }>;
   tasks: Array<{ queue: string; open: number; overdue: number; escalated: number }>;
   escalations: Array<{ id: string; title: string; reason: string; booking_number: string | null }>;
+  rented: { on_rent: number; not_recorded: number };
   fleet: { by_status: Record<string, number>; fleet_policy: number; min_fleet: number; days_in_program: number; days_rented: number; utilization_bps: number };
   cash: { in_cents: number; refunds_cents: number; payouts_cents: number; expenses_cents: number; deposits_held_cents: number };
   approvals: Record<string, number>;
@@ -62,6 +63,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       ]} />
       <More summary="Fleet figures" open={d.fleet.fleet_policy < d.fleet.min_fleet}>
         <Tiles items={[
+          { k: 'On rent now', v: d.rented.on_rent, sub: d.rented.not_recorded ? `${d.rented.not_recorded} more past pickup, no check-in recorded` : undefined, href: '/admin/bookings?status=on_rent' },
           { k: 'Utilization this month', v: pct(d.fleet.utilization_bps), sub: `${Number(d.fleet.days_rented).toFixed(0)} of ${Number(d.fleet.days_in_program).toFixed(0)} car days`, href: '/admin/reports' },
           { k: 'Fleet policy', v: `${d.fleet.fleet_policy} / ${d.fleet.min_fleet}`, warn: d.fleet.fleet_policy < d.fleet.min_fleet, href: '/admin/vehicles' }
         ]} />

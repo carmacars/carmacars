@@ -66,7 +66,7 @@ test('payment methods and the overtime sentence', () => {
 });
 
 test('a class rule is described in words', () => {
-  assert.equal(ruleWhen({ make_key: 'porsche', model_re: '^911', trim_re: null, body_re: null }), 'make porsche, model ^911');
+  assert.equal(ruleWhen({ make_key: 'porsche', model_re: '^911', trim_re: null, body_re: null }), 'make porsche, model 911');
   assert.equal(ruleWhen({ make_key: null, model_re: null, trim_re: null, body_re: null }), 'any car');
   assert.equal(ruleThen({ class_label: 'Exotic', aged_years: null, aged_class_label: null }), 'Exotic');
   assert.equal(ruleThen({ class_label: 'Exotic', aged_years: 10, aged_class_label: 'Luxury' }), 'Exotic, Luxury once 10 years old');

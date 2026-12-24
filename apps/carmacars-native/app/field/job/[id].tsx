@@ -94,7 +94,7 @@ export default function JobScreen() {
   const stop = async () => { const r = await run('block_handover', { reason: block ?? '' }); if (r.ok) { forgetLoaded('field.'); router.back(); } };
   const parts = d ? sections(facts, d) : [];
   const partDone = (k: string) => parts.find((s) => s.key === k)?.done ?? false;
-  const head = (k: string, t: string) => <Row style={{ justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}><Text style={type.h2}>{t}</Text><Badge label={partDone(k) ? 'Done' : 'To do'} tone={partDone(k) ? 'ok' : 'red'} /></Row>;
+  const head = (k: string, t: string) => <Row style={{ justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}><Text style={[type.h2, { flexShrink: 1 }]}>{t}</Text><Badge label={partDone(k) ? 'Done' : 'To do'} tone={partDone(k) ? 'ok' : 'red'} /></Row>;
 
   return (
     <Screen testID="field-job" onRefresh={job.reload} refreshing={job.refreshing}
@@ -134,7 +134,7 @@ export default function JobScreen() {
             return (
               <View key={s.shot} style={{ width: '48%' }}>
                 <Card onPress={() => void shoot(s)} label={`${shotName(s.shot)}${got ? ', taken' : ', to take'}`} style={{ marginBottom: 0, borderColor: got ? color.ok : color.line, padding: space.md }} testID={`shot-${s.shot}`}>
-                  <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
+                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1 }]}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
                   {s.guide ? <Text style={type.small} numberOfLines={2}>{s.guide}</Text> : null}
                 </Card>
               </View>

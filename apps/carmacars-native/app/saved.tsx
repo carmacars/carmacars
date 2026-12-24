@@ -22,14 +22,13 @@ export default function Saved() {
   const r = pick(cars, recent.list).filter((c) => !saved.list.includes(c.slug));
   const openCar = (slug: string) => router.push({ pathname: '/car/[slug]', params: { slug } } as never);
   const empty = (text: string) => (
-    <Text style={[type.body, { color: color.muted, paddingVertical: space.sm }]} testID="list-empty">{text} <Text style={{ color: color.red, fontFamily: font.semi, textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{W.seeFleet}</Text></Text>
+    <Text style={[type.body, { color: color.muted, paddingVertical: space.sm }]} testID="list-empty">{text} <Text style={{ color: color.red, fontFamily: font.semi }} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{W.seeFleet}</Text></Text>
   );
   const grid = (list: CardCar[], id: string) => list.map((c, i) => <CarCard key={c.slug} c={c} index={i} onOpen={() => openCar(c.slug)} testID={`${id}-${c.slug}`} />);
   return (
     <Screen onRefresh={fleet.reload} refreshing={fleet.loading} testID="saved-cars">
       <Stack.Screen options={{ title: W.savedH1 }} />
       <Text style={[type.lead, { marginBottom: space.lg }]}>{W.savedLead}</Text>
-      <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{W.savedH1}</Text>
       {s.length ? grid(s, 'saved') : empty(W.savedEmpty)}
       {s.length ? <Button label={W.clearSaved} variant="ghost" onPress={() => void saved.clear()} testID="saved-clear" /> : null}
       <Text accessibilityRole="header" style={[type.h2, { marginTop: space.xl, marginBottom: space.sm, color: color.ink }]}>{W.recent}</Text>

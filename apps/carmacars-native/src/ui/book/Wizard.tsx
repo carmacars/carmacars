@@ -275,7 +275,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   );
   const nav = (back: number | null, label: string, onNext: () => void, testID?: string) => (
     <View style={s.nav}>
-      {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : <View />}
+      {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : null}
       <Button label={label} onPress={onNext} busy={checking || sending} testID={testID} style={{ flex: 1 }} />
     </View>
   );
@@ -321,14 +321,12 @@ export function RequestWizard({ params }: { params: WizardParams }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="request">
-      {/* the page's own big title says it; the bar keeps only the back arrow */}
-      <Stack.Screen options={{ title: '' }} />
+      <Stack.Screen options={{ title: WIZ.title }} />
       {bot.sheet}
       {game.popup}
       <PullActions onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
       <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
-        <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>
-        <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{WIZ.title}</Text>
+        <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text></Text>
         {!instant ? <RequestNotice /> : null}
         <View style={s.steps} accessibilityLabel="Progress">
           {STEPS.map(([b, rest], i) => {
@@ -574,7 +572,7 @@ const s = StyleSheet.create({
   h2: { ...type.h1, marginBottom: space.md },
   legend: { ...type.label, marginBottom: space.sm },
   group: { marginBottom: space.md },
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
+  link: { color: color.red, fontFamily: font.semi },
   steps: { flexDirection: 'row', gap: 6, marginVertical: space.md },
   step: { flex: 1, paddingTop: 12 },
   stepBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: COLOR['grey-300'] },

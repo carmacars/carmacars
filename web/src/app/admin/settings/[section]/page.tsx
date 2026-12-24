@@ -291,13 +291,16 @@ export default async function Section({ params, searchParams }: { params: Promis
       </Card>
     </>);
   }
-  case 'vehicle-pages':
-    return (<>{head}<VehiclePagesAdmin d={await door<VpData>(user.id, 'admin_read', 'vehicle_pages')} program={s.program} />
-      {/* 0149: the licensed stock photos (empty until the migration and the first run) */}
-      <StockPhotosAdmin d={await door<StockData>(user.id, 'admin_read', 'stock_photos').catch(() => ({ coverage: { models: 0, models_checked: 0, models_with_photo: 0, model_years: 0, model_years_with_photo: 0,
-        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] }))} />
-      {/* REQ-108 (5814): every published page and car without a real or licensed photo */}
-      {await door<PhotoPagesData>(user.id, 'admin_read', 'photo_pages').then((d) => <PhotoPages d={d} />, () => null)}</>);
+  case 'vehicle-pages': {
+    // 0149: the licensed stock photos (empty until the migration and the first run); REQ-108 (5814): every published page
+    // and car without a real or licensed photo
+    const [vp, stock, photos] = await Promise.all([
+      door<VpData>(user.id, 'admin_read', 'vehicle_pages'),
+      door<StockData>(user.id, 'admin_read', 'stock_photos').catch(() => ({ coverage: { models: 0, models_checked: 0, models_with_photo: 0, model_years: 0, model_years_with_photo: 0,
+        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] })),
+      door<PhotoPagesData>(user.id, 'admin_read', 'photo_pages').catch(() => null)]);
+    return (<>{head}<VehiclePagesAdmin d={vp} program={s.program} /><StockPhotosAdmin d={stock} />{photos && <PhotoPages d={photos} />}</>);
+  }
   case 'search': {
     type Ov = { cars: R[]; pages: Array<PageRow & R>; articles: Array<ArticleRow & R>; indexnow: { waiting: number; sent_7d: number; last: { at: string | null; status: number | null };
       answer?: IxAnswer; sweep?: IxAnswer & { next_round: string | null; streak_429: number } };
@@ -318,7 +321,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         // R23 (0220): the changed pages and the sweep each with their last answer and back-off
         ['IndexNow: changed pages', <span key="ixq" data-testid="seo-indexnow-answer">{ixLine(o.indexnow.answer, t)}</span>],
         ['IndexNow: sweep', <span key="ixs" data-testid="seo-indexnow-sweep">{ixLine(o.indexnow.sweep, t)}{o.indexnow.sweep?.next_round ? `; next round ${t(o.indexnow.sweep.next_round)}` : ''}</span>],
-        ['Landing pages', 'every page is indexed and filled with its own data (release 35)']]} /></Card>
+        ['Landing pages', 'every page is indexed and filled with its own data']]} /></Card>
       {/* release 28 (0564): the gsc workflow's sample of addresses inspected in Search Console, by day */}
       <Card title="Index coverage (Search Console sample)" testId="seo-coverage">
         {/* 1103: indexed of the addresses Google knows (Search Console's own count), the priority part, and the long tail's unknown ones apart */}
@@ -329,7 +332,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           { key: 'crawled', label: 'Crawled, not indexed', render: (r) => `${String(r.crawled)} (${pc(Number(r.crawled), Number(r.known ?? r.inspected))})` },
           { key: 'discovered', label: 'Discovered, not indexed', render: (r) => `${String(r.discovered)} (${pc(Number(r.discovered), Number(r.known ?? r.inspected))})` },
           { key: 'unknown', label: 'Unknown to Google', num: true, render: (r) => String(r.unknown ?? '') }]} />
-          : <p className="small muted">No sample yet: the gsc workflow inspects about 150 addresses each run (every three hours) once migration 0564 is live.</p>}
+          : <p className="small muted">No sample yet: the Search Console check inspects about 150 addresses each run (every three hours).</p>}
       </Card>
       <Card title="Indexed share by page family (last 4 weeks)" testId="seo-families">
         <p className="small muted">The same sample by kind of page. The place ring grows once half the place family is indexed.</p>
@@ -491,7 +494,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           : `Paused: ${cardPausedWhy(cp)} Renters see e-Transfer instructions with the exact amounts and upload the screenshot; Finance confirms each one. Collect a card, card links and deposit holds are off.`}</span></p>
         {cp.processor?.checked_at && <p className="small muted" data-testid="card-processor-line">{processorName(cp.configured_provider)} last checked {d(cp.processor.checked_at)}: card payments {cp.processor.charges_enabled ? 'on' : 'off'}, payouts {cp.processor.payouts_enabled ? 'on' : 'off'}{cp.processor.disabled_reason ? ` (${cp.processor.disabled_reason})` : ''}.{cp.processor.paused_since ? ` Paused since ${d(cp.processor.paused_since)}; cards come back by themselves when the processor takes payments again.` : ''}</p>}
       </Card>}
-      <p className="small muted">Saving writes a new dated row from today; the rows before it stay as they were. In force since {d(s.program.effective_from)}; {s.program_rows.length} dated rows.</p>
+      <p className="small muted">Saving writes a new dated row from today; the rows before it stay as they were. In force since {d(s.program.effective_from)}; {s.program_rows.length} dated row{s.program_rows.length === 1 ? '' : 's'}.</p>
       {cur === 'money' && <>
       <Card title="Lead-time pricing" testId="lead-time-card"><LeadTimeSettings enabled={s.program.lead_time_enabled !== false} insurer={s.program.lead_time_insurer === true}
         tiers={(s.program.lead_time_tiers ?? []) as Tier[]} /></Card>
@@ -599,7 +602,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}
       <Card title="Sending addresses">{s.email_aliases.map((r) => <details key={String(r.address)}><summary className="link">{String(r.address)} · {String(r.purpose)}{r.is_active === false ? ' (off)' : ''}</summary><SaveForm table="email_aliases" rowKey={String(r.address)} compact fields={[{ name: 'purpose', label: 'Purpose', value: r.purpose }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active }]} /></details>)}
         <SaveForm table="email_aliases" label="Add an address" fields={[{ name: 'address', label: 'Address', type: 'email', required: true }, { name: 'purpose', label: 'Purpose', required: true }]} /></Card>
-      <Card title="Where replies go"><Table rows={s.reply_to} cols={[{ key: 'audience', label: 'Audience', render: (r) => audienceWord(r.audience) }, { key: 'code', label: 'Email', render: (r) => r.code ? sentence(r.code) : 'Any' }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
+      <Card title="Where replies go"><Table rows={s.reply_to} cols={[{ key: 'code', label: 'Email', render: (r) => r.code ? sentence(r.code) : 'Any email' }, { key: 'audience', label: 'Audience', render: (r) => audienceWord(r.audience) }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
         {s.reply_to.map((r) => <details key={String(r.id)}><summary className="link">Change: {audienceWord(r.audience)}, {r.code ? sentence(r.code) : 'any email'}</summary><SaveForm table="email_reply_to" rowKey={String(r.id)} compact fields={[{ name: 'reply_to', label: 'Reply to', type: 'email', value: r.reply_to }, { name: 'note', label: 'Note', value: r.note }]} /></details>)}
         <SaveForm table="email_reply_to" label="Add a rule" fields={[{ name: 'audience', label: 'Audience', type: 'select', options: [['renter', 'Renter'], ['owner', 'Owner'], ['staff', 'Staff'], ['insurer', 'Insurer']] }, { name: 'code', label: 'Email code (empty: any)' }, { name: 'reply_to', label: 'Reply to', type: 'email', required: true }]} /></Card>
       <p className="small"><Link prefetch={false} className="link" href="/admin/logs?tab=emails">Email log and blocked addresses</Link></p>

@@ -64,7 +64,7 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
           <P style={{ marginTop: space.sm }}>Markup {pct(pt.markup_bps)} · commission {pct(pt.commission_bps)} · {pt.calls_per_minute} calls a minute · classes: {pt.allowed_classes.length ? pt.allowed_classes.join(', ') : 'all'} · {pt.calls_today} calls in the last day</P>
           {scopesOf(pt).map(([x, label, d]) => <Check key={x} label={label} on={on(pt.id, x, d)} onChange={(v) => setScopes({ ...scopes, [pt.id]: { ...scopes[pt.id], [x]: v } })} />)}
           <Button label="Make a key" style={{ marginTop: space.sm }} disabled={pending} testID="channel-key-create" onPress={() => void run('channel_key_create', { partner: pt.id, scopes: scopesOf(pt).filter(([x, , d]) => on(pt.id, x, d)).map(([x]) => x) }, 'Key made.', (d) => setKey({ partner: pt.name, key: String(d.new_key ?? '') }))} />
-          <Muted>A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</Muted>
+          <Muted>A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything.</Muted>
           {pt.keys.map((k) => (
             <View key={k.id} style={{ marginTop: space.sm }}>
               <Text style={[type.body, { fontFamily: 'Courier' }]}>{k.prefix}…</Text>

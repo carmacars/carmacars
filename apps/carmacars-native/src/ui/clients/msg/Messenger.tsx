@@ -4,7 +4,8 @@
 // full screen with a back button; on a tablet the list beside the chat. Photos from the camera or the library, PDFs
 // and voice notes; staff also pin, mute, search, filters, staff-only notes, hand over, quick replies and the details.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { InnerScroll, Modal, useNewest, usePullHold } from '@/ui/modal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { Image } from 'expo-image';
@@ -83,7 +84,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
   const listView = (
     <View testID="msg-list" style={{ gap: space.sm, flex: tablet ? 0.42 : undefined }}>
       <Row>
-        <View style={{ flex: 1 }}><Field label="Search messages" value={q} onChangeText={setQ} placeholder={side === 'staff' ? 'Search: name, booking, car, word' : 'Search bookings'} testID="msg-search" /></View>
+        <View style={{ flex: 1 }}><Field label="Search messages" value={q} onChangeText={setQ} placeholder={side === 'staff' ? 'Name, booking or car' : 'Search bookings'} testID="msg-search" /></View>
         {side === 'staff' ? <Button variant="outline" label="New" onPress={() => setNewChat(true)} testID="msg-new" /> : null}
       </Row>
       {side === 'staff' ? <Wrap>{Msg.FILTERS.map(([f, label]) => <Chip key={f} label={label} on={filter === f} onPress={() => setFilter(f)} testID={`msg-filter-${f}`} />)}</Wrap> : null}
@@ -108,7 +109,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
 
 function RowItem({ r, on, now, onOpen }: { r: Msg.Row; on: boolean; now: number; onOpen: () => void }) {
   const wait = Msg.waitWords(r.waiting_since, now);
-  const last = r.typing ? 'typing' : `${r.last_dir === 'out' ? 'You: ' : ''}${r.last_body ?? r.sub ?? ''}`;
+  const last = r.typing ? 'typing' : `${r.last_dir === 'out' ? 'You: ' : ''}${r.last_body ?? 'No messages yet'}`;
   return (
     <Pressable testID="msg-row" accessibilityRole="button" accessibilityLabel={`${r.title}${r.unread ? `, ${r.unread} unread` : ''}`} onPress={onOpen}
       style={{ flexDirection: 'row', gap: space.sm, minHeight: TOUCH + 16, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.md, backgroundColor: on ? color.track : color.white, borderWidth: 1, borderColor: color.line }}>
@@ -139,6 +140,8 @@ function Chat({ side, convo, row, base, field, open, onBack, onChange }: {
   const [info, setInfo] = useState(false);
   const [handover, setHandover] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  usePullHold(true); // the conversation renews itself; a drag down in it only reads back up
+  const newest = useNewest(() => scroll.current?.scrollToEnd({ animated: false }));
   const load = useCallback(async () => {
     try {
       if (side === 'staff') setT(await m.read<Msg.Thread>('staff', 'thread', { key: convo }));
@@ -166,13 +169,13 @@ function Chat({ side, convo, row, base, field, open, onBack, onChange }: {
         <Chip label="Details" on={info} onPress={() => setInfo(!info)} testID="msg-details" />
       </Wrap> : null}
       {info && t?.context ? <Details c={t.context} t={t} base={base} open={open} /> : null}
-      <ScrollView ref={scroll} testID="msg-log" style={{ maxHeight: 520 }} contentContainerStyle={{ gap: space.xs, paddingVertical: space.sm }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+      <InnerScroll ref={scroll} testID="msg-log" style={{ maxHeight: 520 }} contentContainerStyle={{ gap: space.xs, paddingVertical: space.sm }} onScroll={newest.onScroll} onContentSizeChange={newest.onContentSizeChange}>
         {!t ? <Small>Loading</Small> : !t.items.length ? <Small>No messages yet. Say hello.</Small>
           : t.items.map((x, i) => <Bubble key={x.id} m={x} prev={t.items[i - 1]} side={side} convo={convo} theirRead={t.their_read} />)}
-      </ScrollView>
+      </InnerScroll>
       <Small accessibilityLiveRegion="polite">{Msg.typingWords(t?.typing ?? [])}</Small>
       {err ? <Notice tone="bad">{err}</Notice> : null}
-      {t ? <Composer side={side} convo={convo} t={t} field={field} onSent={async () => { await load(); onChange(); }} onErr={setErr} /> : null}
+      {t ? <Composer side={side} convo={convo} t={t} field={field} onSent={async () => { newest.now(); await load(); onChange(); }} onErr={setErr} /> : null}
       {handover && t ? <HandOver current={t.assigned?.user_id ?? null} onClose={() => setHandover(false)} onSave={async (to, note) => { setHandover(false); await act('assign', { to, body: note }); }} /> : null}
     </View>
   );
@@ -361,16 +364,28 @@ function NewChat({ admin, onClose, onOpen }: { admin: boolean; onClose: () => vo
   const people = usePeople();
   const [name, setName] = useState('');
   const [members, setMembers] = useState<string[]>([]);
+  const [q, setQ] = useState('');
+  const [group, setGroup] = useState(false);
   const [err, setErr] = useState('');
   const go = async (action: 'direct' | 'group_create', p: Record<string, unknown>) => {
     try { const r = await m.act<{ key: string }>('staff', action, p); onOpen(r.key); } catch (e) { setErr(words(e, 'That did not work')); }
   };
+  const shown = (people ?? []).filter((x) => x.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <Sheet title="New chat" onClose={onClose}>
       <Small>Write to a colleague. Your team groups are already in your list.</Small>
-      {people === null ? <Small>Loading</Small> : people.map((x) => <Button key={x.id} variant="outline" label={x.name} onPress={() => void go('direct', { to: x.id })} testID="msg-person" />)}
-      {admin ? (<View style={{ gap: space.sm }}>
-        <Text style={type.label}>Make a named group (Admin)</Text>
+      {people === null ? <Small>Loading</Small> : (<View>
+        {people.length > 8 ? <Field label="Find a person" value={q} onChangeText={setQ} autoCorrect={false} testID="msg-find" /> : null}
+        {shown.map((x, i) => (
+          <Pressable key={x.id} accessibilityRole="button" onPress={() => void go('direct', { to: x.id })} testID="msg-person"
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', borderTopWidth: i ? 1 : 0, borderTopColor: color.line, backgroundColor: pressed ? color.field : undefined })}>
+            <Text style={[type.body, { color: color.ink }]}>{x.name}</Text>
+          </Pressable>))}
+        {!shown.length ? <Small>Nobody matches.</Small> : null}
+      </View>)}
+      {admin && !group ? <Button label="Make a named group" variant="outline" onPress={() => setGroup(true)} testID="msg-group" /> : null}
+      {admin && group ? (<View style={{ gap: space.sm }}>
+        <Text style={type.label}>Make a named group</Text>
         <Field label="Group name" value={name} onChangeText={setName} maxLength={80} />
         {(people ?? []).map((x) => <Check key={x.id} label={x.name} on={members.includes(x.id)} onChange={(v) => setMembers(v ? [...members, x.id] : members.filter((y) => y !== x.id))} />)}
         <Button label="Make the group" disabled={!name.trim()} onPress={() => void go('group_create', { name, members })} />

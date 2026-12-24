@@ -68,7 +68,7 @@ export function MyRewards({ r, refresh, bookHref = '/cars' }: { r: StaffRewards;
             <span className="rw-code__label">Your code</span><code className="rw-code__value" data-testid="my-rewards-code">{r.discount.code}</code>
             <CopyLink url={r.discount.code} label="Copy the code" />
           </div>
-        ) : <p className="small muted">Your code is being made. Reload in a moment.</p>}
+        ) : <p className="small muted">Your code is being made. Come back in a minute.</p>}
         <p className="small">Type it in the promo code box when you send a request, signed in as yourself. {r.has_renter ? '' : 'Your first request makes your renter profile.'}</p>
         <p><Link prefetch={false} className="btn btn--primary" href={bookHref} data-testid="my-rewards-book">Find a car</Link></p>
         {r.sales && r.month && r.tiers && (<>

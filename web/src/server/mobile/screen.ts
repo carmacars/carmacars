@@ -71,6 +71,8 @@ export function htmlNodes(html: string): SNode[] {
       const k = am[1]!.toLowerCase() === 'class' ? 'className' : am[1]!.toLowerCase() === 'colspan' ? 'colSpan' : am[1]!;
       if ((KEEP as readonly string[]).includes(k)) a[k] = entities(am[2] ?? am[3] ?? am[4] ?? 'true');
     }
+    // a guide picture's pins and frames are placed by their style, in per cent of the picture
+    if (/\bgd-(pin|hl)\b/.test(String(a.className ?? ''))) { const st = screenStyle(Object.fromEntries((/style\s*=\s*"([^"]*)"/.exec(m[3] ?? '')?.[1] ?? '').split(';').map((x) => x.split(':', 2) as [string, string]))); if (st) a.style = st; }
     const el: SNode & { t: 'el' } = { t: 'el', tag, kids: [], ...(Object.keys(a).length ? { a } : {}) };
     top.kids.push(el);
     if (!VOID.has(tag) && !m[4]) stack.push(el);
@@ -79,7 +81,7 @@ export function htmlNodes(html: string): SNode[] {
 }
 /** HTML attributes the app reads; the rest (event handlers, aria noise) stays on the web. A style
  *  goes as the few plain values the app draws (screenStyle). */
-const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-count', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
+const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-count', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height', 'max'] as const;
 /** An icon's drawing (REQ-844: the app draws the site's inline SVG icons with react-native-svg). */
 const SVG_TAGS = new Set(['svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'ellipse', 'text', 'tspan']);
 const SVG_KEEP = ['viewBox', 'd', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillRule', 'clipRule', 'points', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity', 'textAnchor', 'fontSize', 'dx', 'dy', 'strokeDasharray', 'preserveAspectRatio'] as const;
@@ -269,7 +271,9 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   const meta = (mod as { metadata?: { title?: unknown } }).metadata;
   // every settings page shares one title on the web ("Settings"): the app's title bar names the section
   const section = m.key === '/admin/settings/[section]' ? SECTIONS.find(([k]) => k === m.params.section)?.[1] : undefined;
-  const title = section ? section : typeof meta?.title === 'string' ? meta.title.replace(/\s*[|·-]\s*CarmaCars.*$/, '') : typeof (meta?.title as { absolute?: unknown })?.absolute === 'string' ? String((meta!.title as { absolute: string }).absolute) : '';
+  // the Owners page shows three lists by its ?view=, each with its own heading
+  const view = m.key === '/admin/owners' ? { checklist: 'Paid and signed', agreements: 'Agreements', documents: 'Document check' }[String(sp.view ?? '')] ?? 'Owners' : undefined;
+  const title = section ?? view ? String(section ?? view) : typeof meta?.title === 'string' ? meta.title.replace(/\s*[|·-]\s*CarmaCars.*$/, '') : typeof (meta?.title as { absolute?: unknown })?.absolute === 'string' ? String((meta!.title as { absolute: string }).absolute) : '';
   const Page = mod.default as (p: { params: Promise<Record<string, string | string[]>>; searchParams: Promise<typeof sp> }) => ReactNode | Promise<ReactNode>;
   const params = Promise.resolve(m.params);
   // the page inside its portal's frames (layout.tsx), as the site sends it: the frame's gates, cards and menu come too.

@@ -1,6 +1,7 @@
 // Mirrors web/src/features/calendar/TuroSync.tsx: Turo by email on Calendar sync (TuroPanel, TripForm, WhichCar, TuroCar).
 import { useState } from 'react';
-import { Alert, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { useAct } from './act';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Field, H2, H3, Row } from '@/ui/kit';

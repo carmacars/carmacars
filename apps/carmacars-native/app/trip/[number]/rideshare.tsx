@@ -47,7 +47,7 @@ export default function Rideshare() {
       <Text accessibilityRole="header" style={TITLE}>Rideshare and delivery documents</Text>
       {!f.shown ? <P style={{ color: color.muted }}>These documents are made for a booked trip, from the offer you accepted until the return.</P> : <>
         <Section>
-          <Small>{f.waitNote}</Small>
+          <Small style={{ marginBottom: space.sm }}>{f.waitNote}</Small>
           <Small>Driving for a rideshare or delivery platform with this car? Pick the platforms and we make the documents they usually ask for: a copy of your rental agreement, a proof of insurance and coverage letter, and a vehicle registration letter. Check each platform’s own vehicle rules too.</Small>
           {f.open ? <View testID="rideshare-form" style={{ marginTop: space.md }}>
             <Text style={[type.label, { marginBottom: space.xs }]}>Which platforms?</Text>

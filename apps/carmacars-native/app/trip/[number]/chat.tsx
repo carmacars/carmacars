@@ -1,3 +1,4 @@
+import { useNewest } from '@/ui/modal';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -20,11 +21,12 @@ export default function Chat() {
   const [text, setText] = useState(ask ? ASK[ask] ?? '' : '');
   const list = useRef<FlatList>(null);
   useEffect(() => { const t = setInterval(() => trip.reload(), 20_000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const newest = useNewest(() => list.current?.scrollToEnd({ animated: false }));
   const send = async () => {
     const body = text.trim();
     if (body.length < 2) return;
     const r = await act('send', () => api.call('trip.message', { params: { number }, body: { body } }));
-    if (r.ok) { setText(''); trip.reload(); }
+    if (r.ok) { setText(''); newest.now(); trip.reload(); }
   };
   if (trip.loading) return <Busy />;
   if (!trip.data) return <Failed message={trip.error ?? 'The messages could not be loaded.'} onRetry={trip.reload} />;
@@ -33,14 +35,14 @@ export default function Chat() {
     <View style={{ flex: 1, backgroundColor: color.white }}>
       <Stack.Screen options={{ title: `Messages · ${number}` }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-        <PullActions onRefresh={trip.reload} refreshing={trip.refreshing} testID="trip-chat" rawFooter footer={<>
+        <PullActions onRefresh={trip.reload} refreshing={trip.refreshing} testID="trip-chat" still rawFooter footer={<>
           {error ? <View style={{ paddingHorizontal: space.lg }}><Notice tone="bad">{error}</Notice></View> : null}
           <View style={s.bar}>
             <TextInput value={text} onChangeText={setText} placeholder={online ? 'Write a message' : 'No connection'} placeholderTextColor={color.muted} multiline maxLength={4000} accessibilityLabel="Your message" style={s.input} editable={online} testID="message" />
             <Button label="Send" onPress={() => void send()} busy={busy === 'send'} disabled={text.trim().length < 2 || !online} style={{ marginBottom: 0, minWidth: 84 }} testID="send" />
           </View>
         </>} list={(pl) => (
-        <FlatList {...pl} ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: space.lg, gap: space.sm, flexGrow: 1 }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+        <FlatList {...pl} ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: space.lg, gap: space.sm, flexGrow: 1 }} onScroll={(e) => { pl.onScroll(e); newest.onScroll(e); }} onContentSizeChange={newest.onContentSizeChange}
           ListEmptyComponent={<Empty title="No messages yet" body="Ask us anything about this trip. We answer here and by alert." />}
           renderItem={({ item }) => {
             const mine = item.direction === 'inbound';

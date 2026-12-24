@@ -63,7 +63,7 @@ function Helper({ number, r, onDone }: { number: string; r: ReviewView; onDone: 
         <Notice title="Something wasn’t right?">
           <Text style={type.body}>Tell us directly and a person will make it right.</Text>
           <Button variant="outline" label="Write to us about this booking" testID="review-direct-link" onPress={() => { void act('unhappy'); router.push(`/trip/${number}/chat` as never); }} />
-          {r.phone ? <Text style={type.body}>or call <Text accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(`tel:${r.phone!.replace(/[^0-9+]/g, '')}`)}>{r.phone}</Text></Text> : null}
+          {r.phone ? <Text style={type.body}>or call <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(`tel:${r.phone!.replace(/[^0-9+]/g, '')}`)}>{r.phone}</Text></Text> : null}
         </Notice>) : null}
       <Text accessibilityRole="header" style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>Your review</Text>
       {!ready ? <Small>Tap what you liked or write a sentence, and your draft appears here. We only use what you tell us and the facts of your booking.</Small> : (<>

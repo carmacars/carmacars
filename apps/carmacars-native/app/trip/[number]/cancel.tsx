@@ -48,7 +48,7 @@ export default function Cancel() {
         {c.no_refund ? <Notice tone="warn">No refund applies.</Notice> : null}
         <Dl rows={c.rows} />
         <Small>The deposit is a hold on the day of pickup, so none is held now.</Small>
-        <Button label="Cancellation policy" variant="ghost" onPress={() => go('/cancellation-policy')} />
+        <Button label="Cancellation policy" variant="text" onPress={() => go('/cancellation-policy')} />
       </Section>
       <Section title="Confirm">
         {c.can_cancel ? (<>

@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal } from '@/ui/modal';
 import * as Haptics from 'expo-haptics';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { useOnDark, type ButtonPlace } from '@/ui/screen/place';
-import { Button, useReducedMotion } from '@/ui/kit';
+import { Icon } from '@/ui/icons';
+import { Button, FIELD_BOX, useReducedMotion } from '@/ui/kit';
 import type { ClientCtx, ClientProps } from '../types';
 
 // Parts the common counterparts share: the button with the website's success morph and error nudge, the bottom sheet
@@ -89,7 +91,7 @@ export function Picker({ label, value, options, onChange, error, placeholder, te
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityHint={error ?? undefined} onPress={() => setOpen(true)}
         style={[s.box, compact && { minHeight: TOUCH }, !!error && { borderColor: color.red }]}>
         <Text style={[type.body, { flex: 1, color: color.ink }]} numberOfLines={1}>{shown}</Text>
-        <Text style={[type.body, { color: color.muted }]}>{'▾'}</Text>
+        <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} title={label} onClose={() => setOpen(false)}>
         {options.map(([v, l]) => (
@@ -129,6 +131,6 @@ const s = StyleSheet.create({
   sheet: { maxHeight: '88%', backgroundColor: color.white, paddingHorizontal: space.lg, paddingTop: space.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   x: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  box: { minHeight: TOUCH + 2, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md },
+  box: { ...FIELD_BOX, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   opt: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm }
 });

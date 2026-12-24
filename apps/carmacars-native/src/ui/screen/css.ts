@@ -63,6 +63,16 @@ function upward(parts: Part[], chain: Comp[]): boolean {
 const cache = new WeakMap<Comp[], Map<string, Match>>();
 // matches are kept per width: the same element can look different on a phone and an iPad
 const EMPTY: Comp[] = [];
+/** A line height in points and one given as a factor ($lh) are one property: the later of the two is the one that counts. */
+function own(o: Record<string, unknown>, q: object): Record<string, unknown> {
+  const x = q as Record<string, unknown>;
+  if (x.lineHeight !== undefined && x.$lh === undefined) delete o.$lh;
+  if (x.$lh !== undefined && x.lineHeight === undefined) delete o.lineHeight;
+  return Object.assign(o, x);
+}
+/** The text style passed down to what is inside an element: its parents', then its own. */
+export const passText = (parent: TextStyle, mine: TextStyle): TextStyle => own({ ...parent }, mine) as TextStyle;
+
 export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Match {
   const memo = cache.get(chain) ?? new Map<string, Match>();
   cache.set(chain, memo);
@@ -82,7 +92,7 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
     if ((r.v.$raw as Record<string, string> | undefined)?.color) delete t.color;
     if ((r.v.$raw as Record<string, string> | undefined)?.background || (r.v.$raw as Record<string, string> | undefined)?.['background-color']) delete v.backgroundColor;
     const set = { ...(v.$set as Record<string, string> | undefined), ...(r.v.$set as Record<string, string> | undefined) };
-    Object.assign(v, r.v); Object.assign(t, r.t);
+    Object.assign(v, r.v); own(t, r.t);
     v.$raw = Object.keys(raw).length ? raw : undefined;
     v.$set = Object.keys(set).length ? set : undefined;
   }
@@ -158,7 +168,7 @@ export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
     // CSS passes a plain line-height down as a factor: a child that sets only its size keeps the parent's factor, not its
     // points (a 14 px label under a 16 px, 1.6 body got 25.6 px lines, the tall To do tiles)
     const ratio = typeof o.lineHeight === 'number' && typeof o.fontSize === 'number' && o.$lh === undefined ? (o.lineHeight as number) / (o.fontSize as number) : undefined;
-    Object.assign(o, q);
+    own(o, q);
     if (ratio && typeof q.fontSize === 'number' && q.lineHeight === undefined && q.$lh === undefined) o.lineHeight = Math.round((q.fontSize as number) * ratio);
   }
   if (typeof o.$lh === 'number') { const fs = typeof o.fontSize === 'number' ? o.fontSize : 16; o.lineHeight = Math.round(fs * (o.$lh as number)); delete o.$lh; }
@@ -169,6 +179,6 @@ export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
 export const headingInherit = (t: TextStyle): TextStyle => { const { fontSize: _a, lineHeight: _b, fontFamily: _c, ...rest } = t as TextStyle & { $lh?: number }; delete (rest as { $lh?: number }).$lh; return rest; };
 
 /** The drawing scope: the ancestors of the element being drawn, the text style they pass down, and whether it sits in a row. */
-export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean; fixedH?: boolean; /** a row that centres its parts */ mid?: boolean; /** what is inside keeps its own space between parts (a page, a .stack): a part's own bottom margin goes */ spaced?: boolean; /** this element stands in such a box */ inSpaced?: boolean };
+export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean; fixedH?: boolean; /** a row that centres its parts */ mid?: boolean; /** what is inside keeps this much space between its parts (a page, a .stack, a spaced column): a part's own margins are not added to it */ gap?: number; /** a link that stands alone takes its own height here (a head, a row card) */ tight?: boolean; /** this element stands in such a box */ inSpaced?: boolean };
 export const ScopeCtx = createContext<Scope>({ chain: EMPTY, text: {}, parentText: {}, row: false });
 export const useScope = () => useContext(ScopeCtx);

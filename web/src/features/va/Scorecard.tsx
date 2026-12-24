@@ -29,7 +29,7 @@ export function Scorecard({ s }: { s: Score }) {
                   {weeks.map((w) => { const m = w.measures.find((x) => x.name === n); return (
                     <td key={w.week_start} data-label={`Week of ${d(w.week_start)}`} className={`num adm-score${m && m.score_pct !== null && m.score_pct < 90 ? ' adm-score--low' : ''}`}>{m && m.total ? `${pct(m.score_pct)} (${m.met} of ${m.total})` : 'no cases'}</td>); })}</tr>
               ))}
-              <tr><th scope="row">Week</th><td />{weeks.map((w) => <td key={w.week_start} data-label={`Week of ${d(w.week_start)}`} className={`num adm-score${w.score_pct !== null && w.score_pct < 90 ? ' adm-score--low' : ''}`}><b>{pct(w.score_pct)}</b></td>)}</tr>
+              <tr><th scope="row">All measures</th><td />{weeks.map((w) => <td key={w.week_start} data-label={`Week of ${d(w.week_start)}`} className={`num adm-score${w.score_pct !== null && w.score_pct < 90 ? ' adm-score--low' : ''}`}><b>{pct(w.score_pct)}</b></td>)}</tr>
             </tbody>
           </table>
         </div>

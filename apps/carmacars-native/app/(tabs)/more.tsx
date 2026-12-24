@@ -86,8 +86,8 @@ export default function More() {
   const work = admin || staff;
   return (
     <>
-    <Screen padded={false} testID="more">
-      <View style={[{ padding: space.lg }, work && { backgroundColor: GROUPED }]}>
+    <Screen padded={false} grouped={work} testID="more">
+      <View style={{ padding: space.lg }}>
       {admin && !preview ? <PreviewGroup /> : null}
       {/* REQ-1253 (Abbas, Dec 16: "I don't see the map anywhere"): the maps are one tap from More */}
       {admin ? <Group title="Maps" items={[['Live map', '/admin/live-map'], ['Car tracking', '/admin/vehicles/tracking'], ['Visitors', '/admin/visitors']]} open={open} testPrefix="more-" /> : null}
@@ -107,7 +107,7 @@ export default function More() {
     </>
   );
 }
-const GROUPED = '#F2F2F7', QUIET = '#C4C4C7';
+const QUIET = '#C4C4C7';
 const s = StyleSheet.create({
   group: { marginBottom: space.lg },
   groupH: { fontFamily: font.medium, fontSize: 13, color: '#6E6E73', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 6, marginLeft: space.md },

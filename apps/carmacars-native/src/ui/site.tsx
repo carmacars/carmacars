@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Image, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useLoad } from '@/app-state';
@@ -22,7 +23,7 @@ export function SiteHeader({ back = false }: { back?: boolean }) {
   const { me } = useApp();
   const [search, setSearch] = useState(false);
   return (
-    <View style={[s.header, { paddingTop: insets.top }]} testID="site-header">
+    <View style={[s.header, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} testID="site-header">
       <View style={s.headerRow}>
         {back && router.canGoBack() ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={s.icon} testID="site-back">
@@ -67,7 +68,7 @@ function SiteSearch({ visible, onClose }: { visible: boolean; onClose: () => voi
   const hits = useMemo(() => (q.trim() ? rankItems(items.filter((i) => i.g !== 'places' && i.g !== 'portals'), q, 30) : []), [items, q]);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[s.searchBox, { paddingTop: insets.top + space.sm }]} testID="site-search-panel">
+      <View style={[s.searchBox, { paddingTop: insets.top + space.sm, paddingLeft: insets.left + space.md, paddingRight: insets.right + space.md }]} testID="site-search-panel">
         <View style={[s.headerRow, { backgroundColor: color.white }]}>
           <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Search cars, places, pages" placeholderTextColor={color.muted} returnKeyType="search"
             accessibilityLabel="Search" style={s.searchInput} testID="site-search-input" />

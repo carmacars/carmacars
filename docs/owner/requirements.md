@@ -14204,3 +14204,41 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1321 The app keeps working with no signal (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: a trip, a field job or a page that was opened before opens again with no signal and says how old it is. Photos of a check-in or a check-out taken with no signal wait on the phone and send by themselves. A copy belongs to one person and goes when they sign out. A job is never completed while a photo waits or was refused.
+- Proof: apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs
+- Test: apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)
+- Done when: on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.
+
+### REQ-1322 Renter extras: licence scan, directions, parked car, rating (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: the barcode on the back of a licence fills in the renter's details, which they check before saving. A trip has directions to the pickup, a saved parking place and, after a good trip only, Apple's own rating question.
+- Proof: apps/carmacars-native/src/ui/licence-scan.tsx; apps/carmacars-native/src/ui/renter/on-the-road.tsx; apps/carmacars-native/src/ui/renter/rate-app.ts; web/src/features/licence/aamva.ts
+- Test: web/src/features/licence/aamva.test.ts (REQ-1322)
+- Done when: on an iPhone build a renter scans an Ontario licence and sees the right name, birth date and expiry, opens directions, and finds the parked car again.
+
+### REQ-1323 The app opens without a lock, and no screen looks broken (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)
+- Owner: "When I open the Karma Cars app, why does it say that Karma Cars is locked and makes me unlock it? It should be a better flow than that, because what if I want to get into the app as an unlocked individual?" and "There's a lot of stuff that still looks like it's buggy and has text overlapping." and "very thoroughly audited in terms of every single button, click, everything working, no text overlapping, just looking like they're 100% complete, and everything functioning"
+- Found: the lock was a phone setting that iPhones keep after an app is deleted, so one early test switched it on for good. Automatic layout checks had passed screens that a look showed broken.
+- Rule: the app opens straight in. The lock is off until a person turns it on in Account; then Face ID comes up by itself after 5 minutes away, and cars can be looked at without it. Money that leaves and a change of bank details ask for Face ID at that moment. Every portal screen is looked at in pictures on a small iPhone, a large iPhone, an iPad and with larger text before a layout is called fixed.
+- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7470_req1323_guides_plain_words.sql
+- Test: apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts
+- Done when: a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.
+
+### REQ-1365 "Rented now" is one count, the same everywhere (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 22:00 UTC (Abbas)
+- Owner: "The widget doesn't show accurate information. It says there's 13 cars rented right now, but there's obviously way more than 13 rented."
+- Found: the widget counted cars by the car's own status, so it missed insurance replacements and a car outside the fleet. The live map counted bookings and added confirmed ones past their pickup. The Overview showed no count.
+- Rule: rented now is the number of bookings on rent: insurance replacements, cars outside the fleet and cars past their return count; test bookings, placeholders and an owner's own trips do not. One database function (app.rented_now) gives it to the widget, the Overview and the live map. Bookings past pickup with no check-in recorded are a second figure in their own words, never added in.
+- Proof: supabase/migrations/7587_req1365_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx
+- Test: supabase/tests/99_r35k_rates_location.sql (REQ-1365); web/src/features/glance/model.test.ts (REQ-1365)
+- Done when: on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.

@@ -33,11 +33,12 @@ export function nodesOf(v: unknown): SNode[] {
   if (typeof v === 'string' || typeof v === 'number') return [{ t: 'text', v: String(v) }];
   return [];
 }
+/** Parts that stand on lines of their own: their words never join the ones beside them ("91 cars2017 Audi"). */
+const BLOCKS = new Set(['p', 'li', 'div', 'summary', 'details', 'dt', 'dd', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'td', 'th', 'section', 'ul', 'ol']);
 /** The words of some nodes, as one line. */
 export function textOf(ns: SNode[] | undefined): string {
-  let s = '';
-  for (const n of ns ?? []) s += n.t === 'text' ? n.v : n.t === 'el' ? (n.tag === 'br' ? ' ' : textOf(n.kids)) : textOf(n.kids);
-  return s.replace(/\s+/g, ' ').trim();
+  const raw = (list: SNode[] | undefined): string => (list ?? []).map((n) => (n.t === 'text' ? n.v : n.t === 'el' && n.tag === 'br' ? ' ' : n.t === 'el' && BLOCKS.has(n.tag) ? ` ${raw(n.kids)} ` : raw(n.kids))).join('');
+  return raw(ns).replace(/\s+/g, ' ').trim();
 }
 /** The classes of an element. */
 /** The classes of an element, plus its states as the site's CSS reads them ("[aria-current]", "[aria-current=page]";

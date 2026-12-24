@@ -1,3 +1,4 @@
+import { useNewest } from '@/ui/modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PullActions } from '@/ui/screen/pull-actions';
@@ -73,6 +74,7 @@ export default function ChatScreen() {
     merge({ ok: true, number: r.number, status: r.status, offline: false, staff_typing: false, has_contact: r.has_contact, agent: null, messages: r.messages ?? [] });
     return c;
   };
+  const newest = useNewest(() => log.current?.scrollToEnd({ animated: true }));
   const send = async () => {
     const body = text.trim();
     if (!body || busy) return;
@@ -80,7 +82,7 @@ export default function ChatScreen() {
     try {
       const c = conv && conv.status !== 'closed' ? conv : await start();
       if (!c) return;
-      setText('');
+      setText(''); newest.now();
       setMsgs((o) => [...o, { id: Number.MAX_SAFE_INTEGER, sender: 'visitor', body, at: new Date().toISOString(), pending: true }]);
       merge(await post<Poll>({ action: 'send', token: c.token, body, after: last.current }));
     } catch { setError('Not sent. Check your connection and try again.'); } finally { setBusy(false); }
@@ -94,8 +96,8 @@ export default function ChatScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <Stack.Screen options={{ title: CHAT.title }} />
       <Text style={[type.small, s.status]} testID="chat-status">{chatStatus(conv)}</Text>
-      <PullActions onRefresh={again} refreshing={reading} testID="chat-pull" list={(pl) => (
-      <ScrollView {...pl} ref={log as never} contentContainerStyle={{ padding: space.lg, gap: space.sm }} onContentSizeChange={() => log.current?.scrollToEnd({ animated: true })} testID="chat-log">
+      <PullActions onRefresh={again} refreshing={reading} testID="chat-pull" still list={(pl) => (
+      <ScrollView {...pl} ref={log as never} contentContainerStyle={{ padding: space.lg, gap: space.sm }} onScroll={(e) => { pl.onScroll(e); newest.onScroll(e); }} onContentSizeChange={newest.onContentSizeChange} testID="chat-log">
         {!msgs.length ? <Text style={s.sys}>{CHAT.hello}</Text> : null}
         {msgs.map((m) => m.sender === 'system' ? <Text key={m.id} style={s.sys}>{m.body}</Text> : (
           <View key={m.id} style={[s.bubble, m.sender === 'visitor' ? s.mine : s.theirs]}>
@@ -121,9 +123,7 @@ export default function ChatScreen() {
           <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' }}>
             <TextInput value={text} onChangeText={setText} placeholder={CHAT.placeholder} placeholderTextColor={color.muted} multiline maxLength={2000}
               accessibilityLabel={CHAT.placeholder} style={s.input} testID="chat-input" />
-            <Pressable accessibilityRole="button" onPress={() => void send()} disabled={busy || !text.trim()} style={[s.send, (busy || !text.trim()) && { opacity: 0.5 }]} testID="chat-send">
-              <Text style={{ color: color.white, fontFamily: font.semi }}>{CHAT.send}</Text>
-            </Pressable>
+            <Button label={CHAT.send} flat disabled={busy || !text.trim()} onPress={() => void send()} style={{ marginBottom: 0 }} testID="chat-send" />
           </View>
           {conv ? (
             <View style={{ flexDirection: 'row', gap: space.lg, marginTop: space.sm }}>
@@ -172,6 +172,5 @@ const s = StyleSheet.create({
   contact: { borderWidth: 1, borderColor: color.line, borderRadius: radius.lg, padding: space.md, gap: space.sm },
   foot: { padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   input: { flex: 1, minHeight: TOUCH, maxHeight: 120, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 12, fontFamily: font.text, fontSize: 16, color: color.black },
-  send: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   link: { fontFamily: font.semi, color: color.black, textDecorationLine: 'underline', paddingVertical: 6 }
 });

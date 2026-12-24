@@ -78,7 +78,7 @@ export default function Offer() {
       <Section title="Trip"><Dl rows={o.trip} /></Section>
       <Section title="If you cancel">
         {o.cancel.non_refundable ? <P>This booking is non-refundable once confirmed.</P> : <>{o.cancel.tiers.map((t) => <Text key={t} style={type.body}>{t}</Text>)}
-          <Button label="Cancellation policy" variant="ghost" onPress={() => go('/cancellation-policy')} /></>}
+          <Button label="Cancellation policy" variant="text" onPress={() => go('/cancellation-policy')} /></>}
       </Section>
       <Section title="Price">
         <PriceLines p={o.price} />

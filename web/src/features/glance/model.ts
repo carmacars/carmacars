@@ -50,7 +50,7 @@ export interface GlanceInput {
   /** REQ-1191: a renter's open accident or breakdown with the written report still owed (number and deadline only) */
   incident?: { number: string; kind: string; due_at: string } | null;
   /** the Admin overview's own figures (app.admin_dashboard) */
-  dash?: { requests: Array<{ awaiting_renter: boolean }>; late: unknown[]; fleet: { by_status: Record<string, number> }; cash: { in_cents: number } } | null;
+  dash?: { requests: Array<{ awaiting_renter: boolean }>; late: unknown[]; /** REQ-1365: bookings on rent now (app.rented_now), never the cars' own status */ rented?: { on_rent: number }; cash: { in_cents: number } } | null;
   /** money taken in the last seven days, one row a payment (the overview's "Cash in" rule) */
   paid?: Array<{ at: string; cents: number }> | null;
   /** a salesperson's own figures (sales_dashboard) */
@@ -122,13 +122,13 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   if (g.roles.admin) {
     const d = g.dash ?? null;
     const waiting = d ? d.requests.filter((r) => !r.awaiting_renter).length : 0;
-    const out = d?.fleet.by_status.on_rent ?? 0;
+    const out = d?.rented?.on_rent;
     const lateN = d ? d.late.length : late;
     const week = g.paid ? moneyWeek(g.now, g.paid) : null;
     const need = g.need ?? 0;
     const stats: GlanceStat[] = [];
-    if (d) stats.push({ value: String(waiting), label: 'Requests', tone: waiting ? 'amber' : 'grey', icon: 'request', path: '/admin/requests' },
-      { value: String(out), label: 'On rent', tone: 'blue', icon: 'car', path: '/admin/bookings?status=on_rent' });
+    if (d) stats.push({ value: String(waiting), label: 'Requests', tone: waiting ? 'amber' : 'grey', icon: 'request', path: '/admin/requests' });
+    if (out !== undefined) stats.push({ value: String(out), label: 'On rent', tone: 'blue', icon: 'car', path: '/admin/bookings?status=on_rent' });
     stats.push({ value: String(lateN), label: 'Late', tone: lateN ? 'red' : 'grey', icon: 'late', path: '/admin/bookings?status=on_rent' });
     if (d) stats.push({ value: shortDollars(d.cash.in_cents), label: 'This month', tone: 'green', icon: 'money', path: '/admin/overview?tab=money' });
     return { who: 'admin', title: 'Today', path: '/admin', lead: { value: String(need), label: need === 1 ? 'needs you' : 'need you', tone: need ? 'red' : 'green', until: null, path: '/admin' },

@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useInTabs } from '@/ui/layout';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
@@ -9,6 +10,7 @@ import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/lo
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { GROUPED_BG, GroupedProvider, useReducedMotion } from '@/ui/kit';
 import { AnchorCtx, type Anchors } from './anchors';
+import { PullHold, type Hold } from '@/ui/modal';
 import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
 
 // REQ-1002: the car of the last pull, so the next pull shows the next car of the fleet (on every list of the app)
@@ -37,11 +39,12 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, scrollApi, onScrollTick, list }: {
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, still = false, scrollApi, onScrollTick, list }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** the grouped screen look of Screen's grouped (the renter's trips), kept when the list takes the pull-down (REQ-845) */ grouped?: boolean;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
   /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
+  /** a conversation: it renews itself, and dragging down in it only reads back up */ still?: boolean;
   jump?: MutableRefObject<((id: string) => boolean) | null>;
   /** REQ-1251 (Screen of the kit rides on this): the content's own padding, a footer that brings its own box, the scroll
    *  position for useScrollTo, and a tick on every scroll (the scroll reveal) */
@@ -61,6 +64,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const mover = fleet[carAt] ?? fleet[0] ?? null;
   const drive = !reduce && !!mover;
   const nextPull = () => { if (fleet.length > 1) { lastCar = nextCar(fleet.length, carAt); setCarAt(lastCar); } };
+  const inTabs = useInTabs();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
   if (scrollApi) scrollApi.current = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y), animated: true });
@@ -81,6 +85,10 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const [searchOpen, setSearchOpen] = useState(!!search?.value);
   const [width, setWidth] = useState(0);
   const top = useRef(true);
+  // where the list was when the finger came down: a drag that starts further down the page and reaches the top only scrolls
+  const from = useRef(true);
+  const hold = useRef<Hold>({ open: 0, touch: false });
+  const stillRef = useRef(still); stillRef.current = still;
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const st = useRef({ dist: 0, held: false, hover: -1, stage: 'none' as Stage });
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -147,7 +155,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
     if (stage === 'search' && search) setSearchOpen(true);
   };
   const pan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => top.current && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
+    onMoveShouldSetPanResponderCapture: (_, g) => from.current && top.current && !stillRef.current && !hold.current.open && !hold.current.touch && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
     onPanResponderMove: (e, g) => {
       const d = pullDistance(g.dy);
       const prev = st.current;
@@ -185,9 +193,9 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
 
   return (
     <GroupedProvider value={grouped}>
-    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={inTabs ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
-      <View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers}
+      <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; hold.current.touch = false; }}
         accessibilityActions={a11y}
         onAccessibilityAction={(e) => {
           const n = e.nativeEvent.actionName;
@@ -254,7 +262,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
             ))}
           </Animated.View>
         ) : null}
-      </View>
+      </View></PullHold.Provider>
       {footer ? (rawFooter ? footer : <View style={s.footer}>{footer}</View>) : null}
     </SafeAreaView>
     </GroupedProvider>

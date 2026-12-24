@@ -155,7 +155,7 @@ export default function TripScreen() {
             <P><Text style={{ fontFamily: font.semi }}>{b.accident.coverage.title}</Text>{b.accident.coverage.waiting ? ' (waiting for our check)' : ''}</P>
             <Small>{b.accident.coverage.lead}</Small>
             {b.accident.coverage.rows.map(([k, val]) => /^https:\/\//.test(val)
-              ? <Row key={k} style={{ justifyContent: 'space-between' }}><Small>{k}</Small><Text style={[type.small, { color: color.red, textDecorationLine: 'underline', flexShrink: 1 }]} onPress={() => go(val)}>{val.replace(/^https:\/\/(www\.)?/, '')}</Text></Row>
+              ? <Row key={k} style={{ justifyContent: 'space-between' }}><Small>{k}</Small><Text style={[type.small, { color: color.red, flexShrink: 1 }]} onPress={() => go(val)}>{val.replace(/^https:\/\/(www\.)?/, '')}</Text></Row>
               : <Pair key={k} k={k} v={val} />)}
           </View>
         </Section>
@@ -165,7 +165,7 @@ export default function TripScreen() {
         <Section title="Your return: km and fuel" testID="return-receipt">
           <Small>{b.return_receipt.line}</Small>
           {b.return_receipt.charges.length ? b.return_receipt.charges.map((c) => <Pair key={c.label} k={c.label} v={money(c.amount_cents)} />) : <Small style={{ color: color.muted }}>No extra km or fuel charge.</Small>}
-          <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.sm }]} onPress={() => go(path('condition-report'))}>The photos, with both dashboard photos</Text>
+          <Text style={[type.small, { color: color.red, marginTop: space.sm }]} onPress={() => go(path('condition-report'))}>The photos, with both dashboard photos</Text>
         </Section>
       ) : null}
 
@@ -207,7 +207,7 @@ export default function TripScreen() {
           {moreOpen ? <Appear>
             {b.more.secondary ? <View testID="trip-secondary-contact" style={{ marginBottom: space.md }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Secondary contact</Text><Small style={{ marginBottom: space.sm }}>{b.more.secondary}</Small>
               <SecondaryForm number={b.number} initial={b.secondary} /></View> : null}
-            {b.more.rideshare ? <View><Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]} onPress={() => go(path('rideshare'))} testID="trip-rideshare-link">Rideshare or delivery documents</Text>
+            {b.more.rideshare ? <View><Text style={[type.body, { color: color.red }]} onPress={() => go(path('rideshare'))} testID="trip-rideshare-link">Rideshare or delivery documents</Text>
               <Small>For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</Small></View> : null}
           </Appear> : null}
         </Section>

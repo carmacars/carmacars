@@ -19,7 +19,7 @@ function Inline({ nodes }: { nodes: HtmlNode[] }) {
     const kids = <Inline nodes={n.kids} />;
     if (n.tag === 'b' || n.tag === 'strong') return <Text key={i} style={{ fontFamily: font.semi, color: color.ink }}>{kids}</Text>;
     if (n.tag === 'em') return <Text key={i} style={{ fontStyle: 'italic' }}>{kids}</Text>;
-    if (n.tag === 'a') return <Text key={i} accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => open(n.attrs.href ?? '/')}>{kids}</Text>;
+    if (n.tag === 'a') return <Text key={i} accessibilityRole="link" style={{ color: color.red }} onPress={() => open(n.attrs.href ?? '/')}>{kids}</Text>;
     if (n.tag === 'span' && has(n, 'gd-url')) return <Text key={i} style={{ fontFamily: font.medium, color: color.ink, backgroundColor: color.field }}>{kids}</Text>;
     if (n.tag === 'br') return '\n';
     return <Text key={i}>{kids}</Text>;

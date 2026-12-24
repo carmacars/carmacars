@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { CarPhoto } from '@/ui/car-photo';
 import { useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { targetFor } from '@/logic/links';
@@ -37,9 +37,7 @@ export function useGo() {
 
 const TONE: Record<Tone, 'red' | 'ok' | 'dark' | 'muted'> = { live: 'red', ready: 'ok', accent: 'red', service: 'dark', muted: 'muted' };
 export const PillBadge = ({ pill }: { pill: Pill }) => (pill.label ? <Badge label={pill.label} tone={TONE[pill.tone]} /> : null);
-export const Photo = ({ photo, alt, w, h }: { photo: PhotoView | null; alt: string; w: number | `${number}%`; h: number }) => (photo
-  ? <Image source={{ uri: photo.url }} style={{ width: w, height: h, borderRadius: radius.sm, backgroundColor: color.track }} contentFit="cover" accessibilityLabel={photo.alt || alt} />
-  : <View style={{ width: w, height: h, borderRadius: radius.sm, backgroundColor: color.track }} />);
+export const Photo = ({ photo, alt, w, h }: { photo: PhotoView | null; alt: string; w: number | `${number}%`; h: number }) => <CarPhoto uri={photo?.url} alt={photo?.alt || alt} icon={Math.min(56, h / 3)} style={{ width: w, height: h, borderRadius: radius.sm }} />;
 export const Kicker = ({ children }: { children: ReactNode }) => <Text style={[type.eyebrow, { color: color.red, marginBottom: 2 }]}>{children}</Text>;
 const LinkText = ({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) => (
   <Pressable accessibilityRole="link" onPress={onPress} testID={testID} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>
@@ -261,7 +259,7 @@ export function ComingList({ rows, testID }: { rows: ComingView[]; testID?: stri
         <View key={b.id} style={{ paddingVertical: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: color.line }}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{b.date} · {b.title}</Text>
+              <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{b.title}</Text>
               <Small>{b.range}</Small>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4, maxWidth: '45%' }}>

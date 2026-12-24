@@ -117,7 +117,7 @@ const s = StyleSheet.create({
   plate: { fontFamily: font.semi, fontSize: 20, color: color.ink, backgroundColor: color.white, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.sm, letterSpacing: 1 },
   body: { padding: space.lg, gap: space.md },
   b: { fontFamily: font.semi, color: color.ink },
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
+  link: { color: color.red, fontFamily: font.semi },
   licence: { borderWidth: 2, borderColor: color.red, borderRadius: radius.md, padding: space.lg, gap: space.sm },
   step: { borderLeftWidth: 3, borderLeftColor: color.red, paddingLeft: space.md, paddingVertical: space.xs, gap: 2 },
   who: { ...type.small, color: color.muted, fontFamily: font.semi },

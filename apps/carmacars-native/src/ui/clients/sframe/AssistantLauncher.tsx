@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, useNewest } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -67,12 +68,13 @@ export const AssistantLauncher: ClientComp<{ portal: Portal; greeting?: string |
     if (!r.ok) throw new Error(r.message || 'The assistant could not answer.');
     return r.data;
   };
+  const newest = useNewest(() => log.current?.scrollToEnd({ animated: !reduce }));
   const send = async (q: string) => {
     const t = q.trim();
     if (!t || busy) return;
     const history = items.slice(-6).map((i) => ({ role: i.from === 'me' ? 'user' : 'assistant', text: i.text ?? describe(i.out) }));
     setItems((s) => [...s, { id: nid(), from: 'me', text: t }]);
-    setText(''); setBusy(true);
+    setText(''); setBusy(true); newest.now();
     try {
       const j = await post<{ out?: Out[] }>({ text: t, history });
       setItems((s) => [...s, ...(j.out ?? []).map((o) => ({ id: nid(), from: 'assistant' as const, out: o }))]);
@@ -105,7 +107,7 @@ export const AssistantLauncher: ClientComp<{ portal: Portal; greeting?: string |
           <Text style={[type.small, s.pad]} testID="assistant-guide-first">Ask the guide first: <Text accessibilityRole="link" onPress={() => go(ask.href)} style={s.link}>{ask.label}</Text> answers most questions about this page.</Text>
         ) : null}
         <ScrollView ref={log} style={{ flex: 1 }} contentContainerStyle={[s.pad, { gap: space.sm, paddingBottom: space.md }]} keyboardShouldPersistTaps="handled" accessibilityLabel="Conversation"
-          onContentSizeChange={() => log.current?.scrollToEnd({ animated: !reduce })} testID="assistant-log">
+          onScroll={newest.onScroll} scrollEventThrottle={16} onContentSizeChange={newest.onContentSizeChange} testID="assistant-log">
           {!items.length ? (
             <View style={{ gap: space.sm }}>
               {p.greeting ? <Text style={[type.body, { fontFamily: font.semi }]} testID="assistant-greeting">Hi {p.greeting}.</Text> : null}

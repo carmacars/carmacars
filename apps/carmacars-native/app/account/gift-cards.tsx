@@ -47,7 +47,7 @@ export default function GiftCards() {
         </Section>
         <Section title="Gifts you sent" delay={120}>
           {r.data.sent.length === 0 ? (
-            <Text style={type.small}>None yet. <Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => open('/gift-cards')} accessibilityRole="link">Give one</Text>.</Text>
+            <Text style={type.small}>None yet. <Text style={{ color: color.red }} onPress={() => open('/gift-cards')} accessibilityRole="link">Give one</Text>.</Text>
           ) : r.data.sent.map((c) => (
             <View key={c.id} style={[box, { backgroundColor: color.white }]}>
               <Top name={c.recipient_name} amount={cents(c.initial_cents)} />

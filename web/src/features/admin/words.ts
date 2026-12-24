@@ -9,8 +9,10 @@ export function plain(s: unknown): string {
   return s
     .replace(/^(?:\d{4}|r\d{2}\w*)(?:, \d{4})*(?: \((?:REQ-\d+|\d{4})\))?(?: and r\d{2} \(\d{4}\))?: (\S)/, (_, c: string) => c.toUpperCase())
     .replace(/^REQ-\d+(?:(?:,| and|, and) REQ-\d+)*: (\S)/, (_, c: string) => c.toUpperCase())
+    .replace(/ \(release \d+[^)]*\)/gi, '')
     .replace(/ \((?:REQ-\d+|\d{4})(?:, (?:REQ-\d+|\d{4}))*\)/g, '')
     .replace(/[,;] REQ-\d+(?=[,;)])/g, '').replace(/ for REQ-\d+/g, '').replace(/REQ-\d+: /g, '')
+    .replace(/\bapp\.([a-z][a-z0-9_]*)(?:\(\))?/g, (_, c: string) => c.replace(/_/g, ' '))
     // an email's timing: the setting's value when it is given, else no number
     .replace(/\b[a-z0-9]+(?:_[a-z0-9]+)*_days \((\d+)\) days/g, '$1 days').replace(/^[a-z0-9]+(?:_[a-z0-9]+)*_days (after|before) /, 'Some days $1 ')
     .replace(/(^|[\s("'])([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?=$|[\s)"',.;:])(?!\.\S)/g, (_, a: string, c: string) => a + c.replace(/_/g, ' '));

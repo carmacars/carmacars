@@ -16,7 +16,7 @@ function Photo({ p, wide }: { p: ReportPhoto; wide?: boolean }) {
       {p.url ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={p.caption} onPress={() => void Linking.openURL(p.url!)}>
         <Image source={{ uri: p.url }} style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: radius.md, backgroundColor: color.track }} contentFit="cover" />
       </Pressable> : <View style={{ aspectRatio: 3 / 2, borderRadius: radius.md, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' }}><Small>Not available</Small></View>}
-      <Text style={[type.small, { marginTop: 2 }]}>{p.caption}{p.where ? <Text accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(p.where!)}> · where</Text> : null}</Text>
+      <Text style={[type.small, { marginTop: 2 }]}>{p.caption}{p.where ? <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(p.where!)}> · where</Text> : null}</Text>
     </View>
   );
 }

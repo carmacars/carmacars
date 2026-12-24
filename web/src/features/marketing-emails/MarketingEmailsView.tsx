@@ -57,7 +57,7 @@ export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
     </Card>
     <Card title="Marketing emails sent, last 30 days" testId="mkt-by-code">
       <Table<{ code: string; subject: string; sent_30d: number }> rows={d.by_code} rowKey={(r) => r.code} empty="None sent yet." cols={[
-        { key: 'subject', label: 'Email', render: (r) => <span>{r.subject}<br /><span className="xs muted">{r.code}</span></span> },
+        { key: 'subject', label: 'Email', render: (r) => sentence(prefLabel(r.code, r.subject)) },
         { key: 'sent_30d', label: 'Sent', render: (r) => <span className="num">{n(r.sent_30d)}</span> }]} />
     </Card>
   </>);

@@ -22,7 +22,7 @@ export interface RawPin {
   roles?: string[] | null; owner_id?: string | null;
 }
 export interface FleetCar { vehicle_id: string; code: string | null; name: string; lat: number; lng: number; heading: number | null; speed: number | null; status: 'on_rent' | 'available' | 'in_service'; updated_at: string; photo: CarPhoto | null }
-export interface Kpi { active_now: number; requests_today: number; requests_yesterday?: number; bookings_week: number; on_rent_now: number; collected_month_cents: number | null }
+export interface Kpi { active_now: number; requests_today: number; requests_yesterday?: number; bookings_week: number; on_rent_now: number; /** REQ-1365: past pickup with no check-in recorded, not in on_rent_now */ not_recorded?: number; collected_month_cents: number | null }
 /** 1064: staff working now and the week's Sales leaderboard (on the figures' layer) */
 export interface Working { name: string; role: string; since: string }
 export interface Leader { name: string; bookings: number }

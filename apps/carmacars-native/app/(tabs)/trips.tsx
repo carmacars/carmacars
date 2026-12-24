@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { CarPhoto } from '@/ui/car-photo';
 import { useRouter } from 'expo-router';
 import { keepAhead, useAct, useApp, useLoad } from '@/app-state';
 import type { HomeView, TripRow } from '@/logic/renter/shared';
@@ -97,7 +97,7 @@ export default function Trips() {
               <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{d.car}</Text>
               <Small>{d.dates}</Small>
               <Small style={{ color: color.muted }}>{d.note}</Small>
-              <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.xs }]} onPress={() => go(`/account/incident?b=${encodeURIComponent(d.number)}`)} testID={`driver-incident-${d.number}`}>Incident card</Text>
+              <Text style={[type.small, { color: color.red, marginTop: space.xs }]} onPress={() => go(`/account/incident?b=${encodeURIComponent(d.number)}`)} testID={`driver-incident-${d.number}`}>Incident card</Text>
             </Card>
           ))}
         </View>
@@ -111,7 +111,7 @@ export default function Trips() {
         <Row style={{ alignItems: 'flex-start', gap: space.md }}>
           <Thumb t={t} size={104} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Row><StatusBadge s={t.status} /><Small>{t.number}</Small></Row>
+            <Row style={{ flexWrap: 'wrap', rowGap: 2 }}><StatusBadge s={t.status} /><Small>{t.number}</Small></Row>
             <Text style={type.h3}>{t.car}</Text>
             <Small>{t.meta}</Small>
           </View>
@@ -125,7 +125,7 @@ export default function Trips() {
         <Row style={{ alignItems: 'flex-start', gap: space.md }}>
           <Thumb t={t} size={72} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Row><StatusBadge s={t.status} /><Small>{t.number}</Small></Row>
+            <Row style={{ flexWrap: 'wrap', rowGap: 2 }}><StatusBadge s={t.status} /><Small>{t.number}</Small></Row>
             <Text style={type.h3}>{t.car}</Text>
             <Small>{t.meta}</Small>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -140,6 +140,5 @@ export default function Trips() {
 }
 
 function Thumb({ t, size }: { t: TripRow; size: number }) {
-  return t.photo ? <Image source={{ uri: t.photo.url }} style={{ width: size, height: size * 0.75, borderRadius: radius.md, backgroundColor: color.field }} contentFit="cover" transition={200} accessibilityLabel={t.photo.alt} />
-    : <View style={{ width: size, height: size * 0.75, borderRadius: radius.md, backgroundColor: color.field }} />;
+  return <CarPhoto uri={t.photo?.url} alt={t.photo?.alt ?? t.car} icon={28} style={{ width: size, height: size * 0.75, borderRadius: radius.md }} />;
 }

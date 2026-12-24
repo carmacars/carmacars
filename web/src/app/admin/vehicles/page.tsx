@@ -1,3 +1,4 @@
+import { sentence } from '@/features/admin/words';
 import Link from '@/components/Link';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { pageMeta } from '@/features/seo/meta';
@@ -42,7 +43,7 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
         <Act action="listing_start" label="Start a listing" variant="primary" fields={[{ name: 'plate', label: 'Plate', type: 'text' }, { name: 'vin', label: 'or VIN', type: 'vin' }, { name: 'notes', label: 'Notes', type: 'text' }]} go="/admin/listings/{intake_id}" />
       </PageHead>
       {/* 0400: the list and Fleet tracking are the two views of Cars */}
-      <ListFilters id="admin-vehicles" base="/admin/vehicles" sp={sp} search={{ placeholder: 'Plate, model, owner, fleet number, supplier or mode' }}
+      <ListFilters id="admin-vehicles" base="/admin/vehicles" sp={sp} search={{ placeholder: 'Plate, model, owner or supplier' }}
         chips={{ name: 'status', label: 'Status', options: [['', 'All'], ...statuses.slice(0, 4).map((x) => [x, x.replace(/_/g, ' ')] as [string, string])] }} kept={['supply', 'mode', 'retired', 'photo', 'whose']} />
       <form className="adm-filters" action="/admin/vehicles" data-testid="vehicles-whose">
         {Object.entries(sp).filter(([k, x]) => x && k !== 'whose').map(([k, x]) => <input key={k} type="hidden" name={k} value={x} />)}
@@ -68,7 +69,7 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
       <Table<V> testId="vehicles" caption="Vehicles" rows={rows} empty="No vehicles yet. Press Add a car to add one, or approve an owner application." cols={[
         { key: 'fleet_number', label: 'No.' },
         { key: 'name', label: 'Vehicle', render: (v) => <Link prefetch={false} className="link" href={`/admin/vehicles/${v.id}`}>{v.name}</Link> },
-        { key: 'plate', label: 'Plate' }, { key: 'class', label: 'Class' }, { key: 'owner_name', label: 'Supplied by', render: (v) => <>{v.owner_name}<span className="small muted"> · {v.supply_label}</span></> },
+        { key: 'plate', label: 'Plate' }, { key: 'class', label: 'Class', render: (v) => (v.class === 'suv' ? 'SUV' : sentence(v.class)) }, { key: 'owner_name', label: 'Supplied by', render: (v) => <>{v.owner_name}<span className="small muted"> · {v.supply_label}</span></> },
         { key: 'management_mode', label: 'Mode', render: (v) => v.management_mode.replace(/_/g, ' ') },
         { key: 'status', label: 'Status', render: (v) => v.retired_at ? <Badge s="retired">Retired</Badge> : <Badge s={v.status} /> },
         { key: 'listing_status', label: 'Listing', render: (v) => v.listing_status ? <Badge s={v.listing_status} /> : null },

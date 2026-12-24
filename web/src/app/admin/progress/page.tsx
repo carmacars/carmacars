@@ -29,7 +29,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
       <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {areas(all).map((a) => (
           <li key={a.area} className="row" style={{ gap: 12, alignItems: 'center' }}>
-            <Link prefetch={false} className="link" href={`${base}?area=${encodeURIComponent(a.area)}`} style={{ flex: '1 1 14rem', minWidth: 0, overflowWrap: 'anywhere' }}>{a.area}</Link>
+            <Link prefetch={false} className="link" href={`${base}?area=${encodeURIComponent(a.area)}`} style={{ flex: '1 1 22rem', minWidth: 0, overflowWrap: 'anywhere' }}>{a.area}</Link>
             <progress value={a.done} max={a.total} aria-label={`${a.area}: ${a.done} of ${a.total} done`} style={{ flex: '0 1 10rem', minWidth: 0 }} />
             <span className="small muted">{a.done} of {a.total}</span>
           </li>))}

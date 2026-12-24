@@ -55,6 +55,9 @@ const config: ExpoConfig = {
       ? { entitlements: { 'com.apple.developer.in-app-payments': [process.env.APP_APPLE_PAY_MERCHANT] } }
       : {}),
     infoPlist: {
+      // the clock, signal and battery are white on the app's black header: built with Apple's iOS 27 kit a phone asks each
+      // screen, no longer the app as a whole (seen on the Simulator Dec 24: black on black)
+      UIViewControllerBasedStatusBarAppearance: true, UIStatusBarStyle: 'UIStatusBarStyleLightContent',
       CFBundleDevelopmentRegion: 'en_CA',
       // REQ-1031: the name under the icon is just CarmaCars; "car rental" is only in the App Store subtitle
       CFBundleDisplayName: 'CarmaCars',

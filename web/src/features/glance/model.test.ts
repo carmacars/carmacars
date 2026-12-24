@@ -26,6 +26,15 @@ test('work activity: staff next job, owner car out', () => {
   assert.equal(glanceView({ ...base, roles: { ...base.roles, owner: true }, carsOut: [] }).work, null);
 });
 
+// REQ-1365: the Admin widget's "On rent" is the count of bookings (app.rented_now); without it there is no tile, never a wrong 0
+test('admin widget: On rent is the bookings on rent now', () => {
+  const dash = { requests: [], late: [], cash: { in_cents: 0 }, fleet: { by_status: { on_rent: 13 } } };
+  const onRent = (d: GlanceInput['dash']) => glanceView({ ...base, roles: { ...base.roles, admin: true }, need: 0, dash: d }).board?.stats.find((s) => s.label === 'On rent')?.value;
+  const counted = { ...dash, rented: { on_rent: 16, not_recorded: 4 } };
+  assert.equal(onRent(counted), '16');
+  assert.equal(onRent(dash), undefined);
+});
+
 // REQ-1191: roadside help: a renter's open accident or breakdown shows its report clock; overdue shows no clock; nothing names a person or a place
 test('roadside help activity: the report clock, then overdue, only for a renter', () => {
   const r = { ...base, roles: { ...base.roles, renter: true } };

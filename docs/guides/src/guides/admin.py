@@ -236,7 +236,7 @@ def build():
         f'Type why, tick {B("Tell the renter what changed")} if you like, and press {B("Restore version")} with its number. The dates, the car, the rental charge and every fee go back exactly as they were in that version.',
         'It is one more change in the history, with your name and the reason. Payments are never touched: a difference is a balance to collect or a credit to settle, as with any edit.',
     ])
-    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). A version kept before Release 45 has no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
+    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). An older version may have no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
 
     g.task('Fees, a forgotten fee and the balance', f'On the booking\'s Money tab, Fees lists each fee. Press {B("Change or add a fee")}.')
     g.steps([

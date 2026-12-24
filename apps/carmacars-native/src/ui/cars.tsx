@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import { Image } from 'expo-image';
+import { CarPhoto } from '@/ui/car-photo';
 import { money } from '@/logic/format';
 import { noFilters, searchCars, type Hit } from '@/logic/search';
 import { color, radius, space, type } from '@/theme';
@@ -16,7 +16,7 @@ export function CarRow({ hit, index, onPress }: { hit: Hit; index: number; onPre
   return (
     <Appear delay={Math.min(index, 6) * 40} style={{ paddingHorizontal: space.lg }}>
       <Card onPress={onPress} label={`${name}, ${money(rate)} a day`} style={{ padding: 0, overflow: 'hidden' }} testID={`car-${c.slug}`}>
-        {c.cover ? <Image source={{ uri: img(c.cover.url) }} style={s.cover} contentFit="cover" transition={150} accessibilityLabel={c.cover.alt ?? name} /> : <View style={[s.cover, { backgroundColor: color.field }]} />}
+        <CarPhoto uri={c.cover ? img(c.cover.url) : null} alt={c.cover?.alt ?? name} icon={56} style={s.cover} />
         <View style={{ padding: space.lg }}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>

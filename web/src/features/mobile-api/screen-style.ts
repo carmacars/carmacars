@@ -5,7 +5,8 @@ import { COLOR, RADIUS, SPACE } from '../design/tokens.ts';
 // ("width:40%;backgroundColor:#D0111B") the app reads in src/ui/screen/css.ts. Everything else stays on the web.
 // Pure: relative imports only.
 const REM = 16;
-const TOKENS: Record<string, string> = COLOR;
+// the driver pages' own names (field.css :root, the light theme the app draws)
+const TOKENS: Record<string, string> = { ...COLOR, 'fd-bg': COLOR.white, 'fd-ink': COLOR.black, 'fd-ink-2': COLOR['grey-700'], 'fd-surface': COLOR['grey-100'], 'fd-rule': COLOR.black, 'fd-hair': COLOR['grey-300'], 'fd-red': COLOR['red-600'], 'fd-slab': COLOR.black, 'fd-slab-rule': COLOR['grey-700'] };
 const RADII: Record<string, number> = RADIUS;
 
 /** A length in px or a percentage; null for anything else (calc, auto, vw). */

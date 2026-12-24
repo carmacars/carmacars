@@ -14,6 +14,7 @@ import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { LaunchScreen } from '@/ui/loader';
 import { SiteHeader } from '@/ui/site';
+import { RailFrame } from '@/ui/rail';
 import { useWidgetSync } from '@/widgets/sync';
 import { useShortcuts } from '@/ui/shortcuts';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
@@ -41,7 +42,7 @@ const FONT_FILES = {
 
 function Shell() {
   const [fontsReady] = useFonts(FONT_FILES);
-  const { ready: appReady, me, preview, api, signedIn } = useApp();
+  const { ready: appReady, me, preview, api, signedIn, locked } = useApp();
   const ready = appReady && fontsReady;
   const router = useRouter();
   const started = useRef(false);
@@ -78,6 +79,7 @@ function Shell() {
   return (
     <>
       <StatusBar style="light" />
+      <RailFrame tabs={ready && !(locked && !(preview?.kind === 'public' && preview.locked))}>
       <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: color.white }, animation: 'default' })}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -85,11 +87,12 @@ function Shell() {
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
         <Stack.Screen name="info/[page]" options={{ title: '', header: () => <SiteHeader back /> }} />
         <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: () => <SiteHeader back /> }} />
-        <Stack.Screen name="chat" options={{ title: 'Chat', presentation: 'modal' }} />
+        <Stack.Screen name="chat" options={{ title: 'Chat' }} />
       </Stack>
       <OfflineBanner />
       <PreviewBar />
       <LockScreen />
+      </RailFrame>
       {/* one loader from the phone's splash to the first screen's content; the splash goes once this is painted */}
       <LaunchScreen ready={ready} onShown={hideSplash} />
     </>

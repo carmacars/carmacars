@@ -103,14 +103,15 @@ function CarCard({ car, minutes, turo, bookingBase, act, ctx }: { car: CarRow; m
       <H3 style={{ marginTop: space.lg, marginBottom: space.sm }}>Calendar links (Getaround, Google Calendar, others)</H3>
       {car.feeds.length ? car.feeds.map((f) => <Feed key={f.id} f={f} act={act} onDone={done} />)
         : <Small>No calendar link. For Getaround, Google Calendar or another platform with a calendar (iCal) link: paste it here and its trips block the car every {minutes} minutes.</Small>}
-      <Disclose title="Add a calendar link" open={car.feeds.length === 0}><AddFeed car={car} act={act} onDone={done} /></Disclose>
-      <H3 style={{ marginTop: space.lg, marginBottom: space.sm }}>This car&apos;s CarmaCars calendar</H3>
+      <Disclose title="Add a calendar link"><AddFeed car={car} act={act} onDone={done} /></Disclose>
+      <Disclose title="This car&apos;s CarmaCars calendar">
       <Small style={{ marginBottom: space.md }}>Paste the link for each platform into that platform&apos;s calendar import. It shows only &quot;Booked&quot; times, nothing about renters.</Small>
       <Copy url={`${base}?for=getaround`} label="For Getaround" testID={`export-getaround-${car.id}`} />
       <Copy url={`${base}?for=google`} label="For Google Calendar" testID={`export-google-${car.id}`} />
       <Copy url={`${base}?for=other`} label="For any other platform" testID={`export-other-${car.id}`} />
       <Small style={{ marginBottom: space.sm }}>{car.export.fetches ? `Read ${car.export.fetches} times, last ${stamp(car.export.last_fetched_at)}` : 'Not read by any platform yet'}</Small>
       <Button label="Make a new link" variant="outline" onPress={() => Alert.alert('Make a new link? The old link stops working: paste the new one into every platform again.', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Make a new link', onPress: () => void act('fn', 'fleet.calendarAct', { action: 'calendar_export_rotate', p: { vehicle: car.id } }).then((r) => { const d = r.ok ? (r.data as R) : null; done(r.ok && d?.ok ? 'New link made. Paste it into each platform again.' : (r.ok ? d?.message : r.message) ?? 'That did not work.'); }) }])} />
+      </Disclose>
       {msg ? <Small testID="cs-msg">{msg}</Small> : null}
     </Card></Appear>
   );
@@ -126,7 +127,7 @@ export const CalendarSync: ClientComp<{ data: SyncData; bookingBase: string }> =
   const link = (n: string) => <Text style={{ color: color.red }} onPress={() => ctx.open(`${bookingBase}/${encodeURIComponent(n)}`)}>{n}</Text>;
   return (
     <View testID="calendar-sync">
-      <Small>{data.enabled ? `Each link is read every ${data.minutes} minutes. A trip from another platform blocks the car with the turnaround before and after it, so it cannot be requested or booked here.` : 'Calendar sync is turned off in Program settings.'}{' '}A link that fails {data.alert_failures} times in a row raises a task and an email.</Small>
+      <Small style={{ marginBottom: space.md }}>{data.enabled ? `Each link is read every ${data.minutes} minutes. A trip from another platform blocks the car with the turnaround before and after it, so it cannot be requested or booked here.` : 'Calendar sync is turned off in Program settings.'}{' '}A link that fails {data.alert_failures} times in a row raises a task and an email.</Small>
       <TuroPanel turo={data.turo} cars={data.cars.map((c) => ({ id: c.id, name: c.name }))} reload={ctx.reload} path={ctx.path} />
       {clashes.length > 0 ? (
         <Card testID="cs-clashes" style={{ marginVertical: space.md }}>

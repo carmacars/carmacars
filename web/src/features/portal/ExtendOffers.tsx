@@ -24,7 +24,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
   const router = useRouter();
   // a few hours that would cost more than a day are not shown: the day is the better price
   const shown = data.options.filter((o) => !o.fallback_to);
-  const cheaperThan = data.options.filter((o) => o.fallback_to).map((o) => o.label);
+  const cheaperThan = data.options.filter((o) => o.fallback_to).at(-1)?.label;
   const first = shown.find((o) => o.available)?.code ?? '';
   const [pick, setPick] = useState(first);
   const go = useAct<ExtendOutcome>();
@@ -72,7 +72,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
                   </span>
                 ) : <span className="ext__reason">{x.reason}</span>}
                 {save && <span className="ext__save">You save {x.save_pct}%</span>}
-                {x.available && x.code === '1d' && cheaperThan.length > 0 && <span className="ext__note">Costs less than {cheaperThan.join(' or ')} of late fees</span>}
+                {x.available && x.code === '1d' && cheaperThan && <span className="ext__note">Costs less than being {cheaperThan} late</span>}
               </label>
             );
           })}

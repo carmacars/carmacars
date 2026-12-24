@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { CHANNEL_HINT, CHANNEL_LABEL, cleanCode, formatPhone, identityMode, nowWords, quietWords, REACH_CHANNELS, whyNotWords, type AccReach, type AccSelf, type AccSignIn, type ReachChannel } from '@/logic/account/shared';
+import { dateOnly } from '@/logic/account/words';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Badge, Button, Field, Small } from '@/ui/kit';
@@ -93,8 +94,8 @@ function RenterIdentity({ d, onSaved }: { d: { legal_name: string; date_of_birth
   };
   return (
     <View testID="renter-identity">
-      <Dl rows={[['Date of birth', d.date_of_birth ?? 'Not given yet']]} />
-      {mode === 'pending' ? <View testID="ri-pending"><Small>Correction waiting to be checked against your licence: {d.pending!.requested_name}{d.pending!.requested_dob ? `, born ${d.pending!.requested_dob}` : ''}.</Small></View> : null}
+      <Dl rows={[['Date of birth', dateOnly(d.date_of_birth) || 'Not given yet']]} />
+      {mode === 'pending' ? <View testID="ri-pending"><Small>Correction waiting to be checked against your licence: {d.pending!.requested_name}{d.pending!.requested_dob ? `, born ${dateOnly(d.pending!.requested_dob)}` : ''}.</Small></View> : null}
       {mode !== 'pending' && !open ? (<>
         <Small>{mode === 'edit' ? 'You can change your name and date of birth until your licence is verified.' : 'Your licence is verified: a change is checked against it by our team.'}</Small>
         <Button variant="outline" label={mode === 'edit' ? 'Edit my name and date of birth' : 'Ask for a correction'} onPress={() => { setOpen(true); setMsg(null); }} testID="ri-open" />

@@ -53,17 +53,17 @@ export const GuideEditor: ClientComp<{ g: EditorGuide; portal: string; initial: 
         <Button label={busy ? 'Publishing' : `Publish version ${g.version + 1}`} onPress={publish} busy={busy} testID="guide-publish" />
       </Card>
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}><H3>Chapters</H3><Button label="Add a chapter" variant="outline" onPress={() => setSel('new')} testID="guide-add" /></Row>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><H3>Chapters</H3><Button label="Add a chapter" variant="outline" onPress={() => setSel('new')} testID="guide-add" /></Row>
         {mv ? <Notice tone="bad">{mv}</Notice> : null}
         <View testID="guide-sections">
           {g.sections.map((s) => (
-            <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', padding: space.sm, marginBottom: space.sm, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: s.id === sel ? color.field : color.white }}>
+            <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.sm, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: s.id === sel ? color.field : color.white }}>
               <Pressable testID={`guide-section-${s.slug}`} accessibilityRole="button" accessibilityState={{ selected: s.id === sel }} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} onPress={() => setSel(s.id)}>
                 <Text style={[type.body, { fontFamily: 'inter-600' }]}>{s.title}</Text>
                 {s.auto_updated_at ? <View testID="guide-auto-updated"><Small>Changed automatically on {when(s.auto_updated_at)}</Small></View> : null}
                 <Small>{KIND[s.kind]}{s.is_hidden ? ', hidden' : ''}{s.changed ? ', changes not published' : s.published_version ? ', published' : ', not published'}</Small>
               </Pressable>
-              {s.kind === 'chapter' ? <Row><Button label="↑" variant="outline" disabled={busy} onPress={() => move(s.id, 'up')} hint={`Move ${s.title} up`} /><Button label="↓" variant="outline" disabled={busy} onPress={() => move(s.id, 'down')} hint={`Move ${s.title} down`} /></Row> : null}
+              {s.kind === 'chapter' ? <Row style={{ gap: space.xs }}><Button label="↑" variant="outline" size="sm" style={{ marginBottom: 0 }} disabled={busy} onPress={() => move(s.id, 'up')} hint={`Move ${s.title} up`} /><Button label="↓" variant="outline" size="sm" style={{ marginBottom: 0 }} disabled={busy} onPress={() => move(s.id, 'down')} hint={`Move ${s.title} down`} /></Row> : null}
             </View>))}
         </View>
         <Small>Moving a chapter changes the published guide at once; text changes wait for Publish.</Small>
@@ -110,7 +110,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
   return (
     <Card testID="guide-section-form">
       <H3>{section ? `${KIND[section.kind]}: ${section.title}` : 'New chapter'}</H3>
-      {section ? <Small>Draft {section.draft_version}{section.published_version ? `, published ${section.published_version}` : ''}{section.updated_by_name ? `, saved by ${section.updated_by_name}` : ''}</Small> : null}
+      {section ? <Small style={{ marginBottom: space.sm }}>Draft {section.draft_version}{section.published_version ? `, published ${section.published_version}` : ''}{section.updated_by_name ? `, saved by ${section.updated_by_name}` : ''}</Small> : null}
       <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} testID="guide-title" />
       <Field label="Line in the contents (optional)" value={blurb} onChangeText={setBlurb} maxLength={300} />
       <Field label="Text" value={body} onChangeText={setBody} multiline spellCheck style={{ minHeight: 320, fontFamily: 'Courier' }} testID="guide-body" />
@@ -192,7 +192,7 @@ function PdfCard({ portal, g, reload }: { portal: string; g: EditorGuide; reload
     <Card>
       <H3>PDF</H3>
       <View testID="guide-pdf-status"><Small>{g.pdf ? `The stored PDF is from ${when(g.pdf.generated_at)} (${g.pdf.source === 'committed' ? 'the October 2026 edition' : g.pdf.source === 'generated' ? `printed from version ${g.pdf.guide_version}` : 'uploaded by an Admin'}, ${(g.pdf.bytes / 1e6).toFixed(1)} MB).${stale ? ' The published guide is newer: the guide page says so and offers "Print or save as PDF".' : ''}` : 'No PDF is stored for this guide yet.'}</Small></View>
-      <Small style={{ marginVertical: space.sm }}>To store a PDF of the guide as it is now, run the guides-pdf workflow on GitHub, or open the guide, use "Print or save as PDF" and upload the file here.</Small>
+      <Small style={{ marginVertical: space.sm }}>To store a PDF of the guide as it is now, open the guide on the website, use "Print or save as PDF" and upload the file here.</Small>
       <Button label={busy ? 'Uploading' : 'Store this PDF'} variant="outline" busy={busy} onPress={store} />
       <MsgLine m={res} />
     </Card>

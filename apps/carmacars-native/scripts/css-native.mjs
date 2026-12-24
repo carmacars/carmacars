@@ -105,6 +105,13 @@ function col(raw) {
   if (/^#[0-9a-f]{3,8}$/i.test(v)) return v.toUpperCase();
   const m = v.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
   if (m) { const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? +m[4].slice(0, -1) / 100 : +m[4]; return `rgba(${+m[1]},${+m[2]},${+m[3]},${a})`; }
+  // a grey of the design kit (oklch with no chroma: --k-border and its kin): lightness cubed, then the sRGB curve
+  const grey = v.match(/^oklch\(\s*([\d.]+)(%?)\s+0\s+[\d.]+(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
+  if (grey) {
+    const y = (+grey[1] / (grey[2] ? 100 : 1)) ** 3; const n = Math.round(255 * Math.min(1, y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055));
+    const a = grey[3] === undefined ? 1 : grey[3].endsWith('%') ? +grey[3].slice(0, -1) / 100 : +grey[3];
+    return `rgba(${n},${n},${n},${a})`;
+  }
   const mix = v.match(/^color-mix\(in \w+,\s*(#[0-9a-f]{3,8}|[a-z]+)\s+([\d.]+)%,\s*(#[0-9a-f]{3,8}|transparent|white|black)\s*\)$/i);
   if (mix) return blend(col(mix[1]), col(mix[3]), +mix[2] / 100);
   return null;

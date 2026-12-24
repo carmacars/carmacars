@@ -7,6 +7,7 @@ import { infoText } from '@/features/info/text';
 const nice = (k: string) => { const s = k.replace(/_(cents|bps)$/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 // settings whose meaning needs a sentence (0042: one turnaround between trips; the tolls, plates and vision settings)
 const LABELS: Record<string, string> = {
+  site_url: 'Website address', whatsapp: 'WhatsApp number', whatsapp_display: 'WhatsApp number as shown',
   // R50 hotfix 2 (5185): Add old photos
   // REQ-494 (5831): the nightly job that closes a booking from a message or call saying the car came back
   close_returned_enabled: 'Close returned bookings by itself (the nightly job)', close_returned_pattern: 'Words that say the car was returned (a regular expression, any case)',
@@ -172,7 +173,7 @@ const LABELS: Record<string, string> = {
   listing_photo_scene: 'Listing photos: the scene every car stands in (a marketing scene code: showroom_dark is the dark dealership with the CarmaCars sign; highway, brick_building...)',
   listing_showroom_ai_model: 'Showroom photos: image model name', listing_showroom_ai_daily: 'Showroom photos: image model calls a day at most (a hard stop, then the free showroom)',
   auto_reply_sms: 'AI auto-replies: texts to the CarmaCars number (Quo)', auto_reply_email: 'AI auto-replies: emails to the inboxes below', auto_reply_chat: 'AI auto-replies: the website live chat (its assistant)',
-  auto_reply_whatsapp: 'AI auto-replies: WhatsApp (needs the WhatsApp number id and the WHATSAPP_TOKEN secret)', auto_reply_messenger: 'AI auto-replies: Facebook Page messages (Messenger)', auto_reply_instagram: 'AI auto-replies: Instagram direct messages',
+  auto_reply_whatsapp: 'AI auto-replies: WhatsApp (needs the WhatsApp number id and its access key)', auto_reply_messenger: 'AI auto-replies: Facebook Page messages (Messenger)', auto_reply_instagram: 'AI auto-replies: Instagram direct messages',
   auto_reply_quiet_from_hour: 'AI auto-replies: texts wait from this hour (Toronto, 1 is 1 am)', auto_reply_quiet_until_hour: 'AI auto-replies: ... until this hour (5 is 5 am)',
   auto_reply_per_sender_day: 'AI auto-replies: automatic answers one person gets a day at most', auto_reply_after_staff_minutes: 'AI auto-replies: minutes the AI stays quiet after a person replied to that customer (0: no pause)', auto_reply_min_confidence_bps: 'AI auto-replies: how sure the model must be (else staff answer)',
   auto_reply_model: 'AI auto-replies: Workers AI model (the small one stays within the free allowance)', auto_reply_email_inboxes: 'AI auto-replies: inboxes answered, before the @ (help: help@in.carmacars.ca)',
@@ -437,8 +438,8 @@ const HINTS: Record<string, string> = {
   booking_buffer_minutes: 'Default 90. The time a car is held before and after every trip, in every availability and conflict check: new requests, offers, date changes, extensions, the calendar and placeholders. The same number as the turnaround below. Bookings already closer than this are not changed; the calendar rings them.',
   late_fee_hourly_bps: 'Default 17.5%. The late fee for each started hour after the 30 minute grace, as a share of the booking\'s daily rate. New bookings and offers only: a booking keeps the terms it was given. Still capped at 1.5 times the daily rate per 24 hours.',
   late_fee_hourly_min_cents: 'Default $25. The late fee per started hour is never less than this.',
-  extension_discount_bps: 'Not used since release 35: an extension costs the booking\'s all-in price a day (its total with fees and HST over its days), with no discount.',
-  extension_short_discount_bps: 'Not used since release 35: added hours cost the hourly late fee with HST, never more than an all-in day, with no discount.',
+  extension_discount_bps: 'Not used: an extension costs the booking\'s all-in price a day (its total with fees and HST over its days), with no discount.',
+  extension_short_discount_bps: 'Not used: added hours cost the hourly late fee with HST, never more than an all-in day, with no discount.',
   rentalcover_api_allowed: 'On by default. With the RentalCover partner key set (a Worker secret), the Protection Plan is priced from a RentalCover quote for the renter plus the markup below; without the key, or off, our own Protection Plan prices apply. Renters never see the RentalCover name.',
   rentalcover_markup_enabled: 'On by default (a licensed rental company may resell with a markup). Adds the markup below to every RentalCover quote.',
   rentalcover_markup_pct: 'Percent of the RentalCover quote added to the Protection Plan price (with the markup on). 20% by default.',
@@ -533,7 +534,7 @@ const HINTS: Record<string, string> = {
   alert_escalate_minutes: '15 by default.',
   alert_brief_enabled: 'On by default. Morning brief (pickups, returns, overdue cars, open requests) at 8 am to the Admins and each assistant for their own work; evening wrap and cash summary at 9 pm to the Admins.',
   sms_alerts_enabled: 'On by default. Off: everyone gets email only, whatever they chose. Signed documents, statements and receipts are always emailed when there is an address.',
-  push_enabled: 'On by default. Works once the VAPID keys are in the vault (deploy_vapid_public_key and deploy_vapid_private_key); until then the alerts cards stay hidden. Off: no alert goes; emails and texts are unchanged.',
+  push_enabled: 'On by default. Works once the phone alert keys are saved on the server; until then the alerts cards stay hidden. Off: no alert goes; emails and texts are unchanged.',
   sms_default_with_phone: 'Both by default: a text and an email. People change it in their profile, the booking request or the phone sign-up.',
   sms_quiet_from_hour: 'Toronto time. Urgent texts still go: a pickup or return today, an overdue return, sign-in and signing codes, breakdown, accident.',
   sms_generic_text: '{{subject}} is the email\'s subject and {{link}} the page. Keep CarmaCars and {{link}}; no long dashes. Every customer email has its own text, so this is only for one added later.',
@@ -548,7 +549,7 @@ const HINTS: Record<string, string> = {
   rolling_weekly_lead_hours: 'A booking set to long-term, paid weekly (the booking page): this many hours before its return (48 by default), with the next week not paid, the renter gets the pay link for the next week (text, else email) and an Admin a To do. Paid: the return moves 7 days and the To do closes.',
   deposit_pending_retry: 'On (the default): when a car went out with the deposit still owed, each morning from the deposit hold hour the card on file is tried for the hold once; if that fails or there is no usable card, the deposit link goes to the renter (text, else email). After 48 hours an Admin gets a To do either way. Off: no tries and no links.',
   email_production_ready: 'On: each message type follows its channel (Texts and email by message type, above): urgent types keep their texts, the others go by email only. Off: each person\'s own choice, as before.',
-  deposit_auto_capture: 'Off (the default since release 28): the deposit stays a hold with the card processor; when it nears its expiry Finance gets a To do to re-authorize it on the saved card. On: the hold is captured by itself before it lapses, which pays the money out and makes the return a refund.',
+  deposit_auto_capture: 'Off (the default): the deposit stays a hold with the card processor; when it nears its expiry Finance gets a To do to re-authorize it on the saved card. On: the hold is captured by itself before it lapses, which pays the money out and makes the return a refund.',
   debit_deposit_fee_bps: 'A renter who chooses Debit card on Sign and pay pays the processing fee for the debit deposit (2x): this percentage of the deposit plus the fixed part below (3% and $0 by default). It is a non-refundable fee line on the rental, never taken from the deposit (REQ-1107).',
   debit_deposit_fee_cents: 'The fixed part of the processing fee for a debit deposit, in cents.',
   debit_deposit_multiplier: 'On a booking that takes a debit or prepaid card, the deposit hold on such a card is the deposit times this (2: $300 becomes $600). Staff can set another amount on a booking (Money tab). Applies to the automatic hold, the deposit link and Collect a card.',

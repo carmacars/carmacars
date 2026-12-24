@@ -1,3 +1,4 @@
+import { Bullets } from '@/ui/bullets';
 import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useAct } from '@/app-state';
@@ -19,7 +20,7 @@ export function Block({ b }: { b: AgreementBlock }) {
   if (b.t === 'title') return <Text style={[type.h2, { marginBottom: space.sm }]}>{b.text}</Text>;
   if (b.t === 'h2' || b.t === 'h3') return <Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{b.text}</Text>;
   if (b.t === 'p') return <Text style={[type.body, { marginBottom: space.sm }]}>{b.text}</Text>;
-  if (b.t === 'ul' || b.t === 'ol') return <View style={{ marginBottom: space.sm }}>{(b.items ?? []).map((it, i) => <Text key={i} style={type.body}>{b.t === 'ol' ? `${i + 1}. ` : '• '}{it}</Text>)}</View>;
+  if (b.t === 'ul' || b.t === 'ol') return <Bullets items={b.items ?? []} ordered={b.t === 'ol'} style={{ marginBottom: space.sm }} />;
   if (b.t === 'table') return <View style={{ marginBottom: space.sm }}>{((b.rows ?? []) as string[][]).map((r, i) => <Text key={i} style={type.body}><Text style={{ fontFamily: font.semi }}>{r[0]}</Text>{r.length > 1 ? `: ${r.slice(1).join(' · ')}` : ''}</Text>)}</View>;
   return null;
 }

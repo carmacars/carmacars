@@ -38,7 +38,7 @@ export default async function AdminDeck() {
     </section>
     <section className="adm-card" aria-labelledby="dk-sc" data-testid="deck-search-settings">
       <h2 className="d4" id="dk-sc">Search Console on the deck</h2>
-      <p className="small">Clicks and impressions come from Search Console by itself (the gsc workflow, every few hours). Indexed pages have no API: type the figure from Search Console &gt; Indexing &gt; Pages{search?.indexed_on ? ` (last typed ${search.indexed_on})` : search?.indexed_estimate ? ' (an estimate from a sample shows until you do)' : ''}.</p>
+      <p className="small">Clicks and impressions come from Search Console by itself, every few hours. Indexed pages have no API: type the figure from Search Console &gt; Indexing &gt; Pages{search?.indexed_on ? ` (last typed ${search.indexed_on})` : search?.indexed_estimate ? ' (an estimate from a sample shows until you do)' : ''}.</p>
       <Act inline action="deck_search_indexed" label="Save indexed pages" testId="deck-search-indexed-save" done="Saved." refresh={['/admin/investors/deck', '/investor/deck']}
         fields={[{ name: 'indexed_pages', label: 'Indexed pages (Search Console)', type: 'text', required: true, value: search?.indexed_pages && !search.indexed_estimate ? String(search.indexed_pages) : '' }]} />
     </section>

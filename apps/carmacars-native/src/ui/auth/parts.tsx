@@ -132,7 +132,7 @@ export function ResendConfirm({ email: start = '', withField = true, spam = fals
 }
 
 const s = StyleSheet.create({
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.medium },
+  link: { color: color.red, fontFamily: font.medium },
   tabs: { flexDirection: 'row', gap: space.xl, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, marginBottom: space.lg },
   tab: { minHeight: TOUCH, justifyContent: 'center' },
   tabBar: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 3, backgroundColor: color.red },

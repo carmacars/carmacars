@@ -266,7 +266,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
       {/* 0354: what the car could earn, before the questions (the site's EarningsCalculator compact) */}
       <EarningsCalculator />
 
-      <Row style={{ marginVertical: space.md, gap: 4 }} >
+      <Row style={{ marginVertical: space.md, gap: 4, alignItems: 'flex-start' }}>
         {stepNames.map((t, i) => (fleet && i === 3 ? null : (
           <View key={t} accessibilityLabel={`${i + 1}. ${t}`} accessibilityState={{ selected: i === at }} style={{ flex: 1 }}>
             <View style={{ height: 4, borderRadius: 2, backgroundColor: i < at ? color.black : i === at ? color.red : color.line }} />

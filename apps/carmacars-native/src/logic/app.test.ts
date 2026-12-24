@@ -227,3 +227,10 @@ test('REQ-845: a staff list has the pull-down shortcuts too, whichever way it wa
   for (const p of ['/staff', '/staff/bookings', '/staff/cars', '/staff/sales-leads']) assert.ok(pullListFor(p)?.actions.length, p);
   assert.match(readFileSync(fileURLToPath(new URL('../ui/screen/portal-page.tsx', import.meta.url).href), 'utf8'), /given \?\? pullListFor\(base\)/);
 });
+
+test('REQ-1323: the iPhone Duo keeps one strip free for the clock and camera; no other phone or tablet has one', async () => {
+  const { railOf } = await import('./rail.ts');
+  assert.deepEqual(railOf({ top: 0, right: 84, bottom: 34, left: 0 }), { side: 'right', width: 84 }); // folded, and open
+  assert.deepEqual(railOf({ top: 0, right: 0, bottom: 34, left: 84 }), { side: 'left', width: 84 });
+  for (const i of [{ top: 82, right: 0, bottom: 34, left: 0 }, { top: 59, right: 0, bottom: 34, left: 0 }, { top: 0, right: 62, bottom: 21, left: 62 }, { top: 24, right: 0, bottom: 20, left: 0 }]) assert.equal(railOf(i), null);
+});

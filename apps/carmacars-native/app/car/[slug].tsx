@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, FlatList, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { FlatList, LayoutAnimation, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { useWindow } from '@/ui/layout';
+import { Modal } from '@/ui/modal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Image } from 'expo-image';
@@ -62,7 +64,7 @@ export default function CarScreen() {
   const tops = useRef<Record<string, number>>({});
   const gallery = useRef<FlatList>(null);
   const fullList = useRef<FlatList>(null);
-  const width = Dimensions.get('window').width;
+  const width = useWindow().width;
 
   const gate = usePhoneGate(page.data?.gate);
   useEffect(() => { if (p.slug) void rememberCar(p.slug); }, [p.slug]);
@@ -342,7 +344,7 @@ const s = StyleSheet.create({
   thumb: { width: 64, height: 48, borderRadius: radius.sm, borderWidth: 2, borderColor: 'transparent' },
   keyspecs: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.muted },
   keyspec: { width: '50%', paddingVertical: space.sm },
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
+  link: { color: color.red, fontFamily: font.semi },
   linkOnDark: { color: color.white, textDecorationLine: 'underline', fontFamily: font.semi },
   row: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   num: { ...type.body, color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] },

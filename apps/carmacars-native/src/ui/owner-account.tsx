@@ -155,7 +155,7 @@ export function Rich({ inl, style }: { inl: Inline[]; style?: StyleProp<TextStyl
     <Text style={[type.body, style]}>
       {inl.map((r, i) => (
         <Text key={i} onPress={r.href ? () => open(r.href!) : undefined} accessibilityRole={r.href ? 'link' : undefined}
-          style={[r.b && { fontFamily: font.semi, color: color.ink }, r.em && { fontStyle: 'italic' }, r.mono && s.mono, r.href && { color: color.red, textDecorationLine: 'underline' }]}>{r.text}</Text>
+          style={[r.b && { fontFamily: font.semi, color: color.ink }, r.em && { fontStyle: 'italic' }, r.mono && s.mono, r.href && { color: color.red }]}>{r.text}</Text>
       ))}
     </Text>
   );

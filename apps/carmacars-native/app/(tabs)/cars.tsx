@@ -216,7 +216,7 @@ const s = StyleSheet.create({
   filterIcon: { width: 14, gap: 3, alignItems: 'center' },
   fl: { height: 2, backgroundColor: color.black },
   legend: { ...type.h3, marginTop: space.lg, marginBottom: space.sm },
-  link: { color: color.red, fontFamily: font.semi, textDecorationLine: 'underline' },
+  link: { color: color.red, fontFamily: font.semi },
   empty: { padding: space.xl, gap: space.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.md, margin: space.lg },
   band: { backgroundColor: color.black, padding: space.lg, paddingVertical: space.xxl },
   step: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },

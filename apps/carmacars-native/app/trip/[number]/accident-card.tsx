@@ -34,7 +34,7 @@ export default function AccidentCard() {
         {d.coverage.rows.map(([k, val]) => /^https:\/\//.test(val)
           ? <Pair key={k} k={k} v={val.replace(/^https:\/\/(www\.)?/, '')} />
           : <Pair key={k} k={k} v={val} />)}
-        {d.coverage.rows.filter(([, val]) => /^https:\/\//.test(val)).map(([k, val]) => <Text key={`${k}-l`} accessibilityRole="link" onPress={() => void Linking.openURL(val)} style={[type.body, { color: color.red, textDecorationLine: 'underline' }]}>Open the claim page</Text>)}
+        {d.coverage.rows.filter(([, val]) => /^https:\/\//.test(val)).map(([k, val]) => <Text key={`${k}-l`} accessibilityRole="link" onPress={() => void Linking.openURL(val)} style={[type.body, { color: color.red }]}>Open the claim page</Text>)}
         {d.renter ? <Small style={{ marginTop: space.sm }}>Renter: {d.renter}. VIN {d.vin ?? 'n/a'}</Small> : null}
       </Section>
     </Screen>

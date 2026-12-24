@@ -63,7 +63,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number }> = ({ p: { c, now }, 
       {open && step.what === 'photos' ? <PhotoStart c={c} ctx={ctx} /> : null}
       {open && step.what === 'prep' ? <PrepItems c={c} ctx={ctx} /> : null}
       {jobHref ? <Pressable accessibilityRole="link" onPress={() => ctx.open(jobHref)} testID="open-job" style={s.link}>
-        <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]}>Open the {c.leg === 'return' ? 'return' : c.leg === 'pickup' ? 'pickup' : 'job'}</Text></Pressable> : null}
+        <Text style={[type.body, { color: color.red }]}>Open the {c.leg === 'return' ? 'return' : c.leg === 'pickup' ? 'pickup' : 'job'}</Text></Pressable> : null}
       {(c.place || c.booking) && !c.done ? (
         <View>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={s.link}>

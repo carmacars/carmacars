@@ -68,7 +68,7 @@ export function SelfPickup({ number }: { number: string }) {
       : `Thank you, we have your photos and readings. Not finished by itself yet${r.data.reason ? `: ${r.data.reason}` : ''}. A team member confirms the pickup with you shortly.` });
     forgetLoaded('trip'); forgetLoaded('renter.'); trip.reload();
   };
-  const link = (label: string, href: string) => <Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => go(href)}>{label}</Text>;
+  const link = (label: string, href: string) => <Text style={{ color: color.red }} onPress={() => go(href)}>{label}</Text>;
   const path = (sub: string) => `/account/bookings/${b.booking_number}/${sub}`;
 
   return (
@@ -159,10 +159,7 @@ export function DashReading({ reading, onChange, onDash, onSelfie, busy, testID 
             <View style={{ flex: 1 }}><Select label="Fuel" value={reading.fuel} placeholder="Pick the level" options={FUEL_EIGHTHS.map(([l, p]) => [String(p), l] as [string, string])} onChange={(v) => setReading((s) => ({ ...s, fuel: v }))} testID={`${testID}-fuel`} /></View>
           </Row>) : null}
         <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>2. Selfie in front of the car (taken now with the camera)</Text>
-        <Pressable onPress={() => selfie()} accessibilityRole="button" testID={`${testID}-selfie`}
-          style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.md, borderWidth: 1.5, borderColor: color.ink, opacity: pressed ? 0.7 : 1 })}>
-          {busy === 'selfie' ? <Busy /> : <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{reading.selfie ? 'Take it again' : 'Take the selfie'}</Text>}
-        </Pressable>
+        <Button label={reading.selfie ? 'Take it again' : 'Take the selfie'} variant="outline" busy={busy === 'selfie'} onPress={() => selfie()} testID={`${testID}-selfie`} />
         <Small style={{ marginTop: space.xs }}>{busy === 'selfie' ? 'Uploading the selfie' : reading.selfie ? 'Selfie added.' : 'Stand in front of the car so it shows behind you.'}</Small>
       </View>
 

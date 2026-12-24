@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { color, font, motion, radius, space, type } from '@/theme';
@@ -72,7 +73,7 @@ export function Radio({ label, body, on, onPress, disabled, testID }: { label: s
 /** "Copy": the phone's share sheet with the text (Copy is its first action), and the word Copied after. */
 export function CopyButton({ text, label = 'Copy', done = 'Copied', testID, outline }: { text: string; label?: string; done?: string; testID?: string; outline?: boolean }) {
   const [ok, setOk] = useState(false);
-  return <Button label={ok ? done : label} variant={outline ? 'outline' : 'ghost'} testID={testID} style={[{ alignSelf: 'flex-start', minHeight: 40 }, outline && { borderRadius: radius.pill, paddingHorizontal: space.lg }]}
+  return <Button label={ok ? done : label} variant={outline ? 'outline' : 'text'} testID={testID} style={[{ alignSelf: 'flex-start', minHeight: 40 }, outline && { paddingHorizontal: space.lg }]}
     onPress={() => { void Share.share({ message: text }).then((r) => { if (r.action !== Share.dismissedAction) setOk(true); }).catch(() => undefined); }} />;
 }
 

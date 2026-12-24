@@ -73,8 +73,8 @@ export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_
     <View testID="payout-choice" style={{ marginVertical: space.sm }} accessibilityRole="radiogroup">
       <Text style={[type.h3, { marginBottom: space.sm }]}>{INVOICES.choiceTitle(c.open_count, cash(c.open_cents))}</Text>
       {(['deduct', 'pay_first'] as const).map((k) => (
-        <Button key={k} label={k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst} variant={c.chosen_at && c.choice === k ? 'primary' : 'outline'} size="sm"
-          busy={a.busy === 'choice' && c.choice !== k} onPress={() => void pick(k)} testID={`payout-choice-${k}`} style={{ marginBottom: space.xs }} />
+        <Button key={k} label={k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst} variant={c.chosen_at && c.choice === k ? 'primary' : 'outline'} size="sm" style={{ marginBottom: space.sm }}
+          busy={a.busy === 'choice' && c.choice !== k} onPress={() => void pick(k)} testID={`payout-choice-${k}`} />
       ))}
       <Small>{!c.chosen_at ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}

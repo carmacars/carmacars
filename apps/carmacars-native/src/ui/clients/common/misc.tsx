@@ -3,7 +3,7 @@ import { FadeRow, FocusItem } from '@/ui/fade-row';
 import { Animated, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
-import { Button, useReducedMotion } from '@/ui/kit';
+import { Button, Chip, useReducedMotion } from '@/ui/kit';
 import { getFlag, setFlag, API_URL } from '@/native';
 import type { ClientComp } from '../types';
 import { activeRange, afterReset, parseSort, QUICK_RANGES, rangeFor, rangeHref, RESET, SORT_LABEL, sortItems, span, splitPath, waitWords, withQuery, type SortKey, type SortValues } from './rules';
@@ -39,12 +39,10 @@ export const FocusRow: ClientComp = () => null;
 export const QuickRange: ClientComp<{ base: string; keep?: Record<string, string | undefined>; from?: string | null; to?: string | null; today: string; customId?: string; label?: string; keys?: { from: string; to: string } }> = ({ p, ctx }) => {
   const on = activeRange(p.from, p.to, p.today);
   const chip = (key: string, label: string, onPress?: () => void) => (
-    <FocusItem key={key} on={on === key}><Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={label} accessibilityState={{ selected: on === key }} onPress={onPress} disabled={!onPress} testID={`qr-${key}`} style={[s.qr, on === key && s.qrOn]}>
-      <Text style={[type.label, { color: on === key ? color.white : color.body }]}>{label}</Text>
-    </Pressable></FocusItem>
+    <FocusItem key={key} on={on === key}><Chip label={label} on={on === key} onPress={onPress ?? (() => undefined)} testID={`qr-${key}`} /></FocusItem>
   );
   return (
-    <FadeRow accessibilityLabel={p.label ?? 'Dates'} testID="quick-range" style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={s.qrBar}>
+    <FadeRow accessibilityLabel={p.label ?? 'Dates'} testID="quick-range" style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }}>
       {QUICK_RANGES.map((r) => chip(r.key, r.label, () => ctx.open(rangeHref(p.base, p.keep ?? {}, rangeFor(r.days, p.today), p.keys))))}
       {/* Custom: the website moves the focus to the page's own From field; here it marks custom dates, the field is below */}
       {chip('custom', 'Custom')}
@@ -161,7 +159,7 @@ export const GuideMeLink: ClientComp<{ flow: string; label?: string }> = ({ p })
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { for (const f of guideListeners) f(p.flow); }} testID={`guide-me-link-${p.flow}`} style={s.gm}>
       <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={color.ink} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Circle cx={12} cy={12} r={8.5} /><Path d="M15.5 8.5l-2 5-5 2 2-5z" /></Svg>
-      <Text style={[type.small, { color: color.ink, textDecorationLine: 'underline', flexShrink: 1 }]}>{label}</Text>
+      <Text style={[type.small, { color: color.ink, fontFamily: font.semi, flexShrink: 1 }]}>{label}</Text>
     </Pressable>
   );
 };
@@ -173,9 +171,6 @@ export const PrintButton: ClientComp<{ label: string; testId?: string }> = ({ p,
   <Button label={p.label} onPress={() => void Share.share({ url: `${API_URL}${ctx.path}`, message: `${API_URL}${ctx.path}` }).catch(() => undefined)} testID={p.testId} />;
 
 const s = StyleSheet.create({
-  qrBar: { gap: 4, padding: 4, backgroundColor: color.track, borderRadius: radius.pill },
-  qr: { minHeight: TOUCH, paddingHorizontal: 14, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  qrOn: { backgroundColor: color.black, borderBottomWidth: 2, borderBottomColor: color.red },
   wait: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   gm: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH, maxWidth: '100%', alignSelf: 'flex-start' }

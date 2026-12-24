@@ -437,7 +437,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
     <View testID="manual-rental">
       <View testID="mr-draft-bar" accessibilityLiveRegion="polite" style={{ marginBottom: space.md }}>
         <Small>{saveErr ? `Not saved: ${saveErr}. Kept on this device.` : savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}. Finish it any time from Unfinished rentals.` : 'Saved as a draft as you type: nothing is required to save.'}</Small>
-        <View style={st.row}>
+        <View style={[st.row, { marginTop: space.sm }]}>
           <Button label="Save draft" variant="outline" disabled={pending} onPress={() => start(async () => { await saveDraft(); })} testID="mr-save-draft" style={st.sm} />
           {draftId ? <Button label="Discard" variant="outline" onPress={discard} testID="mr-discard-draft" style={st.sm} /> : null}
         </View>

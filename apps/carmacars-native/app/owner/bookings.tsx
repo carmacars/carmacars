@@ -23,7 +23,7 @@ function Booking({ b }: { b: BookingCard }) {
           <Text style={type.body}>{b.to.d} {b.to.m}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{b.car ?? b.number ?? ''}</Text><PillBadge pill={b.pill} /></Row>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', rowGap: 4 }}><Text style={[type.h3, { flexGrow: 1, flexShrink: 1, flexBasis: 150 }]}>{b.car ?? b.number ?? ''}</Text><PillBadge pill={b.pill} /></Row>
           {b.number && b.car ? <Small>{b.number}</Small> : null}
           <Small>{b.range} · {b.days}</Small>
           {b.lines.map((l) => <Small key={l}>{l}</Small>)}

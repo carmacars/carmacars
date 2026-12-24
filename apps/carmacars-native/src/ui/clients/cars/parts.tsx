@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Card, Chip, Notice, Wrap } from '@/ui/kit';

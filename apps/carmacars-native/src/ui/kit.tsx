@@ -1,11 +1,12 @@
 import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
-import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TITLE, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { MARK_SVG, PAGE_ENTER } from '@/shared';
 import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
+import { keep } from '@/logic/keep';
 import { reloadAllLoaded } from '@/app-state';
 import { PullActions } from '@/ui/screen/pull-actions';
 
@@ -18,7 +19,7 @@ import { useReducedMotion } from '@/ui/motion';
 import { SpeakButton } from '@/ui/speak';
 
 /** REQ-1039: the site's scroll reveal (Effects.tsx REVEAL): content still below the screen rises in once when it scrolls
- *  into view (12% from the bottom, like the site's rootMargin). A scroll view gives its children this to listen to. */
+ *  into view (at the screen's edge: 12% up, like the site, left a blank card over the tab bar). A scroll view gives its children this to listen to. */
 type Viewport = { on: (fn: () => void) => () => void };
 const ViewportCtx = createContext<Viewport | null>(null);
 export function useViewport() {
@@ -39,11 +40,13 @@ export function Appear({ children, delay = 0, style }: { children: ReactNode; de
     let off = () => {};
     const check = () => box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
       const win = Platform.OS === 'web' && typeof window !== 'undefined' ? window.innerHeight : Dimensions.get('window').height;
-      if (h > 0 || y > 0 ? y < win * 0.88 : true) { off(); setSeen(true); }
+      if (h > 0 || y > 0 ? y < win : true) { off(); setSeen(true); }
     });
     off = vp.on(check);
-    const t = setTimeout(check, 30);
-    return () => { clearTimeout(t); off(); };
+    // again once the pictures above have their height, and when the phone is turned, opened or folded: a part on the screen is never blank
+    const t = [30, 700].map((ms) => setTimeout(check, ms));
+    const turned = Dimensions.addEventListener('change', () => { t.push(setTimeout(check, 100)); });
+    return () => { t.forEach(clearTimeout); turned.remove(); off(); };
   }, [seen, reduce, vp]);
   useEffect(() => {
     if (reduce) { v.setValue(1); return; }
@@ -77,6 +80,13 @@ const GroupedCtx = createContext(false);
 export const useGrouped = () => useContext(GroupedCtx);
 /** REQ-845: a grouped screen drawn by the shared pull-down (screen/pull-actions.tsx) instead of Screen. */
 export const GroupedProvider = GroupedCtx.Provider;
+/** Cards straight on the grey page of a portal: no border and no shadow (a card inside a card keeps its line). */
+const FlatCtx = createContext(false);
+export const FlatCards = FlatCtx.Provider;
+/** Every box a value is chosen or typed in: one height, one corner, one grey. */
+export const FIELD_BOX: ViewStyle = { minHeight: TOUCH + 2, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md };
+/** Words of a text part, with booking and phone numbers kept on one line. */
+const kept = (c: ReactNode): ReactNode => (typeof c === 'string' ? keep(c) : Array.isArray(c) && c.some((x) => typeof x === 'string' && keep(x) !== x) ? Children.map(c, (x) => (typeof x === 'string' ? keep(x) : x)) : c);
 export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
 
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID, grouped = false }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string; grouped?: boolean }) {
@@ -101,11 +111,11 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   );
 }
 
-export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[TITLE, style]}>{children}</Text>;
-export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg, marginBottom: space.sm }, style]}>{children}</Text>;
-export const H3 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h3, style]}>{children}</Text>;
-export const P = ({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) => <Text testID={testID} style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
-export const Small = ({ children, style, testID, accessibilityLiveRegion }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }) => <Text testID={testID} accessibilityLiveRegion={accessibilityLiveRegion} style={[type.small, style]}>{children}</Text>;
+export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[TITLE, style]}>{kept(children)}</Text>;
+export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg, marginBottom: space.sm }, style]}>{kept(children)}</Text>;
+export const H3 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h3, style]}>{kept(children)}</Text>;
+export const P = ({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) => <Text testID={testID} style={[type.body, { marginBottom: space.sm }, style]}>{kept(children)}</Text>;
+export const Small = ({ children, style, testID, accessibilityLiveRegion }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }) => <Text testID={testID} accessibilityLiveRegion={accessibilityLiveRegion} style={[type.small, style]}>{kept(children)}</Text>;
 
 type Variant = 'primary' | 'dark' | 'light' | 'outline' | 'ghost' | 'danger' | 'text';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -135,7 +145,7 @@ function useRipple(reduce: boolean) {
 /** The site's .btn from the shared tokens: primary (red), dark (black), light (white), outline (.btn--ghost: a black
  *  1.5 line), ghost (.btn--quiet), danger and text (a red word). Sizes sm 44, md 48, lg 56; a disabled button is grey
  *  (grey-200 fill, grey-600 words) as on the site; a big primary stands on the 3D ledge the press squashes. */
-export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style, textStyle, size = 'md', flat = false }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>;
+export function Button({ label, say, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style, textStyle, size = 'md', flat = false }: { label: string; /** what a screen reader says, when it is not the label */ say?: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>;
   /** sm: the site's .btn--sm (44 pt under a finger), lg: .btn--lg */ size?: 'sm' | 'md' | 'lg'; /** no 3D ledge (buttons inside lists and cards) */ flat?: boolean }) {
   const off = disabled || busy;
   const press = usePress();
@@ -147,7 +157,7 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
   const ledge = variant === 'primary' && !off && !flat && size !== 'sm' && !press.reduce;
   const line = grey ? btn.disabled.bg : variant === 'danger' ? color.red : variant === 'outline' ? color.black : null;
   return (
-    <AnimatedPressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off}
+    <AnimatedPressable testID={testID} accessibilityRole="button" accessibilityLabel={say ?? label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off}
       onPressIn={(e) => { press.onPressIn(); if (variant !== 'text') ripple.start(e.nativeEvent.locationX, e.nativeEvent.locationY); }} onPressOut={press.onPressOut} hitSlop={4}
       onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); onPress(); }}
       style={[s.button, { minHeight: btn.height[size], paddingHorizontal: btn.padX[size] }, { backgroundColor: press.pressed && !off ? pressedFill : fill },
@@ -160,7 +170,7 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
-        <Text style={[type.button, { fontSize: variant === 'text' ? btn.fontSize.sm + 1 : btn.fontSize[size] }, { color: text, opacity: busy ? 0.85 : 1, textAlign: variant === 'text' ? 'left' : 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
+        <Text style={[type.button, { fontSize: variant === 'text' ? btn.fontSize.sm + 1 : btn.fontSize[size] }, { color: text, opacity: busy ? 0.85 : 1, textAlign: variant === 'text' ? 'left' : 'center', flexShrink: 1 }, textStyle]}>{keep(label)}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -184,12 +194,12 @@ function useNudge(error: string | null | undefined) {
   return x;
 }
 
-export function Field({ label, error, help, ...input }: { label: string; error?: string | null; help?: string } & TextInputProps) {
+export function Field({ label, error, help, labelStyle, ...input }: { label: string; error?: string | null; help?: string; labelStyle?: StyleProp<TextStyle> } & TextInputProps) {
   const [focus, setFocus] = useState(false);
   const shake = useNudge(error);
   return (
     <Animated.View style={{ marginBottom: space.md, transform: [{ translateX: shake }] }}>
-      <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
+      <Text style={[type.label, { marginBottom: space.xs }, labelStyle]}>{label}</Text>
       <TextInput accessibilityLabel={label} accessibilityHint={error ?? help} placeholderTextColor={color.muted} returnKeyType={input.multiline ? undefined : 'done'} {...input}
         onFocus={(e) => { setFocus(true); input.onFocus?.(e); }} onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
         style={[s.input, focus && { borderColor: color.ink }, !!error && { borderColor: color.red }, input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, input.style]} />
@@ -202,9 +212,14 @@ export function Field({ label, error, help, ...input }: { label: string; error?:
 }
 
 export function Card({ children, onPress, style, label, testID }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; label?: string; testID?: string }) {
-  const grouped = useGrouped();
-  if (!onPress) return <View style={[s.card, grouped && s.cardGrouped, style]} testID={testID}>{children}</View>;
-  return <CardPress testID={testID} label={label} onPress={onPress} style={[grouped && s.cardGrouped, style]}>{children}</CardPress>;
+  const flat = useContext(FlatCtx);
+  const grouped = useGrouped() || flat;
+  // a heading that opens the card has the card's own padding over it, not its space from what came before as well
+  const all = Children.toArray(children); const top = all[0];
+  const inside = isValidElement<{ style?: StyleProp<TextStyle> }>(top) && top.type === H2 ? [cloneElement(top, { style: [{ marginTop: 0 }, top.props.style] }), ...all.slice(1)] : children;
+  const body = flat ? <FlatCards value={false}>{inside}</FlatCards> : inside;
+  if (!onPress) return <View style={[s.card, grouped && s.cardGrouped, style]} testID={testID}>{body}</View>;
+  return <CardPress testID={testID} label={label} onPress={onPress} style={[grouped && s.cardGrouped, style]}>{body}</CardPress>;
 }
 function CardPress({ children, onPress, style, label, testID }: { children: ReactNode; onPress: () => void; style?: StyleProp<ViewStyle>; label?: string; testID?: string }) {
   const press = usePress(0.985);
@@ -266,7 +281,7 @@ export function PortalHero({ kicker, title, lead, stats, media, children, testID
  *  else the parts as they are. REQ-1281: a sentence in several pieces stood in the box with no Text and closed the app. */
 export function Words({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const words = (n: ReactNode): boolean => Children.toArray(n).some((c) => typeof c === 'string' || typeof c === 'number' || (isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment && words(c.props.children)));
-  return words(children) ? <Text style={style}>{children}</Text> : <>{children}</>;
+  return words(children) ? <Text style={style}>{kept(children)}</Text> : <>{children}</>;
 }
 export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
   const bad = tone === 'bad';
@@ -296,11 +311,11 @@ export function Chip({ label, on, onPress, testID }: { label: string; on: boolea
     </Pressable>
   );
 }
-export function Check({ label, on, onChange, error, testID }: { label: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string }) {
+export function Check({ label, say, on, onChange, error, testID }: { label: string; /** what a screen reader says, when the label alone is not enough */ say?: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string }) {
   // the box stays level with the first line of its words at any text size (the app's text grows to 1.5 times, src/rn.js)
   const line = (type.body.lineHeight ?? 25) * Math.min(1.5, Math.max(1, useWindowDimensions().fontScale || 1));
   return (
-    <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={s.check}>
+    <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={say ?? label} onPress={() => onChange(!on)} style={s.check}>
       <View style={[s.box, { marginTop: Math.max(0, (line - 26) / 2) }, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2.2} /></Svg> : null}</View>
       <View style={{ flexShrink: 1 }}>
         <Text style={type.body}>{label}</Text>
@@ -320,7 +335,8 @@ export const Pair = ({ k, v, strong }: { k: string; v: string; strong?: boolean 
 );
 /** mid: beside words in a row that centres its parts. */
 export const Badge = ({ label, tone = 'dark', mid }: { label: string; tone?: 'dark' | 'red' | 'ok' | 'muted'; mid?: boolean }) => (
-  <View style={[s.badge, mid && { alignSelf: 'center' }, { backgroundColor: tone === 'red' ? color.red : tone === 'ok' ? color.ok : tone === 'muted' ? color.line : color.black }]}>
+  // (one word never breaks: "Confirmed" stood as "Confirme" and "d" beside a long car name)
+  <View style={[s.badge, !/\s/.test(label.trim()) && { flexShrink: 0 }, mid && { alignSelf: 'center' }, { backgroundColor: tone === 'red' ? color.red : tone === 'ok' ? color.ok : tone === 'muted' ? color.line : color.black }]}>
     <Text style={{ fontSize: 12, fontFamily: font.semi, color: tone === 'muted' ? color.ink : color.white }}>{label}</Text>
   </View>
 );
@@ -384,11 +400,11 @@ const s = StyleSheet.create({
   buttonText: { paddingVertical: 0, minHeight: 36, paddingHorizontal: 0, marginBottom: 0, alignSelf: 'flex-start', flexShrink: 1 },
   // a label on two lines keeps off the pill's border (REQ-1323)
   button: { maxWidth: '100%', paddingVertical: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
-  input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
+  input: { ...FIELD_BOX, fontFamily: font.text, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
   cardGrouped: { borderWidth: 0, borderRadius: 12, shadowOpacity: 0, elevation: 0 },
   noticeGrouped: { borderLeftWidth: 0, borderWidth: 0, borderRadius: 12, backgroundColor: color.white },
-  notice: { flexDirection: 'row', gap: 13.6, padding: space.md, marginBottom: space.md, borderLeftWidth: 4, borderLeftColor: color.black, backgroundColor: color.track },
+  notice: { borderRadius: 12, flexDirection: 'row', gap: 13.6, padding: space.md, marginBottom: space.md, borderLeftWidth: 4, borderLeftColor: color.black, backgroundColor: color.track },
   noticeWarn: { backgroundColor: color.white, borderWidth: 1.5, borderColor: color.black, borderLeftWidth: 4 },
   mark: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   markText: { color: color.white, fontFamily: font.displayHeavy, fontSize: 13, lineHeight: 16 },

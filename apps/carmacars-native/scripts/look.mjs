@@ -4,6 +4,9 @@
 // nothing tried the phone's own larger text setting. Each screen is one tall picture; sheets of them are for the eye.
 //   node scripts/look.mjs --app http://localhost:4600 --who x@example.test --file opened-admin.json --out /tmp/look
 //   --size 375x667,440x956,1024x1366   --text 1,1.5   (1.5 is the most the app grows its words, src/rn.js)
+//   a size can carry the insets the phone keeps free: 466x678:0,84,34,0 (top,right,bottom,left). The iPhone Duo in points:
+//   folded 466x678:0,84,34,0 (its status bar and camera stand at the right), open 951x669:0,84,34,0, open and turned
+//   669x951:82,0,34,0, beside another app 469x669:0,0,34,0
 //   --per 6   screens on a sheet   --only 3,17   only these numbers of the list
 // The password comes from TAP_PASSWORD (a local test person, never a real one).
 import { execFileSync } from 'node:child_process';
@@ -60,10 +63,11 @@ const signIn = async () => {
   const state = await ctx.storageState(); await ctx.close(); return state;
 };
 const storageState = arg('who') ? await signIn() : undefined;
-await Promise.all(arg('size', '375x667').split(',').flatMap((size) => arg('text', '1').split(',').map(async (k) => {
-  const [w, h] = size.split('x').map(Number); const dir = `${out}/${size}-${k}`; mkdirSync(dir, { recursive: true });
+await Promise.all(arg('size', '375x667').split(/,(?=\d+x)/).flatMap((size) => arg('text', '1').split(',').map(async (k) => {
+  const [box, free] = size.split(':'); const [w, h] = box.split('x').map(Number); const dir = `${out}/${box}-${k}`; mkdirSync(dir, { recursive: true });
   const ctx = await browser.newContext({ storageState, viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' /* parts below the fold are drawn at once */ });
   const page = await ctx.newPage();
+  if (free) { const [top, right, bottom, left] = free.split(',').map(Number); await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } }); }
   if (Number(k) !== 1) await page.addInitScript(bigger, Number(k));
   await page.goto(`${APP}/`);
   await page.waitForTimeout(3000);

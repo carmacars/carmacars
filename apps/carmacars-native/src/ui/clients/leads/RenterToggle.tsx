@@ -41,7 +41,7 @@ const B = ({ children }: { children: ReactNode }) => <Text style={{ fontFamily: 
 const Red = ({ children }: { children: ReactNode }) => <Text style={{ fontFamily: font.semi, color: color.red }}>{children}</Text>;
 const Line = ({ children, muted }: { children: ReactNode; muted?: boolean }) => <Text style={[type.small, { color: muted ? color.muted : color.body, marginBottom: space.xs }]}>{children}</Text>;
 const None = ({ what }: { what: string }) => <Line muted>{what}</Line>;
-const Go = ({ label, onPress }: { label: string; onPress: () => void }) => <Text accessibilityRole="link" onPress={onPress} style={{ color: color.red, textDecorationLine: 'underline' }}>{label}</Text>;
+const Go = ({ label, onPress }: { label: string; onPress: () => void }) => <Text accessibilityRole="link" onPress={onPress} style={{ color: color.red }}>{label}</Text>;
 
 function Section({ title, n, children, testId, open: first = false }: { title: string; n?: number; children: ReactNode; testId: string; open?: boolean }) {
   const [open, setOpen] = useState(first);

@@ -85,7 +85,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       {tab === 'account' && <>
       {si && <SignInSettings state={si} className="fd-card stack" />}
       <AppProfile userId={user.id} lock className="fd-card stack" />
-      <section className="fd-card" aria-labelledby="sec-t"><h2 className="d4" id="sec-t">Sign-in</h2>
+      <section className="fd-card" aria-labelledby="sec-t"><h2 className="d4" id="sec-t">Password and two-step sign-in</h2>
         <p className="small">Two-step sign-in: {twoStep ? 'on, with your authenticator app.' : 'not set up.'}</p>
         {!twoStep && <Link prefetch={false} className="btn btn--ghost fd-wide" href="/two-step/setup?next=/staff/field/profile">Set up two-step sign-in</Link>}
         <Link prefetch={false} className="btn btn--ghost fd-wide" href="/reset-password">Change my password</Link>

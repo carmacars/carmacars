@@ -99,7 +99,7 @@ export function ActField({ f, value, set, err }: { f: Field; value: Val; set: (v
   const keyboard = t === 'money' || t === 'percent' ? 'decimal-pad' : t === 'number' ? 'numeric' : t === 'email' ? 'email-address' : t === 'tel' ? 'phone-pad' : 'default';
   return (
     <View>
-      <KitField label={label} error={err} help={f.hint} value={String(value)} placeholder={f.placeholder} keyboardType={keyboard} testID={f.name}
+      <KitField label={label} labelStyle={tip ? { paddingRight: 32 } : undefined} error={err} help={f.hint} value={String(value)} placeholder={f.placeholder} keyboardType={keyboard} testID={f.name}
         multiline={t === 'textarea' || t === 'json'} style={t === 'json' ? { fontFamily: 'Courier', minHeight: 140 } : undefined}
         autoCapitalize={t === 'email' || t === 'json' || t === 'vin' ? (t === 'vin' ? 'characters' : 'none') : undefined} autoCorrect={t === 'vin' || t === 'json' || t === 'email' ? false : undefined}
         maxLength={t === 'vin' ? 24 : undefined} textContentType={t === 'address' ? 'fullStreetAddress' : t === 'email' ? 'emailAddress' : t === 'tel' ? 'telephoneNumber' : undefined}
@@ -181,7 +181,7 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
   );
   if (inline) return <View>{body}{res?.ok && done ? <Text accessibilityLiveRegion="polite" style={type.small}>{done}</Text> : null}</View>;
   return (
-    <View>
+    <View style={{ maxWidth: '100%' }}>
       <MorphButton label={label} look={variant} busy={pending && !needsDialog} disabled={disabled} why={why} morph={trig.morph} testID={testId} place={place}
         onPress={() => { setRes(null); if (needsDialog) setOpen(true); else void run(); }} />
       {!needsDialog && res && !res.ok ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{res.message}</Text> : null}

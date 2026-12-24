@@ -126,7 +126,7 @@ export const NextLead: ClientComp<{ base: string; type?: string }> = ({ p: { bas
   };
   return (
     <View>
-      <Button label="Next lead" busy={pending} onPress={() => void go()} testID="lead-next" />
+      <Button label="Next lead" size="sm" busy={pending} onPress={() => void go()} testID="lead-next" />
       {msg ? <Text accessibilityLiveRegion="polite" style={type.small}>{msg}</Text> : null}
     </View>
   );

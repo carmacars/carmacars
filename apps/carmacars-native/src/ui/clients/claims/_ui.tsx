@@ -1,6 +1,7 @@
 // Shared pieces of the claims counterparts: portal calls, status lines, chips for selects, disclosures, photo picking.
 import { useState, type ReactNode } from 'react';
-import { Alert, Image, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Share, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { WhenField } from '@/ui/inputs';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
