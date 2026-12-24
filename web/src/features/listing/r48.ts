@@ -194,7 +194,7 @@ export function r48Prompt(o: R48PromptInput): string {
     o.stockOnly && ext ? `THE CAR is a ${carName(o.car)}: the make, model, generation and body of the stock photo, in exactly the colour named here, its body lines and proportions true, nothing warped, clean and damage-free.` : IDENTITY(carName(o.car), o.stock && ext),
     ext ? keyRule(o.key ?? 'green')
       : o.shot === 'wheel' ? 'THE WHEEL: the car\'s own wheel exactly as in the real photos (the same rim design, spokes, finish, centre cap, tyre and brake colour), clean, the tyre black; only the car fills the frame: no floor, no room and no background visible.'
-      : 'THE INTERIOR: no background is swapped; the windows show soft, bright daylight, nothing readable outside. Clean and bright, even soft light, no clutter (no bags, bottles, cables, papers or phones), the screens dark or a plain glow.',
+      : 'THE INTERIOR: remove the background. Whatever shows through the windows, the sunroof or an open door (street, parking lot, sky, buildings, garage, people, other cars) is replaced by a plain, dark, softly lit studio. The interior itself stays exactly as it is. Clean and bright, even soft light, no clutter (no bags, bottles, cables, papers or phones), the screens dark or a plain glow.',
     ext || o.shot === 'wheel' ? REAL_PHOTO_RULE : 'REAL PHOTOGRAPHY: an unretouched interior photograph from a full-frame camera, real material textures (leather grain, stitching, plastics), real light falloff, no render look, no glow, no over-smoothing.',
     plateRule(o.shot, o.plateEnd),
     NO_TEXT_NO_LOGO,

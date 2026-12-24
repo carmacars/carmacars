@@ -4446,8 +4446,8 @@
   "status": "in progress",
   "asked": "Nov 5 (chat turn 2974; date inferred)",
   "done_when": "interior photos have the background treated; each car shows more interior photos; a page check finds the three names in the alternatives copy.",
-  "reason": "web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: AI model on the owner's laptop)",
-  "test": ""
+  "reason": "web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). web/src/features/listing/r48.ts now asks AI model to remove the background seen through windows and doors on interior vi...",
+  "test": "web/src/features/listing/r48.test.ts (interior words)"
  },
  {
   "id": "REQ-448",

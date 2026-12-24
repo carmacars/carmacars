@@ -82,7 +82,7 @@ test('r48.4 the words: the car alone on the key colour, every image numbered as 
   // inside: nothing keyed, no stock photo
   const i = r48Prompt({ car: CAR, shot: 'dashboard', refs: 2, guide: true, stock: true });
   assert.doesNotMatch(i, /chroma-key|stock photo/);
-  assert.match(i, /no background is swapped/);
+  assert.match(i, /remove the background.*through the windows.*dark, softly lit studio/); // REQ-447
   assert.equal(imageRoles({ refs: 1, guide: false, stock: false, shot: 'trunk' }).length, 1);
   // the wheel close-up: the car's own rims from its other photos, nothing keyed, no background
   const w = r48Prompt({ car: CAR, shot: 'wheel', refs: 3, guide: true, stock: true });
