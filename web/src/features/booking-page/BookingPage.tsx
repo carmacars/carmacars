@@ -350,6 +350,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {(can.admin || can.extras) && notOwner && (['confirmed', 'on_rent', 'returned'].includes(b.status) || (can.admin && b.status === 'closed')) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=1#booking-edit`} data-testid="edit-top">Edit</Link>}
         {(can.admin || can.extras) && notOwner && ['confirmed', 'on_rent'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=extend#booking-edit`} data-testid="extend-top">Extend</Link>}
         {can.money && notOwner && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}
+        {/* REQ-978 edit 25: an invoice to anyone one tap from a booking, with the renter filled in */}
+        {(can.admin || fn === 'finance') && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${portal}/finance?tab=invoices&new=1&booking=${encodeURIComponent(b.booking_number)}`} data-testid="invoice-top">New invoice</Link>}
         {can.licenceReview && b.status === 'requested' && <DocumentReview booking={b.booking_number} refresh={refresh} label="Verify licence" />}
         <MoreActions>
         {/* REQ-1117: a return recorded by mistake (the renter still has the car) */}

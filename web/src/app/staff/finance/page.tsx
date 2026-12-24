@@ -23,7 +23,7 @@ export default async function StaffFinance({ searchParams }: { searchParams: Pro
   // REQ-976/977: the unmatched payments (and the staff who may have received one), the monthly sync
   const [unmatched, sync] = await Promise.all([ctx.read<UnmatchedView>('money_in_unmatched', { status: tab === 'unmatched' ? one('status') ?? 'unmatched' : 'unmatched' }).catch(() => null),
     tab === 'overview' ? ctx.read<MoneySyncState>('money_sync', {}).catch(() => null) : null]);
-  const q = Object.fromEntries(['booking', 'invoice', 'claim', 'car', 'owner'].map((k) => [k, one(k)]));
+  const q = Object.fromEntries(['booking', 'invoice', 'claim', 'car', 'owner', 'new'].map((k) => [k, one(k)]));
   const invoices = tab === 'invoices' ? { owner: (await ctx.list('owner_invoices', { order: 'billing_date', limit: 40 })).rows as Array<Record<string, unknown>>, insurer: null } : null;
   return <FinancePage tab={tab} invoices={invoices} dash={dash} lines={lines} base="/staff" bookingBase="/staff/bookings" unmatched={unmatched} sync={sync} me={ctx.user.id} sp={q} userId={ctx.user.id} aal={ctx.aal} />;
 }

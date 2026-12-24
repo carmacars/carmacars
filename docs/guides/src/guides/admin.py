@@ -1086,14 +1086,14 @@ def build():
         'Type the amount, the date, how it came and who received it. Add who paid, a note and a photo or PDF of the receipt if you have one.',
         f'Type the booking number. One payment for two bookings: press {B("Split across another booking")} and give each its amount. No booking yet: leave it empty.',
         f'Press {B("Record the payment")}. More than the booking owes, or a payment that looks like one already recorded, shows a warning: check it, then {B("Record anyway")}.',
-        f'Money with no booking waits under {B("Unmatched payments")} on Finance. Press {B("Match")} on a suggested booking (or type one); {B("Set aside")} parks one that is not a rental payment.',
+        f'Money with no booking waits under {B("Unmatched payments")} on Finance. Press {B("Match")} on a suggested booking (or type one); open Not a renter\'s payment, then {B("Set aside")}, to park one that is not a rental payment.',
     ])
     g.para('Money for a cancelled or expired booking stays unmatched and you get a To do to revive the booking, then match it. Card and Airwallex money records itself; one taken outside the site is linked from Unmatched payments.')
-    g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed.')
+    g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed. {B("New invoice")} at the top of a booking or a car, and {B("New invoice for this claim")} on a claim, open the form with who it is for and the car filled in.')
     g.steps([
         'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one.',
         f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
-        f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it.',
+        f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it. An invoice with a payment recorded on it: void the payment first.',
     ])
     g.task('Our claims', f'Repairs and damage the company handles. Admin, Finance and Fleet only: renters and owners never see them. Open Our claims under Problems, or {B("New")}, then {B("New claim")}.')
     g.steps([

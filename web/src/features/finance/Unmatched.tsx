@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
+import { More } from '@/features/portal/Chrome';
 import { money } from '@/lib/format';
 import { moneyDo } from '@/server/actions/money-edits';
 import { linkCardPayment } from '@/server/actions/card-tools';
@@ -59,11 +60,11 @@ function MatchOne({ r, page }: { r: UnmatchedView['manual'][number]; page: strin
       </form>
       {warn && <div className="alert alert--warn" role="alert"><div className="stack"><ul>{warn.map((w, i) => <li key={i}>{w}</li>)}</ul>
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={() => match(true)}>Match anyway</button></div></div></div>}
-      <form className="row" onSubmit={(e) => { e.preventDefault(); aside(false); }}>
+      <More summary="Not a renter&apos;s payment"><form className="row" onSubmit={(e) => { e.preventDefault(); aside(false); }}>
         <label className="sr-only" htmlFor={`um-r-${r.id}`}>What it is</label>
-        <input className="input input--sm" id={`um-r-${r.id}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Not a renter's payment: what is it?" />
+        <input className="input input--sm" id={`um-r-${r.id}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Say what it is" />
         <button className="btn btn--quiet btn--sm" type="submit" disabled={pending || reason.trim().length < 3}>Set aside</button>
-      </form>
+      </form></More>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
     </div>
   );

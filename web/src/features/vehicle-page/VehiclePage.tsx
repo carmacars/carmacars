@@ -110,6 +110,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
         title={<>{v.name} {v.retired_at ? <Badge s="retired">Retired</Badge> : <Badge s={v.status} />}{usingSamples && <> <Badge s="needs_review">Using sample photos</Badge></>}</>}>
         {slug && v.listing?.status === 'published' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/cars/${slug}`} target="_blank">Public page</Link>}
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/vehicles/incident-cards`} data-testid="incident-card-link">Incident card</Link>
+        <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/finance?tab=invoices&new=1&car=${id}`} data-testid="invoice-top">New invoice</Link>
         {/* r43 (2690): this car's outside photos made again with Gemini only */}
         <GeminiRedoCar vehicle={id} />
       </PageHead>
