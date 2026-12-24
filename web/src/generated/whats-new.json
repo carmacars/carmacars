@@ -1269,35 +1269,81 @@
    "sections": {
     "owners": [
      "Booking your own car: sign the agreement and it is confirmed. No card is asked for.",
-     "The phone widget now shows what you earned this month, how many cars are out and what is booked next."
+     "The phone widget now shows what you earned this month, how many cars are out and what is booked next.",
+     "A late payout shows its date and \"due and being sent\".",
+     "Earnings by car: every booking of the month for each of your cars, with CSV and PDF"
     ],
     "staff": [
      "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
      "Customer service: an owner's own booking whose car is not back yet waits, with a To do that says which booking holds the car. Record that return and it confirms by itself.",
+     "In the app, your notification choices save again, and picking the car or category of an expense opens a list you can search.",
      "Shifts in the app: swipe through the week, one day at a time.",
      "Filters on Payments and reports work in the app.",
      "In the app, tap a day on My shifts to go straight to that day.",
+     "If an old app version left a black CarmaCars box on your Lock Screen, open the app once and it goes away.",
+     "Update the app to 1.0.36 to see your next check-in or check-out on the Lock Screen. Older versions no longer show it there.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
      "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
-     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
+     "Finance: a new urgent To do, \"the client cannot pay by card\", names the invoice and the chauffeur booking. Contact the client and offer e-Transfer.",
+     "Sales: Web presence has tabs now. The partners to ask for a link are under Links.",
+     "New and moved field jobs go to the person an Admin chose. Give a job to somebody else with Reassign.",
+     "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
+     "The call pop-up and the guide menu stay clear of the buttons, and new alerts appear in the open Alerts page.",
+     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear.",
+     "You get a To do when the bank does not release a replaced deposit hold.",
+     "Camera: photos with no booking go to Unsorted, where you can put them on a booking. With no signal, photos wait on your phone and send themselves.",
+     "Check-ins and check-outs: open Unsorted photos to put them on a booking.",
+     "Finance: Money has Car earnings, the same view and downloads",
+     "You get one alert when a request turns into an instant booking",
+     "Alerts stay on when the browser drops them"
+    ],
+    "renters": [
+     "Our guides now say clearly that you can pay with a debit card: the deposit is higher and a fee is added, both shown before you pay.",
+     "The phone widget now shows your car, when it is due and a countdown.",
+     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "A card page works whenever you open it, also hours after the email came.",
+     "The text after a request says the price is an estimate and a salesperson will send you an offer.",
+     "Car photos move by themselves under a resting mouse, and the chat no longer repeats the same price answer.",
+     "The step-by-step photo guide shows an outline of each angle over the camera.",
+     "Your profile page lists what is missing, and a complete profile turns your open request into an instant booking when the car is still free"
     ],
     "admins": [
+     "Place, city and car pages are shorter again and lead with their own local facts.",
+     "Every page and guide gives the same answer about debit cards.",
      "Public pages keep loading while the database is updated.",
+     "The black CarmaCars box on the iPhone Lock Screen goes away once you open the app. Your next check-ins and check-outs are in the widget.",
+     "App version 1.0.36 clears an old CarmaCars box from the iPhone Lock Screen as soon as you open it.",
      "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
+     "Gemini studio: the three-quarter views now come with their own angle drawing.",
+     "Gemini studio: interior views now ask for the background behind the windows to be removed (REQ-447).",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
+     "Nine 01 Motors cars have a new value for the Protection Plan and now offer it. You can change a value on the car page.",
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "You get an urgent alert when a client cannot pay an invoice link by card.",
+     "Marketing > Web presence now has every business listing, the text to paste, 20 ready posts and a monthly backlink report.",
+     "A business listing that is wrong or gone becomes a To do by itself.",
+     "Choose one person who gets every field job: Settings, Program, Fleet and staff, Who gets field jobs.",
+     "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
+     "Our claims opens again when it holds a claim.",
+     "The investor deck, Live sheets and their downloads describe both investment options the way the agreement does.",
+     "The monthly investor video describes only features that are switched on today.",
+     "Change the deposit amount on the Money tab now places the new hold, then releases the old one. If the card refuses, nothing changes.",
+     "Change the guided check-in photo steps in Settings, Program, Fleet and staff.",
+     "Money, Company has Car earnings: every dollar each car made and cost in a month, with CSV and PDF",
+     "An open request turns into an instant booking by itself once the renter's profile and ID are complete",
+     "A deposit release cannot be asked for while a toll or ticket is still open",
+     "Alerts stay on when the browser drops them"
     ],
-    "renters": [
-     "The phone widget now shows your car, when it is due and a countdown.",
-     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
-     "Your deposit hold goes on your saved card in one tap. No need to type it again."
+    "investors": [
+     "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
   }

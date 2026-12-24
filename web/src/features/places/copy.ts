@@ -130,11 +130,11 @@ export function hubCopy(h: Hub, t: { fill: (s: string) => string }): HubCopy {
   }
   if (term.vertical === 'rental' && term.served === 'yes') {
     faq.push(near
-      ? { question: `Can you deliver a rental car to ${where}?`, answer: `Yes. ${fee ? `Delivery starts at ${fee} each way, and each car's page shows its own fee.` : `Each car's page shows its delivery fee.`} The full price is in your offer before you pay.` }
+      ? { question: `Can you deliver a rental car to ${where}?`, answer: fee ? `Yes, from ${fee} each way; your offer has the exact fee for your address.` : `Yes. Each car's page shows its delivery fee.` }
       : isWide(h) ? { question: `Where do you deliver?`, answer: `To addresses within about ${kmText(h.delivery.reach_km)} of ${from}, including Toronto Pearson and Billy Bishop airports.` }
       : { question: `How do I rent a car for ${where}?`, answer: `Pick the car up in Toronto and drive to ${where}, or send a request for delivery: we deliver within ${kmText(h.delivery.reach_km)} of ${from} and reply on anything further.` });
     faq.push({ question: `Do I pay when I send a request?`, answer: `No. The request is free and does not hold the car. You pay only after we confirm the car and the price and you approve the offer.` });
-    if (h.landmarks.length && near) faq.push({ question: `Can you deliver near ${h.landmarks[0]!.name}?`, answer: `Yes. ${h.landmarks[0]!.name} is about ${h.landmarks[0]!.km} km from the centre of ${where}; give the exact address in your request and the delivery fee is in your offer.` });
+    if (h.landmarks.length && near) faq.push({ question: `Can you deliver near ${h.landmarks[0]!.name}?`, answer: `Yes. ${h.landmarks[0]!.name} is about ${h.landmarks[0]!.km} km from the centre of ${where}.` });
   }
   if (h.airport && !isWide(h)) faq.push({ question: `What is the nearest airport to ${where}?`, answer: `${h.airport.name}${h.airport.iata ? ` (${h.airport.iata})` : ''}, about ${kmText(h.airport.km)} away.` });
   if (term.vertical === 'sale') faq.push({ question: `What does ${BRAND} do?`, answer: `${BRAND} rents cars and does detailing and body work. Rent the model you are thinking of buying for a day or a week first, a real test drive on your own roads.` });
@@ -146,8 +146,14 @@ export function hubCopy(h: Hub, t: { fill: (s: string) => string }): HubCopy {
   return { title: T(title), description: clip(description, usd), h1: T(h1), lead: lead.map(T).filter(Boolean), faq: faq.slice(0, 8) };
 }
 
-/** REQ-1045: a place page's questions: the ones whose answer is about this place, then one that every page could ask. */
-export function localFirst<T extends { question: string; answer: string }>(faq: T[], place: string, max = 8): T[] {
-  const own = faq.filter((q) => `${q.question} ${q.answer}`.includes(place));
-  return [...own.slice(0, max - 1), ...faq.filter((q) => !own.includes(q)).slice(0, 1)];
+/** REQ-1045: a place page's questions, at most five. First those whose answer names something of the place itself (a
+ *  landmark, a station, a hotel, a car park). Those the page's own figures answer (how far, what delivery costs, the nearest
+ *  airport, the 407) come in only when the place has fewer than three (`least`), and one that every page could ask only when
+ *  there are still fewer than three. Where we are is in the page's business block. */
+const SHOWN = /^(how far is|what does delivery to|what is the nearest airport|can i drive a rental car on the 407)/i;
+export function localFirst<T extends { question: string; answer: string }>(faq: T[], place: string, max = 5, least = 3): T[] {
+  const own = faq.filter((q) => `${q.question} ${q.answer}`.includes(place) && !/^where is .+ located/i.test(q.question));
+  const named = own.filter((q) => !SHOWN.test(q.question));
+  const pick = [...named, ...own.filter((q) => SHOWN.test(q.question)).slice(0, Math.max(0, least - named.length))].slice(0, max);
+  return pick.length >= least ? pick : [...pick, ...faq.filter((q) => !`${q.question} ${q.answer}`.includes(place)).slice(0, 1)];
 }

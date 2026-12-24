@@ -8,7 +8,9 @@ import type { MobileSession } from '@/shared';
 // REQ-1281: the crash check on the iPhone Simulator (scripts/sim-tour.mjs). Only a build whose site is the local one can
 // run it (never a store build): the app signs in as the test person the script made, then opens the screens the script
 // names, one after the other, and sends back the links each page holds. The script sees the app close, and on which screen.
-const setting = (k: string): string | null => { const v = Platform.OS === 'ios' ? Settings.get(k) : null; return typeof v === 'string' && v ? v : null; };
+// Android has no launch settings: there a build for the local site always asks the script (scripts/android-widgets.mjs).
+const ANDROID: Record<string, string> = { tourUrl: 'http://localhost:4602', tourEmail: 'widget.admin@example.test', tourPassword: 'local' };
+const setting = (k: string): string | null => { const v: unknown = Platform.OS === 'ios' ? Settings.get(k) : Platform.OS === 'android' ? ANDROID[k] : null; return typeof v === 'string' && v ? v : null; };
 export const tourAt = (): string | null => (/^http:\/\/localhost[:/]/.test(API_URL) ? setting('tourUrl') : null);
 
 export async function runTour(url: string, api: ReturnType<typeof createClient>, signedIn: (s: MobileSession) => Promise<unknown>): Promise<void> {

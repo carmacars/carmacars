@@ -24,7 +24,7 @@ import { ChangeEmail } from './ChangeEmail';
 import { PushPrompt } from './PushPrompt';
 import { CarLeadTime, LeadTimeSettings } from './LeadTimeEditor';
 import { SalesSettings } from './SalesSettings';
-import { ArticleEditor, BusinessListings, PageEditor } from './SeoAdmin';
+import { ArticleEditor, PageEditor } from './SeoAdmin';
 import { ShiftFeedControls } from './ShiftFeedControls';
 import { SoundSettings } from './SoundSettings';
 import { StaffFunctions } from './StaffFunctions';
@@ -67,7 +67,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/rates/LeadTimeEditor.tsx#CarLeadTime': CarLeadTime,
   'features/sales-leads/SalesSettings.tsx#SalesSettings': SalesSettings,
   'features/seo/SeoAdmin.tsx#ArticleEditor': ArticleEditor,
-  'features/seo/SeoAdmin.tsx#BusinessListings': BusinessListings,
   'features/seo/SeoAdmin.tsx#PageEditor': PageEditor,
   'features/shift-feed/ShiftFeedControls.tsx#ShiftFeedControls': ShiftFeedControls,
   'features/sounds/SoundSettings.tsx#SoundSettings': SoundSettings,

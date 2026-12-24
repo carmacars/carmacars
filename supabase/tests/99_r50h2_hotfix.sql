@@ -133,6 +133,29 @@ select test.eq('the new functions are the server''s only', (select count(*) from
 select test.eq('6722: both Sauga comparison terms are served and active', (select string_agg(slug, ',' order by slug) from place_terms where slug like '%sauga-city-rentals%' and is_active and served = 'yes'),
   'carmacars-vs-sauga-city-rentals,sauga-city-rentals-alternative');
 select test.eq('6722: the alternative term has vehicle twins, the versus term has none (place pages only)', (select string_agg(slug, ',' order by slug) from app.vpage_terms() where slug like '%sauga-city-rentals%'), 'sauga-city-rentals-alternative');
+-- ---------------------------------------------------------------- 6. a request turns into an instant booking when the profile is complete (7531, REQ-1106)
+select test.mk_renter('h2f_r3');
+select test.eq('the missing list names the home address, city and postal code, not the rest', (select string_agg(x ->> 'key', ',' order by n) from jsonb_array_elements(app.profile_missing(test.id('renter:h2f_r3')) -> 'items') with ordinality t(x, n) where x ->> 'done' = 'false'), 'address_line1,city,postal_code');
+select test.mk_booking('H2F-RQ3', 'H2FA', 'h2f_r3', test.h2ft(interval '30 days'), test.h2ft(interval '32 days'), 'requested');
+select test.eq('the profile page reads the open request', (select public.server_profile_missing((select user_id from renters where id = test.id('renter:h2f_r3'))) #>> '{requests,0,booking_number}'), 'H2F-RQ3');
+select test.eq('an incomplete profile leaves the request a request', (select status::text from bookings where booking_number = 'H2F-RQ3'), 'requested');
+update renters set address_line1 = '2 Example Street', city = 'Toronto', postal_code = 'M5V 1A1' where id = test.id('renter:h2f_r3');
+select test.eq('the profile is complete: the request is now an offer the renter approves, flagged instant', (select status::text || ':' || instant_book from bookings where booking_number = 'H2F-RQ3'), 'offered:true');
+select test.eq('...staff are alerted once and the booking shows why', (select count(*)::text from app_events where payload ->> 'rule' = 'request_turned_instant' and entity_id = test.id('booking:H2F-RQ3')) || ':' || (select count(*)::text from booking_events where booking_id = test.id('booking:H2F-RQ3') and details ->> 'request_to_instant' = 'true'), '1:1');
+select test.mk_booking('H2F-RQ4', 'H2FB', 'h2f_r3', test.h2ft(interval '16 days'), test.h2ft(interval '18 days'), 'requested');
+update rate_cards set daily_rate_cents = daily_rate_cents + 500 where vehicle_id = test.id('vehicle:H2FB');
+select test.eq('a price that changed since the request stays a request', app.request_to_instant(test.id('booking:H2F-RQ4')) ->> 'reason', 'The price changed since the request');
+update bookings set status = 'requested' where booking_number = 'H2F-RQ3';
+update renters set postal_code = 'M5V 1A2' where id = test.id('renter:h2f_r3');
+select test.eq('a later correction of the profile sends no second offer, and a request whose offer came back waits for a person',
+  (select status::text from bookings where booking_number = 'H2F-RQ3') || ':' || (app.request_to_instant(test.id('booking:H2F-RQ3')) ->> 'reason'), 'requested:An offer was sent before');
+select test.mk_booking('H2F-RQ5', 'H2FA', 'h2f_r3', test.h2ft(interval '50 days'), test.h2ft(interval '52 days'), 'requested');
+update bookings set total_due_at_booking_cents = total_due_at_booking_cents + 100 where booking_number = 'H2F-RQ5';
+select test.eq('a request whose total would change when it is sent waits for a person', (app.request_to_instant(test.id('booking:H2F-RQ5')) ->> 'reason') || ':' || (select status from bookings where booking_number = 'H2F-RQ5'), 'The price changed since the request:requested');
+
+-- ---------------------------------------------------------------- 7. the connector asks for a deposit release only when there is one to give (7533, REQ-1084)
+select test.ok('a deposit release asked for on a booking with no deposit held is refused in the preview',
+  app.api_call(test.h2f_h('cc_live_h2f_full'), 'prepare_money_action', '{"kind": "deposit_release", "booking": "H2F-RQ3", "amount_cents": 10000, "reason": "Rental is over"}', 'test')::text like '%No deposit is held%');
 
 -- the dated Program settings row the connector's confirm made goes; the row before it is restored (no setting left for other files)
 -- (an earlier file may have left more than one dated row: every row of the start is kept, the rows this file made go)

@@ -212,7 +212,6 @@ export async function YearView({ p }: { p: YearPage }) {
         <SiteReviews look="vehicle" />
         {places.length > 0 && <section className="vp-sec" aria-labelledby="h-places" data-testid="vp-places">
           <h2 className="d3" id="h-places">The {name} in your area</h2>
-          <p className="small muted">Each page adds the place: travel time to us, parking, transit, tolls and events nearby.</p>
           <ul className="chips">{places.map((x) => <li key={x.slug}><Link prefetch={false} className="chip" href={`${p.path}/${x.slug}`}>{x.name}</Link></li>)}</ul>
         </section>}
         {changes.length > 0 && <section className="vp-sec" aria-labelledby="h-changed" data-testid="vp-changes">

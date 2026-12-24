@@ -6921,6 +6921,96 @@ export type Database = {
         };
         Relationships: [];
       };
+      claim_part_quotes: {
+        Row: {
+          id: string;
+          part_id: string;
+          supplier: string;
+          condition: string;
+          price_cents: number;
+          shipping_cents: number;
+          days: number | null;
+          url: string | null;
+          note: string | null;
+          chosen: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          part_id: string;
+          supplier: string;
+          condition: string;
+          price_cents: number;
+          shipping_cents?: number;
+          days?: number | null;
+          url?: string | null;
+          note?: string | null;
+          chosen?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          part_id?: string;
+          supplier?: string;
+          condition?: string;
+          price_cents?: number;
+          shipping_cents?: number;
+          days?: number | null;
+          url?: string | null;
+          note?: string | null;
+          chosen?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      claim_parts: {
+        Row: {
+          id: string;
+          vehicle_id: string;
+          company_claim_id: string | null;
+          insurer_claim_id: string | null;
+          name: string;
+          part_number: string | null;
+          quantity: number;
+          note: string | null;
+          status: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          vehicle_id: string;
+          company_claim_id?: string | null;
+          insurer_claim_id?: string | null;
+          name: string;
+          part_number?: string | null;
+          quantity?: number;
+          note?: string | null;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          vehicle_id?: string;
+          company_claim_id?: string | null;
+          insurer_claim_id?: string | null;
+          name?: string;
+          part_number?: string | null;
+          quantity?: number;
+          note?: string | null;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       claims: {
         Row: {
           id: string;
@@ -42213,6 +42303,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      web_phrase_answers: {
+        Row: {
+          checked_on: string;
+          engine: string;
+          phrase_no: number;
+          named: boolean;
+          by_user: string | null;
+          created_at: string;
+        };
+        Insert: {
+          checked_on: string;
+          engine: string;
+          phrase_no: number;
+          named: boolean;
+          by_user?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          checked_on?: string;
+          engine?: string;
+          phrase_no?: number;
+          named?: boolean;
+          by_user?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       web_presence_log: {
         Row: {
           id: number;
@@ -42243,6 +42360,24 @@ export type Database = {
           note?: string | null;
           by_user?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      web_presence_months: {
+        Row: {
+          month: string;
+          ran_at: string;
+          report: Json;
+        };
+        Insert: {
+          month: string;
+          ran_at?: string;
+          report: Json;
+        };
+        Update: {
+          month?: string;
+          ran_at?: string;
+          report?: Json;
         };
         Relationships: [];
       };
@@ -42290,6 +42425,14 @@ export type Database = {
           updated_by: string | null;
           created_at: string;
           updated_at: string;
+          check_result: string | null;
+          checked_at: string | null;
+          check_note: string | null;
+          read_at: string | null;
+          phrase_no: number | null;
+          phrase: string | null;
+          channel: string | null;
+          body: string | null;
         };
         Insert: {
           id?: string;
@@ -42307,6 +42450,14 @@ export type Database = {
           updated_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          check_result?: string | null;
+          checked_at?: string | null;
+          check_note?: string | null;
+          read_at?: string | null;
+          phrase_no?: number | null;
+          phrase?: string | null;
+          channel?: string | null;
+          body?: string | null;
         };
         Update: {
           id?: string;
@@ -42324,6 +42475,14 @@ export type Database = {
           updated_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          check_result?: string | null;
+          checked_at?: string | null;
+          check_note?: string | null;
+          read_at?: string | null;
+          phrase_no?: number | null;
+          phrase?: string | null;
+          channel?: string | null;
+          body?: string | null;
         };
         Relationships: [];
       };
@@ -43425,6 +43584,7 @@ export type Database = {
       owner_id_for: { Args: { p_by: string }; Returns: string };
       owner_open_agreements: { Args: { p_owner: string; p_by: string; p_docs: Json }; Returns: Json };
       owner_portal_bookings: { Args: { p_by: string; p_from?: string; p_to?: string }; Returns: Json };
+      owner_portal_car_earnings: { Args: { p_by: string; p_month?: string; p_vehicle?: string }; Returns: Json };
       owner_portal_document: { Args: { p_by: string; p_document: string }; Returns: Json };
       owner_portal_documents: { Args: { p_by: string }; Returns: Json };
       owner_portal_fee_breakdown: { Args: { p_by: string; p_statement?: string; p_booking?: string }; Returns: Json };
@@ -43948,6 +44108,8 @@ export type Database = {
       server_invoice_by_token: { Args: { p_token: string }; Returns: Json };
       server_invoice_card_intent: { Args: { p_token: string; p_intent: string }; Returns: undefined };
       server_invoice_card_paid: { Args: { p: Json }; Returns: Json };
+      server_invoice_pay_trouble: { Args: { p_token: string; p_reason: string }; Returns: string };
+      server_invoice_payer: { Args: { p_token: string }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
@@ -44179,6 +44341,7 @@ export type Database = {
       server_places_stage_clear: { Args: never; Returns: undefined };
       server_plate_auto_apply: { Args: { p: Json }; Returns: Json };
       server_pound_lot_pins: { Args: { p: Json }; Returns: number };
+      server_profile_missing: { Args: { p_user: string }; Returns: Json };
       server_push_device_topics: { Args: { p_user: string; p_endpoint: string; p_topics: string[] }; Returns: Json };
       server_push_due: { Args: { p_limit?: number; p_kinds?: string[] }; Returns: Json };
       server_push_result: { Args: { p: Json }; Returns: Json };

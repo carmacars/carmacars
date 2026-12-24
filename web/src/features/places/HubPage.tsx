@@ -22,7 +22,6 @@ import { KitFold, KitSticky, KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { AnswerBlock } from '@/components/AnswerBlock';
 import { BusinessInfo } from '@/features/seo/BusinessInfo';
-import { napAddress } from '@/features/seo/business';
 import { hubAnswerLead } from '@/features/seo/landing-ld';
 import '@/styles/seo.css';
 import '@/styles/vehicles.css';
@@ -91,7 +90,7 @@ export async function HubPage({ h }: { h: Hub }) {
       {/* REQ-168: the short answer of a rental place page we deliver to, from its own data */}
       {v === 'rental' && h.term.served === 'yes' && h.delivery.in_reach && !wide && !auto && (
         <AnswerBlock lead={hubAnswerLead({ h1: c.h1, brand: s.brand_name, where, carCount: h.counts.car_count, minDailyCents: h.counts.min_daily_cents, deliveryFromCents: h.delivery.fee_from_cents ?? null,
-          km: h.delivery.km, pickup: napAddress(s).line, phone: s.phone_display })} rows={[]} updated={h.lastmod} />
+          km: h.delivery.km })} rows={[]} updated={h.lastmod} />
       )}
 
       {v !== 'rental' && (
