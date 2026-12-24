@@ -53,7 +53,16 @@ const TONE: Record<CarState, string> = { late: 'accent', out_today: 'ready', bac
 
 export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHref }: { rows: CarRow[]; now: number; testId?: string; compact?: boolean; carHref?: (id: string) => string }) {
   const n = countStates(rows);
-  const shown = compact ? rows.filter((r) => ['late', 'out_today', 'back_today'].includes(r.state)).slice(0, 6) : rows;
+  // REQ-1300: a car with nothing on is a count, opened on a tap: the list was 116 lines of "Available"
+  const idle = compact ? [] : rows.filter((r) => r.state === 'free');
+  const shown = compact ? rows.filter((r) => ['late', 'out_today', 'back_today'].includes(r.state)).slice(0, 6) : rows.filter((r) => r.state !== 'free');
+  const line = (r: CarRow) => (
+    <li key={r.id} className="va-car">
+      <span className={`pu-pill pu-pill--${TONE[r.state]}`}>{STATE_WORDS[r.state]}</span>
+      <span className="va-car__name">{carHref ? <Link prefetch={false} className="link" href={carHref(r.id)}>{r.label}</Link> : r.label}{r.plate ? <span className="va-car__plate">{r.plate}</span> : null}</span>
+      <span className="va-car__when">{r.at ? `${r.state === 'out_today' ? 'out' : r.state === 'free' ? '' : 'until'} ${clock(r.at)}${torontoDay(Date.parse(r.at)) !== torontoDay(now) ? `, ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' }).format(new Date(r.at))}` : ''}` : r.note ?? ''}
+        {r.booking ? <> · <Link prefetch={false} className="link" href={`/staff/bookings/${encodeURIComponent(r.booking)}`}>{r.booking}</Link></> : null}</span>
+    </li>);
   return (
     <section className="va-section pu-panel" aria-labelledby={`${testId}-h`} data-testid={testId} id="cars">
       <div className="va-section__head"><h2 className="va-section__title" id={`${testId}-h`}>Cars right now</h2>
@@ -62,14 +71,9 @@ export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHr
         {CAR_STATES.map((s) => <li key={s} className={`va-carstate va-carstate--${s}`} data-state={s}><b>{n[s]}</b><span>{STATE_WORDS[s]}</span></li>)}
       </ul>
       {shown.length ? (
-        <ul className="va-cars">{shown.map((r) => (
-          <li key={r.id} className="va-car">
-            <span className={`pu-pill pu-pill--${TONE[r.state]}`}>{STATE_WORDS[r.state]}</span>
-            <span className="va-car__name">{carHref ? <Link prefetch={false} className="link" href={carHref(r.id)}>{r.label}</Link> : r.label}{r.plate ? <span className="va-car__plate">{r.plate}</span> : null}</span>
-            <span className="va-car__when">{r.at ? `${r.state === 'out_today' ? 'out' : r.state === 'free' ? '' : 'until'} ${clock(r.at)}${torontoDay(Date.parse(r.at)) !== torontoDay(now) ? `, ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' }).format(new Date(r.at))}` : ''}` : r.note ?? ''}
-              {r.booking ? <> · <Link prefetch={false} className="link" href={`/staff/bookings/${encodeURIComponent(r.booking)}`}>{r.booking}</Link></> : null}</span>
-          </li>))}</ul>
-      ) : compact ? <p className="va-empty-line"><PuIcon name="check" /> No car goes out or comes back today.</p> : <p className="va-empty-line">No cars.</p>}
+        <ul className="va-cars">{shown.map(line)}</ul>
+      ) : compact ? <p className="va-empty-line"><PuIcon name="check" /> No car goes out or comes back today.</p> : !idle.length ? <p className="va-empty-line">No cars.</p> : null}
+      {idle.length > 0 && <details data-testid={`${testId}-idle`}><summary className="small link">{idle.length} available</summary><ul className="va-cars">{idle.map(line)}</ul></details>}
     </section>
   );
 }
