@@ -1,5 +1,5 @@
 import { Circle, HStack, Image, Link, RoundedRectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { background, containerBackground, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { background, containerBackground, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { GlanceBoard, GlanceNext, GlanceStat } from '@/shared';
 import type { GlanceProps } from './props';
@@ -72,7 +72,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment) => {
     const name = value.length > 7;
     return (
       <VStack alignment="leading" spacing={name ? 3 : 0}>
-        <Text modifiers={[font({ size: name ? 20 : size, weight: 'bold', design: 'rounded' }), foregroundStyle(WHITE), lineLimit(name ? 2 : 1), minimumScaleFactor(0.6), monospacedDigit()]}>{value}</Text>
+        <Text modifiers={[font({ size: name ? 20 : value.length > 4 ? Math.round(size * 0.68) : size, weight: 'bold', design: 'rounded' }), foregroundStyle(WHITE), lineLimit(name ? 2 : 1), minimumScaleFactor(0.6), monospacedDigit()]}>{value}</Text>
         <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(b ? TONE[b.lead.tone] : DIM), lineLimit(2), minimumScaleFactor(0.8)]}>{b ? b.lead.label : empty.small}</Text>
         {until ? <Text date={until} dateStyle="relative" modifiers={[font({ size: name ? 15 : 13, weight: 'bold' }), foregroundStyle(WHITE), lineLimit(1), minimumScaleFactor(0.7), monospacedDigit()]} /> : null}
       </VStack>);
@@ -104,7 +104,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment) => {
             {note ? <Text modifiers={[font({ size: 10 }), foregroundStyle(DIM), lineLimit(1)]}>{n.note}</Text> : null}
           </VStack>
           <Spacer minLength={4} />
-          <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(n.late ? RED : WHITE), lineLimit(1), multilineTextAlignment('trailing'), monospacedDigit()]}>{n.time}</Text>
+          <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(n.late ? RED : WHITE), lineLimit(1), multilineTextAlignment('trailing'), monospacedDigit(), layoutPriority(1)]}>{n.time}</Text>
         </HStack>
       </Link>);
   };
