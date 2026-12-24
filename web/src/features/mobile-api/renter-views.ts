@@ -47,7 +47,7 @@ export interface TipOptionsView {
 }
 export interface CoverageView { title: string; lead: string; rows: Array<[string, string]>; waiting: boolean }
 
-export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean }
+export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean; /** REQ-1336: the date the past trips sort by */ pickup_at: string }
 export interface HomeView {
   empty: boolean; next: NextActionView | null; phone: { display: string; tel: string } | null; incident: string | null;
   track: TrackView | null; checkin: string | null; sign_pay: Array<{ number: string; label: string; title: string; left: string; href: string; cta: string }>;

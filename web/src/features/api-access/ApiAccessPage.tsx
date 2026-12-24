@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
 import { CONNECTOR_URL, TOOLS, WRITABLE } from './tools';
@@ -43,7 +44,7 @@ export async function ApiAccessPage({ adminId }: { adminId: string }) {
         {v.keys.length ? (
           <div className="adm-table-wrap"><table className="adm-table" data-testid="api-keys">
             <thead><tr><th scope="col">Name</th><th scope="col">Person</th><th scope="col">Scopes</th><th scope="col">Last used</th><th scope="col">State</th><th scope="col"><span className="vh">Revoke</span></th></tr></thead>
-            <tbody>{v.keys.map((k) => (
+            <tbody>{newestFirst(v.keys, 'created_at').map((k) => (
               <tr key={k.id}><td>{k.name} <span className="adm-sub pt-mono">{k.prefix}…</span></td><td>{k.email}</td><td className="small">{k.scopes.join(', ')}</td><td>{when(k.last_used_at)}</td>
                 <td>{k.revoked_at ? `Revoked ${when(k.revoked_at)}` : k.kind === 'oauth' ? `Connected, renews until ${when(k.expires_at)}` : 'Working'}</td>
                 <td>{!k.revoked_at && <RevokeKey id={k.id} label={k.name} />}</td></tr>))}</tbody>
@@ -55,7 +56,7 @@ export async function ApiAccessPage({ adminId }: { adminId: string }) {
         {v.calls.length ? (
           <div className="adm-table-wrap"><table className="adm-table" data-testid="api-calls">
             <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Tool</th><th scope="col">Record</th><th scope="col">Change</th><th scope="col">Result</th></tr></thead>
-            <tbody>{v.calls.map((c) => (
+            <tbody>{newestFirst(v.calls, 'at').map((c) => (
               <tr key={c.id}><td>{when(c.at)}</td><td>{c.email ?? 'removed'}<span className="adm-sub">{c.key}</span></td><td><code className="pt-mono">{c.tool}</code></td><td>{c.target ?? ''}</td>
                 <td className="small">{c.after ? Object.keys(c.after).map((f) => <div key={f}><b>{f}</b>: {JSON.stringify(c.before?.[f] ?? null)} to {JSON.stringify(c.after?.[f] ?? null)}</div>) : ''}</td>
                 <td>{c.ok ? 'Done' : <span className="error">{c.error}</span>}</td></tr>))}</tbody>

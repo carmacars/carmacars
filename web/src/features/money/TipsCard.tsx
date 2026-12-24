@@ -1,3 +1,4 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import { money } from '@/lib/format';
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
@@ -18,7 +19,7 @@ export function MyTips({ t }: { t: MyTipsData | null }) {
     <section className="pt-card adm-card stack" aria-labelledby="my-tips-h" data-testid="my-tips">
       <div className="pt-card__head"><h2 className="d4" id="my-tips-h">My tips</h2><span className="small muted">{fmt(t.month_cents)} this month</span></div>
       <p className="small muted">Your share of the tips renters gave: half when you sold the rental, half when you did the handover, all of it when you did both. Paid with your pay.</p>
-      {t.rows.length ? <ul className="small" data-testid="my-tips-list">{t.rows.map((r) => <li key={r.tip_id}>{day(r.paid_at)}, {r.booking_number}: <b>{fmt(r.share_cents)}</b> of a {fmt(r.tip_cents)} tip ({ROLE[r.role] ?? r.role})</li>)}</ul>
+      {t.rows.length ? <><SortBar list="my-tips" rows={t.rows} /><ul className="small" data-testid="my-tips-list"><SortedItems list="my-tips" rows={t.rows}>{(r) => <li key={r.tip_id}>{day(r.paid_at)}, {r.booking_number}: <b>{fmt(r.share_cents)}</b> of a {fmt(r.tip_cents)} tip ({ROLE[r.role] ?? r.role})</li>}</SortedItems></ul></>
         : <p className="small muted">No tips in the last 90 days yet.</p>}
     </section>
   );
@@ -41,7 +42,7 @@ export function TipsReport({ r, bookingBase }: { r: TipsReportData; bookingBase:
         <label className="label" htmlFor="tips-to">To</label><DateInput className="input" type="date" id="tips-to" name="to" />
         <button className="btn btn--ghost btn--sm" type="submit">Show</button></form>
       {r.by_staff.length > 0 && <ul className="small" data-testid="tips-by-staff">{r.by_staff.map((s) => <li key={s.staff_id}>{s.name}: <b>{fmt(s.cents)}</b> from {s.tips} tip{s.tips === 1 ? '' : 's'}</li>)}</ul>}
-      {r.rows.length ? <ul className="small" data-testid="tips-rows">{r.rows.map((x) => <li key={x.tip_id}>{day(x.paid_at)}, <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(x.booking_number)}?tab=money`}>{x.booking_number}</Link>: <b>{fmt(x.amount_cents)}</b> by {x.method.replace('_', '-')} {SOURCE[x.source] ?? ''}. {tipShareWords(x.shares ?? [], fmt)}{x.split_by_admin ? ` (Admin: ${x.split_reason ?? ''})` : ''}</li>)}</ul>
+      {r.rows.length ? <><SortBar list="tips" rows={r.rows} /><ul className="small" data-testid="tips-rows"><SortedItems list="tips" rows={r.rows}>{(x) => <li key={x.tip_id}>{day(x.paid_at)}, <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(x.booking_number)}?tab=money`}>{x.booking_number}</Link>: <b>{fmt(x.amount_cents)}</b> by {x.method.replace('_', '-')} {SOURCE[x.source] ?? ''}. {tipShareWords(x.shares ?? [], fmt)}{x.split_by_admin ? ` (Admin: ${x.split_reason ?? ''})` : ''}</li>}</SortedItems></ul></>
         : <p className="small muted">No tips in this period.</p>}
     </section>
   );

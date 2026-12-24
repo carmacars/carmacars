@@ -18,10 +18,10 @@ export function CheckinQueue({ q, base, show }: { q: Q; base: string; show?: str
         <Link prefetch={false} className={`btn btn--sm ${tab ? 'btn--ghost' : 'btn--primary'}`} href={`${base}/check-ins`}>All</Link>
         {BUCKETS.map(([k, l]) => <Link key={k} prefetch={false} className={`btn btn--sm ${tab === k ? 'btn--primary' : 'btn--ghost'}`} href={`${base}/check-ins?show=${k}`} data-testid={`checkin-tab-${k}`}>{l} ({groups[k].length})</Link>)}
       </nav>
-      {shown.map(([k, label]) => (
+      {/* order: overdue first */ shown.map(([k, label]) => (
         <Card key={k} title={`${label} (${groups[k].length})`} testId={`checkin-bucket-${k}`}>
           {groups[k].length === 0 ? <p className="small muted">None.</p> : (
-            <ul className="ci-list">{groups[k].map((v) => (
+            <ul className="ci-list">{/* order: the visit due first */ groups[k].map((v) => (
               <li key={v.id} className="ci-row" data-testid="checkin-row">
                 <span className="stack" style={{ gap: 0 }}>
                   <b>{v.vehicle_name}{v.plate ? ` (${v.plate})` : ''}</b>
@@ -39,7 +39,7 @@ export function CheckinQueue({ q, base, show }: { q: Q; base: string; show?: str
       ))}
       {!tab && q.upcoming.length > 0 && (
         <Card title={`Coming up (${q.upcoming.length})`} testId="checkin-upcoming">
-          <ul className="ci-list">{q.upcoming.map((u) => (
+          <ul className="ci-list">{/* order: the next visit first */ q.upcoming.map((u) => (
             <li key={u.booking_id} className="ci-row"><span className="small"><b>{u.vehicle_name}</b>, {u.renter_name ?? 'Renter'}, booking {u.booking_number}: around {dayWords(u.next_on)} ({WHY_WORDS[u.why]})</span></li>))}
           </ul>
         </Card>

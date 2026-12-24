@@ -170,7 +170,7 @@ function PromoExtra({ s }: { s: S }) {
       <SaveForm table="program_settings" rowKey="current" testId="promo-rules-form" fields={fieldsFrom(s.program, ['promo_default_valid_days', 'promo_reminders_enabled', 'promo_reminder_3d_days', 'promo_reminder_1d_on', 'game_code_valid_days', 'notify_comeback_valid_days'])} />
     </Card>
     <Card title={`Codes sent to people (${s.promo_personal_count}${s.promo_personal_count > s.promo_personal.length ? `, the latest ${s.promo_personal.length}` : ''})`} testId="promo-personal">
-      <Table rows={s.promo_personal} empty="None yet." cols={[
+      <Table list="promo-personal" rows={s.promo_personal} empty="None yet." cols={[
         { key: 'code', label: 'Code', render: (r) => String(r.code) },
         { key: 'source', label: 'From', render: (r) => PROMO_SOURCE[String(r.source)] ?? label(r.source) },
         { key: 'valid_until', label: 'Ends', render: (r) => d(r.valid_until) },
@@ -268,7 +268,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}
       <p className="small muted">A car with no real photos shows sample photos, marked &quot;Sample photo&quot;, until real ones are approved.</p>
       <Card title={`Cars using sample photos (${sp.using.length})`} testId="sample-using">
-        <Table rows={sp.using as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="Every car has real photos." cols={[
+        <Table order="cars by name" rows={sp.using as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="Every car has real photos." cols={[
           { key: 'photo', label: 'Shows', render: (r) => { const ph = (r.photos as Array<{ path: string; alt: string }>)[0]; return ph ? <SampleThumb path={ph.path} alt={ph.alt} /> : ''; } },
           { key: 'vehicle', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`/admin/vehicles/${String(r.vehicle_id)}`}>{String(r.vehicle)}</Link> },
           { key: 'listing_status', label: 'Listing', render: (r) => <Badge s={String(r.listing_status ?? 'none')} /> },
@@ -277,7 +277,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       </Card>
       <Card title="Add a sample photo" testId="sample-add-card"><SampleUpload /></Card>
       <Card title={`Library (${sp.photos.length})`} testId="sample-library">
-        <Table rows={sp.photos as unknown as R[]} empty="No library photos yet. Cars show the built-in picture of their body type." cols={[
+        <Table order="settings: photo library" rows={sp.photos as unknown as R[]} empty="No library photos yet. Cars show the built-in picture of their body type." cols={[
           { key: 'path', label: 'Photo', render: (r) => <SampleThumb path={String(r.path)} alt={String(r.alt)} /> },
           { key: 'for', label: 'Used for', render: (r) => [r.make, r.model].filter(Boolean).join(' ') || label(r.body_type) },
           { key: 'body_type', label: 'Body type', render: (r) => label(r.body_type) || 'any' },
@@ -320,7 +320,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* release 28 (0564): the gsc workflow's sample of addresses inspected in Search Console, by day */}
       <Card title="Index coverage (Search Console sample)" testId="seo-coverage">
         {/* 1103: indexed of the addresses Google knows (Search Console's own count), the priority part, and the long tail's unknown ones apart */}
-        {cov.length ? <Table rows={cov as unknown as R[]} rowKey={(r) => String(r.day)} cols={[{ key: 'day', label: 'Day', render: (r) => String(r.day) }, { key: 'inspected', label: 'Inspected', num: true },
+        {cov.length ? <Table list="seo-coverage-days" rows={cov as unknown as R[]} rowKey={(r) => String(r.day)} cols={[{ key: 'day', label: 'Day', render: (r) => String(r.day) }, { key: 'inspected', label: 'Inspected', num: true },
           { key: 'known', label: 'Known to Google', num: true, render: (r) => String(r.known ?? r.inspected) },
           { key: 'indexed', label: 'Indexed (of known)', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.known ?? r.inspected))})` },
           { key: 'priority_indexed', label: 'Priority pages indexed', render: (r) => (Number(r.priority_inspected ?? 0) ? `${String(r.priority_indexed)} of ${String(r.priority_inspected)} (${pc(Number(r.priority_indexed), Number(r.priority_inspected))})` : '') },
@@ -331,27 +331,27 @@ export default async function Section({ params, searchParams }: { params: Promis
       </Card>
       <Card title="Indexed share by page family (last 4 weeks)" testId="seo-families">
         <p className="small muted">The same sample by kind of page. The place ring grows once half the place family is indexed.</p>
-        {fam.length ? <Table rows={fam as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.kind)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'kind', label: 'Family', render: (r) => String(r.kind) },
+        {fam.length ? <Table list="seo-coverage-weeks" rows={fam as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.kind)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'kind', label: 'Family', render: (r) => String(r.kind) },
           { key: 'inspected', label: 'Inspected', num: true }, { key: 'known', label: 'Known to Google', num: true },
           { key: 'indexed', label: 'Indexed (of known)', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.known))})` }]} />
           : <p className="small muted">No sample by family yet.</p>}
       </Card>
       </>}
       {cur === 'copy' && <>
-      <Card title={`Car copy (${o.cars.length} real cars)`} testId="seo-cars"><Table rows={o.cars} rowKey={(r) => String(r.vehicle_id)} empty="No real car yet. Sample cars keep their sample text." cols={[
+      <Card title={`Car copy (${o.cars.length} real cars)`} testId="seo-cars"><Table order="cars, in the order they need copy" rows={o.cars} rowKey={(r) => String(r.vehicle_id)} empty="No real car yet. Sample cars keep their sample text." cols={[
         { key: 'vehicle', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`/admin/vehicles/${String(r.vehicle_id)}?tab=listing`}>{String(r.vehicle)}</Link> },
         { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'source', label: 'Written by', render: (r) => (r.source === 'ai' ? 'Workers AI' : r.source === 'claude-batch' ? 'Daily Claude batch' : 'Plain copy (waiting)') },
         { key: 'h1', label: 'Heading', render: (r) => String(r.h1 ?? '') }, { key: 'published_at', label: 'Published', render: (r) => t(r.published_at) },
         { key: 'locked', label: 'Locked', render: (r) => ((r.locked as string[]) ?? []).join(', ') }, { key: 'up', label: 'Facts', render: (r) => (r.up_to_date ? 'Up to date' : 'Changed: rewriting') }]} /></Card>
       <Card title={`Landing pages (${o.pages.length})`} testId="seo-pages">
-        <Table rows={o.pages as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
+        <Table order="pages by kind" rows={o.pages as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
           { key: 'name', label: 'Page', render: (r) => <a className="link" href={String(r.path)} target="_blank" rel="noopener">{String(r.name)}</a> }, { key: 'kind', label: 'Kind', render: (r) => (r.kind === 'location' ? 'Place' : 'Use') },
           { key: 'indexable', label: 'In search', render: (r) => (r.indexable ? 'Yes' : 'No: switched off') }, { key: 'car_count', label: 'Cars', num: true },
           { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'The server model', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }]} />
         {o.pages.map((p) => <details key={p.slug}><summary className="link">Edit {p.name}</summary><PageEditor p={p} /></details>)}
       </Card>
       <Card title={`Guides (${o.articles.length})`} testId="seo-articles">
-        <Table rows={o.articles as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
+        <Table list="seo-articles" rows={o.articles as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
           { key: 'title', label: 'Guide', render: (r) => <a className="link" href={String(r.path)} target="_blank" rel="noopener">{String(r.title)}</a> }, { key: 'is_published', label: 'Published', render: (r) => yes(r.is_published) },
           { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'The server model', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
           { key: 'content_updated_at', label: 'Updated', render: (r) => t(r.content_updated_at) }]} />
@@ -429,7 +429,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           confirm="Every person with a phone number is sent to Quo again, after Quo's contact list is read again. Nobody is added twice." />
       </Card>
       <Card title="Recent errors">
-        <Table rows={q.recent_errors as unknown as R[]} empty="No errors." cols={[
+        <Table list="quo-errors" rows={q.recent_errors as unknown as R[]} empty="No errors." cols={[
           { key: 'number', label: 'Number', render: (r) => String(r.number) },
           { key: 'name', label: 'Name', render: (r) => String(r.name ?? '') },
           { key: 'error', label: 'Error', render: (r) => String(r.error ?? '') },
@@ -520,7 +520,7 @@ export default async function Section({ params, searchParams }: { params: Promis
   }
   case 'fees':
     return (<>{head}
-      <Card title="Defaults in force"><Table rows={s.fee_defaults} cols={[{ key: 'fee_type_code', label: 'Fee', render: (r) => String((s.fee_types.find((f) => f.code === r.fee_type_code) ?? {}).label ?? r.fee_type_code) }, { key: 'vehicle_class', label: 'Class', render: (r) => r.vehicle_class ? String(r.vehicle_class) : 'all' },
+      <Card title="Defaults in force"><Table order="rate table of fees" rows={s.fee_defaults} cols={[{ key: 'fee_type_code', label: 'Fee', render: (r) => String((s.fee_types.find((f) => f.code === r.fee_type_code) ?? {}).label ?? r.fee_type_code) }, { key: 'vehicle_class', label: 'Class', render: (r) => r.vehicle_class ? String(r.vehicle_class) : 'all' },
         { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'percent_bps', label: '%', num: true, render: (r) => r.percent_bps !== null ? `${Number(r.percent_bps) / 100}%` : '' }, { key: 'cap_cents', label: 'Cap', num: true, render: (r) => $(r.cap_cents) },
         { key: 'min_cents', label: 'Min', num: true, render: (r) => $(r.min_cents) }, { key: 'max_cents', label: 'Max', num: true, render: (r) => $(r.max_cents) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
       <Card title="Set a new default"><SaveForm table="fee_defaults" label="Save the new default" fields={[{ name: 'fee_type_code', label: 'Fee', type: 'select', required: true, options: s.fee_types.map((f) => [String(f.code), String(f.label)]) }, { name: 'vehicle_class', label: 'Class (empty: all)', type: 'select', options: classOpts },
@@ -542,7 +542,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const c = cfg[section]!;
     return (<>{head}
       {c.extra}
-      <Card title={`${c.rows.length} on file`}>{c.rows.length ? c.rows.map((r) => (
+      <Card title={`${c.rows.length} on file`}>{c.rows.length ? /* order: settings by name */ c.rows.map((r) => (
         <details key={String(r[c.key])}><summary className="link">{String(r.label ?? r.name ?? r.code ?? r.title ?? (section === 'deposits' ? $(r.amount_cents) : `${String(r.km_per_day)} km`))}{r.is_active === false ? ' (off)' : ''}{r.uses !== undefined ? ` · ${String(r.uses)} uses` : ''}{r.reminders !== undefined ? ` · ${r.valid_until ? `ends ${d(r.valid_until)}` : 'no end date'}${r.personal ? ` · reminders: ${remindersText(r.reminders)}` : ''}` : ''}{r.unpaid_cents !== undefined ? ` · ${String(r.open_bookings)} open bookings, ${$(r.unpaid_cents)} unpaid` : ''}</summary>
           <SaveForm table={c.table} rowKey={String(r[c.key])} compact fields={c.fields(r)} /></details>)) : <p className="small muted">None yet.</p>}</Card>
       <Card title="Add"><SaveForm table={c.table} label="Add" testId={`add-${section}`} fields={c.fields({})} /></Card>
@@ -576,7 +576,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const rows = list.cards as unknown as R[];
     return (<>{head}
       <p className="small muted">The list on <Link prefetch={false} className="link" href="/credit-card-rental-coverage">/credit-card-rental-coverage</Link> and in the staff quick reference. Facts only: open the issuer&apos;s guide, correct the card and save it. A card not checked for 6 months shows on Today.</p>
-      <Card title={`${rows.length} cards`} testId="card-coverage-admin"><Table rows={rows} cols={[{ key: 'card', label: 'Card', render: (r) => `${String(r.issuer)} ${String(r.card)}${r.country === 'US' ? ' (US)' : ''}${r.is_active === false ? ' (hidden)' : ''}` },
+      <Card title={`${rows.length} cards`} testId="card-coverage-admin"><Table order="cards by issuer" rows={rows} cols={[{ key: 'card', label: 'Card', render: (r) => `${String(r.issuer)} ${String(r.card)}${r.country === 'US' ? ' (US)' : ''}${r.is_active === false ? ' (hidden)' : ''}` },
         { key: 'coverage', label: 'Pays', render: (r) => COVERAGE_LABEL[r.coverage as CoverageKind] }, { key: 'cdw_included', label: 'CDW', render: (r) => YES_NO_LABEL[String(r.cdw_included ?? 'unknown')] ?? '' },
         { key: 'max_msrp_cents', label: 'MSRP limit', num: true, render: (r) => $(r.max_msrp_cents) },
         { key: 'excluded_types', label: 'Not covered', render: (r) => (Array.isArray(r.excluded_types) ? (r.excluded_types as string[]).map((x) => VEHICLE_TYPE_LABEL[x] ?? x).join(', ') : '') },
@@ -589,7 +589,7 @@ export default async function Section({ params, searchParams }: { params: Promis
   case 'coverage':
     return (<>{head}
       <p className="small muted">A price by car wins over a price by class. Empty table: coverage is priced in each offer.</p>
-      <Card title="Prices in force"><Table rows={s.coverage} empty="No prices yet." cols={[{ key: 'class_code', label: 'Class' }, { key: 'vehicle_name', label: 'Car' }, { key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day', render: (r) => yes(r.per_day) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
+      <Card title="Prices in force"><Table order="price table by class and age" rows={s.coverage} empty="No prices yet." cols={[{ key: 'class_code', label: 'Class' }, { key: 'vehicle_name', label: 'Car' }, { key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day', render: (r) => yes(r.per_day) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
       <Card title="Add a price"><SaveForm table="coverage_prices" label="Add" fields={[{ name: 'class_code', label: 'Class', type: 'select', options: classOpts }, { name: 'vehicle_id', label: 'or vehicle id' }, { name: 'age_band', label: 'Age band', type: 'select', required: true, options: [['18_to_20', '18 to 20'], ['21_to_25', '21 to 25'], ['26_plus', '26 and over']] }, { name: 'amount_cents', label: 'Price', type: 'money', required: true }, { name: 'per_day', label: 'Per day', type: 'bool', value: true }, { name: 'effective_from', label: 'From', type: 'date' }, { name: 'note', label: 'Note' }]} /></Card>
       {s.coverage.length > 0 && <Card title="Change a price">{s.coverage.map((r) => <details key={String(r.id)}><summary className="link">{String(r.class_code ?? r.vehicle_name)} · {label(r.age_band)} · {$(r.amount_cents)}</summary><SaveForm table="coverage_prices" rowKey={String(r.id)} compact fields={[{ name: 'amount_cents', label: 'Price', type: 'money', value: r.amount_cents }, { name: 'effective_to', label: 'Ends on', type: 'date', value: r.effective_to }]} /></details>)}</Card>}
     </>);
@@ -597,7 +597,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}
       <Card title="Sending addresses">{s.email_aliases.map((r) => <details key={String(r.address)}><summary className="link">{String(r.address)} · {String(r.purpose)}{r.is_active === false ? ' (off)' : ''}</summary><SaveForm table="email_aliases" rowKey={String(r.address)} compact fields={[{ name: 'purpose', label: 'Purpose', value: r.purpose }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active }]} /></details>)}
         <SaveForm table="email_aliases" label="Add an address" fields={[{ name: 'address', label: 'Address', type: 'email', required: true }, { name: 'purpose', label: 'Purpose', required: true }]} /></Card>
-      <Card title="Where replies go"><Table rows={s.reply_to} cols={[{ key: 'audience', label: 'Audience', render: (r) => r.audience ? String(r.audience) : 'any' }, { key: 'code', label: 'Email', render: (r) => r.code ? String(r.code) : 'any' }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
+      <Card title="Where replies go"><Table order="settings: reply addresses" rows={s.reply_to} cols={[{ key: 'audience', label: 'Audience', render: (r) => r.audience ? String(r.audience) : 'any' }, { key: 'code', label: 'Email', render: (r) => r.code ? String(r.code) : 'any' }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
         {s.reply_to.map((r) => <details key={String(r.id)}><summary className="link">Change {String(r.audience ?? 'any')} / {String(r.code ?? 'any')}</summary><SaveForm table="email_reply_to" rowKey={String(r.id)} compact fields={[{ name: 'reply_to', label: 'Reply to', type: 'email', value: r.reply_to }, { name: 'note', label: 'Note', value: r.note }]} /></details>)}
         <SaveForm table="email_reply_to" label="Add a rule" fields={[{ name: 'audience', label: 'Audience', type: 'select', options: [['renter', 'Renter'], ['owner', 'Owner'], ['staff', 'Staff'], ['insurer', 'Insurer']] }, { name: 'code', label: 'Email code (empty: any)' }, { name: 'reply_to', label: 'Reply to', type: 'email', required: true }]} /></Card>
       <p className="small"><Link prefetch={false} className="link" href="/admin/logs?tab=emails">Email log and blocked addresses</Link></p>
@@ -671,7 +671,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         </div>)}
       </details>
 
-      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+      <Card title={`Staff (${staffRows.length})`}><Table list="staff" rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
           {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="adm-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
           {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="adm-flag adm-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
           {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="adm-flag adm-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
@@ -761,13 +761,13 @@ async function AiAnswers({ admin }: { admin: string }) {
   const name = (k: string) => AI_ENGINES.find(([e]) => e === k)?.[1] ?? k;
   return (<>
     <Card title="Named in AI answers about an accident (last 12 weeks)" testId="ai-check-weeks">
-      {rows.length ? <Table rows={rows as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.engine)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'engine', label: 'Engine', render: (r) => name(String(r.engine)) },
+      {rows.length ? <Table list="ai-answer-weeks" rows={rows as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.engine)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'engine', label: 'Engine', render: (r) => name(String(r.engine)) },
         { key: 'asked', label: 'Questions', num: true }, { key: 'cited', label: 'Named us', render: (r) => `${String(r.cited)} (${Math.round((Number(r.cited) / Math.max(Number(r.asked), 1)) * 100)}%)` }]} />
         : <p className="small muted">No run yet. The first run is the baseline.</p>}
     </Card>
     <Card title="AI and search bots on the site (last 7 days)" testId="ai-bot-week">
       <p className="small muted">Counted by the name the bot gives itself, so a look-alike can be in the count.</p>
-      {bots.length ? <Table rows={bots as unknown as R[]} rowKey={(r) => String(r.bot)} cols={[{ key: 'bot', label: 'Bot', render: (r) => String(r.bot) }, { key: 'hits', label: 'Pages read', num: true },
+      {bots.length ? <Table order="totals by bot" rows={bots as unknown as R[]} rowKey={(r) => String(r.bot)} cols={[{ key: 'bot', label: 'Bot', render: (r) => String(r.bot) }, { key: 'hits', label: 'Pages read', num: true },
         { key: 'ok', label: 'Answered 200', num: true }, { key: 'e5xx', label: 'Server errors', num: true }, { key: 'last', label: 'Last seen', render: (r) => t(r.last) }]} />
         : <p className="small muted">No bot seen yet. Counting starts when the website with this change is live.</p>}
     </Card>

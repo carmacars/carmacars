@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -121,7 +122,7 @@ export function Unmatched({ v, page, admin }: { v: UnmatchedView; page: string; 
       <p className="small">{v.counts.manual} recorded by hand ({$(v.counts.manual_cents)}) · {v.counts.bank} bank deposits · {v.counts.airwallex} Airwallex payments not on a booking.
         {' '}<Link prefetch={false} className="link" href={`${page}?tab=record`}>Record a payment</Link> · <Link prefetch={false} className="link" href={`${page}?tab=unmatched&status=set_aside`}>Set aside</Link></p>
       <section className="pt-card adm-card"><h2 className="d4">Recorded by hand</h2>
-        {shown.length === 0 ? <p className="muted">Nothing waiting.</p> : <ul className="stack adm-list">{shown.map((r) => (
+        {shown.length === 0 ? <p className="muted">Nothing waiting.</p> : <ul className="stack adm-list">{newestFirst(shown, 'received_on').map((r) => (
           <li key={r.id} className="stack">
             <p><b>{$(r.left_cents)}</b>{r.left_cents !== r.amount_cents ? ` left of ${$(r.amount_cents)}` : ''} · {METHOD[r.method] ?? r.method}{r.reference ? ` ${r.reference}` : ''} · {r.received_on}
               {r.payer_name ? ` · from ${r.payer_name}` : ''}{r.received_by ? ` · received by ${r.received_by}` : ''}{r.note ? ` · ${r.note}` : ''}{r.set_aside_reason ? ` · ${r.set_aside_reason}` : ''}</p>
@@ -130,12 +131,12 @@ export function Unmatched({ v, page, admin }: { v: UnmatchedView; page: string; 
           </li>))}</ul>}
       </section>
       {(v.etransfers_set_aside?.length ?? 0) > 0 && <section className="pt-card adm-card"><h2 className="d4">e-Transfer notices set aside</h2>
-        <ul className="stack adm-list">{v.etransfers_set_aside!.map((e) => (
+        <ul className="stack adm-list">{newestFirst(v.etransfers_set_aside!, 'sent_at').map((e) => (
           <li key={e.receipt_number} className="stack"><p><b>{$(e.amount_cents)}</b> · {e.receipt_number}{e.sender_name ? ` · from ${e.sender_name}` : ''}{e.sent_at ? ` · ${e.sent_at.slice(0, 10)}` : ''}{e.reason ? ` · ${e.reason}` : ''}</p>
             <SetAsideNotice e={e} page={page} /></li>))}</ul>
       </section>}
       <section className="pt-card adm-card"><h2 className="d4">Bank deposits not matched</h2>
-        {v.bank.length === 0 ? <p className="muted">None.</p> : <><ul className="adm-list">{v.bank.map((b) => <li key={b.id}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</li>)}</ul>
+        {v.bank.length === 0 ? <p className="muted">None.</p> : <><ul className="adm-list">{newestFirst(v.bank, 'posted_on').map((b) => <li key={b.id}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</li>)}</ul>
           <p className="small"><Link prefetch={false} className="link" href={`${page}?tab=bank&status=unmatched`}>Match them on Bank lines</Link></p></>}
       </section>
       <section className="pt-card adm-card"><h2 className="d4">Airwallex payments not on a booking</h2>

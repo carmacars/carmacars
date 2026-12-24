@@ -26,7 +26,7 @@ export default async function CallFlags({ searchParams }: { searchParams: Promis
       purpose="Calls and texts with a phone number or risky words." />
     <Tiles items={[{ k: 'To review', v: x.open, warn: x.open > 0 }, { k: 'Texts blocked', v: x.rows.filter((r) => r.blocked).length }]} />
     <Card title="Flags" testId="call-flags" aside={<Link prefetch={false} className="link small" href={sp.all === '1' ? '/admin/call-flags' : '/admin/call-flags?all=1'}>{sp.all === '1' ? 'Recent only' : 'Show all'}</Link>}>
-      <Table<R> rows={x.rows as unknown as R[]} rowKey={(r) => String(r.id)} empty="Nothing flagged." cols={[
+      <Table<R> list="call-flags" rows={x.rows as unknown as R[]} rowKey={(r) => String(r.id)} empty="Nothing flagged." cols={[
         { key: 'at', label: 'When', render: (r) => d(r.at) }, { key: 'staff', label: 'Salesperson' },
         { key: 'category', label: 'Why', className: 'wrap', render: (r) => <><Badge s={r.reviewed_at ? 'closed' : 'pending'}>{CATEGORY[String(r.category)] ?? String(r.category)}</Badge>{r.source === 'text' ? <span className="small muted"> text, not sent</span> : null}</> },
         { key: 'line', label: 'The line', className: 'wrap', render: (r) => <><q>{String(r.line)}</q>{r.speaker === 'unknown' ? <><br /><span className="small muted">The transcript does not say who spoke.</span></> : null}</> },
@@ -35,7 +35,7 @@ export default async function CallFlags({ searchParams }: { searchParams: Promis
     </Card>
     <Card title="Words that flag a call" testId="call-flag-words" aside={<Act action="call_flag_word" label="Add a word" variant="primary" refresh={refresh} done="Added." testId="cf-word-add"
       fields={[{ name: 'phrase', label: 'Word or phrase', type: 'text', required: true }, { name: 'category', label: 'Category', type: 'select', required: true, options: CATS }]} />}>
-      <Table<R> rows={x.words as unknown as R[]} rowKey={(r) => String(r.id)} empty="No words yet." cols={[
+      <Table<R> order="settings: words by category" rows={x.words as unknown as R[]} rowKey={(r) => String(r.id)} empty="No words yet." cols={[
         { key: 'phrase', label: 'Word or phrase' }, { key: 'category', label: 'Category', render: (r) => CATEGORY[String(r.category)] ?? String(r.category) },
         { key: 'active', label: '', render: (r) => <Act action="call_flag_word" payload={{ id: r.id, active: !r.active }} label={r.active ? 'Switch off' : 'Switch on'} variant="quiet" refresh={refresh} done="Saved." /> }]} />
     </Card>

@@ -50,7 +50,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
         const items = d.drafts.filter((x) => x.slot_date === day);
         return (
           <Card key={day} title={label(day)} testId={`ads-day-${day}`}>
-            {items.length === 0 ? <p className="small muted">No draft for this day.</p> : items.map((x) => {
+            {items.length === 0 ? <p className="small muted">No draft for this day.</p> : /* order: the day's drafts by time */ items.map((x) => {
               const [tone, words] = STATUS[x.status] ?? ['draft', x.status];
               return (
                 <article key={x.id} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: '0.75rem' }} data-testid={`ads-draft-${x.kind}`}>

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
@@ -157,7 +158,7 @@ function HoursForm({ v, onDone }: { v: MeetingsPage; onDone: (m: Msg) => void })
     <Card title="My meeting hours" testId="meeting-hours">
       <p className="small">{v.hours.length ? 'People can book you inside these hours only (Toronto time).' : 'Not set yet: people can book you Monday to Friday, 9 am to 5 pm. Set your own below.'}</p>
       <div className="stack" style={{ gap: 'var(--s-2)' }}>
-        {rows.map((r, i) => (
+        {/* order: the weekdays */ rows.map((r, i) => (
           <div key={r.weekday} className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'center' }}>
             <label className="row small" style={{ gap: 'var(--s-2)', minWidth: '8rem' }}><input type="checkbox" checked={r.on} onChange={(e) => set(i, { on: e.target.checked })} />{WEEKDAYS[i]}</label>
             {r.on && <><DateInput type="time" value={r.from} onChange={(e) => set(i, { from: e.target.value })} aria-label={`${WEEKDAYS[i]} from`} />
@@ -189,7 +190,7 @@ export function MeetingsDesk({ v, portal, lead, withId = null }: { v: MeetingsPa
       {v.past.length > 0 && (
         <Card title="Last 30 days" testId="meetings-past">
           <ul className="stack small" style={{ margin: 0, paddingLeft: 'var(--s-4)' }}>
-            {v.past.map((m) => <li key={m.id}>{m.title}: {span(m.starts_at, m.ends_at)}</li>)}
+            {newestFirst(v.past, 'starts_at').map((m) => <li key={m.id}>{m.title}: {span(m.starts_at, m.ends_at)}</li>)}
           </ul>
         </Card>
       )}

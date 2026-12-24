@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { ProblemMsg } from '@/components/ui/Alerts';
 import { useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -80,7 +81,7 @@ export function ManualPaymentList({ rows, canVoid, docBase = '/admin/documents',
   if (!rows?.length) return null;
   return (
     <ul className="mr-list" data-testid="manual-payments">
-      {rows.map((m) => (
+      {newestFirst(rows, 'received_on').map((m) => (
         <li key={m.id} className={m.voided_at ? 'is-void' : undefined}>
           <span><b>{money(m.amount_cents, { cents: true })}</b> by {m.method_label} on {day(m.received_on)}{m.reference ? `, ref. ${m.reference}` : ''}{m.recorded_by_name ? `. Recorded by ${m.recorded_by_name}` : ''}{m.note ? `. ${m.note}` : ''}</span>
           {m.proof_document_id && <a className="link small" href={`${docBase}/${m.proof_document_id}`} target="_blank" rel="noreferrer">Proof</a>}
@@ -165,7 +166,7 @@ export function PaperSignatureList({ rows, canVoid, docBase = '/admin/documents'
   if (!rows?.length) return <p className="small muted">No paper signatures recorded.</p>;
   return (
     <ul className="mr-list" data-testid="paper-signatures">
-      {rows.map((p) => (
+      {newestFirst(rows, 'signed_on').map((p) => (
         <li key={p.id} className={p.voided_at ? 'is-void' : undefined}>
           <span><b>{p.title}</b>{p.vehicle_name ? `, ${p.vehicle_name}` : ''}: signed by {p.signer_name} on {day(p.signed_on)}{[p.witness_1_name, p.witness_2_name].filter(Boolean).length ? `, witnessed by ${[p.witness_1_name, p.witness_2_name].filter(Boolean).join(' and ')}` : ''}{p.recorded_by_name ? `. Recorded by ${p.recorded_by_name}` : ''}{p.note ? `. ${p.note}` : ''}</span>
           {p.document_id && <a className="link small" href={`${docBase}/${p.document_id}`} target="_blank" rel="noreferrer">Scan</a>}

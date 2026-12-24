@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { color, font, radius, space, type } from '@/theme';
@@ -90,7 +91,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
       {stale.length > 0 ? (
         <View testID="bn-stale">
           <Head title="Ended, never closed" count={stale.length} note="Booked, no check-in recorded, and the car has gone out again since. Close records the pickup and the return at the booked times; add the photos later." />
-          {stale.map((r) => (
+          {newestFirst(stale, 'return_at').map((r) => (
             <Card key={r.booking_id} testID={`bn-stale-${r.number}`}>
               <Time big={day(r.return_at)} small={`${day(r.booked_pickup_at)} to ${day(r.return_at)}`} late={false} />
               <CarLine car={r.car} number={r.number} href={href(r.number)} ctx={ctx} />

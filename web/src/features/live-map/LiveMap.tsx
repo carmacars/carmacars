@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { intentLine } from '@/features/intent/model';
 import './live-map.css';
 import Link from '@/components/Link';
@@ -318,7 +319,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
           <section className="lm-feed" aria-label="Live feed">
             <h2 className="lm-h">Live</h2>
             <ol className="lm-feed__list" data-testid="lm-cards">
-              {feed.map((p) => (
+              {newestFirst(feed, 'at').map((p) => (
                 <li key={`${p.id}:${p.at}`} style={{ ['--c' as string]: colourOf(p) }} data-testid="lm-feed-row">
                   <button type="button" className="lm-feed__btn" onClick={() => openCard(p.id)}>
                     <span className="lm-dot" aria-hidden="true" />
@@ -379,7 +380,7 @@ function TeamNow({ v }: { v: MapView | null | undefined }) {
   return (
     <div className="lm-team" data-testid="lm-team">
       {v.working.length > 0 && <section aria-label="Working now"><p className="lm-kpi__k">Working now ({v.working.length})</p>
-        <ul>{v.working.map((w) => <li key={`${w.name}-${w.since}`}>{w.name} <span className="lm-quiet">{w.role}, since {since(w.since)}</span></li>)}</ul></section>}
+        <ul>{/* order: the people on shift */ v.working.map((w) => <li key={`${w.name}-${w.since}`}>{w.name} <span className="lm-quiet">{w.role}, since {since(w.since)}</span></li>)}</ul></section>}
       {v.leaderboard.length > 0 && <section aria-label="Sales this week"><p className="lm-kpi__k">Sales this week</p>
         <ol>{v.leaderboard.map((l) => <li key={l.name}>{l.name} <span className="lm-quiet">{l.bookings} booking{l.bookings === 1 ? '' : 's'}</span></li>)}</ol></section>}
     </div>
@@ -533,7 +534,7 @@ function LeadTable({ pins, now, cap, onLocate }: { pins: Pin[]; now: number; cap
         <caption>Leads: {pins.length}{cap ? `, the newest ${cap}` : ''}, the last 30 days and everything current. Press a row for its signals.</caption>
         <thead><tr>{head('stage', 'Stage')}{head('who', 'Name')}{head('city', 'City', 'lm-hide-s')}{head('score', 'Score', 'num')}{head('reason', 'Top reason', 'lm-hide-m')}{head('car', 'Car', 'lm-hide-m')}{head('at', 'Last seen', 'num')}</tr></thead>
         <tbody>
-          {rows.map((p) => {
+          {/* order: the column the person sorts by */ rows.map((p) => {
             const isOpen = open === p.id, href = p.booking_number ? `/admin/bookings/${encodeURIComponent(p.booking_number)}` : p.owner_id && p.roles.includes('owner') && !p.roles.includes('renter') ? `/admin/owners/${p.owner_id}` : p.renter_id ? `/admin/renters/${p.renter_id}` : null;
             return (
               <Fragment key={p.id}>

@@ -47,7 +47,7 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
       chips={{ name: 'stage', label: 'Stage', value: sp.stage ?? '', options: [['', 'All'], ['on_rent', 'On rent'], ['returned', 'To invoice'], ['invoiced', 'Invoiced'], ['negotiating', 'Negotiating'], ['approved', 'Approved']] }} />
     {sp.claim_status ? <p className="small" data-testid="ins-status-filter">Only {claimStatusLine(sp.claim_status, null, null).toLowerCase()}. <Link prefetch={false} className="link" href={href}>Show all</Link></p> : null}
     {sp.aging ? <p className="small" data-testid="ins-aging-filter">Outstanding for {sp.aging} days or more. <Link prefetch={false} className="link" href={href}>Show all</Link></p> : null}
-    <Table<InsRow> testId="ins-list" rows={data.rows} rowKey={(r) => r.booking_number} caption="Insurance replacements"
+    <Table<InsRow> list="insurance-rentals" testId="ins-list" rows={data.rows} rowKey={(r) => r.booking_number} caption="Insurance replacements"
       empty="No insurance replacement here. Add one with Add an insurance replacement."
       cols={([
         { key: 'claim_number', label: 'Claim', render: (r) => <span className="stack"><Link prefetch={false} className="link" href={open(r)} data-testid="ins-open">{r.claim_number || r.booking_number}</Link>

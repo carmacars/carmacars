@@ -405,3 +405,30 @@ update staff_profiles set is_active = false where user_id = test.id('field_frank
 select test.login(test.id('field_frank'));
 select test.eq('a field worker whose profile is ended sees no jobs', test.visible('select * from field_jobs') + test.visible('select * from field_job_details'), 0::bigint);
 select test.logout();
+
+-- ------------------------------------------------------------------ REQ-1336 (7558): the sort a person chose for a list
+insert into referral_partners (id, kind, business_name, contact_name, email, referral_code) values (test.id('ls_partner'), 'body_shop', 'Sorted Collision', 'Pat Sorted', 'ls.partner@example.test', 'LSPART1');
+select public.list_sort_save(test.id('va_flo'), 'payments', 'oldest');
+select public.list_sort_save(test.id('va_flo'), 'payments', 'az');
+select public.list_sort_save(test.id('va_sal'), 'leads', 'priority');
+select public.list_sort_save(null, 'referral-portal-earnings', 'oldest', test.id('ls_partner'));
+select test.eq('list sorts: the last choice stands, one row a person and list', public.my_list_sorts(test.id('va_flo')), '{"payments": "az"}'::jsonb);
+select test.eq('list sorts: another person''s choice is not mine', public.my_list_sorts(test.id('va_sal')), '{"leads": "priority"}'::jsonb);
+select test.eq('list sorts: a partner reads only the partner''s own', public.my_list_sorts(null, test.id('ls_partner')), '{"referral-portal-earnings": "oldest"}'::jsonb);
+select test.eq('list sorts: nobody and two people at once read nothing', public.my_list_sorts(null)::text || public.my_list_sorts(test.id('va_flo'), test.id('ls_partner'))::text, '{}{}');
+select test.throws('list sorts: only the sorts a list can have', format($$select public.list_sort_save(%L, 'payments', 'random')$$, test.id('va_flo')), 'Not a list or a sort');
+select test.throws('list sorts: a list id is a short word', format($$select public.list_sort_save(%L, 'x; drop table users', 'oldest')$$, test.id('va_flo')), 'Not a list or a sort');
+select test.throws('list sorts: a choice is somebody''s', $$select public.list_sort_save(null, 'payments', 'oldest')$$, 'Not a list or a sort');
+select test.throws('list sorts: a choice is not two people''s', format($$select public.list_sort_save(%L, 'payments', 'oldest', %L)$$, test.id('va_flo'), test.id('ls_partner')), 'Not a list or a sort');
+select test.login(test.id('va_flo'));
+select test.throws('list sorts: the browser cannot read the table, not even one''s own', 'select * from list_sorts', 'permission denied');
+select test.throws('list sorts: the browser cannot write it', format($$insert into list_sorts (user_id, list, sort) values (%L, 'tolls', 'oldest')$$, test.id('va_flo')), 'permission denied');
+select test.throws('list sorts: the browser cannot ask for a person''s', format('select public.my_list_sorts(%L)', test.id('va_sal')), 'permission denied');
+select test.throws('list sorts: the browser cannot save for a person', format($$select public.list_sort_save(%L, 'leads', 'oldest')$$, test.id('va_sal')), 'permission denied');
+select test.logout();
+set role anon;
+select test.throws('list sorts: a visitor cannot read them', 'select public.my_list_sorts(null)', 'permission denied');
+reset role;
+delete from referral_partners where id = test.id('ls_partner');
+select test.eq('list sorts: a partner''s choices go with the partner', (select count(*) from list_sorts where partner_id is not null), 0::bigint);
+delete from list_sorts;

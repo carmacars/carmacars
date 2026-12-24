@@ -7,6 +7,8 @@ import { space, type } from '@/theme';
 import { Badge, Busy, Button, Card, Chip, Empty, Failed, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
+import { SortPick, useListSort } from '@/ui/sorted-list';
+import { LEAD_SORTS } from '../../../../web/src/features/sales-leads/model.ts';
 
 // Leads for Sales: the pool and my own, claimed with one tap (the database holds the claim rules and the cap). Phone
 // numbers are masked exactly as on the site; calling and texting go through the platform from the lead's screen.
@@ -20,7 +22,8 @@ export default function LeadsTab() {
   const router = useRouter();
   const [view, setView] = useState('open');
   const q = VIEWS.find(([k]) => k === view)![2];
-  const list = useLoad<Leads>(`sales.leads:${view}`, () => api.call('sales.leads', { query: q }) as Promise<{ ok: true; data: Leads } | { ok: false; code: string; message: string }>);
+  const [sort, setSort] = useListSort('leads', LEAD_SORTS);
+  const list = useLoad<Leads>(`sales.leads:${view}:${sort}`, () => api.call('sales.leads', { query: { ...q, sort } }) as Promise<{ ok: true; data: Leads } | { ok: false; code: string; message: string }>);
   const { busy, error, act } = useAct();
   const claim = async (id: string) => { const r = await act(id, () => api.call('sales.leadAct', { body: { action: 'lead_claim', p: { lead: id } } })); if (r.ok) list.reload(); };
   if (list.loading) return <Busy label="Loading leads" />;
@@ -32,6 +35,7 @@ export default function LeadsTab() {
   return (
     <PullActions onRefresh={list.reload} refreshing={list.refreshing} actions={tray} testID="leads">
       <Wrap style={{ marginBottom: space.md }}>{VIEWS.map(([k, label]) => <Chip key={k} label={label} on={view === k} onPress={() => setView(k)} />)}</Wrap>
+      <SortPick value={sort} options={LEAD_SORTS} onChange={setSort} />
       <Small style={{ marginBottom: space.md }}>You hold {d.mine_active} of {d.max_active} leads{list.data.dashboard ? ` · ${list.data.dashboard.open_pool} in the pool · ${list.data.dashboard.today.won} won today` : ''}</Small>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {!d.rows.length ? <Empty title="No leads here" body="New leads arrive as alerts when Leads alerts are on in Profile." /> : null}

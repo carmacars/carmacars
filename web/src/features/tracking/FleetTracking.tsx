@@ -163,7 +163,7 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
       <section className="ft-sec" aria-label="Trips by booking" data-testid="ft-trips">
         {view?.bookings.length ? <div className="ft-scroll"><table className="ft-table">
           <thead><tr><th scope="col">Booking</th><th scope="col">Car</th><th scope="col" className="num">Km</th><th scope="col" className="num">Top speed</th><th scope="col">Last trip</th></tr></thead>
-          <tbody>{view.bookings.map((b) => {
+          <tbody>{/* order: the booking with the latest trip first */ view.bookings.map((b) => {
             const last = b.list[0]!;
             return (
               <tr key={b.booking_id + (b.demo ? 'd' : '')}>

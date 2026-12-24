@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { OnboardingPipeline } from '@/features/staff-onboarding/Pipeline';
@@ -80,7 +81,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
       {fieldCalls.length > 0 && <FieldCallsCard calls={fieldCalls} />}
       <Filters base={`${base}?tab=calls`} name="day" value={s.day} sp={sp} options={(s.days.length ? s.days : [s.day]).map((x) => [x, `${d(x)}${x === s.today ? ' (today)' : ''}`] as [string, string])} />
       <Card title={`Calls on ${d(s.day)} (${s.calls.length})`} testId="hiring-calls" aside={<span className="small muted">{s.free} open slots left</span>}>
-        <Table<App & R> rows={s.calls as Array<App & R>} rowKey={(x) => x.id} empty="No calls booked on this day." cols={[
+        <Table<App & R> order="a day's calls by time" rows={s.calls as Array<App & R>} rowKey={(x) => x.id} empty="No calls booked on this day." cols={[
           { key: 'slot_starts_at', label: 'Time (Toronto)', render: (x) => (x.slot_starts_at ? fmtSlot(x.slot_starts_at, undefined, false) : '') },
           { key: 'full_name', label: 'Candidate', render: (x) => <Link prefetch={false} className="link" href={`${base}/${x.id}`}>{x.full_name}</Link> },
           { key: 'role', label: 'Role' }, { key: 'score', label: 'Screen', num: true },
@@ -94,7 +95,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
           { key: 'act', label: '', render: (x) => <Link prefetch={false} className="btn btn--primary btn--sm" href={`${base}/${x.id}#rubric`} data-testid={`start-${x.id}`}>{x.status === 'booked' ? 'Start' : 'Open'}</Link> }]} />
       </Card>
       {(s.unconfirmed ?? []).length > 0 && <Card title="Cancelled: not confirmed" testId="hiring-unconfirmed">
-        <ul className="small">{s.unconfirmed!.map((u) => <li key={u.id}><Link prefetch={false} className="link" href={`${base}/${u.id}`}>{u.full_name}</Link> ({u.role}), {t(u.cancelled_at)}: they can book again from their link.</li>)}</ul>
+        <ul className="small">{newestFirst(s.unconfirmed!, 'cancelled_at').map((u) => <li key={u.id}><Link prefetch={false} className="link" href={`${base}/${u.id}`}>{u.full_name}</Link> ({u.role}), {t(u.cancelled_at)}: they can book again from their link.</li>)}</ul>
       </Card>}
       <p className="small muted">The in-person roles are called by phone and the remote roles meet by video, whatever the day says. A remote candidate confirms the call from an email 24 hours before; unconfirmed calls are cancelled.</p>
       <p className="small muted">Start opens the candidate with the rubric beside the call guide. Scores save as you go; the interview score, final score and rank fill in by themselves.</p></>);
@@ -105,7 +106,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
       {s.roles.length === 0 && <p className="muted" data-testid="hiring-shortlist-empty">No interviews scored yet. Score a call and it shows here, ranked.</p>}
       {s.roles.map((r) => (
         <Card key={r.slug} title={r.title} testId={`shortlist-${r.slug}`}>
-          <Table<App & R> sort={false} rows={r.rows} rowKey={(x) => x.id} cols={[
+          <Table<App & R> order="a ranking, best score first" rows={r.rows} rowKey={(x) => x.id} cols={[
             { key: 'rank', label: 'Rank', num: true }, { key: 'full_name', label: 'Candidate', render: (x) => <Link prefetch={false} className="link" href={`${base}/${x.id}`}>{x.full_name}</Link> },
             { key: 'score', label: 'Screening', num: true }, { key: 'interview_score', label: 'Interview', num: true }, { key: 'final_score', label: 'Final (40/60)', num: true },
             { key: 'decision', label: 'Decision', render: (x) => (x.decision ? (DECISIONS.find(([k]) => k === x.decision)?.[1] ?? String(x.decision).replace('_', ' ')) : '') },
@@ -126,7 +127,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
     return (<>{head}{noDay}{tabs}
       <div className="row"><Act action="hiring_day_save" label="Add an interview day" variant="primary" testId="day-add" refresh={[base]} done="Day added with its slots." fields={dayFields()} /></div>
       <Card title="Interview days" testId="hiring-days">
-        <Table<Day & R> rows={data.days as Array<Day & R>} rowKey={(x) => x.id} empty="No interview day yet. Add one: candidates who pass are invited to book on it." cols={[
+        <Table<Day & R> order="interview days by date, the next one first" rows={data.days as Array<Day & R>} rowKey={(x) => x.id} empty="No interview day yet. Add one: candidates who pass are invited to book on it." cols={[
           { key: 'day', label: 'Day', render: (x) => d(x.day) }, { key: 'start_time', label: 'Hours', render: (x) => `${x.start_time} to ${x.end_time}` },
           { key: 'slot_minutes', label: 'Slots', render: (x) => `${x.slot_minutes} min + ${x.buffer_minutes} min break` },
           { key: 'mode', label: 'How', render: (x) => (x.mode === 'video' ? 'Video' : 'Phone') }, { key: 'roles', label: 'Roles', className: 'wrap', render: (x) => x.roles.join(', ') },
@@ -187,7 +188,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
     <ListFilters id="admin-hiring" base={`${base}?tab=pipeline`} sp={sp} chips={{ name: 'status', label: 'Status', options: STATUS_FILTERS.filter(([v]) => ['', 'open', 'invited', 'booked', 'interviewed'].includes(v)) }}
       kept={['role', 'source', 'min_score']} />
     <Card title={`Applications (${data.applications.length})`} testId="hiring-apps">
-      <Table<App & R> defaultSort="newest" rows={data.applications as Array<App & R>} rowKey={(x) => x.id} empty="No applications match." cols={[
+      <Table<App & R> list="hiring" rows={data.applications as Array<App & R>} rowKey={(x) => x.id} empty="No applications match." cols={[
         { key: 'full_name', label: 'Candidate', render: (x) => <span><Link prefetch={false} className="link" href={`${base}/${x.id}`} data-testid={`app-${x.email ?? x.id}`}>{x.full_name}</Link>
           {x.referred_from && <span className="cr-sub">Referred from another role</span>}{x.referral_application && <span className="cr-sub">Applied for {x.referred_role} too</span>}</span> },
         { key: 'role', label: 'Role' },

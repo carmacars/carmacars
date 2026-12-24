@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import './old-photos.css';
 import Link from '@/components/Link';
 import { SegTabs } from '@/components/ui';
@@ -30,7 +31,7 @@ export async function OldPhotos({ userId, aal, base, sp, lead = false }: { userI
   if (mine) {
     const t = await door<Tagged>(userId, 'ops_read', 'catchup_tagged', {}, aal).catch(() => null);
     return <>{tabs}{!t ? <p className="alert alert--error" role="alert"><span>The list did not load. Try again in a moment.</span></p>
-      : t.rows.length ? <ul className="op-rows" data-testid="op-mine">{t.rows.map((r) => (
+      : t.rows.length ? <ul className="op-rows" data-testid="op-mine">{newestFirst(t.rows, 'at').map((r) => (
         <li key={`${r.booking_id}-${r.kind}`}><Link prefetch={false} className="op-row" href={`${base}?booking=${encodeURIComponent(r.booking_number)}`}>
           {r.plate ? <span className="op-plate">{r.plate}</span> : <span className="op-plate is-none">No plate</span>}
           <span className="op-row__main"><b>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'} {r.booking_number}</b><span className="op-sub">{[r.car, at(r.at)].filter(Boolean).join(', ')}</span>
@@ -66,7 +67,7 @@ export async function OldPhotos({ userId, aal, base, sp, lead = false }: { userI
       </form>
       <p className="op-note">Every booking picked up or returned in the last {list.days} days, newest first, whoever handled it.{list.rows.length >= SHOWN ? ` The newest ${SHOWN} are shown: search for an older one.` : ''}</p>
       {list.rows.length ? <ul className="op-rows" data-testid="op-rows">
-        {list.rows.map((r) => (
+        {newestFirst(list.rows, 'pickup_at').map((r) => (
           <li key={r.booking_id}>
             <Link prefetch={false} className="op-row" href={`${base}?booking=${encodeURIComponent(r.booking_number)}`} data-testid={`op-row-${r.booking_number}`}>
               {r.plate ? <span className="op-plate">{r.plate}</span> : <span className="op-plate is-none">No plate</span>}

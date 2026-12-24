@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -56,7 +57,7 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
         {open.length === 0 ? <p className="small muted">Every ended trip is closed.</p> : (
           <div className="adm-table-wrap"><table className="adm-table" data-testid="ended-table">
             <thead><tr><th><input type="checkbox" aria-label="Tick every trip" checked={all} onChange={() => setSel(all ? [] : open.map((r) => r.booking_id))} /></th><th>Booking</th><th>Now</th><th>Car</th><th>Renter</th><th>Return due</th><th>Deposit</th></tr></thead>
-            <tbody>{open.map((r) => (
+            <tbody>{newestFirst(open, 'return_at').map((r) => (
               <tr key={r.booking_id}>
                 <td><input type="checkbox" aria-label={`Tick ${r.booking_number}`} checked={sel.includes(r.booking_id)} onChange={() => toggle(r.booking_id)} data-testid={`ended-tick-${r.booking_number}`} /></td>
                 <td><Link prefetch={false} className="link" href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`}>{r.booking_number}</Link></td>

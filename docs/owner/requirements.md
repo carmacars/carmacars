@@ -14267,12 +14267,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 
 ### REQ-1336 Every list shows newest first and remembers the chosen sort (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 20. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: all portal lists default to newest first.
-- Proof: none yet; build state not checked in code
-- Test: GAP
+- Proof: every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/server/list-sorts.ts, web/src/app/api/list-sort/route.ts and supabase/migrations/7558_req1336_list_sorts.sql; the app in apps/carmacars-native/src/ui/sorted-list.tsx
+- Test: web/src/features/sales-leads/model.test.ts (every list id opens newest first; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)
+- Live check: sql select to_regclass('public.list_sorts') is not null and not has_table_privilege('anon', 'public.list_sorts', 'select')
 - Done when: each list in every portal opens newest first, keeps a Sort control and remembers it.
 
 ### REQ-1337 Hot leads show why and alert the salesperson on shift (Dec 24 2026)

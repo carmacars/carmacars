@@ -330,7 +330,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
             for (const it of items) { const k = dayHead(it.at); const g = days_[days_.length - 1]; if (g && g[0] === k) g[1].push(it); else days_.push([k, [it]]); }
             return days_.map(([k, list]) => (
               <section key={k} className="mcal__aday"><h3>{k}</h3>
-                <ul>{list.map(({ v, e, j }) => {
+                <ul>{/* order: a day's schedule by time */ list.map(({ v, e, j }) => {
                   if (j) { const l = jobLabel(j); const src = j.type === 'block' ? v.entries.find((x) => x.type === 'block' && x.id === j.id) : undefined; return (
                     <li key={`job${j.type}${j.id}`}><button type="button" className="mcal__acard" data-kind={`job-${l.kind}`} onClick={() => setSel(src ? { entry: src } : { job: j })} data-testid={`agenda-job-${l.kind}`}>
                       <span className="mcal__atime"><b>{hm(l.done && j.done_at ? j.done_at : j.starts_at)}</b><span>{l.done ? (l.kind === 'checkout' ? 'came back' : 'done') : 'due'}</span></span>
@@ -366,7 +366,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
             {vehicles.length === 0 && <div className="mcal__empty" data-testid="cal-empty"><p className="adm-empty">{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</p>
               {dirty && <button className="btn btn--ghost btn--sm" type="button" onClick={clear}>Clear the search and filters</button>}</div>}
             {win.before > 0 && <div style={{ height: win.before }} aria-hidden="true" />}
-            {rows.slice(win.start, win.end).map((r) => { if (r.kind === 'group') return (
+            {/* order: a calendar */ rows.slice(win.start, win.end).map((r) => { if (r.kind === 'group') return (
               <div key={r.key} className="mcal__group" data-row={r.key} data-testid="cal-group-row">
                 <button type="button" className="mcal__gbtn" aria-expanded={r.open} onClick={() => fold(r.key.slice(2))} data-testid={`cal-group-${r.label}`}>
                   <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -380,15 +380,15 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
                   style={{ minHeight: L.height }}
                   onDoubleClick={(ev) => { const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setSel({ vehicle: v, at: snap(from + (ev.clientX - r.left) / pxPerMs) }); }}>
                   {/* r48: what takes the car, tinted across the row, so white is free */}
-                  {v.entries.filter(takes).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
+                  {/* order: a calendar */ v.entries.filter(takes).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
                     if (e0 <= from || s0 >= from + days * DAY) return null; const p = pos(s0, e0);
                     return <span key={`busy${e.type}${e.id}`} className={`mcal__busy is-${busyKind(e)}`} style={{ left: p.left, width: p.width }} aria-hidden="true" />; })}
                   {/* r48 (2961): an open offer or an accepted booking not paid yet, a light hatched hold until it ends */}
-                  {v.entries.filter((e) => holding(e, now)).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
+                  {/* order: a calendar */ v.entries.filter((e) => holding(e, now)).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
                     if (e0 <= from || s0 >= from + days * DAY) return null; const p = pos(s0, e0);
                     return <span key={`hold${e.id}`} className="mcal__busy is-hold" style={{ left: p.left, width: p.width }} aria-hidden="true" data-testid="cal-hold" />; })}
                   {now >= from && now <= from + days * DAY && <span className="mcal__now" style={{ left: (now - from) * pxPerMs }} aria-hidden="true" />}
-                  {v.entries.map((e) => {
+                  {/* order: a calendar */ v.entries.map((e) => {
                     // r48 ops: field jobs and the post-trip cleaning are named chips under the bars (below)
                     if (e.type === 'field_job' || isCleaningJob(e)) return null;
                     const s = new Date(e.starts_at).getTime(); const en = e.ends_at ? new Date(e.ends_at).getTime() : from + days * DAY;

@@ -13,6 +13,7 @@ import { leadAct } from '@/server/actions/sales-leads';
 import { setShiftFeed } from '@/server/actions/shift-feed';
 import { staffRead } from '@/server/actions/staff-tools';
 import { FNS as ops } from './fns-ops';
+import { mySorts, saveListSort } from '@/server/list-sorts';
 import { photoUrl } from '@/lib/photo';
 
 // REQ-842 slice 5: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
@@ -51,6 +52,9 @@ export const FNS: Record<string, PortalFn> = {
   'settings.withdrawAccountDeletion': () => withdrawAccountDeletion(),
   'settings.staffRead': (p) => staffRead(p.what as never, p.p as Record<string, unknown>),
   'settings.saveNotifyPref': (p) => (p.user ? saveNotifyPrefFor(p.user as string, p.portal as never, p.change as never) : saveMyNotifyPref(p.portal as never, p.change as never)),
+  // REQ-1336: the sort a person chose for a list
+  'settings.listSorts': async () => ({ ok: true, data: await mySorts() }),
+  'settings.saveListSort': async (p) => ((await saveListSort(p)) ? { ok: true, data: null } : { ok: false, code: 'refused', message: 'Not saved.' }),
   'settings.savePartnerNotifyPref': (p) => savePartnerNotifyPref(p.id as string, p.key as string, p.change as never),
   // the website's phone route, with its Admin-only and no view-as gate (staff lines, the voice self check)
   'settings.staffLine': (p) => ops['ops.phoneDo']!(p.body as Record<string, unknown>),

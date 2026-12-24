@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { WIZ } from '@/features/booking/wizard-copy';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { signPayOf, signPayOpen } from '@/features/portal/sign-pay';
@@ -240,7 +241,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )}
       {openQ.length > 0 && (
         <section className="pu-panel pu-panel--next" id="questions" aria-labelledby="pt-q"><h2 className="pu-title" id="pt-q">A question from our team</h2>
-          {openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
+          {/* order: the questions in the order asked */ openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
         </section>
       )}
 
@@ -312,7 +313,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {b.drivers.length > 0 && <PortalCard id="pt-drivers" title="Drivers">
-            <ul className="pt-list">{b.drivers.map((d) => (
+            <ul className="pt-list">{/* order: the renter first, then the other drivers */ b.drivers.map((d) => (
               <li key={d.id} className="stack" style={{ gap: 'var(--s-2)' }}>
                 <div className="pt-card__head"><b>{d.full_name}</b><span className="small muted">{d.role === 'renter' ? 'Renter' : 'Additional driver'}</span></div>
                 <p className="small">{d.identity_verified_on ? 'Verified' : 'Not verified yet'}{d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}</p>
@@ -325,7 +326,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {(b.change_requests.length > 0 || b.extensions.length > 0) && (
             <PortalCard id="pt-changes" title="Changes and extensions">
               {b.change_requests.map((c) => <div key={c.id} className="pt-msg"><p><b>Change:</b> {CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}{c.decline_reason ? `. ${c.decline_reason}` : ''}</p><ChangeRequestActions number={b.booking_number} id={c.id} status={c.status} /></div>)}
-              {b.extensions.map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
+              {newestFirst(b.extensions, 'requested_at').map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
@@ -349,10 +350,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </PortalCard>}
           <Messages key={sp.ask ?? 'none'} number={b.booking_number} thread={thread} prefill={sp.ask ? ASK[sp.ask] : undefined} />
           <PortalCard id="documents" title="Documents" testId="booking-documents">
-            {b.documents.length ? <DocumentList plain>{b.documents.filter((d) => !d.purged).map((d) => (
+            {b.documents.length ? <DocumentList plain>{newestFirst(b.documents.filter((d) => !d.purged), 'created_at').map((d) => (
               <DocumentRow key={d.id} badge={BADGE[d.kind] ?? 'PDF'} external title={d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title} meta={when(d.created_at, false)} href={`/account/documents/${d.id}`} linkTestId={`doc-${d.kind}`} />
             ))}</DocumentList> : files.length ? null : <p className="muted small">Your agreement, receipts and statements appear here.</p>}
-            {files.length > 0 && <DocumentList plain testId="generated-files">{files.map((f) => (
+            {files.length > 0 && <DocumentList plain testId="generated-files">{newestFirst(files, 'at').map((f) => (
               <DocumentRow key={`${f.kind}:${f.key}`} external title={f.title} meta={when(f.at, false)} href={`/files/${f.kind}/${f.key}`} linkTestId={`file-${f.kind}`} />
             ))}</DocumentList>}
           </PortalCard>
@@ -367,7 +368,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <Disclosure summary={b.status === 'requested' ? 'Estimated price (not final)' : 'Price details'} testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
               <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id))} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} totalLabel={b.link_due ? 'Due now' : b.status === 'confirmed' || b.status === 'on_rent' || b.status === 'returned' || b.status === 'closed' ? 'Paid at booking' : 'Due at booking'} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} />
             </Disclosure>}
-            {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{receipts.map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
+            {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{newestFirst(receipts, 'at').map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
           </MoneyCard>
         </aside>
       </div>

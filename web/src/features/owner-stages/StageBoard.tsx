@@ -15,10 +15,10 @@ export function StageBoard({ b, base, refresh }: { b: Board; base: '/admin' | '/
       <h2 className="d4" id="osb-h">Owners onboarding <span className="small muted">({b.cars.length})</span></h2>
       <p className="small muted">Every owner&apos;s car by step, how long it has waited and whose turn it is. A car waiting {b.stall_days} days or more is marked stalled; the Admins are alerted and the salesperson gets a To do.</p>
       {b.cars.length === 0 ? <p className="small" data-testid="os-board-empty">No owner is onboarding a car right now.</p> : <div className="osb">
-        {cols.map((c) => (
+        {/* order: the stages in turn */ cols.map((c) => (
           <section key={c.code} className="pt-card osb-col" aria-labelledby={`osb-${c.code}`} data-testid={`os-col-${c.code}`}>
             <h3 className="d5" id={`osb-${c.code}`}>{c.label} <span className="small muted">({c.cars.length})</span></h3>
-            {c.cars.length ? <ul className="osb-list">{c.cars.map((x) => (
+            {c.cars.length ? <ul className="osb-list">{/* order: the car waiting longest first */ c.cars.map((x) => (
               <li key={x.vehicle_id} className={`osb-card ${x.stalled ? 'osb-card--stalled' : ''}`} data-testid="os-board-car" data-guide="os-board-car" data-vehicle={x.vehicle_id} data-stalled={x.stalled ? 'yes' : 'no'}> 
                 <b><Link prefetch={false} className="link" href={`${base}/owners/${x.owner_id}`}>{x.owner_name}</Link></b>
                 <span className="small">{x.car}{x.plate ? `, ${x.plate}` : ''}</span>

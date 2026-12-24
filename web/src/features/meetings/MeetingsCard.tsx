@@ -22,7 +22,7 @@ export async function MeetingsCard({ userId }: { userId: string }) {
     <Card title={list.length === 1 ? 'Your meeting' : 'Your meetings'} testId="meetings-card" tone={open ? 'warn' : 'next'}
       aside={<Link prefetch={false} className="link small" href="/staff/meetings">All meetings</Link>}>
       <ul className="stack">
-        {list.map((m) => (
+        {/* order: the next meeting first */ list.map((m) => (
           <li key={m.id} className="row" data-testid={`meetings-card-${m.id.slice(0, 8)}`}>
             <span className="small"><b>{m.title}</b>, {span(m.starts_at, m.ends_at)}</span>
             {m.join_open

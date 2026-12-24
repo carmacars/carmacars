@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
@@ -57,7 +58,7 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
               {s.waiting.signers.map((g) => <Link key={g.id} prefetch={false} className="btn btn--ghost btn--sm" href={`/sign/agreement/${g.token}?in_person=1`} data-testid={`agreement-sign-here-${g.role}`}>{g.name.split(' ')[0]} signs on this device</Link>)}</span></span></div>}
           {s.pending && <p className="small muted" data-testid="agreement-pending">A new version ({KIND[s.pending.kind] ?? s.pending.kind}) is being made{s.job?.last_error ? `; the last try failed: ${s.job.last_error}` : '.'}</p>}
           <details data-testid="agreement-history"><summary className="link">Every version ({s.versions.length})</summary>
-            <ol className="stack" style={{ paddingLeft: '1.2rem' }} reversed>{s.versions.map((v) => (
+            <ol className="stack" style={{ paddingLeft: '1.2rem' }} reversed>{newestFirst(s.versions, 'created_at').map((v) => (
               <li key={v.id} className="small" data-testid={`agreement-version-${v.version_no}`}><b>Version {v.version_no}</b>, {KIND[v.kind] ?? v.kind}, {STATUS[v.status] ?? v.status}, {when(v.created_at)}{v.countersigned_name ? `, countersigned by ${v.countersigned_name}` : ''}{v.note ? `. ${v.note}` : ''}.
                 {openDocs && v.carmacars && <> <a className="link" href={`${docBase}/${v.carmacars}`} target="_blank" rel="noreferrer">CarmaCars</a></>}{openDocs && v.blindspot && <> · <a className="link" href={`${docBase}/${v.blindspot}`} target="_blank" rel="noreferrer">Blind Spot</a></>}
                 {v.changes.length > 0 && <ul>{v.changes.map((c, i) => c.key?.startsWith('wording.')

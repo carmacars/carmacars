@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { Info } from '@/features/forms/Info';
 import { lineHelp } from '@/features/offers/help';
 import { useState, useTransition } from 'react';
@@ -99,7 +100,7 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="bf-msg"><span>{msg.text}</span></p>}
       {withBalance && x.parts && <BalanceActions booking={x.booking_number} open={x.parts.balance} rental={x.parts.rental} fees={x.parts.fees} card={x.card} reach={x.renter_reach} why={why} />}
       {x.history.length > 0 && <details data-testid="bf-history"><summary className="link small">Changes to the fees ({x.history.length})</summary>
-        <ul className="stack small">{x.history.map((h, i) => <li key={i}>{when(h.at)}: {h.label} {fmt(h.before_cents)} to {fmt(h.after_cents)}{h.by ? `, by ${h.by}` : ''}{h.reason ? ` (${h.reason})` : ''}, booking {h.status.replace(/_/g, ' ')}</li>)}</ul></details>}
+        <ul className="stack small">{newestFirst(x.history, 'at').map((h, i) => <li key={i}>{when(h.at)}: {h.label} {fmt(h.before_cents)} to {fmt(h.after_cents)}{h.by ? `, by ${h.by}` : ''}{h.reason ? ` (${h.reason})` : ''}, booking {h.status.replace(/_/g, ' ')}</li>)}</ul></details>}
     </section>
   );
 }

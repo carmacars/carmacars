@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { dayClockTo } from '@/lib/clock'; // the same words on the server and in every browser (Intl's "p.m." differs by ICU: React #418)
 import { noTags, prefLabel } from './pref-label';
 import { useState } from 'react';
@@ -17,7 +18,7 @@ export function NoticeList({ items }: { items: Notice[] }) {
     <div className="stack">
       {unread.length > 0 && <div><button className="btn btn--ghost btn--sm" type="button" disabled={a.pending} onClick={() => a.run(() => markRead(null), () => router.refresh())}>{W.markAll}</button></div>}
       <ul className="pt-notes">
-        {items.map((n) => (
+        {newestFirst(items, 'created_at').map((n) => (
           <li key={n.id} className={n.read_at ? '' : 'is-unread'}>
             <div className="stack" style={{ gap: 'var(--s-1)' }}>
               <p className="pt-notes__title">{noTags(n.title)}{!n.read_at && <span className="vh">{W.unread}</span>}</p>

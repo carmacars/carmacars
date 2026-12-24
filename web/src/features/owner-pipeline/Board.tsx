@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, Table, t } from '@/features/admin/ui';
 import { STAGES, SOURCES, byStage, followupWords, type PipelineLead } from './model';
@@ -20,10 +21,10 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
       <p className="small muted">{d.followups_enabled ? `Follow-up emails go by themselves on day ${d.followup_days.join(', ')} after a lead comes in, only with consent, and stop when they reply or the stage changes.` : 'Automatic follow-ups are off in Program settings.'} Classified-ad leads are added in Owner recruitment (Admin), with the consent log.</p>
     </Card>
     <div className="op-board" data-testid="op-board">
-      {cols.map((c) => (
+      {/* order: the stages in turn */ cols.map((c) => (
         <section key={c.stage} className="pt-card op-col" aria-labelledby={`op-h-${c.stage}`} data-testid={`op-col-${c.stage}`}>
           <h2 className="d4" id={`op-h-${c.stage}`}>{c.label} <span className="small muted">({c.leads.length})</span></h2>
-          {c.leads.length ? <ul className="op-list">{c.leads.map((l) => (
+          {c.leads.length ? <ul className="op-list">{newestFirst(c.leads, 'created_at').map((l) => (
             <li key={l.id} className="op-card" data-testid="op-lead">
               <b>{l.name ?? l.business_name ?? l.email ?? l.phone}</b>{l.vehicle && <span className="small">, {l.vehicle}</span>}
               <span className="xs muted">{SOURCES[l.source ?? ''] ?? l.source}{l.referred_by ? ` (by ${l.referred_by})` : ''}, {t(l.created_at)}{l.assignee ? `, with ${l.assignee}` : ''}</span>
@@ -43,7 +44,7 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
     </div>
     {d.admin && d.credits && <Card title="Owner referral credits" testId="op-credits">
       <p className="small muted">An owner who refers a new owner earns the Kickback Rate ({d.kickback_bps / 100}%) of the Rental Charge of the first completed rental of the new owner&apos;s car, as for a renter referral.</p>
-      <Table<Record<string, unknown>> rows={d.credits} rowKey={(x) => String(x.id)} empty="No owner referrals yet." cols={[{ key: 'referrer', label: 'Referred by' }, { key: 'referred', label: 'New owner' },
+      <Table<Record<string, unknown>> list="referral-credits" rows={d.credits} rowKey={(x) => String(x.id)} empty="No owner referrals yet." cols={[{ key: 'referrer', label: 'Referred by' }, { key: 'referred', label: 'New owner' },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'paid' ? 'published' : x.status === 'due' ? 'draft' : 'closed'}>{String(x.status === 'waiting' ? 'Waiting for the first rental' : x.status)}</Badge> },
         { key: 'booking', label: 'First rental' }, { key: 'amount_cents', label: 'Credit', num: true, render: (x) => $(x.amount_cents) },
         { key: 'act', label: '', render: (x) => (x.status === 'due' ? <Act action="owner_referral_credit_paid" payload={{ id: x.id }} label="Mark paid" refresh={refresh} done="Marked paid." fields={[{ name: 'note', label: 'Payout or reference', type: 'text' }]} /> : null) }]} />

@@ -37,7 +37,7 @@ export function ChauffeurRequests({ data, base, status, canBill = false }: { dat
         </Card>
       </div>
       <Card title={`Requests (${data.rows.length})`} testId="chauffeur-requests">
-        <Table rows={data.rows} empty="No chauffeur requests yet." rowKey={(r) => r.id} cols={[
+        <Table list="chauffeur-requests" rows={data.rows} empty="No chauffeur requests yet." rowKey={(r) => r.id} cols={[
           { key: 'reference', label: 'Request', render: (r) => <span data-testid={`ch-row-${r.reference}`}><b>{r.reference}</b><br /><Badge s={r.status} /></span> },
           { key: 'service_date', label: 'When', render: (r) => `${d(r.service_date)}, ${r.start_time.slice(0, 5)}, ${r.hours} hours` },
           { key: 'vehicle', label: 'Vehicle and trip', render: (r) => <>{r.vehicle}<br /><span className="small muted">{r.pickup_address}{r.dropoff_address ? ` to ${r.dropoff_address}` : ''}, {r.passengers} passengers{r.occasion ? `, ${r.occasion}` : ''}</span>{r.notes && <><br /><span className="small">{r.notes}</span></>}</> },

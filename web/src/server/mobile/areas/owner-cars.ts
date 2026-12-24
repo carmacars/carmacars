@@ -178,8 +178,10 @@ async function bookingsPage(c: C) {
   if (!o) return NOT_OWNER();
   const { u, home } = o;
   const d = await data();
-  const q: HistoryQuery = { car: c.query.get('hcar') || null, newest: c.query.get('order') === 'newest', page: Math.max(1, Number(c.query.get('page')) || 1) };
-  const [list, h] = await Promise.all([d.ownerBookings(u), d.ownerRentalHistory(u, q).catch(() => null)]);
+  const q: HistoryQuery = { car: c.query.get('hcar') || null, sort: c.query.get('order'), page: Math.max(1, Number(c.query.get('page')) || 1) };
+  const { listSort } = await import('@/server/list-sorts');
+  const newest = (await listSort(q.sort ?? undefined, 'owner-rental-history', ['newest', 'oldest'])) === 'newest';
+  const [list, h] = await Promise.all([d.ownerBookings(u), d.ownerRentalHistory(u, q, newest).catch(() => null)]);
   const now = new Date();
   const [y, mo] = ymd(now).split('-').map(Number) as [number, number];
   const bookable = home.vehicles.filter((v) => !['exited', 'total_loss', 'declined'].includes(v.status)).map((v) => ({ id: v.vehicle_id, name: v.name }));
@@ -227,11 +229,11 @@ async function bookingsPage(c: C) {
     history: h ? {
       failed: false, totals: [[HISTORY.rentals, String(h.count)], [HISTORY.days, String(h.days)], [HISTORY.earned, cents(h.earned_cents)], [HISTORY.notOn, String(h.not_on_statement)]],
       cars: h.cars.map((x) => ({ vehicle_id: x.vehicle_id, label: carText({ car: x.name, plate: x.plate }) })),
-      showing: h.rows.length ? HISTORY.showing(h.count ? h.offset + 1 : 0, h.offset + h.rows.length, h.count, q.newest) : null,
+      showing: h.rows.length ? HISTORY.showing(h.count ? h.offset + 1 : 0, h.offset + h.rows.length, h.count, newest) : null,
       empty: h.rows.length ? null : q.car ? HISTORY.noneCar : HISTORY.none,
       rows: h.rows.map((r) => ({ id: `${r.booking_id}-${r.vehicle_id}`, booking: r.booking_number ?? '', car: carText(r), pickup: torontoWhen(r.pickup_at), ret: torontoWhen(r.return_at), days: r.days, status: stateLabel(r.state), earned: earnedText(r) })),
-      page, pages, newest: q.newest, car: q.car
-    } : { failed: true, totals: [], cars: [], showing: null, empty: null, rows: [], page: 1, pages: 1, newest: q.newest, car: q.car },
+      page, pages, newest, car: q.car
+    } : { failed: true, totals: [], cars: [], showing: null, empty: null, rows: [], page: 1, pages: 1, newest, car: q.car },
     calendar: [month(y, mo - 1), month(mo === 12 ? y + 1 : y, mo % 12)]
   } satisfies OwnerBookingsPage);
 }

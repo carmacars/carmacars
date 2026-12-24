@@ -20,7 +20,7 @@ export function CountdownTable({ c, base, bookingBase, compact = false }: { c: D
   return (
     <div className="stack" data-testid="finance-countdowns">
       {base && <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>Sort: {SORTS.map(([k, l]) => <Link key={k} prefetch={false} scroll={false} className={k === c.sort ? 'link adm-b' : 'link'} href={`${base}${base.includes('?') ? '&' : '?'}sort=${k}`} aria-current={k === c.sort ? 'true' : undefined}>{l}</Link>)}</p>}
-      <Table<Countdown & Record<string, unknown>> testId="countdowns" rows={rows as Array<Countdown & Record<string, unknown>>} rowKey={(r) => r.booking_id}
+      <Table<Countdown & Record<string, unknown>> order="the least time left first" testId="countdowns" rows={rows as Array<Countdown & Record<string, unknown>>} rowKey={(r) => r.booking_id}
         empty="No hold, deposit return or plan payment is coming up." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(r.booking_number)}?tab=money`}>{r.booking_number}</Link><br /><span className="xs muted">{r.plate ?? ''} {r.renter ?? ''}</span></> },
           { key: 'hold', label: 'Deposit hold expires', render: (r) => <Cell at={r.hold_expires_at} level={r.hold_level} testId={`cd-hold-${r.booking_number}`} now={now}>

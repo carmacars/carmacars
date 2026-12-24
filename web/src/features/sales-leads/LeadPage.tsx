@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import './sales-leads.css';
 import { Card, Kv, PageHead, t, $ } from '@/features/admin/ui';
@@ -42,24 +43,24 @@ export function LeadPage({ d, base, chatHref, context, renterLink = true }: { d:
           {d.source_url && <p className="small muted" style={{ overflowWrap: 'anywhere' }}>From {d.source_url}</p>}
         </Card>}
         {(d.merged?.length ?? 0) > 0 && <Card title={`Also wrote (${d.merged!.length} merged)`} testId="lead-merged">
-          <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{d.merged!.map((m) => (
+          <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{newestFirst(d.merged!, 'received_at').map((m) => (
             <li key={m.id}><b>{m.source}</b> <span className="muted">{t(m.received_at)}{m.auto ? ' · merged automatically' : ''}</span>
               {m.message && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 'var(--s-1) 0 0' }}>{m.message}</p>}
               {m.form && Object.keys(m.form).length > 0 && <Kv rows={Object.entries(m.form).filter(([k, v]) => v && typeof v !== 'object' && k !== 'form').map(([k, v]) => [FORM_LABEL[k] ?? k, String(v)])} />}</li>))}</ul>
         </Card>}
         <SourceCard t={d.traffic} />
         {d.transcript.length > 0 && <Card title="Live chat" testId="lead-transcript" aside={chatHref ? <Link prefetch={false} className="link small" href={chatHref}>Open the chat</Link> : undefined}>
-          <ol className="sl-transcript">{d.transcript.map((m, i) => <li key={i} className="small"><b>{m.from === 'visitor' ? 'Visitor' : m.from === 'ai' ? 'Assistant' : 'Staff'}</b> <span className="muted">{t(m.at)}</span><br />{m.text}</li>)}</ol>
+          <ol className="sl-transcript">{/* order: a chat reads oldest first */ d.transcript.map((m, i) => <li key={i} className="small"><b>{m.from === 'visitor' ? 'Visitor' : m.from === 'ai' ? 'Assistant' : 'Staff'}</b> <span className="muted">{t(m.at)}</span><br />{m.text}</li>)}</ol>
         </Card>}
         {d.calls.length > 0 && <Card title="Calls and texts">
-          <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{d.calls.map((c, i) => <li key={i}>{t(c.at)}: {c.missed ? 'Missed call' : `${c.kind === 'call' ? 'Call' : 'Text'} ${c.direction === 'in' ? 'from them' : 'to them'}`}{c.text ? `. ${c.text}` : ''}</li>)}</ul>
+          <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{newestFirst(d.calls, 'at').map((c, i) => <li key={i}>{t(c.at)}: {c.missed ? 'Missed call' : `${c.kind === 'call' ? 'Call' : 'Text'} ${c.direction === 'in' ? 'from them' : 'to them'}`}{c.text ? `. ${c.text}` : ''}</li>)}</ul>
         </Card>}
         <Card title="Contacts logged" testId="lead-contacts">
-          {d.contacts.length ? <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{d.contacts.map((c, i) => <li key={i}>{t(c.at)}: <b>{CHANNEL_LABEL[c.channel] ?? c.channel}</b> by {c.by}{c.note ? `. ${c.note}` : ''}</li>)}</ul>
+          {d.contacts.length ? <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{newestFirst(d.contacts, 'at').map((c, i) => <li key={i}>{t(c.at)}: <b>{CHANNEL_LABEL[c.channel] ?? c.channel}</b> by {c.by}{c.note ? `. ${c.note}` : ''}</li>)}</ul>
             : <p className="small muted">Nothing logged yet. Call, Text and Email log themselves.</p>}
         </Card>
         <Card title="Claim history" testId="lead-history">
-          {d.history.length ? <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{d.history.map((h, i) => <li key={i}>{t(h.at)}: {HISTORY_LABEL[h.action] ?? h.action} {h.who}{h.by ? ` by ${h.by}` : ''}{h.note ? ` (${h.note})` : ''}</li>)}</ul>
+          {d.history.length ? <ul className="stack small" style={{ listStyle: 'none', padding: 0, margin: 0 }}>{newestFirst(d.history, 'at').map((h, i) => <li key={i}>{t(h.at)}: {HISTORY_LABEL[h.action] ?? h.action} {h.who}{h.by ? ` by ${h.by}` : ''}{h.note ? ` (${h.note})` : ''}</li>)}</ul>
             : <p className="small muted">Nobody has claimed it yet.</p>}
         </Card>
       </div>

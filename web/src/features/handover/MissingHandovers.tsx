@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
@@ -18,7 +19,7 @@ export async function MissingHandovers({ userId, aal, mode, base }: { userId: st
   return (
     <Card title={`Missing check-in and check-out (${rows.length})`} testId="missing-handovers">
       <p className="small muted">{mode === 'field' ? 'Past rentals you handled or were given: add the photos, the odometer and the fuel of each.' : 'Past rentals with no photos and readings for their check-in or check-out. Give each to a field staff member, or add them yourself.'}</p>
-      {rows.length ? <ul className="adm-list">{rows.map((r) => {
+      {rows.length ? <ul className="adm-list">{newestFirst(rows, 'at').map((r) => {
         const href = mode === 'field' ? `/staff/field/jobs/{job}` : `${base}/bookings/${encodeURIComponent(r.booking_number)}/handover/{job}`;
         return (
           <li key={`${r.kind}-${r.booking_id}`} data-testid={`missing-${r.kind}-${r.booking_number}`}>

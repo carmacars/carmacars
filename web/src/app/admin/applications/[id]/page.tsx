@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -86,7 +87,7 @@ export default async function Application({ params, searchParams }: { params: Pr
               <p className="small"><Link prefetch={false} className="link" href={`/admin/vehicles/${x.id}`}>Open the car</Link></p>
             </Card>))}
           <Card title={`Documents uploaded (${v.documents.length})`} testId="app-documents" guide="app-documents">
-            {v.documents.length ? <ul className="adm-list">{v.documents.map((x) => <li key={x.id}><span><Link prefetch={false} className="link" href={`/admin/documents/${x.id}`}>{x.title || label(x.kind)}</Link>{x.vehicle ? <span className="muted"> · {x.vehicle}</span> : null}</span><span className="small">{d(x.created_at)}</span></li>)}</ul>
+            {v.documents.length ? <ul className="adm-list">{newestFirst(v.documents, 'created_at').map((x) => <li key={x.id}><span><Link prefetch={false} className="link" href={`/admin/documents/${x.id}`}>{x.title || label(x.kind)}</Link>{x.vehicle ? <span className="muted"> · {x.vehicle}</span> : null}</span><span className="small">{d(x.created_at)}</span></li>)}</ul>
               : <p className="small muted">Nothing uploaded yet. Use Ask for something to request the ownership permit, the insurance slip or the lender&apos;s permission.</p>}
           </Card>
           {v.invoices.length > 0 && <Card title="Invoices" aside={<Link prefetch={false} className="link small" href={`/admin/applications/${id}?tab=invoices`}>All invoices</Link>}><ul className="adm-list">{v.invoices.map((i) => <li key={i.invoice_number}><span><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link> · {label(i.kind)}</span><span>{money(i.total_cents, { cents: true })} · {label(i.status)}</span></li>)}</ul></Card>}

@@ -13,6 +13,7 @@ import { PullActions } from '@/ui/screen/pull-actions';
 import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
 import { Discounts } from '../account/rewards';
 import type { SavedDiscount } from '@/logic/account/shared';
+import { SortedList } from '@/ui/sorted-list';
 
 // Your trips (the site's /account and /account/bookings): the notice of earlier requests found by the email, Do this
 // next for the nearest trip with its steps, the check-in visit, every other trip still to sign or pay, the nearest trip's
@@ -31,7 +32,7 @@ export default function Trips() {
   const h = home.data;
   const l = h.linked;
   const n = l?.bookings.length ?? 0;
-  const pastList = <View style={{ gap: space.sm }}>{h.past.map((t) => <PastCard key={t.number} t={t} />)}</View>;
+  const pastList = <View style={{ gap: space.sm }}><SortedList list="renter-trips" rows={h.past}>{(t) => <PastCard key={t.number} t={t} />}</SortedList></View>;
 
   return (
     <PullActions onRefresh={home.reload} refreshing={home.refreshing} testID="trips" grouped

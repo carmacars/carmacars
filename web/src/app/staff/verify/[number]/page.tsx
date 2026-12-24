@@ -53,11 +53,11 @@ export default async function Verify({ params }: { params: Promise<{ number: str
           <Act ops action="doc_review_approve_all" payload={{ booking: n }} label="Approve all" variant="primary" refresh={[`/staff/verify/${n}`]} testId="va-approve-all-go" done="Approved." />
         </Card>)}
       {v.primary_swap && <PrimarySwapBox booking={v.booking_id} swap={v.primary_swap} />}
-      {v.drivers.map((dr) => (
+      {/* order: the drivers of one booking */ v.drivers.map((dr) => (
         <Card key={dr.driver_id} title={<>{dr.full_name} <span className="muted small">{label(dr.role)}</span> {dr.verified_on ? <Badge s="approved">Verified</Badge> : null}</>}>
           <Kv rows={[['Date of birth', dr.date_of_birth ?? ''], ['Licence number', dr.licence_number ?? ''], ['Class', dr.licence_class ?? ''], ['Expiry', dr.licence_expiry ?? '']]} />
           <LicenceChecks read={dr.licence_read} checks={dr.licence_checks} />
-          <div className="adm-cols adm-cols--3">{forDriver(dr.driver_id).map((u) => (
+          <div className="adm-cols adm-cols--3">{/* order: the pages of one driver's ID */ forDriver(dr.driver_id).map((u) => (
             <div key={u.id}><p className="pt-kicker">{label(u.kind)} <Badge s={u.status === 'submitted' ? 'needs_review' : u.status} /></p>
               {u.status === 'submitted' && links.get(u.id) ? <VerifyUpload id={u.id} kind={u.kind} src={links.get(u.id)!} pdf={u.mime_type === 'application/pdf'} />
                 : <DocView upload={u.id} call="va_read" label={label(u.kind)} purgedAt={u.purged_at} testId={`va-${u.kind}-view`} />}</div>))}
@@ -68,7 +68,7 @@ export default async function Verify({ params }: { params: Promise<{ number: str
       {otherUploads(v.uploads, v.drivers).length > 0 && (
         <Card title="Other documents" testId="va-other-docs">
           <p className="small muted">Not tied to a driver on this booking. Approve all counts them.</p>
-          <div className="adm-cols adm-cols--3">{otherUploads(v.uploads, v.drivers).map((u) => (
+          <div className="adm-cols adm-cols--3">{/* order: the pages of one driver's ID */ otherUploads(v.uploads, v.drivers).map((u) => (
             <div key={u.id}><p className="pt-kicker">{label(u.kind)} <Badge s={u.status === 'submitted' ? 'needs_review' : u.status} /></p>
               {u.status === 'submitted' && links.get(u.id) ? <VerifyUpload id={u.id} kind={u.kind} src={links.get(u.id)!} pdf={u.mime_type === 'application/pdf'} />
                 : <DocView upload={u.id} call="va_read" label={label(u.kind)} purgedAt={u.purged_at} testId={`va-${u.kind}-view`} />}</div>))}

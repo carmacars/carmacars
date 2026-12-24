@@ -38,7 +38,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
           { k: 'Free cash', v: $(free), sub: 'after deposits held, payouts due, refunds owed and HST owed', warn: free < 0 }
         ]} />
         {stale.length ? <p className="small adm-late" data-testid="finance-stale">{stale.map((a) => `${a.nickname} (ending ${a.last4})`).join(', ')}: the balance is {stale.some((a) => a.days_old === null) ? 'missing' : 'more than a week old'}. Import this week&apos;s download.</p> : null}
-        {x.bank.accounts.length ? <Table testId="finance-accounts" rows={x.bank.accounts} sort={false} cols={[
+        {x.bank.accounts.length ? <Table order="one row a bank account" testId="finance-accounts" rows={x.bank.accounts} cols={[
           { key: 'nickname', label: 'Account', render: (a) => `${a.nickname} · ${a.last4}` }, { key: 'currency', label: 'Currency' },
           { key: 'balance_cents', label: 'Balance', num: true, render: (a) => $(a.balance_cents) }, { key: 'as_of', label: 'As at', render: (a) => d(a.as_of) },
           { key: 'last_import_at', label: 'Last import', render: (a) => t(a.last_import_at) }]} /> : null}
@@ -87,7 +87,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
       </Card>
 
       <Card title="Renter balances overdue" testId="finance-renters" aside={<span className="small">{$(x.renters_overdue.total_cents)} · {x.renters_overdue.count}</span>}>
-        <Table testId="finance-renters-table" rows={x.renters_overdue.rows} empty="No renter owes money past the statement's 7 days." cols={[
+        <Table order="money owed, the longest overdue first" testId="finance-renters-table" rows={x.renters_overdue.rows} empty="No renter owes money past the statement's 7 days." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(r.booking_number)}?tab=money`}>{r.booking_number}</Link> },
           { key: 'renter', label: 'Renter', className: 'wrap' }, { key: 'open_cents', label: 'Owed', num: true, render: (r) => $(r.open_cents) },
           { key: 'since', label: 'Overdue since', render: (r) => d(r.since) }, { key: 'days', label: 'Days', num: true }]} />
@@ -98,7 +98,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
           { k: '0 to 30 days', v: $(x.insurers.buckets.d0_30) }, { k: '31 to 60 days', v: $(x.insurers.buckets.d31_60), warn: x.insurers.buckets.d31_60 > 0 },
           { k: '61 to 90 days', v: $(x.insurers.buckets.d61_90), warn: x.insurers.buckets.d61_90 > 0 }, { k: 'Over 90 days', v: $(x.insurers.buckets.d90), warn: x.insurers.buckets.d90 > 0 }
         ]} />
-        <Table testId="finance-insurers-table" rows={x.insurers.rows} empty="No insurer invoice is waiting for payment." cols={[
+        <Table order="money owed, the longest overdue first" testId="finance-insurers-table" rows={x.insurers.rows} empty="No insurer invoice is waiting for payment." cols={[
           { key: 'invoice_number', label: 'Invoice' }, { key: 'insurer', label: 'Insurer', className: 'wrap' },
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(r.booking_number)}?tab=money`}>{r.booking_number}</Link> },
           { key: 'claim_number', label: 'Claim' }, { key: 'balance_cents', label: 'Balance', num: true, render: (r) => $(r.balance_cents) },
@@ -110,7 +110,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
           series={[{ key: 'in', label: 'Money in', values: pnl.map((p) => p.in_cents), tone: 'ink' },
             { key: 'out', label: 'Money out', values: pnl.map((p) => p.refunds_cents + p.payouts_cents + p.commissions_cents + p.expenses_cents), tone: 'dash' },
             { key: 'net', label: 'Net', values: pnl.map((p) => p.net_cents), tone: 'accent' }]} />
-        <Table testId="finance-pnl-table" rows={[...pnl].reverse()} sort={false} cols={[
+        <Table list="profit-months" testId="finance-pnl-table" rows={[...pnl].reverse()} cols={[
           { key: 'month', label: 'Month', render: (p) => monthName(p.month) }, { key: 'in_cents', label: 'In', num: true, render: (p) => $(p.in_cents) },
           { key: 'refunds_cents', label: 'Refunds', num: true, render: (p) => $(p.refunds_cents) }, { key: 'payouts_cents', label: 'Payouts', num: true, render: (p) => $(p.payouts_cents) },
           { key: 'commissions_cents', label: 'Commissions', num: true, render: (p) => $(p.commissions_cents) }, { key: 'expenses_cents', label: 'Expenses', num: true, render: (p) => $(p.expenses_cents) },

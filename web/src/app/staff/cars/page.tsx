@@ -50,12 +50,12 @@ export default async function FindCar({ searchParams }: { searchParams: Promise<
         <button className="btn btn--ghost btn--sm" type="submit">Show free cars</button>
       </form>
       <p className="small muted">{dated ? `${shown.length} cars free from ${from} to ${to}.` : 'Pick dates to see only the cars that are free.'} For a partner car, ask the partner if it is free before you promise it.</p>
-      <Table rows={shown as unknown as Array<Record<string, unknown>>} empty="No cars match." testId="available-cars-table" cols={[
+      <Table order="cars that are free, by kind and price" rows={shown as unknown as Array<Record<string, unknown>>} empty="No cars match." testId="available-cars-table" cols={[
         { key: 'name', label: 'Car' }, { key: 'supply_group', label: 'Whose', render: (r) => SUPPLY_LABEL[(r.supply_group as SupplyGroup | undefined) ?? 'ours'] },
         { key: 'daily_rate_cents', label: 'Daily rate', render: (r) => (r.price_on_request ? `Price on request${r.price_note ? ` (${r.price_note})` : ''}` : r.daily_rate_cents ? `$${(Number(r.daily_rate_cents) / 100).toFixed(0)}` : 'none') },
         { key: 'offer', label: '', render: (r) => <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/offers/new?car=${String(r.id)}${dated ? `&from=${from}&to=${to}` : ''}`}>Send an offer</Link> }]} />
     </Card>}
-    {q.length >= 3 && <Card title="Cars" testId="car-matches"><Table rows={found as unknown as Array<Record<string, unknown>>} empty="No car matches." cols={[
+    {q.length >= 3 && <Card title="Cars" testId="car-matches"><Table order="cars found by the search" rows={found as unknown as Array<Record<string, unknown>>} empty="No car matches." cols={[
       { key: 'car_code', label: 'Car code' }, { key: 'name', label: 'Car', render: (r) => opens ? <Link prefetch={false} className="link" href={`/staff/vehicles/${String(r.vehicle_id)}`}>{String(r.name)}</Link> : String(r.name) },
       { key: 'plate', label: 'Plate' }, { key: 'status', label: 'Status', render: (r) => `${String(r.status).replace(/_/g, ' ')}${r.is_sample ? ' (example car)' : ''}` },
       { key: 'path', label: 'On the site', render: (r) => r.path ? <a className="link" href={String(r.path)}>{String(r.path)}</a> : 'Not on the site' },

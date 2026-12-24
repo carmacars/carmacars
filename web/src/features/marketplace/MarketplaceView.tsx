@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import './marketplace.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
@@ -70,7 +71,7 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
         </ol>)}
       {plan.later.length > 0 && (
         <details className="mp-later" data-testid="mp-later"><summary className="small">Coming up: the next {plan.later.length === 1 ? 'day' : `${plan.later.length} days`}</summary>
-          <ul className="small">{plan.later.map((day) => <li key={day.date}><b>{d(day.date)}:</b> {day.items.map((x) => `${ACTION_LABEL[x.action]} ${x.name}`).join(', ')}</li>)}</ul>
+          <ul className="small">{/* order: the next day first */ plan.later.map((day) => <li key={day.date}><b>{d(day.date)}:</b> {day.items.map((x) => `${ACTION_LABEL[x.action]} ${x.name}`).join(', ')}</li>)}</ul>
         </details>)}
     </Card>
 
@@ -85,7 +86,7 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
 
     {!staff && <Card title="The team's listings" testId="mp-team">
       <p className="small muted">Sales post from their own Facebook profiles in the Marketing tab, each in a copy variant of their own: at most {data.settings.max_live ?? 5} live listings a car, yours (variant 1) included.</p>
-      <Table testId="mp-team-table" caption="The team's listings" empty="No team listings yet." rowKey={(r) => String(r.id)} rows={(data.team ?? []) as unknown as Array<Record<string, unknown>>} cols={[
+      <Table list="marketplace-posts" testId="mp-team-table" caption="The team's listings" empty="No team listings yet." rowKey={(r) => String(r.id)} rows={(data.team ?? []) as unknown as Array<Record<string, unknown>>} cols={[
         { key: 'car', label: 'Car' }, { key: 'variant', label: 'Variant', num: true }, { key: 'poster', label: 'Posted by' },
         { key: 'status', label: 'Status', render: (r) => <><Badge s={r.status === 'live' ? 'published' : r.status === 'claimed' ? 'draft' : 'closed'}>{r.status === 'live' ? 'Live' : r.status === 'claimed' ? 'Claimed' : 'Ended'}</Badge>{r.ended_reason ? <span className="muted"> {String(r.ended_reason)}</span> : null}</> },
         { key: 'posted_on', label: 'Posted', render: (r) => (r.posted_on ? d(String(r.posted_on)) : '') },
@@ -104,7 +105,7 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
 
     <Card title="Log" testId="mp-log">
       {data.log.length === 0 ? <p className="small muted">Nothing logged yet.</p> : (
-        <ul className="mp-log small">{data.log.slice(0, 15).map((x) => (
+        <ul className="mp-log small">{newestFirst(data.log, 'at').slice(0, 15).map((x) => (
           <li key={x.id}><span className="muted">{d(x.at)}</span> <b>{KIND[x.kind] ?? x.kind}</b> {x.kind === 'inbox' ? `${x.conversations ?? 0} chats, ${x.numbers ?? 0} numbers` : x.car}{x.note ? `: ${x.note}` : ''}{x.by ? <span className="muted"> ({x.by})</span> : null}</li>))}
         </ul>)}
     </Card>

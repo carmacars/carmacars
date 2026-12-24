@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { SentBy } from '@/features/sent-by/SentBy';
 import { SkeletonLines } from '@/components/Skeleton';
 import '../live/live.css';
@@ -48,7 +49,7 @@ export function PhoneInbox({ initial, portal, openId, fn }: { initial: PhoneInbo
             <button type="button" className={`btn btn--sm ${view === 'cs' ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={view === 'cs'} onClick={() => pick('cs')} data-testid="phone-cs-tab">Customer service</button>
           </div>
           {!inbox.threads.length ? <p className="small muted">{view === 'unknown' ? 'Every number is matched to someone.' : 'No calls or texts yet. They appear here as they come in.'}</p> : (
-            <ul>{inbox.threads.map((c) => (
+            <ul>{newestFirst(inbox.threads, 'last_at').map((c) => (
               <li key={c.id}>
                 <button type="button" className={`lc-item${sel === c.id ? ' is-on' : ''}`} aria-current={sel === c.id ? 'true' : undefined} onClick={() => setSel(c.id)} data-testid="phone-item">
                   <span className="lc-item__top"><b>{c.who}</b>{c.unread > 0 && <span className="lc-unread" aria-label={`${c.unread} unread`}>{c.unread}</span>}</span>
@@ -122,7 +123,7 @@ function PhoneThread({ id, portal, fn, onChange }: { id: string; portal: 'admin'
           </div>
         </header>
         <div className="lc-log" ref={log} role="log" aria-live="polite" aria-label="Calls and texts" tabIndex={0}>
-          {t.items.map((m) => m.kind === 'call' ? (
+          {/* order: a conversation reads oldest first */ t.items.map((m) => m.kind === 'call' ? (
             <div key={m.id} className={`ph-call${m.missed ? ' ph-call--missed' : ''}`} data-testid="phone-call">
               <p className="small"><b>{m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out'}</b> <span className="muted">{dayClock(m.at)}</span>{m.direction === 'out' && <> · <SentBy kind="call" by={m.by} /></>}</p>
               <CallBody m={m} />
@@ -157,7 +158,7 @@ function PhoneThread({ id, portal, fn, onChange }: { id: string; portal: 'admin'
           <div className="small" data-testid="phone-visit">
             <h4 className="small">On the site</h4>
             <p className="muted" suppressHydrationWarning>{t.visit.current_page ? `Now: ${t.visit.current_page}${t.visit.car ? `: ${t.visit.car}` : ''}. ` : ''}Last seen {agoWords(t.visit.last_seen_at)}, visit {t.visit.visit_number}{t.visit.city ? `, ${t.visit.city}` : ''}.</p>
-            {t.visit.events.length > 0 && <ol className="lv-events">{t.visit.events.filter((e) => e.kind !== 'page_leave').slice(0, 10).map((e, i) => (
+            {t.visit.events.length > 0 && <ol className="lv-events">{newestFirst(t.visit.events.filter((e) => e.kind !== 'page_leave'), 'at').slice(0, 10).map((e, i) => (
               <li key={i}><span className="muted">{clock(e.at)}</span> {EVENT_WORDS[e.kind] ?? e.kind}{e.kind === 'page_view' ? ` ${e.page ?? ''}` : ''}{e.car ? `: ${e.car}` : ''}</li>))}</ol>}
             <Link prefetch={false} className="link" href={`/${portal}/live`}>Live visitors</Link>
           </div>)}

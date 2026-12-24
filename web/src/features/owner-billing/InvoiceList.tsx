@@ -1,3 +1,5 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { Badge, d } from '@/features/admin/ui';
@@ -42,7 +44,7 @@ export function InvoiceList({ data, owner = true, newHref, testId = 'invoice-lis
         </span>
       </div>
       {masters.length > 0 && (
-        <ul className="ow-rows" data-testid={`${testId}-combined`} aria-label="Combined invoices">{masters.map((m) => (
+        <ul className="ow-rows" data-testid={`${testId}-combined`} aria-label="Combined invoices">{newestFirst(masters, 'created_at').map((m) => (
           <li key={m.id} data-invoice={m.invoice_number} data-status={m.status}>
             <Link prefetch={false} className="ow-row-link" href={`/admin/invoices/${m.invoice_number}`}><b>{m.invoice_number}</b> · {m.title}</Link>
             <span className="ow-amount">{money(m.total_cents, { cents: true })}</span>
@@ -56,7 +58,7 @@ export function InvoiceList({ data, owner = true, newHref, testId = 'invoice-lis
           </li>))}
         </ul>)}
       {data.rows.length ? (
-        <ul className="ow-rows" data-testid={testId}>{data.rows.map((i) => (
+        <><SortBar list="owner-invoice-list" rows={data.rows} /><ul className="ow-rows" data-testid={testId}><SortedItems list="owner-invoice-list" rows={data.rows}>{(i) => (
           <li key={i.id} data-invoice={i.invoice_number} data-status={i.status}>
             <Link prefetch={false} className="ow-row-link" href={`/admin/invoices/${i.invoice_number}`}><b>{i.invoice_number}</b> · {invoiceWhat(i)}</Link>
             <span className="ow-amount">{money(i.total_cents, { cents: true })}</span>
@@ -70,8 +72,8 @@ export function InvoiceList({ data, owner = true, newHref, testId = 'invoice-lis
               {i.replaced_by && <span>Replaced by {i.replaced_by}</span>}{i.replaces && <span>Replaces {i.replaces}</span>}{i.credit_for && <span>Credit for {i.credit_for}</span>}
               {i.combined_into && <span data-testid="invoice-combined-into">On {i.combined_into}</span>}
             </span>
-          </li>))}
-        </ul>) : <p className="pt-empty muted">No invoices yet.</p>}
+          </li>)}</SortedItems>
+        </ul></>) : <p className="pt-empty muted">No invoices yet.</p>}
     </div>
   );
 }

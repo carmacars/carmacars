@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import type { ReactNode } from 'react';
 import { Act } from '@/features/admin/Act';
@@ -55,7 +56,7 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
       </form>
       {show === 'bill' ? <p className="small" data-testid="maint-bill-help">Services recorded and not billed yet are on each car&apos;s Maintenance tab, under Service history, with <b>Bill now</b>. The cars with one are listed here.</p> : null}
       {rows.length === 0 ? <p className="adm-empty" data-testid="maint-empty">{data.cars.length ? 'No car matches these filters.' : 'No cars to track yet. Real cars appear here as soon as they are added (sample cars are left out).'}</p> : (
-        <ul className="mt-cars" data-testid="maint-cars" data-guide="maint-cars">{rows.map((c) => (
+        <ul className="mt-cars" data-testid="maint-cars" data-guide="maint-cars">{/* order: the service due first */ rows.map((c) => (
           <li key={c.vehicle_id} className={`mt-car is-${c.worst}`} data-testid={`maint-car-${c.vehicle_id}`} data-worst={c.worst}>
             <div className="mt-car__head">
               <div>
@@ -99,7 +100,7 @@ export function CarMaintenancePanel({ m, base, autoRecord = false }: { m: CarMai
         <div className="small mt-odo" data-testid="maint-odometer">Odometer <b>{kmText(m.current_km) || 'unknown'}</b>{m.km_per_day ? <> · about <b>{Math.round(m.km_per_day.rate)} km a day</b>, {KMD_SOURCE[m.km_per_day.source]}</> : null}
           {' '}<Act ops action="maint_reading_add" payload={P} label="Add a reading" title="Odometer reading" refresh={refresh} testId="maint-reading-add" fields={[
             { name: 'km', label: 'Odometer (km)', type: 'number', required: true, min: 1 }, { name: 'confirmed', label: 'Lower than the last reading: I checked it', type: 'bool' }]} done="Saved." /></div>
-        <Table<Item & Record<string, unknown>> testId="maint-item-table" rows={items as Array<Item & Record<string, unknown>>} rowKey={(r) => r.code} caption="Service items" cols={[
+        <Table<Item & Record<string, unknown>> order="service items, what is due first" testId="maint-item-table" rows={items as Array<Item & Record<string, unknown>>} rowKey={(r) => r.code} caption="Service items" cols={[
           { key: 'label', label: 'Item', render: (r) => <span>{r.label}{r.rule_source !== 'default' ? <span className="small muted"> ({r.rule_source === 'car' ? 'this car' : 'class'} interval)</span> : null}</span> },
           { key: 'status', label: 'Status', render: (r) => <span data-testid={`status-${r.code}`} data-status={r.status}><ViewsStatusBadge s={r.status} /></span> },
           { key: 'last', label: 'Last done', render: (r) => r.last_done_on ? `${d(r.last_done_on)}${r.last_done_km ? `, ${kmText(r.last_done_km)}` : ''}` : <span className="muted">none</span> },
@@ -110,7 +111,7 @@ export function CarMaintenancePanel({ m, base, autoRecord = false }: { m: CarMai
       </Card>
       <Card title="Tires" testId="maint-tires" aside={<Act ops action="maint_tire_save" payload={P} label="Add a tire set" refresh={refresh} testId="tire-add" fields={tireFields(null)} done="Saved." />}>
         {sets.length === 0 ? <p className="adm-empty">No tire set on file. Add the set on the car (and any set in storage) to track the tread, the age and the seasonal swap.</p> : (
-          <Table<TireSet & Record<string, unknown>> testId="tire-sets" rows={sets as Array<TireSet & Record<string, unknown>>} caption="Tire sets" cols={[
+          <Table<TireSet & Record<string, unknown>> order="tire sets by season" testId="tire-sets" rows={sets as Array<TireSet & Record<string, unknown>>} caption="Tire sets" cols={[
             { key: 'season', label: 'Kind', render: (r) => <span><b>{SEASON_LABEL[r.season]}</b>{r.on_car ? <> <span className="adm-b adm-b--dark">On the car</span></> : null}</span> },
             { key: 'size', label: 'Size and brand', render: (r) => [r.size, r.brand, r.model].filter(Boolean).join(', ') || <span className="muted">none</span> },
             { key: 'tread_mm', label: 'Tread', num: true, render: (r) => r.tread_mm !== null ? `${r.tread_mm} mm` : '' },
@@ -123,11 +124,11 @@ export function CarMaintenancePanel({ m, base, autoRecord = false }: { m: CarMai
               <Act ops action="maint_tire_retire" payload={{ id: r.id }} label="Retire" title="Retire the tire set" refresh={refresh} fields={[{ name: 'reason', label: 'Why (worn out, sold, damaged)', required: true }]} />
             </span> }]} />
         )}
-        {m.swaps.length > 0 && <><p className="pt-kicker">Swaps</p><ul className="small" data-testid="tire-swaps">{m.swaps.map((w, i) => <li key={i}>{d(w.swapped_on)}: {w.from ?? 'none'} to {w.to}{w.odometer_km ? ` at ${kmText(w.odometer_km)}` : ''}</li>)}</ul></>}
+        {m.swaps.length > 0 && <><p className="pt-kicker">Swaps</p><ul className="small" data-testid="tire-swaps">{newestFirst(m.swaps, 'swapped_on').map((w, i) => <li key={i}>{d(w.swapped_on)}: {w.from ?? 'none'} to {w.to}{w.odometer_km ? ` at ${kmText(w.odometer_km)}` : ''}</li>)}</ul></>}
         {retired.length > 0 && <p className="small muted">Retired: {retired.map((s) => `${SEASON_LABEL[s.season]}${s.brand ? ` ${s.brand}` : ''} (${s.retired_reason ?? ''}, ${d(s.retired_on)})`).join('; ')}</p>}
       </Card>
       <Card title="Service history" testId="maint-history">
-        <Table<ServiceRecord & Record<string, unknown>> testId="maint-records" rows={m.records as Array<ServiceRecord & Record<string, unknown>>} empty="No service recorded yet." caption="Service history" cols={[
+        <Table<ServiceRecord & Record<string, unknown>> list="maintenance-records" testId="maint-records" rows={m.records as Array<ServiceRecord & Record<string, unknown>>} empty="No service recorded yet." caption="Service history" cols={[
           { key: 'done_on', label: 'Date', render: (r) => <span className={r.voided_at ? 'mt-void' : undefined}>{d(r.done_on)}</span> },
           { key: 'items', label: 'Work', className: 'wrap', render: (r) => <span className={r.voided_at ? 'mt-void' : undefined}>{r.items.map((i) => i.label + (i.expires_on ? ` (until ${d(i.expires_on)})` : '') + (i.tread_mm !== null ? ` (${i.tread_mm} mm)` : '')).join(', ') || 'Other work'}{r.notes ? <span className="small muted"> · {r.notes}</span> : null}</span> },
           { key: 'odometer_km', label: 'Odometer', num: true, render: (r) => r.odometer_km ? `${kmText(r.odometer_km)}${r.odometer_estimated ? ' (est.)' : ''}` : '' },
@@ -151,7 +152,7 @@ export function CarMaintenancePanel({ m, base, autoRecord = false }: { m: CarMai
       </Card>
       <div className="adm-cols adm-cols--2">
         <Card title="Odometer readings" testId="maint-readings">
-          <Table rows={m.readings as unknown as Array<Record<string, unknown>>} empty="No readings yet." caption="Odometer readings" cols={[
+          <Table list="odometer-readings" rows={m.readings as unknown as Array<Record<string, unknown>>} empty="No readings yet." caption="Odometer readings" cols={[
             { key: 'read_at', label: 'When', render: (r) => <span className={r.voided_at ? 'mt-void' : undefined}>{t(r.read_at)}</span> }, { key: 'km', label: 'Km', num: true, render: (r) => kmText(Number(r.km)) },
             { key: 'source', label: 'From', render: (r) => READING_SOURCE[String(r.source)] ?? String(r.source) },
             { key: 'act', label: '', render: (r) => m.can_settings && !r.voided_at ? <Act ops action="maint_reading_void" payload={{ id: r.id }} label="Void" variant="quiet" refresh={refresh} fields={[{ name: 'reason', label: 'Why (a typo, the wrong car)', required: true }]} /> : r.voided_at ? <span className="small muted">void</span> : null }]} />

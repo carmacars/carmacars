@@ -167,7 +167,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
           <div className="pu-panel__head"><h2 className="pu-title" id="ow-coming">{HOME.comingUp}</h2><Link prefetch={false} className="link small" href="/owner/vehicles?tab=bookings">{HOME.allBookings}</Link></div>
           {coming.length ? (
             <Timeline label="Bookings coming up">
-              {coming.map((b) => (
+              {/* order: the next booking first */ coming.map((b) => (
                 <TimelineItem key={b.booking_id} date={b.pickup_at} dateLabel={when(b.pickup_at, false)} state={b.status === 'on_rent' ? 'now' : 'future'}
                   title={b.vehicle_name} amount={amountText(b, (c) => money(c))}
                   meta={<><span>{viewOf(b) === 'unavailable' ? HOME.unavailable : b.status === 'on_rent' ? HOME.onRentNow : HOME.confirmed}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />

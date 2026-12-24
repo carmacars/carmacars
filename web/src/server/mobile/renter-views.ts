@@ -123,7 +123,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
   const row = (b: BookingSummary, isPast: boolean): TripRow => {
     const clock = tripClock(b);
     return { number: b.booking_number, car: carTitle(b), status: statusOf(b), meta: !isPast && clock ? clock.label : `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`,
-      photo: photoOf(photo(b), carTitle(b)), total: isPast && ['returned', 'closed'].includes(b.status) && b.renter_due_at_booking_cents > 0 ? c$(b.renter_due_at_booking_cents) : '', slug: b.slug ?? null, past: isPast };
+      photo: photoOf(photo(b), carTitle(b)), total: isPast && ['returned', 'closed'].includes(b.status) && b.renter_due_at_booking_cents > 0 ? c$(b.renter_due_at_booking_cents) : '', slug: b.slug ?? null, past: isPast, pickup_at: b.pickup_at };
   };
   const signPay = others.flatMap((b) => {
     const s = signPayOf(b);

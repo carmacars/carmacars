@@ -16896,6 +16896,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      list_sorts: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          partner_id: string | null;
+          list: string;
+          sort: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          partner_id?: string | null;
+          list: string;
+          sort: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          partner_id?: string | null;
+          list?: string;
+          sort?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       listing_angle_makes: {
         Row: {
           id: string;
@@ -43278,6 +43305,7 @@ export type Database = {
       hiring_role_public: { Args: { p_slug: string }; Returns: Json };
       hiring_role_public_pre7020: { Args: { p_slug: string }; Returns: Json };
       hiring_roles_public: { Args: never; Returns: Json };
+      list_sort_save: { Args: { p_user: string; p_list: string; p_sort: string; p_partner?: string }; Returns: undefined };
       live_poll: { Args: { p_topics: string[] }; Returns: Json };
       load_form_draft: { Args: { p_form_code: string; p_user?: string; p_token?: string; p_entity_table?: string; p_entity_id?: string }; Returns: Json };
       maintenance_cost_for: { Args: { p_make: string; p_segment: string }; Returns: Json };
@@ -43296,6 +43324,7 @@ export type Database = {
       my_documents: { Args: never; Returns: Json[] };
       my_extension_offers: { Args: { p_booking: string }; Returns: Json };
       my_extension_preview: { Args: { p_booking: string; p_new_return: string }; Returns: Json };
+      my_list_sorts: { Args: { p_user: string; p_partner?: string }; Returns: Json };
       my_notification_preferences: { Args: never; Returns: Json[] };
       my_notifications: { Args: { p_limit?: number; p_unread_only?: boolean }; Returns: Json[] };
       my_profile: { Args: never; Returns: Json };

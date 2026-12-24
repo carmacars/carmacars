@@ -122,7 +122,7 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
         </button>
       </div>
       <div className="cal__months">
-        {monthsList.map((m, mi) => {
+        {/* order: a calendar */ monthsList.map((m, mi) => {
           const y = +m.slice(0, 4); const mo = +m.slice(5, 7) - 1;
           const first = new Date(Date.UTC(y, mo, 1)).getUTCDay(); const n = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
           const cells: (string | null)[] = [...Array(first).fill(null), ...Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`)];
@@ -134,8 +134,8 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
               <div className="cal__month-name">{MONTHS[mo]} {y}</div>
               <table role="grid" aria-labelledby={uid}>
                 <thead><tr>{CAL.dow.map((d, i) => <th key={d} scope="col" abbr={DAYS[i]}>{d}</th>)}</tr></thead>
-                <tbody>{rows.map((row, ri) => (
-                  <tr key={ri}>{row.map((iso, ci) => {
+                <tbody>{/* order: a calendar */ rows.map((row, ri) => (
+                  <tr key={ri}>{/* order: a calendar */ row.map((iso, ci) => {
                     if (!iso) return <td key={ci}></td>;
                     const cls = ['cal__day']; let dis = false; let label = longDate(iso);
                     const part = partOf(iso);

@@ -80,7 +80,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
         { k: 'Days to pay', v: tot.days_to_pay == null ? 'none yet' : String(tot.days_to_pay), sub: 'from sent to paid, on average' }]} />
     </More>
     <Card title="Rates by class" testId="ir-rates">
-      <Table<{ code: string; label: string } & R> rows={x.classes} rowKey={(c) => c.code} caption="Rates by class"
+      <Table<{ code: string; label: string } & R> order="rate table by class" rows={x.classes} rowKey={(c) => c.code} caption="Rates by class"
         cols={[{ key: 'label', label: 'Class' },
           { key: 'rate', label: 'Rate today', render: (c) => { const r = current(c.code); return r && r.daily_rate_cents != null ? <span data-testid={`ir-rate-${c.code}`}>{rateLine(r)}</span> : <span className="muted">none</span>; } },
           { key: 'taxes', label: 'Taxes note', className: 'wrap', render: (c) => current(c.code)?.taxes_note ?? '' },
@@ -92,7 +92,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
     </Card>
     <More summary="Rate history and billing breakdowns">
     <Card title="History of the rates" testId="ir-history">
-      <Table<Rate> rows={x.rates} empty="No rate saved yet: press Set on a class above."
+      <Table<Rate> list="insurer-rates" rows={x.rates} empty="No rate saved yet: press Set on a class above."
         cols={[{ key: 'class_label', label: 'Class' }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) },
           { key: 'effective_to', label: 'To', render: (r) => r.effective_to ? d(r.effective_to) : '' },
           { key: 'line', label: 'Rate', className: 'wrap', render: (r) => rateLine(r) }, { key: 'taxes_note', label: 'Taxes note', className: 'wrap' },
@@ -100,7 +100,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
           { key: 'by', label: 'Saved', render: (r) => `${r.by ?? ''} ${t(r.created_at)}`.trim() }]} />
     </Card>
     <Card title="Billing by class" testId="ir-by-class">
-      <Table<ByClass> rows={x.by_class} rowKey={(c) => c.class_code} empty="No booking billed to this insurer in the period."
+      <Table<ByClass> order="totals by class" rows={x.by_class} rowKey={(c) => c.class_code} empty="No booking billed to this insurer in the period."
         cols={[{ key: 'class_label', label: 'Class', render: (c) => c.class_label ?? c.class_code }, { key: 'bookings', label: 'Bookings', num: true },
           { key: 'days_authorized', label: 'Days authorized', num: true }, { key: 'days_used', label: 'Days used', num: true },
           { key: 'billed_cents', label: 'Billed', num: true, render: (c) => $(c.billed_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (c) => $(c.paid_cents) },
@@ -109,29 +109,29 @@ export default async function Insurer({ params, searchParams }: { params: Promis
           { key: 'days_to_pay', label: 'Days to pay', num: true, render: (c) => c.days_to_pay ?? '' }]} />
     </Card>
     <Card title="Charged by class" testId="ir-class-charges">
-      <Table<Sum & { class_code: string }> rows={Object.entries(x.class_charges ?? {}).map(([k, v]) => ({ ...v, class_code: k }))} rowKey={(c) => c.class_code} empty="No booking billed to this insurer in the period."
+      <Table<Sum & { class_code: string }> order="totals by class" rows={Object.entries(x.class_charges ?? {}).map(([k, v]) => ({ ...v, class_code: k }))} rowKey={(c) => c.class_code} empty="No booking billed to this insurer in the period."
         cols={[{ key: 'class_code', label: 'Class', render: (c) => x.classes.find((k) => k.code === c.class_code)?.label ?? c.class_code }, ...sumCols(x.fee_codes ?? [])]} />
     </Card>
     <Card title="Billing by car" testId="ir-by-car">
-      <Table<Sum & { vehicle_id: string; vehicle: string; class_code: string }> rows={x.by_car ?? []} rowKey={(c) => c.vehicle_id} empty="No booking billed to this insurer in the period."
+      <Table<Sum & { vehicle_id: string; vehicle: string; class_code: string }> order="totals by car" rows={x.by_car ?? []} rowKey={(c) => c.vehicle_id} empty="No booking billed to this insurer in the period."
         cols={[{ key: 'vehicle', label: 'Car', render: (c) => <Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.vehicle}</Link> },
           { key: 'class_code', label: 'Class', render: (c) => x.classes.find((k) => k.code === c.class_code)?.label ?? c.class_code }, ...sumCols(x.fee_codes ?? [])]} />
     </Card>
     <Card title="Authorized by class and vehicle" testId="ir-authorized">
-      <Table<Auth> rows={x.authorizations ?? []} rowKey={(c) => `${c.class_code ?? ''}|${c.vehicle}`} empty="No authorization recorded for this insurer in the period."
+      <Table<Auth> order="totals by class and car" rows={x.authorizations ?? []} rowKey={(c) => `${c.class_code ?? ''}|${c.vehicle}`} empty="No authorization recorded for this insurer in the period."
         cols={[{ key: 'class_label', label: 'Class', render: (c) => c.class_label ?? c.class_code ?? '' }, { key: 'vehicle', label: 'Vehicle authorized' },
           { key: 'bookings', label: 'Rentals', num: true }, { key: 'min_rate_cents', label: 'Lowest a day', num: true, render: (c) => c.min_rate_cents == null ? '' : $(c.min_rate_cents) },
           { key: 'max_rate_cents', label: 'Highest a day', num: true, render: (c) => c.max_rate_cents == null ? '' : $(c.max_rate_cents) },
           { key: 'last_rate_cents', label: 'Last', num: true, render: (c) => c.last_rate_cents == null ? '' : `${$(c.last_rate_cents)}${c.last_on ? `, ${d(c.last_on)}` : ''}` }]} />
     </Card>
     <Card title="Billing by adjuster" testId="ir-by-adjuster">
-      <Table<Sum & { adjuster_id: string | null; adjuster: string }> rows={x.by_adjuster ?? []} rowKey={(c) => c.adjuster_id ?? 'none'} empty="No booking billed to this insurer in the period."
+      <Table<Sum & { adjuster_id: string | null; adjuster: string }> order="totals by adjuster" rows={x.by_adjuster ?? []} rowKey={(c) => c.adjuster_id ?? 'none'} empty="No booking billed to this insurer in the period."
         cols={[{ key: 'adjuster', label: 'Adjuster' }, ...sumCols(x.fee_codes ?? [])]} />
     </Card>
     </More>
     <Card title={`Adjusters (${(x.adjusters ?? []).length})`} testId="ir-adjusters" aside={<Act action="insurer_adjuster_save" payload={{ insurer_id: x.insurer.id }} label="Add an adjuster" variant="quiet" testId="ir-adjuster-add" refresh={R} done="Adjuster saved." fields={adjusterFields()} />}>
       <p className="small">Each adjuster is saved from the bookings too (typed on Add a rental or the booking&apos;s insurance claim card), matched by email, else by name.</p>
-      <Table<NonNullable<Billing['adjusters']>[number] & R> rows={(x.adjusters ?? []) as Array<NonNullable<Billing['adjusters']>[number] & R>} rowKey={(a) => a.id} empty="No adjuster yet."
+      <Table<NonNullable<Billing['adjusters']>[number] & R> order="contacts by name" rows={(x.adjusters ?? []) as Array<NonNullable<Billing['adjusters']>[number] & R>} rowKey={(a) => a.id} empty="No adjuster yet."
         cols={[{ key: 'name', label: 'Name', render: (a) => `${a.name ?? ''}${a.is_active ? '' : ' (inactive)'}` }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' },
           { key: 'bookings', label: 'Bookings', num: true }, { key: 'notes', label: 'Notes', className: 'wrap' },
           { key: 'act', label: '', render: (a) => <Act action="insurer_adjuster_save" payload={{ id: a.id }} label="Change" variant="quiet" refresh={R} done="Saved." testId={`ir-adjuster-edit-${a.id}`} fields={adjusterFields(a)} /> }]} />
@@ -139,17 +139,17 @@ export default async function Insurer({ params, searchParams }: { params: Promis
     <Card title="Profile and notes" testId="ir-profile" aside={<Act action="insurer_note_add" payload={{ insurer_id: x.insurer.id }} label="Add a note" variant="quiet" refresh={R} done="Note added." testId="ir-note-add"
       title={`A note about ${x.insurer.name}`} fields={[{ name: 'body', label: 'Note', type: 'textarea' as const, required: true }]} />}>
       <p className="small">Every call, text and email with {x.insurer.name} or its adjusters, each rate it authorizes, each approval and payment is written here by itself{x.last_contact_at ? `. Last contact ${t(x.last_contact_at)}` : ''}. Notes typed during a call are here too.</p>
-      <Table<NonNullable<Billing['contact_log']>[number] & R> rows={(x.contact_log ?? []) as Array<NonNullable<Billing['contact_log']>[number] & R>} rowKey={(l) => l.id} empty="Nothing yet."
+      <Table<NonNullable<Billing['contact_log']>[number] & R> list="insurer-contacts" rows={(x.contact_log ?? []) as Array<NonNullable<Billing['contact_log']>[number] & R>} rowKey={(l) => l.id} empty="Nothing yet."
         cols={[{ key: 'at', label: 'When', render: (l) => t(l.at) }, { key: 'kind', label: 'What', render: (l) => l.kind },
           { key: 'body', label: 'Entry', className: 'wrap', render: (l) => `${l.body}${l.by ? `, ${l.by}` : ''}` }, { key: 'adjuster', label: 'Adjuster' }, { key: 'booking_number', label: 'Booking', render: (l) => l.booking_number ? <BookingLink n={l.booking_number} /> : '' }]} />
     </Card>
     <Card title="Rates authorized by adjuster" testId="ir-adjuster-rates">
-      <Table<NonNullable<Billing['adjuster_rates']>[number] & R> rows={(x.adjuster_rates ?? []) as Array<NonNullable<Billing['adjuster_rates']>[number] & R>} rowKey={(a) => a.adjuster_id} empty="No adjuster yet."
+      <Table<NonNullable<Billing['adjuster_rates']>[number] & R> order="rate table by adjuster" rows={(x.adjuster_rates ?? []) as Array<NonNullable<Billing['adjuster_rates']>[number] & R>} rowKey={(a) => a.adjuster_id} empty="No adjuster yet."
         cols={[{ key: 'adjuster', label: 'Adjuster' }, { key: 'phone', label: 'Phone' }, { key: 'last_contact_at', label: 'Last contact', render: (a) => a.last_contact_at ? t(a.last_contact_at) : 'none' },
           { key: 'rates', label: 'Authorized before, by class', className: 'wrap', render: (a) => a.rates.length ? a.rates.map((r) => `${r.class_label ?? r.class_code ?? 'Class not recorded'}: last ${r.last_rate_cents == null ? '' : $(r.last_rate_cents)}${r.min_rate_cents !== r.max_rate_cents && r.min_rate_cents != null && r.max_rate_cents != null ? ` (${$(r.min_rate_cents)} to ${$(r.max_rate_cents)})` : ''}`).join('; ') : 'none yet' }]} />
     </Card>
     <Card title="Bookings" testId="ir-bookings">
-      <Table<Row> rows={x.bookings} empty="No booking billed to this insurer in the period."
+      <Table<Row> list="insurer-bookings" rows={x.bookings} empty="No booking billed to this insurer in the period."
         cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'status', label: 'Status', render: (r) => <Badge s={r.status} /> },
           { key: 'class_label', label: 'Class', render: (r) => r.class_label ?? r.class_code }, { key: 'claim_number', label: 'Claim' },
           { key: 'vehicle', label: 'Car', render: (r) => x.booking_charges?.[r.id]?.vehicle ?? String(r.vehicle ?? '') },

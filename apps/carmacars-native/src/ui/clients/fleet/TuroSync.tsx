@@ -1,4 +1,5 @@
 // Mirrors web/src/features/calendar/TuroSync.tsx: Turo by email on Calendar sync (TuroPanel, TripForm, WhichCar, TuroCar).
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Alert, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useAct } from './act';
@@ -154,7 +155,7 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
         </View>) : null}
       <View testID="turo-review">
         <H3>Turo emails to check ({turo.review.length})</H3>
-        {turo.review.length ? turo.review.map((r) => (
+        {turo.review.length ? newestFirst(turo.review, 'received_at').map((r) => (
           <Card key={r.id} testID="turo-review-item" style={{ marginBottom: space.sm }}>
             <Row style={{ flexWrap: 'wrap' }}><Text style={[type.body, { fontWeight: '700' }]}>{r.subject ?? 'No subject'}</Text><Badge label={r.pick ? 'Which car?' : 'To check'} tone="red" /></Row>
             <Small>{at(r.received_at)}</Small>
@@ -171,7 +172,7 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
         onDone={(m, review) => { if (review) { setPreset((x) => ({ ...x, [whichR.id]: review.vehicle })); setOpen(whichR.id); } done(m); }} /> : null}
       {turo.log.length > 0 ? (
         <Disclose title={`Last emails (${turo.log.length})`}>
-          <View testID="turo-log">{turo.log.map((l) => <Small key={l.id}>{at(l.received_at)} {STATUS[l.status] ?? l.status}{METHOD[l.method] ?? ''}: {l.audit ?? l.reason}</Small>)}</View>
+          <View testID="turo-log">{newestFirst(turo.log, 'received_at').map((l) => <Small key={l.id}>{at(l.received_at)} {STATUS[l.status] ?? l.status}{METHOD[l.method] ?? ''}: {l.audit ?? l.reason}</Small>)}</View>
           <Small>Only what was read is kept (the car, dates, trip number, the guest&apos;s name and phone when Turo shows them), never the email itself. The log is kept 90 days.</Small>
         </Disclose>) : null}
       <Err text={err} />

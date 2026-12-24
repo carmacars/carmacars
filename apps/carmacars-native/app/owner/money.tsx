@@ -7,6 +7,8 @@ import { CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMon
 import { EXTRAS, FLEET_LEASE, INVOICES, LEDGER, MONEY, MTD, MTD_LINE } from '../../../../web/src/features/app-words/owner-money.ts';
 import { moneyLines, moneyNumbers, OWNER_LINKS, showOf, type MoneyKind } from '../../../../web/src/features/owner-money/ledger.ts';
 import { invoiceStatus, invoiceTitle } from '../../../../web/src/features/owner/types.ts';
+import { SortedList } from '@/ui/sorted-list';
+import { newestFirst } from '../../../../web/src/lib/sort.ts';
 
 // Money (web app/owner/money/page.tsx, REQ-1175): three numbers (earned this month, billed and still open, what you receive
 // next) and one list of every statement, invoice and payout, from the same pure module as the web page and Admin. A partner
@@ -45,14 +47,14 @@ export default function MoneyScreen() {
           <Card testID="owner-profit-extras">
             <Text style={[type.h3, { marginBottom: space.sm }]}>{EXTRAS.title(day(d.extras.from), day(d.extras.to))}</Text>
             {d.extras.lines.length ? d.extras.lines.map((l) => <Pair key={l.line} k={l.line} v={cash(l.cents)} />) : <Small>{EXTRAS.nothing}</Small>}
-            {d.extras.repairs.map((r) => <Small key={r.id}>{`${day(r.on_date)} · ${r.car} · ${r.description} · ${cash(r.cents)} · ${EXTRAS.paidBy} ${r.paid_by_label.toLowerCase()}`}</Small>)}
+            {newestFirst(d.extras.repairs, 'on_date').map((r) => <Small key={r.id}>{`${day(r.on_date)} · ${r.car} · ${r.description} · ${cash(r.cents)} · ${EXTRAS.paidBy} ${r.paid_by_label.toLowerCase()}`}</Small>)}
           </Card>
         ) : null}
       </More>
       <Tabs tabs={kinds} current={show} onChange={(k) => router.setParams({ show: k, tab: undefined } as never)} />
       {lines.length ? (
         <View testID="owner-money-lines" accessibilityLabel={LEDGER.listLabel}>
-          {lines.map((l, i) => (
+          <SortedList list="owner-ledger" rows={lines}>{(l, i) => (
             <Appear key={l.key} delay={Math.min(i, 6) * 40}>
               <DocRow testID="money-line" badge={LEDGER.badge[l.kind]} accent={l.due}
                 title={l.kind === 'earned' ? `${l.number} · ${monthOf(l.title)}` : l.invoice ? `${l.number} · ${invoiceTitle({ kind: l.invoice.kind ?? '', period_month: l.invoice.period_month ?? null, title: l.invoice.title }, monthOf)}` : LEDGER.payoutKind[l.title] ?? l.title.replace(/_/g, ' ')}
@@ -61,7 +63,7 @@ export default function MoneyScreen() {
                 action={l.due ? <Text style={{ color: color.red, fontFamily: font.semi, marginTop: space.xs }} onPress={() => router.push(l.href as never)}>{LEDGER.payNow}</Text> : null}
                 onPress={() => router.push((l.kind === 'paid' ? '/owner/money?show=paid' : l.href) as never)} />
             </Appear>
-          ))}
+          )}</SortedList>
         </View>
       ) : <Small style={{ marginVertical: space.lg }}>{LEDGER.empty}</Small>}
     </Screen>

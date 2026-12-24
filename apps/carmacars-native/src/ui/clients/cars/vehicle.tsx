@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, space, TOUCH, type } from '@/theme';
@@ -165,7 +166,7 @@ export const Registration: ClientComp<{ d: RegistrationData }> = ({ p: { d }, ct
       })} />
       <Msg r={msg} />
       <Text accessibilityRole="header" style={[type.h3, { marginVertical: space.sm }]}>Documents</Text>
-      {d.documents.length ? <View testID="reg-docs">{d.documents.map((x) => (
+      {d.documents.length ? <View testID="reg-docs">{newestFirst(d.documents, 'created_at').map((x) => (
         <Pressable key={x.id} accessibilityRole="link" onPress={() => ctx.open(`/admin/documents/${x.id}`)} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
           <Text style={type.small}><Text style={{ color: color.red, fontFamily: font.semi }}>{x.title}</Text> ({new Date(x.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}{x.by ? `, ${x.by}` : ''})</Text>
         </Pressable>))}</View> : <Line muted>No document on the car yet.</Line>}

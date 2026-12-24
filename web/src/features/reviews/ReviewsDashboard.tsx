@@ -41,7 +41,7 @@ export function ReviewsDashboard({ o, base, bookingBase, admin, canMatch }: { o:
       ]} />
       <Card title="Review requests on hold" testId="review-holds" tone={o.held.length ? 'warn' : undefined}>
         <p className="small muted">No review request goes while a return or later charge (late, kilometres, fuel, cleaning, smoking, damage, tolls) is open.</p>
-        <Table<Row> rows={o.held as unknown as Row[]} rowKey={(r) => String(r.booking_id)} empty="Nothing on hold." cols={[
+        <Table<Row> list="reviews-held" rows={o.held as unknown as Row[]} rowKey={(r) => String(r.booking_id)} empty="Nothing on hold." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(String(r.booking_number))}`}>{String(r.booking_number)}</Link> },
           { key: 'renter', label: 'Renter' }, { key: 'vehicle', label: 'Car' },
           { key: 'items', label: 'Open', className: 'wrap', render: (r) => holdLine(r.items as HoldItem[]) },
@@ -57,7 +57,7 @@ export function ReviewsDashboard({ o, base, bookingBase, admin, canMatch }: { o:
         <p className="small" data-testid="google-status">{GOOGLE_STATUS[o.google.status] ?? o.google.status}{o.google.location_title ? `: ${o.google.location_title}` : ''}
           {o.google.last_ok_at ? `. Last read ${t(o.google.last_ok_at)}` : ''}{o.google.last_error && o.google.status !== 'connected' ? `. ${o.google.last_error}` : ''}.
           {' '}A review is matched to a renter by name within the days after their return; a clear match stops their reminders, a possible one waits for you.</p>
-        <Table<Row> rows={o.matches as unknown as Row[]} rowKey={(r) => String(r.id)} empty="No Google reviews read yet." cols={[
+        <Table<Row> list="review-matches" rows={o.matches as unknown as Row[]} rowKey={(r) => String(r.id)} empty="No Google reviews read yet." cols={[
           { key: 'reviewed_at', label: 'Posted', render: (r) => t(r.reviewed_at) },
           { key: 'reviewer', label: 'Name on Google', render: (r) => String(r.reviewer ?? 'Anonymous') },
           { key: 'rating', label: 'Stars', num: true },

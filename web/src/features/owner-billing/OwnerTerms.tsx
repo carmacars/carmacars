@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { fmtDay, m, payLine, pc, sinceLine, type CarTermsData, type CarTermsRow } from './terms-shared';
 import './car-terms.css';
 
@@ -55,7 +56,7 @@ export function OwnerTermsHistory({ car }: { car: CarTermsRow }) {
         <ul className="ct-periods">{car.periods.map((p, i) => (
           <li key={i} className={p.current ? 'is-current' : undefined}><span className="ct-when">{p.from ? `From ${fmtDay(p.from)}` : 'From the Enrollment Date'}{p.to ? ` to ${fmtDay(p.to)}` : ''}</span>
             <span className="small">{m(p.insurance_fee_cents)} insurance, {m(p.tracker_fee_cents)} tracker, {pc(p.revenue_share_bps)} Revenue Share</span></li>))}</ul>
-        {car.changes.length > 0 && <ul className="ct-changes">{car.changes.map((x) => (
+        {car.changes.length > 0 && <ul className="ct-changes">{newestFirst(car.changes, 'created_at').map((x) => (
           <li key={x.id} data-testid="owner-terms-change"><span className="small"><b>{x.kind === 'decrease' ? 'Lower amounts' : x.kind === 'fee_notice' ? 'Fee change' : 'Updated Vehicle Schedule'}</b> · {STATUS[x.status] ?? x.status} · notice {fmtDay(x.notice_on)}, from {fmtDay(x.effective_from)}{x.reason ? `. ${x.reason}` : ''}</span>
             {x.notice && <a className="link small" href={`/files/terms_notice/${x.id}`} target="_blank" rel="noopener">Download the notice</a>}</li>))}</ul>}
       </details>

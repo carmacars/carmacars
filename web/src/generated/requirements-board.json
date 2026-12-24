@@ -11743,11 +11743,11 @@
   "id": "REQ-1336",
   "title": "Every list shows newest first and remembers the chosen sort (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each list in every portal opens newest first, keeps a Sort control and remembers it.",
-  "reason": "",
-  "test": ""
+  "reason": "every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/serv...",
+  "test": "web/src/features/sales-leads/model.test.ts (every list id opens newest first; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)"
  },
  {
   "id": "REQ-1337",

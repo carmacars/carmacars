@@ -1,4 +1,5 @@
 // Mirrors web/src/features/field-portal/FinancePanels.tsx: field spending to approve, reimbursements owed, pay details of field staff.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
@@ -57,7 +58,7 @@ function SpendActions({ r, reload }: { r: SpendRow; reload: () => void }) {
 export const SpendingPanel: ClientComp<{ rows: SpendRow[] }> = ({ p, ctx }) => (
   <Appear><View testID="field-spending">
     <H2>Field spending to approve or pay back</H2>
-    {p.rows.length === 0 ? <Small>Nothing waiting.</Small> : p.rows.map((r) => (
+    {p.rows.length === 0 ? <Small>Nothing waiting.</Small> : newestFirst(p.rows, 'spent_on').map((r) => (
       <Card key={r.id} style={{ marginBottom: space.md }}>
         <Text style={type.body}>{r.staff}</Text><Small>{r.spent_on}</Small>
         <P>{r.description}</P>

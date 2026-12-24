@@ -10,7 +10,7 @@ export async function BookedBoard({ userId, base }: { userId: string; base: '/ad
   const rows = ((await rpc('server_today_board', { p_user: userId }, { role: 'service_role' }).catch(() => [])) ?? []) as unknown as BoardRow[];
   return (
     <Card title={`Booked: open steps (${openSteps(rows)})`} testId="today-board">
-      {rows.length ? <ul className="adm-list">{rows.map((r) => (
+      {rows.length ? <ul className="adm-list">{/* order: the next pickup first */ rows.map((r) => (
         <li key={r.booking_number} data-testid={`today-board-${r.booking_number}`}>
           <span>{when(r.pickup_at)} <Link prefetch={false} className="link" href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`}>{r.booking_number}</Link> {r.renter ?? ''}</span>
           <span className="adm-sub">{r.vehicle}</span>

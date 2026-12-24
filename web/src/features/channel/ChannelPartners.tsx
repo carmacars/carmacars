@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminAct } from '@/server/actions/admin-portal';
@@ -53,7 +54,7 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
         </form>
       </section>
 
-      {s.partners.map((p) => (
+      {/* order: the partners by name */ s.partners.map((p) => (
         <section key={p.id} className="pt-card adm-card stack" aria-labelledby={`ch-${p.id}`} data-testid="channel-partner">
           <div className="pt-card__head"><h2 className="d4" id={`ch-${p.id}`}>{p.name} <span className="adm-sub">{p.status === 'active' ? 'Active' : 'Paused'}</span></h2>
             <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => run('channel_partner_save', { ...p, status: p.status === 'active' ? 'paused' : 'active' }, p.status === 'active' ? 'Paused: its keys are refused.' : 'Active again.')}>{p.status === 'active' ? 'Pause' : 'Resume'}</button></div>
@@ -64,7 +65,7 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
             <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="channel-key-create">Make a key</button>
           </form>
           <p className="small muted">A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</p>
-          {p.keys.length > 0 && <ul className="adm-list">{p.keys.map((k) => (
+          {p.keys.length > 0 && <ul className="adm-list">{newestFirst(p.keys, 'created_at').map((k) => (
             <li key={k.id}><span className="pt-mono">{k.prefix}…</span> <span className="small">{k.scopes.join(', ')} · made {when(k.created_at)} · used {when(k.last_used_at)}{k.revoked_at ? ` · revoked ${when(k.revoked_at)}` : ''}</span>
               {!k.revoked_at && <button className="btn btn--danger btn--sm" type="button" disabled={pending} onClick={() => { if (confirm('Revoke this key? The partner is refused at once.')) run('channel_key_revoke', { id: k.id }, 'Key revoked.'); }} data-testid="channel-key-revoke">Revoke</button>}</li>))}</ul>}
         </section>))}
@@ -72,7 +73,7 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
       <section className="pt-card adm-card stack" aria-labelledby="ch-h-log">
         <h2 className="d4" id="ch-h-log">Call log (last 100)</h2>
         {s.calls.length ? <div className="adm-table-wrap"><table className="adm-table" data-testid="channel-calls"><thead><tr><th scope="col">When</th><th scope="col">Partner</th><th scope="col">Call</th><th scope="col">Result</th></tr></thead>
-          <tbody>{s.calls.map((c, i) => <tr key={i}><td>{when(c.at)}</td><td>{c.partner ?? 'unknown key'}<span className="adm-sub pt-mono">{c.key ?? ''}</span></td><td><code className="pt-mono">{c.call}</code></td><td>{c.ok ? 'Answered' : `Refused (${c.code})`}</td></tr>)}</tbody></table></div>
+          <tbody>{newestFirst(s.calls, 'at').map((c, i) => <tr key={i}><td>{when(c.at)}</td><td>{c.partner ?? 'unknown key'}<span className="adm-sub pt-mono">{c.key ?? ''}</span></td><td><code className="pt-mono">{c.call}</code></td><td>{c.ok ? 'Answered' : `Refused (${c.code})`}</td></tr>)}</tbody></table></div>
           : <p className="adm-empty">No calls yet.</p>}
       </section>
     </div>

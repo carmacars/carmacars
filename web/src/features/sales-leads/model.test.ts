@@ -177,6 +177,10 @@ test('REQ-152: the merged lead pages open All leads, the type chip set and the o
 import { isBusy } from './busy.ts';
 import { GAMES, JAR_MAX, JAR_MIN, jarCookies, jarRound, jarVerdict } from '../games/rules.ts';
 import { bucketLabel, listDays, rangeOf, share } from '../leads-dashboard/model.ts';
+import { LEAD_SORTS } from './model.ts';
+import { LISTS, isListId } from '../../lib/lists.ts';
+import { addressSort, listFields, newestFirst, resolveSort, sortItems, sortOptions, sortRows, sqlOrder, valuesOf, withSort } from '../../lib/sort.ts';
+import { unorderedLists } from '../../../tests/lint/component-rules.mjs';
 test('BR-460: a busy database is not a missing lead', () => {
   assert.equal(isBusy(new Error('The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-02AGOT.')), true);
   assert.equal(isBusy(new Error('Timed out acquiring connection from connection pool.')), true);
@@ -271,4 +275,53 @@ test('bucket labels: the hour, the day, the month', () => {
 test('a share is a whole percent, and a dash when there is nothing to divide by', () => {
   assert.equal(share(1, 3), '33%');
   assert.equal(share(0, 0), '-');
+});
+
+// ---------------------------------------------------------------- REQ-1336: every list newest first, and the choice remembered
+test('lists: each of them opens newest first by its own date, whatever order the rows came in, and offers Oldest first', () => {
+  assert.ok(Object.keys(LISTS).length > 150);
+  for (const [list, by] of Object.entries(LISTS)) {
+    const rows = ['2026-03-02', '2026-01-05', '2026-06-30', '2026-02-11'].map((d, i) => ({ id: i, [by]: d, name: `n${i}` }));
+    const f = listFields(rows, by), options = sortOptions(f);
+    assert.ok(options.includes('newest') && options.includes('oldest'), list);
+    const shown = (address: string | null, saved = {}) => sortItems(rows, resolveSort(address, saved, list, options, 'newest'), (r) => valuesOf(r, f)).map((r) => r.id);
+    assert.deepEqual(shown(null), [2, 0, 3, 1], list);
+    assert.deepEqual(shown(null, { [list]: 'oldest' }), [1, 3, 0, 2], `${list}: the saved choice`);
+    assert.deepEqual(shown('newest', { [list]: 'oldest' }), [2, 0, 3, 1], `${list}: the address wins`);
+  }
+  assert.equal(isListId('payments'), true);
+  for (const x of ['toString', 'nope', 7, null]) assert.equal(isListId(x), false);
+});
+test('lists: the address sorts the page or one list; a sort the list does not offer is ignored', () => {
+  assert.equal(addressSort('oldest', 'payments'), 'oldest');
+  assert.equal(addressSort('oldest.refunds_az', 'refunds'), 'oldest');
+  assert.equal(addressSort('oldest.refunds', 'payments'), null);
+  assert.equal(withSort('oldest.refunds_az.payments', 'payments', 'newest'), 'oldest.refunds_newest.payments');
+  assert.equal(withSort('az', 'payments', 'oldest'), 'az_oldest.payments');
+  assert.equal(withSort('drop.x', 'payments', 'oldest'), 'oldest.payments');
+  assert.equal(resolveSort('priority', { payments: 'active' }, 'payments', ['newest', 'oldest'], 'newest'), 'newest');
+  assert.deepEqual(sqlOrder('oldest', { created: 'opened_at' }), { order: 'opened_at', asc: true });
+  assert.deepEqual(sqlOrder('newest', { created: 'opened_at' }), { order: 'opened_at', asc: false });
+});
+test('lists: rows without the date go last, ties and the usual order stay as the server gave them', () => {
+  assert.deepEqual(newestFirst([{ id: 1, at: null }, { id: 2, at: '2026-01-01' }, { id: 3, at: '2026-01-02' }], 'at').map((r) => r.id), [3, 2, 1]);
+  assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-01' }], 'newest').map((r) => r.id), [1, 2]);
+  assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-02' }], 'usual').map((r) => r.id), [1, 2]);
+});
+test('leads: Newest first, Hottest first and Oldest first; newest is the default', () => {
+  assert.deepEqual(LEAD_SORTS, ['newest', 'priority', 'oldest']);
+  assert.equal(resolveSort(undefined, {}, 'leads', LEAD_SORTS, 'newest'), 'newest');
+  assert.equal(resolveSort(undefined, { leads: 'priority' }, 'leads', LEAD_SORTS, 'newest'), 'priority');
+});
+test('lint: a list added with neither a newest-first order nor a reason fails', () => {
+  const lines = (jsx: string) => unorderedLists(`const a = <div>${jsx}</div>;`).length;
+  assert.equal(lines('<Table rows={r} cols={c} />'), 1);
+  assert.equal(lines('<Table<R> rows={r} cols={c} />'), 1);
+  assert.equal(lines('<Table list="payments" rows={r} cols={c} />') + lines('<Table order="rates by season" rows={r} cols={c} />'), 0);
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.id}>{day(r.created_at)}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.length ? rows.map((r) => <li key={r.id}>{day(r.sent_on)}</li>) : null}</ul>'), 1);
+  assert.equal(lines("<ul>{newestFirst(rows, 'created_at').map((r) => <li key={r.id}>{day(r.created_at)}</li>)}</ul>"), 0);
+  assert.equal(lines('<ul>{/* order: the next pickup first */ rows.map((r) => <li key={r.id}>{day(r.pickup_at)}</li>)}</ul>'), 0);
+  assert.equal(lines('<ul>{/* order: */ rows.map((r) => <li key={r.id}>{day(r.pickup_at)}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.created_at}>{r.name}</li>)}</ul>'), 0);
 });

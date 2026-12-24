@@ -26,9 +26,9 @@ export async function HandoversDue({ userId, aal, base, show }: { userId: string
           aria-current={k === kind ? 'page' : undefined} data-testid={`due-chip-${k}`}>{label} ({c})</Link>)}
         <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${base}/old-photos?mode=bulk`} data-testid="due-bulk">Upload many photos</Link>
       </nav>
-      {groups.length ? groups.map(([g, list]) => (
+      {groups.length ? /* order: by day */ groups.map(([g, list]) => (
         <Card key={g} title={`${g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
-          <ul className="adm-list">{list.map((r) => {
+          <ul className="adm-list">{/* order: the next handover first */ list.map((r) => {
             const b = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
             return (
               <li key={`${r.kind}-${r.booking_number}`} data-testid={`due-${r.kind}-${r.booking_number}`}>

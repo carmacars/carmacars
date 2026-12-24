@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { Fragment, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
@@ -41,7 +42,7 @@ function History({ c, paths }: { c: CarTermsRow; today: string; paths: string[] 
       ) : <p className="small muted">No terms agreed for this car yet: the owner&apos;s terms or the standard grid apply.</p>}
       <h3 className="d5">Changes and notices</h3>
       {c.changes.length ? (
-        <ul className="ct-changes">{c.changes.map((x) => (
+        <ul className="ct-changes">{newestFirst(c.changes, 'created_at').map((x) => (
           <li key={x.id} data-testid="car-terms-change">
             <span><b>{x.label}</b> · {STATUS_TEXT[x.status] ?? x.status}</span>
             <span className="small">Notice {fmtDay(x.notice_on)}, from {fmtDay(x.effective_from)}: {x.kind === 'mode_change' ? `Management Mode ${MODE_LABEL[x.mode_before ?? ''] ?? x.mode_before} to ${MODE_LABEL[x.mode_after ?? ''] ?? x.mode_after}${x.method_after && x.method_after !== 'none' ? ` (${x.method_after.replace(/_/g, ' ')})` : ''}; ` : ''}{[

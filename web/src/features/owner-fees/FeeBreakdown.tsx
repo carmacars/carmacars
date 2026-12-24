@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { money } from '@/lib/format';
 import { day } from '@/features/owner/Blocks';
 import { FEES } from '@/features/app-words/owner-money';
@@ -44,7 +45,7 @@ function Booking({ r, bookingHref }: { r: FeeRow; bookingHref?: (n: string) => s
           <h4 className="small">{FEES.payments}</h4>
           {r.payments.length ? (
             <ul className="ow-rows">
-              {r.payments.map((p) => (
+              {newestFirst(r.payments, 'at').map((p) => (
                 <li key={p.id}><span>{p.kind === 'refund' ? FEES.refund : (p.method ?? '').replace(/_/g, ' ')}</span><span className="ow-amount">{c(p.amount_cents)}</span>
                   <span className="ow-meta"><span>{day(p.at)}</span>{p.reference && <span>{FEES.ref(p.reference)}</span>}</span></li>
               ))}

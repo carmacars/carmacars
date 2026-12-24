@@ -1,52 +1,74 @@
 'use client';
-import { Fragment, Suspense, type ReactNode } from 'react';
+import { createContext, Fragment, Suspense, useContext, useMemo, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { parseSort, sortItems, SORT_LABEL, type SortKey, type SortValues } from '@/lib/sort';
+import type { ListId } from '@/lib/lists';
+import { resolveSort, sortItems, SORT_LABEL, withSort, type SavedSorts, type SortKey, type SortValues } from '@/lib/sort';
 
-// r43: the sort of every table in the Admin and staff portals. The rows are drawn on the server (their cells are
-// server-made), this reorders them by the ?sort= of the address: Newest first, Oldest first, Recently active, A to Z.
-// Only the sort is in the address, nothing personal. A list that has no dates is left alone (the Table decides).
+// r43: the sort of every table and list in the portals. The rows are drawn on the server (their cells are server-made); this
+// reorders them. REQ-1336: a list opens newest first; the address wins (?sort=), then the person's saved choice, which the
+// portal's frame reads on the server (SortPrefs), so nothing jumps after loading. Only the control below saves a choice.
 export interface SortItem { k: string; v: SortValues; node: ReactNode }
 
-function useSort(def: SortKey | null): SortKey | null {
-  const sp = useSearchParams();
-  return parseSort(sp.get('sort')) ?? def;
+const Prefs = createContext<{ saved: SavedSorts; keep: (list: ListId, sort: SortKey) => void }>({ saved: {}, keep: () => undefined });
+
+/** The person's saved sorts, for the lists inside. `partner`: a referral partner's page (their link is their sign-in). */
+export function SortPrefs({ saved, partner, children }: { saved: SavedSorts; partner?: { id: string; key: string }; children: ReactNode }) {
+  const [mine, setMine] = useState<SavedSorts>({});
+  const id = partner?.id, key = partner?.key;
+  const value = useMemo(() => ({
+    saved: { ...saved, ...mine },
+    keep: (list: ListId, sort: SortKey) => {
+      setMine((m) => ({ ...m, [list]: sort }));
+      void fetch('/api/list-sort', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ list, sort, ...(id ? { partner: id, key } : {}) }), keepalive: true })
+        .catch(() => undefined); // not saved: the address still holds the choice
+    }
+  }), [saved, mine, id, key]);
+  return <Prefs.Provider value={value}>{children}</Prefs.Provider>;
 }
 
-function Rows({ items, def }: { items: SortItem[]; def: SortKey | null }) {
-  const sort = useSort(def);
-  return <>{sortItems(items, sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</>;
+interface SortOf { list: ListId; options: SortKey[]; def: SortKey }
+function useSort({ list, options, def }: SortOf): SortKey {
+  return resolveSort(useSearchParams().get('sort'), useContext(Prefs).saved, list, options, def);
 }
 
-/** The table body in the chosen order (the admin and staff pages are dynamic, so the server already reads ?sort=).
- *  R48: no Suspense boundary inside the tbody: with the pages streamed (loading.tsx), a boundary there completed into
+/** The rows in the chosen order (the portal pages are dynamic, so the server already reads ?sort= and the saved choice).
+ *  They are the children, newest first, one for each of `values`: an app build that does not know this part draws them so. */
+export function SortedRows({ values, children, ...of }: { values: SortValues[]; children: ReactNode[] } & SortOf) {
+  const sort = useSort(of);
+  return <>{sortItems(values.map((v, i) => ({ v, i })), sort, (x) => x.v).map(({ i }) => <Fragment key={i}>{children[i]}</Fragment>)}</>;
+}
+
+/** R48: no Suspense boundary inside the tbody: with the pages streamed (loading.tsx), a boundary there completed into
  *  table rows that were gone ("Cannot read properties of null (reading 'parentNode')", the rows drawn twice). */
-export function SortedBody({ items, def }: { items: SortItem[]; def: SortKey | null }) {
-  return <tbody role="rowgroup"><Rows items={items} def={def} /></tbody>;
+export function SortedBody({ items, ...of }: { items: SortItem[] } & SortOf) {
+  const sort = useSort(of);
+  return <tbody role="rowgroup">{sortItems(items, sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</tbody>;
 }
 
-function Select({ options, def, label }: { options: SortKey[]; def: SortKey | null; label: string }) {
+function Select({ label, ...of }: SortOf & { label: string }) {
   const sp = useSearchParams();
   const path = usePathname();
   const router = useRouter();
-  const value = parseSort(sp.get('sort')) ?? def ?? options[0]!;
-  const change = (v: string) => {
+  const { keep } = useContext(Prefs);
+  const change = (v: SortKey) => {
+    keep(of.list, v);
     const q = new URLSearchParams(sp.toString());
-    q.set('sort', v);
+    q.set('sort', withSort(q.get('sort'), of.list, v));
+    q.delete('page'); // another order starts at its first page
     router.replace(`${path}?${q.toString()}`, { scroll: false });
   };
   return (
     <label className="adm-sort small">
       <span className="muted">{label}</span>{' '}
-      <select className="select select--sm" value={value} onChange={(e) => change(e.target.value)} data-testid="sort-select" aria-label={label}>
-        {options.map((o) => <option key={o} value={o}>{SORT_LABEL[o]}</option>)}
+      <select className="select select--sm" value={useSort(of)} onChange={(e) => change(e.target.value as SortKey)} data-testid="sort-select" data-list={of.list} aria-label={label}>
+        {of.options.map((o) => <option key={o} value={o}>{SORT_LABEL[o]}</option>)}
       </select>
     </label>
   );
 }
 
-/** The sort control above a list: a select of the sorts the list offers; the choice goes to ?sort= only. */
-export function SortSelect({ options, def = null, label = 'Sort' }: { options: SortKey[]; def?: SortKey | null; label?: string }) {
-  if (!options.length) return null;
-  return <Suspense fallback={null}><Select options={options} def={def} label={label} /></Suspense>;
+/** The sort control above a list: a select of the sorts the list offers. */
+export function SortSelect({ label = 'Sort', ...of }: { label?: string } & SortOf) {
+  if (!of.options.length) return null;
+  return <Suspense fallback={null}><Select {...of} label={label} /></Suspense>;
 }

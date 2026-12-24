@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { ProblemMsg } from '@/components/ui/Alerts';
 import '@/styles/guide.css';
 import { useMemo, useRef, useState } from 'react';
@@ -63,7 +64,7 @@ export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: st
           <div className="pt-card__head"><h2 className="d4" id="ge-sec">Chapters</h2><button type="button" className="btn btn--ghost btn--sm" onClick={() => setSel('new')} data-testid="guide-add">Add a chapter</button></div>
           <ProblemMsg res={mv.res} />
           <ol className="adm-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--s-2)' }} data-testid="guide-sections">
-            {g.sections.map((s) => (
+            {/* order: a guide's sections */ g.sections.map((s) => (
               <li key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-2)', alignItems: 'center', padding: 'var(--s-2)', border: '1px solid var(--grey-200)', background: s.id === sel ? 'var(--grey-50)' : 'var(--white)' }}>
                 <button type="button" className="link" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setSel(s.id)} aria-current={s.id === sel ? 'true' : undefined} data-testid={`guide-section-${s.slug}`}>
                   <b>{s.title}</b>
@@ -124,7 +125,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
         <div className="gd-body"><section className="gd-sec"><header className="gd-sec-head"><div><p className="gd-sec-kicker">Preview</p><h2 className="gd-sec-title">{title || 'Untitled'}</h2></div></header>
           <div className="gd-content" dangerouslySetInnerHTML={{ __html: out.html }} /></section></div></div>}
       {section && section.history.length > 0 && <details><summary className="link">Earlier versions ({section.history.length})</summary>
-        <ul className="small" style={{ display: 'grid', gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>{section.history.map((h) => (
+        <ul className="small" style={{ display: 'grid', gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>{newestFirst(section.history, 'saved_at').map((h) => (
           <li key={`${h.version}-${h.published}`}>{h.published ? 'Published' : 'Draft'} {h.version}, {when(h.saved_at)}{h.saved_by_name ? ` by ${h.saved_by_name}` : ''} ({h.chars} characters){' '}
             <button type="button" className="btn btn--quiet btn--sm" disabled={ver.pending} onClick={() => ver.run(() => guideVersion(section.id, h.version, h.published), (r) => { if (r.ok) { setTitle(r.data.title); setBlurb(r.data.blurb ?? ''); setBody(r.data.body_md); } })}>Put this text back in the editor</button></li>))}
         </ul><p className="small muted">Putting a text back fills the editor; save it to keep it.</p><ProblemMsg res={ver.res} /></details>}

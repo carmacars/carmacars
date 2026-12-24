@@ -1,4 +1,5 @@
 // Mirrors web/src/features/channel/ChannelPartners.tsx
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useAct } from '../act';
@@ -65,7 +66,7 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
           {scopesOf(pt).map(([x, label, d]) => <Check key={x} label={label} on={on(pt.id, x, d)} onChange={(v) => setScopes({ ...scopes, [pt.id]: { ...scopes[pt.id], [x]: v } })} />)}
           <Button label="Make a key" disabled={pending} testID="channel-key-create" onPress={() => void run('channel_key_create', { partner: pt.id, scopes: scopesOf(pt).filter(([x, , d]) => on(pt.id, x, d)).map(([x]) => x) }, 'Key made.', (d) => setKey({ partner: pt.name, key: String(d.new_key ?? '') }))} />
           <Muted>A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</Muted>
-          {pt.keys.map((k) => (
+          {newestFirst(pt.keys, 'created_at').map((k) => (
             <View key={k.id} style={{ marginTop: space.sm }}>
               <Text style={[type.body, { fontFamily: 'Courier' }]}>{k.prefix}…</Text>
               <Small>{k.scopes.join(', ')} · made {when(k.created_at)} · used {when(k.last_used_at)}{k.revoked_at ? ` · revoked ${when(k.revoked_at)}` : ''}</Small>
@@ -76,7 +77,7 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
 
       <Card>
         <H3>Call log (last 100)</H3>
-        {s.calls.length ? <View testID="channel-calls">{s.calls.map((c, i) => (
+        {s.calls.length ? <View testID="channel-calls">{newestFirst(s.calls, 'at').map((c, i) => (
           <View key={i} style={{ marginTop: space.sm }}>
             <Text style={[type.label]}>{c.partner ?? 'unknown key'} {c.key ? `· ${c.key}` : ''}</Text>
             <Small>{when(c.at)} · {c.call} · {c.ok ? 'Answered' : `Refused (${c.code})`}</Small>

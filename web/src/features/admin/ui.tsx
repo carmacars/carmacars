@@ -2,7 +2,8 @@ import Link from '@/components/Link';
 import type { ReactNode } from 'react';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
-import { sortFields, sortOptions, valuesOf, type SortKey } from '@/lib/sort';
+import { LISTS, type ListId } from '@/lib/lists';
+import { listFields, sortOptions, valuesOf } from '@/lib/sort';
 import { SortedBody, SortSelect } from './SortTable';
 import { FocusRow } from './FocusRow';
 
@@ -10,34 +11,36 @@ import { FocusRow } from './FocusRow';
 // portals (portal.css, owner.css, admin.css); money and times exactly as the database stored them.
 export type Col<T> = { key: string; label: string; num?: boolean; render?: (r: T) => ReactNode; className?: string };
 
-export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, defaultSort, sort = true, focus }: {
+/** REQ-1336: a table says how it is ordered. `list`: newest first by that list's date (src/lib/lists.ts), with a Sort control
+ *  remembered per person. `order`: why the page's own order stays (a ranking, a schedule, line items). Both: it opens in the
+ *  page's order and the control still offers the others. */
+type Order = { list: ListId; order?: string } | { list?: undefined; order: string };
+
+export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, list, order, focus }: {
   cols: Array<Col<T>>; rows: T[]; empty?: string; caption?: string; rowKey?: (r: T, i: number) => string; testId?: string;
   /** r48: the key of the row an alert opened (?job=, ?slot=, ...): marked and scrolled into view */
   focus?: string | null;
-  /** r43: the sort a list opens in when the address has none (people lists: 'newest'); otherwise the order the page gave */
-  defaultSort?: SortKey;
-  /** r43: false for a list whose order is its meaning (a ranking, a schedule) */
-  sort?: boolean;
-}) {
+} & Order) {
   if (!rows.length) return <p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p>;
-  // r43: Newest first / Oldest first / Recently active / A to Z, for every list that has a date to order by, in ?sort=
-  const fields = sort && rows.length > 1 ? sortFields(rows) : null;
-  const options = fields ? sortOptions(fields) : [];
+  const fields = list && rows.length > 1 ? listFields(rows, LISTS[list]) : null;
+  const dated = fields ? sortOptions(fields) : [];
+  const options = dated.length && order ? ['usual' as const, ...dated] : dated;
+  const def = order ? 'usual' : 'newest';
   const keyOf = (r: T, i: number) => (rowKey ? rowKey(r, i) : String(r.id ?? i));
   const mark = (r: T, i: number) => (focus && keyOf(r, i) === focus ? { className: 'is-focus', 'data-focus-row': '' } : {});
-  const items = options.length && fields ? rows.map((r, i) => ({ k: keyOf(r, i), v: valuesOf(r, fields), node: (
+  const items = options.length && fields && list ? rows.map((r, i) => ({ k: keyOf(r, i), v: valuesOf(r, fields), node: (
     <tr role="row" {...mark(r, i)}>
       {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
     </tr>) })) : null;
   return (
     <>
-    {items && <div className="adm-sortbar"><SortSelect options={options} def={defaultSort ?? null} /></div>}
+    {items && <div className="adm-sortbar"><SortSelect list={list!} options={options} def={def} /></div>}
     <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
       {/* on a phone each row is a card with its column names (admin.css, .adm-table--cards); the roles keep it a table */}
       <table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid={testId}>
         {caption && <caption className="vh">{caption}</caption>}
         <thead role="rowgroup"><tr role="row">{cols.map((c) => <th key={c.key} role="columnheader" scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>)}</tr></thead>
-        {items ? <SortedBody items={items} def={defaultSort ?? null} /> : <tbody role="rowgroup">{rows.map((r, i) => (
+        {items ? <SortedBody items={items} list={list!} options={options} def={def} /> : <tbody role="rowgroup">{rows.map((r, i) => (
           <tr key={keyOf(r, i)} role="row" {...mark(r, i)}>
             {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
           </tr>))}

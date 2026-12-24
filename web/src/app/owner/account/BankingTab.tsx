@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Dl } from '@/features/portal/Blocks';
 import { day } from '@/features/owner/Blocks';
 import { PayoutForm } from '@/features/owner/OwnerForms';
@@ -19,7 +20,7 @@ export function BankingTab({ home }: OwnerCtx) {
       <div className="pt-split">
         <section className="pt-card" aria-labelledby="ow-payout"><h2 className="d4" id="ow-payout">{BANKING.whereTitle}</h2>
           {current ? <Dl rows={[[BANKING.inUse, label(current)], [BANKING.verified, current.verified_at ? day(current.verified_at) : '']]} /> : <p className="small muted">{BANKING.noneYet}</p>}
-          {waiting.map((a) => <p key={a.id} className="pt-note" data-testid="payout-verifying">{BANKING.verifying(label(a), day(a.submitted_at))}</p>)}
+          {newestFirst(waiting, 'submitted_at').map((a) => <p key={a.id} className="pt-note" data-testid="payout-verifying">{BANKING.verifying(label(a), day(a.submitted_at))}</p>)}
           <PayoutForm />
         </section>
         <aside className="pt-split__aside">

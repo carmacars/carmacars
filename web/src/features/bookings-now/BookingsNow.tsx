@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import './bookings-now.css';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useState } from 'react';
@@ -101,7 +102,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         <section className="bn-stale bn-sec--wide" aria-labelledby="bn-stale-h" data-testid="bn-stale">
           <h2 id="bn-stale-h">Ended, never closed <span className="bn-count">{stale.length}</span></h2>
           <p className="bn-sec__note">Booked, no check-in recorded, and the car has gone out again since. Close records the pickup and the return at the booked times; add the photos later.</p>
-          <ul className="bn-rows">{stale.map((r) => (
+          <ul className="bn-rows">{newestFirst(stale, 'return_at').map((r) => (
             <li key={r.booking_id} className="bn-row bn-row--stale" data-testid={`bn-stale-${r.number}`}>
               <Time big={day(r.return_at)} small={`${day(r.booked_pickup_at)} to ${day(r.return_at)}`} late={false} />
               <CarLine car={r.car} number={r.number} href={href(r.number)} />
@@ -113,10 +114,10 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
 
         <section className="bn-sec" id="back" aria-labelledby="bn-back-h" data-testid="bn-back">
           <header className="bn-sec__head"><h2 id="bn-back-h">Coming back <span className="bn-count">{back.length}</span></h2><p className="bn-sec__note">Overdue, today and tomorrow</p></header>
-          {back.length ? backGroups.filter(([, rows]) => rows.length).map(([g, rows]) => (
+          {back.length ? /* order: overdue, today, tomorrow */ backGroups.filter(([, rows]) => rows.length).map(([g, rows]) => (
             <div key={g} className="bn-group">
               <h3 className={`bn-group__h${g === 'Overdue' ? ' is-red' : ''}`}>{g}</h3>
-              <ul className="bn-rows">{rows.map((r) => {
+              <ul className="bn-rows">{/* order: the car due back first */ rows.map((r) => {
                 const c = countdown(r.return_at, now);
                 return (
                   <li key={r.booking_id} className={`bn-row${c.late ? ' is-late' : ''}`} data-testid={`bn-back-${r.number}`}>
@@ -132,7 +133,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
 
         <section className="bn-sec" id="going" aria-labelledby="bn-going-h" data-testid="bn-going">
           <header className="bn-sec__head"><h2 id="bn-going-h">Going out <span className="bn-count">{going.length}</span></h2><p className="bn-sec__note">Confirmed pickups, next 72 hours</p></header>
-          {going.length ? <ul className="bn-rows">{going.map((r) => {
+          {going.length ? <ul className="bn-rows">{/* order: the next pickup first */ going.map((r) => {
             const c = countdown(r.booked_pickup_at, now);
             return (
               <li key={r.booking_id} className={`bn-row bn-row--go${c.late ? ' is-late' : ''}`} data-testid={`bn-going-${r.number}`}>

@@ -41,7 +41,7 @@ export default async function StaffRewardsAdmin() {
       <p className="small muted">Free days go on CarmaCars&apos; and shareholders&apos; cars first. Each perk used is posted as a staff benefit expense. Numbers: <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program settings &gt; Staff rewards</Link>.</p>
     </Card>
     <Card title="Staff" testId="sr-staff">
-      <Table<R> rows={a.staff as unknown as R[]} rowKey={(x) => String(x.user_id)} empty="No active staff yet." cols={[
+      <Table<R> order="one row a person, with totals" rows={a.staff as unknown as R[]} rowKey={(x) => String(x.user_id)} empty="No active staff yet." cols={[
         { key: 'name', label: 'Person', className: 'wrap', render: (x) => <><b>{String(x.name)}</b><br /><span className="small muted">{(x.functions as string[]).join(', ')}</span></> },
         { key: 'eligible', label: 'Rental perks', className: 'wrap', render: (x) => (x.eligible ? <Badge s="published">On</Badge> : <><Badge s={x.frozen ? 'closed' : 'draft'}>{x.frozen ? 'Frozen' : 'None'}</Badge><br /><span className="small muted">{String(x.why_not ?? '')}</span></>) },
         { key: 'tier', label: 'Tier', render: (x) => (x.eligible ? TIER[String(x.tier)] ?? String(x.tier) : '') },
@@ -55,7 +55,7 @@ export default async function StaffRewardsAdmin() {
             fields={[{ name: 'days', label: 'Free days', type: 'number', required: true, value: 1, min: 1, max: 7 }, { name: 'note', label: 'What for (they read it)', type: 'text', required: true, wide: true }]} /></span> }]} />
     </Card>
     <Card title="Used" testId="sr-used">
-      <Table<R> rows={a.used as unknown as R[]} rowKey={(x) => `${String(x.expense_on)}-${String(x.description)}`} empty="No perk used yet." cols={[
+      <Table<R> list="staff-perks-used" rows={a.used as unknown as R[]} rowKey={(x) => `${String(x.expense_on)}-${String(x.description)}`} empty="No perk used yet." cols={[
         { key: 'expense_on', label: 'Day', render: (x) => d(x.expense_on) }, { key: 'name', label: 'Person' }, { key: 'description', label: 'What', className: 'wrap' },
         { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) }]} />
     </Card>

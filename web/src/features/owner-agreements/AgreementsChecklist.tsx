@@ -18,12 +18,12 @@ export const openCount = (o: AgreementOwner) => o.items.filter((i) => i.status !
 export function AgreementsChecklist({ rows, refresh }: { rows: AgreementOwner[]; refresh: string[] }) {
   if (!rows.length) return <p className="pt-empty muted">Every owner has signed every agreement their deal needs.</p>;
   return (
-    <ul className="ow-rows" data-testid="agreements-checklist">{rows.map((o) => (
+    <ul className="ow-rows" data-testid="agreements-checklist">{/* order: the owners by name */ rows.map((o) => (
       <li key={o.owner_id} data-owner={o.owner_id}>
         <Link prefetch={false} className="ow-row-link" href={`/admin/owners/${o.owner_id}?tab=terms`}>{o.name}</Link>
         <span className="ow-meta"><span>{o.pay_model === 'fleet_lease' ? 'Fleet lease' : o.pay_model === 'flat_rate' ? 'Flat monthly' : 'Revenue split'}</span>
           {o.last_sent_at && <span>last sent {d(o.last_sent_at)}</span>}{!o.has_login && <span className="badge badge--outline">No sign-in yet: invite first</span>}</span>
-        <ul className="adm-list small" style={{ flex: '1 1 100%' }}>{o.items.map((i) => {
+        <ul className="adm-list small" style={{ flex: '1 1 100%' }}>{/* order: the documents to sign, a fixed order */ o.items.map((i) => {
           const [label, cls] = STATUS[i.status];
           return (
             <li key={`${i.doc}-${i.kind ?? ''}-${i.link_id ?? ''}`} data-doc={i.doc} data-status={i.status}>

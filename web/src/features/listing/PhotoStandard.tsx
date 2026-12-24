@@ -117,7 +117,7 @@ export function PhotoStandard() {
           <caption className="sr-only">The photo standard of each car</caption>
           <thead><tr><th scope="col">Car</th><th scope="col">Generated set</th><th scope="col">At standard</th><th scope="col">AI angles</th><th scope="col">Flagged</th><th scope="col">Last run</th><th scope="col"><span className="sr-only">Redo</span></th></tr></thead>
           <tbody>
-            {f.cars.map((c) => (
+            {/* order: the cars by name */ f.cars.map((c) => (
               <tr key={c.id} data-testid={`r45-car-${c.id}`}>
                 <td>{c.name}{c.fleet_number ? ` (${c.fleet_number})` : ''}{c.primary === 'not_exterior' ? <span className="adm-b adm-b--amber"> Inside photo first</span> : null}</td>
                 <td data-testid={`r48-car-${c.id}`}>{r48Cell(c.r48)}{c.r48_done ? <span className="adm-b adm-b--light"> Done</span> : null}{c.r48?.handover_refs ? <span className="small muted"> (from check-in photos)</span> : null}</td>

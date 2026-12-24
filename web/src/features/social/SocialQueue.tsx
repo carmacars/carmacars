@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useTorontoNow } from '@/lib/use-toronto-now';
 import { instantOfTorontoInput } from '@/lib/dates';
 import { useCallback, useEffect, useState, useTransition } from 'react';
@@ -64,7 +65,7 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
         {['queued', 'due', 'failed'].includes(p.status) && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => act(p.id, 'cancel')}>Cancel</button>}
         {p.post_url && <a className="link small" href={p.post_url} target="_blank" rel="noopener noreferrer">Open the post</a>}
       </p>
-      <details className="small"><summary>Log</summary><ul>{p.log.map((l, i) => <li key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</li>)}</ul></details>
+      <details className="small"><summary>Log</summary><ul>{newestFirst(p.log, 'at').map((l, i) => <li key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</li>)}</ul></details>
     </li>);
   return (
     <section className="stack" data-testid="social-queue" data-guide="social-queue" aria-labelledby="sq-h">

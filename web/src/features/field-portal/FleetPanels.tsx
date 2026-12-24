@@ -22,7 +22,7 @@ export function WorkListsPanel({ w }: { w: WorkLists }) {
   return (
     <section className="adm-card stack" aria-labelledby="fwl-h" data-testid="field-work-lists">
       <h2 className="d4" id="fwl-h">Field work today: each person&apos;s list</h2>
-      {w.people.length === 0 ? <p className="small muted">Nobody holds a shift or has work today.</p> : <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{w.people.map((p) => (
+      {w.people.length === 0 ? <p className="small muted">Nobody holds a shift or has work today.</p> : <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{/* order: the people by name */ w.people.map((p) => (
         <li key={p.id} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--s-2)' }}>
           <p><b>{p.name}</b> · {p.shift ? `${clockText(p.shift.starts_at)} to ${clockText(p.shift.ends_at)}` : 'no shift'}{p.clocked_in ? ' · clocked in' : ''} · <b>{p.done} of {p.must} done</b></p>
           {p.cards.length > 0 && <p className="small">{p.cards.map((c) => `${c.done ? 'Done' : 'Open'}: ${WORDS[c.leg ?? c.type] ?? c.type} ${c.at ? clockText(c.at) : ''} ${c.vehicle}${c.booking ? ` ${c.booking}` : ''}`).join(' · ')}</p>}

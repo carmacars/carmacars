@@ -662,11 +662,6 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .rv-change { margin-top: var(--s-3); }
 .rv-change > summary { min-height: 44px; font-size: var(--fs-base, 1rem); color: var(--text); }
 
-/* r43: the sort control above a list */
-.adm-sortbar { display: flex; justify-content: flex-end; margin-block: var(--s-2, 8px); }
-.adm-sort { display: inline-flex; align-items: center; gap: var(--s-2, 8px); }
-.adm-sort .select { min-height: 44px; }
-
 /* r44: on a phone the open menu covers the page under the header with its Close button kept at the top, so a long menu
    can be scrolled and still closed (the inline list used to push the button off screen). */
 @media (max-width: 63.99rem) {

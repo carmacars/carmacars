@@ -1,3 +1,5 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { incidentHref } from '@/features/incident-cards/digital';
 import { pageMeta } from '@/features/seo/meta';
@@ -112,11 +114,11 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {/* past trips fold away once there are other trips to show (portal cleanup, October 23, 2026) */}
           {past.length > 0 && (current.length + upcoming.length ? (
             <section className="stack" aria-labelledby="pt-Past"><More summary={<span id="pt-Past">Past trips ({past.length})</span>} testId="past-trips">
-              <ul className="pu-trips pu-trips--grid">{past.map((b) => <PastTripCard key={b.id} b={b} photo={photo(b)} />)}</ul></More></section>
+              <SortBar list="renter-trips" rows={past} /><ul className="pu-trips pu-trips--grid"><SortedItems list="renter-trips" rows={past}>{(b) => <PastTripCard key={b.id} b={b} photo={photo(b)} />}</SortedItems></ul></More></section>
           ) : (
             <section className="stack" aria-labelledby="pt-Past">
               <h2 className="pu-section-title" id="pt-Past">Past trips</h2>
-              <ul className="pu-trips pu-trips--grid">{past.map((b) => <PastTripCard key={b.id} b={b} photo={photo(b)} />)}</ul>
+              <SortBar list="renter-trips" rows={past} /><ul className="pu-trips pu-trips--grid"><SortedItems list="renter-trips" rows={past}>{(b) => <PastTripCard key={b.id} b={b} photo={photo(b)} />}</SortedItems></ul>
             </section>
           ))}
         </div>
@@ -125,7 +127,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {links && links.driver_trips.length > 0 && (
         <section className="stack" aria-labelledby="pt-driver-trips" data-testid="driver-trips">
           <h2 className="pu-section-title" id="pt-driver-trips">Trips where you are a driver</h2>
-          <ul className="pu-trips pu-trips--grid">{links.driver_trips.map((d) => <li key={d.booking_number} className="pu-panel"><b>{d.vehicle_name}</b><p className="small">{when(d.pickup_at)} to {when(d.return_at)} · booking {d.booking_number}</p><p className="small muted">{d.accepted ? 'You accepted the agreement.' : 'Use the link in your email from CarmaCars to accept the agreement before pickup.'}</p><p><Link prefetch={false} className="link small" href={incidentHref(d.booking_number)} data-testid={`driver-incident-${d.booking_number}`}>Incident card</Link></p></li>)}</ul>
+          <ul className="pu-trips pu-trips--grid">{newestFirst(links.driver_trips, 'pickup_at').map((d) => <li key={d.booking_number} className="pu-panel"><b>{d.vehicle_name}</b><p className="small">{when(d.pickup_at)} to {when(d.return_at)} · booking {d.booking_number}</p><p className="small muted">{d.accepted ? 'You accepted the agreement.' : 'Use the link in your email from CarmaCars to accept the agreement before pickup.'}</p><p><Link prefetch={false} className="link small" href={incidentHref(d.booking_number)} data-testid={`driver-incident-${d.booking_number}`}>Incident card</Link></p></li>)}</ul>
         </section>
       )}
     </>

@@ -74,7 +74,7 @@ export function SalesBoard({ s, base: path, sp, own, bookingHref, dealAction, co
         { k: 'Conversion', v: conversion(now.conversion_bps), sub: `${now.won} of ${now.deals} deals confirmed` }
       ]} /></More></div>}
       <Card title={s.period === 'week' ? 'By week' : 'By month'} testId="sales-periods">
-        <Table<SalesPeriod & Record<string, unknown>> caption={s.period === 'week' ? 'Sales by week' : 'Sales by month'} rows={s.periods as Array<SalesPeriod & Record<string, unknown>>} rowKey={(r) => r.start} cols={[
+        <Table<SalesPeriod & Record<string, unknown>> order="today, this week, this month" caption={s.period === 'week' ? 'Sales by week' : 'Sales by month'} rows={s.periods as Array<SalesPeriod & Record<string, unknown>>} rowKey={(r) => r.start} cols={[
           { key: 'label', label: s.period === 'week' ? 'Week' : 'Month', render: (r) => r.current ? <b>{r.label}</b> : r.label },
           { key: 'quotes', label: 'Quotes created', num: true }, { key: 'offers_sent', label: 'Offers sent', num: true },
           { key: 'rentals_added', label: 'Rentals added', num: true }, { key: 'confirmed', label: 'Bookings confirmed', num: true },
@@ -82,13 +82,13 @@ export function SalesBoard({ s, base: path, sp, own, bookingHref, dealAction, co
           { key: 'revenue_cents', label: 'Booked revenue', num: true, render: (r) => $(r.revenue_cents) }]} />
       </Card>
       <Card title={`Follow-ups due (${s.follow_ups.length})`} testId="sales-follow-ups">
-        {s.follow_ups.length ? <ul className="adm-list">{s.follow_ups.map((f) => (
+        {s.follow_ups.length ? <ul className="adm-list">{/* order: the follow-up due first */ s.follow_ups.map((f) => (
           <li key={f.booking_number}><span>{num(f.booking_number)} {f.renter ?? ''}</span><span className={late(f.due_at) ? 'adm-late' : 'small'}>{f.step}{f.due_at ? `, by ${t(f.due_at)}` : ''}</span>
             <span className="adm-sub">{f.vehicle} · pickup {t(f.pickup_at)}</span></li>))}</ul>
           : <p className="small muted">Nothing to follow up. Every deal {own ? 'of yours ' : ''}is confirmed or closed.</p>}
       </Card>
       <Card title="Deals" testId="sales-deals">
-        <Table<SalesDeal & Record<string, unknown>> caption="Deals" rows={s.deals as Array<SalesDeal & Record<string, unknown>>} rowKey={(r) => r.booking_number} empty="No deals in the last 180 days." cols={[
+        <Table<SalesDeal & Record<string, unknown>> list="sales-deals" caption="Deals" rows={s.deals as Array<SalesDeal & Record<string, unknown>>} rowKey={(r) => r.booking_number} empty="No deals in the last 180 days." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => num(r.booking_number) },
           { key: 'status', label: 'Status', render: (r) => <Badge s={r.status} /> },
           { key: 'how', label: 'Credit', className: 'wrap', render: (r) => creditWords(r, own) },

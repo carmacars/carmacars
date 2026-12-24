@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { notFound } from 'next/navigation';
 import { ReachCard } from '@/features/admin/ReachCard';
 import type { Reach } from '@/features/phone/alerts';
@@ -154,7 +155,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
       </section>
       <Card title="Owners in the Title Schedule" testId="owner-cosigners-card">
         <Cosigners ownerId={id} ownerName={o.legal_name} rows={cosigners} locked={d.signing.enrollment === 'signed'} /></Card>
-      <Card title="Documents"><Table rows={rec.documents} empty="No documents." cols={[{ key: 'title', label: 'Document' }, { key: 'kind', label: 'Kind' }, { key: 'created_at', label: 'Added', render: (r) => at(r.created_at) }]} /></Card>
+      <Card title="Documents"><Table list="owner-record-documents" rows={rec.documents} empty="No documents." cols={[{ key: 'title', label: 'Document' }, { key: 'kind', label: 'Kind' }, { key: 'created_at', label: 'Added', render: (r) => at(r.created_at) }]} /></Card>
     </div><div className="stack-lg">
       {/* r48 O (3081): the same Forecast the owner sees, the next 12 months of each car */}
       <ForecastPanel f={forecast} admin testId="admin-owner-forecast" />
@@ -188,7 +189,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
       {carTerms && <CarTermsTable data={carTerms} paths={here} />}
       <div className="pt-split">
         <div className="stack-lg">
-          {d.vehicles.map((v) => (
+          {/* order: the owner's cars */ d.vehicles.map((v) => (
             <section key={v.vehicle_id} className="pt-card" aria-label={v.name} data-testid="admin-vehicle">
               <div className="pt-card__head"><h2 className="d4">{v.name}</h2><span className="badge badge--outline">{ONBOARDING_STATUS[v.onboarding.status] ?? v.onboarding.status}</span></div>
               <Dl rows={[['VIN, plate', `${v.vin}, ${v.plate ?? 'none'}`], ['Colour, odometer', `${v.colour ?? ''}, ${v.odometer_km?.toLocaleString('en-CA') ?? '?'} km`],
@@ -236,7 +237,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             </section>
           )}
           <section className="stack" aria-labelledby="adm-inv"><h2 className="pt-section-title" id="adm-inv">Invoices</h2>
-            {d.invoices.length ? <ul className="ow-rows" data-testid="admin-owner-invoices">{d.invoices.map((i) => { const s = invoiceStatus(i); const paid = i.payments.find((x) => x.status === 'succeeded'); return (
+            {d.invoices.length ? <ul className="ow-rows" data-testid="admin-owner-invoices">{newestFirst(d.invoices, 'billing_date').map((i) => { const s = invoiceStatus(i); const paid = i.payments.find((x) => x.status === 'succeeded'); return (
               <li key={i.id} id={`inv-${i.invoice_number}`} data-invoice={i.invoice_number}>
                 <span><b><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link></b> · {invoiceTitle(i, monthOf)} · {i.vehicle_name}</span>
                 <span className="ow-amount">{money(i.total_cents, { cents: true })}</span>

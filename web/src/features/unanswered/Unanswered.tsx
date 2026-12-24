@@ -15,7 +15,7 @@ export async function Unanswered({ userId, aal, base }: { userId: string; aal?: 
   return (<>
     <p className="small muted">A customer waiting more than {v.sla_minutes} minutes alerts customer service and the Admins. WhatsApp is not in this list: check it each morning.</p>
     <Card title={`${v.rows.length} waiting${late ? `, ${late} late` : ''}`} testId="unanswered" tone={late ? 'warn' : undefined}>
-      <Table<UnansweredRow> rows={sortUnanswered(v.rows)} rowKey={(r) => r.thread_id} empty="Every conversation is answered." cols={[
+      <Table<UnansweredRow> order="missed calls first, then the longest wait" rows={sortUnanswered(v.rows)} rowKey={(r) => r.thread_id} empty="Every conversation is answered." cols={[
         { key: 'name', label: 'Who', render: (r) => <>{r.name}{r.booking_number ? <span className="muted small"> · {r.booking_number}</span> : null}</> },
         { key: 'kind', label: 'What', render: (r) => (r.kind === 'missed_call' ? 'Missed call' : 'Text') },
         { key: 'preview', label: 'Said', render: (r) => <span className="small">{r.preview ?? ''}</span> },

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import './marketplace.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
@@ -151,11 +152,11 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
     </Card>
 
     <Card title="My listings and log" testId="mk-log">
-      {mine.length > 0 && <ul className="mp-log small" data-testid="mk-mine" data-guide="mk-mine">{mine.map((t) => (
+      {mine.length > 0 && <ul className="mp-log small" data-testid="mk-mine" data-guide="mk-mine">{newestFirst(mine, 'claimed_at').map((t) => (
         <li key={t.id}><b>{t.car}</b> variant {t.variant}: {t.status === 'live' ? `live since ${d(t.posted_on!)}, ends ${d(t.expires_at)}` : 'claimed, not posted yet'}{t.url ? <> <a className="link" href={t.url} target="_blank" rel="noopener noreferrer">Open</a></> : null}</li>))}
       </ul>}
       {data.log.length === 0 ? <p className="small muted">Nothing logged yet.</p> : (
-        <ul className="mp-log small">{data.log.slice(0, 15).map((x) => (
+        <ul className="mp-log small">{newestFirst(data.log, 'at').slice(0, 15).map((x) => (
           <li key={x.id}><span className="muted">{d(x.at)}</span> <b>{KIND[x.kind] ?? x.kind}</b> {x.kind === 'inbox' ? `${x.conversations ?? 0} chats, ${x.numbers ?? 0} numbers` : `${x.car ?? ''}${(x as { variant?: number | null }).variant ? `, variant ${(x as { variant?: number | null }).variant}` : ''}`}{x.note ? `: ${x.note}` : ''}</li>))}
         </ul>)}
     </Card>

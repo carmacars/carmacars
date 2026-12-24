@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Alert, Share, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
@@ -62,7 +63,7 @@ export const RenterEdit: ClientComp<{ x: RenterForm; startOpen?: boolean }> = ({
         </Appear>)}
       <Said m={msg} />
       {x.edits.length > 0 ? <Fold summary={`Corrections (${x.edits.length})`} testID="re-edits">
-        {x.edits.map((e, i) => <Small key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.fields.map((k) => `${LABEL[k as K] ?? k} ${String(e.before[k] ?? 'none')} to ${String(e.after[k] ?? 'none')}`).join('; ')}{e.reason ? ` (${e.reason})` : ''}</Small>)}
+        {newestFirst(x.edits, 'at').map((e, i) => <Small key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.fields.map((k) => `${LABEL[k as K] ?? k} ${String(e.before[k] ?? 'none')} to ${String(e.after[k] ?? 'none')}`).join('; ')}{e.reason ? ` (${e.reason})` : ''}</Small>)}
       </Fold> : null}
     </Card>
   );
@@ -106,7 +107,7 @@ export const RenterMerges: ClientComp<{ rows: MergeRow[]; admin: boolean; base?:
   return (
     <Card testID="renter-merges">
       <Head title={`Merged records (${p.rows.length})`} />
-      {p.rows.map((r) => (
+      {newestFirst(p.rows, 'at').map((r) => (
         <View key={r.id} testID="renter-merge-row" style={{ paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: color.line }}>
           <Small><B>{r.merged_name ?? 'A record'}</B> into <Text style={{ textDecorationLine: 'underline', color: color.ink }} accessibilityRole="link" onPress={() => ctx.open(`${base}/${r.keep_id}`)}>{r.keep_name ?? 'this record'}</Text>, {w(r.at)}, {r.auto ? 'automatically (the same person)' : `by ${r.by ?? 'staff'}`}. {r.moved} item{r.moved === 1 ? '' : 's'} moved.
             {r.aliases.length > 0 ? ` Also signs in with ${r.aliases.join(', ')}.` : ''}{r.undone_at ? <B>{` Undone ${w(r.undone_at)}.`}</B> : null}</Small>

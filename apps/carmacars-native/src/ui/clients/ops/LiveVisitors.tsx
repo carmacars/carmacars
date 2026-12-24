@@ -1,4 +1,5 @@
 // Mirrors web/src/features/live/LiveVisitors.tsx (LiveVisitors): who is on the site now, the buying signals, the most viewed cars.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Appear, Badge, Busy, Button, Card, Check, Field, H3, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
@@ -137,7 +138,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
       </Card>
       <Card testID="live-signals">
         <H3>Signals in the last 24 hours</H3>
-        {!data.signals.length ? <Small>No signals yet.</Small> : data.signals.map((s, i) => (
+        {!data.signals.length ? <Small>No signals yet.</Small> : newestFirst(data.signals, 'at').map((s, i) => (
           <View key={`${s.kind}-${i}`} style={{ paddingVertical: space.xs }}>
             <Row style={{ flexWrap: 'wrap' }}><SignalBadge s={s} /><Text style={type.small}>{s.who}</Text><Small>{agoWords(s.at)}</Small></Row>
             {s.why && s.why !== s.label ? <Small>{s.why}</Small> : null}

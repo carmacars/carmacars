@@ -13,7 +13,7 @@ const BACK: Record<string, string> = { pending: 'to approve', owed: 'owed back',
 export function ExpenseEntries({ rows, base, categories = [] }: { rows: ExpenseEntry[]; base: '/admin' | '/staff'; categories?: Array<{ code: string; label: string }> }) {
   const refresh = [`${base}/expenses`];
   return (
-    <Table<ExpenseEntry & Record<string, unknown>> testId="expense-entries" rows={rows as Array<ExpenseEntry & Record<string, unknown>>} caption="Expenses logged from receipts"
+    <Table<ExpenseEntry & Record<string, unknown>> list="expense-entries" testId="expense-entries" rows={rows as Array<ExpenseEntry & Record<string, unknown>>} caption="Expenses logged from receipts"
       empty="No expense logged from a receipt yet."
       cols={[{ key: 'expense_on', label: 'Date', render: (r) => d(r.expense_on) }, { key: 'vendor', label: 'Shop', render: (r) => r.vendor ?? '' },
         { key: 'category_label', label: 'Category', className: 'wrap' }, { key: 'vehicle_name', label: 'Car', render: (r) => [r.vehicle_name ?? 'No car', r.booking_number, r.claim_number].filter(Boolean).join(' · ') },

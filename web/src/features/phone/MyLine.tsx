@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { door } from '@/server/door';
 
 // R51 (5200) and 5521 (REQ-132, REQ-543, REQ-547, REQ-729): the staff member's own extension on their profile, how callers
@@ -16,7 +17,7 @@ export async function MyLine({ userId, call, className }: { userId: string; call
       {l.script && <p className="small" data-testid="my-ext-script"><b>Nobody answers your call?</b> Leave this voicemail: &ldquo;{l.script}&rdquo;</p>}
       <h3 className="d5">Voicemails</h3>
       {l.voicemails.length === 0 ? <p className="small muted">No voicemails yet.</p>
-        : <ul className="stack" data-testid="my-voicemails">{l.voicemails.map((v) => (
+        : <ul className="stack" data-testid="my-voicemails">{newestFirst(l.voicemails, 'at').map((v) => (
             <li key={v.id} className="stack">
               <span className="small">{when(v.at)}, {v.from}{v.seconds ? `, ${v.seconds} s` : ''}</span>
               {v.has_audio ? <audio controls preload="none" src={`/api/staff/phone/recording?vm=${v.id}`} aria-label={`Play the voicemail from ${v.from}`} />

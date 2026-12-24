@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import Link from '@/components/Link';
 import { Badge, Card, PageHead, Table, Tabs, d, t } from '@/features/admin/ui';
@@ -27,15 +28,15 @@ export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string;
           <Card title="Plates to check" testId="dr-sweep">
             {(v.sweep ?? []).length === 0 ? <p className="pt-empty">Nothing to check: no returns since the last sweep and nothing inside the toll and ticket window.</p> : (
               <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
-                {(v.sweep ?? []).map((p) => (
+                {/* order: the deposits to look at, as the check gives them */ (v.sweep ?? []).map((p) => (
                   <li key={p.plate} data-testid={`dr-plate-${p.plate}`}><b>{p.plate}</b> <span className="muted small">{p.vehicle}</span>
-                    <ul className="small">{p.bookings.map((b) => <li key={b.booking_number}><Link prefetch={false} className="link" href={href(b.booking_number)}>{b.booking_number}</Link> back {t(b.returned_at)}{b.new ? ' · new since the last sweep' : ''}{b.in_window ? ' · inside the toll and ticket window' : ''} · {b.stage === 'done' ? 'review done' : b.stage === 'finance' ? 'Finance to double-check' : 'Fleet to check'}</li>)}</ul>
+                    <ul className="small">{newestFirst(p.bookings, 'returned_at').map((b) => <li key={b.booking_number}><Link prefetch={false} className="link" href={href(b.booking_number)}>{b.booking_number}</Link> back {t(b.returned_at)}{b.new ? ' · new since the last sweep' : ''}{b.in_window ? ' · inside the toll and ticket window' : ''} · {b.stage === 'done' ? 'review done' : b.stage === 'finance' ? 'Finance to double-check' : 'Fleet to check'}</li>)}</ul>
                   </li>))}
               </ul>)}
           </Card>
         </div>
       ) : (
-        <div data-guide="dr-list"><Table<ListRow & Record<string, unknown>> testId="dr-list" rows={v.rows as Array<ListRow & Record<string, unknown>>} rowKey={(r) => r.booking_number} empty="Nothing waiting." cols={[
+        <div data-guide="dr-list"><Table<ListRow & Record<string, unknown>> list="deposit-reviews" testId="dr-list" rows={v.rows as Array<ListRow & Record<string, unknown>>} rowKey={(r) => r.booking_number} empty="Nothing waiting." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={href(r.booking_number)}>{r.booking_number}</Link> },
           { key: 'plate', label: 'Car', render: (r) => `${r.plate ?? ''} ${r.vehicle}`.trim() },
           { key: 'renter', label: 'Renter' },

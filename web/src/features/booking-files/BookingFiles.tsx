@@ -88,11 +88,11 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
         {error && <p className="alert alert--warn" role="alert"><span>{error}</span></p>}
       </form>
       {files.length === 0 && <p className="small muted" data-testid="bf-empty">Nothing added yet.</p>}
-      {stages.map((st) => (
+      {/* order: pickup, trip, return */ stages.map((st) => (
         <section key={st} className="stack" aria-label={st}>
           <h4 className="d5">{st}</h4>
           <ul className="bf__grid">
-            {files.filter((f) => f.stage === st).map((f) => {
+            {/* order: the photos in the order taken */ files.filter((f) => f.stage === st).map((f) => {
               const href = `/api/booking-files?booking=${booking}&source=${f.source}&id=${f.id}`;
               return (
                 <li key={`${f.source}-${f.id}`} className="bf__item" data-testid="bf-item">

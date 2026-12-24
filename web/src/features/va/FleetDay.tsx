@@ -24,7 +24,7 @@ export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: hand
       <div className="va-section__head"><h2 className="va-section__title" id={`${testId}-h`}>{title}</h2>
         <p className="va-section__note">{rows.length ? `${rows.length} job${rows.length === 1 ? '' : 's'} left today` : 'Nothing left today'}</p></div>
       {rows.length ? (
-        <ol className="va-day">{rows.map((j) => {
+        <ol className="va-day">{/* order: the day's work by time */ rows.map((j) => {
           const at = Date.parse(String(j.scheduled_at));
           const late = at < now;
           const nobody = !j.assigned_to;
@@ -62,7 +62,7 @@ export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHr
         {CAR_STATES.map((s) => <li key={s} className={`va-carstate va-carstate--${s}`} data-state={s}><b>{n[s]}</b><span>{STATE_WORDS[s]}</span></li>)}
       </ul>
       {shown.length ? (
-        <ul className="va-cars">{shown.map((r) => (
+        <ul className="va-cars">{/* order: the cars by name */ shown.map((r) => (
           <li key={r.id} className="va-car">
             <span className={`pu-pill pu-pill--${TONE[r.state]}`}>{STATE_WORDS[r.state]}</span>
             <span className="va-car__name">{carHref ? <Link prefetch={false} className="link" href={carHref(r.id)}>{r.label}</Link> : r.label}{r.plate ? <span className="va-car__plate">{r.plate}</span> : null}</span>

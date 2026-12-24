@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -163,7 +164,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
       <div id="turo-review" data-testid="turo-review">
         <h3 className="cs-h">Turo emails to check ({turo.review.length})</h3>
         {turo.review.length ? (
-          <ul className="cs-feeds">{turo.review.map((r) => (
+          <ul className="cs-feeds">{newestFirst(turo.review, 'received_at').map((r) => (
             <li key={r.id} className="cs-feed" data-testid="turo-review-item">
               <div className="cs-feed__head"><b>{r.subject ?? 'No subject'}</b> <span className="badge badge--red">{r.pick ? 'Which car?' : 'To check'}</span> <span className="small muted">{at(r.received_at)}</span></div>
               <p className="small">{r.reason}. Read: {[r.kind, r.trip_id && `trip ${r.trip_id}`, r.vehicle ?? (r.vehicle_hint && `"${r.vehicle_hint}"`), r.starts_at && `${at(r.starts_at)} to ${at(r.ends_at)}`, r.guest_name ?? r.guest_first_name].filter(Boolean).join(', ')}</p>
@@ -181,7 +182,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
         onDone={(m, review) => { if (review) { setPreset((x) => ({ ...x, [whichR.id]: review.vehicle })); setOpen(whichR.id); } done(m); }} />}
       {turo.log.length > 0 && (
         <details className="todo__clear"><summary className="small muted">Last emails ({turo.log.length})</summary>
-          <ul className="small cs-log" data-testid="turo-log">{turo.log.map((l) => (
+          <ul className="small cs-log" data-testid="turo-log">{newestFirst(turo.log, 'received_at').map((l) => (
             <li key={l.id}><span className="muted">{at(l.received_at)}</span> {STATUS[l.status] ?? l.status}{METHOD[l.method] ?? ''}: {l.audit ?? l.reason}</li>))}</ul>
           <p className="small muted">Only what was read is kept (the car, dates, trip number, the guest&apos;s name and phone when Turo shows them), never the email itself. The log is kept 90 days.</p>
         </details>)}
@@ -232,7 +233,7 @@ export function TuroCar({ car, enabled, bookingBase, onDone }: { car: TuroCarDat
           <button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => { if (confirm('Remove the typed name? Turo emails are still matched by themselves.')) act('turo_link_remove', { vehicle: car.id }, 'Removed'); }}>Remove</button></p>
       ) : <p className="small"><button type="button" className="btn btn--quiet btn--sm" onClick={() => setEdit(true)}>Type its name on Turo (optional)</button></p>}
       {car.turo.trips.length > 0 && (
-        <ul className="cs-events small" aria-label={`Turo trips of ${car.name}`} data-testid="turo-trips">{car.turo.trips.map((t) => (
+        <ul className="cs-events small" aria-label={`Turo trips of ${car.name}`} data-testid="turo-trips">{/* order: the trips by date */ car.turo.trips.map((t) => (
           <li key={t.id}>{at(t.starts_at)} to {at(t.ends_at)}: Turo trip {t.trip_id.startsWith('M-') ? '(added by hand)' : t.trip_id}{guestOf(t) ? ` (${guestOf(t)})` : ''}{t.blocked ? '' : ' (block removed by staff)'}
             {t.guest_phone && <> <ContactButtons phone={t.guest_phone} name={t.guest_name ?? t.guest_first_name ?? 'the guest'} look="link" testId="turo-guest">Call</ContactButtons></>}
             {' '}<button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => { if (confirm('Cancelled on Turo? This frees the car here.')) act('turo_trip_cancel', { id: t.id }, 'Trip cancelled: the car is free again'); }}>Cancelled</button></li>))}</ul>
@@ -246,11 +247,11 @@ export function TuroCar({ car, enabled, bookingBase, onDone }: { car: TuroCarDat
           <h4 className="cs-h">Block on Turo</h4>
           <p className="small muted">Turo cannot read our calendar. Block these dates on the car&apos;s Turo calendar, then tick Done on Turo.</p>
           <ul className="adm-list">
-            {car.turo.block.map((b) => (
+            {/* order: the days by date */ car.turo.block.map((b) => (
               <li key={b.booking_id} data-testid="turo-block-item"><span><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(b.booking_number)}`}>{b.booking_number}</Link>: block {at(b.starts_at)} to {at(b.ends_at)}
                 {b.was ? <span className="small adm-late"> (dates changed: free {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</span> : ''}</span>
                 <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => act('turo_block_done', { booking: b.booking_id }, 'Ticked')}>Done on Turo</button></li>))}
-            {car.turo.free.map((b) => (
+            {/* order: the days by date */ car.turo.free.map((b) => (
               <li key={b.booking_id} data-testid="turo-free-item"><span>{b.booking_number} ({b.why}): free {at(b.starts_at)} to {at(b.ends_at)} on Turo</span>
                 <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => act('turo_unblock_done', { booking: b.booking_id }, 'Ticked')}>Freed on Turo</button></li>))}
           </ul>

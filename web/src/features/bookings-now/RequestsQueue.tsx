@@ -84,7 +84,7 @@ export function RequestsQueue({ all: everyone, cards, state, sp, target, at, bas
       {later.length > 0 && (
         <details className="rq-later" data-testid="rq-later">
           <summary>{later.length} more not open to you yet</summary>
-          <ul>{later.map((r) => (
+          <ul>{/* order: the request that opens to Sales first */ later.map((r) => (
             <li key={r.id}><b>{r.booking_number}</b> {r.vehicle}, {r.renter} <span className="rq__claim" data-testid={`claim-${r.booking_number}`}>{r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim?.text}</span></li>))}</ul>
         </details>)}
     </div>

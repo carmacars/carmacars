@@ -1,3 +1,5 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -69,7 +71,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           ))}
           {d.requests.length > 0 && (
             <section className="pt-card stack-sm"><h2 className="d4">Price requests</h2>
-              <ul className="adm-list">{d.requests.map((r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>)}</ul></section>
+              <SortBar list="owner-partner-requests" rows={d.requests} /><ul className="adm-list"><SortedItems list="owner-partner-requests" rows={d.requests}>{(r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>}</SortedItems></ul></section>
           )}
         </section>
       )}
@@ -78,7 +80,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
         <section className="stack" data-testid="partner-availability">
           {!viewing && <section className="pt-card stack"><h2 className="d4">Block days</h2><BlockForm cars={approved} /></section>}
           <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
-            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="adm-list">{d.blocks.map((b) => (
+            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="adm-list">{/* order: days not free, by date */ d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(b.ends_at, false) : 'further notice'}{b.note ? ` (${b.note})` : ''}{b.mine ? '' : ', set by CarmaCars'}</span>
                 {b.mine && !viewing && <UnblockButton id={b.id} />}</li>))}</ul>}
@@ -87,9 +89,9 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
       )}
 
       {tab.key === 'agreements' && (
-        <section className="stack" data-testid="partner-agreements">
+        <><SortBar list="owner-partner-agreements" rows={d.agreements} /><section className="stack" data-testid="partner-agreements">
           {d.agreements.length === 0 && <p className="muted">No booking agreements yet.</p>}
-          {d.agreements.map((a) => (
+          <SortedItems list="owner-partner-agreements" rows={d.agreements}>{(a) => (
             <article key={a.id} className="pt-card stack-sm" data-testid="partner-agreement-row">
               <h2 className="d4">{a.booking_number}: {a.vehicle}</h2>
               <p className="small">{whenTo(a.pickup_at)} to {whenTo(a.return_at)}. {a.renter_signed_at ? `Renter signed ${whenTo(a.renter_signed_at)}.` : 'The renter has not signed yet.'}
@@ -103,8 +105,8 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
                   action={partnerSignBooking.bind(null, { id: a.id, sha: a.document_sha256, title: a.title })} testId="partner-booking-sign" />
               </>}
             </article>
-          ))}
-        </section>
+          )}</SortedItems>
+        </section></>
       )}
 
       {tab.key === 'files' && (
@@ -113,11 +115,11 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
             {!viewing ? <AvailabilityWayForm method={d.availability_method?.method ?? null} detail={d.availability_method?.detail ?? null} />
               : <p>{availabilityWords(d.availability_method?.method)}</p>}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your VIN list</h2>
-            {d.files.filter((f) => f.kind === 'vin_list').map((f) => (
+            {newestFirst(d.files.filter((f) => f.kind === 'vin_list'), 'created_at').map((f) => (
               <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VINs, sent {whenTo(f.created_at)}. {f.matched ?? 0} are cars on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
             {!viewing && <VinListForm />}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your rental agreements</h2>
-            {d.files.filter((f) => f.kind === 'agreement').map((f) => (
+            {newestFirst(d.files.filter((f) => f.kind === 'agreement'), 'created_at').map((f) => (
               <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.title ?? 'Rental agreement'}, sent {whenTo(f.created_at)}{f.document_id && <> · <Link prefetch={false} className="link" href={`/owner/documents/${f.document_id}`}>Open</Link></>}</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
             {!viewing && <AgreementFileForm />}</section>
         </section>
@@ -132,7 +134,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
             <p className="small muted">They show on the renter&apos;s page only for your cars, and only the rules that apply.</p>
           </section>
           <section className="pt-card stack-sm" data-testid="partner-policies"><h2 className="d4">Insurance</h2>
-            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="adm-list">{d.policies.map((p) => (
+            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="adm-list">{newestFirst(d.policies, 'ends_on').map((p) => (
               <li key={p.id}>{p.insurer} {p.policy_number}, {p.vehicle ?? 'every car'}, held by {p.holder}, ends {whenTo(p.ends_on, false)}: {STATE[p.state] ?? p.state}{p.verified ? ', verified' : ', waiting for our check'}{p.covers_renters ? ', covers renters' : ''}</li>))}</ul>}
             <p className="small muted">We warn you {d.warn_days} days before a policy ends.</p>
           </section>

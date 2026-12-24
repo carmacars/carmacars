@@ -64,7 +64,7 @@ function Feed({ f, onDone }: { f: FeedRow; onDone: (msg: string) => void }) {
       {f.status === 'error' && f.last_error && <p className="small adm-late" role="status">{f.last_error}</p>}
       {f.upcoming.length > 0 && (
         <ul className="cs-events small" aria-label={`Upcoming on ${f.name}`}>
-          {f.upcoming.map((e, i) => <li key={i}>{span(e.starts_at, e.ends_at, e.all_day)}: {e.summary || 'Booked'}{e.blocked ? '' : ' (block removed by staff)'}</li>)}
+          {/* order: the next event first */ f.upcoming.map((e, i) => <li key={i}>{span(e.starts_at, e.ends_at, e.all_day)}: {e.summary || 'Booked'}{e.blocked ? '' : ' (block removed by staff)'}</li>)}
         </ul>
       )}
       <p className="small muted cs-url" title={f.url}>{f.url}</p>
@@ -168,7 +168,7 @@ export function CalendarSync({ data, bookingBase }: { data: SyncData; bookingBas
       {clashes.length > 0 && (
         <section className="pt-card adm-card cs-clash" aria-labelledby="cs-clash-h" data-testid="cs-clashes">
           <h2 className="d4" id="cs-clash-h">Double bookings ({clashes.length})</h2>
-          <ul className="adm-list">{clashes.map((c) => (
+          <ul className="adm-list">{/* order: the clash that starts first */ clashes.map((c) => (
             <li key={c.id}><span><b>{c.vehicle}</b>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({at(c.pickup_at)} to {at(c.return_at)})</span></li>))}</ul>
           <p className="small">Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.</p>
         </section>
@@ -176,7 +176,7 @@ export function CalendarSync({ data, bookingBase }: { data: SyncData; bookingBas
       {offers.length > 0 && (
         <section className="pt-card adm-card" aria-labelledby="cs-off-h">
           <h2 className="d4" id="cs-off-h">Offers over a trip on another platform ({offers.length})</h2>
-          <ul className="adm-list">{offers.map((c) => (
+          <ul className="adm-list">{/* order: the clash that starts first */ offers.map((c) => (
             <li key={c.id}><span>{c.vehicle}: <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</span></li>))}</ul>
         </section>
       )}

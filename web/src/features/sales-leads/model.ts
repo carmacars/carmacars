@@ -1,6 +1,8 @@
 // The Sales lead list (migration 0950): what the database gives (sales_leads, sales_lead, sales_dashboard) and what a
 // screen makes of it. Pure, so the unit tests cover it; the screens are LeadList.tsx, LeadPage.tsx and SalesDashboard.tsx.
 
+import type { SortKey } from '../../lib/sort.ts';
+
 export type LeadType = 'renter' | 'owner' | 'partner';
 export type Outcome = 'contacted' | 'call_booked' | 'applied' | 'won' | 'lost';
 export interface LeadClaim { by: string; name: string; since: string; until: string; cap: string; mine: boolean }
@@ -131,6 +133,9 @@ export function contactLinks(r: Pick<LeadRow, 'phone' | 'email'>): { call: strin
   const digits = (r.phone ?? '').replace(/[^\d+]/g, '');
   return { call: digits ? `tel:${digits}` : null, text: digits ? `sms:${digits}` : null, email: r.email ? `mailto:${r.email}` : null };
 }
+
+/** The sorts of the lead list (ordered in SQL), newest first by default (REQ-1336). */
+export const LEAD_SORTS: SortKey[] = ['newest', 'priority', 'oldest'];
 
 /** The list's query for the database from the page's search parameters (only known values pass). */
 export function listQuery(sp: Record<string, string | undefined>, fixedType?: LeadType): Record<string, unknown> {

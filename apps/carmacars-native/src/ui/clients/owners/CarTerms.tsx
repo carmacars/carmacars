@@ -1,4 +1,5 @@
 // Mirrors web/src/features/owner-billing/CarTerms.tsx (CarTermsTable) with the words of owner-billing/terms-shared.ts.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Button, Card, Check, Field, H2, H3, Notice, Row, Small } from '@/ui/kit';
@@ -69,7 +70,7 @@ function History({ c, paths, reload }: { c: CarTermsRow; paths: string[]; reload
           <Small>{p.label}</Small>
         </View>)) : <Small>No terms agreed for this car yet: the owner's terms or the standard grid apply.</Small>}
       <H3>Changes and notices</H3>
-      {c.changes.length ? c.changes.map((x) => (
+      {c.changes.length ? newestFirst(c.changes, 'created_at').map((x) => (
         <View key={x.id} testID="car-terms-change" style={{ gap: space.xs }}>
           <Line bold>{`${x.label} · ${STATUS_TEXT[x.status] ?? x.status}`}</Line>
           <Line>{`Notice ${fmtDay(x.notice_on)}, from ${fmtDay(x.effective_from)}: ${x.kind === 'mode_change' ? `Management Mode ${MODE_LABEL[x.mode_before ?? ''] ?? x.mode_before} to ${MODE_LABEL[x.mode_after ?? ''] ?? x.mode_after}${x.method_after && x.method_after !== 'none' ? ` (${x.method_after.replace(/_/g, ' ')})` : ''}; ` : ''}${[

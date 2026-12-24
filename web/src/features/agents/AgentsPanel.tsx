@@ -93,7 +93,7 @@ function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: ()
       {it.task_id ? <div className="ag-note">A To do was opened for a person.</div> : null}
       {admin && it.actions.length ? (
         <details><summary>What the agent did ({it.action_count})</summary>
-          <ol className="ag-log">{it.actions.map((a, i) => (
+          <ol className="ag-log">{/* order: one job step by step */ it.actions.map((a, i) => (
             <li key={i}>{t(a.at)} {a.tool}{a.target ? ` on ${a.target}` : ''}{a.ok ? '' : ` (refused: ${a.error ?? 'error'})`}{a.before !== null || a.after !== null ? `. Before: ${j(a.before)}. After: ${j(a.after)}` : ''}</li>))}</ol>
         </details>
       ) : null}
@@ -178,7 +178,7 @@ function Contacts({ contacts, onDone }: { contacts: AgentContact[]; onDone: () =
   };
   return (
     <div className="ag-form" data-testid="ag-wa">
-      {contacts.length ? <ul className="ag-items">{contacts.map((c) => (
+      {contacts.length ? <ul className="ag-items">{/* order: the contacts by name */ contacts.map((c) => (
         <li key={c.id} className="ag-item"><div className="ag-item__head"><strong>{c.name}</strong><span>{c.phone}</span><Badge s={c.active ? 'approved' : 'cancelled'}>{c.active ? 'On' : 'Off'}</Badge>
           <button type="button" className="btn btn--ghost btn--sm" disabled={say.kind === 'busy'} title={c.active ? 'Stop WhatsApp messages to this number' : 'Send WhatsApp messages to this number again'}
             onClick={() => void act({ id: c.id, active: !c.active }, 'Saved.')}>{c.active ? 'Switch off' : 'Switch on'}</button></div>
@@ -218,7 +218,7 @@ export function AgentsPanel({ data }: { data: AgentOverview }) {
       {data.admin ? (
         <Card title="The agents" testId="ag-roles">
           <SetupAll onDone={refresh} />
-          <ul className="ag-roles">{data.roles.map((r) => (
+          <ul className="ag-roles">{/* order: the roles, a fixed order */ data.roles.map((r) => (
             <li key={r.role} className="ag-role">
               <div className="ag-role__head"><strong>{r.label}</strong><Badge s={r.enabled ? 'approved' : 'cancelled'}>{r.enabled ? 'On' : 'Off'}</Badge></div>
               <div className="ag-counts"><span>{r.queued} waiting</span><span>{r.running} working</span><span>{r.done_7d} done this week</span><span>{r.handed_back_7d} handed back</span><span>{r.failed_7d} failed</span></div>

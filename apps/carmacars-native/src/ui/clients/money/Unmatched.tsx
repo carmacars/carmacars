@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
@@ -141,7 +142,7 @@ export const Unmatched: ClientComp<{ v: UnmatchedView; page: string; admin: bool
           </View>))}
       </Card>
       {(v.etransfers_set_aside?.length ?? 0) > 0 ? <Card><H3>e-Transfer notices set aside</H3>
-        {v.etransfers_set_aside!.map((e) => (
+        {newestFirst(v.etransfers_set_aside!, 'sent_at').map((e) => (
           <View key={e.receipt_number} style={{ gap: space.xs, paddingVertical: space.sm }}>
             <Text style={type.body}><Text style={type.label}>{$(e.amount_cents)}</Text> · {e.receipt_number}{e.sender_name ? ` · from ${e.sender_name}` : ''}{e.sent_at ? ` · ${e.sent_at.slice(0, 10)}` : ''}{e.reason ? ` · ${e.reason}` : ''}</Text>
             <SetAsideNotice e={e} ctx={ctx} />
@@ -149,7 +150,7 @@ export const Unmatched: ClientComp<{ v: UnmatchedView; page: string; admin: bool
       </Card> : null}
       <Card><H3>Bank deposits not matched</H3>
         {v.bank.length === 0 ? <Small>None.</Small> : <>
-          {v.bank.map((b) => <Text key={b.id} style={type.body}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</Text>)}
+          {newestFirst(v.bank, 'posted_on').map((b) => <Text key={b.id} style={type.body}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</Text>)}
           <Button label="Match them on Bank lines" variant="text" onPress={() => ctx.open(`${p.page}?tab=bank&status=unmatched`)} />
         </>}
       </Card>

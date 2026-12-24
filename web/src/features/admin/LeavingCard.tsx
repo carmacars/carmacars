@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { day } from '@/features/owner/Blocks';
 import { buyoutStatus, type BuyoutRow } from '@/features/owner/buyout';
@@ -21,10 +22,10 @@ export function LeavingCard({ data, refresh, decide = true }: { data: LeavingDat
       <h2 className="d4" id="adm-leaving">Leaving and buyouts</h2>
       <p className="small">This owner gives {t.exit_notice?.text ?? months(t.exit_notice_months)}&apos; notice to take a car back or to have us buy it{t.exit_notice?.basis === 'old_agreement' ? ` (the old agreement, until they accept the new version with ${months(t.exit_notice_months)})` : t.exit_notice?.basis === 'fleet_lease' ? ' (their fleet lease)' : ''}. Buyout price: Canadian Black Book value plus {t.buyout_premium_bps / 100}%, plus any sales tax; buying is our choice.</p>
       {data.exits.length === 0 && data.buyouts.length === 0 && <p className="small muted">No exit notice or buyout request.</p>}
-      {data.exits.map((e) => (
+      {newestFirst(data.exits, 'notice_received_at').map((e) => (
         <p key={e.id} className="small" data-testid="admin-exit"><b>{e.vehicle_name}</b>: {e.status === 'notice' ? 'exit notice' : 'exited'} given {day(e.notice_received_at)}, Exit Date <b>{day(e.exit_date)}</b>. Transfer-back fees: {e.retransfer_fees_paid_by === 'carmacars' ? 'CarmaCars' : 'the owner'}.</p>
       ))}
-      {data.buyouts.map((b) => {
+      {newestFirst(data.buyouts, 'offered_on').map((b) => {
         const open = decide && (b.status === 'offered' || b.status === 'accepted');
         return (
           <div key={b.id} className="stack" data-testid="admin-buyout">

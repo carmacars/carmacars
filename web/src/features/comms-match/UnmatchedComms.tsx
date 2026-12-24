@@ -48,7 +48,7 @@ export function UnmatchedComms({ d, base = '/admin' }: { d: Unmatched; base?: '/
     <>
       <PageHead title="Unmatched calls, texts and emails" purpose={`From the last ${d.days} days: tie each one to its booking or renter.`} />
       <Card title={`Calls and texts (${d.threads.length})`} testId="unmatched-threads">
-        <Table<UnmatchedThread> rows={d.threads} empty="Every call and text is tied to someone." testId="unmatched-threads-table" cols={[
+        <Table<UnmatchedThread> list="unmatched-threads" rows={d.threads} empty="Every call and text is tied to someone." testId="unmatched-threads-table" cols={[
           { key: 'number', label: 'Number', render: (r) => <>{r.number}{r.name ? <><br /><span className="muted">{r.name}</span></> : null}</> },
           { key: 'last_at', label: 'Last', render: (r) => t(r.last_at) },
           { key: 'preview', label: 'Last message', render: (r) => <>{r.preview ?? ''}<br /><span className="muted">{r.calls} calls, {r.texts} texts</span></> },
@@ -56,7 +56,7 @@ export function UnmatchedComms({ d, base = '/admin' }: { d: Unmatched; base?: '/
         ]} />
       </Card>
       <Card title={`Emails (${d.emails.length})`} testId="unmatched-emails">
-        <Table<UnmatchedEmail> rows={d.emails} empty="Every email is tied to someone." testId="unmatched-emails-table" cols={[
+        <Table<UnmatchedEmail> list="unmatched-emails" rows={d.emails} empty="Every email is tied to someone." testId="unmatched-emails-table" cols={[
           { key: 'from', label: 'From', render: (r) => <>{r.name ?? r.from}{r.name ? <><br /><span className="muted">{r.from}</span></> : null}</> },
           { key: 'received_at', label: 'Received', render: (r) => t(r.received_at) },
           { key: 'subject', label: 'Email', render: (r) => <><strong>{r.subject ?? '(no subject)'}</strong><br /><span className="muted">{r.preview ?? ''}</span></> },

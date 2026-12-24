@@ -1,4 +1,5 @@
-import { parseSort, sortRows } from '@/lib/sort';
+import { sortRows } from '@/lib/sort';
+import { listSort } from '@/server/list-sorts';
 import { SortSelect } from '@/features/admin/SortTable';
 import { DataIssuesCard } from '@/features/data-checks/DataIssuesCard';
 import Link from '@/components/Link';
@@ -39,8 +40,7 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
   const q = (sp.q ?? '').trim().toLowerCase();
   const rows0 = every.filter((o) => (!q || `${o.legal_name} ${o.email} ${o.applications.join(' ')}`.toLowerCase().includes(q))
     && (sp.status === 'terms' ? o.pending_terms > 0 : sp.status === 'invoices' ? o.invoices_open > 0 : sp.status === 'no_account' ? !idx.owners[o.owner_id] : true));
-  // r43: Newest first (by their latest application) unless ?sort= says otherwise
-  const rows = sortRows(rows0, parseSort(sp.sort) ?? 'newest', { created: 'last_at', active: 'last_at', name: 'legal_name' });
+  const rows = sortRows(rows0, await listSort(sp.sort, 'owner-people', ['newest', 'oldest', 'az']), { created: 'last_at', active: 'last_at', name: 'legal_name' });
   return (
     <>
       <PageHead title="Owners" purpose="Every owner with their cars, applications, terms and invoices.">
@@ -51,11 +51,11 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
       <DataIssuesCard userId={user.id} audience="owner" refresh="/admin/owners" />
       <ListFilters id="admin-owners" base="/admin/owners" sp={sp} search={{ placeholder: 'Name, email or car' }}
         chips={{ name: 'status', label: 'Needs', options: [['', `All (${every.length})`], ['terms', 'Terms to approve'], ['invoices', 'Invoices open'], ['no_account', 'Not invited yet']] }} />
-      <div className="adm-sortbar"><SortSelect options={['newest', 'oldest', 'az']} def="newest" /></div>
+      <div className="adm-sortbar"><SortSelect list="owner-people" options={['newest', 'oldest', 'az']} def="newest" /></div>
       <p className="small"><Link prefetch={false} className="link" href="/admin/owners?view=checklist">What each owner has left to pay or sign</Link></p>
       <div className="pt-split">
         <section className="stack" aria-labelledby="adm-list"><h2 className="pt-section-title" id="adm-list">{rows.length} owners</h2>
-          {rows.length ? <ul className="ow-rows" data-testid="admin-owners">{rows.map((o) => (
+          {rows.length ? <ul className="ow-rows" data-testid="admin-owners">{/* order: sorted on the server by the chosen sort (owner-people) */ rows.map((o) => (
             <li key={o.owner_id}>
               <Link prefetch={false} className="ow-row-link" href={`/admin/owners/${o.owner_id}`}>{o.legal_name}</Link>
               <span className="small">{o.vehicles} vehicle{o.vehicles === 1 ? '' : 's'}</span>

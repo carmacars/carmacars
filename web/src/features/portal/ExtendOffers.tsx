@@ -56,7 +56,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
         {data.available_until_text && <p className="small muted ext__until" data-testid="extend-until" data-guide="extend-until">{data.available_until_text}</p>}
         {data.per_day_cents ? <p className="small ext__perday" data-testid="extend-per-day">Each added day: <b>{$(data.per_day_cents)}</b>, your booking&apos;s price a day with its fees and HST included. A few hours cost the hourly rate, never more than a day.</p> : null}
         <div className="ext__grid">
-          {shown.map((x) => {
+          {/* order: the shortest extension first */ shown.map((x) => {
             const id = `ext-${x.code}`;
             const save = x.available && x.save_pct > 0 && (x.regular_total_cents ?? 0) > (x.total_cents ?? 0);
             return (

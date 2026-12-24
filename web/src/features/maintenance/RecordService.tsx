@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { maintCar, recordService } from '@/server/actions/maintenance';
@@ -110,7 +111,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
           <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid={`${testId}-form`}>
             <fieldset className="mt-items">
               <legend className="label">What was done</legend>
-              <ul className="mt-picks">{items.map((i) => (
+              <ul className="mt-picks">{/* order: the service items, a fixed order */ items.map((i) => (
                 <li key={i.code}>
                   <label className="check" htmlFor={`${idp}-${i.code}`}>
                     <input id={`${idp}-${i.code}`} type="checkbox" checked={picked.includes(i.code)} onChange={(e) => toggle(i.code, e.target.checked)} data-item={i.code} />
@@ -172,7 +173,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
               {(f.payer || car.default_payer) === 'renter' && <div className="field"><label className="label" htmlFor={`${idp}-bk`}>Rental</label>
                 <select className="select" id={`${idp}-bk`} value={f.booking_id} onChange={(e) => setF({ ...f, booking_id: e.target.value })} required>
                   <option value="">{car.bookings.length ? 'Choose the rental' : 'No rental of this car yet'}</option>
-                  {car.bookings.map((b) => <option key={b.id} value={b.id}>{b.booking_number}, {b.pickup_at.slice(0, 10)} to {b.return_at.slice(0, 10)}</option>)}
+                  {newestFirst(car.bookings, 'pickup_at').map((b) => <option key={b.id} value={b.id}>{b.booking_number}, {b.pickup_at.slice(0, 10)} to {b.return_at.slice(0, 10)}</option>)}
                 </select></div>}
               <div className="field adm-field--wide"><label className="check" htmlFor={`${idp}-b`}><input id={`${idp}-b`} type="checkbox" role="switch" className="switch" checked={f.billed} onChange={(e) => setF({ ...f, billed: e.target.checked })} data-testid={`${testId}-billed`} /> <span>The bill is in: bill it now</span></label></div>
               <div className="field adm-field--wide"><label className="label" htmlFor={`${idp}-r`}>Receipt (PDF or photo)</label><input className="input" id={`${idp}-r`} type="file" accept="application/pdf,image/jpeg,image/png" ref={file} /></div>

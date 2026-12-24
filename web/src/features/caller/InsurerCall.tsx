@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import './caller.css';
 import Link from '@/components/Link';
 import { useState, type ReactNode } from 'react';
@@ -89,7 +90,7 @@ export function InsurerBody({ c, portal, tools }: { c: LiveCall; portal: Portal;
       <Rates title={`Rates ${card.insurer.name} authorized before`} rows={card.rates.insurer} />
       {card.log.length > 0 && (
         <div className="ic-log" data-testid="insurer-log"><p className="small"><b>Profile</b></p>
-          <ul className="ic-list">{card.log.slice(0, 6).map((l) => (
+          <ul className="ic-list">{newestFirst(card.log, 'at').slice(0, 6).map((l) => (
             <li key={l.id} className="small"><span suppressHydrationWarning>{dayClock(l.at)}</span> · {l.body}{l.by ? `, ${l.by}` : ''}</li>))}</ul></div>)}
       {portal === 'admin' && <p className="cpop-foot"><Link prefetch={false} className="btn btn--ghost btn--sm" href={insurerHref(card.insurer.id)} data-testid="insurer-open">Open the insurer&apos;s page</Link></p>}
     </div>

@@ -32,21 +32,21 @@ export function GrowthHome({ g, base }: { g: GrowthData; base: '/admin' | '/staf
       ]} /></More>
       <div className="adm-grid adm-grid--2">
         <Card title="Where leads came from" aside={<span className="small muted">last 30 days</span>} testId="growth-sources">
-          <Table<{ source: string; n: number }> rows={g.leads.by_source} rowKey={(r) => r.source} empty="No leads in the last 30 days. New leads show here by where they came from."
+          <Table<{ source: string; n: number }> order="totals by source" rows={g.leads.by_source} rowKey={(r) => r.source} empty="No leads in the last 30 days. New leads show here by where they came from."
             cols={[{ key: 'source', label: 'Source', render: (r) => words(r.source) }, { key: 'n', label: 'Leads', num: true }]} />
         </Card>
         <Card title="Leads by kind" aside={<span className="small muted">last 30 days</span>} testId="growth-kinds">
-          <Table<{ kind: string; n: number }> rows={g.leads.by_kind} rowKey={(r) => r.kind} empty="No leads in the last 30 days."
+          <Table<{ kind: string; n: number }> order="totals by kind" rows={g.leads.by_kind} rowKey={(r) => r.kind} empty="No leads in the last 30 days."
             cols={[{ key: 'kind', label: 'Kind', render: (r) => words(r.kind) }, { key: 'n', label: 'Leads', num: true }]} />
         </Card>
       </div>
       <Card title="Salespeople" aside={<span className="small muted">last 30 days</span>} testId="growth-sales-team">
-        <Table<GrowthData['sales_team'][number]> rows={g.sales_team} rowKey={(r) => r.id} empty="No one holds Sales yet."
+        <Table<GrowthData['sales_team'][number]> order="one row a person, with totals" rows={g.sales_team} rowKey={(r) => r.id} empty="No one holds Sales yet."
           cols={[{ key: 'name', label: 'Name' }, { key: 'mode', label: 'Works', render: (r) => (r.mode === 'remote' ? 'Remote' : 'In person') },
             { key: 'open_leads', label: 'Open leads', num: true }, { key: 'offers_30', label: 'Offers sent', num: true }, { key: 'bookings_30', label: 'Bookings', num: true }]} />
       </Card>
       <Card title="Each car" aside={<span className="small muted">last 30 days</span>} testId="growth-cars">
-        <Table<GrowthData['cars'][number]> rows={g.cars} rowKey={(r) => r.id} empty="No car is listed yet."
+        <Table<GrowthData['cars'][number]> order="a ranking of cars" rows={g.cars} rowKey={(r) => r.id} empty="No car is listed yet."
           cols={[{ key: 'name', label: 'Car', className: 'wrap', render: (r) => <>{r.fleet_number ? <span className="muted">{r.fleet_number} </span> : null}{r.name}</> },
             { key: 'views_30', label: 'Views', num: true }, { key: 'requests_30', label: 'Requests', num: true },
             { key: 'conv', label: 'Views to request', num: true, render: (r) => pct(r.requests_30, r.views_30) },

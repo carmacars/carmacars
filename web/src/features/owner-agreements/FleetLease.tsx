@@ -54,7 +54,7 @@ export function FleetLease({ data, ownerId }: { data: FleetLeaseData; ownerId: s
         title="Fleet lease terms" submitLabel="Save" testId="fleet-lease-terms-save" fields={termFields}
         done={t ? 'Saved. Once the supplier has signed, new terms wait for the supplier to sign the new agreement.' : 'Saved.'} />
       <h3 className="d5">Cars</h3>
-      {data.cars.length ? <ul className="adm-list" data-testid="fleet-lease-cars">{data.cars.map((c) => (
+      {data.cars.length ? <ul className="adm-list" data-testid="fleet-lease-cars">{/* order: the cars on the lease */ data.cars.map((c) => (
         <li key={c.vehicle_id}><span><b>{c.name}</b>{c.plate ? ` · ${c.plate}` : ''} · {c.tier ? <><span data-testid={`fleet-tier-${c.vehicle_id}`}>{cap(c.tier)}</span>, {$(c.monthly_cents)} a month · delivered {d(c.delivered_on)} · first payment {d(c.first_payout)}</> : c.requested_tier ? <><span data-testid={`fleet-tier-${c.vehicle_id}`}>{cap(c.requested_tier)}</span> (chosen by the supplier), on the lease when you approve the car</> : 'not on the lease'}</span>
           {!c.tier && c.requested_tier
             ? <Act action="fleet_onboarding_tier_correct" payload={{ vehicle_id: c.vehicle_id }} label="Correct the tier" variant="quiet" refresh={refresh} title="Correct a tier chosen by mistake" submitLabel="Correct"

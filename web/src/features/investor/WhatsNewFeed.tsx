@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { feedFor, prettyDate } from '@/lib/whats-new';
 import { WN_DATA } from '@/server/whats-new';
@@ -15,7 +16,7 @@ export function WhatsNewFeed({ limit, compact = false }: { limit?: number; compa
       <div className={compact ? 'pu-panel__head' : undefined}><h2 className={compact ? 'pu-title' : 'd4'} id="iv-wn-h">{WHATS_NEW.title}</h2></div>
       {!compact && <p className="small muted">{WHATS_NEW.lead}</p>}
       <ol className="iv-wn">
-        {feed.map((f) => (
+        {newestFirst(feed, 'date').map((f) => (
           <li key={f.release} data-testid={`whats-new-${f.release}`}>
             <p className="small"><span className="strong">{WHATS_NEW.release(f.release)}</span> <time className="muted" dateTime={f.date}>{prettyDate(f.date)}</time></p>
             {f.items.length ? <ul className="small">{f.items.slice(0, compact ? 3 : undefined).map((i) => <li key={i}>{i}</li>)}</ul> : <p className="small">{f.summary}</p>}

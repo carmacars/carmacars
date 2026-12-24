@@ -474,8 +474,9 @@ export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- sales (src/server/actions/sales-leads.ts, /api/staff/phone)
   'sales.leads': async (c) => {
     const s = await staff(c, 'sales');
-    const { listQuery } = await import('@/features/sales-leads/model');
-    const q = listQuery(Object.fromEntries(c.query) as Record<string, string | undefined>);
+    const { listQuery, LEAD_SORTS } = await import('@/features/sales-leads/model');
+    const { listSort } = await import('@/server/list-sorts');
+    const q = { ...listQuery(Object.fromEntries(c.query) as Record<string, string | undefined>), sort: await listSort(c.query.get('sort') ?? undefined, 'leads', LEAD_SORTS) };
     const [leads, dashboard] = await Promise.all([s.read('sales_leads', q), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null)]);
     return ok({ leads, dashboard });
   },

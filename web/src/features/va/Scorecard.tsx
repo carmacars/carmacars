@@ -22,7 +22,7 @@ export function Scorecard({ s }: { s: Score }) {
       <Card title="By week" testId="scorecard">
         <div className="adm-scroll" tabIndex={0} role="region" aria-label="Scorecard by week">
           <table className="adm-table adm-table--dense">
-            <thead><tr><th scope="col">Measure</th><th scope="col" className="wrap">Target</th>{weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
+            <thead><tr><th scope="col">Measure</th><th scope="col" className="wrap">Target</th>{/* order: weeks across, a chart */ weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
             <tbody>
               {names.map(([n, target]) => (
                 <tr key={n}><th scope="row" className="wrap">{n}</th><td className="wrap">{target}</td>

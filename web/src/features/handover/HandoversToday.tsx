@@ -13,7 +13,7 @@ export async function HandoversToday({ userId, aal, base }: { userId: string; aa
   const rows = await door<Row[]>(userId, 'ops_read', 'handovers_today', {}, aal).catch(() => [] as Row[]);
   return (
     <Card title={`Check-ins and check-outs today (${rows.length})`} testId="handovers-today">
-      {rows.length ? <ul className="adm-list">{rows.map((r) => {
+      {rows.length ? <ul className="adm-list">{/* order: the day's handovers by time */ rows.map((r) => {
         const b = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
         return (
           <li key={`${r.kind}-${r.booking_number}`}>

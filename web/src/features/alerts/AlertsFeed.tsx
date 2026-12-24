@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import '@/styles/alerts.css';
 import Link from '@/components/Link';
 import { useEffect, useState, useTransition } from 'react';
@@ -61,7 +62,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
         <p className="al__empty" data-testid="alerts-empty">{filter === 'unread' ? 'Nothing unread. You are up to date.' : filter === 'urgent' ? 'No urgent alerts.' : 'No alerts yet. New leads, requests, payments and anything urgent show here.'}</p>
       ) : (
         <ul className="al__list" data-testid="alerts-list">
-          {items.map((x) => (
+          {newestFirst(items, 'created_at').map((x) => (
             <li key={x.id} className={`al__item al__item--${x.tier}${x.read_at ? '' : ' is-unread'}`} data-testid="alert-item" data-tier={x.tier}>
               <span className="al__dot" aria-hidden="true" />
               <div className="al__main">
@@ -73,7 +74,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
                 {x.lines && x.lines.length > 1
                   ? (
                     <ol className="al__lines" aria-label={`${x.lines.length} alerts, oldest first`} data-testid="alert-lines">
-                      {x.lines.map((l) => (
+                      {newestFirst(x.lines, 'created_at').map((l) => (
                         <li key={l.id} className={l.read_at ? '' : 'is-unread'}>
                           <time dateTime={l.created_at} suppressHydrationWarning>{hhmm(l.created_at)}</time>
                           <span className="al__kind">{kindWords(l.code)}</span>

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useMemo, useState } from 'react';
 import { AREAS, filterUpdates, type Area, type Update } from './updates';
 import { UPDATES } from '@/features/app-words/investor';
@@ -26,7 +27,7 @@ export function UpdatesView({ updates, preview = false }: { updates: Update[]; p
         </div>
         <p className="small muted" role="status" data-testid="updates-count">{UPDATES.count(shown.length, count)}</p>
       </div>
-      {shown.map((u) => (
+      {newestFirst(shown, 'date').map((u) => (
         <article key={u.release} className="pt-card iv-release" aria-labelledby={`rel-${u.release}`} data-testid={`release-${u.release}`}>
           <header className="iv-release__head">
             <h2 className="d4" id={`rel-${u.release}`}>{u.title}</h2>

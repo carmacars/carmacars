@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import './tracking.css';
 import { when } from './model';
@@ -24,7 +25,7 @@ export function OwnerCarLocation({ d, at }: { d: OwnerLoc | null; at: number }) 
       <CarLocation d={d} at={at} />
       {d.tracker && (d.trips.length
         ? <><h3 className="h6 mt-h">Trips in the last {d.days} days</h3>
-          <ul className="small" data-testid="owner-trips">{d.trips.map((t) => (
+          <ul className="small" data-testid="owner-trips">{newestFirst(d.trips, 'started_at').map((t) => (
             <li key={t.id}>{when(t.started_at)}: {t.km} km
               {t.from && <> · <a className="link" href={mapLink(t.from)} target="_blank" rel="noopener noreferrer">start</a></>}
               {t.to && <> · <a className="link" href={mapLink(t.to)} target="_blank" rel="noopener noreferrer">end</a></>}</li>))}</ul></>
@@ -41,7 +42,7 @@ export function OwnerTrackerEvents({ d }: { d: { days: number; events: OwnerEven
   if (!d.events.length) return <p className="small muted" data-testid="owner-tracker-events">Nothing recorded in the last {d.days} days: no speeding, harsh driving, tampering or pound alerts. We tell you by email, text or the app when there is one, as your notification settings say.</p>;
   return (
     <div data-testid="owner-tracker-events">
-      <ul className="te-owner">{d.events.map((e) => (
+      <ul className="te-owner">{newestFirst(d.events, 'at').map((e) => (
         <li key={e.id} data-kind={e.kind}>
           <b>{e.title ?? eventLabel(e)}</b>
           <span className="small">{e.what}</span>

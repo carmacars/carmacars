@@ -19,7 +19,7 @@ export function WebPresence({ d: data, refresh }: { d: PresenceData; refresh: st
       fields={[{ name: 'name', label: 'Site or business', required: true }, { name: 'kind', label: 'Kind', type: 'select', value: 'directory', options: [['directory', 'Directory'], ['profile', 'Profile'], ['backlink', 'Backlink']] },
         { name: 'url', label: 'Where to do it (https)' }, { name: 'steps', label: 'Steps', type: 'textarea', required: true }, { name: 'owner_step', label: 'Needs the owner\'s own account', type: 'bool', value: false }]} />}>
       <p className="small muted">{live} of {data.targets.length} live. Every Monday the job adds a backlink ask for each active partner, logs the week&apos;s list and puts the steps that need the owner&apos;s accounts on his To do. Record each outcome here: the log below counts the links made each week.</p>
-      <Table<PresenceTarget> testId="presence-list" rows={data.targets} rowKey={(r) => r.id} sort={false} empty="Nothing on the list yet."
+      <Table<PresenceTarget> order="places in the order to do them" testId="presence-list" rows={data.targets} rowKey={(r) => r.id} empty="Nothing on the list yet."
         cols={[
           { key: 'name', label: 'Site', render: (r) => <span>{r.url ? <a className="link" href={r.url} target="_blank" rel="noopener nofollow">{r.name}</a> : r.name}<br /><span className="xs muted">{KIND[r.kind]}{r.owner_step ? ', needs the owner\'s account' : ''}</span></span> },
           { key: 'steps', label: 'Steps', render: (r) => <span className="small">{r.steps}</span> },
@@ -31,7 +31,7 @@ export function WebPresence({ d: data, refresh }: { d: PresenceData; refresh: st
         ]} />
     </Card>
     <Card title="Weekly log" testId="presence-weeks">
-      <Table<PresenceWeek> testId="presence-week-list" rows={data.weeks} rowKey={(r) => r.week_of} sort={false} empty="The job runs every Monday; its first week shows here."
+      <Table<PresenceWeek> list="presence-weeks" testId="presence-week-list" rows={data.weeks} rowKey={(r) => r.week_of} empty="The job runs every Monday; its first week shows here."
         cols={[
           { key: 'week_of', label: 'Week of', render: (r) => d(r.week_of) },
           { key: 'links', label: 'Links made', render: (r) => (r.links.length ? <span><span className="num">{r.links.length}</span>: {r.links.map((l, i) => <span key={l.url + i}>{i ? ', ' : ''}<a className="link" href={l.url} target="_blank" rel="noopener nofollow">{l.name}</a></span>)}</span> : <span className="num">0</span>) },

@@ -16,7 +16,8 @@ import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import { Part } from '@/ui/problem';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
-import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
+import { sortItems, type SortValues } from '@/ui/clients/common/rules';
+import { useSortOf, type SortOf } from './sorts';
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey } from '@/logic/get-form';
@@ -458,13 +459,14 @@ const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
   const ctx = useScreen();
+  const sortOf = useSortOf(ctx.path);
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
-    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the page's ?sort= asks for
+    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the address or the person's saved choice asks for
     if (k.t === 'c' && k.c === SORTED_BODY) {
       const items = (Array.isArray(k.p.items) ? k.p.items : []) as Array<{ k: string; v: SortValues; node?: { $nodes?: SNode[] } }>;
-      sortItems(items, parseSort(splitPath(ctx.path).q.get('sort')) ?? (k.p.def as SortKey | null) ?? null, (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
+      sortItems(items, sortOf(k.p as unknown as SortOf), (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
       return;
     }
     if (k.t === 'c') { k.kids?.forEach((x) => walkRows(x, inHead)); return; }

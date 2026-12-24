@@ -69,7 +69,7 @@ function PostCard({ p, d, queuePage, refresh }: { p: CalPost; d: CalData; queueP
         {p.status === 'rejected' && p.reject_reason && <p className="small" data-testid={`cal-reason-${p.slot_no}`}><b>Rejected:</b> {p.reject_reason}</p>}
         {p.queue.length > 0 && (
           <ul className="rw-list" aria-label="Where it goes" data-testid={`cal-queue-${p.slot_no}`}>
-            {p.queue.map((q) => (
+            {/* order: the next post first */ p.queue.map((q) => (
               <li key={q.id} className="rw-list__row">
                 <span className="rw-list__main"><b>{CHANNEL_WORDS[q.channel]}</b>
                   <small>{QSTATUS[q.status] ?? q.status}{q.status === 'posted' ? '' : `, ${at(q.scheduled_at)}`}{d.meta.connected ? ', through Meta' : ', waiting for Meta to be connected'}{q.error ? `. ${q.error}` : ''}</small>
