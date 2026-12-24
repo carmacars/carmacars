@@ -25,7 +25,7 @@
 .osb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
 .osb-card { border: 1px solid var(--k-border); border-radius: var(--ui-r-tile); padding: var(--s-2) var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; overflow-wrap: anywhere; }
 .osb-card--stalled { border-color: var(--red-600); }
-.osb-card .ad-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.osb-card .adm-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 @media (max-width: 40rem) {
   .osb { grid-auto-flow: row; grid-auto-columns: auto; overflow-x: visible; }
   .os-cta { max-width: none; }

@@ -28,7 +28,7 @@ import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth
 const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE3_CLIENTS, ...SLICE5_CLIENTS };
 
 // REQ-842: draws a portal page of the website from its own tree (ScreenDoc nodes). HTML elements are drawn by their tag
-// and the design kit's classes (the same names as web/src/styles: ad-head, pt-card, ad-tiles, ad-kv, ad-filters, ad-b,
+// and the design kit's classes (the same names as web/src/styles: adm-head, pt-card, adm-tiles, adm-kv, adm-filters, adm-b,
 // btn); tables become one card per row with each column's label; GET forms (search, filters) open the page with their
 // fields as the query. Client components are drawn by their registered counterparts (registry.ts). Layout only adapts
 // to the phone: every word, label, link and button of the page is drawn.
@@ -159,7 +159,7 @@ function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   const fill = typeof m.v.backgroundColor === 'string' && m.v.backgroundColor !== 'transparent' ? m.v.backgroundColor : undefined;
   if (fill) return <Text style={[st, { backgroundColor: fill }]}>{'\u00A0'}{n.kids.map((k, i) => <Inline key={i} n={k} />)}{'\u00A0'}</Text>;
   // a small label after words has its margin on the site; in a line of text that is a space ("the carsample photos")
-  return <Text style={st}>{n.tag === 'small' || classes(n).includes('ad-flag') ? ' ' : null}{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
+  return <Text style={st}>{n.tag === 'small' || classes(n).includes('adm-flag') ? ' ' : null}{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
 }
 
 function inlineStyle(n: SNode): TextStyle {
@@ -170,8 +170,8 @@ function inlineStyle(n: SNode): TextStyle {
   if (n.t === 'el' && (n.tag === 'small' || c.includes('small'))) Object.assign(st, { fontSize: type.small.fontSize });
   if (n.t === 'el' && n.tag === 'code') st.fontFamily = 'Courier';
   if (c.includes('muted')) st.color = color.muted;
-  if (c.includes('ad-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
-  if (c.includes('ad-b')) return { ...st, fontFamily: font.semi };
+  if (c.includes('adm-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
+  if (c.includes('adm-b')) return { ...st, fontFamily: font.semi };
   return st;
 }
 
@@ -236,8 +236,8 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const tick = tag === 'label' ? n.kids.find((k) => k.t === 'el' && k.tag === 'input' && (k.a?.type === 'checkbox' || k.a?.type === 'radio')) : undefined;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
-  if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
-  if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
+  if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} />;
+  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -256,7 +256,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (tag === 'p' || tag === 'figcaption' || tag === 'blockquote' || tag === 'address' || tag === 'pre' || tag === 'caption') {
     const tx: TextStyle = { ...(c.includes('small') ? type.small : type.body), ...(c.includes('muted') ? { color: color.muted } : {}), ...(c.includes('pt-kicker') ? type.eyebrow : {}), ...(c.includes('lead') ? type.lead : {}) };
     // the empty state with the site's ::before mark: a round grey disc with a tick (va.css, admin-ui.css), then the words
-    if (c.includes('ad-empty')) return (
+    if (c.includes('adm-empty')) return (
       <View style={[s.empty, css, s.emptyRow]}>
         <View style={s.emptyMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Svg width={16} height={16} viewBox="0 0 20 20" fill="none" stroke={color.black} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 10.5l3.2 3.2L15 7" /></Svg>
@@ -272,7 +272,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (m && m.h.swipe) return <SwipeRow each={m.h.swipe} style={css} kids={n.kids} />;
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
-  // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
+  // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .adm-today)
   // drawn only where the app's own skin asks for it (app-skin.ts GLOW, RED_PANEL): the site's CSS gradients are not drawn
   const glow = m?.h.gradient === GLOW ? 'corner' : m?.h.gradient === RED_PANEL ? 'red' : null;
   return <View style={[css ?? [boxStyle(c), ...fit], glow && { overflow: 'hidden' }]}>{glow ? <Glow id={`glow-${c[0] ?? 'panel'}`} tone={glow} /> : null}<Nodes nodes={n.kids} text={text} /></View>;
@@ -415,16 +415,16 @@ function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'aut
 /** The kit's boxes by class (web/src/styles: admin.css, portal.css). */
 function boxStyle(c: string[]): ViewStyle[] {
   const st: ViewStyle[] = [];
-  if (c.includes('ad-head')) st.push(s.headBox);
-  if (c.includes('ad-head__actions') || c.includes('ad-actions') || c.includes('pt-actions') || c.includes('row') || c.includes('btn-row')) st.push(s.actions);
-  if (c.includes('pt-card') || c.includes('ad-card') || c.includes('card')) st.push(s.card);
-  if (c.includes('ad-card--warn')) st.push({ borderColor: color.warnLine, backgroundColor: color.warnSoft });
+  if (c.includes('adm-head')) st.push(s.headBox);
+  if (c.includes('adm-head__actions') || c.includes('adm-actions') || c.includes('pt-actions') || c.includes('row') || c.includes('btn-row')) st.push(s.actions);
+  if (c.includes('pt-card') || c.includes('adm-card') || c.includes('card')) st.push(s.card);
+  if (c.includes('adm-card--warn')) st.push({ borderColor: color.warnLine, backgroundColor: color.warnSoft });
   if (c.includes('pt-card--next')) st.push({ borderColor: color.ink, borderWidth: 1.5 });
   if (c.includes('pt-card__head')) st.push(s.cardHead);
-  if (c.includes('ad-tiles')) st.push(s.tiles);
-  if (c.includes('ad-tile')) st.push(s.tile);
+  if (c.includes('adm-tiles')) st.push(s.tiles);
+  if (c.includes('adm-tile')) st.push(s.tile);
   if (c.includes('is-warn')) st.push({ borderColor: color.red });
-  if (c.includes('notice') || c.includes('pt-note') || c.includes('ad-note') || c.includes('callout')) st.push(s.note);
+  if (c.includes('notice') || c.includes('pt-note') || c.includes('adm-note') || c.includes('callout')) st.push(s.note);
   return st;
 }
 
@@ -446,7 +446,7 @@ function Chips({ n }: { n: SNode }) {
   );
 }
 
-const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions', 'pu-hero__actions'];
+const ACTION_ROWS = ['adm-head__actions', 'bk-head__acts', 'adm-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
@@ -468,10 +468,10 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
-  // only the site's card tables (.ad-table--cards) become cards on a phone; any other table keeps its columns and scrolls
+  // only the site's card tables (.adm-table--cards) become cards on a phone; any other table keeps its columns and scrolls
   // (core.css: a table of three or more columns whose cells carry data-label stacks too)
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
-  if (!classes(n).includes('ad-table--cards') && !labelled) return (
+  if (!classes(n).includes('adm-table--cards') && !labelled) return (
     <ScrollView horizontal style={{ marginBottom: space.md }} contentContainerStyle={{ flexDirection: 'column' }}>
       {head.length ? <View style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink }]}>{head.map((h, j) => <View key={j} style={s.tCell}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
       {rows.map((cs, i) => (
@@ -745,7 +745,7 @@ function drawProps(v: unknown, depth = 0): unknown {
 }
 
 /** The whole page. */
-/** The page's own background (the portal frame's .ad is grey): the first element near the top that sets one. */
+/** The page's own background (the portal frame's .adm is grey): the first element near the top that sets one. */
 function pageBackground(nodes: SNode[], depth = 0): string | undefined {
   for (const n of nodes) {
     if (n.t === 'el') { const bg = matchCss(n.tag, classes(n)).v.backgroundColor; if (typeof bg === 'string') return bg; }

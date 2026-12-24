@@ -34,7 +34,7 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
     <PageHead title="Portals and sign-in" kicker="Settings" />
     {error && <p className="alert alert--error" role="alert" data-testid="portals-error"><span>{error}</span></p>}
     <p className="muted">Open a portal as one of its people. It is read only, every view is logged, and it ends after 30 minutes or with Exit.</p>
-    <div className="ad-cols ad-cols--3" data-testid="portal-list">
+    <div className="adm-cols adm-cols--3" data-testid="portal-list">
       {sections.map((s) => (
         <Card key={s.key} title={s.title} testId={`portal-${s.key}`} aside={<Link prefetch={false} className="link small" href={`/sign-in?next=${encodeURIComponent(s.home)}`}>Its sign-in page</Link>}>
           {s.portal ? <ViewAsPicker id={`va-pick-${s.key}`} portal={s.portal} fn={s.fn} people={s.people} testId={`open-as-${s.key}`} />

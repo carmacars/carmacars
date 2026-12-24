@@ -42,15 +42,15 @@ export function Registration({ d }: { d: RegistrationData }) {
   };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const field = (k: keyof typeof f, label: string, type = 'text', hint?: string) => (
-    <div className="field ad-field"><label className="label" htmlFor={`reg-${k}`}>{label}</label>
+    <div className="field adm-field"><label className="label" htmlFor={`reg-${k}`}>{label}</label>
       <TypedInput className="input" id={`reg-${k}`} type={type} value={f[k]} onChange={set(k)} data-testid={`reg-${k}`} />{hint && <p className="hint">{hint}</p>}</div>);
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="reg-h" data-testid="vehicle-registration">
+    <section className="pt-card adm-card stack" aria-labelledby="reg-h" data-testid="vehicle-registration">
       <div className="pt-card__head"><h2 className="d4" id="reg-h">Registration</h2></div>
       <PermitScan prefix="reg-permit" onRead={permitRead} note="Take a photo of the vehicle portion of the permit: the VIN, year, body style, permit number and sticker expiry fill the empty fields for you to check." />
       {fromPermit && <p className="small" role="status" data-testid="reg-permit-msg">{fromPermit}</p>}
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="reg-vin">VIN</label>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="reg-vin">VIN</label>
           <TypedInput className="input vin-input" id="reg-vin" type="text" value={f.vin} onChange={(e) => setF((x) => ({ ...x, vin: e.target.value.toUpperCase() }))} autoCapitalize="characters" spellCheck={false} data-testid="reg-vin" />
           {/* release 28: the VIN from the door-jamb barcode or a photo */}
           <VinScan prefix="reg" compact onVin={(vin) => setF((x) => ({ ...x, vin }))} />
@@ -71,18 +71,18 @@ export function Registration({ d }: { d: RegistrationData }) {
       <h3 className="d4">Documents</h3>
       {d.documents.length ? <ul className="small" data-testid="reg-docs">{d.documents.map((x) => <li key={x.id}><a className="link" href={`/admin/documents/${x.id}`}>{x.title}</a> ({new Date(x.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}{x.by ? `, ${x.by}` : ''})</li>)}</ul>
         : <p className="small muted">No document on the car yet.</p>}
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="reg-doc-kind">Document</label>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="reg-doc-kind">Document</label>
           <select className="input" id="reg-doc-kind" value={kind} onChange={(e) => setKind(e.target.value)} data-testid="reg-doc-kind">{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-        <div className="field ad-field"><label className="label" htmlFor="reg-doc-file">Photo or PDF</label>
+        <div className="field adm-field"><label className="label" htmlFor="reg-doc-file">Photo or PDF</label>
           <input className="input" id="reg-doc-file" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="reg-doc-file" />
           {file?.name === 'ownership-permit.jpg' && kind === 'ownership_permit' && <p className="hint" data-testid="reg-permit-ready">The permit photo you read is ready: press Upload.</p>}</div>
         {kind === 'safety_certificate' && <>
-          <div className="field ad-field"><label className="label" htmlFor="reg-ssc-number">Certificate number</label>
+          <div className="field adm-field"><label className="label" htmlFor="reg-ssc-number">Certificate number</label>
             <input className="input" id="reg-ssc-number" value={ssc.number} onChange={(e) => setSsc((x) => ({ ...x, number: e.target.value }))} data-testid="reg-ssc-number" /></div>
-          <div className="field ad-field"><label className="label" htmlFor="reg-ssc-issued">Issued on</label>
+          <div className="field adm-field"><label className="label" htmlFor="reg-ssc-issued">Issued on</label>
             <DateInput className="input" id="reg-ssc-issued" type="date" value={ssc.issued_on} onChange={(e) => setSsc((x) => ({ ...x, issued_on: e.target.value }))} data-testid="reg-ssc-issued" /></div>
-          <div className="field ad-field"><label className="label" htmlFor="reg-ssc-expires">Expires on</label>
+          <div className="field adm-field"><label className="label" htmlFor="reg-ssc-expires">Expires on</label>
             <DateInput className="input" id="reg-ssc-expires" type="date" value={ssc.expires_on} onChange={(e) => setSsc((x) => ({ ...x, expires_on: e.target.value }))} data-testid="reg-ssc-expires" />
             <p className="hint">Fleet gets a task 30 and 7 days before.</p></div>
         </>}

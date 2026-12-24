@@ -33,8 +33,8 @@ export function GovFormPreview({ fill, formCode, official, fieldValues, fieldMap
     <div className="stack" data-testid="gov-form-preview" data-code={formCode}>
       <div className="row"><button type="button" className="btn btn--ghost btn--sm" aria-expanded={open} onClick={() => setOpen((x) => !x)} data-testid="gov-form-show">{open ? 'Hide the form' : 'Show the form'}</button></div>
       {open && !official && (
-        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label={`Values of ${formCode}`}>
-          <table className="ad-table ad-table--dense gf-sign__values"><thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={`Values of ${formCode}`}>
+          <table className="adm-table adm-table--dense gf-sign__values"><thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
             <tbody>{dataSheet.map((r) => <tr key={r.label}><th scope="row" className="small">{r.label}</th><td className="small">{r.value ?? <span className="muted">to fill in</span>}</td></tr>)}</tbody></table>
         </div>)}
       {open && official && !url && !err && <p className="small muted" role="status">Preparing the form</p>}

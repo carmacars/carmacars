@@ -32,7 +32,7 @@ export function GovSignaturePanel({ f, base }: { f: StaffFill; base: '/admin' | 
           The owner has one To do to sign the form again; the earlier signature stays below.</span></p>)}
       {f.signatures && f.signatures.length > 1 && (
         <details><summary className="link">Every signature ({f.signatures.length})</summary>
-          <ul className="ad-list small" data-testid="gov-form-signatures">{f.signatures.map((x) => <li key={x.id}>{x.signer_name}, {x.method === 'typed' ? 'typed name' : 'drawn'}, {when(x.signed_at)}{x.form_version ? `, version ${x.form_version}` : ''}{x.ip ? `, ${x.ip}` : ''}</li>)}</ul>
+          <ul className="adm-list small" data-testid="gov-form-signatures">{f.signatures.map((x) => <li key={x.id}>{x.signer_name}, {x.method === 'typed' ? 'typed name' : 'drawn'}, {when(x.signed_at)}{x.form_version ? `, version ${x.form_version}` : ''}{x.ip ? `, ${x.ip}` : ''}</li>)}</ul>
         </details>)}
       <p className="small muted" data-testid="gov-form-signature-note">{signSummary([{ sign_state: state, signable: f.missing.length === 0 }], 'staff') || 'Signed on screen.'} This signature is a record kept beside the form. It is never printed on the official form: the print-ready form has no signature, and the owner signs it in ink at the registry.</p>
     </aside>

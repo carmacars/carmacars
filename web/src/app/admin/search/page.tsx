@@ -26,17 +26,17 @@ export default async function AdminSearchPage({ searchParams }: { searchParams: 
       <PageHead title="Search" kicker={q ? `${found.reduce((n, g) => n + g.rows.length, 0)} found for "${q}"` : 'Everything in the database: people, bookings, cars, money, claims, tolls, messages, documents and To dos'}>
         <Search action="/admin/search" value={q} placeholder="Page, booking, plate, VIN, name or email" />
       </PageHead>
-      {pages.length ? <section className="pt-card ad-card" aria-labelledby="sr-pages" data-testid="search-pages">
+      {pages.length ? <section className="pt-card adm-card" aria-labelledby="sr-pages" data-testid="search-pages">
         <div className="pt-card__head"><h2 className="d4" id="sr-pages">Pages ({pages.length})</h2></div>
-        <ul className="ad-list">{pages.map((x) => <li key={x.href}><span><Link prefetch={false} className="link" href={x.href}>{x.label}</Link></span><span className="ad-sub">{x.where}</span></li>)}</ul>
+        <ul className="adm-list">{pages.map((x) => <li key={x.href}><span><Link prefetch={false} className="link" href={x.href}>{x.label}</Link></span><span className="adm-sub">{x.where}</span></li>)}</ul>
       </section> : null}
-      {!q ? <p className="ad-empty">Type a booking number (CC-1042), a plate, a VIN, or a name or email address, then press Search.</p>
-        : q.length < 2 ? <p className="ad-empty">Type at least two letters or digits.</p>
-        : !found.length ? (pages.length ? null : <p className="ad-empty" data-testid="search-empty">Nothing matches &quot;{q}&quot;. Check the spelling, or search for part of it: the last digits of a plate or a VIN, or a first name.</p>)
-        : <div className="ad-results" data-testid="search-results">{found.map((g) => (
-          <section key={g.key} className="pt-card ad-card" aria-labelledby={`sr-${g.key}`} data-testid={`search-${g.key}`}>
+      {!q ? <p className="adm-empty">Type a booking number (CC-1042), a plate, a VIN, or a name or email address, then press Search.</p>
+        : q.length < 2 ? <p className="adm-empty">Type at least two letters or digits.</p>
+        : !found.length ? (pages.length ? null : <p className="adm-empty" data-testid="search-empty">Nothing matches &quot;{q}&quot;. Check the spelling, or search for part of it: the last digits of a plate or a VIN, or a first name.</p>)
+        : <div className="adm-results" data-testid="search-results">{found.map((g) => (
+          <section key={g.key} className="pt-card adm-card" aria-labelledby={`sr-${g.key}`} data-testid={`search-${g.key}`}>
             <div className="pt-card__head"><h2 className="d4" id={`sr-${g.key}`}>{g.label} ({g.rows.length})</h2></div>
-            <ul className="ad-list">{g.rows.map((x) => <li key={x.href}><span><Link prefetch={false} className="link" href={x.href}>{x.title}</Link></span><span className="ad-sub">{x.sub}</span></li>)}</ul>
+            <ul className="adm-list">{g.rows.map((x) => <li key={x.href}><span><Link prefetch={false} className="link" href={x.href}>{x.title}</Link></span><span className="adm-sub">{x.sub}</span></li>)}</ul>
           </section>))}</div>}
     </>
   );

@@ -365,7 +365,7 @@ if (process.argv.includes('--auth')) {
         }
         r.h1 = await page.locator('h1').first().textContent({ timeout: 5_000 }).catch(() => null);
         r.broken = BROKEN.test(await bodyText(page));
-        if (a.fn) r.fn = (await page.locator('.ad__who').first().textContent().catch(() => '')).includes(a.fn) ? a.fn : `NOT ${a.fn}`;
+        if (a.fn) r.fn = (await page.locator('.adm__who').first().textContent().catch(() => '')).includes(a.fn) ? a.fn : `NOT ${a.fn}`;
         await page.screenshot({ path: path.join(out, `portal-${a.role}.png`), fullPage: true });
         for (const p of PORTALS.filter((x) => x !== a.home)) {
           const resp = await load(`${BASE}${p}`);
@@ -613,7 +613,7 @@ if (process.argv.includes('--auth')) {
       await p2.waitForURL((u) => u.pathname === '/staff', { timeout: 30_000 });
       if (BROKEN.test(await bodyText(p2))) { (inv.retried ??= []).push('va'); await p2.goto(`${BASE}/va`, { waitUntil: 'networkidle' }); }
       inv.portal = new URL(p2.url()).pathname;
-      inv.who = await p2.locator('.ad__who').first().textContent().catch(() => null);
+      inv.who = await p2.locator('.adm__who').first().textContent().catch(() => null);
       await p2.screenshot({ path: path.join(out, 'invite-landed.png'), fullPage: true });
       await c2.close();
       inv.ok = /Invitation sent/.test(inv.said ?? '') && inv.landed === '/update-password' && inv.portal === '/staff' && /Sales/.test(inv.who ?? '') && /Verify Invitation/.test(inv.who ?? '');

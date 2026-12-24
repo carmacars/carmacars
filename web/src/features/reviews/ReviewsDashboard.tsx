@@ -46,7 +46,7 @@ export function ReviewsDashboard({ o, base, bookingBase, admin, canMatch }: { o:
           { key: 'renter', label: 'Renter' }, { key: 'vehicle', label: 'Car' },
           { key: 'items', label: 'Open', className: 'wrap', render: (r) => holdLine(r.items as HoldItem[]) },
           { key: 'held_since', label: 'Held since', render: (r) => t(r.held_since) },
-          { key: 'act', label: '', render: (r) => <span className="ad-actions">
+          { key: 'act', label: '', render: (r) => <span className="adm-actions">
             <Act ops action="review_send_anyway" payload={{ booking: r.booking_number }} label="Send anyway" testId={`hold-send-${String(r.booking_number)}`} refresh={R}
               confirm="Release the hold: the review request and its follow-ups go even though a charge is still open." done="Released." />
             <Act ops action="review_mark_reviewed" payload={{ booking: r.booking_number }} label="Do not ask" variant="quiet" refresh={R}
@@ -65,7 +65,7 @@ export function ReviewsDashboard({ o, base, bookingBase, admin, canMatch }: { o:
           { key: 'status', label: 'Renter', render: (r) => r.booking_number
             ? <><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(String(r.booking_number))}`}>{String(r.booking_number)}</Link> {String(r.renter ?? '')} <span className="muted small">({r.status === 'suggested' ? 'possible match' : String(r.status)})</span></>
             : <span className="muted">{r.status === 'rejected' ? 'not a renter' : 'no match'}</span> },
-          { key: 'act', label: '', render: (r) => canMatch ? <span className="ad-actions">
+          { key: 'act', label: '', render: (r) => canMatch ? <span className="adm-actions">
             {r.status === 'suggested' && <Act ops action="review_google_match" payload={{ id: r.id, act: 'confirm' }} label="Confirm" variant="primary" refresh={R} done="Confirmed." />}
             {['suggested', 'matched', 'confirmed'].includes(String(r.status)) && <Act ops action="review_google_match" payload={{ id: r.id, act: 'reject' }} label="Not this renter" variant="quiet" refresh={R} done="Unmatched." />}
             <Act ops action="review_google_match" payload={{ id: r.id, act: 'assign' }} label="Match to a booking" variant="quiet" refresh={R} done="Matched."

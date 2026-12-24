@@ -16,11 +16,11 @@ export async function ClockCard({ userId, aal }: { userId: string; aal: 'aal1' |
   const b = s.break ?? null;
   const remind = s.settings?.break_reminder_minutes ?? 30;
   return (
-    <section className="pt-card ad-card stack" data-testid="va-clock" aria-label="Clock in">
+    <section className="pt-card adm-card stack" data-testid="va-clock" aria-label="Clock in">
       <TrackingSignal tracking={!!s.tracking} nudgeMinutes={s.settings?.idle_nudge_minutes ?? 8} />
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         <p className="small" data-testid="va-clock-line">{clockLine(s)}</p>
-        <span className="ad-actions">
+        <span className="adm-actions">
           {s.open && (b ? <Act ops action="va_break_end" label="End break" variant="primary" testId="va-break-end" refresh={['/staff']} done="Welcome back." />
             : <Act ops action="va_break_start" label="Start break" testId="va-break-start" refresh={['/staff']} done="Enjoy your break." submitLabel="Start break"
                 fields={[{ name: 'reason', label: 'Reason (optional)', type: 'text', placeholder: 'Lunch, prayer, errand…' }]} />)}

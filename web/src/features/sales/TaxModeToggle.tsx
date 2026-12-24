@@ -16,12 +16,12 @@ export function useTaxMode(): [TaxMode, (m: TaxMode) => void] {
 export function TaxModeToggle({ value, onChange, idPrefix, bps, children }: { value: TaxMode; onChange: (m: TaxMode) => void; idPrefix: string; bps: number | null | undefined; children?: React.ReactNode }) {
   const rate = bps == null ? null : `${(bps / 100).toLocaleString('en-CA', { maximumFractionDigits: 2 })}%`;
   return (
-    <div className="ad-taxmode" data-testid={`${idPrefix}-tax-mode`} data-mode={value}>
-      <div className="ad-taxmode__row">
+    <div className="adm-taxmode" data-testid={`${idPrefix}-tax-mode`} data-mode={value}>
+      <div className="adm-taxmode__row">
         <span className="label" id={`${idPrefix}-tax-mode-l`}>Amounts I type</span>
-        <div className="ad-taxmode__opts" role="radiogroup" aria-labelledby={`${idPrefix}-tax-mode-l`}>
+        <div className="adm-taxmode__opts" role="radiogroup" aria-labelledby={`${idPrefix}-tax-mode-l`}>
           {TAX_MODE_OPTIONS.map(([v, l]) => (
-            <label key={v} className="ad-taxmode__opt" htmlFor={`${idPrefix}-tax-mode-${v}`} data-testid={`${idPrefix}-tax-mode-${v}`}>
+            <label key={v} className="adm-taxmode__opt" htmlFor={`${idPrefix}-tax-mode-${v}`} data-testid={`${idPrefix}-tax-mode-${v}`}>
               <input type="radio" id={`${idPrefix}-tax-mode-${v}`} name={`${idPrefix}-tax-mode`} value={v} checked={value === v} onChange={() => onChange(v)} />
               <span>{l}</span></label>))}
         </div>

@@ -67,7 +67,7 @@ export default async function MySales({ searchParams }: { searchParams: Promise<
       <MyTips t={tips} />
       <SourcedPartners data={sourced} />
       {fu && (
-        <section className="pt-card ad-card" aria-labelledby="ms-fu" data-testid="my-followups">
+        <section className="pt-card adm-card" aria-labelledby="ms-fu" data-testid="my-followups">
           <div className="pt-card__head"><h2 className="d4" id="ms-fu">Follow-ups and live chat this {period}</h2></div>
           <Tiles items={[{ k: 'Follow-ups done', v: fu.done, sub: 'visitor signals, chat requests and chats left after hours' }, { k: 'Booked after a follow-up', v: fu.booked },
             { k: 'Chats you answered', v: fu.chats_handled }, { k: 'Follow-ups waiting', v: fu.open, href: '/staff', warn: fu.open > 0 }]} />

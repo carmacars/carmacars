@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROUTES, ROUTE_IDS, bearerOf, compareVersions, matchRoute, routePath, type RouteDef } from './contract.ts';
+import { oldSkin } from './screen.ts';
 import { parse } from './shape.ts';
 import { answerOf, answerOfError } from './respond.ts';
 
@@ -174,4 +175,9 @@ test('the app has a voice route and the renter and owner portals mount the Speak
   assert.equal(def('msg.voice').multipart, true);
   for (const f of ['src/app/account/layout.tsx', 'src/app/owner/layout.tsx']) assert.match(readFileSync(f, 'utf8'), /<VoiceEnhancer \/>/, f);
   assert.doesNotMatch(readFileSync('src/app/api/bug-report/transcribe/route.ts', 'utf8'), /rolesOf/);
+});
+
+test('REQ-1126: an app build from before the class rename gets the names its styles know, and only class names change', () => {
+  const nodes = [{ t: 'el', tag: 'div', a: { className: 'adm adm-card pt-card adm__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin adm-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x adm-note' }, kids: [] }] } } }];
+  assert.deepEqual(oldSkin(nodes), [{ t: 'el', tag: 'div', a: { className: 'ad adm-card pt-card adm__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin adm-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x adm-note' }, kids: [] }] } } }]);
 });

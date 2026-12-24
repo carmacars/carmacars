@@ -31,14 +31,14 @@ export default async function TaskSheet({ params }: { params: Promise<{ id: stri
         {open && !x.escalated && <Act action="task_escalate" payload={{ id }} label="Escalate" fields={[{ name: 'reason', label: 'Why an Admin is needed', type: 'textarea', required: true }]} refresh={R} testId="task-escalate" />}
         {open && <Act action="task_handover" payload={{ id }} label="Hand over" fields={[{ name: 'to', label: 'Colleague', type: 'select', required: true, options: staff.rows.filter((s) => s.user_id !== user.id && s.staff_type === 'va').map((s) => [s.user_id, s.full_name] as [string, string]) }]} refresh={R} />}
       </PageHead>
-      <div className="ad-cols ad-cols--2">
+      <div className="adm-cols adm-cols--2">
         <Card title="The task" tone="next">
           <Kv rows={[['Due', t(x.due_at)], ['Priority', x.priority], ['Record', x.booking_number ?? x.plate ?? ''], ['Assigned to', x.assigned_to === user.id ? 'me' : (x.assignee_name ?? 'nobody')],
             ['Detail', x.detail ?? ''], ['Waiting for', x.waiting_reason ?? ''], ['Escalated', x.escalated ? 'yes' : ''], ['Done when', x.rule?.completion_rule ? label(x.rule.completion_rule) : ''], ['Procedure note', x.rule?.description ?? '']]} />
           {work !== `/staff/tasks/${id}` && <p><Link prefetch={false} className="btn btn--primary btn--sm" href={work} data-testid="task-work">Open the working screen</Link></p>}
         </Card>
         <Card title="Notes">
-          {x.notes.length ? <ol className="ad-timeline">{x.notes.map((n, i) => <li key={i}><time>{t(n.at)}</time><span>{n.body} <span className="muted small">{n.by ?? ''}</span></span></li>)}</ol> : <p className="small muted">No notes yet.</p>}
+          {x.notes.length ? <ol className="adm-timeline">{x.notes.map((n, i) => <li key={i}><time>{t(n.at)}</time><span>{n.body} <span className="muted small">{n.by ?? ''}</span></span></li>)}</ol> : <p className="small muted">No notes yet.</p>}
           {open && <Act action="task_note" payload={{ id }} label="Add a note" inline fields={[{ name: 'body', label: 'Note', type: 'textarea', required: true }]} refresh={R} done="Note added." />}
         </Card>
       </div>

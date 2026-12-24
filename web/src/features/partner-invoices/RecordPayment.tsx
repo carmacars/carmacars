@@ -41,15 +41,15 @@ export function RecordPayment({ id, balanceCents, refresh }: { id: string; balan
     {msg?.ok && <span className="small" role="status">{msg.text}</span>}
   </>);
   return (
-    <form className="stack ad-form" data-testid="pi-pay-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="pi-pay-m">How</label>
+    <form className="stack adm-form" data-testid="pi-pay-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="pi-pay-m">How</label>
           <select className="select" id="pi-pay-m" value={f.method} onChange={(e) => set('method')(e.target.value)}>{METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-pay-a">Amount ($)</label><input className="input" id="pi-pay-a" inputMode="decimal" required value={f.amount} onChange={(e) => set('amount')(e.target.value)} data-testid="pi-pay-amount" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-pay-d">Received on (empty: today)</label><DateInput className="input" id="pi-pay-d" type="date" value={f.received_on} onChange={(e) => set('received_on')(e.target.value)} /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-pay-r">Cheque number or e-Transfer reference</label><input className="input" id="pi-pay-r" value={f.reference} onChange={(e) => set('reference')(e.target.value)} /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-pay-p">Photo of the cheque (optional)</label><input className="input" id="pi-pay-p" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} data-testid="pi-pay-photo" /></div>
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor="pi-pay-n">Note</label><input className="input" id="pi-pay-n" value={f.note} onChange={(e) => set('note')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pi-pay-a">Amount ($)</label><input className="input" id="pi-pay-a" inputMode="decimal" required value={f.amount} onChange={(e) => set('amount')(e.target.value)} data-testid="pi-pay-amount" /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pi-pay-d">Received on (empty: today)</label><DateInput className="input" id="pi-pay-d" type="date" value={f.received_on} onChange={(e) => set('received_on')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pi-pay-r">Cheque number or e-Transfer reference</label><input className="input" id="pi-pay-r" value={f.reference} onChange={(e) => set('reference')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pi-pay-p">Photo of the cheque (optional)</label><input className="input" id="pi-pay-p" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} data-testid="pi-pay-photo" /></div>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="pi-pay-n">Note</label><input className="input" id="pi-pay-n" value={f.note} onChange={(e) => set('note')(e.target.value)} /></div>
       </div>
       {msg && !msg.ok && <p className="alert alert--error" role="alert"><span>{msg.text}</span></p>}
       <div className="row">

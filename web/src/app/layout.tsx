@@ -78,7 +78,7 @@ export const viewport: Viewport = { themeColor: '#0A0A0A', width: 'device-width'
 
 // the brand's tab bars, dashboard figures, lists and save statuses for the motion kit
 const MOTION_HOOKS = {
-  tabs: '.ui-tabs, .ad-tabs, .bk-tabs, .vs-tabs, .ph-tabs, .sp-tabs',
+  tabs: '.ui-tabs, .adm-tabs, .bk-tabs, .vs-tabs, .ph-tabs, .sp-tabs',
   counters: '.pu-stat__value, .ow-amount, .pt-total, .fd-big',
   // public lists only: the Admin's daily rows get no entrance (frequency of use: the more often, the less motion)
   lists: '.fleet-grid',

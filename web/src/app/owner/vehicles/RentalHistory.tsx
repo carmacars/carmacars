@@ -39,7 +39,7 @@ export async function RentalHistory({ user, q }: { user: SessionUser; q: History
       {h.rows.length ? <>
         <p className="small muted" aria-live="polite">Showing {first} to {last} of {h.count}, {q.newest ? 'newest' : 'oldest'} first.</p>
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Rental history">
-          <table className="ad-table ad-table--dense">
+          <table className="adm-table adm-table--dense">
             <thead><tr><th scope="col">Booking</th><th scope="col">Car</th><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Days</th><th scope="col">Status</th><th scope="col">Your earnings</th></tr></thead>
             <tbody>{h.rows.map((r) => (
               <tr key={`${r.booking_id}-${r.vehicle_id}`} data-testid="owner-rental-history-row" data-state={r.state}>

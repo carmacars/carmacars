@@ -116,7 +116,7 @@ export function moResult(el: Element | null | undefined, ok: boolean, word?: str
 }
 
 // the error texts on the page now (alerts and invalid fields), to tell a failed answer from a good one
-const ERR = '[role="alert"], .alert--error, .ad-err, [aria-invalid="true"], .fg-summary';
+const ERR = '[role="alert"], .alert--error, .adm-err, [aria-invalid="true"], .fg-summary';
 function errorsNow(): Set<string> {
   const out = new Set<string>();
   document.querySelectorAll(ERR).forEach((e) => { if (shown(e)) out.add(`${e.tagName}|${e.id}|${(e.textContent ?? '').trim().slice(0, 140)}`); });

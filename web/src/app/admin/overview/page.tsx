@@ -51,7 +51,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         <p>Outstanding <b>{$(pi.totals.outstanding_cents)}</b> of {$(pi.totals.invoiced_cents)} invoiced; received {$(pi.totals.received_cents)}{pi.totals.overdue ? `; ${pi.totals.overdue} overdue` : ''}. <Link prefetch={false} className="link" href="/admin/referral-partners?tab=invoices">Partner invoices</Link></p></Card>}
       {d.alerts.length > 0 && (
         <Card title="Alerts" tone="warn" testId="dash-alerts">
-          <ul className="ad-list">{d.alerts.map((a, i) => <li key={i}><span>{a.message}{a.blocks ? <span className="muted"> (blocks {label(a.blocks)})</span> : null}</span>{a.field === 'email' ? <Link prefetch={false} className="link small" href="/admin/logs?tab=emails">Open Email</Link> : a.field !== 'job' && <Link prefetch={false} className="link small" href={a.href ?? '/admin/settings/site'}>Fix in settings</Link>}</li>)}</ul>
+          <ul className="adm-list">{d.alerts.map((a, i) => <li key={i}><span>{a.message}{a.blocks ? <span className="muted"> (blocks {label(a.blocks)})</span> : null}</span>{a.field === 'email' ? <Link prefetch={false} className="link small" href="/admin/logs?tab=emails">Open Email</Link> : a.field !== 'job' && <Link prefetch={false} className="link small" href={a.href ?? '/admin/settings/site'}>Fix in settings</Link>}</li>)}</ul>
         </Card>
       )}
       <Tiles items={[
@@ -67,36 +67,36 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         ]} />
       </More>
       <Tabs label="Overview" current={`${P}?tab=${tab}`} items={[[`${P}?tab=today`, 'Today'], [`${P}?tab=money`, 'Money and queues'], ...(team ? [[`${P}?tab=sales`, 'Team sales'] as [string, string]] : [])]} />
-      {tab === 'today' && <div className="ad-cols ad-cols--2">
+      {tab === 'today' && <div className="adm-cols adm-cols--2">
         <div className="stack">
           <Card title="Requests waiting" testId="dash-requests" aside={<span className="small muted">first reply target {d.target_minutes} min</span>}>
-            {d.requests.length ? <ul className="ad-list">{d.requests.slice(0, 8).map((r) => (
+            {d.requests.length ? <ul className="adm-list">{d.requests.slice(0, 8).map((r) => (
               <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span>
-                <span className={!r.awaiting_renter && r.waiting_minutes > d.target_minutes ? 'ad-late' : 'small'}>{r.awaiting_renter ? 'waiting on renter' : ago(r.waiting_minutes)}</span>
-                <span className="ad-sub">{r.vehicle} · pickup {t(r.pickup_at)}</span></li>))}</ul> : <p className="small muted">Nothing waiting.</p>}
+                <span className={!r.awaiting_renter && r.waiting_minutes > d.target_minutes ? 'adm-late' : 'small'}>{r.awaiting_renter ? 'waiting on renter' : ago(r.waiting_minutes)}</span>
+                <span className="adm-sub">{r.vehicle} · pickup {t(r.pickup_at)}</span></li>))}</ul> : <p className="small muted">Nothing waiting.</p>}
           </Card>
           <Card title="Offers awaiting renters">
-            {d.offers.length ? <ul className="ad-list">{d.offers.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.status === 'pending_payment' ? 'signing and payment' : r.expires_at ? `until ${t(r.expires_at)}` : ''}</span></li>)}</ul> : <p className="small muted">No offers out.</p>}
+            {d.offers.length ? <ul className="adm-list">{d.offers.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.status === 'pending_payment' ? 'signing and payment' : r.expires_at ? `until ${t(r.expires_at)}` : ''}</span></li>)}</ul> : <p className="small muted">No offers out.</p>}
           </Card>
         </div>
         <div className="stack">
           <Card title="Pickups today" testId="dash-pickups">
-            {d.pickups.length ? <ul className="ad-list">{d.pickups.map((r) => (
+            {d.pickups.length ? <ul className="adm-list">{d.pickups.map((r) => (
               <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.staff ?? 'no driver'}</span>
-                <span className="ad-sub">{r.vehicle} {r.plate} · {r.missing?.length ? `missing: ${r.missing.map(label).join(', ')}` : 'ready'}</span></li>))}</ul> : <p className="small muted">No pickups today.</p>}
+                <span className="adm-sub">{r.vehicle} {r.plate} · {r.missing?.length ? `missing: ${r.missing.map(label).join(', ')}` : 'ready'}</span></li>))}</ul> : <p className="small muted">No pickups today.</p>}
           </Card>
           <Card title="Returns today">
-            {d.returns.length ? <ul className="ad-list">{d.returns.map((r) => <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.vehicle}</span></li>)}</ul> : <p className="small muted">No returns today.</p>}
+            {d.returns.length ? <ul className="adm-list">{d.returns.map((r) => <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.vehicle}</span></li>)}</ul> : <p className="small muted">No returns today.</p>}
           </Card>
           <Card title="Late now" tone={d.late.length ? 'warn' : undefined}>
-            {d.late.length ? <ul className="ad-list">{d.late.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="ad-late">{ago(r.minutes_late)} late</span></li>)}</ul> : <p className="small muted">No car is late.</p>}
+            {d.late.length ? <ul className="adm-list">{d.late.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-late">{ago(r.minutes_late)} late</span></li>)}</ul> : <p className="small muted">No car is late.</p>}
           </Card>
         </div>
       </div>}
-      {tab === 'money' && <div className="ad-cols ad-cols--2">
+      {tab === 'money' && <div className="adm-cols adm-cols--2">
         <div className="stack">
           <Card title="Money this month">
-            <ul className="ad-list">
+            <ul className="adm-list">
               <li><span>Cash in</span><b>{$(d.cash.in_cents)}</b></li>
               <li><span>Refunds out</span><span>{$(d.cash.refunds_cents)}</span></li>
               <li><span>Payouts out</span><span>{$(d.cash.payouts_cents)}</span></li>
@@ -105,15 +105,15 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
             </ul>
           </Card>
           <Card title="Payments failed">
-            {d.payments_failed.length ? <ul className="ad-list">{d.payments_failed.slice(0, 6).map((p) => <li key={p.id}><span>{p.booking_number ? <BookingLink n={p.booking_number} /> : p.owner} {label(p.purpose)}</span><span>{$(p.amount_cents)}</span><span className="ad-sub">{p.decline ?? 'declined'} · {t(p.at)}</span></li>)}</ul> : <p className="small muted">No failed payments.</p>}
+            {d.payments_failed.length ? <ul className="adm-list">{d.payments_failed.slice(0, 6).map((p) => <li key={p.id}><span>{p.booking_number ? <BookingLink n={p.booking_number} /> : p.owner} {label(p.purpose)}</span><span>{$(p.amount_cents)}</span><span className="adm-sub">{p.decline ?? 'declined'} · {t(p.at)}</span></li>)}</ul> : <p className="small muted">No failed payments.</p>}
           </Card>
           <Card title="Deposits due">
-            {d.deposits_due.length ? <ul className="ad-list">{d.deposits_due.map((x, i) => <li key={i}><span><BookingLink n={x.booking_number} /> {x.kind === 'take' ? 'take before pickup' : 'release due'}</span><span>{$(x.amount_cents)}</span></li>)}</ul> : <p className="small muted">Nothing due.</p>}
+            {d.deposits_due.length ? <ul className="adm-list">{d.deposits_due.map((x, i) => <li key={i}><span><BookingLink n={x.booking_number} /> {x.kind === 'take' ? 'take before pickup' : 'release due'}</span><span>{$(x.amount_cents)}</span></li>)}</ul> : <p className="small muted">Nothing due.</p>}
           </Card>
         </div>
         <div className="stack">
           <Card title="Waiting for approval">
-            <ul className="ad-list">
+            <ul className="adm-list">
               <li><Link prefetch={false} className="link" href="/admin/money?tab=refunds">Refunds</Link><span>{d.approvals.refunds}</span></li>
               <li><Link prefetch={false} className="link" href="/admin/payouts">Payouts</Link><span>{d.approvals.payouts}</span></li>
               <li><Link prefetch={false} className="link" href="/admin/statements">Owner statements</Link><span>{d.approvals.statements}</span></li>
@@ -122,10 +122,10 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
             </ul>
           </Card>
           <Card title="Escalations">
-            {d.escalations.length ? <ul className="ad-list">{d.escalations.map((e) => <li key={e.id}><span>{e.title}</span>{e.booking_number ? <BookingLink n={e.booking_number} /> : <Link prefetch={false} className="link small" href="/admin/tasks">Tasks</Link>}<span className="ad-sub">{e.reason}</span></li>)}</ul> : <p className="small muted">Nothing escalated.</p>}
+            {d.escalations.length ? <ul className="adm-list">{d.escalations.map((e) => <li key={e.id}><span>{e.title}</span>{e.booking_number ? <BookingLink n={e.booking_number} /> : <Link prefetch={false} className="link small" href="/admin/tasks">Tasks</Link>}<span className="adm-sub">{e.reason}</span></li>)}</ul> : <p className="small muted">Nothing escalated.</p>}
           </Card>
           <Card title="Tasks by queue">
-            {d.tasks.length ? <ul className="ad-list">{d.tasks.map((q) => <li key={q.queue}><Link prefetch={false} className="link" href={`/admin/tasks?queue=${q.queue}`}>{label(q.queue)}</Link><span className="small">{q.open} open{q.overdue ? `, ${q.overdue} overdue` : ''}{q.escalated ? `, ${q.escalated} escalated` : ''}</span></li>)}</ul> : <p className="small muted">No open tasks.</p>}
+            {d.tasks.length ? <ul className="adm-list">{d.tasks.map((q) => <li key={q.queue}><Link prefetch={false} className="link" href={`/admin/tasks?queue=${q.queue}`}>{label(q.queue)}</Link><span className="small">{q.open} open{q.overdue ? `, ${q.overdue} overdue` : ''}{q.escalated ? `, ${q.escalated} escalated` : ''}</span></li>)}</ul> : <p className="small muted">No open tasks.</p>}
           </Card>
         </div>
       </div>}

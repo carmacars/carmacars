@@ -31,7 +31,7 @@ export function DataCheckModal({ issues: first, inline = false }: { issues: Data
     <div className="stack" data-testid="data-check">
       <h2 className="d4" id="dc-title">{issues.length === 1 ? 'One thing to check on your record' : `${issues.length} things to check on your record`}</h2>
       {issues.map((i) => <IssueForm key={i.key} i={i} done={(open2, note) => { setIssues(order(open2)); if (note) router.refresh(); }} />)}
-      {canClose && !inline && <p className="ad-actions"><button type="button" className="btn btn--ghost btn--sm" data-testid="data-check-later"
+      {canClose && !inline && <p className="adm-actions"><button type="button" className="btn btn--ghost btn--sm" data-testid="data-check-later"
         onClick={() => { void Promise.all(issues.map((i) => answerDataCheck(i.key, 'dismiss'))); setHidden(true); }}>Remind me later</button></p>}
     </div>
   );
@@ -62,7 +62,7 @@ function IssueForm({ i, done }: { i: DataIssue; done: (open: DataIssue[], refres
     <div className={`stack${i.severity === 'blocking' ? ' is-warn' : ''}`} data-testid={`data-check-${i.key}`} data-severity={i.severity}>
       <p className={i.severity === 'blocking' ? 'alert alert--error' : 'alert alert--warn'} role="status"><span>{i.message}</span></p>
       {i.fix.kind === 'link' ? <p><Link prefetch={false} className="btn btn--primary btn--sm" href={i.fix.href ?? '/'}>{i.fix.label ?? 'Fix it'}</Link></p> : <>
-        {i.allow_confirm && <p className="ad-actions">
+        {i.allow_confirm && <p className="adm-actions">
           <button type="button" className={`btn btn--sm ${mode === 'fix' ? 'btn--primary' : 'btn--ghost'}`} onClick={() => setMode('fix')}>Fix it</button>
           <button type="button" className={`btn btn--sm ${mode === 'confirm' ? 'btn--primary' : 'btn--ghost'}`} onClick={() => setMode('confirm')} data-testid={`data-check-correct-${i.key}`}>It&apos;s correct</button></p>}
         {mode === 'confirm'

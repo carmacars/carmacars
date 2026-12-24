@@ -16,12 +16,12 @@ export function NewKey({ admins }: { admins: Array<{ user_id: string; email: str
   const [copied, setCopied] = useState(false);
   return (
     <div className="stack" data-testid="api-new-key">
-      <form className="ad-form stack" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); setErr(null); setMade(null);
+      <form className="adm-form stack" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); setErr(null); setMade(null);
         start(async () => { const r = await createApiKey(fd); if (r.ok) { setMade(r.data); router.refresh(); } else setErr(r.message); }); }}>
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="ak-user">For</label>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor="ak-user">For</label>
             <select className="select" id="ak-user" name="user_id" required>{admins.map((a) => <option key={a.user_id} value={a.user_id}>{a.email}</option>)}</select></div>
-          <div className="field ad-field"><label className="label" htmlFor="ak-name">Name</label>
+          <div className="field adm-field"><label className="label" htmlFor="ak-name">Name</label>
             <input className="input" id="ak-name" name="name" maxLength={80} required placeholder="Claude Code on my laptop" /></div>
         </div>
         <fieldset className="field"><legend className="label">Scopes</legend>
@@ -45,7 +45,7 @@ export function RevokeKey({ id, label }: { id: string; label: string }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   return (<>
-    <button type="button" className="btn btn--ghost btn--sm ad-btn--danger" disabled={pending} data-testid="api-key-revoke"
+    <button type="button" className="btn btn--ghost btn--sm adm-btn--danger" disabled={pending} data-testid="api-key-revoke"
       onClick={() => { if (!window.confirm(`Revoke ${label}? It stops working at once.`)) return; start(async () => { const r = await revokeApiKey(id); if (r.ok) router.refresh(); else setErr(r.message); }); }}>
       {pending ? 'Revoking' : 'Revoke'}</button>
     {err && <span className="error" role="alert">{err}</span>}

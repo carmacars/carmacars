@@ -86,7 +86,7 @@ export function Pick<T extends string | number>({ label, value, options, onChang
 /** A text line with a bold lead: the website's "<b>Label:</b> text". */
 export const Bold = ({ children }: { children: ReactNode }) => <Text style={{ fontFamily: font.semi, color: color.ink }}>{children}</Text>;
 
-/** A small coloured tag (the website's ad-b). */
+/** A small coloured tag (the website's adm-b). */
 export function Tag({ label, tone = 'light', testID }: { label: string; tone?: 'dark' | 'red' | 'amber' | 'light' | 'ok'; testID?: string }) {
   const bg = tone === 'dark' ? color.black : tone === 'red' ? color.red : tone === 'amber' ? color.warnSoft : tone === 'ok' ? color.okSoft : color.track;
   const fg = tone === 'dark' || tone === 'red' ? color.white : tone === 'amber' ? color.warn : tone === 'ok' ? color.ok : color.ink;

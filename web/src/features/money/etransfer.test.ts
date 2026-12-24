@@ -41,7 +41,7 @@ test('words: what it covers, where it stands, and the line every role sees while
   assert.equal(coversWords('both'), 'the rental and the deposit');
   assert.equal(statusWords('open'), 'Waiting for Finance');
   assert.equal(statusWords('declined'), 'Not received');
-  assert.equal(statusTone('open'), 'ad-b--amber');
+  assert.equal(statusTone('open'), 'adm-b--amber');
   assert.equal(waitingLine({ amount_cents: 124050, covers: 'rental', reported_by_name: 'Marco Reyes' }, fmt),
     'e-Transfer reported, waiting for Finance: $1240.50 for the rental and fees, by Marco Reyes.');
 });
