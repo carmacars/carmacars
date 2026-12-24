@@ -53,6 +53,10 @@ export const ACCOUNT_ROUTES = {
   'link.version': get('/links/sign/agreement/:token', 'public'),
   'link.versionSign': send('POST', '/links/sign/agreement/:token', obj({ session: str({ min: 30, max: 40 }), method: oneOf('drawn', 'typed'), drawnPath: opt(str({ max: 300 })), typedName: opt(str({ max: 120 })),
     carmacarsSha: str({ re: /^[0-9a-f]{64}$/i, what: 'the agreement' }), blindspotSha: opt(str({ re: /^[0-9a-f]{64}$/i })) }), 'public'),
+  // REQ-1339 (7552): a PDF sent for signature, read and signed from its link
+  'link.pdfSign': get('/links/sign/document/:token', 'public'),
+  'link.pdfSignSign': send('POST', '/links/sign/document/:token', obj({ typedName: str({ min: 3, max: 80, what: 'Your full legal name' }), drawn: str({ min: 200, max: 600_000, trim: false, what: 'Your signature' }), agreed: oneOf('yes'),
+    answers: opt(bag({ maxBytes: 20_000 })) }), 'public'),
   'link.driver': get('/links/sign/driver/:token', 'public'),
   'link.driverSign': send('POST', '/links/sign/driver/:token', obj({ consents: arr(str({ max: 60 }), { max: 10 }), sha: str({ re: /^[0-9a-f]{64}$/i, what: 'the agreement' }),
     session: str({ min: 30, max: 40 }), drawnPath: opt(str({ max: 300 })), typedName: opt(str({ max: 120 })) }), 'public'),
@@ -148,6 +152,8 @@ export interface AccountResponses {
   'link.version': { found: boolean; open?: boolean; booking_number?: string; name?: string; status?: string; signed_at?: string | null; version_no?: number;
     changes?: Array<{ label: string; before: string; after: string }>; carmacars_sha256?: string; blindspot_sha256?: string | null; terms?: AccTerm[]; consents?: Record<string, string>; statement?: string };
   'link.versionSign': { version_signed: boolean };
+  'link.pdfSign': { found: boolean; title?: string; sender?: string; name?: string; expires_at?: string; consent?: string; texts?: Array<{ key: string; label: string }> };
+  'link.pdfSignSign': { complete: boolean };
   'link.driver': { valid: boolean; booking_number?: string; signer_name?: string; signed_at?: string | null; open?: boolean; sha?: string; blocks?: AccBlock[];
     statements?: Array<{ code: string; n: number; title: string; text: string }>; terms?: AccTerm[]; consents?: Record<string, string>;
     licence?: { licence: { complete: boolean; missing: string[]; expiry: string | null; expiry_ok: boolean; licence_front?: string | null; licence_back?: string | null; selfie?: string | null }; selfie_required: boolean } | null };

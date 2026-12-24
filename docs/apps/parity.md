@@ -128,6 +128,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /services | /p/services | native |
 | /sign-in | /sign-in | native |
 | /sign/agreement/[token] | /link/sign/agreement/[token] | native |
+| /sign/document/[token] | /link/sign/document/[token] | native |
 | /sign/driver/[token] | /link/sign/driver/[token] | native |
 | /sign/owner/[token] | /link/sign/owner/[token] | native |
 | /t/[...seg] | /p/t/toyota | native |
@@ -316,6 +317,8 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/sales-start | s (portal page, screen route) | native |
 | /staff/schedule | s (portal page, screen route) | native |
 | /staff/scorecard | s (portal page, screen route) | native |
+| /staff/send-to-sign | s (portal page, screen route) | native |
+| /staff/send-to-sign/[id] | s (portal page, screen route) | native |
 | /staff/sign | s (portal page, screen route) | native |
 | /staff/sign/[id] | s (portal page, screen route) | native |
 | /staff/similar-cars | s (portal page, screen route) | native |
@@ -380,6 +383,8 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /owner/referral-agreement/[id] | owner/referral-agreement/[id] | native |
 | /owner/review | owner/review | native |
 | /owner/rewards | owner/rewards | native |
+| /owner/send-to-sign | /s?path=/owner/send-to-sign | native (screen route) |
+| /owner/send-to-sign/[id] | /s?path=/owner/send-to-sign/[id] | native (screen route) |
 | /owner/sign | owner/sign/index | native |
 | /owner/sign/forms/[vehicle] | owner/sign/forms/[vehicle] | native |
 | /owner/sign/schedule/[id] | owner/sign/schedule/[id] | native |
@@ -508,6 +513,8 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/schedules | /s?path=/admin/schedules | native (screen route) |
 | /admin/search | /s?path=/admin/search | native (screen route) |
 | /admin/self-healing | /s?path=/admin/self-healing | native (screen route) |
+| /admin/send-to-sign | /s?path=/admin/send-to-sign | native (screen route) |
+| /admin/send-to-sign/[id] | /s?path=/admin/send-to-sign/[id] | native (screen route) |
 | /admin/settings | /s?path=/admin/settings | native (screen route) |
 | /admin/settings/[section] | /s?path=/admin/settings/[section] | native (screen route) |
 | /admin/settings/call-helper | /s?path=/admin/settings/call-helper | native (screen route) |

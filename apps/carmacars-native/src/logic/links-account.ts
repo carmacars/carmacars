@@ -8,6 +8,7 @@ const LINKS: Array<[RegExp, string]> = [
   [new RegExp(`^/review/${TOKEN}$`), 'review'],
   [new RegExp(`^/returned/${TOKEN}$`), 'returned'],
   [new RegExp(`^/sign/agreement/${TOKEN}$`), 'sign/agreement'],
+  [new RegExp(`^/sign/document/${TOKEN}$`), 'sign/document'],
   [new RegExp(`^/sign/driver/${TOKEN}$`), 'sign/driver'],
   [new RegExp(`^/sign/owner/${TOKEN}$`), 'sign/owner'],
   [new RegExp(`^/gift-cards/card/${TOKEN}$`), 'gift-card'],

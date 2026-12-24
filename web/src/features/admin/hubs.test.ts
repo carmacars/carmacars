@@ -71,9 +71,9 @@ test('admin sections: one link each, opening on the page used most, current on e
   // REQ-152: Insurers is the Insurance link of Bookings only
   assert.ok(!l('money').also.includes('/admin/insurers'));
   assert.ok(l('settings').also.includes('/admin/logs'));
-  // every page group but the two of the Bookings menu (Insurance, Damage and claims) is in a section
+  // every page group but the two of the Bookings menu (Insurance, Damage and claims) and Documents (REQ-1339, its own link under Today) is in a section
   const inSec = new Set(ADMIN_SECTIONS.flatMap((x) => x.items.filter((i): i is string => typeof i === 'string')));
-  assert.deepEqual(ADMIN_HUBS.map((h) => h.key).filter((k) => !inSec.has(k)), ['insurers', 'problems']);
+  assert.deepEqual(ADMIN_HUBS.map((h) => h.key).filter((k) => !inSec.has(k)), ['insurers', 'problems', 'documents']);
 });
 
 test('admin rows: the section with its current page, then the group\'s tabs', () => {

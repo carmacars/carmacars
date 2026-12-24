@@ -11773,11 +11773,11 @@
   "id": "REQ-1339",
   "title": "Upload any PDF for signature from any portal (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; docs/changes/2026-1...",
+  "test": "supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339); web/src/features/company-documents/pdf-fields.test.ts"
  },
  {
   "id": "REQ-1340",
