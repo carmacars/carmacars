@@ -450,3 +450,77 @@ select app.referral_partner_sync((test.rq6b('chq')).id);
 select test.eq('REQ-1259: before the cheque the share waits, already on the invoice subtotal ($780.00)', ((test.rq6c()).status, (test.rq6c()).base_cents, (test.rq6c()).amount_cents)::text, '(accruing,78000,7800)');
 select app.insurer_rental_update(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('chq') ->> 'booking_number', 'cheque_arrived_on', app.today()));
 select test.eq('REQ-1259: the cheque in full: 10% of the subtotal before HST, approved with no button', ((test.rq6c()).status, (test.rq6c()).staff_id = test.id('rq6_seller'), (test.rq6c()).amount_cents)::text, '(approved,t,7800)');
+
+-- ================================================================ REQ-1324, REQ-1326 to 1328 (7521, 7522): insurance calls
+update app_events set processed_at = now() where processed_at is null;
+select test.mk_user('rq6d_fleet', 'va', 'fleet');
+create function test.rq6x(p_user text, p_call text, p_name text, p jsonb) returns jsonb language sql as $$ select app.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
+create temp table rq6_ps2 as select id, phone_enabled e from program_settings;
+update program_settings set phone_enabled = true where id is not null;
+insert into insurers (name, claims_phone) values ('Rq6 Desk Mutual', '1-905-555-0166');
+
+select test.ok('REQ-1324: the desk lists every active company, those with open claims first, with the number to call',
+  (select d -> 'insurers' -> 0 ->> 'open_claims' <> '0' and d -> 'insurers' @> '[{"name": "Rq6 Desk Mutual", "phone": "+19055550166", "open_claims": 0}]' from test.rq6x('rq6_cs', 'va_read', 'insurer_desk', '{}') d));
+select test.eq('REQ-1324: the claims card opens with no call behind it',
+  test.rq6x('rq6_cs', 'va_read', 'insurer_card', jsonb_build_object('insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'))) #>> '{insurer,name}', 'Rq6 Desk Mutual');
+select test.throws('REQ-1324: Fleet does not read the desk', $$ select test.rq6x('rq6d_fleet', 'va_read', 'insurer_desk', '{}') $$, '%Insurance replacements are for%');
+select test.throws('REQ-1324: Fleet does not read a card', $$ select test.rq6x('rq6d_fleet', 'va_read', 'insurer_card', jsonb_build_object('insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'))) $$, '%Insurance replacements are for%');
+select test.ok('REQ-1324: the phone finds a company by name', public.server_voice_contacts(test.id('rq6_cs'), '{"q": "rq6 desk"}') @> '[{"name": "Rq6 Desk Mutual", "number": "+19055550166"}]');
+select test.ok('REQ-1324: Fleet''s phone search does not', not public.server_voice_contacts(test.id('rq6d_fleet'), '{"q": "rq6 desk"}') @> '[{"name": "Rq6 Desk Mutual"}]');
+select test.ok('REQ-1326: the auto insurers are saved with a claims line',
+  (select count(*) >= 30 from insurers where is_active and app.insurer_phone_e164(claims_phone) is not null) and exists (select 1 from insurers where name = 'Intact Insurance'));
+
+-- an unknown adjuster calls from a line nobody saved
+select app.server_phone_event(jsonb_build_object('event_id', 'rq6d1', 'type', 'call.ringing', 'call_id', 'ACrq6d1', 'quo_id', 'ACrq6d1', 'direction', 'in', 'their_number', '+19055550171', 'status', 'ringing', 'at', now()));
+create temp table rq6_t as select id from phone_threads where number = '+19055550171';
+select test.throws('REQ-1327: a company is needed', $$ select test.rq6x('rq6_cs', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from rq6_t))) $$, '%Choose the insurance company%');
+select test.throws('REQ-1327: Fleet does not save a caller', $$ select test.rq6x('rq6d_fleet', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from rq6_t))) $$, '%Insurance replacements are for%');
+select test.rq6x('rq6_cs', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from rq6_t), 'insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'), 'name', 'Dee Desk'));
+select test.eq('REQ-1327: the number is the adjuster''s, the call is on the profile, and the open call shows the claims card',
+  (select (select a.phone from insurer_adjusters a where a.name = 'Dee Desk') || '/' || (select count(*) from insurer_contact_log l join phone_activity x on x.id = l.source_id where x.quo_id = 'ACrq6d1')
+     || '/' || (select e ->> 'kind' || ' ' || (e ->> 'who') from jsonb_array_elements(test.rq6x('rq6_admin', 'admin_read', 'caller_live', '{}') -> 'calls') e where e ->> 'number' = '+19055550171')),
+  '+19055550171/1/insurer Dee Desk (Rq6 Desk Mutual)');
+select test.throws('REQ-1327: a saved number is not saved twice', $$ select test.rq6x('rq6_cs', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from rq6_t), 'insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'))) $$, '%saved already%');
+insert into phone_threads (number) values ('+19055550172');
+select test.rq6x('rq6_cs', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from phone_threads where number = '+19055550172'),
+  'insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'), 'adjuster_id', (select id from insurer_adjusters where name = 'Dee Desk')));
+select test.eq('REQ-1327: a second number keeps the first; both are the adjuster', (select a.phone || '/' || a.phone2 from insurer_adjusters a where a.name = 'Dee Desk')
+  || '/' || (app.insurer_for_number('+19055550172') ->> 'label'), '+19055550171/+19055550172/Dee Desk (Rq6 Desk Mutual)');
+insert into phone_threads (number, match_kind, renter_id, name) select '+19055550173', 'renter', r.id, 'Rq6 Person' from renters r limit 1;
+select test.throws('REQ-1327: a renter''s number never becomes an insurer''s', $$ select test.rq6x('rq6_cs', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from phone_threads where number = '+19055550173'),
+  'insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'))) $$, '%belongs to%');
+
+insert into phone_threads (number) values ('+19055550174'), ('+19055550175'), ('+19055550176');
+select test.throws('REQ-1327: an adjuster with two numbers takes no third', $$ select test.rq6x('rq6_cs', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from phone_threads where number = '+19055550174'),
+  'insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'), 'name', 'dee desk')) $$, '%two numbers saved already%');
+select test.throws('REQ-1327: Sales, who see the number masked, do not save it', $$ select test.rq6x('rq6_seller', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', (select id from phone_threads where number = '+19055550174'),
+  'insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual'))) $$, '%saves an insurance company%');
+select test.rq6x('rq6_cs', 'va_do', 'insurer_caller_save', jsonb_build_object('thread_id', t.id, 'insurer_id', (select id from insurers where name = 'Rq6 Desk Mutual')))
+  from phone_threads t where t.number in ('+19055550174', '+19055550175', '+19055550176');
+select test.eq('REQ-1327: three unnamed numbers are all kept as the claims desk', (select count(*)::text from phone_threads where number in ('+19055550174', '+19055550175', '+19055550176')
+  and insurer_id = (select id from insurers where name = 'Rq6 Desk Mutual')), '3');
+
+-- nothing automatic goes to an insurer
+create temp table rq6_cc as select id, contact_confirm_enabled c from program_settings;
+update program_settings set contact_confirm_enabled = true where id is not null;
+select test.eq('REQ-1327: an adjuster''s text or email gets no automatic answer', (public.server_inbound_ack('{"channel": "sms", "sender": "+19055550171", "body": "We approved the extension"}') ->> 'why') || '/'
+  || (public.server_auto_reply_gate('{"channel": "sms", "sender": "+19055550171"}') ->> 'allowed') || '/' || (select count(*) from phone_outbox where to_number = '+19055550171'), 'an insurance company/false/0');
+select test.ok('REQ-1327: no automatic text is queued to one, a person''s own is', app.phone_outbox_put('+19055550171', 'Automatic', 'missed_call') is null
+  and (app.phone_outbox_put('+19055550171', 'From a person', 'staff', p_by => test.id('rq6_cs'))).id is not null);
+update program_settings s set contact_confirm_enabled = x.c from rq6_cc x where s.id = x.id;
+
+-- the alert, and who sees the card, on calls placed and taken in the Quo app
+select app.server_phone_event(jsonb_build_object('event_id', 'rq6d2', 'type', 'call.ringing', 'call_id', 'ACrq6d2', 'quo_id', 'ACrq6d2', 'direction', 'out', 'their_number', '+19055550166', 'status', 'ringing', 'at', now(), 'user_id', 'USrq6none'));
+create function test.rq6alerts(p text) returns text language sql stable as $$
+  select coalesce(string_agg(e.payload ->> 'rule' || ' ' || (e.payload ->> 'path_admin'), ',' order by e.id), 'none') from app_events e
+   where e.payload ->> 'rule' like 'insurer_on_call%' and e.entity_id = (select id from phone_activity where quo_id = p) $$;
+select test.eq('REQ-1328: a call placed in the Quo app by nobody we can name alerts the Admins, with the link that opens the claims', test.rq6alerts('ACrq6d2'),
+  'insurer_on_call_admin /admin/insurance-replacements?insurer_call=' || (select id from insurers where name = 'Rq6 Desk Mutual'));
+select test.eq('REQ-1324: that call shows to customer service too, not to Fleet',
+  (select string_agg((exists (select 1 from jsonb_array_elements(test.rq6x(u, 'va_read', 'caller_live', '{}') -> 'calls') e where e ->> 'number' = '+19055550166'))::text, '/' order by u) from unnest(array['rq6_cs', 'rq6d_fleet']) u), 'true/false');
+update staff_profiles set quo_user_id = 'USrq6cs' where user_id = test.id('rq6_cs');
+select app.server_phone_event(jsonb_build_object('event_id', 'rq6d3', 'type', 'call.ringing', 'call_id', 'ACrq6d3', 'quo_id', 'ACrq6d3', 'direction', 'out', 'their_number', '+19055550171', 'status', 'ringing', 'at', now(), 'user_id', 'USrq6cs'));
+select test.ok('REQ-1328: the person on the call gets it, not the Admins', test.rq6alerts('ACrq6d3') like 'insurer_on_call /admin%' and test.rq6alerts('ACrq6d3') not like '%,%');
+select app.server_phone_event(jsonb_build_object('event_id', 'rq6d4', 'type', 'call.completed', 'call_id', 'ACrq6d4', 'quo_id', 'ACrq6d4', 'direction', 'out', 'their_number', '+19055550166', 'status', 'completed', 'at', now() - interval '5 minutes', 'completed_at', now(), 'duration', 60));
+select test.eq('REQ-1328: a call already over sends nothing', test.rq6alerts('ACrq6d4'), 'none');
+update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;

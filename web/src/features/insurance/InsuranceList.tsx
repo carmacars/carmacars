@@ -2,6 +2,7 @@ import './insurance.css';
 import Link from '@/components/Link';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { $, Badge, d, PageHead, Table, Tiles, type Col } from '@/features/admin/ui';
+import { CallInsurerButton } from '@/features/phone/InsuranceTab';
 import { claimStatusLine, stageLabel } from './model';
 
 export interface InsRow extends Record<string, unknown> {
@@ -30,6 +31,7 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
   return (<>
     <PageHead title="Insurance replacements" kicker="Insurers" purpose="Every rental an insurer pays for, with its invoice and payments.">
       <Link prefetch={false} className="btn btn--primary btn--sm" href={`${href}/new`} data-testid="ins-add">Add an insurance replacement</Link>
+      <CallInsurerButton />
       {/* REQ-975: authorized by the insurer vs entered and billed, every rental (the filters of the list: insurer) */}
       {money ? <span className="ins-actions small" data-testid="ins-rates-export">Authorized vs billed:
         <a className="link" href={`/api/staff/insurer-rates?format=csv${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>CSV</a>

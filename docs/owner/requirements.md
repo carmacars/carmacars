@@ -14202,3 +14202,57 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1324 The phone lists every insurance company to call and opens its active claims (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: the call screen's contacts searched leads and renters only, so typing TD or Intact found nobody; the claims card opened only by itself, when the phone system reported a call from a saved number, and there was no way to open it by hand.
+- Rule: the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.
+- Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')
+
+### REQ-1325 The phone app shows the insurance claims card (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: the CarmaCars app had the caller card for renters and unknown numbers only: an insurer showed a name and no claims.
+- Rule: the app's caller card shows the same as the website's for an insurer: the active claims with a note box on each, the rates authorized before and the profile.
+- Proof: apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)
+- Done when: in the store build, an insurer card opens with its claims and a note saved from it is on the claim.
+
+### REQ-1326 Every auto insurer is saved with its claims line (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: only the 10 companies we had billed were saved. Contacts the site adds to Quo stay hidden in the Quo app until that number has a conversation, so most companies never showed there.
+- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.
+- Proof: supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: the Insurance tab lists the companies, and after the one import the Quo app finds them by name.
+- Live check: sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25
+
+### REQ-1327 An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: adjusters call from lines nobody saved, and the card offered only Create lead.
+- Rule: an unknown caller's card has Insurance company: pick the company and the adjuster, or type a new adjuster. The number is saved and the claims open in the same card.
+- Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_caller_save')
+
+### REQ-1328 A call with an insurer on the Quo app sends the claims card to your phone (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: on a call in the Quo app the CarmaCars site or app is usually not on screen, so the card opened where nobody was looking.
+- Rule: when a call with an insurance company starts, in or out, the person on it gets one notification, On the phone with (company), that opens the claims card. When Quo's person is not linked to a staff member, the Admins get it. One notification a call; nothing is sent to the insurer.
+- Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: during a live call with an insurer the notification arrives and opens its claims.
+- Live check: sql select exists (select 1 from staff_alert_rules where rule = 'insurer_on_call' and enabled)
