@@ -7,6 +7,22 @@ when the train merges, which is the point: the release thread resolves it before
 ## Claimed numbers recorded by the release thread (Dec 18 2026 19:58Z)
 - Migrations: 7227 REQ-1220 (release thread); 7264-7265 REQ-1171 jgx595; 7280-7282 x408j7 (live in 4z15); 7290 REQ-1216 (live in 4z15); 7293-7295 uhma6p REQ-1217/1218; 7296-7298 zvypsa REQ-1219 (live in 4z15); 7299 REQ-1221 skip-signature. Train 4z16 (release/train4z16) carries 7264/7265, 7293-7295, 7299.
 
+## THIS BLOCK IS CURRENT (Dec 24 20:28Z). Release thread keeps it; edit this block, do not add your own.
+
+- portals testing (d7ucft): REQ-1297..1308, migrations 7446..7457
+- public site testing (d9o15o): REQ-1309..1320, migrations 7458..7469
+- native app (opt8ry): REQ-1321..1323, migration 7470
+- 77fdka (older open requests): migrations 7471..7520
+- be2ath (insurer calls): REQ-1324..1328, migrations 7521..7524
+- a9vtm5 (unrecorded asks, claimed 20:21Z): REQ-1329..1348 (other threads build them under those ids)
+- renter balances: migrations 7525..7529; REQ: a9vtm5's ids, else 1349..1353
+- unmerged work (ox490l): migrations 7530..7541
+- ldu3su (part sourcing): migrations 7542..7543
+- hk71rn (listings, posts, image search, backlinks): migrations 7544..7547, REQ-1331..1334 as a9vtm5 wrote them
+- 7445 uhma6p in train4z83; live through 4z82
+
+Next free migration: 7548. Next free REQ: 1354.
+
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
 Next free migration: 7409. Next free REQ: 1284.
@@ -159,7 +175,7 @@ Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free 
 
 Blocks: "Test and improve the CarmaCars portals" (claude/project-thread-d7ucft) holds REQ-1297 to 1308 and migrations 7446 to 7457. "Public site and renter journey testing" (claude/project-thread-d9o15o) holds REQ-1309 to 1320 and migrations 7458 to 7469. "Native app improvements" (claude/project-thread-opt8ry) holds REQ-1321, 1322, 1323 and migration 7470. 77fdka holds migrations 7471 to 7520 (older open requests; unused ones come back). be2ath holds REQ-1324 to 1328 and migrations 7521 to 7524 (urgent insurer calls). "Fix renter balances, invoices and offers" holds REQ-1329 to 1333 and migrations 7525 to 7529. "Ship finished work that never merged" (claude/project-thread-ox490l) holds migrations 7530 to 7541. ldu3su holds migrations 7542 and 7543 (REQ-212 part sourcing). 7445 uhma6p, in train4z83. Live through 4z82. Next free migration: 7544. Next free REQ: 1334.
 
-## THIS BLOCK IS CURRENT (Dec 24 20:25Z)
+## earlier block (Dec 24 20:25Z)
 
 "Find and finish every missed request" (a9vtm5) claims REQ-1329 to 1348 (asks that had no requirement). No migrations. Next free migration: 7525. Next free REQ: 1349.
 
