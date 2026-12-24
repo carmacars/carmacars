@@ -11648,5 +11648,15 @@
   "done_when": "on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.",
   "reason": "",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1294)"
+ },
+ {
+  "id": "REQ-1295",
+  "title": "Data health lists only real problems (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 08:28 UTC (Abbas)",
+  "done_when": "on the live site the data health card no longer counts answered leads, repeat sample requests or readable model names, and non-customer emails make no lead.",
+  "reason": "migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts",
+  "test": "supabase/tests/99_r50_heal.sql (REQ-1295); web/src/features/auto-reply/faq.test.ts"
  }
 ]
