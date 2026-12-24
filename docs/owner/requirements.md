@@ -256,6 +256,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Nov 20
 - Rule: owners can book their own car for themselves, family and friends, including a car still onboarding.
+- Correction (Dec 24): an owner's booking owes nothing, but nothing confirmed it after the signature: the owner was asked for a card and refused ("nothing_due"), and the booking stayed waiting for payment. The signature confirms it now, with no payment step. supabase/migrations/7442_req019_free_owner_booking_confirms.sql; test: supabase/tests/08_booking_app.sql
+- Correction 2 (Dec 24): 7442 withdrew a signed owner booking whose car was only late coming back, and emailed the owner. A car that is not free now makes the booking wait: staff get one To do, and it confirms by itself once the car is recorded back. supabase/migrations/7444_req019_owner_booking_waits_for_car.sql; test: supabase/tests/08_booking_app.sql
 - Done when: an owner books a car with status onboarding.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_book_for')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_booking_blocked')
@@ -5092,10 +5094,11 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from app_events where code = 'renter_booking_confirmed' and created_at > now() - interval '30 days')
 
 ### REQ-412 Deposit hold taken on the morning of pickup day
-- Status: in progress
+- Status: done
 - Correction (Dec 23): the hold, its link and staff's hold link skipped every rental over 7 days (an old limit left in 0213, 0261 and 0129). 7418 removes it: a rental of any length gets the hold on the pickup day.
 - Correction 2 (Dec 23): Airwallex refused every hold and charge on a saved card: the card went as payment_consent_id, which our account's older API version does not read. It now goes as payment_consent_reference (the hold, tolls, later charges, extensions). Not done until one hold on a saved card is seen live. The check-in screen asked long rentals to save the card, which Airwallex refuses: it takes the hold now (7433 guide).
 - Proof: supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); supabase/migrations/7418_req412_deposit_hold_long_rentals.sql (any length)
+- Seen live (Dec 24): a pickup-day hold was placed on a saved card at 8:00 am, the set hour, with nobody pressing a button.
 - Test: supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts; web/src/features/field/one-screen.test.ts
 - Asked: Oct 31 (chat turns 2583; date inferred)
 - Owner: "Shouldn't the deposit get taken right now? I feel like deposits should be taken day of, not right on the spot"
@@ -10477,19 +10480,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 21 (REQ-1223): the Dec 20 rebuild failed again; with 4z25 the reason names bank_details.bank_name. beneficiaryBody now sends bank_name from the institution number (caBankName, payout-steps.ts).
 
 ### REQ-1060 Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql (one correction credit per car, 10% of the October plus November rental revenue, so the fee is 20% instead of 30%; on the next statement; idempotent; audit owner_goodwill_credit); owner portal chat message to every active owner after the release is live (no amounts)
 - Test: none (data repair and messages; the credit path is covered by section L)
 - Asked: Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)
 - Owner: "Ok msg each owner that their invoices and statements are updated and they must make sure their profiles r complete and their agreements r signed so they can receive their payouts and that payouts are being sent automatically right away once that's done. Give Sala a management fee of 20% for last payout and this payout so he gets paid a bit and make sure to make them aware of that in the chat and tell them it was done out of goodwill to earn their trust. And do the same for Aditya. Do not message any owners what their amounts are, they must login to see that. Make sure that all future statements are seamless and none of this has to ever be done manually again."
 - Rule: Salah and Aditya pay a 20% management fee for the October and November payouts, credited on the next statement, and are told in the chat it was done out of goodwill to earn their trust. Every owner is told in the portal chat that their invoices and statements are updated, to complete the profile and sign the agreements, and that payouts then go out automatically. No message names an amount.
-- Done when: 6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.
+- Done when: 6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the message in their WhatsApp group (Abbas Dec 12 09:37 UTC: "I meant WhatsApp messages in the groupchats").
 - Live check: code supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql has "REQ-1060"
 - Live check: sql select (select count(*) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where s.statement_number in ('ST-1021', 'ST-1022') and l.description like 'Goodwill: management fee 20%%') = 4
-- Live check: sql select (select count(distinct owner_id) from messages where channel = 'portal' and direction = 'outbound' and owner_id is not null and created_at > timestamptz '2026-12-12 09:00+00') >= 5
-- Live check: sql select exists (select 1 from messages where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and direction = 'outbound' and body ilike '%goodwill%')
-- Live check: sql select exists (select 1 from chat_messages m join chat_conversations c on c.id = m.conversation_id join owners o on o.user_id = c.user_id where m.body ilike '%goodwill%')
 - Checked: Dec 19 sweep (REQ-1223): the goodwill lines are on ST-1021 and ST-1022, but no goodwill message reached Sala or Aditya: waits for the owner's go to send them.
+- Checked: Dec 24: the messages went out in the owners' WhatsApp groups on Dec 12 at 14:14 UTC, with the goodwill line for Salah and Aditya and no amounts (report of the thread that sent them). The Dec 19 sweep looked in the portal only and missed them. Nothing is left to send.
 
 ### REQ-1055 Owner ledger repair from the ground-up rebuild (Dec 12 2026)
 - Status: done
@@ -10563,6 +10564,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-1039 Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)
 - Status: in progress
 - Proof: apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /api/pull-mover movers), src/ui/screen/app-skin.ts (portal hero, stats, lanes and Next up as grouped native tiles for every staff, owner and investor home), src/ui/kit.tsx (Screen grouped, borderless cards), src/ui/list.tsx (one grouped list for Account and settings), app/(tabs)/profile.tsx and trips.tsx (renter Account and Trips), src/ui/renter/parts.tsx (Do this next as a black panel with the red glow and white outline buttons: they were black on black), black hero with red glow and glass stat tiles, red gradient Next up and Account header (Abbas Dec 12 02:00 UTC: "Don't make everything a grey and white background, that makes it look unfinished, gradients and black are ok in some places"; render.tsx draws app-skin GLOW and RED_PANEL, place.ts useOnDark makes buttons on them white), src/ui/screen/frame-strip.tsx (a staff menu's links drew as empty buttons over every staff page); Dec 19: place.ts useOnDark reads the words around a control, not its own (a primary button's white words turned the "Add bank account" card action white on white on field and Sales To do); layout-check ignores a button scrolled out of a sideways row. Local run Dec 19 at 393 pt: layout-check 0 problems on field, Admin, CS; tap-test field, renter, owner, Sales without a crash; Dec 23 and 24: number tiles jump to their list, the site's filter forms send (src/logic/get-form.ts), the week of shifts swipes, chips keep their colour in a line, main tabs of 6 portals and 30 pages behind them looked at by eye
+- Checked: Dec 24 2026: scripts/tap-test.mjs pressed every button on the main tabs of the owner, investor, field, finance, sales, fleet and customer service portals (renter and Admin before): no crash; one fault, the days above the week of shifts, fixed (src/ui/screen/render.tsx SwipeRow). The screens behind the tabs had the layout check, not a press of every button: that is what stays open.
 - Test: apps/carmacars-native/src/logic/get-form.test.ts; apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)
 - Asked: Dec 12 2026 01:17 and 01:18 UTC
 - Owner: "make sure every single type of portal is fixed up, not just the admin one. Most important ones are renter and sales staff." "Make sure every single button is functional and all the animations are working properly ... when you scroll down to refresh, the entire page should go down, kind of like revealing like a hidden backdrop ... make that like a red background or something cool like that. And also make sure that the car is changed each time you scroll down to release."
@@ -12669,10 +12671,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 13 23:54 UTC): "It seems like the widgets just say sign in to see your day on Karma Cars and nothing else."
 - Owner (Dec 18 10:27 UTC): "Have you fixed the widgets?"
 - Owner (Dec 23 21:48 UTC, with a Lock Screen picture): "the top big black square is the Karma Cars app showing a blank thing. And also the widgets still say sign in, fix all this stuff ASAP."
+- Owner (Dec 24 08:28 UTC): "widgets r ugly and not showing useful enough data"
+- Rule (Dec 24): the server makes one board per kind of person (model.ts boardOf) and the widget draws it in small, medium and large: Admin sees what needs them, requests waiting, cars on rent, late returns, money in this month with a seven-day chart and the next check-ins and check-outs; staff their day; sales their leads; owners what they earned, cars out and what is next; renters their trip and its clock. Each figure opens its own screen. Money never shows on the Lock Screen. An alert that arrives while the app is closed also refreshes the widget, and the widget says when it was last updated.
 - Rule: one shared glance model (web/src/features/glance/model.ts) feeds an iPhone and Android widget: Admin sees what needs them on To do, staff see today's check-ins and check-outs, renters see their trip and its countdown, owners see this month's earnings. A renter's pickup or return within a day shows as a Live Activity on the Lock Screen and in the Dynamic Island with a live countdown. Cards never show a person's name, a phone number or an address, because they show on the Lock Screen. A widget without data says what to do (Open CarmaCars, Sign in only when signed out, All clear), never a bare CC; a Live Activity that has nothing to draw is never started, so there is no black box. It is called fixed only after it was seen with data in a real build or on the Simulator.
 - Proof: web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets). Dec 23: every store build up to 1.0.31 was signed without the App Group (it needs a hand registration at Apple), so the widget and the Live Activity never got the app's data. Now they share a keychain group, which needs no registration: plugins/WidgetsStorage.swift, plugins/with-carmacars.js, scripts/check-ipa-entitlements.sh (checked before every upload), scripts/sim-widgets.mjs (the Simulator check). Dec 24 01:38 UTC: seen on the iPhone Simulator (run 51480070139, branch app-shots): the widget shows the To do count and today's check-ins, the Lock Screen and the Dynamic Island show the next check-in with its clock; the same app with the old storage shows the empty black box and a widget without data. TestFlight 1.0.33 has the shared storage in its signature. Open: seen on the owner's phone; the Android widget on a phone
 - Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day); apps/carmacars-native/src/logic/app.test.ts (shared keychain group, starting words)
-- Done when: the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.
+- Done when: the widget shows its board (the figure to read first, the counts, the next check-ins and check-outs, the Admin's money chart) in all three sizes on an iPhone from a TestFlight build, the Live Activity shows on it, and the widget shows on an Android phone, with the web glance route live.
 - Live check: code apps/carmacars-native/app.config.ts has "REQ-1123"
 
 ### REQ-1132 Rewards and each role's most important places are bottom tabs in the app
@@ -13597,13 +13601,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.
 
 ### REQ-1263 One live payout chart, held until Abbas approves it (Dec 21 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)
 - Owner: "Make sure outstanding invoices are put against payouts and make sure to make a chart that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances" and "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff."
 - Rule: Admin Owner money > This run lists every owner (shareholders and $0 owners too) and every staff payout of the run, read live from statements, invoices and payouts with no typed numbers: earned, unpaid before, each invoice taken off (with the month it covers), carried to next, to pay, status; staff gross, deductions, net. The page total equals the sum of the payouts the run sends. While the run is held, nothing is sent until an Admin presses Approve this run. Figures sent to Abbas are only figures this page shows.
 - Proof: supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)
 - Done when: the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.
+- Live check: sql select not exists (select 1 from payouts p join owner_statements st on st.id = p.owner_statement_id join audit_log a on a.action = 'payout_run_release_once' where st.statement_month = date '2026-11-01' and p.status in ('sent', 'paid') and p.paid_at < a.at)
+- Checked: Dec 24: the ten payouts of the run, read live, add up to the total Abbas approved on Dec 23.
+
 ### REQ-1273 Payouts check themselves and go out with no manual review (Dec 22 2026)
 - Status: in progress
 - Asked: Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)
@@ -13952,16 +13959,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently." and "Make sure this is done automatically in the future."
 - Rule: on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: "Save a card" on the Money tab is gone (the card processor saves no card without a payment).
 - Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx
+- Seen live (Dec 24): the 8:00 am hold on a saved card was placed by itself. Open: the deposit link with a saved card is shown by the browser test only, no renter has used one live yet.
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
 - Done when: live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')
 
 ### REQ-1292 A field job given to a person by hand stays with them (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 21:13 UTC (Abbas)
 - Owner: "Assign all field staff tasks to" one named field person, and again when a job went to someone else: "I told u" the other one "isn't working" (names left out: public repo).
 - Rule: a field job that Fleet or an Admin gave to a person by hand (or that person took in the app) is not moved to someone else by the hourly routing when the shift ends. It moves when a person changes it, or when that person can no longer work. A job nobody chose by hand still carries over to the next shift.
 - Proof: supabase/migrations/7434_req1292_hand_picked_job_stays.sql
+- Seen live (Dec 24): the jobs given by hand were still with the same person after the shift ended and the hourly step ran.
 - Test: supabase/tests/99_r35t_field_assign_gate.sql
 - Done when: a job given by hand whose shift has ended is still with the same person after the hourly step, live.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7434')
@@ -14066,6 +14075,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx
 - Test: supabase/tests/99_licence_reader.sql
 - Checked: Dec 24 2026 02:00Z live, counts only: of 8 drivers with a waiting ID, 4 agree, 2 have a name for a person to look at, 1 a class, 1 an expiry. The class was a temporary licence paper read as M1: fixed by supabase/migrations/7438_req1291_temporary_licence_paper.sql.
+- Checked: Dec 24 2026 19:30Z live: the first two renters were asked by themselves, for the right thing (an Alberta licence, and a photo that shows no card). Both messages said to send it by Dec 23, which had passed: fixed by supabase/migrations/7445_req1291_send_by_date_not_past.sql.
 - Open: Ontario's free online licence check is not used; its terms on automated use could not be read from here. A paid ID service waits for the owner.
 
 ### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
@@ -14101,13 +14111,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
 
 ### REQ-1284 The held November payout run is approved once through the connector (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card "Release this pay run now")
 - Owner: "Go ahead and issue all of the payouts. I approve them." "Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it." "I don't have my laptop on right now. Just go ahead and approve it on the system." On the card: "Yes, do it for me".
 - Rule: the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).
 - Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does); web/src/integrations/payments/airwallex-payouts.ts (PAYOUTS_API_VERSION: every payout request names its API version; Dec 23 21:50 UTC Airwallex refused the four owner payouts because the account's old default version reads the bank numbers in another form); web/src/server/airwallex-payouts.ts (one routing number when Airwallex asks for it)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
+- Live check: sql select (select count(*) from payouts p join owner_statements st on st.id = p.owner_statement_id where st.statement_month = date '2026-11-01' and p.status = 'paid') >= 4 and (select count(*) from audit_log where action = 'payout_run_release_once') = 1
+- Checked: Dec 24: every payout of the run with a bank account is paid; the others go by themselves once their account is saved.
 
 ### REQ-1286 The Protection Plan shows on the right cars (Dec 23 2026)
 - Status: done
@@ -14148,7 +14160,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts
 - Done when: on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.
 ### REQ-1289 Turning a request into an offer is smooth and clear (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 21:13 UTC (Abbas)
 - Owner: "It seems like it’s still not clear enough that you can turn requests into offers for customers. Please make sure that process is very smooth and clear."
 - Found: the same day, CC-10985: sending the offer changed the total from $490.09 to $440.71 with nothing shown, charged the only driver an additional driver fee (the licence reader had moved them from main driver) and emailed them that they added themselves. CC-10981: the connector could not set the agreed price on the request, so a second offer was made (CC-10984) and the request stayed open. CC-10974 stayed open after the renter asked to drop it.
@@ -14156,6 +14168,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7422_req1289_request_to_offer.sql; supabase/migrations/7437_req1289_request_guide_again.sql; supabase/migrations/7440_req1289_request_guide_current.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts
 - Done when: on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.
+- Checked: Dec 24 2026, live connector previews showed the other open offer and took an agreed price (nothing sent); the button and review screen looked at on the train4z77 release build at 375 and 1440.
+- Live check: code web/src/features/bookings-now/RequestsQueue.tsx has "Turn into offer"
+- Live check: code web/src/features/admin/BookingReview.tsx has "Turn this request into an offer"
+- Live check: sql select to_regprocedure('app.send_checks(uuid)') is not null
 
 ### REQ-1294 A partner car with no daily price never shows a made-up one (Dec 24 2026)
 - Status: done
@@ -14167,3 +14183,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1294)
 - Done when: on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.
 - Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.price_on_request and l.status in ('published', 'paused'))
+
+### REQ-1295 Data health lists only real problems (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 08:28 UTC (Abbas)
+- Owner: "Data health is bad and widgets r ugly and not showing useful enough data" (the widgets are REQ-1123's thread)
+- Rule: fix what the records support, look facts up, never guess, fix false alarms at the root, and give him one short list of what only he can settle.
+- Proof: supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts
+- Test: supabase/tests/99_r50_heal.sql (REQ-1295); web/src/features/auto-reply/faq.test.ts
+- Done when: on the live site the data health card no longer counts answered leads, repeat sample requests or readable model names, and non-customer emails make no lead.
+
+### REQ-1296 Payout To dos close by themselves, and no private value reaches a public log (Dec 24 2026)
+- Status: done
+- Asked: Dec 22 2026 02:54 UTC (Abbas); the log part follows the 12 run logs deleted on Dec 22 with his yes
+- Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well." On the log card: "Delete all 12 run logs".
+- Rule: a payout To do closes once its payout is sent, cancelled or replaced; money a bank sent back always waits for an Admin. A live check answers true, false, null or an error code, never a value from the database: names, amounts and invoice numbers are read through the Admin connector or the page.
+- Proof: supabase/migrations/7443_req1296_payout_todos_close.sql; scripts/req-live-safe.mjs; scripts/req-live-audit.mjs; CLAUDE.md (Process rules 6)
+- Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
+- Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
+- Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')

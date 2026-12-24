@@ -148,7 +148,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const s = signPayOf(b);
   const noPay = !s.pay_after;
   const live = !!b.link_due;
-  const paying = s.step === 'pay';
+  const paying = s.step === 'pay' && s.pay_after;
   const card = await cardPayments();
   const cardOff = !cardOn(card);
   if (cardOff && paying) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);

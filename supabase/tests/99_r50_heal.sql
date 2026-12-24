@@ -245,3 +245,27 @@ select test.ok('a lead who emailed is counted',
 select test.ok('the site''s own notices are not counted',
   not exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
                where c ->> 'key' = 'lead_followup' and (i ->> 'text' like 'Lf Form%' or i ->> 'text' like 'Lf Game%' or i ->> 'text' like 'Lf Offer%')));
+
+-- REQ-1295 (7441): answered leads are not counted, repeat sample requests count once, the model names are read. Fixtures "dh".
+insert into leads (kind, name, email, phone, source, status, created_at, handled_at) values
+  ('contact', 'Dh Handled', 'dh.handled@example.test', null, 'email', 'new', now() - interval '5 days', now() - interval '1 day'),
+  ('contact', 'Dh Texted', 'dh.texted@example.test', '+14165550191', 'email', 'new', now() - interval '5 days', null),
+  ('sample_car', 'Dh Sample', 'dh.sample@example.test', '+14165550192', 'web', 'new', now() - interval '5 days', null),
+  ('sample_car', 'Dh Sample', 'dh.sample@example.test', '+14165550192', 'web', 'new', now() - interval '4 days', null);
+insert into phone_threads (number, match_kind) values ('+14165550191', 'unknown') on conflict (number) do nothing;
+insert into phone_activity (thread_id, kind, direction, body, started_at)
+  select id, 'text', 'out', 'On our way', now() - interval '4 days' from phone_threads where number = '+14165550191';
+
+select test.ok('a handled or already texted lead is not counted',
+  not exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+               where c ->> 'key' = 'lead_followup' and (i ->> 'text' like 'Dh Handled%' or i ->> 'text' like 'Dh Texted%')));
+select test.ok('one person who asked twice for a sample car is one line',
+  (select count(*) = 1 and bool_and(i ->> 'text' like '%asked 2 times%') from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+    where c ->> 'key' = 'sample_requests' and i ->> 'text' like 'Dh Sample%'));
+select test.ok('the total is the sum of the checks',
+  (select (d ->> 'issues')::int = (select sum((c ->> 'count')::int) from jsonb_array_elements(d -> 'checks') c) from app.data_health() d));
+select test.ok('the model names are read',
+  app.car_model_family('BMW', 'M440', 'M-Sport') ->> 'model' = '4 Series' and app.car_model_family('BMW', '3', 'Series') ->> 'model' = '3 Series'
+  and app.car_model_family('BMW', 'X5M', null) ->> 'model' = 'X5 M' and app.car_model_family('BMW', 'X4M40', null) ->> 'trim' = 'M40'
+  and app.car_model_family('Mercedes-Benz', 'GTS', null) ->> 'trim' = 'GT S' and app.car_model_family('Mercedes-Benz', 'Maybach', 'Sedan') ->> 'model' = 'S-Class'
+  and app.car_model_family('BMW', 'M440i', 'Gran Coupe') ->> 'model' = '4 Series');

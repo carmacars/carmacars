@@ -5,6 +5,16 @@ import { readFileSync } from 'node:fs';
 import { VENDOR, BOARD_VENDOR, check, sentences } from '../../../scripts/check-vendor-names.mjs';
 // @ts-expect-error a plain script, no types
 import { neutral } from '../../scripts/requirements-board.mjs';
+// @ts-expect-error a plain script, no types
+import { safeSqlDetail } from '../../../scripts/req-live-safe.mjs';
+
+// REQ-1296: the live audit's log is public, so no database value reaches it.
+test('live audit: a database check prints true, false, null or an error code, never a value', () => {
+  assert.equal(safeSqlDetail('error: invalid input syntax for type integer: "Sam Example $1,647.26"'), 'error (its text is hidden: this log is public)');
+  assert.equal(safeSqlDetail('returned Sam Example'), 'error (its text is hidden: this log is public)');
+  for (const d of ['returned false', 'returned null', 'error 42703']) assert.equal(safeSqlDetail(d), d);
+  assert.match(readFileSync(new URL('../../../scripts/req-live-audit.mjs', import.meta.url), 'utf8'), /detail: safeSqlDetail\(o\.detail\)/);
+});
 
 // REQ-198: customers and staff never read the name of a software vendor.
 test('vendor names: flags the company, not the verb', () => {

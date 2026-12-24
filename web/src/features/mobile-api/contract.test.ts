@@ -169,6 +169,29 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   assert.equal(far.cards.length, 1);
 });
 
+// REQ-1123 (Dec 24): the widget's board: each kind of person gets their own figures, a week of money by Toronto day, and no renter's name
+test('REQ-1123: the widget board has the Admin figures and money by Toronto day, and names no person', async () => {
+  const { glanceView, moneyWeek } = await import('../glance/model.ts');
+  const now = '2026-12-24T15:00:00.000Z';
+  const no = { admin: false, staff: false, owner: false, renter: false };
+  const handovers = [{ booking_number: 'CC-2', kind: 'pickup' as const, at: '2026-12-24T18:00:00.000Z', vehicle: '2022 Kia Soul', late: false, renter: 'Jane Person' },
+    { booking_number: 'CC-4', kind: 'pickup' as const, at: '2026-12-24T14:00:00.000Z', vehicle: '2021 Ram 1500', late: false, renter: 'Jane Person' }];
+  // 11:30 p.m. Dec 23 in Toronto is Dec 24 in UTC: it counts for the 23rd
+  const paid = [{ at: '2026-12-24T04:30:00.000Z', cents: 50_000 }, { at: '2026-12-24T14:00:00.000Z', cents: 100_000 }];
+  const b = glanceView({ now, roles: { ...no, admin: true }, need: 9, handovers, trip: null, earned: null, paid,
+    dash: { requests: [{ awaiting_renter: false }, { awaiting_renter: true }], late: [{}], fleet: { by_status: { on_rent: 23 } }, cash: { in_cents: 4_826_000 } } }).board!;
+  assert.deepEqual(b.stats.map((s) => `${s.value} ${s.label}`), ['1 Requests', '23 On rent', '1 Late', '$48.3k This month']);
+  assert.equal(b.lead.value, '9');
+  assert.equal(b.chart!.value, '$1,500');
+  assert.deepEqual(moneyWeek(now, paid).days.map((d) => d.share), [0, 0, 0, 0, 0, 0.5, 1]);
+  assert.deepEqual(b.next.map((n) => `${n.time} ${n.car}`), ['Late Ram 1500', '1:00 p.m. Kia Soul']);
+  assert.ok(!JSON.stringify(b).includes('Jane'));
+  // the money never reaches staff, and a read that failed is left out, not shown as zero
+  const staff = glanceView({ now, roles: { ...no, staff: true }, need: null, handovers, trip: null, earned: null, paid }).board!;
+  assert.ok(!JSON.stringify(staff).includes('$'));
+  assert.deepEqual(glanceView({ now, roles: { ...no, admin: true }, need: 2, handovers, trip: null, earned: null, dash: null, paid: null }).board!.stats.map((s) => s.label), ['Late']);
+});
+
 // REQ-1190 (Dec 19): every long text box takes a spoken answer in the renter and owner portals and in the app
 test('the app has a voice route and the renter and owner portals mount the Speak button', async () => {
   const { readFileSync } = await import('node:fs');
