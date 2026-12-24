@@ -20,7 +20,7 @@ bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist
 slug=$(curl -fsS "$API/api/m/v1/book/fleet" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const c=(j.data??j).cars??[];process.stdout.write(c[0]?.slug??"")})')
 [ -n "$slug" ] || { echo "::error::no car in $API/api/m/v1/book/fleet"; exit 1; }
 
-SCREENS=("1-home|/" "2-cars|/cars" "3-car|/cars/$slug" "4-request|/book?car=$slug" "5-how-it-works|/how-it-works" "6-list-your-car|/list-your-car")
+SCREENS=("1-home|/" "2-cars|/cars" "3-car|/cars/$slug" "4-request|/book?car=$slug" "5-delivery|/delivery" "6-list-your-car|/list-your-car")
 
 # an available device of that kind on the newest iOS runtime the runner has (device type and runtime must match)
 pick() {
@@ -39,7 +39,7 @@ for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
   [ -n "$id" ] || { echo "::error::no available simulator matching ${dev#*|}"; xcrun simctl list devices available; exit 1; }
   xcrun simctl boot "$id"
   xcrun simctl bootstatus "$id" -b >/dev/null
-  xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  xcrun simctl status_bar "$id" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$id" "$app"
   # the alert permission is asked at sign-in, never on these screens; location is not asked either
   pid=$(xcrun simctl launch "$id" "$bundle" | awk '{print $NF}')

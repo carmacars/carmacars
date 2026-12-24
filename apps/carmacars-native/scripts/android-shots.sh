@@ -15,7 +15,7 @@ adb shell wm density 420
 # a clean status bar: 9:41, full battery and signal, no other icons
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
-for s in "1-home|" "2-cars|cars" "3-car|cars/$slug" "4-request|book?car=$slug" "5-how-it-works|how-it-works" "6-list-your-car|list-your-car"; do
+for s in "1-home|" "2-cars|cars" "3-car|cars/$slug" "4-request|book?car=$slug" "5-delivery|delivery" "6-list-your-car|list-your-car"; do
   file=${s%%|*}; path=${s#*|}
   adb shell am force-stop "$PKG"
   adb shell am start -W -a android.intent.action.VIEW -d "carmacars:///$path" "$PKG" >/dev/null

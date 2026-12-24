@@ -105,7 +105,7 @@ platform :ios do
   shots_in = lambda do |dir|
     lang = File.join(dir, 'en-CA')
     FileUtils.mkdir_p(lang)
-    Dir[File.join(ROOT, 'build/shots/{iphone,ipad}/*.png')].sort.each { |f| FileUtils.cp(f, File.join(lang, "#{File.basename(File.dirname(f))}-#{File.basename(f)}")) }
+    Dir[File.join(ROOT, 'build/shots/{iphone,ipad,duo-closed,duo-open}/*.png')].sort.each { |f| FileUtils.cp(f, File.join(lang, "#{File.basename(File.dirname(f))}-#{File.basename(f)}")) }
     Dir[File.join(lang, '*.png')].any?
   end
 

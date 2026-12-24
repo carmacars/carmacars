@@ -405,9 +405,9 @@ jobs:
           if [ -n "$SHOTS_RUN" ]; then
             [[ "$SHOTS_RUN" =~ ^[0-9]+$ ]] || { echo "::error::apps_run must be a run number"; exit 1; }
             git clone -q --depth 1 --filter=blob:none --sparse -b app-shots "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/shots"
-            git -C "$RUNNER_TEMP/shots" sparse-checkout set "$SHOTS_RUN/iphone" "$SHOTS_RUN/ipad"
+            git -C "$RUNNER_TEMP/shots" sparse-checkout set "$SHOTS_RUN"
             mkdir -p build/shots
-            cp -R "$RUNNER_TEMP/shots/$SHOTS_RUN/iphone" "$RUNNER_TEMP/shots/$SHOTS_RUN/ipad" build/shots/
+            cp -R "$RUNNER_TEMP/shots/$SHOTS_RUN/." build/shots/
           fi
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
