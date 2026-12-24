@@ -51,3 +51,13 @@ export const PARTNER_PORTAL = {
   addLead: 'The plate or VIN, the year, make and model, and your price a day. We fill in the rest and add the photos with you.',
   csvHelp: 'A spreadsheet (CSV) with the columns plate, vin, year, make, model, colour, daily, three_day, weekly (prices in dollars a day). Up to 200 cars at a time.',
 };
+
+// How a partner keeps track of which cars are free (REQ-1236): here, not in PartnerForms, because the server page reads it too.
+export const AVAILABILITY_WAYS: Array<[string, string, string]> = [
+  ['calendar', 'An online calendar', 'Send us the calendar link'],
+  ['spreadsheet', 'A spreadsheet', 'Send us the sheet link'],
+  ['fleet_software', 'Fleet or rental software', 'Name the software'],
+  ['phone', 'We keep it in our heads: call or text us', 'The number to call or text'],
+  ['email', 'We answer by email', 'The email to ask'],
+  ['none', 'We do not track it', '']];
+export const availabilityWords = (m: string | null | undefined) => AVAILABILITY_WAYS.find((w) => w[0] === m)?.[1] ?? 'Not told yet';

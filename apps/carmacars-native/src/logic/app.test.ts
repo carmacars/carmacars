@@ -156,6 +156,17 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   assert.deepEqual(calls(swift), calls(readFileSync(installed, 'utf8')));
   const wf = readFileSync(join(root, '../../.github/workflows/apps-native.yml'), 'utf8');
   assert.match(wf, /check-ipa-entitlements\.sh build\/CarmaCars\.ipa/, 'the signed app is checked before any upload');
+  // Dec 24: the box stayed after the app was opened. The changes to expo-widgets apply to the installed version, once however often prebuild runs
+  const { cpSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { createRequire } = await import('node:module');
+  const lib = mkdtempSync(join(tmpdir(), 'expo-widgets-'));
+  cpSync(join(root, 'node_modules/expo-widgets/ios'), lib, { recursive: true });
+  const { neverEmpty } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { neverEmpty(lib: string): void };
+  neverEmpty(lib); neverEmpty(lib);
+  const factory = readFileSync(join(lib, 'LiveActivityFactory.swift'), 'utf8');
+  assert.equal(factory.split('Self.clearEnded()').length - 1, 2, 'an activity iOS ended is taken away when the app starts and each time it looks');
+  assert.match(factory, /where activity\.activityState == \.ended \{\n\s+Task \{ await activity\.end\(nil, dismissalPolicy: \.immediate\) \}/);
 });
 
 test('REQ-1039: a #part or ?tab link belongs to the page it is on', async () => {
@@ -191,6 +202,10 @@ test('the page for an unknown address opens the website once, not again for ever
   const { fileURLToPath } = await import('node:url');
   const src = readFileSync(fileURLToPath(new URL('../../app/+not-found.tsx', import.meta.url).href), 'utf8');
   assert.match(src, /const \[path\] = useState\(usePathname\(\)\)/);
+  // on a page the website sends, a server action in a component's props is a description, not a function (Dec 24: every
+  // notification switch failed with "save is not a function")
+  const prefs = readFileSync(fileURLToPath(new URL('../ui/clients/settings/NotificationPrefs.tsx', import.meta.url).href), 'utf8');
+  assert.match(prefs, /typeof p\.save === 'function' \? await p\.save\(/);
 });
 
 test('REQ-1251: every screen with its own list or scroll can be pulled down to refresh', async () => {
