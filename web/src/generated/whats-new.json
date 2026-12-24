@@ -1294,7 +1294,8 @@
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
      "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
-     "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find."
+     "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
+     "Our claims opens again when it holds a claim."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",

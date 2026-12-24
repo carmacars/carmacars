@@ -17,7 +17,7 @@ const CONDITIONS: Array<[string, string]> = [['new_original', 'New, original'], 
 const STATUS: Record<string, string> = { to_find: 'To find', chosen: 'Quote chosen', ordered: 'Ordered', received: 'Received', not_needed: 'Not needed' };
 const QUOTE: Field[] = [
   { name: 'supplier', label: 'Supplier', required: true }, { name: 'condition', label: 'Condition', type: 'select', options: CONDITIONS, required: true, value: 'new_aftermarket' },
-  { name: 'price_cents', label: 'Price for one, in Canadian dollars', type: 'money', required: true }, { name: 'shipping_cents', label: 'Shipping for all of them', type: 'money' },
+  { name: 'price_cents', label: 'Price for one', type: 'money', required: true, hint: 'In Canadian dollars' }, { name: 'shipping_cents', label: 'Shipping for all of them', type: 'money' },
   { name: 'days', label: 'Days to arrive', type: 'number', min: 0, max: 365 }, { name: 'url', label: 'Link', placeholder: 'https://' }, { name: 'note', label: 'Note', wide: true }];
 
 export async function PartsCard({ userId, aal, claim, refresh }: { userId: string; aal?: Aal; claim: string; refresh: string }) {
