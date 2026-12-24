@@ -43479,6 +43479,7 @@ export type Database = {
       owner_id_for: { Args: { p_by: string }; Returns: string };
       owner_open_agreements: { Args: { p_owner: string; p_by: string; p_docs: Json }; Returns: Json };
       owner_portal_bookings: { Args: { p_by: string; p_from?: string; p_to?: string }; Returns: Json };
+      owner_portal_car_earnings: { Args: { p_by: string; p_month?: string; p_vehicle?: string }; Returns: Json };
       owner_portal_document: { Args: { p_by: string; p_document: string }; Returns: Json };
       owner_portal_documents: { Args: { p_by: string }; Returns: Json };
       owner_portal_fee_breakdown: { Args: { p_by: string; p_statement?: string; p_booking?: string }; Returns: Json };
@@ -44233,6 +44234,7 @@ export type Database = {
       server_places_stage_clear: { Args: never; Returns: undefined };
       server_plate_auto_apply: { Args: { p: Json }; Returns: Json };
       server_pound_lot_pins: { Args: { p: Json }; Returns: number };
+      server_profile_missing: { Args: { p_user: string }; Returns: Json };
       server_push_device_topics: { Args: { p_user: string; p_endpoint: string; p_topics: string[] }; Returns: Json };
       server_push_due: { Args: { p_limit?: number; p_kinds?: string[] }; Returns: Json };
       server_push_result: { Args: { p: Json }; Returns: Json };

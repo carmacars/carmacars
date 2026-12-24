@@ -14,23 +14,28 @@ import { rpc } from '@/lib/db/repo';
 import { SecondaryContactForm, type ContactValue } from '@/features/portal/SecondaryContactForm';
 import { BirthdayForm } from '@/features/rewards/BirthdayForm';
 import type { RewardBirthday } from '@/features/rewards/types';
+import { ProfileChecklist } from '@/features/portal/ProfileChecklist';
+import type { ProfileMissing } from '@/features/portal/profile-missing';
 
 const STATUS: Record<string, string> = { verified: 'Verified', pending: 'In review', unverified: 'Not verified yet', rejected: 'Needs new photos' };
 
 // Account > Profile: who you are, how you sign in, your contact details, card on file and drivers.
 export async function ProfileTab({ user }: { user: SessionUser }) {
-  const [p, si, nc, sp, sc, bd] = await Promise.all([myProfile(user), signInState(user.id), notifyReach(user.id), selfProfile(user.id),
+  const [p, si, nc, sp, sc, bd, pm] = await Promise.all([myProfile(user), signInState(user.id), notifyReach(user.id), selfProfile(user.id),
     // r35a (1302): the optional secondary contact
     rpc('server_secondary_contact', { p_by: user.id }, { role: 'service_role' }).then((x) => (x as unknown as { profile: ContactValue | null }).profile).catch(() => null),
     // r48 (3001): the birthday of the Rewards birthday reward
-    rpc('my_rewards', {}, { role: 'authenticated', userId: user.id }).then((x) => (x as unknown as { birthday?: RewardBirthday }).birthday ?? null).catch(() => null)]);
+    rpc('my_rewards', {}, { role: 'authenticated', userId: user.id }).then((x) => (x as unknown as { birthday?: RewardBirthday }).birthday ?? null).catch(() => null),
+    // REQ-1106 (7531): which details are missing from the profile
+    rpc('server_profile_missing' as never, { p_user: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as ProfileMissing).catch(() => null)]);
   const r = p.renter;
   return (
     <div className="pt-split">
       <div className="stack-lg">
+        {pm && <ProfileChecklist m={pm} />}
         <section className="pt-card" aria-labelledby="pt-me"><h2 className="d4" id="pt-me">You</h2>
           <Dl rows={[['Legal name', r?.legal_name ?? p.user?.full_name ?? ''], ['Email', p.user?.email ?? user.email ?? ''], ['Identity', r ? STATUS[r.identity_status] ?? r.identity_status : 'Checked with your first booking']]} />
-          <p className="small" data-testid="profile-gold-note">Complete your profile (legal name, date of birth, home address, mobile) and get your ID verified: you become Rewards Gold and can book any car instantly, without sending a request.</p>
+          <p className="small" data-testid="profile-gold-note">With a complete profile and a verified ID you are Rewards Gold, you can book instantly, and an open request turns into an instant booking when the car is still free at the same price.</p>
           <p className="small muted">Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</p>
         </section>
         <section className="pt-card" aria-labelledby="pt-contact"><h2 className="d4" id="pt-contact">Contact details</h2>

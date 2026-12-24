@@ -12460,6 +12460,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: code answers first (REQ-835), Workers AI second (REQ-836), a person last. Evidence Dec 5 to 12 (Admin chats): rideshare, a licence from another province or country, age and G2, returns when the office is closed, withdrawing a request, driving outside Ontario, one-way returns, tolls, winter tires and kilometres got only "A person will reply shortly". Each now gets the site's own answer at once, and the dates question after it. Anything still unmatched gets one Workers AI call (5 s at most, grounded only in the site facts and policies, same reply rules: no amount it was not given, no insurance words); if it times out or is not confident, a person replies. Every complaint, payment, damage and insurance question goes straight to a person, never to the model.
 - Done when: a test chat asking "Can I use the car for Uber Eats?" gets the rideshare answer in seconds, not "A person will reply shortly".
 - Live check: code web/src/features/chat/policy.ts has "rideshare"
+- Addendum Dec 24 2026: Abbas had also asked "Why does it say the team is away. Shouldn't it be code based and then ai and then people?" The chat now says the team is away only outside opening hours: supabase/migrations/7535_req1095_chat_away_after_hours_only.sql, tested in supabase/tests/99_req613_contact_guard.sql.
 
 
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
@@ -14214,6 +14215,60 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-974 Earnings by car and month for Admin, Finance and owners (Mahad doc 2, edit 18, Dec 7 2026)
+- Status: in progress
+- Asked: Dec 7 2026 (Mahad, doc 2 edit 18); built Dec 12 and never merged; Dec 24 2026 20:17 UTC (Abbas) asked for everything unbuilt to go out
+- Owner: Dec 24: "Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now."
+- Rule: every dollar a car made and cost in a month, each figure tied to its booking, invoice, expense, repair, claim or ticket, with the total since the car was added, one page for all cars, and CSV and PDF. An owner sees own cars only, and never what the renter was charged unless a shareholder (REQ-973).
+- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx
+- Test: supabase/tests/99_r48rw_owner_money.sql (section K)
+- Done when: on the live site Money > Car earnings lists every car for a month with CSV and PDF, and an owner opens Earnings by car and sees only their own cars.
+
+### REQ-1084 Tolls and tickets come off a deposit before it goes back (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 (Abbas)
+- Owner: "In regards to deposits, you should automatically be removing tickets and tools from deposits before you return the deposit, if you're aware of a ticket and tool." and "Don't forget there are admin fees and stuff on tickets and tools."
+- Rule: a known toll or ticket is charged to the deposit with its admin fee and HST before anything goes back (hourly job, REQ-1219). A release is refused while one is open, and a release asked for through the connector is never above what is left. Today one open ticket holds the whole deposit, not only its cost.
+- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking
+- Test: supabase/tests/97_deposit_guard.sql (7533); supabase/tests/99_r50h2_hotfix.sql (REQ-1084)
+- Done when: on the live site a deposit release asked for on a booking with an open toll or ticket is refused with the reason.
+
+### REQ-1088 An alert opens the page it is about, and a matched payment closes its To do (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 (Abbas)
+- Owner: "Sync November 2026 company account transactions to the site. 13 payments are not matched to a booking yet ... I click this alert and it doesn't go anywhere..."
+- Rule: every Admin and staff page can be opened from an alert; the monthly sync To do has a button to its page; a To do about a payment not tied to a booking closes once it is tied.
+- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs
+- Test: web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql
+- Done when: on the live site the monthly sync To do opens the Finance page, and no open To do is about a payment already tied to a booking.
+
+### REQ-1101 Alerts stay on after the browser drops them (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 (Abbas)
+- Owner: "It seems like the alerts have turned off on the website again, and there should be a full screen thing that says to turn on alerts if it's off. I've seen it pop up once, but it doesn't pop up consistently."
+- Rule: a browser that kept the permission and lost its subscription subscribes again by itself, on load and when the tab comes back to the front; never after the person's own Turn off there. The full screen prompt stays for a browser that needs the permission (REQ-670).
+- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts
+- Test: web/src/features/push/topics.test.ts
+- Done when: live, a browser whose subscription was dropped shows alerts on again without a click.
+
+### REQ-1105 The marketing audience takes everyone who asked us in the last 6 months, with every opt-out kept (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 16:54 UTC (Abbas, relayed by the coordinator)
+- Owner: "How are there only 319 emails to send to? There should be way more."
+- Rule: the audience adds, as consent implied by an inquiry (6 months), renter leads staff typed in or took by phone or import, and people who emailed us from a personal mailbox. Never an automated or role inbox, staff, owners, investors, partners, insurers, adjusters or job applicants. An address leaves by itself 6 months after the inquiry. Unsubscribes, bounces and complaints are never emailed.
+- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7532_req1105_audience_inquiries.sql
+- Test: supabase/tests/99_r37_no_credit_for_support.sql
+- Done when: on the live site Email campaigns shows "Asked us in the last 6 months" among the sources and the audience has grown, with no unsubscribed address in it.
+
+### REQ-1106 A request turns into an instant booking when the profile is complete (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 16:48 UTC (Abbas)
+- Owner: "Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile."
+- Rule: the request email, text and sent page say it and link to the profile. When profile and ID are complete, each open standard request whose car can be booked instantly, is free and has the same price becomes an instant booking: the renter gets the offer to approve, sign and pay. We never approve for the renter (REQ-128). A request a person must finish (a main driver missing, a changed price, an offer that already went out and came back) stays a request. The Profile page (web and app) opens with every missing detail and one action each.
+- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts
+- Done when: on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.
 
 ### REQ-1309 A chauffeur client can always pay the card link (Dec 24 2026)
 - Status: in progress
