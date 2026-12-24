@@ -7,8 +7,8 @@
 // live, the ridges, a quiet lake), the view fits the pins inside the room the TV's header and filmstrip leave, and photo
 // pins that would cover each other fan out with a fine line back to their spot. Everything comes from this site
 // (config.ts), so it draws the same offline.
-import { CAR_SILHOUETTE, arc, clusterPins, separate, spiderOffsets, splitZoom, type Box, type Cluster, type ClusterIn } from './model';
-import { FRAME_MAX_ZOOM, GLYPHS, HOME_BOUNDS, OSM_TILES, OWN_TILES, OWN_TILES_STATUS, PMTILES_JS, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, type Bounds } from './config';
+import { aside, CAR_SILHOUETTE, arc, clusterPins, nearest, separate, spiderOffsets, splitZoom, yards, type Box, type Cluster, type ClusterIn } from './model';
+import { BASEMAP, FRAME_MAX_ZOOM, HIGHWAYS, GLYPHS, HOME_BOUNDS, OSM_TILES, OWN_TILES, OWN_TILES_STATUS, PMTILES_JS, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, BRAND, type Bounds } from './config';
 
 export interface PinSpec { id: string; lng: number; lat: number; colour: string; stage: string; hot: boolean; live: boolean; fresh: boolean; label: string;
   /** Release 26: the name on the pin (first name and last initial, or "Visitor in Toronto"); `known` puts real names first */
@@ -26,9 +26,42 @@ export function personHtml(s: Pick<PersonSpec, 'initials' | 'job'>): string {
   const t = s.initials.replace(/[^A-Za-z0-9?]/g, '').slice(0, 2) || '?';
   return `<span class="lm-person__body" aria-hidden="true">${t}</span>${s.job ? '<span class="lm-person__job" aria-hidden="true"></span>' : ''}`;
 }
+/** A car's marker, the same on both maps (Fleet tracking makes it a button). */
+export function carEl(s: CarSpec, ev: Pick<EngineEvents, 'car'>): HTMLDivElement {
+  const el = document.createElement('div');
+  el.className = 'lm-car';
+  el.setAttribute('role', 'img');
+  el.innerHTML = `<span class="lm-car__arrow" aria-hidden="true"></span><span class="lm-car__body" aria-hidden="true">${s.photo ? `<img alt="" src="${encodeURI(s.photo)}" decoding="async">` : `<span class="lm-car__shape">${CAR_SILHOUETTE}</span>`}</span>`;
+  // Fleet tracking (0400): a car can be chosen (a button then, for the keyboard too)
+  if (ev.car) pressable(el, 'lm-car--pick', () => ev.car?.(s.id));
+  return el;
+}
+/** The car's colour, heading and words on its marker. */
+export function dressCar(el: HTMLElement, s: CarSpec, chosen: boolean) {
+  el.style.setProperty('--c', s.colour);
+  el.style.setProperty('--h', `${s.heading ?? 0}deg`);
+  el.classList.toggle('lm-car--still', s.heading === null);
+  el.classList.toggle('lm-car--sel', chosen);
+  el.setAttribute('aria-label', s.label);
+}
+/** Several cars at one place, as one count. */
+export function yardEl(n: number, press: () => void): HTMLDivElement {
+  const el = document.createElement('div');
+  el.className = 'lm-yard';
+  el.textContent = String(n);
+  el.setAttribute('aria-label', `${n} cars here: show them`);
+  pressable(el, 'lm-car--pick', press);
+  return el;
+}
+function pressable(el: HTMLElement, cls: string, press: () => void) {
+  el.setAttribute('role', 'button'); el.tabIndex = 0; el.classList.add(cls);
+  el.addEventListener('click', (e) => { e.stopPropagation(); press(); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
+}
 export interface Spot { x: number; y: number; w: number; h: number; bw: number; bh: number }
 export interface EngineEvents { select(id: string | null, at: Spot | null): void; hover(id: string | null, at: Spot | null): void; moved(): void;
-  /** Fleet tracking (0400): a car marker was pressed. */ car?(id: string): void }
+  /** Fleet tracking (0400): a car marker was pressed. */ car?(id: string): void;
+  /** REQ-1305: the browser took the graphics away and did not give them back: the caller draws the Canvas map instead. */ lost?(): void }
 /** Pixels the view keeps clear on each side (what sits over the map: the TV's header and filmstrip, the page's layer chips). */
 export interface Pad { top: number; right: number; bottom: number; left: number }
 
@@ -80,7 +113,8 @@ export function tileSource(ml: Ml): Promise<string> {
       ml.addProtocol('pmtiles', new w.pmtiles!.Protocol().tile);
       return `pmtiles://${location.origin}${OWN_TILES}`;
     } catch { return await reachable(OSM_TILES) ? OSM_TILES : ''; }
-  })();
+  // none reachable: the next ask tries again (REQ-1305: one bad minute left the map without streets until a reload)
+  })().then((u) => { if (!u) tiles = null; return u; });
   return tiles;
 }
 
@@ -90,6 +124,10 @@ const BLOCK_ICON = 'lm-block';
 const BLOCK_PX = 4;
 /** The same for a photo pin's landscape card (6 by 4 px, the card's shape), so a city label can sit just under it. */
 const BLOCK_CARD = 'lm-block-card';
+/** The layers of the site's own simple map: drawn until the street tiles are there, and again when they stop coming. */
+const SIMPLE = ['b-water', 'b-shore', 'b-road', 'b-arterial', 'b-hwy-glow', 'b-hwy', 'b-cities', 'b-towns'];
+/** REQ-1305: how far from a dot a press still counts: a finger, a mouse. */
+export const TOUCH_PX = 22, MOUSE_PX = 7;
 /** Names by the dots show from this zoom (about city level) up. */
 export const NAME_ZOOM = 10.5;
 /** The pixels within which pins gather into a count, and the zoom from which they never do. */
@@ -100,6 +138,7 @@ export class MapEngine {
   mode: 'loading' | 'map' | 'nogl' = 'loading';
   private ml: Ml | null = null;
   private map: MlMap | null = null;
+  private made: MlMap | null = null;
   private cars = new Map<string, { el: HTMLDivElement; marker: MlMarker; lng: number; lat: number; anim: number }>();
   private photos = new Map<string, { el: HTMLDivElement; marker: MlMarker; key: string; w: number; h: number; lng: number; lat: number; colour: string }>();
   private hq: { marker: MlMarker; key: string } | null = null;
@@ -110,7 +149,13 @@ export class MapEngine {
   private lastPins: PinSpec[] = [];
   private orders: Array<[number, number]> = [];
   private globe = false;
-  private tileUrl = OSM_TILES;  // '' = no street tiles reachable: the map draws the regions only
+  /** '' until street tiles answer: the site's own simple map (Natural Earth water and roads, the GTA's highways and names) draws meanwhile */
+  private tileUrl = '';
+  private streets = false;
+  private again: ReturnType<typeof setTimeout> | undefined;
+  private lostT: ReturnType<typeof setTimeout> | undefined;
+  private seenBy: IntersectionObserver | null = null;
+  private onScreen = true;
   private sway = 0;
   /** Release 27: the bubbles drawn now (by key), and the bubble opened on the spot (its members round its middle) */
   private bubbles = new Map<string, Cluster>();
@@ -123,12 +168,16 @@ export class MapEngine {
   private zone: Array<[number, number]> | null = null;
   private pinsKey = '';
   private fitKey = '';
+  private widest: { b: Bounds; size: string; at: number } | null = null;
   private framed = false;
   private lastFrame: [Bounds, Bounds, Pad] | null = null;
   private back: ReturnType<typeof setTimeout> | undefined;
   /** On the page, once the user moved the map (or a lead was shown on it), new pins no longer re-fit it: it stays where they put it. */
   private held = false;
   private breath = 0;
+  /** REQ-1305: the breath and the arcs repaint the whole map several times a second: only while there is one to see */
+  private anyLive = false;
+  private anyArc = false;
   private ripple = 0;
   private dead = false;
 
@@ -138,13 +187,13 @@ export class MapEngine {
   async start(): Promise<'map' | 'nogl'> {
     const ml = await loadMapLibre();
     if (this.dead) return 'nogl';
-    if (ml) this.tileUrl = await tileSource(ml);
-    if (this.dead) return 'nogl';
     if (ml) {
       try {
         const map = new ml.Map({
           container: this.box, style: this.style(), bounds: [[HOME_BOUNDS[0], HOME_BOUNDS[1]], [HOME_BOUNDS[2], HOME_BOUNDS[3]]],
           maxBounds: [[MAX_BOUNDS[0], MAX_BOUNDS[1]], [MAX_BOUNDS[2], MAX_BOUNDS[3]]], fitBoundsOptions: { padding: 24 * this.o.scale, maxZoom: FRAME_MAX_ZOOM },
+          // REQ-1305: on a touch screen one finger scrolls the page past the map and two fingers move it (one finger again in full screen)
+          cooperativeGestures: !this.o.tv && matchMedia('(pointer: coarse)').matches,
           attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, minZoom: 5.5, maxZoom: 14, fadeDuration: 0,
           // Release 26: a TV's leads open their card on a click, so the map listens; it still never pans or zooms by hand
           ...(this.o.tv ? { dragPan: false, scrollZoom: false, boxZoom: false, doubleClickZoom: false, keyboard: false, touchZoomRotate: false } : {})
@@ -158,17 +207,19 @@ export class MapEngine {
         map.on('error', (e: any) => { this.box.dataset.error = String(e?.error?.message ?? e?.error ?? 'error').slice(0, 200); });
         const ok = await new Promise<boolean>((resolve) => {
           const t = setTimeout(() => resolve(false), 20_000);
-          map.once('load', () => { clearTimeout(t); resolve(true); });
+          // the style is enough to draw on: the pins never wait for a file of the background
+          map.once('style.load', () => { clearTimeout(t); resolve(true); });
         });
         if (this.dead) { map.remove(); return 'nogl'; }
         if (ok) {
-          this.ml = ml; this.map = map; this.mode = 'map';
+          this.ml = ml; this.map = map; this.made = map; this.mode = 'map';
           if (!map.hasImage(BLOCK_ICON)) map.addImage(BLOCK_ICON, { width: BLOCK_PX, height: BLOCK_PX, data: new Uint8Array(BLOCK_PX * BLOCK_PX * 4) });
           if (!map.hasImage(BLOCK_CARD)) map.addImage(BLOCK_CARD, { width: 6, height: 4, data: new Uint8Array(6 * 4 * 4) });
           this.wire();
           this.render();
           this.animate();
           this.animateArcs();
+          void this.addStreets();
           return 'map';
         }
         map.remove();
@@ -180,9 +231,9 @@ export class MapEngine {
 
   destroy() {
     this.dead = true;
-    cancelAnimationFrame(this.breath); cancelAnimationFrame(this.ripple); cancelAnimationFrame(this.dash); cancelAnimationFrame(this.sway); clearTimeout(this.back);
+    cancelAnimationFrame(this.breath); cancelAnimationFrame(this.ripple); cancelAnimationFrame(this.dash); cancelAnimationFrame(this.sway); clearTimeout(this.back); clearTimeout(this.again); clearTimeout(this.lostT); this.seenBy?.disconnect();
     for (const c of this.cars.values()) cancelAnimationFrame(c.anim);
-    this.map?.remove();
+    (this.map ?? this.made)?.remove();
   }
 
   /** 1068: where a place is on screen (CSS pixels in the map's box), for the booking celebration's pulse. */
@@ -201,7 +252,7 @@ export class MapEngine {
   /** Fleet tracking (0400): the geofence, a ring of points (null: none). */
   setZone(ring: Array<[number, number]> | null) { this.zone = ring; if (this.map) this.syncLines(); }
   /** Fleet tracking (0400): the chosen car's ring stands out. */
-  selectCar(id: string | null) { this.selCar = id; for (const [k, v] of this.cars) v.el.classList.toggle('lm-car--sel', k === id); }
+  selectCar(id: string | null) { this.selCar = id; if (this.map) this.syncCars(); }
   /** 5680 (REQ-677): the globe (MapLibre 5): the whole world turns under the dots and arcs; off, the flat map frames the pins again. */
   setGlobe(on: boolean) {
     const m = this.map;
@@ -227,6 +278,41 @@ export class MapEngine {
     }
     this.box.dataset.globe = on ? '1' : '0';
   }
+  /** REQ-1305: full screen gives the map every touch; on the page one finger scrolls past it. */
+  setOwnTouch(on: boolean) { const g = this.map?.cooperativeGestures; if (g && matchMedia('(pointer: coarse)').matches) { if (on) g.disable(); else g.enable(); } }
+  /** A phone: brings a pin to `y` pixels from the top, above the card that opened over the map's foot. */
+  peek(id: string, y: number) {
+    const at = this.spotOf(id), dy = at ? at.y + at.h / 2 - y : 0;
+    if (Math.abs(dy) > 12) { this.held = true; this.map.panBy([0, dy], { duration: reduced() ? 0 : 300 }); }
+  }
+  /** Where a pin is drawn now (its card follows it when the map moves); null when it is in a bubble or gone. */
+  spotOf(id: string): Spot | null {
+    if (!this.map) return null;
+    const ph = this.photos.get(id);
+    if (ph) return this.elSpot(ph.el);
+    const at = this.drawn.get(id);
+    return at ? this.spotAt(at) : null;
+  }
+  private drawn = new Map<string, [number, number]>();
+  private elSpot(el: HTMLElement): Spot { const r = el.getBoundingClientRect(), b = this.box.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height, bw: b.width, bh: b.height }; }
+  /** The street tiles go under the pins once they answer; until then (or when their host is down) the simple map stays. */
+  private async addStreets() {
+    const url = await tileSource(this.ml);
+    const m = this.map;
+    if (this.dead || !m) return;
+    if (!url) { this.again = setTimeout(() => void this.addStreets(), 60_000); return; }
+    this.tileUrl = url;
+    const show = (on: boolean) => {
+      if (this.streets === on) return;
+      this.streets = on; this.box.dataset.streets = on ? '1' : '0';
+      for (const l of SIMPLE) m.setLayoutProperty(l, 'visibility', on ? 'none' : 'visible');
+    };
+    m.on('sourcedata', (e: any) => { if (e.sourceId === 'ofm' && e.tile) show(true); });
+    m.on('error', (e: any) => { if (e.sourceId === 'ofm') show(false); });
+    m.addSource('ofm', { type: 'vector', url, attribution: '' });
+    const all = this.layers() as unknown as Array<{ id: string; source?: string }>;
+    for (let i = all.length - 1; i >= 0; i--) if (all[i]!.source === 'ofm') m.addLayer(all[i], all.slice(i + 1).find((l) => m.getLayer(l.id))?.id);
+  }
   /** The map's box changed size (a layout that settles after the map started). */
   resize() { this.map?.resize(); }
   /** Moves the map to a point (a car or an alert). */
@@ -240,6 +326,11 @@ export class MapEngine {
     this.lastFrame = [home, all, pad];
     if (this.globe) return;
     if (this.held && !this.o.tv) return;
+    // REQ-1305: people come and go every few seconds: the frame widens for someone new outside it, it does not close in again
+    // when they leave (it did, over and over). It starts afresh every 10 minutes, or when the screen changes size
+    const now = Date.now(), size = `${this.box.clientWidth}x${this.box.clientHeight}`;
+    if (this.widest && this.widest.size === size && now - this.widest.at < 600_000) all = [Math.min(all[0], this.widest.b[0]), Math.min(all[1], this.widest.b[1]), Math.max(all[2], this.widest.b[2]), Math.max(all[3], this.widest.b[3])];
+    this.widest = { b: all, size, at: this.widest?.size === size && now - this.widest.at < 600_000 ? this.widest.at : now };
     const k = this.o.scale, half = this.pinSize(false).h / 2 + 6 * k;
     const w = this.box.clientWidth, h = this.box.clientHeight;
     const fit = (p: Pad): Pad => {
@@ -290,13 +381,13 @@ export class MapEngine {
   // where people live and where the leads are, the two ridges as gentle relief, the region and municipal borders, all
   // under a near-black, quiet lake; then the highways, the labels and the pins.
   private style() {
-    const k = this.o.scale;
-    const z = (a: number, b: number) => ['interpolate', ['linear'], ['zoom'], 7, a * k, 11, b * k];
     return {
       version: 8, glyphs: GLYPHS,
       sources: {
         // 5680 (REQ-676): the streets, water, parks and names are OpenStreetMap's own (OpenFreeMap vector tiles), so a city and a street sit where they are
-        ...(this.tileUrl ? { ofm: { type: 'vector', url: this.tileUrl, attribution: '' } } : {}),
+        // they are added by addStreets once their host answers; base and hwy are the site's own simple map for the time before
+        base: { type: 'geojson', data: BASEMAP, attribution: '' },
+        hwy: { type: 'geojson', data: HIGHWAYS, attribution: '' },
         land: { type: 'geojson', data: REGIONS, attribution: '' },
         // where the photo pins, home base and the fleet's cars sit: invisible, so the labels make room for them (Release 25)
         blockers: { type: 'geojson', data: EMPTY },
@@ -313,7 +404,15 @@ export class MapEngine {
         trail: { type: 'geojson', data: EMPTY },
         zone: { type: 'geojson', data: EMPTY }
       },
-      layers: ([
+      layers: (this.layers() as unknown as Array<{ source?: string }>).filter((l) => l.source !== 'ofm')
+    };
+  }
+  /** Every layer in drawing order, the street tiles' too. */
+  private layers() {
+    const k = this.o.scale;
+    const z = (a: number, b: number) => ['interpolate', ['linear'], ['zoom'], 7, a * k, 11, b * k];
+    const line = { 'line-join': 'round', 'line-cap': 'round' };
+    return [
         // the land round the GTA: a deep slate; the GTA's municipalities a shade lighter, so the region reads at a glance
         { id: 'land', type: 'background', paint: { 'background-color': '#11161f' } },
         { id: 'gta', type: 'fill', source: 'land', filter: ['==', ['get', 'k'], 'muni'], paint: { 'fill-color': '#161d29', 'fill-antialias': false } },
@@ -336,6 +435,12 @@ export class MapEngine {
           paint: { 'line-color': '#55678a', 'line-width': z(1.1, 1.6), 'line-opacity': 0.8 } },
         // the water, parks and streets: OpenStreetMap through OpenFreeMap, drawn as a city at night (REQ-676): near black water with
         // a fine shore glow, dark parks, the street grid in cool grey, the arterials brighter, the highways in warm light
+        { id: 'b-water', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'fill-color': '#07090e' } },
+        { id: 'b-shore', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'line-color': '#334560', 'line-width': 0.9 * k, 'line-opacity': 0.85 } },
+        { id: 'b-road', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'road'], layout: line, paint: { 'line-color': '#6e5a3c', 'line-width': z(0.7, 1.1), 'line-opacity': 0.5 } },
+        { id: 'b-arterial', type: 'line', source: 'land', filter: ['==', ['get', 'k'], 'arterial'], layout: line, paint: { 'line-color': '#5d6a82', 'line-width': z(0.7, 1.3), 'line-opacity': 0.6 } },
+        { id: 'b-hwy-glow', type: 'line', source: 'hwy', layout: line, paint: { 'line-color': '#f59e0b', 'line-width': z(5, 8), 'line-blur': z(4, 6), 'line-opacity': 0.09 } },
+        { id: 'b-hwy', type: 'line', source: 'hwy', layout: line, paint: { 'line-color': '#b8925a', 'line-width': z(1, 1.8), 'line-opacity': 0.8 } },
         { id: 'water', type: 'fill', source: 'ofm', 'source-layer': 'water', paint: { 'fill-color': '#07090e', 'fill-antialias': true } },
         { id: 'waterway', type: 'line', source: 'ofm', 'source-layer': 'waterway', minzoom: 9, paint: { 'line-color': '#0b1019', 'line-width': 1 * k } },
         { id: 'shore-glow', type: 'line', source: 'ofm', 'source-layer': 'water', paint: { 'line-color': '#24344d', 'line-width': 4 * k, 'line-blur': 4 * k, 'line-opacity': 0.5 } },
@@ -393,6 +498,14 @@ export class MapEngine {
           layout: { 'symbol-placement': 'line', 'symbol-spacing': 420 * k, 'text-field': ['coalesce', ['get', 'ref'], ['get', 'name']], 'text-font': ['noto-medium'], 'text-size': 10 * k,
             'text-letter-spacing': 0.08, 'text-padding': 8 * k, 'text-allow-overlap': false },
           paint: { 'text-color': '#a08660', 'text-halo-color': '#0f131a', 'text-halo-width': 2 * k, 'text-opacity': 0.85 } },
+        { id: 'b-cities', type: 'symbol', source: 'base', filter: ['==', ['get', 'k'], 'city'],
+          layout: { 'text-field': ['get', 'name'], 'text-font': ['noto-medium'], 'text-size': ['match', ['get', 'rank'], 1, 16 * k, 13 * k], 'symbol-sort-key': ['get', 'rank'],
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': this.o.tv ? 2.9 : 2.4, 'text-letter-spacing': 0.18, 'text-transform': 'uppercase', 'text-padding': 4 * k },
+          paint: { 'text-color': '#c3cee0', 'text-halo-color': '#0b0e14', 'text-halo-width': 1.6 * k } },
+        { id: 'b-towns', type: 'symbol', source: 'land', filter: ['==', ['get', 'k'], 'town'], minzoom: 7,
+          layout: { 'text-field': ['get', 'name'], 'text-font': ['noto-regular'], 'text-size': 11.5 * k, 'symbol-sort-key': ['get', 'rank'],
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 2.2, 'text-letter-spacing': 0.16, 'text-transform': 'uppercase', 'text-padding': 4 * k },
+          paint: { 'text-color': '#8f9cb3', 'text-halo-color': '#0b0e14', 'text-halo-width': 1.4 * k } },
         { id: 'cities', type: 'symbol', source: 'ofm', 'source-layer': 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
           layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['noto-medium'], 'text-size': ['match', ['get', 'class'], 'city', 15 * k, 12 * k], 'symbol-sort-key': ['coalesce', ['get', 'rank'], 50],
             // far enough out to clear a photo pin on the city's spot (a home-city lead sits exactly there)
@@ -419,8 +532,7 @@ export class MapEngine {
         { id: 'pin-block', type: 'symbol', source: 'blockers',
           layout: { 'icon-image': ['get', 'i'], 'icon-size': ['get', 's'], 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': 2 * k },
           paint: { 'icon-opacity': 0 } }
-      ] as unknown as Array<{ source?: string }>).filter((l) => this.tileUrl || l.source !== 'ofm')
-    };
+    ];
   }
   // ---------------------------------------------------------------- pointer: a dot's card, a cluster opens
   private wire() {
@@ -429,16 +541,27 @@ export class MapEngine {
     map.on('mousemove', 'pin', (e: any) => { map.getCanvas().style.cursor = 'pointer'; const id = e.features?.[0]?.properties?.id; if (id) this.ev.hover(String(id), at(e)); });
     map.on('mouseleave', 'pin', () => { map.getCanvas().style.cursor = ''; this.ev.hover(null, null); });
     map.on('click', (e: any) => {
-      const f = map.queryRenderedFeatures(e.point, { layers: ['pin', 'cluster'] })[0];
+      const r = e.originalEvent?.pointerType === 'touch' || (e.originalEvent?.pointerType === undefined && matchMedia('(pointer: coarse)').matches) ? TOUCH_PX : MOUSE_PX;
+      const near = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: ['pin', 'cluster'] }) as any[];
+      const f = nearest(near.map((x) => { const q = map.project(x.geometry.coordinates); return { x: q.x as number, y: q.y as number, f: x }; }), e.point.x, e.point.y)?.f;
       if (!f) { if (this.spider) { this.spider = null; this.syncPins(true); } return this.ev.select(null, null); }
       if (f.properties?.cluster === 1) { this.open(String(f.properties.key)); return; }
-      this.ev.select(String(f.properties.id), at(e));
+      const id = String(f.properties.id);
+      this.ev.select(id, this.spotOf(id) ?? at(e));
     });
     map.on('mouseenter', 'cluster', () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'cluster', () => { map.getCanvas().style.cursor = ''; });
-    map.on('movestart', (e: any) => { if (e?.originalEvent) this.held = true; this.ev.moved(); });
+    map.on('movestart', (e: any) => { if (e?.originalEvent) this.held = true; });
     // the bubbles regroup when the zoom settles (a bubble splits as you zoom in)
-    map.on('zoomend', () => this.syncPins());
+    map.on('zoomend', () => { this.syncPins(); if (this.lastCars.length > 1) this.syncCars(); });
+    map.on('move', () => this.ev.moved());
+    // REQ-1305: the graphics taken away (a laptop's sleep, a driver reset): MapLibre draws again when the browser gives them
+    // back; when it does not within 4 seconds the caller switches to the Canvas map
+    // (until then the map has no style: nothing may touch it, so this.map is null meanwhile)
+    map.on('webglcontextlost', () => { this.map = null; clearTimeout(this.lostT); this.lostT = setTimeout(() => this.ev.lost?.(), 4000); });
+    map.on('webglcontextrestored', () => { clearTimeout(this.lostT); map.once('style.load', () => { if (this.dead) return; this.map = map; this.pinsKey = ''; this.render(); }); });
+    // nothing moves while the map is scrolled out of sight
+    if (typeof IntersectionObserver !== 'undefined') { this.seenBy = new IntersectionObserver((x) => { this.onScreen = !!x[x.length - 1]?.isIntersecting; }); this.seenBy.observe(this.box); }
     map.on('moveend', () => this.layout());
     map.on('resize', () => this.layout());
   }
@@ -504,7 +627,7 @@ export class MapEngine {
   private syncPins(force = false) {
     const zoom = this.map.getZoom();
     if (this.spider && Math.abs(this.spider.zoom - zoom) > 0.4) this.spider = null;
-    const key = JSON.stringify([this.hqAt, Math.round(zoom * 20), this.spider?.ids.length ?? 0, this.lastPins.map((p) => [p.id, p.lng, p.lat, p.colour, p.hot, p.live, p.lead, p.photo?.src ?? p.photo?.initial ?? ''])]);
+    const key = JSON.stringify([this.hqAt, Math.round(zoom * 20), this.spider?.ids.length ?? 0, this.lastPins.map((p) => [p.id, p.lng, p.lat, p.colour, p.hot, p.live, p.lead, p.photo?.src ?? p.photo?.initial ?? '', p.who, p.stage])]);
     this.where = new Map(this.lastPins.map((p) => [p.id, [p.lng, p.lat] as [number, number]]));
     this.box.dataset.pins = String(this.lastPins.length);
     if (key === this.pinsKey && !force) return;
@@ -527,6 +650,8 @@ export class MapEngine {
     this.bubbles = new Map(grouped.clusters.map((c) => [c.key, c]));
     const pos = (p: PinSpec): [number, number] => at.get(p.id) ?? [p.lng, p.lat];
     const lone = this.lastPins.filter((p) => alone.has(p.id)).map((p) => ({ ...p, lng: pos(p)[0], lat: pos(p)[1] }));
+    this.drawn = new Map(lone.map((p) => [p.id, [p.lng, p.lat]]));
+    this.anyLive = lone.some((p) => p.live && !p.photo);
     const dots = lone.filter((p) => !p.photo), photos = lone.filter((p) => p.photo);
     this.box.dataset.photos = String(photos.length);
     this.box.dataset.clusters = String(grouped.clusters.length);
@@ -538,6 +663,7 @@ export class MapEngine {
     this.map.getSource('arcs').setData({ type: 'FeatureCollection', features: to.map((q) => ({
       type: 'Feature', geometry: { type: 'LineString', coordinates: arc(hq!, q) }, properties: {} })) });
     this.box.dataset.arcs = String(to.length);
+    this.anyArc = to.length > 0;
     this.map.getSource('pins').setData({ type: 'FeatureCollection', features: dots.map((p) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
       properties: { id: p.id, colour: p.colour, stage: p.stage, hot: p.hot ? 1 : 0, live: p.live ? 1 : 0, who: p.who, known: p.known ? 1 : 0, named: p.hot || (p.lead && p.known) ? 1 : 0 }
@@ -566,7 +692,7 @@ export class MapEngine {
         el.className = 'lm-ph';
         el.tabIndex = this.o.tv ? -1 : 0;
         el.setAttribute('role', 'button');
-        const id = p.id, spot = (): Spot => { const r = el.getBoundingClientRect(), b = this.box.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height, bw: b.width, bh: b.height }; };
+        const id = p.id, spot = () => this.elSpot(el);
         el.addEventListener('mouseenter', () => this.ev.hover(id, spot()));
         el.addEventListener('mouseleave', () => this.ev.hover(null, null));
         el.addEventListener('focus', () => this.ev.hover(id, spot()));
@@ -613,16 +739,26 @@ export class MapEngine {
     const map = this.map;
     if (!map) return;
     const boxes: Box[] = [];
+    for (const [id, v] of this.cars) if (!this.openYard.includes(id)) v.marker.setOffset([0, 0]);
     for (const [id, v] of this.photos) { const pt = map.project([v.lng, v.lat]); boxes.push({ id, x: pt.x, y: pt.y, w: v.w, h: v.h }); }
+    for (const id of this.openYard) { const v = this.cars.get(id); if (v) { const pt = map.project([v.lng, v.lat]); boxes.push({ id: `car:${id}`, x: pt.x, y: pt.y, w: 34 * this.o.scale, h: 34 * this.o.scale }); } }
     const hqPx = 30 * this.o.scale;
-    if (this.hqAt) { const pt = map.project(this.hqAt); boxes.push({ id: 'home-base', x: pt.x, y: pt.y, w: hqPx, h: hqPx, fixed: true }); }
+    if (this.hqAt) {
+      const pt = map.project(this.hqAt), k = this.o.scale;
+      const near = [...[...this.bubbles.values()].map((c) => ({ ll: [c.lng, c.lat] as [number, number], r: (c.n >= 40 ? 19 : c.n >= 10 ? 16 : 13) * k })), ...[...this.drawn].filter(([id]) => !this.photos.has(id)).map(([, ll]) => ({ ll, r: 7 * k })), ...this.yardList.map((y) => ({ ll: [y.lng, y.lat] as [number, number], r: 17 * k }))]
+        .map(({ ll, r }) => ({ ...map.project(ll), r })).filter((o) => Math.hypot(o.x - pt.x, o.y - pt.y) < hqPx * 4);
+      const off = aside(pt.x, pt.y, hqPx, near.map(({ x, y, r }) => ({ x, y, r })));
+      this.hq?.marker.setOffset(off);
+      boxes.push({ id: 'home-base', x: pt.x + off[0], y: pt.y + off[1], w: hqPx, h: hqPx, fixed: true });
+    }
     const at = separate(boxes, 8 * this.o.scale);
     const leaders: unknown[] = [];
     let moved = 0;
     for (const b of boxes) {
-      const v = this.photos.get(b.id), to = at.get(b.id)!;
+      const to = at.get(b.id)!, dx = to.x - b.x, dy = to.y - b.y;
+      if (b.id.startsWith('car:')) { this.cars.get(b.id.slice(4))?.marker.setOffset([dx, dy]); continue; }
+      const v = this.photos.get(b.id);
       if (!v) continue;
-      const dx = to.x - b.x, dy = to.y - b.y;
       v.marker.setOffset([dx, dy]);
       if (Math.hypot(dx, dy) > 2) {
         moved++;
@@ -645,9 +781,9 @@ export class MapEngine {
     const el = document.createElement('div');
     el.className = 'lm-hq';
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', 'CarmaCars home base');
+    el.setAttribute('aria-label', `${BRAND.name} home base`);
     el.style.setProperty('--s', `${30 * this.o.scale}px`);
-    el.innerHTML = '<span class="lm-hq__pulse" aria-hidden="true"></span><span class="lm-hq__mark" aria-hidden="true">C</span>';
+    el.innerHTML = `<span class="lm-hq__pulse" aria-hidden="true"></span><span class="lm-hq__mark" aria-hidden="true">${BRAND.initial}</span>`;
     this.hq = { marker: new this.ml.Marker({ element: el, anchor: 'center' }).setLngLat(at).addTo(this.map), key };
     this.layout();
   }
@@ -659,7 +795,7 @@ export class MapEngine {
     let step = -1, last = 0;
     const tick = (t: number) => {
       if (this.dead || !this.map) return;
-      if (t - last > 70) {
+      if (t - last > 70 && this.anyArc && this.onScreen) {
         last = t;
         const n = Math.floor(t / 70) % seq.length;
         if (n !== step) { step = n; this.map.setPaintProperty('arc-dash', 'line-dasharray', seq[n]); }
@@ -692,7 +828,7 @@ export class MapEngine {
     let last = 0;
     const step = (t: number) => {
       if (this.dead || !this.map) return;
-      if (t - last > 80) {
+      if (t - last > 80 && this.anyLive && this.onScreen) {
         last = t;
         const s = (Math.sin((t / 4000) * Math.PI * 2) + 1) / 2;
         this.map.setPaintProperty('pin-breath', 'circle-radius', (8 + 7 * s) * k);
@@ -706,35 +842,46 @@ export class MapEngine {
   // ---------------------------------------------------------------- the fleet (once trackers report)
   private syncCars() {
     const seen = new Set<string>();
-    for (const s of this.lastCars) {
+    // REQ-1305: cars parked at one yard covered each other: they gather into one count, and a press opens them
+    const zoom = this.map.getZoom(), g = yards(this.lastCars, 512 * 2 ** zoom, 34 * this.o.scale, this.openYard, this.selCar);
+    for (const s of g.alone) {
       seen.add(s.id);
       let v = this.cars.get(s.id);
       if (!v) {
-        const el = document.createElement('div');
-        el.className = 'lm-car';
-        el.setAttribute('role', 'img');
-        el.innerHTML = `<span class="lm-car__arrow" aria-hidden="true"></span><span class="lm-car__body" aria-hidden="true">${s.photo ? `<img alt="" src="${encodeURI(s.photo)}" decoding="async">` : `<span class="lm-car__shape">${CAR_SILHOUETTE}</span>`}</span>`;
-        // Fleet tracking (0400): a car can be chosen (a button then, for the keyboard too)
-        if (this.ev.car) {
-          const id = s.id;
-          el.setAttribute('role', 'button'); el.tabIndex = 0; el.classList.add('lm-car--pick');
-          el.addEventListener('click', (e) => { e.stopPropagation(); this.ev.car?.(id); });
-          el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.ev.car?.(id); } });
-        }
+        const el = carEl(s, this.ev);
         const marker = new this.ml.Marker({ element: el, anchor: 'center' }).setLngLat([s.lng, s.lat]).addTo(this.map);
         v = { el, marker, lng: s.lng, lat: s.lat, anim: 0 };
         this.cars.set(s.id, v);
       }
-      v.el.style.setProperty('--c', s.colour);
-      v.el.style.setProperty('--h', `${s.heading ?? 0}deg`);
-      v.el.classList.toggle('lm-car--still', s.heading === null);
-      v.el.classList.toggle('lm-car--sel', s.id === this.selCar);
-      v.el.setAttribute('aria-label', s.label);
+      dressCar(v.el, s, s.id === this.selCar);
       if (v.lng !== s.lng || v.lat !== s.lat) this.glide(v, s.lng, s.lat);
     }
     for (const [id, v] of this.cars) if (!seen.has(id)) { cancelAnimationFrame(v.anim); v.marker.remove(); this.cars.delete(id); }
+    const keep = new Set(g.yards.map((y) => y.key));
+    for (const [key, m] of this.yardEls) if (!keep.has(key)) { m.remove(); this.yardEls.delete(key); }
+    for (const y of g.yards) {
+      if (this.yardEls.has(y.key)) { this.yardEls.get(y.key).setLngLat([y.lng, y.lat]); continue; }
+      const el = yardEl(y.ids.length, () => this.pressYard(y.key));
+      this.yardEls.set(y.key, new this.ml.Marker({ element: el, anchor: 'center' }).setLngLat([y.lng, y.lat]).addTo(this.map));
+    }
+    this.yardList = g.yards;
     this.layout();
     this.box.dataset.cars = String(this.lastCars.length);
+    this.box.dataset.yards = String(g.yards.length);
+  }
+  private yardEls = new Map<string, MlMarker>();
+  private yardList: Array<{ key: string; ids: string[]; lng: number; lat: number }> = [];
+  private openYard: string[] = [];
+  /** A yard was pressed: zoom in while that parts its cars, else lay them side by side. */
+  private pressYard(key: string) {
+    const y = this.yardList.find((q) => q.key === key);
+    if (!y) return;
+    this.held = true;
+    const at = this.lastCars.filter((c) => y.ids.includes(c.id));
+    const z = splitZoom(at.map((c) => ({ id: c.id, lng: c.lng, lat: c.lat, hot: false, score: 0, colour: '' })), this.map.getZoom(), 14, () => 34 * this.o.scale);
+    this.openYard = z === null ? y.ids : [];
+    this.map.easeTo({ center: [y.lng, y.lat], zoom: z === null ? Math.max(12, this.map.getZoom()) : z + 0.2, duration: reduced() ? 0 : 600 });
+    this.syncCars();
   }
 
   /** The labels' keep-out squares: every photo pin (where it is drawn, once moved aside), home base and car, at its size on screen. */

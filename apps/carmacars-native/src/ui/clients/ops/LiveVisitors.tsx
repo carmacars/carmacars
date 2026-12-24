@@ -27,7 +27,7 @@ export function liveKind(v: Visitor): { key: 'chat' | 'form' | 'draft' | 'known'
 }
 const sourceOf = (v: Visitor) => v.utm_source || v.referrer || (v.from_ad ? 'an ad' : 'direct');
 
-export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va'; inVisitors?: boolean; openId?: string }> = ({ p, ctx }) => {
+export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va'; inVisitors?: boolean; openId?: string; /** REQ-1305: opened from the map's Chat */ openChat?: boolean }> = ({ p, ctx }) => {
   const { liveRead } = useOps();
   const inVisitors = p.inVisitors ?? false;
   const portal = p.portal;
@@ -123,7 +123,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
         {cfg.is_admin && portal === 'admin' ? <Lnk label="Signal settings" testID="signal-settings-link" onPress={() => ctx.open('/admin/live/signals')} /> : null}
         <Small>Updated {clock(data.at)}</Small>
         {!rows.length ? <Small>{data.now.length ? (only && !kind && !city && !source ? 'No hot or warm visitor right now.' : 'Nobody matches these filters right now.') : 'Nobody right now. Visitors who accepted analytics, known customers on their booking pages and anyone in a chat appear here.'}</Small>
-          : rows.map((v) => <VisitorRow key={v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh} inVisitors={inVisitors} contact={contact} openHref={ctx.open} />)}
+          : rows.map((v) => <VisitorRow key={v.id} write={!!p.openChat && p.openId === v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh} inVisitors={inVisitors} contact={contact} openHref={ctx.open} />)}
       </Card>
       <Card testID="hot-today">
         <H3>Hot visitors today</H3>
@@ -198,13 +198,13 @@ function SignalBadge({ s }: { s: Signal }) {
   return <View testID="signal-badge" accessibilityLabel={st > 0 ? `${s.label}, ${STRENGTH_WORDS[st]} signal` : s.label}><Tag tone={st >= 3 ? 'red' : st === 2 ? 'amber' : 'light'} label={`${st > 0 ? `${'●'.repeat(st)}${'○'.repeat(3 - st)} ` : ''}${s.label}`} /></View>;
 }
 
-function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, openHref }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
-  inVisitors?: boolean; contact?: boolean; openHref: (h: string) => void }) {
+function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, openHref, write = false }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
+  inVisitors?: boolean; contact?: boolean; openHref: (h: string) => void; /** opens with the message box */ write?: boolean }) {
   const { liveRead, liveDo } = useOps();
   const [detail, setDetail] = useState<SessionDetail | null>(null);
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState(write && !v.chat);
   const [naming, setNaming] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (write ? (v.suggested?.message ?? '').replaceAll('{staff}', cfg.me ?? '') : ''));
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
