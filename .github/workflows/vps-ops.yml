@@ -492,8 +492,9 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          for c in $(docker ps --format '{{.Names}}' | grep -i rest); do echo "== $c"; docker logs -t --since 2026-12-23T23:40:00Z "$c" 2>&1 | grep -E 'Schema cache queried|Failed to load|reconnect' | cut -c1-110 | tail -14; docker logs --since 2026-12-23T23:40:00Z "$c" 2>&1 | grep -c PGRST002; done
-          P "select count(*) from pg_attrdef where adrelid='public.program_settings'::regclass"
+          docker logs -t --since 2026-12-24T01:14:15Z --until 2026-12-24T01:14:50Z supabase-db 2>&1 | grep -E 'duration|cancel|terminat|deadlock|still waiting|^[^ ]+ .*(STATEMENT|CONTEXT)' | cut -c12-330 | sed -E "s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/EMAIL/g; s/'[^']*'/'x'/g; s/[0-9]{5,}/N/g" | cut -c1-230 | tail -45
+          P "select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated','authenticator')"
+          P "show log_lock_waits"
           echo "== done"
           REMOTE
   db-explain:
