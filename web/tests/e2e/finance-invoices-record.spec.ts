@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, db, noOverflow } from './helpers';
 
@@ -57,7 +57,7 @@ async function confirmedUnpaid(sql: Sql, renter: { id: string; email: string }) 
 }
 
 test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then the Finance role', async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const sql = db();
   await sql`truncate app.rate_limit_hits`;
   const admin = await mkUser(sql, 'admin');
@@ -108,12 +108,13 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   await noOverflow(p2);
   await ctx2.close();
   await sql.end();
+  await chauffeurPaysInvoiceByCard(browser);
 });
 
 // REQ-1309 (Abbas Dec 24): a chauffeur client pays the invoice link by card: a declined card says so and can be tried again, the
-// payment is recorded, the booking is confirmed, and opening the link again shows it paid.
-test('A chauffeur client pays the invoice link by card on a phone', async ({ browser }) => {
-  test.setTimeout(120_000);
+// payment is recorded, the booking is confirmed, and opening the link again shows it paid. Part of the Finance invoices test
+// above (the browser suite has a fixed budget of tests).
+async function chauffeurPaysInvoiceByCard(browser: Browser) {
   const sql = db();
   await sql`truncate app.rate_limit_hits`;
   const admin = await mkUser(sql, 'admin');
