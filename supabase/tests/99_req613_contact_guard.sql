@@ -37,3 +37,29 @@ select app.contact_refuse('fine') is null as dummy;
 select public.server_log_contact_block(test.id('cgx_staff'), 'chat', 'Not sent: the message has a phone number (416***99). Remove it.');
 select test.ok('a refusal the website caught is logged masked', exists (select 1 from contact_blocks where action = 'blocked' and kind = 'phone' and masked = '416***99'));
 select test.eq('a price change and a date are not numbers', coalesce(array_length(app.contact_leaks('+15 on 2026-12-04, total $4162345678.00 ref #4162345678'), 1), 0), 0);
+
+-- REQ-1095 (7535): "Our team is away" only after hours. The settings and the staff's last-seen times are put back after it.
+create temp table c1095_set as select id, opening_hours from program_settings;
+create temp table c1095_seen as select user_id, last_seen_at from chat_staff_prefs;
+update chat_staff_prefs set last_seen_at = now() - interval '2 days' where last_seen_at is not null;  -- nobody on shift
+update program_settings set opening_hours = '{"open": "09:00", "close": "18:00", "days": [1,2,3,4,5,6,7]}'::jsonb where id is not null;
+select test.eq('opening hours: a Saturday at 10:57 Toronto is open, 03:00 is not',
+  app.chat_open_now('2026-12-12 15:57:00+00') || ':' || app.chat_open_now('2026-12-12 08:00:00+00'), 'true:false');
+update program_settings set opening_hours = '{"open": "09:00", "close": "18:00", "days": [1,2,3,4,5,6,7], "always_open": true}'::jsonb where id is not null;
+select test.eq('always open settings never say away', app.chat_open_now('2026-12-12 08:00:00+00'), true);
+create function pg_temp.c1095_chat(p_vid text) returns text language sql as $$
+  select (public.server_chat_open(jsonb_build_object('vid', p_vid, 'page', '/how-it-works'), null)) ->> 'token' $$;
+-- in opening hours (any clock the test runs at), nobody on shift
+select public.server_chat_handoff(pg_temp.c1095_chat('00000000-0000-4000-8000-0000000c1095'), 'asked for a person', null, true);
+select test.eq('in opening hours the notice says a person will reply shortly, and the chat is not marked away',
+  (select m.body || '/' || c.offline from chat_messages m join chat_conversations c on c.id = m.conversation_id
+    where c.visitor_id = '00000000-0000-4000-8000-0000000c1095'::uuid and m.sender = 'system' and m.meta ? 'handoff'), 'A person will reply shortly./false');
+-- after hours: today is not one of the open days
+update program_settings set opening_hours = jsonb_build_object('open', '09:00', 'close', '18:00',
+  'days', to_jsonb(array_remove(array[1,2,3,4,5,6,7], extract(isodow from now() at time zone 'America/Toronto')::int))) where id is not null;
+select public.server_chat_handoff(pg_temp.c1095_chat('00000000-0000-4000-8000-0001000c1095'), 'asked for a person', null, true);
+select test.ok('after hours the notice says the team is away and a person will follow up',
+  (select m.body like 'Our team is away right now, and a person will follow up%' and c.offline from chat_messages m join chat_conversations c on c.id = m.conversation_id
+    where c.visitor_id = '00000000-0000-4000-8000-0001000c1095'::uuid and m.sender = 'system' and m.meta ? 'handoff'));
+update program_settings p set opening_hours = z.opening_hours from c1095_set z where p.id = z.id;
+update chat_staff_prefs p set last_seen_at = z.last_seen_at from c1095_seen z where p.user_id = z.user_id;

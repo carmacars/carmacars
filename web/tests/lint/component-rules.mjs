@@ -17,6 +17,9 @@
 //   car-filter   a staff list whose rows show a car without the car filter (REQ-1356: whose car, make, model, class). A <Table>
 //                and SortedItems bring it; any other list is drawn by CarItems with a CarBar above it (portal-ui/SortedList.tsx), or
 //                says why not: {/* cars: why */ rows.map(...)} (one owner's cars, one booking, a form). No baseline.
+//   client-value a page or part without 'use client' that imports a list, a string or a helper function from a 'use client' file.
+//                On the server it is a reference, not the value: the page breaks (Dec 24: Our claims broke on every claim, and the
+//                build and the types were fine). Keep the value in a plain .ts file. No baseline: never allowed.
 // A line (or the line above it) with "adaptive-allow" and a reason is let through (a table that scrolls inside its own
 // box, an art asset). component-rules.baseline.json holds what existed on Dec 21 2026; it may only shrink:
 //   node tests/lint/component-rules.mjs            fails on any breach not in the baseline
@@ -191,10 +194,30 @@ export function fixedWidths(src, kind) {
   return out;
 }
 
+const IS_CLIENT = /^\s*(?:\/\/.*\n\s*|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/;
+/** The values (not components, not types) a server file imports from 'use client' files. read(path) gives a file's text or null. */
+export function clientValues(rel, src, read) {
+  if (IS_CLIENT.test(src)) return [];
+  const out = [];
+  for (const m of src.matchAll(/import\s+\{([^}]+)\}\s+from\s+'((?:@\/|\.)[^']+)'/g)) {
+    const at = m[2].startsWith('@/') ? `src/${m[2].slice(2)}` : join(dirname(rel), m[2]);
+    const from = ['.tsx', '.ts', '/index.tsx', '/index.ts'].map((e) => read(at + e)).find((x) => x != null);
+    if (!from || !IS_CLIENT.test(from)) continue;
+    for (const raw of m[1].split(',')) {
+      const n = raw.trim().split(/\s+as\s+/)[0];
+      if (!n || n.startsWith('type ') || /^[A-Z]\w*[a-z]/.test(n) || new RegExp(`export (type|interface) ${n}\\b`).test(from)) continue;
+      out.push(n);
+    }
+  }
+  return out;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const byName = new Map(); // component name -> files
   const found = new Map(); // key -> [{ where, text }]
   const nested = [], unordered = [], carless = [];
+  const refs = [];
+  const read = (p) => { const f = join(WEB, p); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
   const add = (k, w) => found.set(k, [...(found.get(k) ?? []), w]);
   for (const f of walk(join(WEB, 'src'), '.tsx')) {
     const rel = relative(WEB, f);
@@ -202,6 +225,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const l of dialogsInP(src, rel)) nested.push(`${rel}:${l}`);
     if (STAFF_LIST.test(rel) && !NOT_PORTAL.test(rel) && !NOT_STAFF_LIST.test(rel)) for (const b of unfilteredCarLists(src, rel)) carless.push(`${rel}:${b.line}  ${b.text}`);
     if (PORTAL.test(rel) && !NOT_PORTAL.test(rel)) for (const b of unorderedLists(src, rel)) unordered.push(`${rel}:${b.line}  ${b.text}`);
+    for (const n of clientValues(rel, src, read)) refs.push(`${rel}: ${n}`);
     if (!ROUTE.test(basename(f))) for (const n of new Set(componentNames(src, rel))) byName.set(n, [...(byName.get(n) ?? []), rel]);
     if (!WIDTH_EXEMPT.test(rel)) for (const b of fixedWidths(src, 'tsx')) add(`${rel}|fixed-width|${createHash('sha1').update(b.text).digest('hex').slice(0, 12)}`, { where: `${rel}:${b.line}`, text: b.text });
   }
@@ -224,6 +248,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (nested.length) { console.error(`${nested.join('\n')}\n\ncomponent-rules: a dialog inside a paragraph (dialog-in-p). Make the <p> a <div>.`); process.exit(1); }
   if (carless.length) { console.error(`${carless.join('\n')}\n\ncomponent-rules: a staff list that shows a car without the car filter, and no reason (car-filter). See the top of this file.`); process.exit(1); }
   if (unordered.length) { console.error(`${unordered.join('\n')}\n\ncomponent-rules: a list with neither a newest-first order nor a reason (list-order). See the top of this file.`); process.exit(1); }
+  if (refs.length) { console.error(`${refs.join('\n')}\n\ncomponent-rules: a server file imports a value from a 'use client' file (client-value). Move the value to a plain .ts file.`); process.exit(1); }
   const fresh = [...found].filter(([k, v]) => count(k, v) > (base[k] ?? 0));
   if (fresh.length) {
     for (const [k, v] of fresh) console.error(`${v.map((b) => b.where).join(' | ')}  ${k.startsWith('owner|') ? 'owner' : 'fixed-width'}  ${v[0].text}`);

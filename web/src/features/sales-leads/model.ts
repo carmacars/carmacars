@@ -270,3 +270,6 @@ export function movedLeads(base: string, sp: Record<string, string | string[] | 
   const s = q.toString();
   return s ? `${base}?${s}` : base;
 }
+
+/** The form that assigns ticked leads in bulk: the server list ties its tick boxes to it by this id. */
+export const BULK_FORM = 'sl-bulk';

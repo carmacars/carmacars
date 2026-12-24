@@ -13,8 +13,8 @@ import { requireOwner } from '@/server/owner/data';
 import { viewAs } from '@/server/view-as';
 import { PackageSignForm } from '@/features/signing/PackageSignForm';
 import { partnerSignBooking } from '@/server/actions/partner-portal';
-import { PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
-import { AgreementFileForm, AvailabilityWayForm, availabilityWords, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
+import { availabilityWords, PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
+import { AgreementFileForm, AvailabilityWayForm, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Partner desk', path: '/owner/partner', noindex: true, description: 'Your cars and prices, availability, rules, insurance and agreements.' });

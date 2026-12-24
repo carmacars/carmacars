@@ -569,7 +569,8 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'staff_phone_line_secrets',
                             -- the weekly web presence job (5825, REQ-665): its run rows and work log, written by the job and by
                             -- app.web_presence_save, which logs each outcome in audit_log; no money, pricing or status (targets are audited)
-                            'web_presence_runs', 'web_presence_log',
+                            -- the monthly report (7545) is a copy of those figures; web_phrase_answers' runs are logged in audit_log
+                            'web_presence_runs', 'web_presence_log', 'web_presence_months', 'web_phrase_answers',
                             -- crawler answers per minute (6020, REQ-785): counts written only by app.heal_agent_crawl every minute; no
                             -- money, pricing or status (the incidents they raise are audited by self-healing)
                             'crawler_minutes',
