@@ -93,3 +93,35 @@ select test.eq('the To do is done, the asker is alerted, the history names who a
 select test.eq('Sales asks again and the Admin declines with a reason', (select app.deposit_waive_decide(test.id('wd_admin'), jsonb_build_object('request',
   test.wd_ask('{"booking": "CC-WD4", "reason": "The rest too please"}') ->> 'id', 'approve', false, 'reason', 'The renter pays the rest')) ->> 'status'), 'declined');
 select test.eq('declined: nothing more waived', app.deposit_state((test.wd('CC-WD4')).id) ->> 'required_cents', '40000');
+
+-- 6. 7500 (REQ-726): what staff accepted below the 2x rule is waived by itself once the car went out; what is still to be paid is not
+select test.mk_vehicle('WDS' || i, 'wd_o') from generate_series(1, 6) i;
+set session_replication_role = replica;
+insert into bookings (booking_number, vehicle_id, renter_id, owner_id, booking_type, status, pickup_at, return_at, handed_over_at, deposit_cents, deposit_pay_method, management_mode,
+  company_share_bps, original_return_at, billable_days, daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, overage_cents_per_km, rental_charge_cents, km_allowance_per_day, km_allowance_total, owner_visibility, rate_applied)
+select 'CC-WDS' || i, test.id('vehicle:WDS' || i), b.renter_id, b.owner_id, b.booking_type, (case i when 1 then 'returned' when 2 then 'confirmed' else 'on_rent' end)::booking_status,
+       now() - interval '3 days', now() + interval '3 days', case i when 2 then null when 3 then now() - interval '2 hours' else now() - interval '3 days' end, 30000, 'e_transfer', b.management_mode,
+       b.company_share_bps, now() + interval '3 days', 6, b.daily_rate_cents, b.weekend_rate_cents, b.weekly_rate_cents, b.monthly_rate_cents, b.overage_cents_per_km, b.rental_charge_cents, b.km_allowance_per_day, 6 * b.km_allowance_per_day, b.owner_visibility, b.rate_applied
+  from bookings b, generate_series(1, 6) i where b.booking_number = 'CC-WD2';
+insert into deposits (booking_id, amount_cents, method, paid_method, status, taken_at, captured_cents)
+select b.id, 30000, 'offline', case when b.booking_number = 'CC-WDS4' then 'cash' else 'e_transfer' end, 'captured', now() - interval '3 days', 30000 from bookings b where b.booking_number like 'CC-WDS%';
+insert into deposit_waive_requests (booking_id, reason, requested_by, status, decided_by, decided_at, decision_note)
+values ((test.wd('CC-WDS5')).id, 'Regular customer', test.id('wd_sales'), 'declined', test.id('wd_admin'), now(), 'The renter pays the rest');
+insert into tasks (queue, task_type, title, status, booking_id) values ('finance', 'etransfer_check', 'Check e-Transfer', 'open', (test.wd('CC-WDS6')).id);
+set session_replication_role = default;
+create temp table wd_mail as select count(*) n from notification_outbox;
+create temp table wd_short as select app.deposit_short_waive() r;
+select test.eq('REQ-726: waived on the returned booking and the cash one on the road; not before the pickup, not on the first day, not after an Admin declined, not with an e-Transfer to check',
+  (select string_agg((x ->> 'booking') || '=' || (x ->> 'waived_cents'), ',' order by x ->> 'booking') from wd_short, jsonb_array_elements(r) x where x ->> 'booking' like 'CC-WDS%'), 'CC-WDS1=30000,CC-WDS4=30000');
+select test.eq('...nothing is owed, the $300 taken stands and is not waived itself',
+  (select string_agg((s ->> 'owed_cents') || '/' || (s ->> 'taken_cents') || '/' || b.deposit_cents || '/' || (b.deposit_waived_at is null), ',' order by b.booking_number)
+     from bookings b, app.deposit_state(b.id) s where b.booking_number in ('CC-WDS1', 'CC-WDS4')), '0/30000/30000/true,0/30000/30000/true');
+select test.eq('...the others still owe the difference', (select string_agg(s ->> 'owed_cents', ',') from bookings b, app.deposit_state(b.id) s
+  where b.booking_number in ('CC-WDS2', 'CC-WDS3', 'CC-WDS5', 'CC-WDS6')), '30000,30000,30000,30000');
+select test.eq('...with the reason on the history (by the system) and in the audit log, and nothing sent',
+  (select note || '/' || actor_type from booking_events where booking_id = (test.wd('CC-WDS1')).id and kind = 'deposit_waived') || '/' ||
+  (select after ->> 'reason' from audit_log where action = 'deposit_waive' and entity_id = (test.wd('CC-WDS1')).id::text) || '/' ||
+  ((select count(*) from notification_outbox) - (select n from wd_mail)),
+  'Deposit waived in part: $300.00 of $600.00 (accepted below 2x by staff)/system/accepted below 2x by staff/0');
+select test.eq('...a second run waives nothing more', (select count(*) from jsonb_array_elements(app.deposit_short_waive()) x where x ->> 'booking' like 'CC-WDS%'), 0::bigint);
+select test.eq('...the job is the server''s only', has_function_privilege('authenticated', 'app.deposit_short_waive(timestamptz)', 'execute'), false);
