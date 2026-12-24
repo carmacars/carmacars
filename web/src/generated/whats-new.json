@@ -1271,7 +1271,8 @@
      "Shifts in the app: swipe through the week, one day at a time.",
      "Filters on Payments and reports work in the app.",
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
-     "Finance: a refused deposit hold is tried again by itself until the pickup."
+     "Finance: a refused deposit hold is tried again by itself until the pickup.",
+     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "renters": [
      "Your deposit hold goes on your saved card in one tap. No need to type it again."

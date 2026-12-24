@@ -7986,8 +7986,8 @@
   "status": "in progress",
   "asked": "Dec 7 2026 08:15 UTC, Abbas sent only the link https://www.instagram.com/p/DgRqoGtk8qH/ (60fps.design, \"1 gesture. 10 different responses\": pulling down on a list runs different actions in 10 iOS apps, for example new task in Clear, search in Bear). Coordinator read it as \"build our own version of this\", as with the earlier reel link.",
   "done_when": "PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.",
-  "reason": "web features/pull-refresh/lists.ts (this branch: Leads, Chats, renter My bookings and the staff To do, Bookings, Cars), PullToRefresh.tsx; app pull-actions.tsx on To do, Bookings, Cars and (this branch) the Leads, Messages and Trips tabs",
-  "test": ""
+  "reason": "web features/pull-refresh/lists.ts (this branch: Leads, Chats, renter My bookings and the staff To do, Bookings, Cars), PullToRefresh.tsx; app pull-actions.tsx on To do, Bookings, Cars and (this branch) the Leads, Messages and Trips tabs. Dec 24: tried in the exported app on 1...",
+  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-845); apps/carmacars-native/scripts/pull-tray-test.mjs"
  },
  {
   "id": "REQ-842",
@@ -11313,20 +11313,20 @@
   "id": "REQ-1251",
   "title": "App: pull to refresh on every page, smooth",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a tap test pulls every app screen.",
-  "reason": "apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/o...",
+  "reason": "",
   "test": "apps/carmacars-native/scripts/crash-test.mjs with --pull 1 (pulls every screen it opens and lists the ones that read nothing again)"
  },
  {
   "id": "REQ-1252",
   "title": "App: the cutout drive-off never moves the whole image",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "going back and tapping again leaves the cutout in place.",
-  "reason": "apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); Dec 23: tapped, back, tapped again 3 times, only the car moves and it starts from the same place; in TestFlight 1.0.32; done once its...",
+  "reason": "",
   "test": "apps/carmacars-native/scripts/drive-test.mjs (tap a card, back, tap again; the photo behind never moves)"
  },
  {

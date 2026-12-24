@@ -213,3 +213,11 @@ test('REQ-1190: a spoken quote shows what was found, and leaves out what was not
   const heard = extractSpoken('Quote for Sample Renter, pick up December 28 at 10 am, 5 days, total 450 dollars', new Date('2026-12-23T15:00:00Z'));
   assert.deepEqual(spokenFinds(heard), [['Renter', 'Sample Renter'], ['Pickup', '2026-12-28 10:00'], ['Return', '2027-01-02 10:00'], ['Days', '5'], ['Total', '$450.00']]);
 });
+
+test('REQ-845: a staff list has the pull-down shortcuts too, whichever way it was opened', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { pullListFor } = await import('../../../../web/src/features/pull-refresh/lists.ts');
+  for (const p of ['/staff', '/staff/bookings', '/staff/cars', '/staff/sales-leads']) assert.ok(pullListFor(p)?.actions.length, p);
+  assert.match(readFileSync(fileURLToPath(new URL('../ui/screen/portal-page.tsx', import.meta.url).href), 'utf8'), /given \?\? pullListFor\(base\)/);
+});
