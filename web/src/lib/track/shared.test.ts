@@ -79,6 +79,11 @@ test('REQ-1096 Lens rage click is three fast clicks close together', () => {
 test('REQ-1096 Lens copy is a picture: no script, no event attributes, and a bad batch is refused', () => {
   const out = sanitizeCopy('<p onclick="x()">Hi</p><script>alert(1)</script><a href="javascript:alert(1)">go</a><iframe src="//e"></iframe>');
   assert.ok(!/<script|onclick|javascript:|<iframe/i.test(out));
+  // REQ-1245: the page itself stays. The recorder puts a <base> first in every copy; it has no end tag, and taking it out took the whole page
+  const page = sanitizeCopy('<!doctype html><html><head><base href="https://carmacars.ca/"><meta charset="utf-8"><title>Cars</title></head><body><h1>Cars to rent</h1><embed src="x"><p>Pick one</p></body></html>');
+  assert.match(page, /<title>Cars<\/title><\/head><body><h1>Cars to rent<\/h1><p>Pick one<\/p><\/body><\/html>$/);
+  assert.ok(!/<base|<meta|<embed/.test(page));
+  assert.equal(sanitizeCopy('<p>a</p><me<base>ta http-equiv="refresh" content="0;url=//e"><p>b</p>'), '<p>a</p><p>b</p>');
   assert.equal(cleanLens({ sid: 'nope' }), null);
   assert.equal(cleanLens(null), null);
 });

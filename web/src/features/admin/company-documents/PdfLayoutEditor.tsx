@@ -64,7 +64,7 @@ export function PdfLayoutEditor({ document: documentId, version, signers, initia
   return (
     <div className="stack" data-testid="pdf-layout">
       {!readOnly && (<>
-        <p className="ad-actions">
+        <p className="adm-actions">
           <button type="button" className="btn btn--primary btn--sm" onClick={detect} data-testid="pdf-detect">Find the places to sign</button>
           <label className="field" style={{ flexDirection: 'row', gap: 'var(--s-2)', alignItems: 'center' }}><span className="label">Add for</span>
             <select className="select" value={who} onChange={(e) => setWho(Number(e.target.value))} data-testid="pdf-who">{signers.map((s, i) => <option key={i} value={i}>{s.name}</option>)}</select></label>
@@ -81,7 +81,7 @@ export function PdfLayoutEditor({ document: documentId, version, signers, initia
           onAdd={readOnly ? undefined : (k) => add(n + 1, k)} />))}</div>
       {!readOnly && (<>
         {problems.length > 0 && <p className="small muted" role="status" data-testid="pdf-problems">{problems.join(' ')}</p>}
-        <p className="ad-actions">
+        <p className="adm-actions">
           <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => save(false)} data-testid="pdf-save">Save the boxes</button>
           <button type="button" className="btn btn--primary btn--sm" disabled={pending || problems.length > 0} title={problems.length > 0 ? 'Fix what the layout check lists first' : undefined} aria-busy={pending || undefined} onClick={() => save(true)} data-testid="pdf-send">{pending ? 'Working' : 'Save and send for signing'}</button>
         </p>
@@ -121,7 +121,7 @@ function Page({ doc, n, boxes, signers, sel, readOnly, mine, onSelect, onPatch, 
             {!readOnly && sel === i && <span onPointerDown={drag(i, 'size')} aria-label="Resize" style={{ position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, background: COLORS[b.signer % COLORS.length], cursor: 'nwse-resize' }} />}
           </div>))}
       </div>
-      {onAdd && <p className="ad-actions small">Page {n}: add {KINDS.map((k) => <button key={k} type="button" className="btn btn--ghost btn--sm" onClick={() => onAdd(k)}>{BOX_LABEL[k]}</button>)}</p>}
+      {onAdd && <p className="adm-actions small">Page {n}: add {KINDS.map((k) => <button key={k} type="button" className="btn btn--ghost btn--sm" onClick={() => onAdd(k)}>{BOX_LABEL[k]}</button>)}</p>}
     </div>
   );
 }

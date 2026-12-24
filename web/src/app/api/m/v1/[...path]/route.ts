@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { API_PREFIX, APP_HEADER, VIEW_AS_HEADER, ROUTES, bearerOf, compareVersions, matchRoute, type RouteDef, type RouteId } from '@/features/mobile-api/contract';
+import { SKIN_HEADER, oldSkin } from '@/features/mobile-api/screen';
 import { parse } from '@/features/mobile-api/shape';
 import { answerOf, answerOfError, type Answer } from '@/features/mobile-api/respond';
 import { asMobileCall } from '@/server/mobile/context';
@@ -61,7 +62,7 @@ async function handle(req: Request, { params }: Params): Promise<Response> {
   const ctx = { user, token: user ? token! : '', params: m.params, query: new URL(req.url).searchParams, body, req } as Ctx<RouteId>;
   try {
     const out = await asMobileCall(ctx.token, () => (HANDLERS[m.id] as (c: Ctx<RouteId>) => Promise<unknown>)(ctx), preview || undefined);
-    return out instanceof Response ? out : json(answerOf(out));
+    return out instanceof Response ? out : json(answerOf(m.id === 'screen' && !req.headers.get(SKIN_HEADER) ? oldSkin(out) : out));
   } catch (e) {
     const a = answerOfError(e);
     // ids and the route only: never a body, an address or a name (docs/engineering-rules.md)

@@ -1,5 +1,5 @@
 import { useReducedMotion } from '@/ui/motion';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
@@ -19,7 +19,8 @@ import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 're
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
-import { useAnchor } from './anchors';
+import { formQuery, formStart, tickKey } from '@/logic/get-form';
+import { AnchorCtx, useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
@@ -27,7 +28,7 @@ import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth
 const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE3_CLIENTS, ...SLICE5_CLIENTS };
 
 // REQ-842: draws a portal page of the website from its own tree (ScreenDoc nodes). HTML elements are drawn by their tag
-// and the design kit's classes (the same names as web/src/styles: ad-head, pt-card, ad-tiles, ad-kv, ad-filters, ad-b,
+// and the design kit's classes (the same names as web/src/styles: adm-head, pt-card, adm-tiles, adm-kv, adm-filters, adm-b,
 // btn); tables become one card per row with each column's label; GET forms (search, filters) open the page with their
 // fields as the query. Client components are drawn by their registered counterparts (registry.ts). Layout only adapts
 // to the phone: every word, label, link and button of the page is drawn.
@@ -154,7 +155,11 @@ function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
     const href = n.a.href;
     return <Text accessibilityRole="link" style={[st, s.link]} onPress={() => ctx.open(href)}>{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
   }
-  return <Text style={st}>{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
+  // a chip keeps its colour in a line too: its white words stood on the card's white ("Coverage: not chosen yet", staff booking)
+  const fill = typeof m.v.backgroundColor === 'string' && m.v.backgroundColor !== 'transparent' ? m.v.backgroundColor : undefined;
+  if (fill) return <Text style={[st, { backgroundColor: fill }]}>{'\u00A0'}{n.kids.map((k, i) => <Inline key={i} n={k} />)}{'\u00A0'}</Text>;
+  // a small label after words has its margin on the site; in a line of text that is a space ("the carsample photos")
+  return <Text style={st}>{n.tag === 'small' || classes(n).includes('adm-flag') ? ' ' : null}{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
 }
 
 function inlineStyle(n: SNode): TextStyle {
@@ -165,8 +170,8 @@ function inlineStyle(n: SNode): TextStyle {
   if (n.t === 'el' && (n.tag === 'small' || c.includes('small'))) Object.assign(st, { fontSize: type.small.fontSize });
   if (n.t === 'el' && n.tag === 'code') st.fontFamily = 'Courier';
   if (c.includes('muted')) st.color = color.muted;
-  if (c.includes('ad-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
-  if (c.includes('ad-b')) return { ...st, fontFamily: font.semi };
+  if (c.includes('adm-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
+  if (c.includes('adm-b')) return { ...st, fontFamily: font.semi };
   return st;
 }
 
@@ -191,12 +196,14 @@ function Block({ n }: { n: SNode }) {
   const body = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={mh} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
   const inner = counted ? <CountCtx.Provider value={counted}>{body}</CountCtx.Provider> : body;
   // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
-  const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;
+  const id = el && typeof el.a?.id === 'string' && el.a.id ? el.a.id : null;
+  // a card's heading holds the id inside its head row: a mark beside it, which takes no room there
+  if (id && parent.row) return /^h[1-6]$/.test(el!.tag) ? <><AnchorPart id={id} mark />{inner}</> : inner;
   return id ? <AnchorPart id={id}>{inner}</AnchorPart> : inner;
 }
-function AnchorPart({ id, children }: { id: string; children: ReactNode }) {
+function AnchorPart({ id, mark, children }: { id: string; mark?: boolean; children?: ReactNode }) {
   const ref = useAnchor(id);
-  return <View ref={ref} collapsable={false}>{children}</View>;
+  return <View ref={ref} collapsable={false} style={mark ? s.anchorMark : null}>{children}</View>;
 }
 
 function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; inRow: boolean; even: boolean; cell: boolean }) {
@@ -204,6 +211,8 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const scope = useScope();
   if (n.t === 'text') return null;
   if (n.t === 'c') {
+    // the site's own filter form (dates, methods, reports): a GET form here too, or its button has nothing to send
+    if (n.c === 'components/GetForm.tsx#GetForm') return <GetForm n={{ t: 'el', tag: 'form', a: n.p as Record<string, never>, kids: n.kids ?? [] }} />;
     const C = clientFor(n.c);
     if (C) return <Part key={n.c} id={n.c}><C p={n.p} kids={n.kids} ctx={ctx} /></Part>;
     // the area maps of the Admin slices (src/ui/clients): children arrive already drawn
@@ -217,16 +226,18 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const tag = n.tag;
   // a page's own actions: one row that scrolls sideways, never three rows of buttons (REQ-998 design pass: Cars had six)
   if (c.some((x) => ACTION_ROWS.includes(x))) return (
-    <FadeRow style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></FadeRow>
+    <ActRow><Nodes nodes={n.kids} /></ActRow>
   );
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
   // unclassed <div> took its lead's full width and ran the words off the screen)
   const fit = [inRow ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
   const css = m && m.any ? [m.v, ...fit] : null;
+  const tick = tag === 'label' ? n.kids.find((k) => k.t === 'el' && k.tag === 'input' && (k.a?.type === 'checkbox' || k.a?.type === 'radio')) : undefined;
+  if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
-  if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
-  if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
+  if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} />;
+  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -245,7 +256,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (tag === 'p' || tag === 'figcaption' || tag === 'blockquote' || tag === 'address' || tag === 'pre' || tag === 'caption') {
     const tx: TextStyle = { ...(c.includes('small') ? type.small : type.body), ...(c.includes('muted') ? { color: color.muted } : {}), ...(c.includes('pt-kicker') ? type.eyebrow : {}), ...(c.includes('lead') ? type.lead : {}) };
     // the empty state with the site's ::before mark: a round grey disc with a tick (va.css, admin-ui.css), then the words
-    if (c.includes('ad-empty')) return (
+    if (c.includes('adm-empty')) return (
       <View style={[s.empty, css, s.emptyRow]}>
         <View style={s.emptyMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Svg width={16} height={16} viewBox="0 0 20 20" fill="none" stroke={color.black} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 10.5l3.2 3.2L15 7" /></Svg>
@@ -258,9 +269,10 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
   const text = hand ? textOut(hand, scope.text) : undefined;
+  if (m && m.h.swipe) return <SwipeRow each={m.h.swipe} style={css} kids={n.kids} />;
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
-  // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
+  // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .adm-today)
   // drawn only where the app's own skin asks for it (app-skin.ts GLOW, RED_PANEL): the site's CSS gradients are not drawn
   const glow = m?.h.gradient === GLOW ? 'corner' : m?.h.gradient === RED_PANEL ? 'red' : null;
   return <View style={[css ?? [boxStyle(c), ...fit], glow && { overflow: 'hidden' }]}>{glow ? <Glow id={`glow-${c[0] ?? 'panel'}`} tone={glow} /> : null}<Nodes nodes={n.kids} text={text} /></View>;
@@ -282,9 +294,20 @@ function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
         {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
           strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
       </Svg>
-      <Nodes nodes={label} />
+      <RingWords nodes={label} />
     </View>
   );
+}
+
+/** The ring's words: the number, and under it the small words ("0" over "of 100 days", which ran together on one line). */
+function RingWords({ nodes }: { nodes: SNode[] }) {
+  const small: SNode[] = [];
+  const main = (ns: SNode[]): SNode[] => ns.flatMap((k): SNode[] => {
+    if (k.t === 'el' && k.tag === 'small') { small.push(k); return []; }
+    return k.t === 'el' ? [{ ...k, kids: main(k.kids) }] : [k];
+  });
+  const top = main(nodes);
+  return <View style={{ alignItems: 'center', maxWidth: '76%' }}><Nodes nodes={top} />{small.length ? <Nodes nodes={small} /> : null}</View>;
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
@@ -355,6 +378,27 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
   );
 }
 
+/** A strip of wide cards swiped sideways, one at a time (the site's scroll-snap grids: the week of shifts, promotions). */
+function SwipeRow({ each, style, kids }: { each: number | `${number}%`; style: unknown; kids: SNode[] }) {
+  const [w, setW] = useState(0);
+  const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
+  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : space.md;
+  const cell = typeof each === 'number' ? each : Math.round((w * parseFloat(each)) / 100);
+  const still = useReducedMotion();
+  const page = useContext(AnchorCtx);
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
+  // a link to a card of the strip (the days above the week of shifts) slides the strip to it, as the site does
+  const mark = (k: SNode, i: number) => (v: ComponentRef<typeof View> | null) => {
+    if (k.t === 'el' && typeof k.a?.id === 'string') page?.set(k.a.id, v, () => strip.current?.scrollTo({ x: i * (cell + gap), animated: !still }));
+  };
+  return (
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={cell ? cell + gap : undefined} style={{ alignSelf: 'stretch', flexGrow: 0, marginBottom: space.md }}
+      contentContainerStyle={{ columnGap: gap, alignItems: 'flex-start' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {kids.filter((k) => k.t !== 'text' || k.v.trim()).map((k, i) => <View key={i} ref={mark(k, i)} collapsable={false} style={{ width: cell || 280 }}><Nodes nodes={[k]} /></View>)}
+    </ScrollView>
+  );
+}
+
 /** A grid with sized columns ("2.6rem 1fr", "auto 1fr"): rows of cells, a length is that wide, auto is its content's
  *  width, fr shares what is left. */
 function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'auto'>; style: unknown; kids: SNode[] }) {
@@ -378,16 +422,16 @@ function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'aut
 /** The kit's boxes by class (web/src/styles: admin.css, portal.css). */
 function boxStyle(c: string[]): ViewStyle[] {
   const st: ViewStyle[] = [];
-  if (c.includes('ad-head')) st.push(s.headBox);
-  if (c.includes('ad-head__actions') || c.includes('ad-actions') || c.includes('pt-actions') || c.includes('row') || c.includes('btn-row')) st.push(s.actions);
-  if (c.includes('pt-card') || c.includes('ad-card') || c.includes('card')) st.push(s.card);
-  if (c.includes('ad-card--warn')) st.push({ borderColor: color.warnLine, backgroundColor: color.warnSoft });
+  if (c.includes('adm-head')) st.push(s.headBox);
+  if (c.includes('adm-head__actions') || c.includes('adm-actions') || c.includes('pt-actions') || c.includes('row') || c.includes('btn-row')) st.push(s.actions);
+  if (c.includes('pt-card') || c.includes('adm-card') || c.includes('card')) st.push(s.card);
+  if (c.includes('adm-card--warn')) st.push({ borderColor: color.warnLine, backgroundColor: color.warnSoft });
   if (c.includes('pt-card--next')) st.push({ borderColor: color.ink, borderWidth: 1.5 });
   if (c.includes('pt-card__head')) st.push(s.cardHead);
-  if (c.includes('ad-tiles')) st.push(s.tiles);
-  if (c.includes('ad-tile')) st.push(s.tile);
+  if (c.includes('adm-tiles')) st.push(s.tiles);
+  if (c.includes('adm-tile')) st.push(s.tile);
   if (c.includes('is-warn')) st.push({ borderColor: color.red });
-  if (c.includes('notice') || c.includes('pt-note') || c.includes('ad-note') || c.includes('callout')) st.push(s.note);
+  if (c.includes('notice') || c.includes('pt-note') || c.includes('adm-note') || c.includes('callout')) st.push(s.note);
   return st;
 }
 
@@ -409,7 +453,7 @@ function Chips({ n }: { n: SNode }) {
   );
 }
 
-const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions', 'pu-hero__actions'];
+const ACTION_ROWS = ['adm-head__actions', 'bk-head__acts', 'adm-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
@@ -431,10 +475,10 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
-  // only the site's card tables (.ad-table--cards) become cards on a phone; any other table keeps its columns and scrolls
+  // only the site's card tables (.adm-table--cards) become cards on a phone; any other table keeps its columns and scrolls
   // (core.css: a table of three or more columns whose cells carry data-label stacks too)
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
-  if (!classes(n).includes('ad-table--cards') && !labelled) return (
+  if (!classes(n).includes('adm-table--cards') && !labelled) return (
     <ScrollView horizontal style={{ marginBottom: space.md }} contentContainerStyle={{ flexDirection: 'column' }}>
       {head.length ? <View style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink }]}>{head.map((h, j) => <View key={j} style={s.tCell}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
       {rows.map((cs, i) => (
@@ -482,6 +526,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
             {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
           </View>);
         const label = head[j] ?? '';
+        // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
+        if (label && textOf(kids).length > 90) return <View key={j} style={[s.rowLine, { rowGap: 4 }]}><Text style={type.small}>{label}</Text><Nodes nodes={kids} /></View>;
         return (
           <View key={j} style={[s.cell, s.rowLine]}>
             {label ? <Text style={[type.small, s.cellLabel]}>{label}</Text> : null}
@@ -588,13 +634,13 @@ const FormCtx = createContext<FormState>(null);
 
 function GetForm({ n }: { n: SNode }) {
   const ctx = useScreen();
-  const init = useMemo(() => { const v: Record<string, string> = {}; const visit = (k: SNode) => { if (k.t !== 'el') return; const nm = k.a?.name; if (typeof nm === 'string' && (k.tag === 'input' || k.tag === 'select' || k.tag === 'textarea')) { if (k.a?.type === 'checkbox' || k.a?.type === 'radio') { if (k.a?.checked) v[nm] = String(k.a?.value ?? 'on'); } else v[nm] = String(k.a?.value ?? (k.tag === 'select' ? firstOption(k) : '')); } k.kids.forEach(visit); }; visit(n); return v; }, [n]);
+  const init = useMemo(() => formStart(n), [n]);
   const [values, setValues] = useState(init);
   const a = n.t === 'el' ? n.a ?? {} : {};
   const method = String(a.method ?? 'get').toLowerCase();
   const action = typeof a.action === 'string' ? a.action : ctx.path.split('?')[0]!;
   const submit = () => {
-    const q = Object.entries(values).filter(([, v]) => v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+    const q = formQuery(values);
     ctx.open(q ? `${action}?${q}` : action);
   };
   if (method !== 'get') return <View style={boxStyle(classes(n))}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
@@ -602,7 +648,6 @@ function GetForm({ n }: { n: SNode }) {
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
   return <FormCtx.Provider value={{ values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n))]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
 }
-const firstOption = (sel: SNode): string => { let v = ''; const visit = (k: SNode) => { if (v || k.t !== 'el') return; if (k.tag === 'option') v = String(k.a?.value ?? textOf(k.kids)); else k.kids.forEach(visit); }; visit(sel); return v; };
 /** A form field's value and change, inside a GET form; null outside one. */
 export const useFormField = (name: string | undefined): { value: string; set: (v: string) => void; submit: () => void } | null => {
   const f = useContext(FormCtx);
@@ -610,11 +655,26 @@ export const useFormField = (name: string | undefined): { value: string; set: (v
   return { value: f.values[name] ?? '', set: (v) => f.set(name, v), submit: f.submit };
 };
 
+/** The row fades out in the colour it stands on (a white fade cut the buttons on the To do's black panel). */
+function ActRow({ children }: { children: ReactNode }) {
+  const black = useOnDark() === 'black';
+  return <FadeRow style={[s.actRow, black ? { marginBottom: 0 } : null]} contentContainerStyle={s.actRowIn} {...(black ? { tint: color.black } : {})}>{children}</FadeRow>;
+}
+
+/** A box or a round choice inside its <label>: one control with its words, pressed anywhere on it, as on the site. */
+function Tick({ input, label }: { input: SNode; label: string }) {
+  const a = input.t === 'el' ? input.a ?? {} : {};
+  const value = String(a.value ?? 'on');
+  const f = useFormField(typeof a.name !== 'string' ? undefined : a.type === 'radio' ? a.name : tickKey(a.name, a.value));
+  if (a.type === 'radio') return <Chip label={label} on={f?.value === value} onPress={() => f?.set(value)} />;
+  return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? value : '')} />;
+}
+
 function Input({ n }: { n: SNode }) {
   const a = n.t === 'el' ? n.a ?? {} : {};
   const name = typeof a.name === 'string' ? a.name : undefined;
-  const f = useFormField(name);
   const kind = String(a.type ?? (n.t === 'el' ? n.tag : 'text'));
+  const f = useFormField(name && kind === 'checkbox' ? tickKey(name, a.value) : name);
   if (kind === 'hidden' || kind === 'submit') return kind === 'submit' && f ? <Button label={String(a.value ?? 'Search')} variant="outline" onPress={f.submit} /> : null;
   const label = String(a['aria-label'] ?? a.placeholder ?? a.title ?? '');
   if (n.t === 'el' && n.tag === 'select') {
@@ -692,7 +752,7 @@ function drawProps(v: unknown, depth = 0): unknown {
 }
 
 /** The whole page. */
-/** The page's own background (the portal frame's .ad is grey): the first element near the top that sets one. */
+/** The page's own background (the portal frame's .adm is grey): the first element near the top that sets one. */
 function pageBackground(nodes: SNode[], depth = 0): string | undefined {
   for (const n of nodes) {
     if (n.t === 'el') { const bg = matchCss(n.tag, classes(n)).v.backgroundColor; if (typeof bg === 'string') return bg; }
@@ -715,6 +775,7 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
+  anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
   loneLink: { minHeight: 44, justifyContent: 'center' },
   linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 },
   shrink: { flexShrink: 1, minWidth: 0 },

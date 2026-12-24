@@ -12,12 +12,12 @@ export function CarInterest({ i }: { i: Interest | null }) {
   const max = Math.max(1, ...i.days.map((x) => x.views));
   return (
     <div className="stack" data-testid="car-interest">
-      <div className="ad-tiles">
-        <div className="ad-tile"><span className="ad-tile__k">Looking now</span><b className="ad-tile__v">{i.looking_now}</b></div>
-        <div className="ad-tile"><span className="ad-tile__k">Views today</span><b className="ad-tile__v">{i.views_today}</b></div>
-        <div className="ad-tile"><span className="ad-tile__k">Views, 7 days</span><b className="ad-tile__v">{i.views_7d}</b><span className="ad-tile__s">{i.viewers_7d} people</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Saw the price, 30 days</span><b className="ad-tile__v">{i.quotes_30d ?? 0}</b><span className="ad-tile__s">{i.quote_bps == null ? 'of the people who looked' : `${pct(i.quote_bps)} of the people who looked`}</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Conversion, 30 days</span><b className="ad-tile__v">{i.conversion_bps === null ? 'none yet' : pct(i.conversion_bps)}</b><span className="ad-tile__s">{i.requests_30d} requests from {i.viewers_30d} people</span></div>
+      <div className="adm-tiles">
+        <div className="adm-tile"><span className="adm-tile__k">Looking now</span><b className="adm-tile__v">{i.looking_now}</b></div>
+        <div className="adm-tile"><span className="adm-tile__k">Views today</span><b className="adm-tile__v">{i.views_today}</b></div>
+        <div className="adm-tile"><span className="adm-tile__k">Views, 7 days</span><b className="adm-tile__v">{i.views_7d}</b><span className="adm-tile__s">{i.viewers_7d} people</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Saw the price, 30 days</span><b className="adm-tile__v">{i.quotes_30d ?? 0}</b><span className="adm-tile__s">{i.quote_bps == null ? 'of the people who looked' : `${pct(i.quote_bps)} of the people who looked`}</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Conversion, 30 days</span><b className="adm-tile__v">{i.conversion_bps === null ? 'none yet' : pct(i.conversion_bps)}</b><span className="adm-tile__s">{i.requests_30d} requests from {i.viewers_30d} people</span></div>
       </div>
       <div className="ci-bars" role="img" aria-label={`Views in the last 14 days: ${i.days.map((x) => x.views).join(', ')}`}>
         {i.days.map((x) => <span key={x.day} className="ci-bar" style={{ height: `${Math.max(2, Math.round((x.views / max) * 48))}px` }} title={`${x.day.slice(0, 10)}: ${x.views}`} />)}

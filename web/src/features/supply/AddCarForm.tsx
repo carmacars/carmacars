@@ -39,7 +39,7 @@ export function AddCarForm({ owners, partners, defaultCommission }: { owners: Op
   const [pending, start] = useTransition();
   const set = (k: string) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
   const input = (k: string, label: string, o: { type?: string; hint?: string; required?: boolean; inputMode?: 'decimal' | 'numeric' } = {}) => (
-    <div className="field ad-field"><label className="label" htmlFor={`ac-${k}`}>{label}{o.required ? '' : ' (optional)'}</label>
+    <div className="field adm-field"><label className="label" htmlFor={`ac-${k}`}>{label}{o.required ? '' : ' (optional)'}</label>
       <TypedInput className="input" id={`ac-${k}`} type={o.type ?? 'text'} inputMode={o.inputMode} value={v[k] ?? ''} onChange={set(k)} data-testid={`add-car-${k}`} aria-describedby={o.hint ? `ac-${k}-h` : undefined} />
       {o.hint && <p className="hint" id={`ac-${k}-h`}>{o.hint}</p>}</div>
   );
@@ -87,14 +87,14 @@ export function AddCarForm({ owners, partners, defaultCommission }: { owners: Op
   });
   const ec = effectiveCar(car);
   return (
-    <form className="ad-form stack" noValidate data-testid="add-car" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="adm-form stack" noValidate data-testid="add-car" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <fieldset className="stack"><legend className="d4">The car</legend>
         <PermitScan prefix="add-car-permit" onRead={permitRead} />
         <VinEntry value={car} onChange={setCar} prefix="add-car" carHref={(id) => `/admin/vehicles/${id}`} />
         <ColourSwatches value={car.colour} onChange={(c) => setCar((x) => ({ ...x, colour: c }))} prefix="add-car" legend="Colour (optional)"
           hint="Not in the VIN. Leave it empty and it is read from the cover photo once there is one." />
         {car.mode === 'vin' && input('plate', 'Plate', { hint: 'Optional when the VIN is given.' })}
-        <div className="ad-fields">
+        <div className="adm-fields">
           <div className="field"><label className="label" htmlFor="ac-permit-number">Ontario permit number (optional)</label>
             <input className="input" id="ac-permit-number" value={permit.permit_number} onChange={(e) => setPermit((x) => ({ ...x, permit_number: e.target.value.toUpperCase() }))} data-testid="add-car-permit_number" /></div>
           <div className="field"><label className="label" htmlFor="ac-sticker">Plate sticker expires (optional)</label>
@@ -102,11 +102,11 @@ export function AddCarForm({ owners, partners, defaultCommission }: { owners: Op
             <p className="hint">Fleet gets a task 30 and 7 days before.</p></div>
         </div>
         {!more ? <button type="button" className="link vin-switch" onClick={() => setMore(true)} data-testid="add-car-more">Odometer and home area (optional)</button> : (
-          <div className="ad-fields">{input('odometer_km', 'Odometer (km)', { inputMode: 'numeric' })}{input('home_location', 'Home area')}</div>)}
+          <div className="adm-fields">{input('odometer_km', 'Odometer (km)', { inputMode: 'numeric' })}{input('home_location', 'Home area')}</div>)}
       </fieldset>
       <fieldset className="stack"><legend className="d4">Who supplies the car</legend>
         {SUPPLY.map(([k, l, note]) => (
-          <label key={k} className="check ad-choice" htmlFor={`ac-s-${k}`}>
+          <label key={k} className="check adm-choice" htmlFor={`ac-s-${k}`}>
             <input type="radio" id={`ac-s-${k}`} name="supply" value={k} checked={supply === k} onChange={() => setSupply(k)} data-testid={`add-car-supply-${k}`} />
             <span><b>{l}</b><br /><span className="small muted">{note}</span></span>
           </label>))}
@@ -114,36 +114,36 @@ export function AddCarForm({ owners, partners, defaultCommission }: { owners: Op
       {supply === 'program_owner' && (
         <p className="alert alert--info" data-testid="add-car-program-owner"><span>Setting up a car for an owner with their terms, documents and first invoice, or for a new owner? Use <Link prefetch={false} className="link" href="/admin/owners/add-car" data-testid="add-car-owner-flow">Add a car for an owner</Link>: the owner gets one email to review and sign.</span></p>)}
       {supply === 'program_owner' && (
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="ac-owner_id">Owner</label>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor="ac-owner_id">Owner</label>
             <select className="select" id="ac-owner_id" value={v.owner_id ?? ''} onChange={set('owner_id')} data-testid="add-car-owner"><option value="">Choose the owner</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
-          <div className="field ad-field"><label className="label" htmlFor="ac-title">Title</label>
+          <div className="field adm-field"><label className="label" htmlFor="ac-title">Title</label>
             <select className="select" id="ac-title" value={v.title_status} onChange={set('title_status')}><option value="owned_outright">Owned outright</option><option value="financed">Financed</option><option value="leased">Leased</option></select></div>
           {v.title_status !== 'owned_outright' && input('finance_party_name', 'Lender or lease company', { required: true })}
-          <div className="field ad-field"><label className="label" htmlFor="ac-mode">How it is managed</label>
+          <div className="field adm-field"><label className="label" htmlFor="ac-mode">How it is managed</label>
             <select className="select" id="ac-mode" value={v.management_mode} onChange={set('management_mode')}><option value="managed">Managed</option><option value="self_managed">Self-Managed</option><option value="turo_only">Turo-Only</option></select></div>
         </div>)}
       {supply === 'partner' && (
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="ac-partner_id">Partner rental company</label>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor="ac-partner_id">Partner rental company</label>
             <select className="select" id="ac-partner_id" value={v.partner_id ?? ''} onChange={set('partner_id')} data-testid="add-car-partner"><option value="">Choose the partner</option>{partners.map((o) => <option key={o.id} value={o.id}>{o.name}{o.note ? ` (${o.note})` : ''}</option>)}</select>
             {!partners.length && <p className="hint">No partner yet: add one in <Link prefetch={false} className="link" href="/admin/partners">Partners</Link> first.</p>}</div>
           {input('commission', 'Commission for this car (%)', { inputMode: 'decimal', hint: `Empty: the partner's commission (the default is ${defaultCommission / 100}%).` })}
         </div>)}
       <fieldset className="stack" data-testid="add-car-docs"><legend className="d4">Documents</legend>
         <p className="small muted">A photo or PDF of each. They are saved on the car (Records tab, Registration), and the ownership permit clears its item on the owner&apos;s checklist.</p>
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="ac-doc-permit">Ownership permit{supply === 'partner' ? ' (optional)' : ''}</label>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor="ac-doc-permit">Ownership permit{supply === 'partner' ? ' (optional)' : ''}</label>
             <input className="input" id="ac-doc-permit" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => { setDocs((x) => ({ ...x, permit: e.target.files?.[0] ?? null })); setPermit((x) => ({ ...x, photo: false })); }} data-testid="add-car-doc-permit" />
             {permit.photo && docs.permit && <p className="hint" data-testid="add-car-permit-attached"><b>The permit photo you read is attached. Choose a file to replace it.</b></p>}</div>
-          <div className="field ad-field"><label className="label" htmlFor="ac-doc-ssc">Safety Standards Certificate</label>
+          <div className="field adm-field"><label className="label" htmlFor="ac-doc-ssc">Safety Standards Certificate</label>
             <input className="input" id="ac-doc-ssc" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setDocs((x) => ({ ...x, ssc: e.target.files?.[0] ?? null }))} data-testid="add-car-doc-ssc" /></div>
           {docs.ssc && <>
-            <div className="field ad-field"><label className="label" htmlFor="ac-ssc-number">Certificate number</label>
+            <div className="field adm-field"><label className="label" htmlFor="ac-ssc-number">Certificate number</label>
               <input className="input" id="ac-ssc-number" value={docs.number} onChange={(e) => setDocs((x) => ({ ...x, number: e.target.value }))} data-testid="add-car-ssc-number" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="ac-ssc-issued">Issued on</label>
+            <div className="field adm-field"><label className="label" htmlFor="ac-ssc-issued">Issued on</label>
               <DateInput className="input" id="ac-ssc-issued" type="date" value={docs.issued_on} onChange={(e) => setDocs((x) => ({ ...x, issued_on: e.target.value }))} data-testid="add-car-ssc-issued" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="ac-ssc-expires">Expires on</label>
+            <div className="field adm-field"><label className="label" htmlFor="ac-ssc-expires">Expires on</label>
               <DateInput className="input" id="ac-ssc-expires" type="date" value={docs.expires_on} onChange={(e) => setDocs((x) => ({ ...x, expires_on: e.target.value }))} data-testid="add-car-ssc-expires" />
               <p className="hint">Fleet gets a task 30 and 7 days before.</p></div>
           </>}

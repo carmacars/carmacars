@@ -2,12 +2,13 @@ import 'server-only';
 import { checkCardProcessor } from '@/server/card-provider';
 import { rpc } from '@/lib/db/repo';
 import { payments } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { airwallexSweep } from '@/server/airwallex-sweep';
 import { siteUrl } from '@/lib/site';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
 import { outcomeOf, settlementOrder, stepFor, type MoneyFacts, type MoneyOutcome } from '@/server/money-steps';
 import { autoHoldStep } from '@/server/deposit-auto';
-import { settlePayreq } from '@/server/paylink';
+import { reopenSavedLink, settlePayreq, trySavedHold, type SavedHoldTry } from '@/server/paylink';
 import { plainProcessorError } from '@/features/money/charge-reasons';
 
 // The deposit guard's runner (migration 0155). The database decides every money step and marks it on a payment
@@ -93,7 +94,7 @@ export async function collectBalance(bookingId: string, depth = 0): Promise<{ ac
     const token = newPayToken();
     const q = (await call('server_balance_payreq', { p_booking: bookingId, p_token_sha256: await payTokenHash(token), p_amount: n.open_cents })) as { id: string; booking_number: string };
     const p = await payments();
-    const customerId = n.renter.customer_id ?? (await p.createCustomer({ email: n.renter.email ?? '', name: n.renter.legal_name, renterId: n.renter.id, idempotencyKey: `customer:${n.renter.id}` })).id;
+    const customerId = await renterCustomer(p, n.renter);
     const intent = await p.createStaffIntent({ amountCents: n.open_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: charges after the rental`,
       metadata: { booking_id: bookingId, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'later' }, idempotencyKey: `payreq:${q.id}` });
     await call('server_payreq_attach', { p_id: q.id, p_intent: intent.id });
@@ -145,11 +146,28 @@ export async function runDepositGuard(limit = 40) {
     errors: [...out.errors, ...holds.errors, ...links.errors, ...owed.errors, ...rolling.errors, ...reauth.errors, ...(awx.error ? [awx.error] : [])] };
 }
 
+/** REQ-1293: a try on the saved card whose answer never came, by the job or a tap: asked again under the same key (the same payment, never
+ *  a second one), then recorded or ended. When the deposit is not needed any more the
+ *  try is ended unasked: a hold it still brings is given back by settlePayreq. */
+async function resolveUnclearHolds(limit: number): Promise<void> {
+  const list = ((await call('server_deposit_unclear', {}).catch(() => null)) as Array<SavedHoldTry & { auto: boolean; gone: boolean; intent_id: string | null }> | null) ?? [];
+  const extendedHold = list.length ? Boolean(await call('server_deposit_extended_holds', {}).catch(() => false)) : false;
+  for (const t of list.slice(0, limit)) {
+    try {
+      const r = t.gone ? { next: 'failed' as const, reason: 'the bank did not answer' } : await trySavedHold(t, extendedHold, true);
+      if (r.next !== 'failed') continue;
+      if (t.auto) await call('server_deposit_auto_failed', { p_id: t.id, p_error: r.reason });
+      else if (t.intent_id) await reopenSavedLink(t.id, t.amount_cents, t.intent_id, t.booking_number, extendedHold);
+    } catch { /* asked again on the next run */ }
+  }
+}
+
 /** 0261: the deposit hold on the morning of the pickup day (Program settings, Deposit timing), off-session on the card on
  *  file: the database says which bookings are due and makes one request per booking (never two holds); Stripe authorizes
  *  (manual capture) and the hold is recorded as every hold (settlePayreq). A failure is recorded with its reason: a task
  *  "Deposit not taken", and the deposit link goes to the renter in the same run. */
 export async function placeDepositHolds(limit = 10): Promise<{ held: number; failed: number; errors: string[] }> {
+  await resolveUnclearHolds(limit);
   const due = ((await call('server_deposit_autos_due', {})) as Array<{ booking_id: string; booking_number: string }> | null) ?? [];
   const out = { held: 0, failed: 0, errors: [] as string[] };
   // 0541: Program settings, Extended deposit holds (on since r42, 2650: Stripe approved the account): asked if available, never required
@@ -160,25 +178,11 @@ export async function placeDepositHolds(limit = 10): Promise<{ held: number; fai
       const b = (await call('server_deposit_auto_begin', { p_booking: d.booking_id, p_token_sha256: await payTokenHash(newPayToken()) })) as
         { ok: boolean; id?: string; reason?: string; booking_number?: string; amount_cents?: number; customer_id?: string; method_id?: string } | null;
       if (!b?.ok || !b.id) { if (b?.id) out.failed++; continue; }
-      const p = await payments();
-      let intent: Awaited<ReturnType<typeof p.chargeOffSession>> | null = null;
-      let err: unknown = null;
-      try {
-        intent = await p.chargeOffSession({ customerId: b.customer_id ?? '', paymentMethodId: b.method_id ?? '', amountCents: b.amount_cents ?? 0, capture: 'manual', extendedHold,
-          description: `CarmaCars booking ${b.booking_number ?? d.booking_number}: deposit hold`,
-          metadata: { booking_id: d.booking_id, booking_number: b.booking_number ?? d.booking_number, purpose: 'staff_request', payment_request_id: b.id, covers: 'deposit' },
-          idempotencyKey: `payreq:${b.id}` });
-      } catch (e) { err = e; }
-      if (intent) await call('server_payreq_attach', { p_id: b.id, p_intent: intent.id });
-      const step = autoHoldStep(intent, err);
-      if (step.next === 'settle' && intent) {
-        const r = await settlePayreq(b.id, intent.id, 'hold', intent);
-        if (r.ok) { out.held++; continue; }
-        await call('server_deposit_auto_failed', { p_id: b.id, p_error: r.message ?? r.reason ?? 'the hold was not recorded' });
-      } else if (step.next === 'failed') {
-        if (step.cancel && intent) await p.cancelIntent(intent.id, `void:${intent.id}`).catch(() => undefined);
-        await call('server_deposit_auto_failed', { p_id: b.id, p_error: step.reason });
-      }
+      const r = await trySavedHold({ id: b.id, booking_id: d.booking_id, booking_number: b.booking_number ?? d.booking_number, amount_cents: b.amount_cents ?? 0,
+        key: `payreq:${b.id}`, customer_id: b.customer_id ?? '', method_id: b.method_id ?? '' }, extendedHold);
+      if (r.next === 'held') { out.held++; continue; }
+      if (r.next === 'unclear') continue;
+      await call('server_deposit_auto_failed', { p_id: b.id, p_error: r.reason });
       out.failed++;
     } catch (e) { out.errors.push(`${d.booking_number}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200)); }
   }
@@ -199,7 +203,7 @@ export async function sendDepositLinks(limit = 20): Promise<{ sent: number; not_
         { ok: boolean; id: string; booking_number: string; amount_cents: number; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } } | null;
       if (!q?.ok) continue;
       const p = await payments();
-      const customerId = q.renter.customer_id ?? (await p.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(p, q.renter);
       const intent = await p.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: deposit hold`,
         extendedHold: Boolean(await call('server_deposit_extended_holds', {}).catch(() => false)),
         metadata: { booking_id: d.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'deposit' }, idempotencyKey: `payreq:${q.id}` });
@@ -255,7 +259,7 @@ export async function retryPendingDeposits(limit = 10): Promise<{ held: number; 
         { ok: boolean; id: string; booking_number: string; amount_cents: number; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } } | null;
       if (!q?.ok) continue;
       const p = await payments();
-      const customerId = q.renter.customer_id ?? (await p.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(p, q.renter);
       const intent = await p.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: deposit hold (still owed)`,
         extendedHold, metadata: { booking_id: d.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'deposit' }, idempotencyKey: `payreq:${q.id}` });
       await call('server_payreq_attach', { p_id: q.id, p_intent: intent.id });
@@ -278,7 +282,7 @@ export async function sendRollingWeekLinks(limit = 20): Promise<{ sent: number; 
         { ok: boolean; id: string; booking_number: string; amount_cents: number; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } } | null;
       if (!q?.ok) continue;
       const p = await payments();
-      const customerId = q.renter.customer_id ?? (await p.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(p, q.renter);
       const intent = await p.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: next week`,
         metadata: { booking_id: d.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'extension' }, idempotencyKey: `payreq:${q.id}` });
       await call('server_payreq_attach', { p_id: q.id, p_intent: intent.id });

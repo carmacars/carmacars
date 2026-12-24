@@ -80,7 +80,7 @@ function act(code: string, car: OverviewCar, b: Base, ownerMissing: string[]): A
     case 'signatures': return { label: 'Send the owner the signing link', href: `${b.ownerHref}#send-link` };
     case 'witnessed_forms': return { label: 'See Forms C and D', href: `${b.portal}/owner-forms` };
     case 'government_forms': return { label: car.forms.drafts > 0 ? 'See what the forms miss' : 'Open the government forms', href: `${b.ownerHref}#gov-forms` };
-    case 'upfront_payment': return admin ? { label: 'Issue or record the upfront invoice', href: `${b.ownerHref}#ad-up` } : null;
+    case 'upfront_payment': return admin ? { label: 'Issue or record the upfront invoice', href: `${b.ownerHref}#adm-up` } : null;
     case 'plate': return { label: 'Add the plate', href: `${b.carHref(v)}#plate` };
     default: return { label: 'Open the car', href: b.carHref(v) };
   }

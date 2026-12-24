@@ -9,6 +9,7 @@ import { Dl, PriceLines, Section, Timer, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { moneyOf, torontoInstant, whenTo } from '@/logic/renter/shared';
 import { RenterTop } from '@/ui/account/top';
+import { useKept } from '@/ui/use-kept';
 
 
 // Review the offer (the site's /account/bookings/[number]/offer): the version, what changed, the trip, the price, the
@@ -23,8 +24,9 @@ export default function Offer() {
   const v = useView('renter.offer', number);
   const approve = useAct(); const change = useAct(); const decline = useAct(); const reopen = useAct();
   const [open, setOpen] = useState<'' | 'change' | 'decline'>('');
-  const [note, setNote] = useState('');
-  const [reason, setReason] = useState(REASONS[0]!);
+  const version = v.data?.version ?? 0;
+  const [note, setNote, dropNote] = useKept(`offer-note.${number}.${version}`, '');
+  const [reason, setReason, dropReason] = useKept(`offer-why.${number}.${version}`, REASONS[0]!);
   const [changed, setChanged] = useState(false);
   const [reopened, setReopened] = useState(false);
   const [day, setDay] = useState(''); const [time, setTime] = useState('');
@@ -91,14 +93,14 @@ export default function Offer() {
           <Button label="Ask for a change" variant="outline" onPress={() => setOpen(open === 'change' ? '' : 'change')} />
           {open === 'change' ? <Appear>{changed ? <Notice tone="ok">Sent. We will look at it and send you a new offer.</Notice> : (<>
             <Field label="What should we change?" value={note} onChangeText={setNote} multiline maxLength={500} error={change.error} help="10 to 500 characters. For example, other dates or another car." />
-            <Button label={change.busy ? 'Sending' : 'Send request'} busy={!!change.busy} onPress={() => void change.act('change', () => api.call('trip.offer', { params: { number }, body: { action: 'change', version: undefined, note } })).then((r) => { if (r.ok) { setChanged(true); done(); } })} />
+            <Button label={change.busy ? 'Sending' : 'Send request'} busy={!!change.busy} onPress={() => void change.act('change', () => api.call('trip.offer', { params: { number }, body: { action: 'change', version: undefined, note } })).then((r) => { if (r.ok) { dropNote(); setChanged(true); done(); } })} />
           </>)}</Appear> : null}
           <Button label="Decline offer" variant="outline" onPress={() => setOpen(open === 'decline' ? '' : 'decline')} />
           {open === 'decline' ? <Appear>
             <Text style={[type.label, { marginBottom: space.xs }]}>Why are you declining?</Text>
             <Wrap style={{ marginBottom: space.md }}>{REASONS.map((r) => <Chip key={r} label={r} on={reason === r} onPress={() => setReason(r)} />)}</Wrap>
             {decline.error ? <Notice tone="bad">{decline.error}</Notice> : null}
-            <Button label={decline.busy ? 'Declining' : 'Decline this offer'} busy={!!decline.busy} onPress={() => void decline.act('decline', () => api.call('trip.offer', { params: { number }, body: { action: 'decline', version: undefined, note: reason } })).then((r) => { if (r.ok) { done(); router.replace(`/trip/${number}` as never); } })} />
+            <Button label={decline.busy ? 'Declining' : 'Decline this offer'} busy={!!decline.busy} onPress={() => void decline.act('decline', () => api.call('trip.offer', { params: { number }, body: { action: 'decline', version: undefined, note: reason } })).then((r) => { if (r.ok) { dropReason(); done(); router.replace(`/trip/${number}` as never); } })} />
           </Appear> : null}
         </Appear>
       </Section>

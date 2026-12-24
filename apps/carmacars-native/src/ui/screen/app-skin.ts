@@ -18,12 +18,17 @@ const glass = { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 12, bor
 /** The rules for a window this wide (css.ts): a phone gets two stat tiles a row, an iPad four. */
 export const appSkin = (w: number): CssRule[] => [
   // the grouped background of every portal page
-  [['.ad'], { backgroundColor: BG }, {}],
-  [['.ad__main'], { backgroundColor: BG }, {}],
+  [['.adm'], { backgroundColor: BG }, {}],
+  [['.adm__main'], { backgroundColor: BG }, {}],
   // the title bar already names the page: the page's own title and its purpose line go
-  [['.ad-today__title'], none, {}], [['.ad-today__lead'], none, {}],
+  [['.adm-today__title'], none, {}], [['.adm-today__lead'], none, {}],
   [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],
-  [['.ad-head', 'h1'], none, {}], [['.ad-head__purpose'], none, {}],
+  [['.adm-head', 'h1'], none, {}], [['.adm-head__purpose'], none, {}],
+  // the Visitors tabs keep each name on one line ("Live now" broke in two), and a board of figures stands off what follows it
+  [['.vs-tab'], { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingLeft: 8, paddingRight: 8 }, { $nowrap: true }],
+  // a booking's facts two a row: in three the car's name stood one word per line
+  [['.adm-bsum__facts'], { $cols: 2, $tracks: null }, {}],
+  [['.va-figs'], { marginBottom: 16 }, {}], [['.adm-tiles'], { marginBottom: 16 }, {}],
   // REQ-1039: the printable incident card (7.5 x 4.75 in, three columns) reads as one column on a phone, nothing cut off
   [['.ic-card'], { overflow: 'visible', borderWidth: 1, borderColor: '#E5E5EA', borderRadius: 12, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12 }, { fontSize: 14 }],
   [['.ic-head'], { flexWrap: 'wrap', rowGap: 4 }, {}],
@@ -39,32 +44,32 @@ export const appSkin = (w: number): CssRule[] => [
   // REQ-1116 (Abbas Dec 12 20:51Z: the app must look like the website for each portal): the To do hero is the site's black
   // panel with the red corner glow (as every portal hero, .pu-hero below); its title stays off (the title bar names it), the
   // site's white-on-black Overview button reads again on it
-  [['.ad-today'], { ...dark }, { color: WHITE }],
-  [['.ad-today__day'], { marginBottom: 8 }, { color: SOFT, fontSize: 15, fontFamily: 'inter-500' }],
-  [['.ad-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, { color: WHITE }],
+  [['.adm-today'], { ...dark }, { color: WHITE }],
+  [['.adm-today__day'], { marginBottom: 8 }, { color: SOFT, fontSize: 15, fontFamily: 'inter-500' }],
+  [['.adm-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, { color: WHITE }],
   // stat tiles: two calm white tiles a row
-  [['.ad-board'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, overflow: 'visible', marginTop: 8 }, {}],
-  [['.ad-board', 'li'], { backgroundColor: 'transparent' }, {}],
-  [['.ad-board__tile'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, rowGap: 2, columnGap: 2, minHeight: 0 }, { color: INK }],
-  [['.ad-board__icon'], none, {}],
-  [['.ad-board__top'], { $flex: true, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', marginBottom: 2 }, { textAlign: 'left' }],
-  [['.ad-board__label'], {}, { color: GREY, fontSize: 13, fontFamily: 'inter-500' }],
-  [['.ad-board__count'], {}, { color: INK, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
-  [['.ad-board__note'], {}, { color: GREY, fontSize: 13 }],
-  [['.ad-board__tile.is-zero', '.ad-board__count'], {}, { color: QUIET }],
-  [['.ad-board__tile.is-urgent', '.ad-board__count'], {}, { color: RED }],
-  [['.ad-board__tile.is-urgent', '.ad-board__note'], {}, { color: RED }],
+  [['.adm-board'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, overflow: 'visible', marginTop: 8 }, {}],
+  [['.adm-board', 'li'], { backgroundColor: 'transparent' }, {}],
+  [['.adm-board__tile'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, rowGap: 2, columnGap: 2, minHeight: 0, justifyContent: 'flex-start' }, { color: INK }],
+  [['.adm-board__icon'], none, {}],
+  [['.adm-board__top'], { $flex: true, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', marginBottom: 2 }, { textAlign: 'left' }],
+  [['.adm-board__label'], {}, { color: GREY, fontSize: 13, fontFamily: 'inter-500' }],
+  [['.adm-board__count'], {}, { color: INK, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
+  [['.adm-board__note'], {}, { color: GREY, fontSize: 13 }],
+  [['.adm-board__tile.is-zero', '.adm-board__count'], {}, { color: QUIET }],
+  [['.adm-board__tile.is-urgent', '.adm-board__count'], {}, { color: RED }],
+  [['.adm-board__tile.is-urgent', '.adm-board__note'], {}, { color: RED }],
   // a search field sends on the keyboard's Search key: no separate Search button beside it
-  [['.ad-search', '.btn'], none, {}],
+  [['.adm-search', '.btn'], none, {}],
   [['.bk-head__top'], { justifyContent: 'flex-start' }, {}],
   // REQ-1116: a site notice (.alert) is a grid whose first column is its ::before icon; the app draws no pseudo element, so
   // its words and its list stood side by side, a word a line (Admin > Field jobs): one column here
   [['.alert'], { $cols: 1, $tracks: null }, {}],
   // cards and sections: white, rounded, no borders
-  [['.pt-card'], card, {}], [['.ad-card'], card, {}],
+  [['.pt-card'], card, {}], [['.adm-card'], card, {}],
   [['.pt-card__head'], { marginBottom: 8 }, {}],
   [['.d4'], {}, { fontSize: 20, fontFamily: 'inter-display-700', color: INK }],
-  [['.ad-needs__count'], { backgroundColor: 'transparent', borderWidth: 0 }, { color: GREY, fontSize: 15 }],
+  [['.adm-needs__count'], { backgroundColor: 'transparent', borderWidth: 0 }, { color: GREY, fontSize: 15 }],
   // a To do line's urgency: a small grey word over the title, red when it is now (no black badge on every line)
   [['.gd-when'], { backgroundColor: 'transparent', borderWidth: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, marginBottom: 2 }, { color: GREY, fontSize: 12, fontFamily: 'inter-600', textTransform: 'uppercase', letterSpacing: 0.5 }],
   [['.gd-item--p1', '.gd-when'], {}, { color: RED }],

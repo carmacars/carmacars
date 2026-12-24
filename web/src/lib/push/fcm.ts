@@ -91,7 +91,8 @@ export function fcmMessage(d: FcmDue): Record<string, unknown> {
       android: { priority: 'HIGH', ttl: d.urgent ? '3600s' : '86400s',
         notification: { channel_id: 'alerts', color: '#d0111b', ...(tag ? { tag } : {}), default_sound: true } },
       apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert', ...(tag ? { 'apns-collapse-id': tag } : {}) },
-        payload: { aps: { sound: 'default', category: alertConvo(data.url) ? REPLY_CATEGORY : 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
+        // content-available: the app also reads its widget's figures again (REQ-1123)
+        payload: { aps: { sound: 'default', 'content-available': 1, category: alertConvo(data.url) ? REPLY_CATEGORY : 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
     }
   };
 }

@@ -37,16 +37,16 @@ export function UsageAllow({ s, testId = 'usage-allow' }: { s: ServiceState; tes
         {s.decision?.decision !== 'keep_paused' && s.state === 'paused' && (
           <button type="button" className="btn btn--ghost btn--sm" disabled={pending} data-testid={`${testId}-keep`} onClick={() => decide('keep_paused')}>Keep paused</button>)}
       </span>
-      <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${idp}-t`} data-testid={`${testId}-dialog`}>
+      <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${idp}-t`} data-testid={`${testId}-dialog`}>
         <h2 className="d4" id={`${idp}-t`}>Allow paid {name} usage?</h2>
         <p className="small">The included {name} for {s.period === 'day' ? 'today' : 'this month'} is used: {s.used_text} of {s.included_text}. Until you answer, it stays paused and nothing is charged.</p>
-        <dl className="pt-dl ad-kv" data-testid={`${testId}-cost`}>
+        <dl className="pt-dl adm-kv" data-testid={`${testId}-cost`}>
           <div><dt>Rate</dt><dd>{cost.rate}</dd></div>
           <div><dt>For example</dt><dd>{cost.example}</dd></div>
           <div><dt>While paused</dt><dd>{s.when_used_up}</dd></div>
         </dl>
-        <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); decide('allow'); }}>
-          <fieldset className="ad-fieldset">
+        <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); decide('allow'); }}>
+          <fieldset className="adm-fieldset">
             <legend className="small"><b>Allow paid usage until</b></legend>
             {s.period === 'day' && <label className="radio small"><input type="radio" name={`${idp}-until`} checked={until === 'day'} onChange={() => setUntil('day')} data-testid={`${testId}-day`} /> the end of today</label>}
             <label className="radio small"><input type="radio" name={`${idp}-until`} checked={until === 'month'} onChange={() => setUntil('month')} data-testid={`${testId}-month`} /> the end of this month</label>

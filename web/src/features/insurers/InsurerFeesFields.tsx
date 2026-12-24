@@ -10,17 +10,17 @@ export function InsurerFeesFields({ idPrefix, value, onChange, days, disabled = 
 }) {
   const fmt = (c: number) => money(c, { cents: true });
   return (
-    <fieldset className="ad-field ad-field--wide stack" data-testid={`${idPrefix}-insurer-fees`}>
+    <fieldset className="adm-field adm-field--wide stack" data-testid={`${idPrefix}-insurer-fees`}>
       <legend className="label">Charges to the insurer (rate a day, before HST)</legend>
       <p className="hint">Only what the insurer authorized. Each is the rate times the rental days, plus HST, and prints in its box on Blind Spot&apos;s agreement. Leave empty for none.</p>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {INSURER_FEES.map((f) => {
           const id = `${idPrefix}-fee-${f.code}`;
           const v = value[f.code] ?? '';
           const bad = rateProblem(v);
           const sum = feeForDays(rateCents(v), days, fmt);
           return (
-            <div className="field ad-field" key={f.code}>
+            <div className="field adm-field" key={f.code}>
               <label className="label" htmlFor={id}>{f.label} ($ a day)</label>
               <input className="input" id={id} inputMode="decimal" value={v} disabled={disabled} placeholder="0.00"
                 onChange={(e) => onChange(f.code, e.target.value)} data-testid={id} aria-invalid={bad ? true : undefined} aria-describedby={`${id}-h`} />

@@ -15,7 +15,7 @@ export function PasswordLinkButton({ userId, label = 'Send password link', testI
       <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={testId}
         onClick={() => { if (!window.confirm('Email this person a link to choose a password? It works for 24 hours.')) return; start(async () => { const r = await sendPasswordLink(userId); setMsg(r.ok ? { ok: true, text: `Sent to ${r.data.email}.` } : { ok: false, text: r.message }); }); }}>
         {pending ? 'Sending' : label}</button>
-      {msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
+      {msg && <span className={msg.ok ? 'small' : 'adm-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
     </span>
   );
 }
@@ -34,7 +34,7 @@ export function InviteRecordButton({ role, recordId, email, name, testId }: { ro
           setMsg(r.ok ? { ok: true, text: r.data.existed ? 'They already sign in: linked, no email sent.' : `Invitation sent to ${r.data.email}.` } : { ok: false, text: r.message });
           if (r.ok) router.refresh(); }); }}>
         {pending ? 'Inviting' : `Invite to the ${role} portal`}</button>
-      {msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
+      {msg && <span className={msg.ok ? 'small' : 'adm-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
     </span>
   );
 }
@@ -70,39 +70,39 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
   });
   const err = (k: string) => errs[k] ? <p className="error" role="alert" id={`inv-${k}-err`}>{errs[k]}</p> : null;
   return (
-    <form className="ad-form" data-testid={testId} noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="inv-r">Role</label>
+    <form className="adm-form" data-testid={testId} noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="inv-r">Role</label>
           <select className="select" id="inv-r" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
             {roles.includes('staff') && <option value="staff">Staff</option>}
             {roles.includes('owner') && <option value="owner">Owner on file</option>}
             {roles.includes('investor') && <option value="investor">Investor on file</option>}
           </select>{err('role')}<p className="small muted">Admin access is only through rent@carmacars.ca (Settings &gt; Staff and roles &gt; Admin access).</p></div>
-        {f.role === 'owner' && <div className="field ad-field"><label className="label" htmlFor="inv-o">Owner</label>
+        {f.role === 'owner' && <div className="field adm-field"><label className="label" htmlFor="inv-o">Owner</label>
           <select className="select" id="inv-o" value={f.owner_id} onChange={(e) => pickRecord('owner', e.target.value)} aria-invalid={!!errs.owner_id || undefined}>
             <option value="">{owners.length ? 'Choose an owner without a sign-in' : 'Every owner on file has a sign-in'}</option>
             {owners.map((o) => <option key={o.id} value={o.id}>{o.name}{o.email ? ` (${o.email})` : ''}</option>)}
           </select>{err('owner_id')}<p className="small muted">A new owner applies first: Admin &gt; Owners &gt; Invite an owner.</p></div>}
-        {f.role === 'investor' && <div className="field ad-field"><label className="label" htmlFor="inv-i">Investor</label>
+        {f.role === 'investor' && <div className="field adm-field"><label className="label" htmlFor="inv-i">Investor</label>
           <select className="select" id="inv-i" value={f.investor_id} onChange={(e) => pickRecord('investor', e.target.value)} aria-invalid={!!errs.investor_id || undefined}>
             <option value="">{investors.length ? 'Choose an investor without a sign-in' : 'Every investor on file has a sign-in'}</option>
             {investors.map((o) => <option key={o.id} value={o.id}>{o.name}{o.email ? ` (${o.email})` : ''}</option>)}
           </select>{err('investor_id')}</div>}
-        <div className="field ad-field"><label className="label" htmlFor="inv-n">Name</label><input className="input" id="inv-n" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} aria-invalid={!!errs.full_name || undefined} />{err('full_name')}</div>
-        <div className="field ad-field"><label className="label" htmlFor="inv-e">Email</label><input className="input" id="inv-e" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={!!errs.email || undefined} />{err('email')}</div>
-        {f.role === 'staff' && <><div className="field ad-field"><label className="label" htmlFor="inv-ph">Phone (optional)</label><input className="input" id="inv-ph" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="inv-ci">City in Canada (optional)</label><input className="input" id="inv-ci" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="inv-sd">Start date (optional)</label><DateInput className="input" id="inv-sd" type="date" value={f.started_on} onChange={(e) => setF({ ...f, started_on: e.target.value })} /></div></>}
-        {f.role === 'staff' && <fieldset className="field ad-field" data-testid="inv-functions"><legend className="label">Staff work</legend>
+        <div className="field adm-field"><label className="label" htmlFor="inv-n">Name</label><input className="input" id="inv-n" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} aria-invalid={!!errs.full_name || undefined} />{err('full_name')}</div>
+        <div className="field adm-field"><label className="label" htmlFor="inv-e">Email</label><input className="input" id="inv-e" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={!!errs.email || undefined} />{err('email')}</div>
+        {f.role === 'staff' && <><div className="field adm-field"><label className="label" htmlFor="inv-ph">Phone (optional)</label><input className="input" id="inv-ph" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="inv-ci">City in Canada (optional)</label><input className="input" id="inv-ci" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="inv-sd">Start date (optional)</label><DateInput className="input" id="inv-sd" type="date" value={f.started_on} onChange={(e) => setF({ ...f, started_on: e.target.value })} /></div></>}
+        {f.role === 'staff' && <fieldset className="field adm-field" data-testid="inv-functions"><legend className="label">Staff work</legend>
           {FNS.map(([k, l]) => <label key={k} className="check"><input type="checkbox" value={k} checked={f.functions.includes(k)} onChange={(e) => setF({ ...f, functions: e.target.checked ? [...f.functions, k] : f.functions.filter((c) => c !== k) })} /><span className="small">{l}</span></label>)}{err('functions')}</fieldset>}
-        {f.role === 'staff' && f.functions.includes('sales') && <div className="field ad-field"><label className="label" htmlFor="inv-m">Sales work</label>
+        {f.role === 'staff' && f.functions.includes('sales') && <div className="field adm-field"><label className="label" htmlFor="inv-m">Sales work</label>
           <select className="select" id="inv-m" value={f.sales_work_mode} onChange={(e) => setF({ ...f, sales_work_mode: e.target.value })}>
             <option value="in_person">In person</option><option value="remote">Remote</option></select></div>}
-        {f.role === 'staff' && f.functions.includes('field') && <div className="field ad-field"><label className="label" htmlFor="inv-f">Field role</label>
+        {f.role === 'staff' && f.functions.includes('field') && <div className="field adm-field"><label className="label" htmlFor="inv-f">Field role</label>
           <select className="select" id="inv-f" value={f.field_function} onChange={(e) => setF({ ...f, field_function: e.target.value })}>
             <option value="driver">Driver</option><option value="detailer">Detailer</option><option value="driver_detailer">Driver and detailer</option></select>{err('field_function')}</div>}
       </div>
-      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Inviting' : 'Invite'}</button>{msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}{agr && msg?.ok && <a className="link small" href={`/admin/settings/staff#staff-agr-${agr}`} data-testid="invite-agreement-link">Open their agreement in the list</a>}</div>
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Inviting' : 'Invite'}</button>{msg && <span className={msg.ok ? 'small' : 'adm-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}{agr && msg?.ok && <a className="link small" href={`/admin/settings/staff#staff-agr-${agr}`} data-testid="invite-agreement-link">Open their agreement in the list</a>}</div>
       {agr && msg?.ok && <div className="stack" data-testid="invite-agreement"><p className="small">REQ-610: their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</p><SendGenerated docType="staff_agreement" who={agr} refresh={['/admin/settings/staff']} /></div>}
     </form>
   );

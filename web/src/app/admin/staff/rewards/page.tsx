@@ -47,7 +47,7 @@ export default async function StaffRewardsAdmin() {
         { key: 'tier', label: 'Tier', render: (x) => (x.eligible ? TIER[String(x.tier)] ?? String(x.tier) : '') },
         { key: 'month_days', label: 'Days booked this month', num: true }, { key: 'total_days', label: 'Days counted', num: true }, { key: 'handovers', label: 'Handovers', num: true },
         { key: 'free_days', label: 'Free days', num: true }, { key: 'used_cents', label: 'Used', num: true, render: (x) => $(x.used_cents) },
-        { key: 'act', label: '', render: (x) => <span className="ad-actions">
+        { key: 'act', label: '', render: (x) => <span className="adm-actions">
           <Act action="staff_perk_set" payload={{ user: x.user_id }} label="Perks" refresh={refresh} done="Saved." testId={`sr-set-${String(x.user_id).slice(0, 8)}`} title={`Rental perks: ${String(x.name)}`}
             fields={[{ name: 'eligible', label: 'Rental perks for this person', type: 'select', value: x.override === true ? 'yes' : x.override === false ? 'no' : '', options: [['', 'By the rule (in person, in Canada)'], ['yes', 'On'], ['no', 'Off']] },
               { name: 'note', label: 'Why (they read it when it is off)', type: 'text', wide: true }]} />

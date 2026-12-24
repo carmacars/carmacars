@@ -25,11 +25,11 @@ export function RateCardForm({ vehicleId, card, refresh, testId = 'rate-form' }:
     router.refresh();
   });
   return (
-    <form className="ad-form stack" noValidate data-testid={`${testId}-form`} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="adm-form stack" noValidate data-testid={`${testId}-form`} onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {!card && <p className="alert" role="note" data-testid={`${testId}-none`}><span>No rates yet. Type the daily rate (the others can follow from it) and keep the default kilometres, or set your own. Everything saves together.</span></p>}
       <RateFields v={v} set={set} context={{ vehicle: vehicleId }} prefix={testId} delivery onCheck={setChk} />
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor={`${testId}-from`}>Effective from (empty: now)</label>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor={`${testId}-from`}>Effective from (empty: now)</label>
           <DateInput className="input" id={`${testId}-from`} type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} data-testid={`${testId}-from`} /></div>
       </div>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid={`${testId}-msg`}><span>{msg.text}</span></p>}

@@ -131,7 +131,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           <Act ops action="vehicle_plate_set" payload={{ vehicle_id: id }} label="Add the plate" variant="primary" refresh={refresh} testId="vehicle-plate-set"
             fields={[{ name: 'plate', label: 'Plate', type: 'text', required: true }]} /></div>)}
       {tab === 'overview' && (
-        <div className="ad-cols ad-cols--2">
+        <div className="adm-cols adm-cols--2">
           <Card title="Where the car is" testId="vehicle-location"><CarLocation d={loc} at={at} mapHref="/admin/vehicles/tracking" /></Card>
           <Card title="Notes" testId="vehicle-notes">
             <p className="small" style={{ whiteSpace: 'pre-wrap' }}>{typeof v.notes === 'string' && v.notes ? v.notes : <span className="muted">No notes.</span>}</p>
@@ -149,7 +149,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Kv rows={[['Fleet number', <span key="fn">{v.fleet_number ?? ''}<Auto id="fleet_number" source={autoSource(v.auto_defaults, 'fleet_number', v.fleet_number)} /></span>],
               ['VIN', v.vin], ['Plate', v.plate ?? ''], ['Class', v.class ?? ''], ['Classes on the site', v.classes.join(', ')], ['Colour', v.colour ?? ''], ['Odometer', v.odometer_km ? `${v.odometer_km.toLocaleString('en-CA')} km` : ''],
               ['Mode', label(v.management_mode)], ['Enrolled', d(v.enrollment_date)], ['Exit date', d(v.exit_date)], ['Drivers 18 to 20', <span key="yd">{v.allows_18_to_20 ? 'Allowed' : 'Not allowed'}<Auto id="allows_18_to_20" source={autoSource(v.auto_defaults, 'allows_18_to_20', v.allows_18_to_20)} /></span>], ['Bookings', v.bookings_enabled ? 'Open' : 'Closed']]} />
-            <div className="ad-actions">
+            <div className="adm-actions">
               {ls?.can_insure && <InsurerConfirm vehicleId={id} name={v.name} refresh={refresh} label="Insurer confirmed" testId="vehicle-insurer-confirm" />}
               {v.transitions.length > 0 && <Act action="vehicle_status" payload={P} label="Change status" fields={[{ name: 'status', label: 'New status', type: 'select', required: true, options: v.transitions.map((s) => [s, label(s)]) }]} refresh={refresh} />}
               <MoreActions start testId="vehicle-more-identity">
@@ -174,14 +174,14 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
               const rc = (v.rentalcover ?? {}) as { allowed?: boolean; value_cents?: number | null; source?: string; cap_cents?: number; car_mode?: 'on' | 'off' | null; partner_enabled?: boolean | null; switch_on?: boolean };
               const src: Record<string, string> = { replacement_value: 'your value (override)', black_book: 'Canadian Black Book', estimate: 'AI estimate from listing prices', unknown: 'unknown' };
               return <>
-                <p className="small muted">The Protection Plan is offered only for a car worth less than {$(rc.cap_cents ?? 5000000)}. The value used: your override when set, else the Canadian Black Book value, else an AI estimate from typical listing prices (made by itself within the free allowance). Unknown counts as over the limit.</p>
+                <p className="small muted">The Protection Plan is offered only for a car worth up to {$(rc.cap_cents ?? 9000000)}. The value used: your override when set, else the Canadian Black Book value, else an AI estimate from typical listing prices (made by itself within the free allowance). Unknown counts as over the limit.</p>
                 <Kv rows={[['Canadian Black Book', v.black_book_value_cents ? `${$(v.black_book_value_cents)}${v.black_book_value_on ? `, ${d(String(v.black_book_value_on))}` : ''}` : 'None'],
                   ['AI estimate', v.estimated_value_cents ? `${$(v.estimated_value_cents)}${v.estimated_value_at ? `, ${d(String(v.estimated_value_at))}` : ''}` : 'None yet'],
                   ['Override', v.replacement_value_cents ? $(v.replacement_value_cents) : 'None'],
                   ['Value used', rc.value_cents ? `${$(rc.value_cents)} (${src[rc.source ?? 'unknown'] ?? rc.source})` : 'Unknown'],
                   ['Switch', rc.car_mode === 'on' ? 'On for this car' : rc.car_mode === 'off' ? 'Off for this car' : rc.partner_enabled === false ? `As its partner: off${rc.switch_on ? ', on here because insurance is included' : ''}` : 'On (the usual rule)'],
                   ['Protection Plan', <span key="pp" data-testid="vehicle-cover-allowed">{rc.allowed ? 'Offered' : 'Not offered: OPCF 27 or credit card coverage only'}</span>]]} />
-                <div className="ad-actions">
+                <div className="adm-actions">
                   <Act inline action="vehicle_cover_value" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-cover-value-save" fields={[
                     { name: 'black_book_value_cents', label: 'Canadian Black Book value', type: 'money', value: (v.black_book_value_cents as number | null) ?? null },
                     { name: 'replacement_value_cents', label: 'Override (optional: wins over every other value)', type: 'money', value: (v.replacement_value_cents as number | null) ?? null }]} />
@@ -211,7 +211,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Kv rows={[['Supplied by', <span key="s" data-testid="vehicle-supply-label">{v.supply_label}</span>], ...(v.supply_type === 'partner' ? [['Partner', supplier] as [string, React.ReactNode],
               ['Commission', `${(v.commission_effective_bps ?? 0) / 100}%${v.commission_bps == null ? ' (the partner\'s)' : ' (this car\'s own)'}`] as [string, React.ReactNode]] : []),
               ['Revenue to CarmaCars', v.supply_type === 'company' ? '100%: no owner, no owner statement, fees or payouts' : v.supply_type === 'partner' ? 'The commission; the partner gets the rest' : 'The management fee (Revenue Share) in the owner\'s schedule']]} />
-            <div className="ad-actions">
+            <div className="adm-actions">
               <Act ops action="vehicle_set_supply" payload={{ vehicle_id: id }} label="Change who supplies it" refresh={refresh} testId="vehicle-set-supply"
                 confirm="Only for a car with no booking under way and no owner schedule or invoices. Bookings already made keep their split."
                 fields={[{ name: 'supply_type', label: 'Supplied by', type: 'select', required: true, value: v.supply_type, options: [['program_owner', 'A program owner'], ['company', 'CarmaCars (company fleet)'], ['partner', 'A partner rental company']] },
@@ -232,10 +232,10 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           <Card title="Retire or delete" testId="vehicle-retire-card">
             {v.retired_at ? <>
               <p className="small" data-testid="vehicle-retired">Retired on {d(v.retired_at)}: {v.retired_reason}. It takes no bookings and is off the calendars; its bookings, statements and payments stay.</p>
-              <div className="ad-actions"><Act ops action="vehicle_restore" payload={{ vehicle_id: id }} label="Restore" confirm="The car takes bookings again. Publish its listing again when it is ready." refresh={refresh} testId="vehicle-restore" /></div>
+              <div className="adm-actions"><Act ops action="vehicle_restore" payload={{ vehicle_id: id }} label="Restore" confirm="The car takes bookings again. Publish its listing again when it is ready." refresh={refresh} testId="vehicle-restore" /></div>
             </> : <>
               <p className="small muted">For a car that leaves the fleet: unlisted, off the calendars, earnings stay.{v.bookings_ahead > 0 ? ` First cancel or move its ${v.bookings_ahead} booking(s) ahead.` : ''}</p>
-              <div className="ad-actions"><Act ops action="vehicle_retire" payload={{ vehicle_id: id }} label="Retire this car" variant="danger" refresh={refresh} testId="vehicle-retire"
+              <div className="adm-actions"><Act ops action="vehicle_retire" payload={{ vehicle_id: id }} label="Retire this car" variant="danger" refresh={refresh} testId="vehicle-retire"
                 fields={[{ name: 'reason', label: 'Reason (sold, returned to the owner, written off)', type: 'text', required: true }]} /></div>
             </>}
             <DeleteCar vehicleId={id} name={v.name} plate={v.plate} blockers={v.delete_blockers} removes={delPreview?.removes ?? []} />
@@ -276,7 +276,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Table rows={v.fee_types} rowKey={(r) => r.code} cols={[{ key: 'label', label: 'Fee' }, { key: 'unit', label: 'Per' },
               { key: 'default', label: 'In force', num: true, render: (r) => r.default ? (r.default.amount_cents !== null ? $(r.default.amount_cents) : `${(r.default.percent_bps ?? 0) / 100}%`) : null },
               { key: 'source', label: 'From', render: (r) => r.default?.source ?? '' },
-              { key: 'act', label: 'Change', render: (r) => <span className="ad-actions"><Act action="fee_override" payload={{ ...P, fee: r.code }} label="Set for this car" title={`${r.label} for this car`} refresh={refresh} fields={[{ name: 'amount_cents', label: 'Amount', type: 'money' }, { name: 'percent_bps', label: 'or percentage', type: 'percent' }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />
+              { key: 'act', label: 'Change', render: (r) => <span className="adm-actions"><Act action="fee_override" payload={{ ...P, fee: r.code }} label="Set for this car" title={`${r.label} for this car`} refresh={refresh} fields={[{ name: 'amount_cents', label: 'Amount', type: 'money' }, { name: 'percent_bps', label: 'or percentage', type: 'percent' }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />
                 {r.default?.source === 'vehicle' && <Act action="fee_override_end" payload={{ ...P, fee: r.code }} label="Back to default" refresh={refresh} />}</span> }]} />
           </Card>
           <Card title="Protection Plan prices (this car or its class)"><Table rows={v.coverage_prices} empty="The class table applies; set prices in Settings, Protection Plan prices." cols={[{ key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day' }, { key: 'class_code', label: 'Class' }, { key: 'effective_from', label: 'From' }]} />
@@ -287,11 +287,11 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
         <Act action="vehicle_turnaround" payload={{ vehicle: id }} label="Change" title="Turnaround between trips on this car" fields={[{ name: 'minutes', label: 'Minutes (empty: Program settings)', type: 'number', value: v.turnaround_block_minutes ?? '', hint: 'The time held between two trips on this car: the cleaning block after each trip, and the gap before the next pickup. It is not added twice.' }]} done="Saved." testId="turnaround-change" /></div>}
       {tab === 'calendar' && cal && <Suspense><MasterCalendar initial={cal} vehicleId={id} defaultView="month" /></Suspense>}
       {tab === 'listing' && (
-        <div className="ad-cols ad-cols--2">
+        <div className="adm-cols adm-cols--2">
           <Card title="Listing">
             {usingSamples && <p className="alert alert--warn" role="note" data-testid="vehicle-using-samples"><span className="alert__title">Using sample photos</span><span>This car has no real photos yet, so its listing shows sample photos, marked &quot;Sample photo&quot; on the site. It can be published as it is. Real photos replace the samples as soon as they are approved. <Link prefetch={false} className="link" href="/admin/settings/sample-photos">Sample photos</Link></span></p>}
             {v.listing ? <Kv rows={[['Status', <Badge key="s" s={String(v.listing.status)} />], ['Address', slug ? (v.listing.status === 'published' ? <Link prefetch={false} key="l" className="link" href={`/cars/${slug}`}>/cars/{slug}</Link> : `/cars/${slug} (not on the site while the listing is not published)`) : ''], ['Headline', String(v.listing.headline ?? '')], ['Published', t(v.listing.published_at)], ['Unpublished', `${t(v.listing.unpublished_at)} ${String(v.listing.unpublished_reason ?? '')}`], ['Sample car', v.is_sample ? 'Yes: a placeholder, hidden from search engines' : 'No']]} /> : <p className="small muted">No listing yet.</p>}
-            <div className="ad-actions">
+            <div className="adm-actions">
               {v.intake && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/listings/${String(v.intake.id)}`}>Open the listing review</Link>}
               {!v.intake && <Act action="listing_start" payload={{ vehicle_id: id }} label="Start a listing" go="/admin/listings/{intake_id}" />}
               {ls?.can_publish && ls.can_act && <Act action="listing_publish_now" payload={{ vehicle_id: id }} label="Publish now" variant="primary" refresh={refresh} testId="vehicle-publish" done={ls.needs_default_rates ? 'Published with the default rates. Change them on the Rates tab.' : 'Published.'} />}
@@ -316,9 +316,9 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
       {/* r34 (0822): the car's government forms, made by themselves, with their download and Make again */}
       {tab === 'records' && v.supply_type === 'program_owner' && <GovernmentForms data={await ops<GovData>('government_forms', { vehicle_id: id }).catch(() => null)} viewer="admin" refresh={refresh} only={id} />}
       {tab === 'records' && (
-        <div className="ad-cols ad-cols--2">
+        <div className="adm-cols adm-cols--2">
           {/* a program owner's car: the owner terms editor (0135), the same as the owner page's; others: their fixed terms */}
-          {carTerms ? <div className="ad-span-2"><CarTermsTable data={carTerms} paths={refresh} title={`Owner terms${v.owner ? `: ${v.owner.legal_name}` : ''}`} testId="vehicle-terms" />
+          {carTerms ? <div className="adm-span-2"><CarTermsTable data={carTerms} paths={refresh} title={`Owner terms${v.owner ? `: ${v.owner.legal_name}` : ''}`} testId="vehicle-terms" />
             {v.owner && <p className="small"><Link prefetch={false} className="link" href={`/admin/owners/${v.owner.id}`}>Every car of this owner</Link></p>}</div>
             : <Card title="Terms"><Kv rows={[['Supplied by', v.supply_type === 'partner' ? v.partner?.business_name ?? '' : v.supply_type === 'program_owner' ? v.owner?.legal_name ?? '' : 'CarmaCars'], ['Schedule', v.schedule ? String(v.schedule.schedule_number ?? '') : 'none'], ['Insurance Fee', $(v.terms?.insurance_fee_cents)], ['Tracker Fee', $(v.terms?.tracker_fee_cents)], ['Management fee (Revenue Share)', v.terms?.revenue_share_bps !== undefined ? `${Number(v.terms?.revenue_share_bps) / 100}%` : '']]} /></Card>}
           {/* 0400: the tracker's last report from its hot row; the map, trips and pairing are on Fleet tracking */}
@@ -420,7 +420,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
       <Tabs current={`${base}?tab=${tab}`} items={tabs.map(([k, l]) => [`${base}?tab=${k}`, l] as [string, string])} />
       <HashTab tabs={tabs.map(([k]) => k)} current={tab} />
       {prepare && <PrepareProgress d={prepare} title={`Next rental ${prepare.booking_number}: preparation`} />}
-      {tab === 'overview' && <div className="ad-cols ad-cols--2">
+      {tab === 'overview' && <div className="adm-cols adm-cols--2">
         <Card title="Where the car is" testId="vehicle-location"><CarLocation d={loc} at={at} mapHref="/staff/fleet/map" /></Card>
         <Card title="Vehicle"><Kv rows={[['Plate', String(c.plate ?? '')], ['Colour', String(c.colour ?? '')], ['Status', label(c.status)], ['Odometer', c.odometer_km ? `${String(c.odometer_km)} km` : ''], ['Class', String(c.class ?? '')]]} /></Card>
         {can.ownerHandoffs && <OwnerHandoffs vehicleId={id} userId={user.id} aal={aal} refresh={[base]} />}

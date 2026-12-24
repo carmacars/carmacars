@@ -1,7 +1,7 @@
 // Mirrors web/src/features/partner-invoices/Builder.tsx (Builder) and the line arithmetic of partner-invoices/model.ts.
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Appear, Button, Check, Field, H3, Notice, Row } from '@/ui/kit';
+import { Appear, Button, Check, Field, H3, Notice, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
@@ -96,7 +96,7 @@ export const Builder: ClientComp<{ partners: Partner[]; inv?: InvoiceIn; refresh
       <Field label="Note on the invoice" value={f.notes} onChangeText={set('notes')} multiline />
       <Text testID="pi-totals" style={type.body}>Before HST {dollarsText(t.subtotal)} · HST {dollarsText(t.hst)} · <Text style={{ fontWeight: '700' }}>Total {dollarsText(t.total)}</Text></Text>
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
-      <Row><Button variant="outline" label={busy ? 'Saving' : 'Save the draft'} busy={busy} onPress={() => void save(false)} /><Button label="Save and send to the partner" disabled={busy} onPress={() => void save(true)} testID="pi-send" /></Row>
+      <Wrap><Button variant="outline" label={busy ? 'Saving' : 'Save the draft'} busy={busy} onPress={() => void save(false)} /><Button label="Save and send to the partner" disabled={busy} onPress={() => void save(true)} testID="pi-send" /></Wrap>
     </View>
   );
 };

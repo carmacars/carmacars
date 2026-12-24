@@ -9,6 +9,7 @@ import { addDays, torontoDay, when } from '@/logic/format';
 import { color, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, H3, Notice, Pair, Row, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { VoiceFill } from '@/ui/speak';
 import type { ClientComp } from '../types';
 import { Small, Disclose, Info, Select, usd } from './parts';
 import { AddressLookup } from './AddressLookup';
@@ -87,10 +88,12 @@ function RenterOnFile({ renterId, returnIso, call }: { renterId: string | null; 
     void call<RenterProfile>('fleet.offersRead', { what: 'renter_profile_fill', p: { renter: renterId } }).then((r) => { if (live) setP(r.ok ? r.data : null); });
     return () => { live = false; };
   }, [renterId]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!p || p.renter_id !== renterId || (!p.licence && !p.address && !p.drivers.length)) return null;
+  const open = p?.open_requests ?? [];
+  if (!p || p.renter_id !== renterId || (!p.licence && !p.address && !p.drivers.length && !open.length)) return null;
   const flags = profileFlags(p, { todayIso: torontoDay(), returnIso: returnIso.slice(0, 10) || null, staff: true });
   return (
     <View testID="oc-on-file">
+      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. Turn that request into the offer (Requests) instead of making a second one.</Small>)}
       {p.licence ? <Small>Licence on file: {licenceWords(p.licence, true)}</Small> : null}
       {p.address ? <Small>Home address: {addressWords(p.address)}</Small> : null}
       {p.drivers.length > 0 ? <Small>Drivers named before: {p.drivers.map((x) => x.full_name).join(', ')}</Small> : null}
@@ -449,6 +452,14 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     <View testID="offer-composer">
       <Small testID="oc-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}</Small>
       {draftId ? <Button label="Discard the draft" variant="outline" disabled={pending} testID="oc-discard-draft" onPress={() => void call('fleet.draftClose', { id: draftId, status: 'discarded' }).then(() => ctx.open(`${base}/offers/new`))} /> : null}
+
+      {/* REQ-1190: speak the quote; each find is reviewed before it goes into the form (as the website's composer) */}
+      <VoiceFill testID="oc-voice" onApply={(v) => {
+        if (v.name && !chosen) setQ(v.phone ?? v.name);
+        setF((x) => ({ ...x, ...(chosen ? {} : { full_name: v.name ?? x.full_name, email: v.email ?? x.email, mobile: v.phone ?? x.mobile }),
+          pickup_at: v.pickup ?? x.pickup_at, return_at: v.ret ?? x.return_at, note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
+        if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
+      }} />
 
       {phase(1, 'Car and dates')}
       {step('Who is renting and when', 'Find the renter (or add them), then set when they pick up and return the car.', <>

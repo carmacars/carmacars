@@ -357,8 +357,8 @@
 
 /* field work inside the staff portal (0197): the staff frame gives the page; the column keeps its phone-first look */
 .fd--in-staff { min-height: 0; border-radius: var(--r-2); }
-/* Hotfix 2026-11-23 (BR-2, BR-1): inside the staff frame (.ad .va, light only) the R48 design kit paints its cards, chips
-   and notes white with dark admin text (.va .pt-card, .ad .pt-card.ad-card, admin-ui.css), which out-ranks the field
+/* Hotfix 2026-11-23 (BR-2, BR-1): inside the staff frame (.adm .va, light only) the R48 design kit paints its cards, chips
+   and notes white with dark admin text (.va .pt-card, .adm .pt-card.adm-card, admin-ui.css), which out-ranks the field
    frame's dark rules. On a phone in dark mode the field pages then showed white text on white boxes and grey text on
    black around them: nothing could be read, and the photo shoot's capture steps looked empty. The field pages in the
    staff frame stay light, like the rest of the staff portal, until the kit has a dark mode of its own. */

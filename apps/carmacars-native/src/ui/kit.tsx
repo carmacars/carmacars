@@ -212,7 +212,7 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
     style={[s.card, style, press.pressed && { backgroundColor: color.field }, { transform: press.transform }]}>{children}</AnimatedPressable>;
 }
 
-/** The red glow in the corner of the website's dark hero panels (admin-ui.css .ad-today::before, the renter's Now panel):
+/** The red glow in the corner of the website's dark hero panels (admin-ui.css .adm-today::before, the renter's Now panel):
  *  radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%). Put it first inside a dark View with
  *  overflow hidden; it draws behind the rest and takes no touches. */
 export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' }) {
@@ -300,7 +300,7 @@ export function Check({ label, on, onChange, error, testID }: { label: string; o
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={s.check}>
       <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2.2} /></Svg> : null}</View>
-      <View style={{ flex: 1 }}>
+      <View style={{ flexShrink: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
       </View>

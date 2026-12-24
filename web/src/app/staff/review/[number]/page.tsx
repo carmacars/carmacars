@@ -32,7 +32,7 @@ export default async function Review({ params, searchParams }: { params: Promise
     <PageHead kicker={<><Link prefetch={false} className="link" href="/staff/reviews">Photo reviews</Link> · <Link prefetch={false} className="link" href={`/staff/bookings/${encodeURIComponent(n)}`}>{n}</Link></>} title={`${v.vehicle} ${v.plate}`}>
       {sp.task && <Act action="task_done" payload={{ id: sp.task }} label="Review done" variant="primary" refresh={['/staff', '/staff/reviews']} go="/staff/reviews" done="Task done." />}
     </PageHead>
-    <div className="ad-cols ad-cols--2">
+    <div className="adm-cols adm-cols--2">
       <Card title="Pickup">{v.pickup ? <Kv rows={facts(v.pickup)} /> : <p className="small muted">No pickup report.</p>}</Card>
       <Card title="Return">{v.return ? <Kv rows={facts(v.return)} /> : <p className="small muted">No return report yet.</p>}</Card>
     </div>

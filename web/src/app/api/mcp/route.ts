@@ -7,6 +7,7 @@ import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
 import { MAX_PHOTO_BYTES } from '@/features/returns/claim';
 import { airwallexOnly, payments } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { issuingApi } from '@/server/staff-cards';
 import { accountView as airwallexAccountView, findAirwallexPayments, payoutOf, untiedWillDo, type AirwallexKnown, type PlanAnswer } from '@/features/api-access/airwallex-inspect';
 import { verifiedOf, notCad, notCadWhy } from '@/server/airwallex-untied';
@@ -51,7 +52,7 @@ function unauthorized(message: string): Response {
 }
 
 async function callTool(hash: string, name: string, args: unknown, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
-  return (await rpc('server_api_call', { p_hash: hash, p_tool: name, p_args: (normalizeToolArgs(args) ?? {}) as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; result?: unknown; error?: string };
+  return (await rpc('server_api_call', { p_hash: hash, p_tool: name, p_args: (normalizeToolArgs(args, name) ?? {}) as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; result?: unknown; error?: string };
 }
 
 export async function GET() {
@@ -438,7 +439,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
         { booking: p.booking_number, kind: 'charge', covers, amount_cents: amount, channel: 'link', reason: note || 'Payment on your booking', token_sha256: tokenHash }, 'aal2');
       const q = await make('balance').catch(() => make('later'));
       const pay = await payments();
-      const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(pay, q.renter);
       const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', extendedHold: false,
         description: `CarmaCars booking ${q.booking_number}: ${note || q.covers}`,
         metadata: { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: q.covers }, idempotencyKey: `payreq:${q.id}` });

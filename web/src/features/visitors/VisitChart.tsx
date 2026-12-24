@@ -22,7 +22,7 @@ export function VisitChart({ days, at }: { days: DayFigure[]; at: string | null 
         {at && <span>Worked out {dayClockTo(at)}</span>}
       </figcaption>
       <details className="todo__clear"><summary className="small muted">The figures</summary>
-        <table className="ad-table small" data-testid="vh-chart-table"><thead><tr><th scope="col">Day</th><th scope="col" className="num">Visits</th><th scope="col" className="num">Unique visitors</th><th scope="col" className="num">Converted</th><th scope="col" className="num">Pages</th></tr></thead>
+        <table className="adm-table small" data-testid="vh-chart-table"><thead><tr><th scope="col">Day</th><th scope="col" className="num">Visits</th><th scope="col" className="num">Unique visitors</th><th scope="col" className="num">Converted</th><th scope="col" className="num">Pages</th></tr></thead>
           <tbody>{days.filter((d) => d.visits > 0).reverse().map((d) => <tr key={d.day}><td>{d.day}</td><td className="num">{fmt(d.visits)}</td><td className="num">{fmt(d.visitors)}</td><td className="num">{fmt(d.converted)}</td><td className="num">{fmt(d.page_views)}</td></tr>)}</tbody></table></details>
     </figure>
   );

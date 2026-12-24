@@ -81,15 +81,15 @@ const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return t ? Ma
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export interface PanelLine { id: string; description: string | null; charge_type: string; stage?: string | null; amount_cents: number; statement_id?: string | null; payment_id?: string | null }
-const WORD_CLASS: Record<string, string> = { 'Hold expired': 'ad-b--amber', 'Not collected': 'ad-b--amber', Held: 'ad-b--light', Charged: 'ad-b--light', Released: 'ad-b--light', 'Partly kept': 'ad-b--amber', Waived: 'ad-b--light', 'No deposit': 'ad-b--light' };
+const WORD_CLASS: Record<string, string> = { 'Hold expired': 'adm-b--amber', 'Not collected': 'adm-b--amber', Held: 'adm-b--light', Charged: 'adm-b--light', Released: 'adm-b--light', 'Partly kept': 'adm-b--amber', Waived: 'adm-b--light', 'No deposit': 'adm-b--light' };
 
 /** The reason dropdown of a charge after the trip (r33, 0750): the list, and Other with its note (required). */
 function ReasonFields({ id, code, note, set }: { id: string; code: string; note: string; set: (code: string, note: string) => void }) {
   return <>
-    <div className="field ad-field"><label className="label" htmlFor={`${id}-code`}>Reason (on the renter&apos;s receipt)</label>
+    <div className="field adm-field"><label className="label" htmlFor={`${id}-code`}>Reason (on the renter&apos;s receipt)</label>
       <select className="select" id={`${id}-code`} value={code} onChange={(e) => set(e.target.value, note)} data-testid={`${id}-code`} required>
         <option value="">Choose a reason</option>{CHARGE_REASONS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select></div>
-    <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-note`}>{code === 'other' ? 'What it is for (required)' : 'Note (optional)'}</label>
+    <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-note`}>{code === 'other' ? 'What it is for (required)' : 'Note (optional)'}</label>
       <input className="input" id={`${id}-note`} value={note} required={code === 'other'} onChange={(e) => set(code, e.target.value)} placeholder={code === 'other' ? 'Lost key fob' : 'A quarter tank, 407 ETR'} data-testid={`${id}-note`} /></div>
   </>;
 }
@@ -168,7 +168,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
       { key: 'receipt', label: 'Receipt', render: (r) => (r.method !== 'card' && r.status === 'succeeded' ? <button className="btn btn--quiet btn--sm" type="button" onClick={() => print(r as unknown as Money['payments'][number])}>Print</button> : null) }]} />);
   const note = (at: 'rental' | 'deposit') => msg && msg.at === at ? <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid={`bm-message-${at}`} data-guide={msg.ok ? 'pay-done' : undefined}><span>{msg.text}</span></p> : null;
   const channelFields = (name: string, value: string, set: (v: string) => void, opts: Array<[string, string]>) => (
-    <div className="field ad-field ad-field--wide"><span className="label">How</span>
+    <div className="field adm-field adm-field--wide"><span className="label">How</span>
       {opts.map(([v, x]) => <label key={v} className="check" htmlFor={`${name}-${v}`}><input type="radio" id={`${name}-${v}`} name={name} checked={value === v} onChange={() => set(v)} data-testid={`${name}-${v}`} data-guide={`${name}-${v}`} /> <span>{x}</span></label>)}</div>);
 
   // the rental: the card on file, a link, this device, or a payment received another way (never the deposit)
@@ -280,13 +280,13 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
 
       <div className="bm-panels">
         {/* ================================================================ Rental charges */}
-        <section className="pt-card ad-card stack bm-panel" aria-labelledby="bm-rental-h" data-testid="bm-rental">
+        <section className="pt-card adm-card stack bm-panel" aria-labelledby="bm-rental-h" data-testid="bm-rental">
           <div className="pt-card__head"><h2 className="d4" id="bm-rental-h">Rental charges</h2><span className="small muted">by {(METHOD[m.rental_pay_method] ?? m.rental_pay_method).toLowerCase()}</span></div>
           <dl className="pt-dl pt-dl--money" data-testid="bm-lines">
-            {lines.map((l) => <div key={l.id}><dt>{l.description || l.charge_type.replace(/_/g, ' ')}{l.stage ? <span className="muted small"> {l.stage}</span> : null}</dt><dd>{fmt(l.amount_cents)}{lineAdmin && !l.statement_id && !l.payment_id && l.amount_cents > 0 ? <span className="ad-actions" data-testid={`bm-line-${l.id}`}>
+            {lines.map((l) => <div key={l.id}><dt>{l.description || l.charge_type.replace(/_/g, ' ')}{l.stage ? <span className="muted small"> {l.stage}</span> : null}</dt><dd>{fmt(l.amount_cents)}{lineAdmin && !l.statement_id && !l.payment_id && l.amount_cents > 0 ? <span className="adm-actions" data-testid={`bm-line-${l.id}`}>
               <Act ops action="line_adjust" payload={{ line: l.id }} label="Change amount" refresh={[]} done="Changed. It is in the booking history." fields={[{ name: 'amount_cents', label: 'New amount (lower)', type: 'money', required: true }, { name: 'reason', label: 'Why', type: 'text', required: true }]} />
               <Act ops action="line_adjust" payload={{ line: l.id, waive: true }} label="Waive" refresh={[]} done="Waived. It is in the booking history." fields={[{ name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} /></span> : null}</dd></div>)}
-            {totalCents != null && <div><dt><b>Total</b></dt><dd><b data-testid="bm-total">{fmt(totalCents)}</b>{lineAdmin && <span className="ad-actions">
+            {totalCents != null && <div><dt><b>Total</b></dt><dd><b data-testid="bm-total">{fmt(totalCents)}</b>{lineAdmin && <span className="adm-actions">
               {/* r44 (2810): an Admin sets the total (HST included); the rental charge line takes the difference */}
               <Act ops action="booking_total_set" payload={{ booking: m.booking_number }} label="Change the total" testId="bm-total-set" refresh={[]} done="Total changed. It is in the booking history."
                 fields={[{ name: 'total_cents', label: 'New total, HST included', type: 'money', required: true, value: totalCents }, { name: 'reason', label: 'Why', type: 'text', required: true }]} /></span>}</dd></div>}
@@ -294,56 +294,54 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             <div><dt><b>Balance due</b></dt><dd><b data-testid="bm-rental-due">{fmt(due)}</b></dd></div>
             {later > 0 && <div><dt>Later charges open</dt><dd>{fmt(later)}</dd></div>}
           </dl>
-          <div className="ad-actions">
+          <div className="adm-actions">
             {due > 0 && (may.record || may.collect || may.charge) && <button className="btn btn--primary btn--sm" type="button" aria-expanded={open === 'rcollect'} onClick={() => toggle('rcollect')} data-testid="bm-rental-collect" data-guide="pay-collect">Collect {fmt(due)} rental</button>}
             {afterReturn && (may.charge || may.record || may.collect || may.hold) && <button className="btn btn--primary btn--sm" type="button" aria-expanded={open === 'charge'} onClick={() => toggle('charge')} data-testid="bm-charge-open">Charge the renter</button>}
             {!afterReturn && (may.charge || may.record) && <button className="btn btn--ghost btn--sm" type="button" aria-expanded={open === 'later'} onClick={() => toggle('later')} data-testid="bm-later-open">A later charge</button>}
-            {may.collect && <button className="btn btn--quiet btn--sm" type="button" disabled={pending} data-testid="bm-save-card" onClick={() => run(async () => {
-              const r = await startCardRequest({ booking: m.booking_number, kind: 'setup', reason: 'Card on file', channel: 'device' }); if (r.ok) router.push(r.data.url); else done('rental', false, r.message); })}>Save a card</button>}
           </div>
           <p className="small muted">Card on file: {m.card ? `${m.card.brand} ending ${m.card.last4}` : 'none'}.</p>
           {open === 'rcollect' && (
-            <form className="ad-form ad-form--narrow" aria-label="Collect the rental" data-testid="bm-rcollect" data-guide="pay-form" onSubmit={(e) => { e.preventDefault(); collectRental(); }}>
-              <div className="ad-fields">
+            <form className="adm-form adm-form--narrow" aria-label="Collect the rental" data-testid="bm-rcollect" data-guide="pay-form" onSubmit={(e) => { e.preventDefault(); collectRental(); }}>
+              <div className="adm-fields">
                 {channelFields('bm-rhow', rc.how, (v) => setRc({ ...rc, how: v as typeof rc.how }), [
                   ...(m.card && may.charge ? [['saved', `The card on file (${m.card.brand} ending ${m.card.last4})`] as [string, string]] : []),
                   ...(may.collect ? [['text', 'A payment link by text'], ['email', 'A payment link by email'], ['device', 'On this device: hand it to the renter']] as Array<[string, string]> : []),
                   ...(may.record ? [['record', 'Cash, e-Transfer or another way (record it)'] as [string, string]] : [])])}
-                <div className="field ad-field"><label className="label" htmlFor="bm-rcovers">For</label>
+                <div className="field adm-field"><label className="label" htmlFor="bm-rcovers">For</label>
                   <select className="select" id="bm-rcovers" value={rc.covers} onChange={(e) => setRc({ ...rc, covers: e.target.value as typeof rc.covers })} data-testid="bm-rcovers">
                     <option value="balance">The rental and fees ({fmt(due)})</option>{openPart('rental') > 0 && <option value="rental">The rental only ({fmt(openPart('rental'))})</option>}{openPart('fees') > 0 && <option value="fees">Fees only ({fmt(openPart('fees'))})</option>}</select></div>
-                <div className="field ad-field"><label className="label" htmlFor="bm-ramount">Amount ($)</label><input className="input" id="bm-ramount" inputMode="decimal" value={rc.amount} onChange={(e) => setRc({ ...rc, amount: e.target.value })} placeholder={(openPart(rc.covers) / 100).toFixed(2)} data-testid="bm-ramount" /></div>
+                <div className="field adm-field"><label className="label" htmlFor="bm-ramount">Amount ($)</label><input className="input" id="bm-ramount" inputMode="decimal" value={rc.amount} onChange={(e) => setRc({ ...rc, amount: e.target.value })} placeholder={(openPart(rc.covers) / 100).toFixed(2)} data-testid="bm-ramount" /></div>
                 {rc.how === 'record' && <>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-rmethod">Paid by</label>
+                  <div className="field adm-field"><label className="label" htmlFor="bm-rmethod">Paid by</label>
                     <select className="select" id="bm-rmethod" value={rc.method} onChange={(e) => setRc({ ...rc, method: e.target.value })} data-testid="bm-rmethod" data-guide="pay-method">
                       {['e_transfer', 'cash', 'cheque', 'bank_transfer', 'platform_payout', 'insurer', 'other'].map((x) => <option key={x} value={x}>{METHOD[x]}</option>)}</select></div>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-rref">Reference{['e_transfer', 'cheque', 'bank_transfer'].includes(rc.method) ? '' : ' (optional)'}</label><input className="input" id="bm-rref" value={rc.reference} onChange={(e) => setRc({ ...rc, reference: e.target.value })} data-testid="bm-rref" data-guide="pay-reference" /></div>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-ron">Received on</label><DateInput className="input" id="bm-ron" type="date" value={rc.received_on} max={today()} onChange={(e) => setRc({ ...rc, received_on: e.target.value })} /></div>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-rnote">Note{rc.method === 'other' ? '' : ' (optional)'}</label><input className="input" id="bm-rnote" value={rc.note} onChange={(e) => setRc({ ...rc, note: e.target.value })} /></div></>}
+                  <div className="field adm-field"><label className="label" htmlFor="bm-rref">Reference{['e_transfer', 'cheque', 'bank_transfer'].includes(rc.method) ? '' : ' (optional)'}</label><input className="input" id="bm-rref" value={rc.reference} onChange={(e) => setRc({ ...rc, reference: e.target.value })} data-testid="bm-rref" data-guide="pay-reference" /></div>
+                  <div className="field adm-field"><label className="label" htmlFor="bm-ron">Received on</label><DateInput className="input" id="bm-ron" type="date" value={rc.received_on} max={today()} onChange={(e) => setRc({ ...rc, received_on: e.target.value })} /></div>
+                  <div className="field adm-field"><label className="label" htmlFor="bm-rnote">Note{rc.method === 'other' ? '' : ' (optional)'}</label><input className="input" id="bm-rnote" value={rc.note} onChange={(e) => setRc({ ...rc, note: e.target.value })} /></div></>}
               </div>
-              {['text'].includes(rc.how) && m.renter_has_mobile === false && <p className="small ad-flag" role="note">No mobile number for this renter: send the link by email or open it on this device.</p>}
-              {rc.how === 'email' && m.renter_has_email === false && <p className="small ad-flag" role="note">No email for this renter: send the link by text or open it on this device.</p>}
+              {['text'].includes(rc.how) && m.renter_has_mobile === false && <p className="small adm-flag" role="note">No mobile number for this renter: send the link by email or open it on this device.</p>}
+              {rc.how === 'email' && m.renter_has_email === false && <p className="small adm-flag" role="note">No email for this renter: send the link by text or open it on this device.</p>}
               <p className="hint">{'Staff never type a card number: the renter types it in the processor\'s secure form.'} The deposit is not touched.</p>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-rcollect-go" data-guide="pay-go">{pending ? 'Working' : rc.how === 'saved' ? 'Charge the rental' : rc.how === 'record' ? 'Record the rental payment' : rc.how === 'device' ? 'Open the card form' : 'Send the rental link'}</button>
             </form>)}
           {open === 'charge' && (
-            <form className="ad-form ad-form--narrow" aria-label="Charge the renter" data-testid="bm-charge" onSubmit={(e) => { e.preventDefault(); chargeRenter(); }}>
-              <div className="ad-fields">
+            <form className="adm-form adm-form--narrow" aria-label="Charge the renter" data-testid="bm-charge" onSubmit={(e) => { e.preventDefault(); chargeRenter(); }}>
+              <div className="adm-fields">
                 <ReasonFields id="bm-ch" code={ch.code} note={ch.note} set={(code, note) => setCh({ ...ch, code, note })} />
-                <div className="field ad-field"><label className="label" htmlFor="bm-ch-amount">Amount ($)</label><input className="input" id="bm-ch-amount" inputMode="decimal" required value={ch.amount} onChange={(e) => setCh({ ...ch, amount: e.target.value })} data-testid="bm-ch-amount" /></div>
+                <div className="field adm-field"><label className="label" htmlFor="bm-ch-amount">Amount ($)</label><input className="input" id="bm-ch-amount" inputMode="decimal" required value={ch.amount} onChange={(e) => setCh({ ...ch, amount: e.target.value })} data-testid="bm-ch-amount" /></div>
               </div>
-              <p className="ad-tie" role="status" data-testid="bm-ch-source"><b>{sourceLine}</b></p>
+              <p className="adm-tie" role="status" data-testid="bm-ch-source"><b>{sourceLine}</b></p>
               <><button className="btn btn--primary btn--sm" type="submit" disabled={pending || !source} data-testid="bm-ch-go" aria-describedby="why-bookingmoney-312">{pending ? 'Working' : chAmount > 0 ? `Charge ${fmt(chAmount)}` : 'Charge'}</button><WhyDisabled id="why-bookingmoney-312" why={((!source)) ? 'Choose the source first' : null} /></>
             </form>)}
           {open === 'later' && (
-            <form className="ad-form ad-form--narrow" aria-label="A later charge" data-testid="bm-later" onSubmit={(e) => { e.preventDefault(); chargeLater(); }}>
-              <div className="ad-fields">
+            <form className="adm-form adm-form--narrow" aria-label="A later charge" data-testid="bm-later" onSubmit={(e) => { e.preventDefault(); chargeLater(); }}>
+              <div className="adm-fields">
                 {channelFields('bm-lhow', lt.how, (v) => setLt({ ...lt, how: v as typeof lt.how }), [
                   ...(m.card && may.charge ? [['saved', 'Charge the card on file'] as [string, string]] : []), ...(may.collect ? [['link', 'Send a payment link'], ['device', 'On this device: hand it to the renter']] as Array<[string, string]> : []), ...(may.record ? [['record', 'Received another way (record it)'] as [string, string]] : [])])}
-                <div className="field ad-field"><label className="label" htmlFor="bm-lamount">Amount ($)</label><input className="input" id="bm-lamount" inputMode="decimal" value={lt.amount} onChange={(e) => setLt({ ...lt, amount: e.target.value })} placeholder={(later / 100).toFixed(2)} data-testid="bm-lamount" /></div>
+                <div className="field adm-field"><label className="label" htmlFor="bm-lamount">Amount ($)</label><input className="input" id="bm-lamount" inputMode="decimal" value={lt.amount} onChange={(e) => setLt({ ...lt, amount: e.target.value })} placeholder={(later / 100).toFixed(2)} data-testid="bm-lamount" /></div>
                 <ReasonFields id="bm-lreason" code={lt.code} note={lt.note} set={(code, note) => setLt({ ...lt, code, note })} />
-                {lt.how === 'record' && <><div className="field ad-field"><label className="label" htmlFor="bm-lmethod">Paid by</label><select className="select" id="bm-lmethod" value={lt.method} onChange={(e) => setLt({ ...lt, method: e.target.value })}>{['e_transfer', 'cash', 'cheque', 'bank_transfer', 'insurer', 'other'].map((x) => <option key={x} value={x}>{METHOD[x]}</option>)}</select></div>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-lref">Reference</label><input className="input" id="bm-lref" value={lt.reference} onChange={(e) => setLt({ ...lt, reference: e.target.value })} /></div></>}
+                {lt.how === 'record' && <><div className="field adm-field"><label className="label" htmlFor="bm-lmethod">Paid by</label><select className="select" id="bm-lmethod" value={lt.method} onChange={(e) => setLt({ ...lt, method: e.target.value })}>{['e_transfer', 'cash', 'cheque', 'bank_transfer', 'insurer', 'other'].map((x) => <option key={x} value={x}>{METHOD[x]}</option>)}</select></div>
+                  <div className="field adm-field"><label className="label" htmlFor="bm-lref">Reference</label><input className="input" id="bm-lref" value={lt.reference} onChange={(e) => setLt({ ...lt, reference: e.target.value })} /></div></>}
               </div>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-later-go">{pending ? 'Working' : 'Save the later charge'}</button>
             </form>)}
@@ -361,8 +359,8 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
         </section>
 
         {/* ================================================================ Security deposit */}
-        <section className="pt-card ad-card stack bm-panel" aria-labelledby="bm-deposit-h" data-testid="bm-deposit-panel">
-          <div className="pt-card__head"><h2 className="d4" id="bm-deposit-h">Security deposit</h2><span className={`ad-b ${WORD_CLASS[word] ?? ''}`} data-testid="bm-deposit-word">{word}</span></div>
+        <section className="pt-card adm-card stack bm-panel" aria-labelledby="bm-deposit-h" data-testid="bm-deposit-panel">
+          <div className="pt-card__head"><h2 className="d4" id="bm-deposit-h">Security deposit</h2><span className={`adm-b ${WORD_CLASS[word] ?? ''}`} data-testid="bm-deposit-word">{word}</span></div>
           <dl className="pt-dl pt-dl--money">
             <div><dt>Amount</dt><dd data-testid="bm-deposit">{fmt(depAmount)}</dd></div>
             <div><dt>Method</dt><dd>{depMethod}</dd></div>
@@ -375,7 +373,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             {!!dep?.captured_cents && <div><dt>Kept</dt><dd>{fmt(dep.captured_cents)}</dd></div>}
             {!!dep?.released_cents && <div><dt>Released</dt><dd>{fmt(dep.released_cents)}</dd></div>}
           </dl>
-          <div className="ad-actions">
+          <div className="adm-actions">
             {next === 'collect' && (may.collect || (may.hold && !cardsOff) || may.record) && <button className="btn btn--primary btn--sm" type="button" aria-expanded={open === 'dcollect'} onClick={() => toggle('dcollect')} data-testid="bm-deposit-collect">Collect {fmt(depAmount)} deposit</button>}
             {next !== 'collect' && depOwed > 0 && may.record && <button className="btn btn--primary btn--sm" type="button" aria-expanded={open === 'dcollect'} onClick={() => { setDc({ ...dc, how: 'record' }); toggle('dcollect'); }} data-testid="bm-deposit-topup">Collect the {fmt(depOwed)} still owed</button>}
             {next === 'expired' && <>
@@ -392,25 +390,25 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             {(next === 'settle' || (['returned', 'closed'].includes(m.status) && !['Released', 'Partly kept', 'Waived', 'No deposit', 'Hold expired'].includes(word))) && depositSettle}
           </div>
           {open === 'dcollect' && (
-            <form className="ad-form ad-form--narrow" aria-label="Collect the deposit" data-testid="bm-dcollect" onSubmit={(e) => { e.preventDefault(); collectDeposit(); }}>
-              <div className="ad-fields">
+            <form className="adm-form adm-form--narrow" aria-label="Collect the deposit" data-testid="bm-dcollect" onSubmit={(e) => { e.preventDefault(); collectDeposit(); }}>
+              <div className="adm-fields">
                 {channelFields('bm-dhow', dc.how, (v) => setDc({ ...dc, how: v as typeof dc.how }), [
                   ...(m.card && may.hold && !cardsOff ? [['hold_saved', `Hold on the card on file (${m.card.brand} ending ${m.card.last4})`] as [string, string]] : []),
                   ...(may.collect ? [['hold_text', 'A deposit hold link by text'], ['hold_email', 'A deposit hold link by email'], ['hold_device', 'A hold on this device: hand it to the renter']] as Array<[string, string]> : []),
                   ...(m.card && may.charge ? [['charge_saved', 'Charge the card on file as the deposit (only when no hold can be placed)'] as [string, string]] : []),
                   ...(may.record ? [['record', 'Cash or e-Transfer (record it)'] as [string, string]] : [])])}
                 {dc.how === 'record' && <>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-dmethod">Paid by</label><select className="select" id="bm-dmethod" value={dc.method} onChange={(e) => setDc({ ...dc, method: e.target.value })} data-testid="bm-dmethod"><option value="cash">Cash</option><option value="e_transfer">e-Transfer</option></select></div>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-damount">Amount ($)</label><input className="input" id="bm-damount" inputMode="decimal" value={dc.amount} onChange={(e) => setDc({ ...dc, amount: e.target.value })} placeholder={(dueDeposit(dc.method) / 100).toFixed(2)} data-testid="bm-damount" /></div>
-                  <p className="small ad-field--wide" data-testid="bm-dcollect-due">{dueDeposit(dc.method) > 0 ? `By ${dc.method === 'e_transfer' ? 'e-Transfer' : 'cash'} the deposit is ${fmt(dueDeposit(dc.method))}${m.deposit_state && m.deposit_state.offline_on && !m.deposit_state.set_by_staff ? ` (${Number(m.deposit_state.multiplier)}x the ${fmt(m.deposit_state.card_cents)} deposit)` : ''}. Less is recorded as a part (the rest stays owed); more is held and given back with the deposit.` : 'The deposit is taken in full: an amount here is held and given back with it.'}</p>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-dref">Reference{dc.method === 'e_transfer' ? '' : ' (optional)'}</label><input className="input" id="bm-dref" value={dc.reference} onChange={(e) => setDc({ ...dc, reference: e.target.value })} /></div>
-                  <div className="field ad-field"><label className="label" htmlFor="bm-don">Received on</label><DateInput className="input" id="bm-don" type="date" value={dc.received_on} max={today()} onChange={(e) => setDc({ ...dc, received_on: e.target.value })} /></div></>}
+                  <div className="field adm-field"><label className="label" htmlFor="bm-dmethod">Paid by</label><select className="select" id="bm-dmethod" value={dc.method} onChange={(e) => setDc({ ...dc, method: e.target.value })} data-testid="bm-dmethod"><option value="cash">Cash</option><option value="e_transfer">e-Transfer</option></select></div>
+                  <div className="field adm-field"><label className="label" htmlFor="bm-damount">Amount ($)</label><input className="input" id="bm-damount" inputMode="decimal" value={dc.amount} onChange={(e) => setDc({ ...dc, amount: e.target.value })} placeholder={(dueDeposit(dc.method) / 100).toFixed(2)} data-testid="bm-damount" /></div>
+                  <p className="small adm-field--wide" data-testid="bm-dcollect-due">{dueDeposit(dc.method) > 0 ? `By ${dc.method === 'e_transfer' ? 'e-Transfer' : 'cash'} the deposit is ${fmt(dueDeposit(dc.method))}${m.deposit_state && m.deposit_state.offline_on && !m.deposit_state.set_by_staff ? ` (${Number(m.deposit_state.multiplier)}x the ${fmt(m.deposit_state.card_cents)} deposit)` : ''}. Less is recorded as a part (the rest stays owed); more is held and given back with the deposit.` : 'The deposit is taken in full: an amount here is held and given back with it.'}</p>
+                  <div className="field adm-field"><label className="label" htmlFor="bm-dref">Reference{dc.method === 'e_transfer' ? '' : ' (optional)'}</label><input className="input" id="bm-dref" value={dc.reference} onChange={(e) => setDc({ ...dc, reference: e.target.value })} /></div>
+                  <div className="field adm-field"><label className="label" htmlFor="bm-don">Received on</label><DateInput className="input" id="bm-don" type="date" value={dc.received_on} max={today()} onChange={(e) => setDc({ ...dc, received_on: e.target.value })} /></div></>}
               </div>
               <p className="hint">The deposit only: the rental balance is not touched.</p>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-dcollect-go">{pending ? 'Working' : dc.how === 'record' ? 'Record the deposit' : dc.how === 'hold_saved' ? 'Hold the deposit' : dc.how === 'charge_saved' ? 'Charge the deposit' : dc.how === 'hold_device' ? 'Open the card form' : 'Send the deposit link'}</button>
             </form>)}
           {open === 'capture' && dep && (
-            <form className="ad-form ad-form--narrow" aria-label="Keep part of the deposit" data-testid="bm-capture" onSubmit={(e) => { e.preventDefault(); run(async () => {
+            <form className="adm-form adm-form--narrow" aria-label="Keep part of the deposit" data-testid="bm-capture" onSubmit={(e) => { e.preventDefault(); run(async () => {
               const reason = reasonText(cap.code, cap.note);
               if (!reason) { done('deposit', false, cap.code === 'other' ? 'Other: say what is kept for.' : 'Choose the reason.'); return; }
               const r = await holdAction({ booking: m.booking_number, action: 'capture', amount_cents: cents(cap.amount), reason, reason_code: cap.code, reason_note: cap.note.trim() });
@@ -418,19 +416,19 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
               if (r.ok && r.data.lapsed) { setLapsedNow(true); setOpen(''); setMsg({ ok: false, text: r.data.message ?? 'The card hold has expired.', at: 'deposit' }); return; }
               done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? (cents(cap.amount) !== null && cents(cap.amount)! < dep.amount_cents ? 'Kept; the rest of the hold is released.' : 'Kept.') : r.data.message ?? 'Not kept.') : r.message);
             }); }}>
-              <div className="ad-fields">
-                <div className="field ad-field"><label className="label" htmlFor="bm-kamount">Amount to keep ($, up to {fmt(dep.amount_cents)})</label><input className="input" id="bm-kamount" inputMode="decimal" value={cap.amount} onChange={(e) => setCap({ ...cap, amount: e.target.value })} placeholder={(dep.amount_cents / 100).toFixed(2)} /></div>
+              <div className="adm-fields">
+                <div className="field adm-field"><label className="label" htmlFor="bm-kamount">Amount to keep ($, up to {fmt(dep.amount_cents)})</label><input className="input" id="bm-kamount" inputMode="decimal" value={cap.amount} onChange={(e) => setCap({ ...cap, amount: e.target.value })} placeholder={(dep.amount_cents / 100).toFixed(2)} /></div>
                 <ReasonFields id="bm-kreason" code={cap.code} note={cap.note} set={(code, note) => setCap({ ...cap, code, note })} />
               </div>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending}>Keep it</button>
             </form>)}
           {open === 'release' && dep && (
-            <form className="ad-form ad-form--narrow" aria-label="Release the hold" data-testid="bm-release-form" onSubmit={(e) => { e.preventDefault(); run(async () => {
+            <form className="adm-form adm-form--narrow" aria-label="Release the hold" data-testid="bm-release-form" onSubmit={(e) => { e.preventDefault(); run(async () => {
               const r = await holdAction({ booking: m.booking_number, action: 'release', reason: rel });
               done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? 'Hold released.' : r.data.message ?? 'Not released.') : r.message);
             }); }}>
               <p className="small muted">The deposit stays held while the car is out, until tolls and tickets have had time to come in, and while anything is still open.</p>
-              <div className="field ad-field ad-field--wide"><label className="label" htmlFor="bm-rreason">Reason (an Admin, 10 characters or more)</label><input className="input" id="bm-rreason" value={rel} onChange={(e) => setRel(e.target.value)} /></div>
+              <div className="field adm-field adm-field--wide"><label className="label" htmlFor="bm-rreason">Reason (an Admin, 10 characters or more)</label><input className="input" id="bm-rreason" value={rel} onChange={(e) => setRel(e.target.value)} /></div>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-release-go">Release</button>
             </form>)}
           <CardTools only="deposit" booking={m.booking_number} parts={m.parts} deposit_cents={m.deposit_cents} depositTaken={!!dep && !['pending', 'failed'].includes(dep.status)}

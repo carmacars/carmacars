@@ -30,7 +30,7 @@ export function CheckinQueue({ q, base, show }: { q: Q; base: string; show?: str
                     : v.status === 'skipped' ? `Skipped: ${v.closed_reason ?? ''}` : `${v.time_words} (${dueIn(v.due_on, q.today)})`}</span>
                 </span>
                 <span className="row" style={{ gap: 'var(--s-2)' }}>
-                  <span className={`ad-b ${BUCKET_TONE[v.bucket]}`}>{BUCKETS.find(([x]) => x === v.bucket)?.[1]}</span>
+                  <span className={`adm-b ${BUCKET_TONE[v.bucket]}`}>{BUCKETS.find(([x]) => x === v.bucket)?.[1]}</span>
                   <Link prefetch={false} className={`btn btn--sm ${v.status === 'done' || v.status === 'skipped' ? 'btn--ghost' : 'btn--primary'}`} href={`${base}/check-ins/${v.id}`} data-testid="checkin-open" data-guide="checkin-open">{v.status === 'done' || v.status === 'skipped' ? 'View' : 'Do the visit'}</Link>
                 </span>
               </li>))}

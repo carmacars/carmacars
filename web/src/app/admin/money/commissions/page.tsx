@@ -38,14 +38,14 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
       <p className="small muted">Approve each request as asked, approve other terms, or decline it. Nothing accrues before it is approved.</p>
       <ListFilters id="admin-money-commissions-status" base={`${base}?tab=owners`} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined']] }} />
       <Table<OwnerReq & R> testId="owner-requests" rows={o.requests as Array<OwnerReq & R>} rowKey={(r) => r.id} empty="No requests." cols={[
-        { key: 'owner', label: 'Owner', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={`/admin/owners/${r.owner_id}`}>{r.owner}</Link><span className="ad-sub">{STAGE[r.stage] ?? r.stage}, {r.cars} car{r.cars === 1 ? '' : 's'}</span></> },
-        { key: 'staff', label: 'Salesperson', render: (r) => <>{r.staff}{r.mode ? <span className="ad-sub">{r.mode === 'remote' ? 'remote' : 'in person'}</span> : null}</> },
-        { key: 'asked', label: 'Asked', className: 'wrap', render: (r) => <>{r.asked}{r.note ? <span className="ad-sub">{r.note}</span> : null}</> },
-        { key: 'status', label: 'Decision', className: 'wrap', render: (r) => r.status === 'pending' ? <span className="ad-pill">Waiting</span>
-          : r.status === 'declined' ? <><span className="ad-pill ad-pill--red">Declined</span>{r.admin_note ? <span className="ad-sub">{r.admin_note}</span> : null}</>
-          : <><span className="ad-pill ad-pill--ok">Approved{r.changed ? ', changed' : ''}</span><span className="ad-sub">{r.approved}{r.admin_note ? `. ${r.admin_note}` : ''}</span></> },
+        { key: 'owner', label: 'Owner', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={`/admin/owners/${r.owner_id}`}>{r.owner}</Link><span className="adm-sub">{STAGE[r.stage] ?? r.stage}, {r.cars} car{r.cars === 1 ? '' : 's'}</span></> },
+        { key: 'staff', label: 'Salesperson', render: (r) => <>{r.staff}{r.mode ? <span className="adm-sub">{r.mode === 'remote' ? 'remote' : 'in person'}</span> : null}</> },
+        { key: 'asked', label: 'Asked', className: 'wrap', render: (r) => <>{r.asked}{r.note ? <span className="adm-sub">{r.note}</span> : null}</> },
+        { key: 'status', label: 'Decision', className: 'wrap', render: (r) => r.status === 'pending' ? <span className="adm-pill">Waiting</span>
+          : r.status === 'declined' ? <><span className="adm-pill adm-pill--red">Declined</span>{r.admin_note ? <span className="adm-sub">{r.admin_note}</span> : null}</>
+          : <><span className="adm-pill adm-pill--ok">Approved{r.changed ? ', changed' : ''}</span><span className="adm-sub">{r.approved}{r.admin_note ? `. ${r.admin_note}` : ''}</span></> },
         { key: 'earned_cents', label: 'Earned', num: true, render: (r) => $(r.earned_cents) },
-        { key: 'act', label: '', render: (r) => r.status !== 'pending' ? '' : r.blocked ? <span className="small">{r.blocked}</span> : <span className="ad-actions">
+        { key: 'act', label: '', render: (r) => r.status !== 'pending' ? '' : r.blocked ? <span className="small">{r.blocked}</span> : <span className="adm-actions">
           <Act action="owner_recruit_decide" payload={{ id: r.id, decision: 'approve' }} label="Approve" variant="primary" testId={`orq-approve-${r.id}`} refresh={[`${base}?tab=owners`]} done="Approved."
             confirm={`Approve ${r.asked} for ${r.staff}.`} fields={[{ name: 'note', label: 'Note (optional)', type: 'text' }]} />
           <Act action="owner_recruit_decide" payload={{ id: r.id, decision: 'approve' }} label="Change and approve" testId={`orq-change-${r.id}`} refresh={[`${base}?tab=owners`]} done="Approved with your terms." fields={[
@@ -67,14 +67,14 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
         { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'vehicle', label: 'Car', className: 'wrap' },
         { key: 'rental_cents', label: 'Price', num: true, render: (r) => r.tax === 'included' ? `${$(r.with_tax_cents)} tax included` : `${$(r.rental_cents)} plus tax` }, { key: 'rate_sheet_cents', label: 'Rate sheet', num: true, render: (r) => $(r.rate_sheet_cents) },
         { key: 'days', label: 'Days', num: true }, { key: 'by', label: 'Typed by' }, { key: 'reason', label: 'Reason', className: 'wrap' },
-        { key: 'flags', label: 'Flag', render: (r) => (r.flags as string[]).length ? <b className="ad-late">{(r.flags as string[]).map((f) => (f === 'below_floor' ? 'under the floor' : 'past the discount limit')).join(', ')}</b> : 'none' },
+        { key: 'flags', label: 'Flag', render: (r) => (r.flags as string[]).length ? <b className="adm-late">{(r.flags as string[]).map((f) => (f === 'below_floor' ? 'under the floor' : 'past the discount limit')).join(', ')}</b> : 'none' },
         { key: 'act', label: '', render: (r) => r.reviewed_at ? `reviewed ${t(r.reviewed_at)}` : <span className="small muted">clears by itself after 7 days</span> }]} /></>);
     return (<><PageHead title="Sourcing claims" />{tabs}
       <p className="small muted">A staff member said &quot;I sourced this client&quot; on the offer of a request that came in from the website. Website requests earn no commission unless you credit someone.</p>
       <Table<R> testId="claims" rows={rv.claims} rowKey={(r) => String(r.booking_number)} empty="No claims to decide." cols={[
         { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'claim_by', label: 'Claimed by' }, { key: 'claim_at', label: 'When', render: (r) => t(r.claim_at) },
         { key: 'vehicle', label: 'Car', className: 'wrap' }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
-        { key: 'act', label: 'Decide', render: (r) => <span className="ad-actions">
+        { key: 'act', label: 'Decide', render: (r) => <span className="adm-actions">
           <Act action="sales_claim_decide" payload={{ booking: r.booking_number, accept: true }} label="Credit them" variant="primary" testId={`claim-accept-${String(r.booking_number)}`} refresh={[base]} done="Credited." fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} />
           <Act action="sales_claim_decide" payload={{ booking: r.booking_number, accept: false }} label="Not theirs" refresh={[base]} done="Claim closed." fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} /></span> }]} /></>);
   }
@@ -96,7 +96,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
         { key: 'pending_cents', label: 'Pending approval', num: true, render: (r) => `${$(r.pending_cents)} (${r.pending_count})` },
         { key: 'approved_cents', label: 'Approved, to pay', num: true, render: (r) => $(r.approved_cents) },
         { key: 'paid_cents', label: 'Paid', num: true, render: (r) => $(r.paid_cents) },
-        { key: 'act', label: 'Actions', render: (r) => <span className="ad-actions">
+        { key: 'act', label: 'Actions', render: (r) => <span className="adm-actions">
           {r.approvable_count > 0 && <Act action="commission_approve" payload={{ staff: r.staff_id }} label={`Approve ${r.approvable_count}`} variant="primary" testId={`approve-all-${r.staff_id}`} refresh={[base]} done="Approved. The staff member is told by email."
             confirm={`Approve the ${r.approvable_count} commission(s) of ${r.name} that may be approved now. Nothing is paid until you record the payment.`} />}
           {r.approved_cents > 0 && <Act action="commission_payout" payload={{ staff: r.staff_id }} label="Record a payment" testId={`pay-${r.staff_id}`} refresh={[base]} done="Payment recorded. The staff member is told by email."
@@ -106,12 +106,12 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
     </Card>
     <ListFilters id="admin-money-commissions-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending_approval', 'Pending approval'], ['approved', 'Approved'], ['accruing', 'Not earned yet'], ['paid', 'Paid']] }} />
     <Table<Row & R> testId="commission-list" rows={data.rows as Array<Row & R>} rowKey={(r) => r.id} empty="No commissions with this status." cols={[
-      { key: 'name', label: 'Staff member' }, { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <><BookingLink n={r.booking_number} />{r.what ? <span className="ad-sub">{r.what}</span> : null}</> }, { key: 'month_label', label: 'Month' },
-      { key: 'rental_days', label: 'Days', num: true, render: (r) => (r.kind === 'commission' ? r.rental_days : '') }, { key: 'base_cents', label: 'Rental charge and add-ons', num: true, render: (r) => (r.scheme === 'recruit_flat' ? '' : <>{$(r.base_cents)}{Number(r.addon_base_cents ?? 0) > 0 ? <span className="ad-sub" data-testid="commission-addons">incl. {$(r.addon_base_cents)} add-ons</span> : null}</>) },
+      { key: 'name', label: 'Staff member' }, { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <><BookingLink n={r.booking_number} />{r.what ? <span className="adm-sub">{r.what}</span> : null}</> }, { key: 'month_label', label: 'Month' },
+      { key: 'rental_days', label: 'Days', num: true, render: (r) => (r.kind === 'commission' ? r.rental_days : '') }, { key: 'base_cents', label: 'Rental charge and add-ons', num: true, render: (r) => (r.scheme === 'recruit_flat' ? '' : <>{$(r.base_cents)}{Number(r.addon_base_cents ?? 0) > 0 ? <span className="adm-sub" data-testid="commission-addons">incl. {$(r.addon_base_cents)} add-ons</span> : null}</>) },
       { key: 'rate_bps', label: 'Rate', num: true, render: (r) => (r.scheme === 'recruit_flat' ? 'flat' : pctBps(r.rate_bps)) }, { key: 'amount_cents', label: 'Commission', num: true, render: (r) => $(r.amount_cents) },
-      { key: 'status', label: 'Status', className: 'wrap', render: (r) => <span>{statusWords(r).replace('your next', 'the next')}{r.reason ? <span className="ad-sub">{r.reason}</span> : null}</span> },
+      { key: 'status', label: 'Status', className: 'wrap', render: (r) => <span>{statusWords(r).replace('your next', 'the next')}{r.reason ? <span className="adm-sub">{r.reason}</span> : null}</span> },
       { key: 'paid_from', label: 'Paid from', className: 'wrap', render: (r) => FROM[r.paid_from] ?? '' },
-      { key: 'act', label: '', render: (r) => <span className="ad-actions">
+      { key: 'act', label: '', render: (r) => <span className="adm-actions">
         {r.approvable && <Act action="commission_approve" payload={{ ids: [r.id] }} label="Approve" testId={`approve-${r.booking_number}`} refresh={[base]} done="Approved." />}
         {(r.kind === 'commission' || r.kind === 'owner_recruit') && ['accruing', 'pending_approval', 'approved', 'paid'].includes(r.status) && <Act action="commission_reverse" payload={{ id: r.id }} label="Reverse" refresh={[base]} done="Reversed."
           fields={[{ name: 'reason', label: 'Reason (for example a household rental)', type: 'text', required: true }]} />}</span> }]} /></>);

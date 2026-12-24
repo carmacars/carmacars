@@ -134,8 +134,6 @@ export function hubCopy(h: Hub, t: { fill: (s: string) => string }): HubCopy {
       : isWide(h) ? { question: `Where do you deliver?`, answer: `To addresses within about ${kmText(h.delivery.reach_km)} of ${from}, including Toronto Pearson and Billy Bishop airports.` }
       : { question: `How do I rent a car for ${where}?`, answer: `Pick the car up in Toronto and drive to ${where}, or send a request for delivery: we deliver within ${kmText(h.delivery.reach_km)} of ${from} and reply on anything further.` });
     faq.push({ question: `Do I pay when I send a request?`, answer: `No. The request is free and does not hold the car. You pay only after we confirm the car and the price and you approve the offer.` });
-    const cars = carLine(h);
-    if (cars.length && !isWide(h)) faq.push({ question: `Which cars can I rent in ${where}?`, answer: `Any car on the site can be delivered to ${where}. Right now that includes ${listWords(cars)}.` });
     if (h.landmarks.length && near) faq.push({ question: `Can you deliver near ${h.landmarks[0]!.name}?`, answer: `Yes. ${h.landmarks[0]!.name} is about ${h.landmarks[0]!.km} km from the centre of ${where}; give the exact address in your request and the delivery fee is in your offer.` });
   }
   if (h.airport && !isWide(h)) faq.push({ question: `What is the nearest airport to ${where}?`, answer: `${h.airport.name}${h.airport.iata ? ` (${h.airport.iata})` : ''}, about ${kmText(h.airport.km)} away.` });
@@ -146,4 +144,10 @@ export function hubCopy(h: Hub, t: { fill: (s: string) => string }): HubCopy {
   }
   for (const q of term.faq ?? []) faq.push({ question: t.fill(q.question), answer: t.fill(q.answer) });
   return { title: T(title), description: clip(description, usd), h1: T(h1), lead: lead.map(T).filter(Boolean), faq: faq.slice(0, 8) };
+}
+
+/** REQ-1045: a place page's questions: the ones whose answer is about this place, then one that every page could ask. */
+export function localFirst<T extends { question: string; answer: string }>(faq: T[], place: string, max = 8): T[] {
+  const own = faq.filter((q) => `${q.question} ${q.answer}`.includes(place));
+  return [...own.slice(0, max - 1), ...faq.filter((q) => !own.includes(q)).slice(0, 1)];
 }

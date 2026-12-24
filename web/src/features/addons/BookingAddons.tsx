@@ -23,10 +23,10 @@ export function BookingAddons({ items, status, refresh, canRemove = true }: { it
   });
   return (
     <div className="stack" data-testid="booking-addons">
-      <ul className="ad-list">{items.map((a) => (
+      <ul className="adm-list">{items.map((a) => (
         <li key={a.id} data-addon={a.code}>
           <b>{a.quantity > 1 ? `${a.quantity} x ` : ''}{a.name}</b>{a.hours ? `, ${+a.hours} hours` : ''}
-          <span className="ad-sub">{a.amount_cents !== null ? money((a.amount_cents ?? 0) + (a.hst_cents ?? 0), { cents: true }) + ' with HST' : 'not charged yet'}
+          <span className="adm-sub">{a.amount_cents !== null ? money((a.amount_cents ?? 0) + (a.hst_cents ?? 0), { cents: true }) + ' with HST' : 'not charged yet'}
             {a.status === 'pending' ? ' · waiting for confirmation' : ''}{a.after_booking ? ' · added after booking' : ''}{a.paid ? ' · paid' : a.amount_cents !== null ? ' · unpaid' : ''}
             {a.prepaid_fuel ? ' · prepaid fuel' : ''}{a.kept_on_cancel ? ' · kept on the cancellation' : ''}</span>
           {live && a.status === 'pending' && <span className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}>

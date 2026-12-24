@@ -47,7 +47,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
   const [source, setSource] = useState('');
   const [err, setErr] = useState('');
   const [open, setOpen] = useState<string | null>(openId ?? null);
-  useEffect(() => { if (openId) document.getElementById(`lv-${openId}`)?.scrollIntoView({ block: 'center' }); }, [openId]);
+  useEffect(() => { if (openId) document.getElementById(`lv-${openId}`)?.scrollIntoView({ block: 'start' }); }, [openId]);
   const [sort, setSort] = useState<'score' | 'recent'>('score');
   const [only, setOnly] = useState(false);
   // REQ-1246: the map card's Open in Visitors button: this visit's row opens, comes to the middle and shows itself for a moment
@@ -65,7 +65,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
       setTimeout(() => {
         const row = document.getElementById(`lv-${d.session_id}`);
         if (!row) return;
-        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        row.scrollIntoView({ behavior: 'smooth', block: 'start' });
         row.classList.add('lv-row--flash');
         setTimeout(() => row.classList.remove('lv-row--flash'), 2500);
       }, 50);
@@ -142,12 +142,12 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
           <span><b>{known}</b> known customer{known === 1 ? '' : 's'} now</span>
           <span><b>{data.today.chats}</b> chat{data.today.chats === 1 ? '' : 's'} today</span>
         </p>
-      ) : <div className="ad-tiles">
-        <div className="ad-tile"><span className="ad-tile__k">Live now</span><b className="ad-tile__v" data-testid="live-count">{data.now.length}</b><span className="ad-tile__s">on the site in the last {data.live_minutes} min</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Visitors today</span><b className="ad-tile__v" data-testid="visitors-today">{visitorsToday}</b><span className="ad-tile__s">{data.today.sessions} visit{data.today.sessions === 1 ? '' : 's'}, {data.today.known} known, {data.today.hot ?? 0} hot</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Hot now</span><b className="ad-tile__v" data-testid="hot-count">{hotNow}</b><span className="ad-tile__s">likelihood {cfg.hot} or more</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Known customers now</span><b className="ad-tile__v">{known}</b></div>
-        <div className="ad-tile"><span className="ad-tile__k">Chats today</span><b className="ad-tile__v">{data.today.chats}</b><Link prefetch={false} className="ad-tile__s link" href={chatHref}>Open the chats</Link></div>
+      ) : <div className="adm-tiles">
+        <div className="adm-tile"><span className="adm-tile__k">Live now</span><b className="adm-tile__v" data-testid="live-count">{data.now.length}</b><span className="adm-tile__s">on the site in the last {data.live_minutes} min</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Visitors today</span><b className="adm-tile__v" data-testid="visitors-today">{visitorsToday}</b><span className="adm-tile__s">{data.today.sessions} visit{data.today.sessions === 1 ? '' : 's'}, {data.today.known} known, {data.today.hot ?? 0} hot</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Hot now</span><b className="adm-tile__v" data-testid="hot-count">{hotNow}</b><span className="adm-tile__s">likelihood {cfg.hot} or more</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Known customers now</span><b className="adm-tile__v">{known}</b></div>
+        <div className="adm-tile"><span className="adm-tile__k">Chats today</span><b className="adm-tile__v">{data.today.chats}</b><Link prefetch={false} className="adm-tile__s link" href={chatHref}>Open the chats</Link></div>
       </div>}
       {!data.tracking ? <p className="pt-note" role="status" data-testid="live-untracked">Live visitors is off in Program settings: nothing is recorded, so nobody is counted here.</p>
         : untracked > 0 && <p className="small muted" data-testid="live-untracked">Not counted: {untracked} visitor{untracked === 1 ? '' : 's'} today chose necessary cookies only, so their visits are not recorded. Visitors who have not answered the cookie banner (where we ask first) are not counted either.</p>}
@@ -159,7 +159,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
             <a className="link small" href={`#lv-${alert.id}`} onClick={() => setOpen(alert.id)}>Show</a>{' '}
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => setAlert(null)}>Dismiss</button></p>)}
       </div>
-      <section className="pt-card ad-card" aria-labelledby="lv-now">
+      <section className="pt-card adm-card" aria-labelledby="lv-now">
         <div className="pt-card__head lv-head"><h2 className="d4" id="lv-now">On the site now</h2>
           <div className="lv-tools">
             <label className="small lv-tool"><span>Sort</span>
@@ -188,7 +188,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
           </ul>)}
       </section>
       <div className="lv-cols">
-        <section className="pt-card ad-card" aria-labelledby="lv-hot" data-testid="hot-today">
+        <section className="pt-card adm-card" aria-labelledby="lv-hot" data-testid="hot-today">
           <div className="pt-card__head"><h2 className="d4" id="lv-hot">Hot visitors today</h2></div>
           {!data.hot?.length ? <p className="small muted">No hot visitor yet today.</p> : (
             <ul className="lv-sigs">{data.hot.map((h) => (
@@ -196,7 +196,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
                 {' '}<span className="small muted" suppressHydrationWarning>{agoWords(h.hot_at)}{h.online ? ', on the site now' : ''}{h.acted ? ', acted on' : ''}</span>
                 <br /><span className="small muted">{h.reasons.map((r) => r.label).join(', ')}</span></li>))}</ul>)}
         </section>
-        <section className="pt-card ad-card" aria-labelledby="lv-sig" data-testid="live-signals">
+        <section className="pt-card adm-card" aria-labelledby="lv-sig" data-testid="live-signals">
           <div className="pt-card__head"><h2 className="d4" id="lv-sig">Signals in the last 24 hours</h2></div>
           {!data.signals.length ? <p className="small muted">No signals yet.</p> : (
             <ul className="lv-sigs">{data.signals.map((s, i) => (
@@ -205,10 +205,10 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
                 {s.task_id ? <span className="small muted"> · follow-up task raised</span> : null}</li>))}</ul>)}
         </section>
       </div>
-      <section className="pt-card ad-card" aria-labelledby="lv-cars" data-testid="most-viewed">
+      <section className="pt-card adm-card" aria-labelledby="lv-cars" data-testid="most-viewed">
         <div className="pt-card__head"><h2 className="d4" id="lv-cars">Most viewed cars (7 days)</h2></div>
         {!data.most_viewed.length ? <p className="small muted">No car views yet.</p> : (
-          <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Most viewed cars"><table className="ad-table ad-table--dense"><caption className="vh">Most viewed cars</caption>
+          <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Most viewed cars"><table className="adm-table adm-table--dense"><caption className="vh">Most viewed cars</caption>
             <thead><tr><th scope="col">Car</th><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">Looking now</th><th scope="col">Prices shown</th><th scope="col">Requests</th><th scope="col">Most compared with</th></tr></thead>
             <tbody>{data.most_viewed.map((c) => (
               <tr key={c.vehicle_id}><td>{portal === 'admin' ? <Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.car}</Link> : c.car}</td>
@@ -312,11 +312,11 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
           {typeof v.score === 'number' && band && (
             <span className={`lv-score lv-score--${band}`} data-testid="score" aria-label={`Booking likelihood ${v.score} of 100, ${BAND_WORDS[band].toLowerCase()}`}
               title={`Booking likelihood: ${v.score} of 100`}>{v.score}<span className="lv-score__w" aria-hidden="true">{BAND_WORDS[band]}</span></span>)}
-          <b data-testid="live-who">{v.who}</b>{v.known && <span className="ad-b ad-b--dark">{roleLabel(v.roles) ?? 'Known'}</span>}
-          {v.label && <span className="ad-b" title={v.label.by ? `Named by ${v.label.by}` : undefined}>{v.label.source === 'renter' && (!v.roles?.length || v.roles.includes('renter')) ? 'Booked' : 'Named'}</span>}
-          {v.audience === 'owner' && <span className="ad-b">Owner</span>}
+          <b data-testid="live-who">{v.who}</b>{v.known && <span className="adm-b adm-b--dark">{roleLabel(v.roles) ?? 'Known'}</span>}
+          {v.label && <span className="adm-b" title={v.label.by ? `Named by ${v.label.by}` : undefined}>{v.label.source === 'renter' && (!v.roles?.length || v.roles.includes('renter')) ? 'Booked' : 'Named'}</span>}
+          {v.audience === 'owner' && <span className="adm-b">Owner</span>}
           {portal === 'admin' && personPages(v).map((x) => <Link key={x.href} prefetch={false} className="link small" href={x.href}>{x.label}</Link>)}
-          {v.assigned && <span className="ad-b" data-testid="assigned">With {v.assigned.name.split(' ')[0]}</span>}
+          {v.assigned && <span className="adm-b" data-testid="assigned">With {v.assigned.name.split(' ')[0]}</span>}
           {v.last_action && <span className="small muted" suppressHydrationWarning>{ACTION_WORDS[v.last_action.action as keyof typeof ACTION_WORDS]?.replace('Invite to chat', 'Invited') ?? v.last_action.action} by {v.last_action.by}, {agoWords(v.last_action.at)}</span>}
         </div>
         <p className="small"><span className="muted">Now on </span>{v.current_page ?? 'the site'}{v.car ? `: ${v.car}` : ''}{v.booking_number ? ` (${v.booking_number})` : ''}
@@ -326,7 +326,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
         {(v.reasons?.length ?? 0) > 0 && <p className="small lv-why" data-testid="reasons"><span className="muted">Why: </span>{v.reasons!.map((r) => r.why || r.label).join(' · ')}</p>}
         {v.captured && <p className="small" data-testid="live-captured"><span className="muted">Typed into the {v.captured.form}{v.captured.done ? '' : ', not sent'}: </span>
           {[v.captured.name, v.captured.email, v.captured.phone].filter(Boolean).join(', ')}
-          {v.captured.email && v.captured.email_confirmed === false && <> <span className="ad-b ad-b--amber">Email not confirmed</span></>}
+          {v.captured.email && v.captured.email_confirmed === false && <> <span className="adm-b adm-b--amber">Email not confirmed</span></>}
           {v.captured.renter_id && portal === 'admin' && !v.renter_id && !v.roles?.length && <> <Link prefetch={false} className="link small" href={`/admin/renters/${v.captured.renter_id}`}>Renter page</Link></>}</p>}
         {v.label && (v.label.phone || v.label.email || v.label.note) && (
           <p className="small" data-testid="live-label"><span className="muted">{v.label.by ? `Named by ${v.label.by}` : 'Named'}: </span>

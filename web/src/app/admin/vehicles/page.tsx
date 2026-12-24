@@ -44,7 +44,7 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
       {/* 0400: the list and Fleet tracking are the two views of Cars */}
       <ListFilters id="admin-vehicles" base="/admin/vehicles" sp={sp} search={{ placeholder: 'Plate, model, owner, fleet number, supplier or mode' }}
         chips={{ name: 'status', label: 'Status', options: [['', 'All'], ...statuses.slice(0, 4).map((x) => [x, x.replace(/_/g, ' ')] as [string, string])] }} kept={['supply', 'mode', 'retired', 'photo', 'whose']} />
-      <form className="ad-filters" action="/admin/vehicles" data-testid="vehicles-whose">
+      <form className="adm-filters" action="/admin/vehicles" data-testid="vehicles-whose">
         {Object.entries(sp).filter(([k, x]) => x && k !== 'whose').map(([k, x]) => <input key={k} type="hidden" name={k} value={x} />)}
         <label className="vh" htmlFor="vh-whose">Owner or partner</label>
         <select className="select" id="vh-whose" name="whose" defaultValue={sp.whose ?? ''}><option value="">All owners and partners</option>{all.some((v) => v.supply_type === 'company') && <option value="company">Company cars</option>}
@@ -58,10 +58,10 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
           <ul className="lt-list">{notPublic.map((c) => (
             <li key={c.vehicle_id} data-testid="car-not-public"><Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.name}</Link>{' '}
               <span className="small">Next: {c.next ?? 'nothing'}{c.gates.length > 1 ? ` (then ${c.gates.slice(1).map((g) => g.label.toLowerCase()).join(', ')})` : ''}</span>
-              {c.sample_photos && <span className="ad-flag">sample photos</span>}</li>))}</ul>
+              {c.sample_photos && <span className="adm-flag">sample photos</span>}</li>))}</ul>
         </Card>)}
       {viewed.length > 0 && (
-        <details className="pt-card ad-card" data-testid="most-viewed-cars"><summary className="link">Most viewed cars this week</summary>
+        <details className="pt-card adm-card" data-testid="most-viewed-cars"><summary className="link">Most viewed cars this week</summary>
           <ol className="lt-list">{viewed.map((c) => <li key={c.vehicle_id}><Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.car}</Link> <span className="small muted">{c.views_7d} views, {c.views_today} today, {c.requests_7d} requests{c.looking_now ? `, ${c.looking_now} looking now` : ''}</span></li>)}</ol>
           <p className="small"><Link prefetch={false} className="link" href="/admin/visitors">Visitors</Link></p>
         </details>)}
@@ -75,7 +75,7 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
         { key: 'daily', label: 'Daily', num: true, render: (v) => $(v.daily_rate_cents) },
         { key: 'next', label: 'Next booking', render: (v) => v.next_booking ? <><BookingLink n={v.next_booking.booking_number} /> {t(v.next_booking.pickup_at)}</> : null },
         { key: 'tracker_seen', label: 'Tracker seen', render: (v) => t(v.tracker_seen) },
-        { key: 'flags', label: 'Flags', render: (v) => <>{v.in_arrears && <span className="ad-flag ad-flag--red">arrears</span>}{v.on_fleet_policy && <span className="ad-flag">fleet policy</span>}{v.seats_missing && <span className="ad-flag ad-flag--red" data-testid="seats-missing" title="The seat count is not known: the 7+ seats filter cannot show it. Set the seats on the listing review, or confirm them on Today.">Seats missing</span>}{v.primary_not_exterior && <span className="ad-flag ad-flag--red" data-testid="primary-not-exterior" title="The photo shown first on the site is an inside photo: its front three-quarter outside photo is not on the site yet, or the car has none. Open the car and press Redo photos with Gemini: its outside photos filed as details are checked again too.">Primary photo is not exterior</span>}</> }
+        { key: 'flags', label: 'Flags', render: (v) => <>{v.in_arrears && <span className="adm-flag adm-flag--red">arrears</span>}{v.on_fleet_policy && <span className="adm-flag">fleet policy</span>}{v.seats_missing && <span className="adm-flag adm-flag--red" data-testid="seats-missing" title="The seat count is not known: the 7+ seats filter cannot show it. Set the seats on the listing review, or confirm them on Today.">Seats missing</span>}{v.primary_not_exterior && <span className="adm-flag adm-flag--red" data-testid="primary-not-exterior" title="The photo shown first on the site is an inside photo: its front three-quarter outside photo is not on the site yet, or the car has none. Open the car and press Redo photos with Gemini: its outside photos filed as details are checked again too.">Primary photo is not exterior</span>}</> }
       ]} />
       {/* r43 (2690): the cars whose first photo on the site is an inside one */}
       {(() => { const n = all.filter((v) => v.primary_not_exterior && !v.retired_at).length; return n > 0 || sp.photo ? (
