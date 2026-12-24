@@ -14073,6 +14073,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7414_req1286_protection_plan_right_cars.sql; live Dec 24 2026 01:51 UTC (train 4z73), checked on the public request form of all 180 listed cars: the 2018 Yukon XL, the 2018 Cayenne and 49 01 Motors cars offer the plan, no Lamborghini, McLaren or Rolls-Royce does
 - Test: supabase/tests/99_r35h_rentalcover.sql (7414); supabase/tests/99_req220_rentalcover_switch.sql
 - Done when: on the live site the 2018 Yukon XL, the 2018 Cayenne and 01 Motors cars up to $90,000 offer the plan in the request form, and no Lamborghini, McLaren, Rolls-Royce or other car over $90,000 does.
+- Live check: sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 9000000
+- Live check: sql select exists (select 1 from partners where name = '01 Motors' and rentalcover_enabled)
 
 ### REQ-1288 A licence review never stops a renter accepting, signing or paying (Dec 23 2026)
 - Status: in progress
