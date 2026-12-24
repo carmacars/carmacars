@@ -24,9 +24,10 @@ when the train merges, which is the point: the release thread resolves it before
 - 54nmxh (REQ-1336..1341, 1345, 1348): migrations 7552..7561
 - uhma6p (REQ-1330, agent per staff type): migrations 7562..7567
 - REQ-1355: Abbas Dec 18 reel DhEDCSFoWnw ("Implement this"), mockups/TikTok thread
+- portal requests thread (REQ-478 guide text): migration 7568
 - 7445 uhma6p in train4z83; live through 4z82
 
-Next free migration: 7568. Next free REQ: 1356.
+Next free migration: 7569. Next free REQ: 1356.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
