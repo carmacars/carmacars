@@ -1292,12 +1292,17 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "The investor deck, Live sheets and their downloads describe both investment options the way the agreement does.",
+     "The monthly investor video describes only features that are switched on today."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
      "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
      "Your deposit hold goes on your saved card in one tap. No need to type it again."
+    ],
+    "investors": [
+     "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
   }

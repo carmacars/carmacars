@@ -5,7 +5,7 @@
 // internal sheets are built only by features/finance-model/workbook.ts, for Admins.
 import { FMT, S, Workbook, banner, section, colLetter, BLACK, GREEN, GREY, MUTED, PINK, RED, WHITE } from '../../lib/xlsx.ts';
 import { CAR_DEFAULTS, carDefaults, type CarInputs } from './calc.ts';
-import { EXAMPLE_AMOUNTS, FOOTNOTES, RAISE, TERMS } from '../deck/pitch.ts';
+import { EXAMPLE_AMOUNTS, FOOTNOTES, OPTION_TWO_STATE, RAISE, TERMS } from '../deck/pitch.ts';
 import type { MineSummary } from './mine.ts';
 
 export interface InvestorBook {
@@ -63,12 +63,12 @@ export function howItWorks(wb: Workbook, b: Pick<InvestorBook, 'multiplier' | 'r
   let r = 8;
   section(hw, r++, 'The terms in plain words', 5, RED);
   for (const [k, v] of TERMS) {
-    hw.put(`A${r}`, k, { bold: true, border: 'box', bg: GREY, wrap: true }).merge(`B${r}:E${r}`).put(`B${r}`, v, { border: 'box', wrap: true }).height(r, 30);
+    hw.put(`A${r}`, k, { bold: true, border: 'box', bg: GREY, wrap: true }).merge(`B${r}:E${r}`).put(`B${r}`, v, { border: 'box', wrap: true }).height(r, v.length > 120 ? 45 : 30);
     for (const c of 'CDE') hw.style(`${c}${r}`, { border: 'box' });
     r++;
   }
   r++;
-  section(hw, r++, `Option 1 examples: simple interest, paid monthly`, 5);
+  section(hw, r++, `Option 1 examples: simple interest, paid monthly after the first ${RAISE.option1.lockupMonths} months`, 5);
   hw.put(`A${r}`, 'Low end of the yearly rate').put(`B${r}`, RAISE.option1.lowPct / 100, S.input(FMT.PCT)); const lo = `$B$${r}`; r++;
   hw.put(`A${r}`, 'High end of the yearly rate').put(`B${r}`, RAISE.option1.highPct / 100, S.input(FMT.PCT)); const hi = `$B$${r}`; r += 2;
   ['Amount invested', 'Monthly, low end', 'Monthly, high end', 'Yearly, low end', 'Yearly, high end'].forEach((h, i) => hw.put(`${'ABCDE'[i]}${r}`, h, S.head()));
@@ -79,7 +79,7 @@ export function howItWorks(wb: Workbook, b: Pick<InvestorBook, 'multiplier' | 'r
     r++;
   }
   r++;
-  hw.merge(`A${r}:E${r}`).put(`A${r}`, `Option 2 is a ${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the cars this money puts on the road. Use the Investment calculator tab for your own amount and start date.`, { italic: true, size: 9, wrap: true }).height(r, 26); r++;
+  hw.merge(`A${r}:E${r}`).put(`A${r}`, `Option 2 is a ${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the cars this money puts on the road. ${OPTION_TWO_STATE} Use the Investment calculator tab for your own amount and start date.`, { italic: true, size: 9, wrap: true }).height(r, 26); r++;
   hw.merge(`A${r}:E${r}`).put(`A${r}`, `This summary is for information only and is not an offer by itself. ${FOOTNOTES.offer}. Like any investment, it carries risk.`, S.note()).height(r, 26);
   return hw;
 }
@@ -122,7 +122,7 @@ export function calculator(wb: Workbook, b: Pick<InvestorBook, 'amount' | 'start
   for (const c of 'GHIJ') ic.style(`${c}4`, { bg: BLACK });
   // r35: the terms of the 2026 deck (features/deck/pitch.ts)
   [`Option 1: ${RAISE.option1.lowPct} to ${RAISE.option1.highPct}% a year, paid monthly,`, 'simple interest.', `Option 2: ${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the`,
-    'cars this money puts on the road.', 'Lockup above: the months with no return, when', 'your agreement has one.', 'Choose Yes above to see the returns reinvested.',
+    'cars this money puts on the road. Not open yet.', 'Lockup above: the first months, when nothing', 'is earned.', 'Choose Yes above to see the returns reinvested.',
     ...(b.company ? [`Invested with ${b.company}.`] : []), 'Final terms are set in the signed agreement.']
     .forEach((n, i) => ic.merge(`F${5 + i}:J${5 + i}`).put(`F${5 + i}`, n, { size: 9 }));
   section(ic, 25, 'Payout schedule, 36 months from the start date (months 24 and 36 highlighted)', 10, RED);

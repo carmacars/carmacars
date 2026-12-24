@@ -1,5 +1,7 @@
 // The words of the investor portal's pages, read by the website's pages and the app's screens alike (REQ-844 APP+WEB
-// rule: one copy, so a change shows in both). No imports.
+// rule: one copy, so a change shows in both). Imports only the pitch terms (investor-pitch.ts).
+
+import { OPTION_ONE_START, OPTION_TWO_STATE, RAISE, dollars } from './investor-pitch.ts';
 
 /** The portal's menu (r27 portals; r29 Updates; r50 Business documents). `when`: shown only for an investor, or while
  *  the deck is shared. Icons are the website's menu icons. */
@@ -90,7 +92,7 @@ export const HOME = {
   deckEyebrow: 'For investors',
   deckTitle: 'The CarmaCars investor deck',
   deckOption1: 'Option 1: interest, paid monthly',
-  deckOption2: 'Option 2: profit share',
+  deckOption2: 'Option 2: profit share (not open yet)',
   deckRange: (low: number, high: number) => `${low} to ${high}%`,
   deckNotice: 'Offered only to eligible investors under a prospectus exemption. Final terms are set in the signed agreement.',
   deckLead: 'The model, the demand, what one car earns, and the ask, in eight slides.',
@@ -227,9 +229,9 @@ export const DECK_PAGE = {
   us: 'CarmaCars',
   funds: 'Use of funds',
   option1: (low: number, high: number) => `Option 1: ${low} to ${high}% a year`,
-  option1Text: (lo: string, hi: string, amount: string) => `Paid monthly, simple interest: ${lo} to ${hi} a month on ${amount}.`,
+  option1Text: (lo: string, hi: string, amount: string) => `Fixed, simple interest. Minimum ${dollars(RAISE.option1.minimum)}. ${OPTION_ONE_START} Then paid monthly: ${lo} to ${hi} a month on ${amount}.`,
   option2: (low: number, high: number) => `Option 2: ${low} to ${high}% profit share`,
-  option2Text: 'From the cars this money puts on the road.',
+  option2Text: `From the cars this money puts on the road. ${OPTION_TWO_STATE}`,
   searchFollows: 'Google clicks and impressions, week by week, follow the slides.',
   video: 'Watch the deck',
   videoLabel: 'CarmaCars investor deck video'
@@ -304,7 +306,7 @@ export const MODEL = {
   exAmount: 'Amount invested',
   exMonthly: (pct: number) => `Monthly at ${pct}%`,
   exYearly: (pct: number) => `Yearly at ${pct}%`,
-  examplesNote: (offer: string) => `Simple interest, paid monthly. For information only and not an offer by itself: ${offer}. Like any investment, it carries risk.`,
+  examplesNote: (offer: string) => `Simple interest, paid monthly. ${OPTION_ONE_START} A yearly figure is a full year after that. For information only and not an offer by itself: ${offer}. Like any investment, it carries risk.`,
   footer: 'This page shows your own records and the investment terms. It is not an offer or a solicitation.',
   loadFailed: 'Your sheets could not be loaded.'
 } as const;
