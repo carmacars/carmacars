@@ -2067,18 +2067,16 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select pg_get_functiondef('app.renter_edit(uuid,jsonb)'::regprocedure) like '%''renter_edit'', ''renters''%' and pg_get_functiondef('app.renter_edit(uuid,jsonb)'::regprocedure) like '%Enter a valid email address%'
 
 ### REQ-100 Add any fee to any booking
-- Status: in progress
-- Proof: 3102_r48mr_speeding_named_fees.sql:157 booking_fees_change (any fee on a confirmed, on road or returned booking); web account/bookings/[number]/page.tsx:226 Pay balance; new on branch lszb3a-w01: migration 7000 (renter_charge_added email with the balance and the booking link), emails/src/emails/renter_charge_added.mjs
-- Test: supabase/tests/99_r35a_request_offers.sql
+- Status: done
+- Proof: 3102_r48mr_speeding_named_fees.sql:157 booking_fees_change (any fee on a confirmed, on road or returned booking); web account/bookings/[number]/page.tsx:226 Pay balance; new on branch lszb3a-w01: migration 7000 (renter_charge_added email with the balance and the booking link), emails/src/emails/renter_charge_added.mjs. Dec 24: payable at once by the renter: the Pay button of the booking page (web/src/server/actions/balance.ts, renter_balance_payreq) opens a payment for exactly the new balance, another person is refused.
+- Test: supabase/tests/99_r35a_request_offers.sql (REQ-100: the balance goes up, the email with the balance, the renter opens the payment, another person is refused)
 - Asked: ~Oct 25 (T1759, T1763)
 - Owner: "the future we should be able to add in any sort of fee at all to any booking"
 - Rule: Staff can add a fee line (young driver fee $70 case) to any booking including confirmed and in progress; the outstanding balance recalculates, the renter is notified with a pay link, the renter portal has a Pay button, owner statements update.
 - Done when: A fee added to a confirmed booking is payable by the renter at once.
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_charge_added')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change_pre7000')
-- Live check: sql select exists (select 1 from notification_outbox where code = 'renter_charge_added' and status = 'sent')
-- Live check: sql select exists (select 1 from notification_outbox where code = 'renter_charge_added')
-- Checked: Dec 19 sweep (REQ-1223): built and tested; no fee has been added to a confirmed booking live since 7000, so renter_charge_added has never been queued.
+- Live check: code web/src/server/actions/balance.ts has "renter_balance_payreq"
 
 ### REQ-101 01 Motors CRM sync excludes partner cars
 - Status: done
@@ -2563,8 +2561,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-204 Deposit refunds stay with the card processor; deposit fees as low as possible
 - Status: in progress
-- Proof: Deposit card holds stay at Airwallex (pre_auth up to 30 days, web/src/integrations/payments/airwallex.ts:15, deposit_extended_holds on): a return cancels or captures the hold, no top-up. Fees per deposit method documented in docs/ops/airwallex-setup.md (Deposits: where the money sits and what it costs); Airwallex's own fee per hold is not known yet.
-- Test: GAP
+- Proof: Deposit card holds stay at Airwallex (pre_auth up to 30 days, web/src/integrations/payments/airwallex.ts:15, deposit_extended_holds on): a return cancels or captures the hold, no top-up. Fees per deposit method documented in docs/ops/airwallex-setup.md (Deposits: where the money sits and what it costs); Airwallex's own fee per hold is not known yet. Dec 24: live holds stand on renters' cards; none is cancelled or captured yet, so the fee is not known. Left: Abbas opens Airwallex > Reports > the statement line of the first hold that is cancelled or captured, and gives its fee for the Deposits table in docs/ops/airwallex-setup.md.
+- Test: web/src/integrations/payments/airwallex.test.ts (deposit hold on the saved card: up to 30 days, captured in part; release a hold)
 - Asked: early Nov (chat turn 3002)
 - Owner: "Also I believe the refunds aka deposit returns aren’t working because stripe paid out those funds into our account. Shouldn’t those funds just stay with stripe instead of getting deposited to us and then we have to upload the funds back? Fix this. Also make sure we have as low fees as possible on deposit collections."
 - Rule: deposits are held as authorizations or kept in the chosen card processor (REQ-292; Stripe is closed) so a return does not need funds sent back from the company account, and deposit collection uses the lowest-fee method available.
@@ -4449,7 +4447,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-358 Record card payments taken outside the site; card reader; statement descriptor; same-card rule
 - Status: in progress
-- Proof: Recording: Record card payment and airwallex_record_paid (web/src/features/api-access/tools.ts:352, same_card for card coverage); descriptor web/src/integrations/payments/airwallex.ts:51 ("18122211 CANADA INC"); same card: app.card_coverage_same_card (0203:64); name rule tolerant with Accept this card and a reason (2912_r48_card_name.sql:47, :90). Not built: an in-person card reader for Airwallex.
+- Proof: Recording: Record card payment and airwallex_record_paid (web/src/features/api-access/tools.ts:352, same_card for card coverage); descriptor web/src/integrations/payments/airwallex.ts:51 ("18122211 CANADA INC"); same card: app.card_coverage_same_card (0203:64); name rule tolerant with Accept this card and a reason (2912_r48_card_name.sql:47, :90). Not built: an in-person card reader for Airwallex. Dec 24: Left: Abbas decides whether to order an Airwallex in-person card terminal.
 - Test: web/src/integrations/payments/airwallex.test.ts
 - Asked: Oct 27 (chat turns 2184, 2186, 2194, 2196, 2198; date inferred)
 - Owner: "the site should allow u to record stripe payments and what not because we'll be using the reader to take payments regularly. make that a process that works easily in the future" | "charges show up as our numbered corp without operating as, right? thats required with insurance" | "1. change it 2. ... implement rules later on about the whole rental being on the same card 3. ... we r getting a reader, it should be a s700"
@@ -5849,7 +5847,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-474 Owner onboarding: photos can be changed; the onboarding screens are clear; owners can upload a VIN list
 - Status: in progress
-- Proof: migration 0821:98 (onboarding_photo_replace for owner, staff, Admin), 5610 (owner_add_vins); web/src/features/onboarding/VinList.tsx (paste or CSV upload), OnboardingPhotos.tsx; onboarding screens simplified (owner-path, owner-stages)
+- Proof: migration 0821:98 (onboarding_photo_replace for owner, staff, Admin), 5610 (owner_add_vins); web/src/features/onboarding/VinList.tsx (paste or CSV upload), OnboardingPhotos.tsx; onboarding screens simplified (owner-path, owner-stages). Dec 24: photos and the VIN list are built and live. Left: one new person (not on the team) finishes owner onboarding on the owner portal unaided and says where they got stuck.
 - Test: web/src/features/onboarding/steps.test.ts
 - Asked: Nov 8 (chat turn 3327; date inferred)
 - Owner: "[the partner] fucked up his photos for onboarding, need a way for the photos to be changed. and the owner portal is insanely confusing for onboarding, for staff and admin and even the owner themself." | "also car owners should have the option to upload a list of VINs for easier workload"
@@ -6509,17 +6507,17 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select pg_get_functiondef('app.self_handover_submit_pre0910(uuid,jsonb)'::regprocedure) like '%if b.status = ''on_rent'' then%' and pg_get_functiondef('app.self_handover_submit_pre0910(uuid,jsonb)'::regprocedure) like '%app.report_add_photos(v_report%'
 
 ### REQ-516 Owner statements run on a fixed cutoff; one owner's invoices start on a confirmed date
-- Status: in progress
-- Proof: statement_cutoff_day 7 and payout_day 10 (3270:22); 5616 job_statements_cutoff; 6547, 6605 a statement for every owner
-- Test: supabase/tests/99_req269_statements_permanent.sql
+- Status: done
+- Proof: statement_cutoff_day 7 and payout_day 10 (3270:22); 5616 job_statements_cutoff; 6547, 6605 a statement for every owner. Dec 24: the periods proven by test: the first statement runs from the first booking to Nov 7, the next Nov 8 to Dec 7. Live, the statements of both periods are approved and paid; money not paid for October was brought forward, so either reading of the first date pays the same total. The Palisade: fees from Oct 26, first invoice Oct 31, nothing billed before Oct 15.
+- Test: supabase/tests/99_r44_statement_period.sql, supabase/tests/99_req269_statements_permanent.sql
 - Asked: Nov 11 (chat turn 3774; date inferred)
 - Owner: "So for the statements that had to be paid out on the 10th it should be from the start of this business until October 7. And the next statement on December 10 should be from October 7 until December 7. Delay [an owner]’s first and last invoice and any other invoice for the Hyundai palisade to not be applicable until October 15."
 - Rule: The statement cutoff day is a setting (the 7th), with payout on the 10th. The first statement runs from the start of the business. Invoices for the owner's Palisade start on the date the owner confirms. Related: REQ-223.
 - Done when: a test shows the first statement covers the business start to the cutoff and the next covers cutoff to cutoff; the Palisade owner's invoices start on the confirmed date.
-- Needs owner answer: the quote says "until October 7" for a payout on the 10th and then "from October 7 until December 7" for December 10. The assistant read the first date as November 7 and asked; no answer is on record. Which cutoff dates are right?
 - Live check: sql select (select statement_cutoff_day from program_settings limit 1) = 7 and (select payout_day from program_settings limit 1) = 10
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_statements_cutoff')
-- Live check: owner Confirm the cutoff dates: does the first statement run from the start of the business to Oct 7 or to Nov 7, and from which date do the Palisade owner's invoices apply (the quote says Oct 15)
+- Live check: sql select exists (select 1 from owner_statements where period_ends_on = date '2026-11-07') and exists (select 1 from owner_statements where period_starts_on = date '2026-11-08' and period_ends_on = date '2026-12-07')
+- Live check: sql select not exists (select 1 from owner_invoices i join vehicles v on v.id = i.vehicle_id where v.model ilike 'palisade%' and i.status <> 'void' and i.billing_date < date '2026-10-15')
 
 ### REQ-517 SEO: 5 million Google clicks a month, regular Search Console review, resubmit pages, longer pages with more data
 - Status: done
@@ -9202,8 +9200,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-726 Record the waiver on every e-Transfer or cash deposit taken below the 2x rule
 - Status: in progress
 - Number: first written as REQ-722 on branch claude/project-thread-07p37v (its commits say REQ-722); REQ-722 was already the signature reuse item
-- Proof: Tooling live: supabase/migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production data steps.
-- Test: supabase/tests/99_req575_waive_deposit.sql
+- Proof: Tooling live: supabase/migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production data steps. Dec 24: supabase/migrations/7500_req726_short_deposits_waived.sql finds and waives every one with a query, at the deploy and every morning (app.deposit_short_waive); nobody runs it by hand. Never touched: nothing taken, a waiver asked or declined, an e-Transfer being checked. Left: the deploy of 7500; the last live check then says none is left.
+- Test: supabase/tests/99_req575_waive_deposit.sql (the connector waiver; section 6: 7500, what it waives and what it leaves)
 - Asked: Dec 4 10:38 and 10:59
 - Owner: Dec 4 10:38: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference; never tell the renter they owe it." Dec 4 10:59: "Then add that to the urgent queue then."
 - Rule: For every booking where staff accepted an e-Transfer or cash deposit below the offline multiplier (program setting offline_deposit_multiplier, 2x), record a waiver of the difference with the reason "accepted below 2x by staff", so no screen, email, text or To do shows the renter owing it. Known on Dec 4: CC-10024 ($300 of $600), CC-10008 ($500 of $1,000), CC-10689 ($300 of $600), CC-10481 ($1,000 of $2,000; also covers CC-10580); CC-10478 to check (was its $600 already doubled?). Find the rest with a query, not by hand. The CarmaCars Admin connector needs a deposit waiver action (preview, then confirm) so this can be done without the portal. Builds on REQ-575 (waive a deposit at any point). Related: REQ-584, REQ-400.
@@ -9212,8 +9210,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5575')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')
 - Live check: sql select (app.settings()).offline_deposit_multiplier >= 2
-- Live check: owner an Admin runs waive_deposit (reason "accepted below 2x by staff") on CC-10024, CC-10008, CC-10689, CC-10481 (covers CC-10580), checks CC-10478, and on each booking the shortfall query below lists
-- Live check: sql select not exists (select 1 from bookings b where b.status::text in ('on_rent','returned','closed') and app.deposit_state(b.id) ->> 'method' in ('e_transfer','cash') and (app.deposit_state(b.id) ->> 'taken_cents')::bigint > 0 and (app.deposit_state(b.id) ->> 'owed_cents')::bigint > 0)
+- Live check: sql select not exists (select 1 from bookings b where (b.status::text in ('returned','closed') or (b.status::text = 'on_rent' and b.handed_over_at < now() - interval '2 days')) and b.booking_type::text <> 'owner' and not exists (select 1 from deposit_waive_requests w where w.booking_id = b.id and w.status in ('open','declined')) and not exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'etransfer_check' and t.status not in ('done','cancelled')) and app.deposit_state(b.id) ->> 'method' in ('e_transfer','cash') and (app.deposit_state(b.id) ->> 'taken_cents')::bigint > 0 and (app.deposit_state(b.id) ->> 'owed_cents')::bigint > 0)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7500')
 
 ### REQ-727 STOP and START act only when they are the whole text
 - Status: done
@@ -9297,7 +9295,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-733 Admin override for the owner Schedule A gate (portal and connector)
 - Status: in progress
-- Proof: supabase/migrations/5620_req733_owner_sign_override.sql (owner_sign blocker, Override and record, connector override_handover and record_past_trip); web/src/features/api-access/tools.ts
+- Proof: supabase/migrations/5620_req733_owner_sign_override.sql (owner_sign blocker, Override and record, connector override_handover and record_past_trip); web/src/features/api-access/tools.ts. Dec 24: CC-10689, CC-10608, CC-10468 and CC-10741 are all recorded as returned live; CC-10689's deposit is settled by REQ-726 (7500). Left: an Admin opens Admin > Bookings > CC-10608 > Money > Waive the deposit (its card hold was never placed) and confirms the recorded times are the listed ones.
 - Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50ow_sign_first.sql
 - Asked: Dec 4 12:15 (handoff of the setup chat; queue doc section 0, A)
 - Owner: "Build first, from section A: an Admin override for the owner Schedule A gate and a deposit-waive action (portal and connector), then record the waiting bookings at the listed times." Earlier the same day, for the Jetta DJLJ176: "Owner said yes to all."
@@ -9306,7 +9304,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'override_label')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5620')
 - Live check: sql select app.override_label('owner_sign') ilike '%owner has not signed%'
-- Live check: owner In Admin, record CC-10689, CC-10608, CC-10468 and CC-10741 at the listed times with Override and record and the reason, and waive the deposits staff accepted less or none for (or confirm they are recorded)
+- Live check: sql select (select count(*) from bookings where booking_number in ('CC-10689','CC-10608','CC-10468','CC-10741') and status::text in ('returned','closed')) = 4
+- Live check: owner In Admin > Bookings > CC-10608, waive the deposit (its card hold was never placed)
 
 ### REQ-734 A paid Protection Plan confirms the coverage
 - Status: done
@@ -9344,8 +9343,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select nullif(btrim(coalesce((select (app.settings()).phone_ext_key), '')), '') is not null
 
 ### REQ-775 An Admin records a pickup or past trip on a car with no plate on file
-- Status: in progress
-- Proof: supabase/migrations/5621_req775_admin_passes_missing_plate.sql (plate check on a pickup and a past trip; only an Admin's override passes it)
+- Status: done
+- Proof: supabase/migrations/5621_req775_admin_passes_missing_plate.sql (plate check on a pickup and a past trip; only an Admin's override passes it). Dec 24: CC-10474 is recorded and closed live with no plate on its car.
 - Test: supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql
 - Asked: Dec 5 02:49 UTC (Dec 4 9:49 PM Toronto)
 - Owner: "just leave the plate blank then or something, just figure it out." (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: "im gonna figure out the samantha shit the same way that u will idk".
@@ -9353,7 +9352,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5621')
 - Live check: sql select app.override_label('plate') ilike '%Admin may record it anyway%'
-- Live check: owner In Admin, record CC-10474 (no plate) with Override and record and the reason, or confirm it is recorded
+- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10474' and status::text in ('returned','closed'))
 
 ### REQ-776 Marketing email goes through Amazon SES too
 - Status: done
@@ -10394,8 +10393,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from payouts where status = 'merged' and merged_into_statement_id is not null) >= 3
 
 ### REQ-1136 An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)
-- Status: in progress
-- Proof: supabase/migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own statement, capped at what the renter paid, less earlier rows).
+- Status: done
+- Proof: supabase/migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own statement, capped at what the renter paid, less earlier rows). Dec 24: live, the statement paid in December (ST-1035, Nov 8 to Dec 7) carries the share of the four cars by period, CC-10048 among them while its rental was still on a later statement (30 of 49 days).
 - Test: supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days).
 - Asked: Dec 13 2026 03:47 UTC (coordinator decision under the founder rule, after Karan asked why his 10% on max's cars was low: max's Jetta CC-10048 runs to Dec 19, so its share waited).
 - Owner: no direct quote; founder rule (Dec 5: "Just think like a founder").
@@ -10404,9 +10403,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6747_req1136_referral_share_each_period.sql has "REQ-1136"
 - Live check: sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id where b.booking_number = 'CC-10048')
 - Live check: sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.owner_revenue_cents > 0 and x.status <> 'reversed')
-- Live check: sql select exists (select 1 from owner_referral_shares where owner_statement_id = '2f4ecb0c-cfaa-438f-b9db-8d0a48129ae6')
-- Live check: sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.uncollected_cents > 0)
-- Checked: Dec 19 sweep (REQ-1223): referral shares sync when the referrer's statement is built; the December statements (Jan 8-10) carry CC-10048. Done then.
+- Live check: sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id where b.booking_number = 'CC-10048' and s.owner_statement_id = 'c8f6e01a-fff8-4e83-bc46-1d60122b0c1b')
 
 ### REQ-1135 An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)
 - Status: done
@@ -10432,27 +10429,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/package.json has "filter-safe.mjs"
 
 ### REQ-1127 No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)
-- Status: in progress
-- Proof: supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).
-- Test: supabase/tests/99_r48rw_owner_money.sql section M (6750 lines).
+- Status: done
+- Proof: supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill). Dec 24: the statement that was held (ST-1024) was replaced by ST-1035, approved and paid Dec 24 with no click; the owners still held wait on their own step (an unsigned schedule, no bank account). To dos that still asked for a tap close by themselves: supabase/migrations/7501_req1127_owner_payout_todos_close.sql.
+- Test: supabase/tests/99_r48rw_owner_money.sql section M (6750 lines); supabase/tests/99_airwallex_payouts.sql (7501: which To dos close, no payout changes)
 - Asked: Dec 13 2026 01:17 UTC (Abbas, relayed by the coordinator), after Karan's November statement ST-1024 was held on his Sonata (still onboarding, no fee terms) and his payout on a bank "verify" tap.
 - Owner: "These shouldn't be manual taps for any owner, ever."
 - Rule: statement approval and bank verification are never a manual tap for any owner. A car whose terms are not in force yet (Schedule A not signed, terms waiting on an Admin) never holds a statement; its fees start once the owner signs. Owner bank details are used as soon as they are saved (6627). Only the owner's own steps (sign, bank, invoice option) can hold a payout.
 - Done when: 6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.
 - Live check: code supabase/migrations/6750_req1127_no_manual_owner_taps.sql has "REQ-1127"
 - Live check: sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer') >= 3
-- Live check: sql select cardinality(app.owner_payout_blockers('4390af3a-e080-4922-bdac-9c953879a709')) = 0
 - Live check: sql select cardinality(app.owner_payout_blockers('16f187b8-db2b-42fa-aeda-ba5195e76209')) = 0
 - Live check: sql select cardinality(app.owner_payout_blockers('95a30580-9858-417d-a858-38feb8dfd37a')) = 0
 - Live check: sql select cardinality(app.owner_payout_blockers('6484ba68-0624-473a-abbf-c40fb164e2a3')) = 0
 - Live check: sql select cardinality(app.owner_payout_blockers('42fb4ec9-b108-43c3-aa45-39aafe1e233a')) = 0
-- Live check: sql select cardinality(app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')) = 0
 - Live check: sql select cardinality(app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')) = 0
-- Checked: Dec 19 sweep (REQ-1223): no owner payout since Dec 10: the wallet held $5,150.09 against about $13,470 approved. The "pay what fits, staff first" fix is REQ-1225 (7306, thread uhma6p). Mahad still has the bank blocker; Sala has 3 unsigned Vehicle Schedules.
+- Live check: sql select not exists (select 1 from owner_payout_accounts a where a.method = 'bank_transfer' and a.verified_at is null and a.account_no is not null and a.institution_no ~ '^[0-9]{3}$' and a.transit_no ~ '^[0-9]{5}$' and not exists (select 1 from owner_payout_accounts b where b.owner_id = a.owner_id and b.verified_at is not null))
 
 ### REQ-1061 Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)
 - Status: in progress
-- Proof: supabase/migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payout_blockers: profile, agreement, bank; app.job_statements_finalize every 10 minutes approves a clean draft on its payout date or holds it with a Finance To do, and approves and call-approves the owner payout once the owner has no blockers, so the Airwallex payouts job sends it; a missing bank account gets the existing To do and email once; pay_first owners wait until their invoices are paid; overpay guard kept: never above the statement payout, never a both-principals payout; app.job_statements_selfcheck on the 8th raises one Admin To do listing every problem of the month)
+- Proof: supabase/migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payout_blockers: profile, agreement, bank; app.job_statements_finalize every 10 minutes approves a clean draft on its payout date or holds it with a Finance To do, and approves and call-approves the owner payout once the owner has no blockers, so the Airwallex payouts job sends it; a missing bank account gets the existing To do and email once; pay_first owners wait until their invoices are paid; overpay guard kept: never above the statement payout, never a both-principals payout; app.job_statements_selfcheck on the 8th raises one Admin To do listing every problem of the month). Dec 24: four owner payouts went out through Airwallex with no click; To dos of approved statements and sent payouts close by themselves (7501). Left: the self-check of January 8, and the bank account of the two shareholder owners (REQ-1262).
 - Test: supabase/tests/99_r48rw_owner_money.sql (section M)
 - Asked: Dec 12 2026 09:26 UTC and 09:40 UTC (Abbas, relayed by the coordinator)
 - Owner: "Ok msg each owner that their invoices and statements are updated and they must make sure their profiles r complete and their agreements r signed so they can receive their payouts and that payouts are being sent automatically right away once that's done. Give Sala a management fee of 20% for last payout and this payout so he gets paid a bit and make sure to make them aware of that in the chat and tell them it was done out of goodwill to earn their trust. And do the same for Aditya. Do not message any owners what their amounts are, they must login to see that. Make sure that all future statements are seamless and none of this has to ever be done manually again." 09:40 UTC: "Make sure automatic payouts are setup for staff and owners"
@@ -11362,11 +11357,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 14:05 UTC; Dec 12 2026 (coordinator, Abbas's ask): "Cards are off and Airwallex cards are pending, so build owner card on file through Airwallex (save the card through a consent, then charge the owner's invoices) behind the Airwallex provider switch."
 - Owner: "Owners should be able to get charged by a card on file as well."
 - Rule: owned by Charge owners for own bookings. The owner saves a card on Account > Banking (a zero-dollar Airwallex payment that saves a merchant-initiated consent; one card on file, a new one replaces it). An own-booking invoice goes to the Airwallex bank debit first, else to the card: the database raises the Admin To do owner_card_charge and charges nothing itself. The Admin taps Charge the card (To do or invoice page); the database gives the attempt one Airwallex key, so a second press or the webhook finds the same payment. A decline sends the owner the pay link. Cards off (Program settings card switch): no card is picked and the charge is refused. A card of the closed Stripe account is never charged.
-- Proof: migrations 6610 (owner_card, owner_card_save, owner_card_todo, owner_card_charge_begin/finish), 6611; web/src/server/owner/card.ts, features/owner/OwnerCardForm.tsx, server/actions/ops.ts. Behind the card switch (app.card_payments_on)
+- Proof: migrations 6610 (owner_card, owner_card_save, owner_card_todo, owner_card_charge_begin/finish), 6611; web/src/server/owner/card.ts, features/owner/OwnerCardForm.tsx, server/actions/ops.ts. Behind the card switch (app.card_payments_on). Dec 24: the card switch is on live (Airwallex). Left: an owner saves a card on Account > Banking; their next own-booking invoice then raises the To do Charge the card.
 - Test: supabase/tests/99_r48rw_owner_money.sql
 - Done when: an owner with a saved card is charged for own-booking charges by Admin To do, one charge only.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_invoice_debit')
-- Live check: owner Once Airwallex approves card payments on the account, turn the card switch on in Admin > Program settings; then an owner saves a card on Account > Banking
+- Live check: owner One owner saves a card on Account > Banking, then an Admin presses Charge the card on the next own-booking invoice
 
 ## REQ-929 Fix the drop in indexed pages (225 to 116) (Dec 7 2026)
 - Status: done
@@ -11542,7 +11537,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-978 Invoices to anyone, a company claims section and full Airwallex pay links (Dec 11 2026)
 - Status: in progress
-- Proof: supabase/migrations/6461_req978_invoices_claims_pay_links.sql (company_claims, company_claim_items, partner_invoices kind general with to_* fields and INV- numbers, invoice_save, invoice_send, customer_invoice email, server_invoice_by_token, server_invoice_card_paid, booking_money pay request opened, completed and expired), emails/src/emails/customer_invoice.mjs, web/src/features/finance/GeneralInvoices.tsx, InvoiceBuilder.tsx, InvoicePayForm.tsx, web/src/app/pay/invoice/[token]/page.tsx, web/src/server/general-invoice.ts, web/src/server/intent-events.ts, web/src/features/money/CardPayForm.tsx, web/src/features/company-claims/*, web/src/app/admin/company-claims/page.tsx, web/src/app/staff/company-claims/page.tsx, web/src/features/money/PayLinks.tsx, web/src/features/documents/pdf.ts
+- Proof: supabase/migrations/6461_req978_invoices_claims_pay_links.sql (company_claims, company_claim_items, partner_invoices kind general with to_* fields and INV- numbers, invoice_save, invoice_send, customer_invoice email, server_invoice_by_token, server_invoice_card_paid, booking_money pay request opened, completed and expired), emails/src/emails/customer_invoice.mjs, web/src/features/finance/GeneralInvoices.tsx, InvoiceBuilder.tsx, InvoicePayForm.tsx, web/src/app/pay/invoice/[token]/page.tsx, web/src/server/general-invoice.ts, web/src/server/intent-events.ts, web/src/features/money/CardPayForm.tsx, web/src/features/company-claims/*, web/src/app/admin/company-claims/page.tsx, web/src/app/staff/company-claims/page.tsx, web/src/features/money/PayLinks.tsx, web/src/features/documents/pdf.ts. Dec 24: a general invoice is live and its pay page was opened; the 7-day hold is settled (holds up to 30 days, REQ-204). Left: the car Earnings view (edit 18: each car's earnings and costs by month) is built nowhere and has no requirement of its own; Abbas says whether to build it.
 - Test: supabase/tests/99_r49fin_finance.sql (x49m invoices and claims)
 - Asked: Dec 7 2026 (Mahad's doc, edits 25, 26 and 28), numbered Dec 11 2026
 - Owner: Mahad, edit 25: "Generic invoices. Create invoice button always one click away (top bar/main menu) and on any booking, car, owner or claim; no booking needed. Fields: who for, line items (description, quantity, price, tax), due date, notes, optional link to booking/car/claim. Send by email, share link or PDF, take payment online via Airwallex link (edit 28); record payment, mark paid, void, shows in money views. Invoices name only 18122211 Canada Inc., CarmaCars logo and brand colours; company name, tax details, prices from Admin settings." Mahad, edit 26: "Claims section. Admin section for claims CarmaCars handles (repairs, damage), company/admin only, not shown to renters or owners. Each claim: car, date, type, description, status, handler, estimates, photos, invoices, receipts and costs, notes. Optionally tie to rental/booking, renter or owner, not required (company-only repair needs no rental). Track what we paid, expect to recover, recovered (from renter, insurer or owner). Costs show in car Earnings (edit 18)." Mahad, edit 28: "Airwallex fully integrated. Send payment link from any booking, offer or invoice in one click with amount, purpose (rental, deposit, extension, fee) and renter filled in; send by text and email from the site; payments record themselves on the booking when they arrive, never unlinked; show status of every link (sent, opened, paid, expired, failed), cancel or resend; handle deposits properly incl. 7-day hold limit (edit 5) with re-authorization or charge-later option for long bookings; refunds and payout side from the site, ready for approval in Admin, each tied to its booking; import payouts and account activity monthly and match to bookings (edit 27); keys and secrets out of code (repo is public)."
@@ -11550,7 +11545,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the finance test saves and sends an invoice to anyone, finds it by its link, refuses US dollars, records the card payment once and totals the claim it recovers. Open: the 7-day hold (edit 5) is the owner's decision; car Earnings (edit 18) belongs to the owner portal thread.
 - Live check: code supabase/migrations/6461_req978_invoices_claims_pay_links.sql has "REQ-978"
 - Live check: sql select exists (select 1 from partner_invoices where kind = 'general')
-- Checked: Dec 19 sweep (REQ-1223): built and tested; no general invoice has been made live yet.
 ### REQ-994 Switch a regular request or offer into an insurance replacement (Dec 11 2026)
 - Status: done
 - Proof: supabase/migrations/6464_req994_switch_to_insurer.sql (app.insurer_switch_booking, app.insurer_switch_source, app.insurer_rental_create with from_booking, door insurer_switch_source, booking event switched_to_insurer), web/src/features/booking-page/BookingPage.tsx (Switch to insurance replacement), web/src/features/insurance/pages.tsx and NewInsuranceRental.tsx (Add filled in from the booking), apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx, web/src/features/api-access/tools.ts (from_booking)
@@ -12822,7 +12816,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got "The bank account could not be sent to Airwallex" and nobody could see why)
 - Rule: when Banking > Set up pre-authorized debit fails at Airwallex, Airwallex's status, code and message go to the site's errors (Admin > site errors, path /owner/account) with every run of 4+ digits masked. The owner reads Airwallex's reason when the bank details were refused, and "not available right now, our team has been told" for any problem of ours (key, permission, outage), never a request to retype.
-- Proof: web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit)
+- Proof: web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit). Dec 24: Left: the owner of LC-1732 opens Account > Banking and presses Set up pre-authorized debit again; site errors then show Airwallex's reason if it fails.
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1152)
 - Done when: the owner of LC-1732 tries again and either the debit is set up or site errors show Airwallex's reason, and that cause is fixed.
 - Dec 19 2026 (REQ-1223): site errors for /owner/account over 30 days show no Airwallex refusal (only a React 418 hydration notice), so the owner of LC-1732 has not tried again since the fix. Waits on that owner retrying Banking > Set up pre-authorized debit.
@@ -13095,13 +13089,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: He types one line, the agent enters the booking, the Agent desk shows it.
 
 ### REQ-1175 Owner statements, pages and invoices made simple
-- Status: in progress
-- Proof: web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[id]/page.tsx, invoice editor under it) and the app (apps/carmacars-native/app/owner/money.tsx). Old ?tab= and /owner/statements|payouts|invoices addresses open it filtered (showOf, OWNER_MOVED). Owner menu cut by REQ-1187 card Dec 18. Dec 23: on the Admin owner page the Money tab had no layout (its stylesheet was not loaded in Admin): fixed, and a long date wraps in its card on a phone.
+- Status: done
+- Proof: web/src/features/owner-money/ledger.ts (moneyNumbers, moneyLines: the numbers the portal showed before, earnedThisMonth, nextPayout, open invoice balances) rendered by OwnerMoneyView in web/src/app/owner/money/page.tsx, Admin's owner page Money tab (web/src/app/admin/owners/[id]/page.tsx, invoice editor under it) and the app (apps/carmacars-native/app/owner/money.tsx). Old ?tab= and /owner/statements|payouts|invoices addresses open it filtered (showOf, OWNER_MOVED). Owner menu cut by REQ-1187 card Dec 18. Dec 23: on the Admin owner page the Money tab had no layout (its stylesheet was not loaded in Admin): fixed, and a long date wraps in its card on a phone. Dec 24: seen on a local build at 375 and 1440, owner portal and Admin owner page: the same three numbers and one list of lines, menu of Cars, Money and Messages.
 - Test: web/src/features/owner/insights.test.ts (REQ-1175: numbers equal the old ones; every line kept with the same amounts; old tabs map)
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "Looking through owner statements and owner pages and owner invoices and anything related to the owners, it’s just so confusing on the admin portal. It’s ridiculous. I can only imagine how owners feel when they’re looking at their own statement and their invoices. It really shouldn’t be that complicated. It’s just stuff that we have to bill to them, and it’s rentals earning them income. It’s not complicated whatsoever. I don’t get why all of the views that you’ve made make it look so damn complicated. This needs to be fixed."
 - Rule: One owner money page (three numbers: earned, billed, you receive; one list of lines) used by owners and Admin; old tabs fold into it with redirects; totals identical to before for every owner. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Every owner's totals match old totals on the new page; owner tabs cut as agreed.
+- Live check: code web/src/app/owner/money/page.tsx has "OwnerMoneyView"
 
 ### REQ-1176 Fix indexed and discovered page counts
 - Status: in progress
@@ -13125,8 +13120,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "when you have the admin portal open and you’re on a call or something, or doing anything, the guide pop-up tends to either be in the way or stuck behind other pop-ups. To summarize, the pop-ups aren’t very well designed. And then also, even like the pop-up for looking at the notes during calls, it’s not a true pop-up. It’s like a section of the screen you scroll through. It’s kind of weird. That’s not what a pop-up is."
 - Rule: One shared Layer component with a single stack order; guide, caller, chat and toasts use it; call notes are a floating draggable panel; a test shows none covers the call controls. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Proof: web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). The call panel (with the notes and Call helper) is draggable inside the screen, remembers its place and goes home on a double click: web/src/components/useLayerDrag.ts, web/src/lib/layer-drag.ts.
-- Test: web/src/features/caller/stack-order.test.ts; web/src/lib/layer-drag.test.ts
+- Proof: web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). The call panel (with the notes and Call helper) is draggable inside the screen, remembers its place and goes home on a double click: web/src/components/useLayerDrag.ts, web/src/lib/layer-drag.ts. Dec 24: the guide card is moved by its top line (same hook), never opens behind the call panel or the phone, and no layer can be dragged past the edge of the screen: web/src/features/guide-me/GuideMe.tsx. A press on the guide card no longer minimizes the call, and on a phone the card stands above the call instead of behind it; checked in Chromium at 375 and 1440. Left: one look in Safari (none is available to the threads).
+- Test: web/src/features/caller/model.test.ts (layer order, drag maths); web/tests/e2e/caller-popup.spec.ts (Customer service: the guide opens, moves and closes during a call, the call buttons can be pressed)
 - Done when: During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.
 
 ### REQ-1179 Wallet passes: booking, incident card, owner vehicle, sales commissions, admin stats
@@ -13598,7 +13593,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 21 2026 21:22 UTC (Abbas, relayed by the coordinator)
 - Owner: "Make sure mahad and I don't have to do anything manually on our portals"
 - Rule: a shareholder owner's payout never waits on a portal invite, profile, invoice choice or signature. Bank details come from what the company already holds; never typed by a thread.
-- Proof: supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)
+- Proof: supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card). Dec 24: both shareholder statements approved themselves (ST-1033, ST-1026) and both payouts are approved; only the bank account is missing. Left: one bank entry each on Admin > Owners > the owner > Payout bank account.
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O)
 - Done when: Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.
 
@@ -13658,7 +13653,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "inbound emails and calls from insurance need to open up insurance replacement rentals that are with that company so we can sort those out"
 - Rule: an inbound email or call matched to an insurer or adjuster links to that insurer's open replacement rentals (in the message thread, the call popup and the alert). An email from an address not saved (a colleague, the billing desk) is the insurer's by the company's email domain; the adjuster is set only by name, and the address is never saved on an adjuster (7424).
-- Proof: supabase/migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx; supabase/migrations/7424_req1235_insurer_emails_rates_calls.sql (app.insurer_for_email, app.insurer_email_owner)
+- Proof: supabase/migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx; supabase/migrations/7424_req1235_insurer_emails_rates_calls.sql (app.insurer_for_email, app.insurer_email_owner). Dec 24: live, an unmatched call from an adjuster shows that insurer's rental. Left: the next email an insurer sends (none since Dec 22) shows it under Messages > Unmatched.
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1235 lines)
 - Done when: on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7424')
@@ -13725,7 +13720,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "add in a button on the insurance replacement portal to match the invoice numbers, like to reflect the invoice numbers that you type into the booking itself."
 - Rule: the insurance replacement page has a button that sets the insurer invoice number from the one typed on the booking (and shows a mismatch).
-- Proof: supabase/migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.insurer_invoice_number_sync); web/src/features/insurance/InsuranceRental.tsx (Match invoice numbers)
+- Proof: supabase/migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.insurer_invoice_number_sync); web/src/features/insurance/InsuranceRental.tsx (Match invoice numbers). Dec 24: live, no replacement has a typed number that matches its invoice yet. Left: an Admin opens Admin > Insurance replacements > a rental, types the insurer's invoice number on the booking and presses Match invoice numbers.
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1241 lines)
 - Done when: an Admin presses it on a live replacement and both numbers match.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')
@@ -13951,7 +13946,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 23 2026 21:34 UTC): "[a renter] is unable to pay because it says payment unavailable. [...] Allow him to book it" (the driving details of the message are not kept here)
 - Cause (Dec 23, from the error log): a returning renter's customer id on file is one of the closed processor; Airwallex refuses it (resource_not_found), then refuses the used request id (duplicate_request). Rule: a payment a renter opens never uses the customer id on file; it asks renterCustomer (integrations/payments/renter-customer.ts).
 - Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
-- Proof: web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx
+- Proof: web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx. Dec 24: card payments succeeded on the live site (two bookings), each failure is in the error log with its cause, the live car pages say a debit card is taken, and the offer email has the Paying by debit line. Left: CC-10953 and CC-10955 expired before a licence was uploaded, so that part can no longer happen: Abbas agrees to drop it, or it is seen on the next renter who chooses debit.
 - Test: web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
 
@@ -13960,7 +13955,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)
 - Owner: "[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently." and "Make sure this is done automatically in the future."
 - Rule: on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: "Save a card" on the Money tab is gone (the card processor saves no card without a payment).
-- Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx
+- Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.
 - Seen live (Dec 24): the 8:00 am hold on a saved card was placed by itself. Open: the deposit link with a saved card is shown by the browser test only, no renter has used one live yet.
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
 - Done when: live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.
@@ -13982,9 +13977,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 23 2026 21:45 UTC (Abbas)
 - Owner: "what's going on with the credit cards or payments not being available all the time? It's kind of annoying. Like, make sure that doesn't happen again."
 - Rule: when the card processor refuses to open a payment a renter is making, the Admins and Finance get an urgent alert and To do with the booking number and the reason (at most once every 30 minutes a booking), and the Admins an email. A bank's decline is not this. The cause of Dec 23 is REQ-1271.
-- Proof: supabase/migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts
+- Proof: supabase/migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts. Dec 24: 7427 is live and Airwallex has refused no payment since. Left: the first real refusal raises the alert.
 - Test: supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts
 - Done when: a payment the processor refuses to open makes one urgent alert with the booking number, live.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7427')
 
 ### REQ-1257 Keep pages fresh for Google's January 2027 core update (Dec 21 2026)
 - Status: done

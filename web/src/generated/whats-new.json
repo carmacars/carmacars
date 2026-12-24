@@ -1279,22 +1279,27 @@
      "In the app, tap a day on My shifts to go straight to that day.",
      "If an old app version left a black CarmaCars box on your Lock Screen, open the app once and it goes away.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
+     "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
      "Finance: a toll that could not be billed opens a To do with the reason.",
      "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
+     "Accepted a smaller e-Transfer or cash deposit? The booking stops asking for the rest the day after the pickup, and the renter is never told they owe it",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
      "Public pages keep loading while the database is updated.",
      "The black CarmaCars box on the iPhone Lock Screen goes away once you open the app. Your next check-ins and check-outs are in the widget.",
      "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
+     "To dos about owner statements and owner bank accounts close by themselves once there is nothing left to do",
+     "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "A deposit taken by e-Transfer or cash for less than double no longer shows the rest as owing once the car is out: the site waives the difference and writes it on the booking"
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
