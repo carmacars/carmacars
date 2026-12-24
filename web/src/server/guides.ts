@@ -1,6 +1,7 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
 import { DbError, rpc } from '@/lib/db/repo';
+import { getSettings } from '@/lib/site';
 import { viewAs } from '@/server/view-as';
 import type { SessionUser } from '@/lib/auth';
 
@@ -31,7 +32,9 @@ export async function guideFor(user: SessionUser, portal: GuidePortal, record = 
   if (record && data.version > 0 && !(await viewAs())) {
     await rpc('guide_opened', { p_by: user.id, p_portal: portal }, SR).catch(() => undefined);
   }
-  return data;
+  // REQ-104: the number is never written in a guide; {{support_phone}} is the one in Site settings
+  const phone = (await getSettings()).phone_display ?? '';
+  return { ...data, sections: data.sections.map((s) => ({ ...s, html: s.html.replaceAll('{{support_phone}}', phone || 'the number on carmacars.ca/contact') })) };
 }
 
 /** The database's refusal of a guide to someone it is not for (guide_access, 42501). */

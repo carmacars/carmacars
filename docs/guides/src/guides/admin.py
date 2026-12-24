@@ -128,6 +128,13 @@ def build():
         'Change the list only if the business\'s Admin address changes.',
     ])
 
+    g.task('One page per person', 'See who a staff member is and open every record of theirs.')
+    g.steps([
+        f'{P("People", "Staff")}: press the person\'s name. The same page opens from their name on a booking (Sales credit), a task and a receipt.',
+        f'Records opens their open tasks, {B("Sales and commissions")}, {B("Scorecard")}, {B("Academy")} and {B("Agreements")}.',
+        f'Press {B("Manage")} to change their name, functions, manager or access on their row in Staff and roles.',
+    ])
+
     g.task('Staff scorecards', 'See how each assistant is doing against the targets.')
     g.steps([
         f'On a staff member\'s row in Staff and roles, press {B("Scorecard")}.',
