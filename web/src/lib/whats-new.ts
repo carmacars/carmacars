@@ -43,7 +43,8 @@ export function latestFor(data: WnData, portal: WnPortal): WnShow | null {
 
 /** The release to show now: every release with words for this portal that the person has not seen, newest first. Seeing a
  *  release counts as seeing every older one (the pop-up marks only the newest). One unseen release shows as itself; several
- *  show together (REQ-1042: a person who missed some days sees them all, at most MAX_POPUP_ITEMS lines). */
+ *  show together (REQ-1042: a person who missed some days sees them all, at most MAX_POPUP_ITEMS lines). REQ-1303: staff who
+ *  looked before get every line they missed; on a first day (nothing seen yet) the newest ones only, as for everyone. */
 export const MAX_POPUP_ITEMS = 8;
 export function pickPopup(data: WnData, portal: WnPortal, seen: readonly string[]): WnShow | null {
   const unseen: WnShow[] = [];
@@ -55,7 +56,7 @@ export function pickPopup(data: WnData, portal: WnPortal, seen: readonly string[
   if (!unseen.length) return null;
   const [newest] = unseen as [WnShow];
   if (unseen.length === 1) return newest;
-  return { release: newest.release, date: newest.date, summary: `${unseen.length} updates since you last looked.`, items: unseen.flatMap((u) => u.items).slice(0, MAX_POPUP_ITEMS) };
+  return { release: newest.release, date: newest.date, summary: `${unseen.length} updates since you last looked.`, items: unseen.flatMap((u) => u.items).slice(0, portal === 'staff' && seen.length ? undefined : MAX_POPUP_ITEMS) };
 }
 
 /** "November 12, 2026" for 2026-11-12 (no time zone involved) */

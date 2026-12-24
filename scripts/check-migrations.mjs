@@ -65,8 +65,8 @@ for (const f of files) {
 
 // REQ-795 (Dec 23): a section added to an academy path takes the portal from staff who had finished, unless they are
 // grandfathered. 7393 forgot it, and a handover could not be given to its driver. From 7393 on, each section a migration adds
-// to a path has app.academy_grandfather('<slug>') in that file or a later one.
-const later = files.filter((f) => f.slice(0, 4) >= '7393').map((f) => [f, readFileSync(join(ROOT, DIR, f), 'utf8').replace(/^\s*--.*$/gm, '')]);
+// to a path has app.academy_grandfather('<slug>') in that file or a later one. From 7447 the insert itself does it (REQ-1303).
+const later = files.filter((f) => f.slice(0, 4) >= '7393' && f.slice(0, 4) < '7447').map((f) => [f, readFileSync(join(ROOT, DIR, f), 'utf8').replace(/^\s*--.*$/gm, '')]);
 for (const [f, sql] of later) {
   const slugs = new Set([...sql.matchAll(/insert into academy_path_sections[^;]*?slug = '([a-z0-9-]+)'/g)].map((m) => m[1]));
   for (const slug of slugs)
