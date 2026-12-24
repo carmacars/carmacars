@@ -147,9 +147,13 @@ Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free 
 
 7443 and REQ-1296: kzndfv (paid payout To dos close themselves; live audit prints only pass or fail). 7442: b8a0q5, in train4z80. Live through 4z79. Next free migration: 7444. Next free REQ: 1297.
 
-## THIS BLOCK IS CURRENT (Dec 24 15:34Z)
+## earlier block (Dec 24 15:34Z)
 
 7444: b8a0q5 (REQ-019, correct 7442's owner-booking withdrawal). Live through 4z82 (includes 7443, 7444). Next free migration: 7445. Next free REQ: 1297.
+
+## THIS BLOCK IS CURRENT (Dec 24 19:39Z)
+
+7445: uhma6p (REQ-1291, ID email send-by date). Live through 4z82. Next free migration: 7446. Next free REQ: 1297.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
