@@ -1,3 +1,4 @@
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import './unfinished.css';
 import Link from '@/components/Link';
 import type { DraftRow } from '@/server/actions/supply';
@@ -30,8 +31,9 @@ export function UnfinishedRentals({ rows, base, title = 'Unfinished rentals' }: 
         <h2 className="unf__h" id="unfinished-h">{title} <span className="unf__count" aria-label={`${rows.length} unfinished`}>{rows.length}</span></h2>
         <p className="unf__note">Started and saved as typed, not yet a booking. Finish each one or discard it from its form.</p>
       </header>
-      <ul className="unf__list">{first.map(row)}</ul>
-      {rest.length > 0 && <details className="unf__more"><summary data-testid="unfinished-more">Show {rest.length} older</summary><ul className="unf__list">{rest.map(row)}</ul></details>}
+      <CarBar rows={rows} />
+      <ul className="unf__list"><CarItems rows={first}>{row}</CarItems></ul>
+      {rest.length > 0 && <details className="unf__more"><summary data-testid="unfinished-more">Show {rest.length} older</summary><ul className="unf__list"><CarItems rows={rest}>{row}</CarItems></ul></details>}
     </section>
   );
 }

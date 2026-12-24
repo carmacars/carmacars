@@ -40,11 +40,12 @@ begin
   select coalesce(jsonb_object_agg(b.booking_number, b.vehicle_id), '{}'::jsonb) into v_out
     from bookings b where b.booking_number = any (p_refs) and b.vehicle_id is not null;
   if cardinality(v_ids) > 0 then
-    -- every table whose rows have a uuid id and name a car (vehicle_id), or a booking (booking_id): each looked up by its primary key
-    select string_agg(case when t.car then format('select r.id, r.vehicle_id from %1$I r where r.id = any ($1) and r.vehicle_id is not null', t.name)
+    -- every table whose rows have a uuid id and name a car (vehicle_id), or a booking (booking_id), or either: each looked up by its primary key
+    select string_agg(case when t.car and t.trip then format('select r.id, coalesce(r.vehicle_id, b.vehicle_id) as vehicle_id from %1$I r left join bookings b on b.id = r.booking_id where r.id = any ($1) and coalesce(r.vehicle_id, b.vehicle_id) is not null', t.name)
+                           when t.car then format('select r.id, r.vehicle_id from %1$I r where r.id = any ($1) and r.vehicle_id is not null', t.name)
                            else format('select r.id, b.vehicle_id from %1$I r join bookings b on b.id = r.booking_id where r.id = any ($1) and b.vehicle_id is not null', t.name) end, ' union all ')
       into v_sql
-      from (select c.relname as name, bool_or(a.attname = 'vehicle_id') as car
+      from (select c.relname as name, bool_or(a.attname = 'vehicle_id') as car, bool_or(a.attname = 'booking_id') as trip
               from pg_class c join pg_namespace n on n.oid = c.relnamespace join pg_attribute a on a.attrelid = c.oid and not a.attisdropped and a.atttypid = 'uuid'::regtype
              where n.nspname = 'public' and c.relkind = 'r' and a.attname in ('vehicle_id', 'booking_id')
                and exists (select 1 from pg_index i join pg_attribute k on k.attrelid = c.oid and k.attnum = i.indkey[0]

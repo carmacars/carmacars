@@ -57,8 +57,9 @@ function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>
   const shown = refs.filter((_, i) => keeps(i)).length;
   return (
     <div className="carf" role="group" aria-label="Filter the cars" data-testid="car-filter">
-      <CarFilterFields facts={facts ?? []} value={value} onChange={go} />
-      {chosen && <span className="small muted" role="status" data-testid="car-filter-count">{shown} of {refs.length}</span>}
+      {/* a short or empty list says how many it kept; the fields stand above the page's longer list */}
+      {refs.length >= CAR_FILTER_ROWS && <CarFilterFields facts={facts ?? []} value={value} onChange={go} />}
+      {chosen && refs.length > 0 && <span className="small muted" role="status" data-testid="car-filter-count">{shown} of {refs.length}</span>}
       {chosen && <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(NO_CAR_CHOICE)} data-testid="car-filter-clear">Clear cars</button>}
     </div>
   );

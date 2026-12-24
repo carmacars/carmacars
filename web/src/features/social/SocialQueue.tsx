@@ -5,6 +5,7 @@ import { instantOfTorontoInput } from '@/lib/dates';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { CopyText } from '@/features/ads/CopyText';
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
@@ -91,8 +92,8 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
         <p><button className="btn btn--primary btn--sm" type="button" onClick={add} data-testid="sq-add" data-guide="sq-add">Schedule</button></p>
       </fieldset>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-      {open.length === 0 ? <p className="small muted">Nothing scheduled.</p> : <ul className="stack" data-testid="sq-open">{open.map(row)}</ul>}
-      {done.length > 0 && <details><summary className="small">Posted and cancelled, last two weeks ({done.length})</summary><ul className="stack">{done.map(row)}</ul></details>}
+      {open.length === 0 ? <p className="small muted">Nothing scheduled.</p> : <><CarBar rows={open} /><ul className="stack" data-testid="sq-open"><CarItems rows={open}>{row}</CarItems></ul></>}
+      {done.length > 0 && <details><summary className="small">Posted and cancelled, last two weeks ({done.length})</summary><ul className="stack"><CarItems rows={done}>{row}</CarItems></ul></details>}
     </section>
   );
 }

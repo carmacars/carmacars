@@ -6,7 +6,6 @@ import { WhenField } from '@/ui/inputs';
 import { money } from '@/logic/format';
 import type { ClientComp } from '../types';
 import { Line, Msg, Section, Seg, Select, moneyCents, torontoInstant, useCall, useRun, type Res } from './parts';
-import { CarList } from '../common/car-filter';
 
 // Rates (REQ-842): the native counterparts of web/src/features/rates/* and admin/BulkRates.tsx. Rates are money: every
 // value sent is built exactly as the website builds it (the helpers below are copies of rates/rates.ts, lead-time.ts and
@@ -372,13 +371,13 @@ export const BulkRates: ClientComp<{ classes: Array<{ code: string; label: strin
         {msg ? <Notice>{msg}</Notice> : null}
       </Card>
       {rows ? <Section title="Preview">
-        {<CarList rows={rows}>{(r) => (
+        {rows.map((r) => (
           <View key={r.vehicle_id} style={s.tier}>
             <Text style={[type.label, { fontSize: 15 }]}>{r.fleet_number} {r.vehicle_label}{r.will_change ? '' : ' (skipped)'}</Text>
             {(['daily', 'weekly', 'monthly'] as const).map((k) => (
               <Text key={k} style={type.small}>{k[0]!.toUpperCase() + k.slice(1)}: {money(r[`old_${k}_cents`])} to <Text style={{ fontFamily: font.semi, color: color.ink }}>{money(r[`new_${k}_cents`])}</Text></Text>))}
             {r.note ? <Line muted>{r.note}</Line> : null}
-          </View>)}</CarList>}
+          </View>))}
       </Section> : null}
     </View>
   );

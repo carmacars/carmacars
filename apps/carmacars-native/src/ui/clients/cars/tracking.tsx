@@ -82,7 +82,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   };
 
   const k = view?.counts;
-  const open = (view?.alerts ?? []).filter((a) => !a.ack_at);
+  const unseen = useMemo(() => (view?.alerts ?? []).filter((a) => !a.ack_at), [view]);
+  const { bar: alertBar, rows: open, chosen: alertCars } = useCarList(unseen);
   const ro = !!view?.read_only;
   const bookingHref = (n: string) => (staff === 'field' ? '/staff/field' : `${base}/bookings/${encodeURIComponent(n)}`);
   const zone = st?.zone_lat != null && st.zone_lng != null && st.zone_radius_km ? circle(Number(st.zone_lat), Number(st.zone_lng), Number(st.zone_radius_km)) : null;
@@ -106,8 +107,9 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   if (show === 'alerts') return (
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="Alerts" testID="ft-alerts">
-        {!ro && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
-        {open.length ? open.map(alertRow) : <Text style={s.dim}>No open alerts.</Text>}
+        {alertBar}
+        {/* with cars chosen, some alerts are not on screen: they are seen one by one */ !ro && !alertCars && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
+        {open.length ? open.map(alertRow) : <Text style={s.dim}>{alertCars ? 'No open alerts for these cars.' : 'No open alerts.'}</Text>}
         {seen.length ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: seenOpen }} onPress={() => setSeenOpen(!seenOpen)} style={s.tripBtn}><Text style={s.b}>Seen ({seen.length})</Text></Pressable> : null}
         {seenOpen ? seen.map(alertRow) : null}
       </View>

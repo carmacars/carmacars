@@ -140,9 +140,11 @@ export function unfilteredCarLists(src, name = 'x.tsx') {
     if (ts.isCallExpression(n) || ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return false;
     return ts.forEachChild(n, row) ?? false;
   };
+  // rows.map(row): the function of this file it names
+  const named = (a) => { if (!a || !ts.isIdentifier(a)) return a; let found = a; const look = (n) => { if (ts.isVariableDeclaration(n) && n.name.getText(sf) === a.text && n.initializer) found = n.initializer; ts.forEachChild(n, look); }; look(sf); return found; };
   const visit = (n) => {
     if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'map') {
-      const f = n.arguments[0];
+      const f = named(n.arguments[0]);
       if (f && ts.isArrowFunction(f) && f.parameters[0] && ts.isIdentifier(f.parameters[0].name) && row(f.body) && shows(f.body, f.parameters[0].name.text)
         && !/\/\* cars: [^\s*]/.test(src.slice(n.getFullStart(), n.getStart(sf)))) add(n, `${n.expression.expression.getText(sf).replace(/\s+/g, ' ').slice(0, 60)}.map`);
     }

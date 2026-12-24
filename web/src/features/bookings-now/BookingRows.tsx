@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
+import { CarBar, CarItems, SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import type { ListId } from '@/lib/lists';
 import { OWNER_TRIP } from '@/features/request-history/model';
 import { CarLine, Chip, Who } from './parts';
@@ -57,10 +57,10 @@ export function BookingRows({ rows, cards, base, at, empty, testId = 'bookings',
     );
   };
   return (<>
-    {list && <SortBar list={list} rows={rows} />}
+    {list ? <SortBar list={list} rows={rows} /> : <CarBar rows={rows} />}
     <div className="bk-rows" role="list" data-testid={testId}>
       <div className="bk-rows__head" aria-hidden="true"><span>Booking</span><span>Car</span><span>Renter</span><span>Dates</span><span>Money</span><span>Bill to</span></div>
-      {list ? <SortedItems list={list} rows={rows}>{row}</SortedItems> : rows.map(row)}
+      {list ? <SortedItems list={list} rows={rows}>{row}</SortedItems> : <CarItems rows={rows}>{row}</CarItems>}
     </div>
   </>);
 }

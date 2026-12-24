@@ -66,9 +66,9 @@ function Controls({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; f
   const keeps = keepsOf(facts, value);
   return (
     <View style={{ marginBottom: space.md }} testID="car-filter" accessibilityLabel="Filter the cars">
-      <CarFilterFields facts={facts ?? []} value={value} onChange={onChange} />
+      {refs.length >= CAR_FILTER_ROWS ? <CarFilterFields facts={facts ?? []} value={value} onChange={onChange} /> : null}
       {chosen ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={type.small} accessibilityLiveRegion="polite" testID="car-filter-count">{`${refs.filter((_, i) => keeps(i)).length} of ${refs.length}`}</Text>
+        <Text style={type.small} accessibilityLiveRegion="polite" testID="car-filter-count">{refs.length ? `${refs.filter((_, i) => keeps(i)).length} of ${refs.length}` : ''}</Text>
         <Button label="Clear cars" variant="ghost" size="sm" onPress={() => onChange(NO_CAR_CHOICE)} testID="car-filter-clear" /></View> : null}
     </View>
   );

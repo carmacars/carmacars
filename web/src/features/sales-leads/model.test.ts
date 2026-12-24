@@ -331,6 +331,7 @@ test('lint: a staff list that shows a car without the car filter, and no reason,
   const lines = (jsx: string) => unfilteredCarLists(`const a = <div>${jsx}</div>;`).length;
   assert.equal(lines('<ul>{rows.map((r) => <li key={r.id}>{r.vehicle_name}</li>)}</ul>'), 1);
   assert.equal(lines('<ul>{rows.length ? rows.map((r) => (<li key={r.id}>{r.car?.name}</li>)) : null}</ul>'), 1);
+  assert.equal(unfilteredCarLists('const row = (r) => <li key={r.id}>{r.vehicle}</li>; const a = <ul>{rows.map(row)}</ul>;').length, 1);
   assert.equal(lines('<CarItems rows={rows}>{(r) => <li key={r.id}>{r.vehicle_name}</li>}</CarItems>'), 0);
   assert.equal(lines("<ul>{/* cars: one owner's cars */ rows.map((r) => <li key={r.id}>{r.vehicle_name}</li>)}</ul>"), 0);
   assert.equal(lines('<ul>{/* cars: */ rows.map((r) => <li key={r.id}>{r.plate}</li>)}</ul>'), 1);

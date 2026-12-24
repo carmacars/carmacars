@@ -20,6 +20,8 @@ export function matches(c: PickCar, f: CarFacts | undefined, q: string): boolean
   return t.split(' ').every((w) => h.words.includes(w)) || h.flat.includes(flat(q));
 }
 
+const GROUP_WORDS: Record<string, string> = { ours: 'Ours (not a partner\'s)', company: 'Company cars', owners: 'Owners\' cars', partners: 'All partner cars' };
+
 /** The "whose" choices: all, company cars, then each partner and each owner that has a car in the list. */
 export function whoseChoices(cars: readonly PickCar[], index: ReadonlyMap<string, CarFacts>): Array<{ key: string; label: string }> {
   const seen = new Map<string, { label: string; group: CarFacts['group'] }>();
@@ -28,9 +30,9 @@ export function whoseChoices(cars: readonly PickCar[], index: ReadonlyMap<string
   const own = [...seen].filter(([, v]) => v.group === 'owner').sort((a, b) => a[1].label.localeCompare(b[1].label));
   const groups = new Set(cars.map((c) => index.get(c.id)?.group));
   // REQ-1356: "if it belongs to a partner company, if it's ours": ours is every car that is not a partner's (company cars and owners' cars)
-  return [{ key: '', label: 'All cars' }, ...(part.length && (groups.has('company') || own.length) ? [{ key: 'ours', label: 'Ours (not a partner\'s)' }] : []),
-    ...(groups.has('company') ? [{ key: 'company', label: 'Company cars' }] : []), ...(own.length > 1 ? [{ key: 'owners', label: 'Owners\' cars' }] : []),
-    ...(part.length > 1 ? [{ key: 'partners', label: 'All partner cars' }] : []),
+  return [{ key: '', label: 'All cars' }, ...(part.length && (groups.has('company') || own.length) ? [{ key: 'ours', label: GROUP_WORDS.ours! }] : []),
+    ...(groups.has('company') ? [{ key: 'company', label: GROUP_WORDS.company! }] : []), ...(own.length > 1 ? [{ key: 'owners', label: GROUP_WORDS.owners! }] : []),
+    ...(part.length > 1 ? [{ key: 'partners', label: GROUP_WORDS.partners! }] : []),
     ...part.map(([k, v]) => ({ key: k, label: `Partner: ${v.label}` })), ...own.map(([k, v]) => ({ key: k, label: `Owner: ${v.label}` }))];
 }
 
@@ -81,6 +83,8 @@ export function carFacets(facts: ReadonlyArray<CarFacts | undefined>, c: CarChoi
   const inGroup = left('whose');
   const whose = whoseChoices(known.map((f) => ({ id: f.id, label: '' })), new Map(known.map((f) => [f.id, f] as const))).slice(1)
     .map((o) => ({ key: o.key, label: `${o.label} (${inGroup.filter((f) => inWhose(f, o.key)).length})` }));
+  // the choice in force stays in its field, also over a list that has none of those cars
+  if (c.whose && !whose.some((o) => o.key === c.whose)) whose.push({ key: c.whose, label: `${GROUP_WORDS[c.whose] ?? 'The chosen owner or partner'} (0)` });
   return { whose: whose.length > 1 || c.whose ? whose : [], make: count('make', (f) => [f.make], (k) => k),
     model: count('model', (f) => [f.model], (k, f) => (c.make ? k : `${f.make} ${k}`)), cls: count('cls', (f) => f.classes ?? [], (k) => k) };
 }

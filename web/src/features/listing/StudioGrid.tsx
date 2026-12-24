@@ -29,9 +29,11 @@ export function viewWords(v: GridView): string {
 export function StudioGrid() {
   const [d, setD] = useState<GridData | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
   const { value } = useCarFilter(null);
   const per = carChosen(value) ? 200 : 20; // a chosen filter looks through every car, not one page
+  const [at, setAt] = useState({ per, page: 0 }); // a new choice starts at its first page
+  const page = at.per === per ? at.page : 0;
+  const setPage = (n: number) => setAt({ per, page: n });
   useEffect(() => {
     let on = true;
     void staffRead<GridData>('photo_r48_grid', { limit: per, offset: page * per }).then((r) => { if (!on) return; if (r.ok) { setD(r.data); setErr(null); } else setErr(r.message); });
@@ -66,9 +68,9 @@ export function StudioGrid() {
       </div>
       {pages > 1 && (
         <p className="row">
-          <button className="btn btn--ghost btn--sm" type="button" disabled={page === 0} title={page === 0 ? 'This is the first page' : undefined} onClick={() => setPage((p) => p - 1)}>Previous</button>
+          <button className="btn btn--ghost btn--sm" type="button" disabled={page === 0} title={page === 0 ? 'This is the first page' : undefined} onClick={() => setPage(page - 1)}>Previous</button>
           <span className="small">Page {page + 1} of {pages}</span>
-          <button className="btn btn--ghost btn--sm" type="button" disabled={page + 1 >= pages} title={page + 1 >= pages ? 'This is the last page' : undefined} onClick={() => setPage((p) => p + 1)}>Next</button>
+          <button className="btn btn--ghost btn--sm" type="button" disabled={page + 1 >= pages} title={page + 1 >= pages ? 'This is the last page' : undefined} onClick={() => setPage(page + 1)}>Next</button>
         </p>)}
     </section>
   );

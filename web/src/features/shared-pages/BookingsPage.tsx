@@ -1,3 +1,4 @@
+import { carScope } from '@/server/car-scope';
 import { SortSelect } from '@/features/admin/SortTable';
 import { listSort } from '@/server/list-sorts';
 import { sortRows, sqlOrder } from '@/lib/sort';
@@ -67,6 +68,8 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
   const found = q ? (await ops<Array<{ id: string }>>('bookings_search', { q, status: status === 'out' ? '' : status, limit: 200 })).map((b) => b.id) : null;
   // Bill to: the renter, or an insurer (in full or split)
   const billEq: Record<string, unknown> = sp.bill === 'renter' ? { bill_to: 'renter' } : sp.bill === 'insurer' ? { bill_to: ['insurer', 'split'] } : {};
+  // REQ-1356: the car filter, in SQL, so it looks through every booking and not only the newest 200
+  Object.assign(billEq, await carScope(user.id, sp));
   const byQ = (eq: Record<string, unknown>) => ({ ...billEq, ...(found ? { ...eq, id: found.length ? found : ['00000000-0000-0000-0000-000000000000'] } : eq) });
   // r43: Newest first (by when the booking was made) unless the person chose otherwise (REQ-1336); ordered in SQL
   const sort = await listSort(sp.sort, 'bookings', ['newest', 'oldest']);
