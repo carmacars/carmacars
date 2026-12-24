@@ -179,5 +179,5 @@ test('the app has a voice route and the renter and owner portals mount the Speak
 
 test('REQ-1126: an app build from before the class rename gets the names its styles know, and only class names change', () => {
   const nodes = [{ t: 'el', tag: 'div', a: { className: 'adm adm-card pt-card adm__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin adm-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x adm-note' }, kids: [] }] } } }];
-  assert.deepEqual(oldSkin(nodes), [{ t: 'el', tag: 'div', a: { className: 'ad adm-card pt-card adm__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin adm-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x adm-note' }, kids: [] }] } } }]);
+  assert.deepEqual(oldSkin(nodes), [{ t: 'el', tag: 'div', a: { className: 'ad ad-card pt-card ad__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin ad-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x ad-note' }, kids: [] }] } } }]);
 });
