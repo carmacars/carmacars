@@ -24164,9 +24164,9 @@ export type Database = {
           storage_path: string;
           sha256: string;
           size_bytes: number;
+          pages: number;
           layout: string;
           sent_at: string | null;
-          expires_at: string | null;
           completed_at: string | null;
           signed_document_id: string | null;
           voided_at: string | null;
@@ -24184,9 +24184,9 @@ export type Database = {
           storage_path: string;
           sha256: string;
           size_bytes: number;
+          pages: number;
           layout?: string;
           sent_at?: string | null;
-          expires_at?: string | null;
           completed_at?: string | null;
           signed_document_id?: string | null;
           voided_at?: string | null;
@@ -24204,9 +24204,9 @@ export type Database = {
           storage_path?: string;
           sha256?: string;
           size_bytes?: number;
+          pages?: number;
           layout?: string;
           sent_at?: string | null;
-          expires_at?: string | null;
           completed_at?: string | null;
           signed_document_id?: string | null;
           voided_at?: string | null;
@@ -24226,6 +24226,7 @@ export type Database = {
           role_label: string;
           status: string;
           token_hash: string | null;
+          link_until: string | null;
           sent_count: number;
           last_sent_at: string | null;
           viewed_at: string | null;
@@ -24250,6 +24251,7 @@ export type Database = {
           role_label?: string;
           status?: string;
           token_hash?: string | null;
+          link_until?: string | null;
           sent_count?: number;
           last_sent_at?: string | null;
           viewed_at?: string | null;
@@ -24274,6 +24276,7 @@ export type Database = {
           role_label?: string;
           status?: string;
           token_hash?: string | null;
+          link_until?: string | null;
           sent_count?: number;
           last_sent_at?: string | null;
           viewed_at?: string | null;
@@ -26711,6 +26714,8 @@ export type Database = {
           self_return_auto_complete: boolean;
           pdf_sign_link_days: number;
           pdf_sign_daily_limit: number;
+          pdf_sign_daily_emails: number;
+          pdf_sign_daily_recipients: number;
         };
         Insert: {
           id?: string;
@@ -27793,6 +27798,8 @@ export type Database = {
           self_return_auto_complete?: boolean;
           pdf_sign_link_days?: number;
           pdf_sign_daily_limit?: number;
+          pdf_sign_daily_emails?: number;
+          pdf_sign_daily_recipients?: number;
         };
         Update: {
           id?: string;
@@ -28875,6 +28882,8 @@ export type Database = {
           self_return_auto_complete?: boolean;
           pdf_sign_link_days?: number;
           pdf_sign_daily_limit?: number;
+          pdf_sign_daily_emails?: number;
+          pdf_sign_daily_recipients?: number;
         };
         Relationships: [];
       };
@@ -43612,6 +43621,7 @@ export type Database = {
       calc_total_loss: { Args: { p_settlement_cents: number; p_lender_due_cents: number; p_owner_owes_cents: number }; Returns: { lender_cents: number; company_cents: number; owner_cents: number }[] };
       calendar_export_ics: { Args: { p_token: string; p_for?: string }; Returns: string };
       car_page: { Args: { p_slug: string }; Returns: Json };
+      car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
       card_coverage_public: { Args: never; Returns: Json };
       channel_api: { Args: { p_key: string; p_call: string; p?: Json }; Returns: Json };
       chat_greeting: { Args: { p_page: string }; Returns: Json };
@@ -43676,7 +43686,6 @@ export type Database = {
       my_extension_offers: { Args: { p_booking: string }; Returns: Json };
       my_extension_preview: { Args: { p_booking: string; p_new_return: string }; Returns: Json };
       my_list_sorts: { Args: { p_user: string; p_partner?: string }; Returns: Json };
-      car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
       my_notification_preferences: { Args: never; Returns: Json[] };
       my_notifications: { Args: { p_limit?: number; p_unread_only?: boolean }; Returns: Json[] };
       my_profile: { Args: never; Returns: Json };

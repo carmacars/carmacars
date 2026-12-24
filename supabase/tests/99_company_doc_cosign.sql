@@ -130,7 +130,7 @@ update owners set kind = 'partner' where id = test.id('owner:pds_partner');
 create function test.pds_staff(p_who text, p_name text, p jsonb) returns jsonb language sql as $$ select public.door(test.id(p_who), 'aal2', case when p_name in ('pdf_sign_list', 'pdf_sign_one', 'pdf_sign_file') then 'va_read' else 'va_do' end, p_name, p) $$;
 create function test.pds_admin(p_name text, p jsonb) returns jsonb language sql as $$ select public.door(test.id('pds_admin'), 'aal2', case when p_name in ('pdf_sign_list', 'pdf_sign_one', 'pdf_sign_file') then 'admin_read' else 'admin_do' end, p_name, p) $$;
 create function test.pds_new(p_title text, p_signers integer default 2) returns jsonb language sql as $$
-  select jsonb_build_object('title', p_title, 'path', 'pdf-sign/' || gen_random_uuid() || '.pdf', 'sha256', repeat('a', 64), 'size_bytes', 1000, 'signers',
+  select jsonb_build_object('title', p_title, 'path', 'pdf-sign/' || gen_random_uuid() || '.pdf', 'sha256', repeat('a', 64), 'size_bytes', 1000, 'pages', 2, 'signers',
     (select jsonb_agg(jsonb_build_object('name', (array['Ada Signer', 'Bo Signer'])[i], 'email', (array['ada', 'bo'])[i] || '@pds.example', 'role_label', 'Side ' || i)) from generate_series(1, p_signers) i)) $$;
 create function test.pds_layout() returns text language sql as $$ select 's,1,0.1,0.1,0.3,0.05,0;t,1,0.1,0.3,0.3,0.02,0,Title;s,1,0.5,0.1,0.3,0.05,1;d,1,0.5,0.2,0.2,0.02,1'::text $$;
 create function test.pds_id(p_title text) returns text language sql as $$ select id::text from pdf_sign_documents where title = p_title $$;
@@ -151,6 +151,9 @@ select test.throws('a renter cannot (staff door)', format($s$select test.pds_sta
 select test.throws('a renter cannot (owner door)', format($s$select public.server_pdf_sign_do(test.id('pds_renter'), 'pdf_sign_create', %L)$s$, test.pds_new('Renter form')), '%Not an owner%');
 select test.throws('staff cannot use the Admin call', format($s$select public.door(test.id('pds_va'), 'aal2', 'admin_do', 'pdf_sign_create', %L)$s$, test.pds_new('Renter form')), '%Only an Admin%');
 select test.throws('a link in the title is refused (it goes into an email)', format($s$select test.pds_staff('pds_va', 'pdf_sign_create', %L)$s$, test.pds_new('See https://bad.example now')), '%without a link%');
+select test.throws('nor a bare web address (an email program makes it a link)', format($s$select test.pds_staff('pds_va', 'pdf_sign_create', %L)$s$, test.pds_new('Pay at site.example/now')), '%without a link%');
+select test.throws('...nor one in a signer''s name', format($s$select test.pds_staff('pds_va', 'pdf_sign_create', %L)$s$, test.pds_new('Fine title') || '{"signers": [{"name": "Go to bad.example", "email": "x@pds.example"}]}'), '%without a link%');
+select test.ok('an initial, a company ending and a version are fine', not app.pdf_sign_linky('J.R. Smith, Acme Inc. lease v2.1 2026/27') and app.pdf_sign_linky(app.pdf_sign_plain('bad.' || chr(8203) || 'example')));
 select test.throws('no signer, no document', format($s$select test.pds_staff('pds_va', 'pdf_sign_create', %L)$s$, test.pds_new('Nobody') || '{"signers": []}'), '%1 to 10 signers%');
 
 -- a sender sees only what they sent; an Admin sees all
@@ -166,6 +169,8 @@ select test.eq('the page never gets a storage path', position('pdf-sign/' in tes
 
 -- places, then send
 select test.throws('a signer with no signature box stops the sending', format($s$select test.pds_staff('pds_va', 'pdf_sign_send', %L)$s$, jsonb_build_object('id', test.pds_id('Staff form'))), '%has no place to sign%');
+select test.throws('a box on a page the PDF does not have is refused', format($s$select test.pds_staff('pds_va', 'pdf_sign_save', %L)$s$, jsonb_build_object('id', test.pds_id('Staff form'), 'layout', 's,1,0.1,0.1,0.3,0.05,0;s,3,0.1,0.1,0.3,0.05,1')), '%page that this PDF does not have%');
+select test.throws('a place the server would drop is refused', format($s$select test.pds_staff('pds_va', 'pdf_sign_save', %L)$s$, jsonb_build_object('id', test.pds_id('Staff form'), 'layout', 's,1,0.1,0..1,0.3,0.05,0')), '%could not be read%');
 select test.throws('a layout that is not places is refused', format($s$select test.pds_staff('pds_va', 'pdf_sign_save', %L)$s$, jsonb_build_object('id', test.pds_id('Staff form'), 'layout', 's,1,<b>,0,0,0,0')), '%could not be read%');
 select test.lives('the places are saved', format($s$select test.pds_staff('pds_va', 'pdf_sign_save', %L)$s$, jsonb_build_object('id', test.pds_id('Staff form'), 'layout', test.pds_layout())));
 select test.eq('sent to both signers', test.pds_staff('pds_va', 'pdf_sign_send', jsonb_build_object('id', test.pds_id('Staff form'))) ->> 'sent', '2');
@@ -199,10 +204,10 @@ update pdf_sign_signers set last_sent_at = now() - interval '1 day' where docume
 select test.eq('only the signer still waiting is reminded', test.pds_staff('pds_va', 'pdf_sign_remind', jsonb_build_object('id', test.pds_id('Staff form'))) ->> 'sent', '1');
 select test.ok('the earlier link stops, the new one works', (select public.server_pdf_sign_open(b, null) is null and public.server_pdf_sign_open(test.pds_token('Staff form', 1), null) is not null from pds_t));
 update pds_t set b = test.pds_token('Staff form', 1);
-update pdf_sign_documents set expires_at = now() - interval '1 minute' where id = test.pds_id('Staff form')::uuid;
+update pdf_sign_signers set link_until = now() - interval '1 minute' where document_id = test.pds_id('Staff form')::uuid and status = 'waiting';
 select test.ok('an expired link gets nothing', (select public.server_pdf_sign_open(b, null) is null and test.pds_sign(b) is null from pds_t));
 select test.eq('the list says expired', test.pds_staff('pds_va', 'pdf_sign_one', jsonb_build_object('id', test.pds_id('Staff form'))) ->> 'status', 'expired');
-update pdf_sign_documents set expires_at = now() + interval '1 day' where id = test.pds_id('Staff form')::uuid;
+update pdf_sign_signers set link_until = now() + interval '1 day' where document_id = test.pds_id('Staff form')::uuid and status = 'waiting';
 
 -- the last signature: complete, one job, one copy, the emails
 select test.eq('the last signature completes it', test.pds_sign((select b from pds_t), '{"typed_name": "Bo Signer", "answers": {}}') ->> 'complete', 'true');
@@ -217,6 +222,59 @@ select test.eq('the signed copy goes to each signer and the sender', (select str
 select test.ok('...with the copy attached and as a link', (select bool_and(app.outbox_attachments(o.id) -> 0 ->> 'key' = d.signed_document_id::text and app.outbox_file_refs(o.id) -> 'supporting_document_url' ->> 'key' = d.signed_document_id::text)
   from notification_outbox o join pdf_sign_documents d on d.id = o.entity_id where o.code = 'pdf_sign_completed' and d.title = 'Staff form'));
 select test.eq('the sender gets one notice', (select count(*) from notifications where user_id = test.id('pds_va') and code = 'pdf_sign_done'), 1::bigint);
+
+-- a link is a key: no stored message holds one, for these emails and for every other private link (the assistants read messages)
+update notification_outbox set status = 'sending' where code in ('pdf_sign_request', 'pdf_sign_completed') and entity_id in (select id from pdf_sign_signers union select id from pdf_sign_documents);
+select app.outbox_mark_sent(o.id, 'ses:t', 'Hi. Read and sign: https://carmacars.ca/sign/document/' || (o.payload ->> 'token') || E'\nNo account is needed.') from notification_outbox o where o.code = 'pdf_sign_request' and o.status = 'sending';
+select app.outbox_mark_sent(o.id, 'ses:t', 'Open the signed copy: https://carmacars.ca/d/eyJrIjoiZG9jIn0.c2lnbmF0dXJl') from notification_outbox o where o.code = 'pdf_sign_completed' and o.status = 'sending';
+select test.eq('the kept copy of a signing email says what was sent, without the link', (select string_agg(distinct m.body, '|') from messages m where m.template_code = 'pdf_sign_request'), E'Hi. Read and sign: (private link)\nNo account is needed.');
+select test.eq('...nor the link of the signed copy', (select string_agg(distinct m.body, '|') from messages m where m.template_code = 'pdf_sign_completed'), 'Open the signed copy: (private link)');
+select test.ok('no token of a signer is in a stored message or text', not exists (select 1 from app_events e where e.code = 'pdf_sign_request' and (
+  exists (select 1 from messages m where position(e.payload ->> 'token' in m.body) > 0) or exists (select 1 from phone_activity a where position(e.payload ->> 'token' in a.body) > 0))));
+create temp table pds_links as select u, i from unnest(array['https://carmacars.ca/sign/agreement/0f3c9a1b-2c3d-4e5f-6071-8293a4b5c6d7', 'https://carmacars.ca/sign/owner/0f3c9a1b2c3d4e5f', 'https://carmacars.ca/sign/driver/eyJzIjoiZSJ9.c2ln-bmF0_dXJl',
+  'https://carmacars.ca/d/eyJzIjoiZSJ9.c2lnbmF0dXJl', 'https://carmacars.ca/partner-invite/0f3c9a1b2c3d', 'https://carmacars.ca/pay/invoice/0f3c9a1b2c3d', 'https://carmacars.ca/auth/callback?type=invite&token_hash=0f3c9a1b2c3d', 'https://carmacars.ca/continue?t=0f3c9a1b2c3d']) with ordinality x(u, i);
+insert into messages (direction, channel, template_code, body, to_address, related_table, related_id) select 'outbound', 'email', 'owner_cosigner_sign', i || ': ' || u, 'links@pds.example', 'notification_outbox', gen_random_uuid() from pds_links;
+select test.eq('the older private links are kept out the same way: agreements, co-signers, drivers, files, invitations, payments, passwords',
+  (select string_agg(m.body, ',' order by m.body) from messages m where m.to_address = 'links@pds.example'), (select string_agg(i || ': (private link)', ',' order by i) from pds_links));
+select test.eq('a page behind a sign-in stays readable', app.redact_links('See https://carmacars.ca/account/bookings/CC-10042/sign and https://carmacars.ca/staff/review/0f3c9a1b2c3d'), 'See https://carmacars.ca/account/bookings/CC-10042/sign and https://carmacars.ca/staff/review/0f3c9a1b2c3d');
+insert into inbound_emails (id, message_id, from_address, body, received_at) values (test.id('pds_mail'), 'pds-mail-1', 'ada@pds.example', 'Is this real? > https://carmacars.ca/sign/document/0f3c9a1b2c3d4e5f and https://other.example/d/abcdefgh', timestamptz '2026-12-01 10:00-05');
+select test.eq('a reply that quotes our email loses our link only', (select body from inbound_emails where id = test.id('pds_mail')), 'Is this real? > (private link) and https://other.example/d/abcdefgh');
+insert into phone_threads (id, number, last_preview, last_direction) values (test.id('pds_thread'), '+14165550188', 'Sign: https://carmacars.ca/sign/agreement/0f3c9a1b-2c3d', 'out');
+insert into phone_activity (thread_id, kind, direction, status, body, started_at) values (test.id('pds_thread'), 'text', 'out', 'sent', 'Sign: https://carmacars.ca/sign/agreement/0f3c9a1b-2c3d', timestamptz '2026-12-01 10:00-05');
+select test.eq('a text on file has no link either, nor its preview', (select a.body || '/' || t.last_preview from phone_activity a join phone_threads t on t.id = a.thread_id where t.id = test.id('pds_thread')), 'Sign: (private link)/Sign: (private link)');
+insert into phone_outbox (id, thread_id, to_number, body, kind, status, created_at) values (test.id('pds_text'), test.id('pds_thread'), '+14165550188', 'Sign: https://carmacars.ca/sign/agreement/0f3c9a1b-2c3d', 'booking', 'sent', timestamptz '2026-12-01 08:00-05');
+select app.job_phone_housekeeping(timestamptz '2026-12-01 10:00-05');
+select test.eq('the queue drops the link an hour after the text', (select body from phone_outbox where id = test.id('pds_text')), 'Sign: (private link)');
+
+-- only an owner or partner we took on may send: the owner role comes with the first form
+update owners set status = 'lead' where id = test.id('owner:pds_owner');
+select test.throws('somebody who only applied cannot send email in our name', format($s$select public.server_pdf_sign_do(test.id('pds_owner'), 'pdf_sign_create', %L)$s$, test.pds_new('Lead form', 1)), '%when your account is active%');
+select test.eq('...the page is told, and their list still opens', (public.server_pdf_sign_read(test.id('pds_owner'), 'pdf_sign_may', '{}'))::text || jsonb_array_length(public.server_pdf_sign_read(test.id('pds_owner'), 'pdf_sign_list', '{}')), 'false1');
+update owners set status = 'exited' where id = test.id('owner:pds_owner');
+select test.throws('nor one who left', format($s$select public.server_pdf_sign_do(test.id('pds_owner'), 'pdf_sign_send', %L)$s$, jsonb_build_object('id', test.pds_id('Owner form'))), '%when your account is active%');
+update owners set status = 'active' where id = test.id('owner:pds_owner');
+insert into partners (id, owner_id, business_name, status) values (test.id('pds_pr'), test.id('owner:pds_partner'), 'Go to bad.example/now', 'ended');
+select test.throws('nor a partner whose account ended', format($s$select public.server_pdf_sign_do(test.id('pds_partner'), 'pdf_sign_create', %L)$s$, test.pds_new('Ended form', 1)), '%when your account is active%');
+update partners set status = 'active' where id = test.id('pds_pr');
+select public.server_pdf_sign_do(test.id('pds_partner'), 'pdf_sign_create', test.pds_new('Named form', 1));
+select test.eq('a business name that is a web address never reaches the email', (select sender_label from pdf_sign_documents where title = 'Named form'), 'Pds Partner');
+select test.ok('the subject does not carry the sender''s name', (select position('sender_name' in subject) = 0 from notification_catalogue where code = 'pdf_sign_request'));
+
+-- a reminder to one signer leaves the other's expired link expired; emails and addresses a day are counted, reminders too
+select test.pds_staff('pds_va', 'pdf_sign_create', test.pds_new('Two form'));
+select test.pds_staff('pds_va', 'pdf_sign_save', jsonb_build_object('id', test.pds_id('Two form'), 'layout', test.pds_layout()));
+create temp table pds_ps2 as select id, pdf_sign_daily_emails e, pdf_sign_daily_recipients r from program_settings;
+update program_settings set pdf_sign_daily_recipients = 1 where id is not null;
+select test.throws('too many different addresses in a day', format($s$select test.pds_staff('pds_va', 'pdf_sign_send', %L)$s$, jsonb_build_object('id', test.pds_id('Two form'))), '%limit of 1 different signers%');
+update program_settings set pdf_sign_daily_recipients = 20, pdf_sign_daily_emails = 5 where id is not null;
+select test.eq('three emails went before, two more fit in five', test.pds_staff('pds_va', 'pdf_sign_send', jsonb_build_object('id', test.pds_id('Two form'))) ->> 'sent', '2');
+create temp table pds_t2 as select test.pds_token('Two form', 0) as a, test.pds_token('Two form', 1) as b;
+update pdf_sign_signers set link_until = now() - interval '1 minute', last_sent_at = null where document_id = test.pds_id('Two form')::uuid;
+select test.throws('a reminder counts as an email', format($s$select test.pds_staff('pds_va', 'pdf_sign_remind', %L)$s$, jsonb_build_object('id', test.pds_id('Two form'))), '%limit of 5 emails%');
+update program_settings s set pdf_sign_daily_emails = p.e, pdf_sign_daily_recipients = p.r from pds_ps2 p where s.id = p.id;
+select test.eq('one signer is reminded', test.pds_staff('pds_va', 'pdf_sign_remind', (select jsonb_build_object('id', s.document_id, 'signer', s.id) from pdf_sign_signers s where s.document_id = test.pds_id('Two form')::uuid and s.place = 0)) ->> 'sent', '1');
+select test.ok('...their new link works, the other expired one stays closed', public.server_pdf_sign_open(test.pds_token('Two form', 0), null) is not null and (select public.server_pdf_sign_open(b, null) is null from pds_t2));
+select test.eq('...and the page says whose link expired', (select string_agg(x ->> 'expired', ',') from jsonb_array_elements(test.pds_staff('pds_va', 'pdf_sign_one', jsonb_build_object('id', test.pds_id('Two form'))) -> 'signers') x), 'false,true');
 
 -- void, and the daily limit
 select public.server_pdf_sign_do(test.id('pds_owner'), 'pdf_sign_save', jsonb_build_object('id', test.pds_id('Owner form'), 'layout', 's,1,0.1,0.1,0.3,0.05,0'));

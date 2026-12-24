@@ -2,10 +2,11 @@ import Link from '@/components/Link';
 import { Act, type Field } from '@/features/admin/Act';
 import { Badge, Card, Table, Tiles, d } from '@/features/admin/ui';
 import { More } from '@/features/portal/Chrome';
-import { ANSWERS, PLATFORMS, answerLabel, choose, platformLabel, priceText, type Board, type Item, type Quote, type QuoteEmail, type Supplier } from './quote';
+import { ANSWERS, PLATFORMS, answerLabel, choose, platformLabel, bestText, priceText, type Board, type Item, type Quote, type QuoteEmail, type Supplier } from './quote';
 
 // REQ-1340 (7555): Admin > Money > Company > Supplier quotes. Each product with every supplier's quote side by side. The products
-// we asked for with no price come first. The best price is the lowest confirmed EXW one in its currency (the database marks it).
+// we asked for with no price come first. The best price is the lowest confirmed EXW
+// one in its currency whose MOQ is not above what we want (the database marks it).
 const BASE = '/admin/supplier-quotes';
 const refresh = [BASE];
 const gap = (q: Quote, k: string) => <span className="muted">{q.gaps[k] === 'no answer' ? 'No answer' : 'Not asked'}</span>;
@@ -25,7 +26,7 @@ function Quotes({ i }: { i: Item }) {
     <Table<Quote & Record<string, unknown>> order="the lowest confirmed price first" testId={`quotes-${i.id}`} caption={`Quotes for ${i.title}`} rows={i.quotes as Array<Quote & Record<string, unknown>>} cols={[
       { key: 'supplier', label: 'Supplier', className: 'wrap', render: (q) => <><b>{q.supplier}</b> <span className="muted">{platformLabel(q.platform)}</span><Out href={q.link ?? q.supplier_url} name={q.supplier} /></> },
       { key: 'unit_price', label: 'Unit price', className: 'wrap', render: (q) => (q.unit_price === null ? gap(q, 'unit_price') : <><b>{priceText(q)}</b> {q.price_terms === null ? <span className="muted">EXW {q.gaps.price_terms}</span> : q.price_terms === 'exw' ? 'EXW' : <span className="muted">{q.price_terms === 'other' ? 'Other terms' : cap(q.price_terms)}, not EXW</span>}{' '}
-        {q.best ? <Badge s="confirmed">Lowest quote</Badge> : null}{q.verified ? null : <Badge s="open">Unverified</Badge>}</>) },
+        {q.best ? <Badge s="confirmed">{bestText(q, i.quantity)}</Badge> : null}{q.verified ? null : <Badge s="open">Unverified</Badge>}</>) },
       { key: 'moq', label: 'MOQ', render: (q) => q.moq?.toLocaleString('en-CA') ?? gap(q, 'moq') },
       { key: 'shipping', label: 'Shipping', className: 'wrap', render: (q) => q.shipping ?? gap(q, 'shipping') },
       { key: 'lead_time', label: 'Lead time', className: 'wrap', render: (q) => q.lead_time ?? gap(q, 'lead_time') },

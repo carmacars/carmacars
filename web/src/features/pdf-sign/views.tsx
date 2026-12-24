@@ -4,8 +4,8 @@ import Link from '@/components/Link';
 import { Badge } from '@/features/admin/ui';
 import { PdfLayoutEditor } from '@/features/admin/company-documents/PdfLayoutEditor';
 import { when } from '@/features/agreement/model';
-import { signRead } from '@/server/pdf-sign';
-import { signBase, statusTone, statusWord, type SignDoc, type SignPortal, type SignRow } from './model';
+import { signMay, signRead } from '@/server/pdf-sign';
+import { PDF_SIGN_NOT_YET, signBase, statusTone, statusWord, type SignDoc, type SignPortal, type SignRow } from './model';
 import { PdfSignNew } from './PdfSignNew';
 import { PdfSignSigners, PdfSignSteps } from './PdfSignEdit';
 
@@ -18,10 +18,10 @@ const SignBadge = ({ portal, s, signers }: { portal: SignPortal; s: SignDoc['sta
   ? <span className={`badge ${s === 'sent' || s === 'expired' ? 'badge--red' : 'badge--outline'}`}>{statusWord(s, signers)}</span> : <Badge s={statusTone(s)}>{statusWord(s, signers)}</Badge>);
 
 export async function SendToSignList({ portal }: { portal: SignPortal }) {
-  const rows = await signRead<SignRow[]>(portal, 'pdf_sign_list');
+  const [rows, may] = await Promise.all([signRead<SignRow[]>(portal, 'pdf_sign_list'), portal !== 'owner' || signMay(portal)]);
   return (
     <div className="stack-lg">
-      <section className="pt-card stack" aria-labelledby="pds-new"><h2 className="d4" id="pds-new">Upload a PDF</h2><PdfSignNew portal={portal} /></section>
+      <section className="pt-card stack" aria-labelledby="pds-new"><h2 className="d4" id="pds-new">Upload a PDF</h2>{may ? <PdfSignNew portal={portal} /> : <p className="small muted" data-testid="pdf-sign-not-yet">{PDF_SIGN_NOT_YET}</p>}</section>
       <section className="stack" aria-labelledby="pds-list"><h2 className="d4" id="pds-list">Sent and drafts</h2>
         {!rows.length ? <p className="small muted" data-testid="pdf-sign-none">Nothing sent yet.</p>
           : <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} data-testid="pdf-sign-list">{newestFirst(rows, 'created_at').map((r) => (
@@ -57,7 +57,7 @@ export function SendToSignOne({ portal, d }: { portal: SignPortal; d: SignDoc })
         {draft ? <PdfSignSigners portal={portal} id={d.id} signers={d.signers.map((s, i) => ({ name: s.name, email: s.email, role_label: s.role_label, from: i }))} />
           : <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 'var(--s-2)' }} data-testid="pdf-sign-people">{/* order: the order they sign in */ d.signers.map((s) => (
             <li key={s.id} style={{ overflowWrap: 'anywhere' }}><span className="strong">{s.name}</span>, {s.role_label}<br />
-              <span className="small muted">{s.email}. {s.signed_at ? `Signed ${when(s.signed_at)}` : s.viewed_at ? `Opened ${when(s.viewed_at)}, not signed` : 'Not opened yet'}</span></li>))}</ul>}
+              <span className="small muted">{s.email}. {s.signed_at ? `Signed ${when(s.signed_at)}` : s.viewed_at ? `Opened ${when(s.viewed_at)}, not signed` : 'Not opened yet'}{s.expired && d.status === 'sent' ? '. Link expired: send a reminder' : ''}</span></li>))}</ul>}
         {open && d.expires_at && <p className="small muted">{d.status === 'expired' ? 'Links stopped working' : 'Links work until'}: {when(d.expires_at)}</p>}
         {d.status === 'signed' && (d.has_copy ? <p><a className="btn btn--primary btn--sm" href={`${base}/signed`} target="_blank" rel="noreferrer" data-testid="pdf-sign-copy">Open the signed copy</a></p>
           : <p className="small muted" data-testid="pdf-sign-making">The signed copy is being made. It comes by email in a few minutes.</p>)}
