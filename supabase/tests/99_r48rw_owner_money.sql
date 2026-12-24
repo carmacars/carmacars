@@ -446,6 +446,12 @@ select test.eq('K the statement takes the balance, not the total',
   (select total - 10000 from zrm_pp));
 select test.eq('K the connector tool is the door action', app.api_action('set_owner_payout_choice') ->> 'name', 'owner_payout_choice');
 
+-- 7455: the owner's own request is in its bookings while it waits; a renter's request is not
+select test.mk_booking('ZRM-RQ1', 'ZRMQ', 'zrm_r5', '2027-03-01 10:00', '2027-03-03 10:00', 'requested', null, 'owner');
+select test.mk_booking('ZRM-RQ2', 'ZRMQ', 'zrm_r5', '2027-03-05 10:00', '2027-03-07 10:00', 'requested', 30000);
+select test.eq('K the owner sees its own request, not a renter''s',
+  (select string_agg(x ->> 'booking_number', ',') from jsonb_array_elements(public.owner_portal_bookings((select u from zrm_pc), '2027-03-01', '2027-03-08')) x), 'ZRM-RQ1');
+
 -- ================================================================ G. REQ-928 (6610): a card saved on Airwallex, charged by an Admin from the To do, once
 select test.mk_owner('zrm_awx');
 select test.mk_vehicle('ZRMW', 'zrm_awx', p_enrolled => date '2026-01-01');

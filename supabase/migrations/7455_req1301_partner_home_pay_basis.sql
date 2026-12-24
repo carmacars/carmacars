@@ -1,11 +1,13 @@
--- 7455 (REQ-1301): three things the owner and partner portals got wrong because the read did not say them.
+-- 7455 (REQ-1301): four things the owner and partner portals got wrong because the read did not say them.
 --  1. The partner portal says how the partner is paid. A partner whose rentals we buy one by one (payout_basis purchase,
 --     REQ-997) has no commission, no monthly statement and no payout, but Home and Money showed all three. The home read now
 --     carries the partner's own payout basis (nothing about our price or profit).
 --  2. The home read says the owner is a shareholder, so Home does not ask one to sign anything by hand (REQ-1262).
 --  3. app.owner_payout_blockers: a partner company or a fleet supplier pays no fees, so its Money page has no invoice option
 --     to pick, yet its payout waited for that pick for ever. The step is left out for both; every other step stays.
--- The home body is the one of 6791 with those lines added. SCHEMA_MARKER 7455. No applied migration is edited.
+--  4. app.owner_portal_bookings: an owner who asked to book its own car saw "Requested" once, then nothing until we confirmed
+--     it. The owner's own request is now in its list; a renter's request stays hidden, as before.
+-- The home body is the one of 6791 with those lines added; the bookings body is the live one with one condition. SCHEMA_MARKER 7455. No applied migration is edited.
 create or replace function app.owner_payout_blockers(p_owner uuid) returns text[]
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when coalesce((select o.is_shareholder from owners o where o.id = p_owner), false)
@@ -45,3 +47,27 @@ begin
                      order by i), '[]'::jsonb)
                      from jsonb_array_elements(coalesce(v -> 'statements', '[]'::jsonb)) with ordinality as e(x, i)));
 end $function$;
+CREATE OR REPLACE FUNCTION app.owner_portal_bookings(p_by uuid, p_from timestamp with time zone DEFAULT NULL::timestamp with time zone, p_to timestamp with time zone DEFAULT NULL::timestamp with time zone)
+ RETURNS TABLE(booking_id uuid, booking_number text, booking_type booking_type, status booking_status, vehicle_id uuid, vehicle_name text, pickup_at timestamp with time zone, return_at timestamp with time zone, rental_charge_cents bigint, renter_name text, renter_mobile text, owner_view text, owner_expenses jsonb, booking_share_bps integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'app', 'pg_temp'
+AS $function$
+  select b.id, case when x.v = 'unavailable' then null else b.booking_number end, b.booking_type, b.status, b.vehicle_id, app.vehicle_name(b.vehicle_id),
+         b.pickup_at, b.return_at,
+         case when x.v = 'full' then b.rental_charge_cents - b.discount_cents - b.staff_discount_cents - b.promo_discount_cents end,
+         case when x.v <> 'unavailable' and (b.management_mode = 'self_managed' or b.booking_type = 'owner') then r.legal_name end,
+         case when x.v <> 'unavailable' and (b.management_mode = 'self_managed' or b.booking_type = 'owner') then r.mobile end,
+         x.v,
+         case when x.v = 'full' then (select coalesce(jsonb_agg(jsonb_build_object('category', e.category, 'amount_cents', e.amount_cents, 'reason', e.reason,
+                                        'receipt', e.receipt_ref is not null) order by e.created_at, e.id), '[]'::jsonb)
+                                        from booking_owner_expenses e where e.booking_id = b.id and e.voided_at is null
+                                         and (e.charge_to_owner or not app.booking_flat(b.id))) else '[]'::jsonb end,
+         case when x.v = 'full' and not app.booking_flat(b.id) then (select o.company_share_bps from booking_owner_shares o where o.booking_id = b.id) end
+    from bookings b join vehicles v on v.id = b.vehicle_id join renters r on r.id = b.renter_id
+    cross join lateral (select app.booking_owner_view(b) as v) x
+   where v.owner_id = app.portal_owner_id(p_by)
+     and (b.status::text not in ('requested', 'offered', 'tentative', 'expired', 'declined') or (b.booking_type = 'owner' and b.status = 'requested'))
+     and (p_from is null or b.return_at > p_from) and (p_to is null or b.pickup_at < p_to)
+   order by b.pickup_at
+$function$;
