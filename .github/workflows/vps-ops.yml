@@ -54,6 +54,8 @@ name: vps-ops
 #                        Counts only.
 #   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
 #                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
+#   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
+#                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -61,7 +63,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -561,6 +563,32 @@ jobs:
           echo "== offers made since Dec 18 by actor kind (status changed to offered)"
           P "select $K, count(*), string_agg(distinct b.booking_number, ' ') from audit_log a join bookings b on a.entity_table = 'bookings' and a.entity_id = b.id::text where a.at >= '2026-12-18' and a.after ->> 'status' = 'offered' and coalesce(a.before ->> 'status', '') <> 'offered' group by 1 order by 2 desc"
           REMOTE
+
+  etransfer-audit:
+    # Dec 24 2026: is each bank e-Transfer email really Interac's, does it say the money is deposited, and is any e-Transfer
+    # recorded twice. No names, addresses or bank references (public logs).
+    if: inputs.action == 'etransfer-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bank e-Transfer emails and the payments recorded from them (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | grep -vE '^(BEGIN|SET|ROLLBACK)$' | head -n 100; }
+          echo "== the email behind each receipt (receipt, sent, sender address domain is Interac's, inbox, message id domain, says deposited, says to deposit it, greeting line shape hash, links outside interac or bank, length, seconds to arrive)"
+          P "select r.receipt_number, r.sent_at::text, split_part(e.from_address, '@', 2), split_part(e.to_address, '@', 1) || '@' || split_part(e.to_address, '@', 2), regexp_replace(e.message_id, '^.*@', ''), e.body ~* 'automatically deposited|has been deposited', e.body ~* 'deposit your money|click here to deposit|select your financial', left(md5(regexp_replace(split_part(e.body, chr(10), 1), '[A-Z0-9][a-zA-Z0-9]*', '', 'g')), 6), (select string_agg(distinct m[1], ',') from regexp_matches(e.body, 'https?://([a-zA-Z0-9.-]+)', 'g') m), length(e.body), extract(epoch from e.created_at - r.sent_at)::int from etransfer_receipts r left join inbound_emails e on e.message_id = left(r.ref, 300) where r.created_at > '2026-12-12 05:00' order by r.created_at"
+          echo "== open reports (report, booking, amount, covers, receipt, by a person)"
+          P "select o.report_number, b.booking_number, o.amount_cents, o.covers, r.receipt_number, o.reported_by is not null from etransfer_reports o join bookings b on b.id = o.booking_id left join etransfer_receipts r on r.id = o.receipt_id where o.status = 'open'"
+          echo "== e-Transfer payments on bookings since Dec 1 (booking, covers, amount, received, recorded, has a reference, reference is a known receipt, voided)"
+          P "select b.booking_number, m.covers, m.amount_cents, m.received_on, m.recorded_at::timestamp(0), nullif(btrim(m.reference), '') is not null, (select string_agg(r.receipt_number, ',') from etransfer_receipts r where r.bank_reference = m.reference), m.voided_at is not null from manual_payments m join bookings b on b.id = m.booking_id where m.method = 'e_transfer' and m.recorded_at > '2026-12-01' order by b.booking_number, m.recorded_at"
+          echo "== CC-10867 every payment and its deposit (method, covers, amount, received, recorded, note length, voided)"
+          P "select m.method, m.covers, m.amount_cents, m.received_on, m.recorded_at::timestamp(0), length(m.note), m.voided_at is not null from manual_payments m join bookings b on b.id = m.booking_id where b.booking_number = 'CC-10867' order by m.recorded_at"
+          P "select d.method, d.status, d.amount_cents, d.created_at::timestamp(0) from deposits d join bookings b on b.id = d.booking_id where b.booking_number = 'CC-10867'"
+          REMOTE
+          echo "::notice title=etransfer-audit::done"
 
   charges-check:
     # REQ-1219: is anything not billed in silence? Counts only (public logs): no name, plate, booking or amount.
