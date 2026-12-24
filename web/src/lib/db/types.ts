@@ -1086,6 +1086,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      agent_undos: {
+        Row: {
+          call_id: number;
+          undone_by: string;
+          at: string;
+          changes: Json;
+        };
+        Insert: {
+          call_id: number;
+          undone_by: string;
+          at?: string;
+          changes?: Json;
+        };
+        Update: {
+          call_id?: number;
+          undone_by?: string;
+          at?: string;
+          changes?: Json;
+        };
+        Relationships: [];
+      };
       agent_wa_contacts: {
         Row: {
           id: string;
@@ -43821,6 +43842,8 @@ export type Database = {
       server_admin_calendar_due: { Args: never; Returns: Json };
       server_ads_job: { Args: never; Returns: Json };
       server_ads_job_pre3263: { Args: never; Returns: Json };
+      server_agent_action_undo: { Args: { p_admin: string; p_call: number; p_confirm: boolean }; Returns: Json };
+      server_agent_activity: { Args: { p_admin: string; p: Json }; Returns: Json };
       server_agent_ask: { Args: { p_user: string; p_role: string; p_title: string; p_detail?: string }; Returns: Json };
       server_agent_cancel: { Args: { p_user: string; p_id: string; p_retry?: boolean }; Returns: Json };
       server_agent_guard: { Args: { p_hash: string; p_tool: string; p_confirm: boolean }; Returns: string };

@@ -747,4 +747,104 @@ select test.eq('wa: a switched-off owner is no contact', public.server_agent_wa_
 select test.ok('wa: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_wa_pending()', 'execute')
   and has_function_privilege('service_role', 'public.server_agent_wa_pending()', 'execute'));
 
+-- 7560 (REQ-1341): the activity list (did, handed to a person, failed) and the direct undo. Every call below goes through the
+-- connector itself (preview, then confirm), so the log holds what it holds live.
+select test.suite('99 req1341 agent activity and undo (7560)');
+select test.mk_owner('rq1341_owner');
+select test.mk_vehicle('rq1341_car', 'rq1341_owner');
+select test.mk_renter('rq1341_renter');
+select test.mk_booking('CC-9913410', 'rq1341_car', 'rq1341_renter', '2031-03-10 10:00', '2031-03-14 10:00', 'confirmed');
+insert into leads (id, kind, name, email) values (test.id('rq1341_lead'), 'contact', 'Rq1341 Lead', 'rq1341@example.test');
+insert into tasks (id, queue, task_type, title) values (test.id('rq1341_todo'), 'cs', 'rq1341', 'Rq1341 call back'), (test.id('rq1341_ad'), 'cs', 'account_deletion', 'Rq1341 delete an account');
+update api_keys set scopes = scopes || array['bookings:write', 'owners:write'] where key_hash = test.ag1217_h('ag1217-cs');
+create table test.rq1341 (k text primary key, id bigint);
+create function test.rq1341_do(p_k text, p_tool text, a jsonb) returns void language plpgsql as $$
+declare h text := test.ag1217_h('ag1217-cs'); r jsonb;
+begin
+  if p_tool not in ('update_booking', 'update_owner') then
+    r := public.server_api_call(h, p_tool, a, 'test');
+    if not (r ->> 'ok')::boolean then perform test.ok('undo set-up: preview ' || p_k, false, r ->> 'error'); end if;
+    a := a || jsonb_build_object('confirm', true, 'preview_id', r #>> '{result,preview_id}');
+  end if;
+  r := public.server_api_call(h, p_tool, a, 'test');
+  perform test.ok('undo set-up: ' || p_k, (r ->> 'ok')::boolean, r ->> 'error');
+  insert into test.rq1341 select p_k, max(id) from api_calls where tool = p_tool;
+end $$;
+create function test.rq1341_undo(p_k text, p_confirm boolean) returns jsonb language sql as $$
+  select public.server_agent_action_undo(test.id('ag1217_admin'), (select id from test.rq1341 where k = p_k), p_confirm) $$;
+create function test.rq1341_row(p_k text) returns jsonb language sql as $$
+  select r from jsonb_array_elements(public.server_agent_activity(test.id('ag1217_admin'), '{"limit": 100, "reads": ["whoami"]}') -> 'rows') r
+   where (r ->> 'call')::bigint = (select id from test.rq1341 where k = p_k) $$;
+
+select test.rq1341_do('note', 'update_booking', '{"booking_number": "CC-9913410", "changes": {"notes": "Agent note", "pickup_place": "Agent place"}}');
+select test.rq1341_do('note2', 'update_booking', '{"booking_number": "CC-9913410", "changes": {"notes": "Agent note two"}}');
+select test.rq1341_do('car', 'set_car_status', jsonb_build_object('vehicle', test.id('vehicle:rq1341_car'), 'status', 'out_of_service', 'reason', 'Noise at the front'));
+select test.rq1341_do('lead', 'update_lead', jsonb_build_object('lead_id', test.id('rq1341_lead'), 'status', 'closed', 'reason', 'Wrong number'));
+select test.rq1341_do('todo', 'complete_todo', jsonb_build_object('id', test.id('rq1341_todo'), 'note', 'Called'));
+select test.rq1341_do('ad', 'complete_todo', jsonb_build_object('id', test.id('rq1341_ad'), 'note', 'Done'));
+select test.rq1341_do('expense', 'add_expense', '{"category": "other", "description": "Rq1341 soap", "amount_cents": 1000, "expense_on": "2026-03-10"}');
+
+select test.eq('activity: a change names the record and links it', test.rq1341_row('note2') #>> '{record,path}', '/admin/bookings/CC-9913410');
+select test.eq('activity: a change that can be undone says nothing against it', test.rq1341_row('note2') -> 'undo', '{}'::jsonb);
+select test.eq('activity: a value set again since is not offered', test.rq1341_row('note') #>> '{undo,why}', 'It was changed again since');
+select test.eq('activity: money is not undone here', test.rq1341_row('expense') #>> '{undo,why}', 'Touches money: correct it on the record');
+select test.throws('undo: refused when the record changed since', $$ select test.rq1341_undo('note', true) $$, 'changed again since');
+
+select test.eq('undo: the preview says what will change', test.rq1341_undo('note2', false) #>> '{changes,notes,after}', 'Agent note');
+select test.eq('undo: the preview changes nothing', (select notes from bookings where booking_number = 'CC-9913410'), 'Agent note two');
+select test.throws('undo: staff may not', format($$ select public.server_agent_action_undo(%L, %s, true) $$, test.id('rq6150_staff'), (select id from test.rq1341 where k = 'note2')), 'Only an Admin');
+select test.throws('activity: staff may not', format($$ select public.server_agent_activity(%L, '{}') $$, test.id('rq6150_staff')), 'Only an Admin');
+select test.ok('undo: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_action_undo(uuid, bigint, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.server_agent_activity(uuid, jsonb)', 'execute'));
+select test.eq('undo: done', test.rq1341_undo('note2', true) ->> 'done', 'true');
+select test.eq('undo: the old value is back', (select notes from bookings where booking_number = 'CC-9913410'), 'Agent note');
+select test.throws('undo: once only', $$ select test.rq1341_undo('note2', true) $$, 'already undone');
+select test.eq('undo: the history names the Admin', (select actor_user_id from audit_log where action = 'agent_action_undo' and entity_id = (select id::text from test.rq1341 where k = 'note2')), test.id('ag1217_admin'));
+select test.ok('activity: the row says who undid it', test.rq1341_row('note2') #>> '{undone,by}' is not null);
+
+select test.rq1341_undo('car', true), test.rq1341_undo('lead', true), test.rq1341_undo('todo', true);
+select test.eq('undo: a car status goes back', (select status::text from vehicles where id = test.id('vehicle:rq1341_car')), 'available');
+select test.eq('undo: a closed lead is open again', (select status || '/' || (handled_at is null) from leads where id = test.id('rq1341_lead')), 'contacted/true');
+select test.eq('undo: a To do is open again', (select status || '/' || (completed_at is null) from tasks where id = test.id('rq1341_todo')), 'open/true');
+select test.throws('undo: a To do whose completion did more stays done', $$ select test.rq1341_undo('ad', true) $$, 'already did its work');
+select test.eq('activity: that To do offers no undo', test.rq1341_row('ad') #>> '{undo,why}', 'Completing it already did its work');
+insert into api_calls (user_id, tool, target, before, after, ok) values (test.id('ag1217_admin'), 'set_car_status', 'rq1341 person', '{"status": "available"}', '{"status": "cleaning"}', true);
+select test.throws('undo: a person''s own call is not an agent''s action', format($$ select public.server_agent_action_undo(%L, %s, false) $$, test.id('ag1217_admin'),
+  (select id from api_calls where target = 'rq1341 person')), 'not an agent');
+
+-- putting a driver back on a handover that starts soon would send the renter new pickup details: refused, nothing changed
+select test.mk_user('rq1341_drv1', 'field');
+select test.mk_user('rq1341_drv2', 'field');
+update users set phone = '+16475551341' where id in (test.id('rq1341_drv1'), test.id('rq1341_drv2'));
+insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, status, place)
+select test.id('rq1341_job'), 'handover', id, vehicle_id, test.id('rq1341_drv1'), pickup_at, 'scheduled', '1 Test St' from bookings where booking_number = 'CC-9913410';
+select test.rq1341_do('job', 'assign_field_job', jsonb_build_object('id', test.id('rq1341_job'), 'to', test.id('rq1341_drv2')));
+create table test.rq1341_ps as select id, notify_pickup_details_hours h from program_settings;
+update program_settings set notify_pickup_details_hours = 200000 where id is not null;
+select test.throws('undo: refused when it would message the renter', $$ select test.rq1341_undo('job', false) $$, 'would message a customer');
+update program_settings p set notify_pickup_details_hours = x.h from test.rq1341_ps x where x.id = p.id;
+select test.rq1341_undo('job', true);
+select test.eq('undo: the job goes back to who had it', (select assigned_to from field_jobs where id = test.id('rq1341_job')), test.id('rq1341_drv1'));
+
+-- the list: the three kinds, one agent, pages that neither repeat nor skip
+create function test.rq1341_kinds(p jsonb) returns text language sql as $$
+  select string_agg(distinct r ->> 'kind', ',' order by r ->> 'kind') || '/' || string_agg(distinct r ->> 'role', ',' order by r ->> 'role')
+    from jsonb_array_elements(public.server_agent_activity(test.id('ag1217_admin'), p || '{"limit": 100, "reads": ["whoami", "message_thread"]}') -> 'rows') r $$;
+select test.ok('activity: everything has all three kinds', test.rq1341_kinds('{}') like 'did,failed,person/%', test.rq1341_kinds('{}'));
+select test.eq('activity: only what needs a person, of one agent', test.rq1341_kinds('{"kind": "person", "role": "sales"}'), 'person/sales');
+select test.ok('activity: no reads and no previews', not exists (select 1 from jsonb_array_elements(public.server_agent_activity(test.id('ag1217_admin'), '{"limit": 100, "reads": ["whoami", "message_thread"]}') -> 'rows') r
+  where r ->> 'tool' ~ '^(list_|get_|message_thread|agent_)|:preview$'));
+do $$
+declare v_all text[]; v_paged text[] := '{}'; r jsonb; v_cur text; i integer := 0;
+begin
+  v_all := array(select x ->> 'key' from jsonb_array_elements(public.server_agent_activity(test.id('ag1217_admin'), '{"limit": 100}') -> 'rows') with ordinality q(x, n) order by n);
+  loop
+    r := public.server_agent_activity(test.id('ag1217_admin'), jsonb_build_object('limit', 4, 'before', v_cur));
+    v_paged := v_paged || array(select x ->> 'key' from jsonb_array_elements(r -> 'rows') with ordinality q(x, n) order by n);
+    v_cur := r ->> 'next'; i := i + 1;
+    exit when v_cur is null or cardinality(v_paged) >= cardinality(v_all) or i > 40;
+  end loop;
+  perform test.ok('activity: the pages are the list', cardinality(v_all) > 8 and v_paged[1:cardinality(v_all)] = v_all, cardinality(v_paged) || ' of ' || cardinality(v_all));
+end $$;
+
 update program_settings p set api_access_enabled = x.a, api_calls_per_minute = x.n, phone_enabled = x.e from test.ag1217_ps x where x.id = p.id;
