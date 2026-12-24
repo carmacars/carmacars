@@ -14202,3 +14202,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
+- Status: not started
+- Asked: Dec 18 2026 10:20 UTC (Abbas)
+- Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
+- Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
+- Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.

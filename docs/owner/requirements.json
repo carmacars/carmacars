@@ -19311,5 +19311,18 @@
     "live_checks": [
       "sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')"
     ]
+  },
+  {
+    "id": "REQ-1355",
+    "title": "Instagram reel DhEDCSFoWnw: implement it",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 18 2026 10:20 UTC (Abbas)",
+    "owner_quote": "\"Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw==\"",
+    "rule": "Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.",
+    "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
   }
 ]
