@@ -155,7 +155,11 @@ function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
     const href = n.a.href;
     return <Text accessibilityRole="link" style={[st, s.link]} onPress={() => ctx.open(href)}>{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
   }
-  return <Text style={st}>{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
+  // a chip keeps its colour in a line too: its white words stood on the card's white ("Coverage: not chosen yet", staff booking)
+  const fill = typeof m.v.backgroundColor === 'string' && m.v.backgroundColor !== 'transparent' ? m.v.backgroundColor : undefined;
+  if (fill) return <Text style={[st, { backgroundColor: fill }]}>{'\u00A0'}{n.kids.map((k, i) => <Inline key={i} n={k} />)}{'\u00A0'}</Text>;
+  // a small label after words has its margin on the site; in a line of text that is a space ("the carsample photos")
+  return <Text style={st}>{n.tag === 'small' || classes(n).includes('ad-flag') ? ' ' : null}{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
 }
 
 function inlineStyle(n: SNode): TextStyle {
@@ -222,7 +226,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const tag = n.tag;
   // a page's own actions: one row that scrolls sideways, never three rows of buttons (REQ-998 design pass: Cars had six)
   if (c.some((x) => ACTION_ROWS.includes(x))) return (
-    <FadeRow style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></FadeRow>
+    <ActRow><Nodes nodes={n.kids} /></ActRow>
   );
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
@@ -265,6 +269,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
   const text = hand ? textOut(hand, scope.text) : undefined;
+  if (m && m.h.swipe) return <SwipeRow each={m.h.swipe} style={css} kids={n.kids} />;
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
   // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
@@ -289,9 +294,20 @@ function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
         {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
           strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
       </Svg>
-      <Nodes nodes={label} />
+      <RingWords nodes={label} />
     </View>
   );
+}
+
+/** The ring's words: the number, and under it the small words ("0" over "of 100 days", which ran together on one line). */
+function RingWords({ nodes }: { nodes: SNode[] }) {
+  const small: SNode[] = [];
+  const main = (ns: SNode[]): SNode[] => ns.flatMap((k): SNode[] => {
+    if (k.t === 'el' && k.tag === 'small') { small.push(k); return []; }
+    return k.t === 'el' ? [{ ...k, kids: main(k.kids) }] : [k];
+  });
+  const top = main(nodes);
+  return <View style={{ alignItems: 'center', maxWidth: '76%' }}><Nodes nodes={top} />{small.length ? <Nodes nodes={small} /> : null}</View>;
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
@@ -359,6 +375,20 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
         return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%`, flexGrow: cell && full[i] ? 1 : 0 }}><ScopeCtx.Provider value={inCell}><Nodes nodes={[k]} /></ScopeCtx.Provider></View>;
       })}
     </View>
+  );
+}
+
+/** A strip of wide cards swiped sideways, one at a time (the site's scroll-snap grids: the week of shifts, promotions). */
+function SwipeRow({ each, style, kids }: { each: number | `${number}%`; style: unknown; kids: SNode[] }) {
+  const [w, setW] = useState(0);
+  const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
+  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : space.md;
+  const cell = typeof each === 'number' ? each : Math.round((w * parseFloat(each)) / 100);
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={cell ? cell + gap : undefined} style={{ alignSelf: 'stretch', flexGrow: 0, marginBottom: space.md }}
+      contentContainerStyle={{ columnGap: gap, alignItems: 'flex-start' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {kids.filter((k) => k.t !== 'text' || k.v.trim()).map((k, i) => <View key={i} style={{ width: cell || 280 }}><Nodes nodes={[k]} /></View>)}
+    </ScrollView>
   );
 }
 
@@ -615,6 +645,12 @@ export const useFormField = (name: string | undefined): { value: string; set: (v
   if (!f || !name) return null;
   return { value: f.values[name] ?? '', set: (v) => f.set(name, v), submit: f.submit };
 };
+
+/** The row fades out in the colour it stands on (a white fade cut the buttons on the To do's black panel). */
+function ActRow({ children }: { children: ReactNode }) {
+  const black = useOnDark() === 'black';
+  return <FadeRow style={[s.actRow, black ? { marginBottom: 0 } : null]} contentContainerStyle={s.actRowIn} {...(black ? { tint: color.black } : {})}>{children}</FadeRow>;
+}
 
 /** A box or a round choice inside its <label>: one control with its words, pressed anywhere on it, as on the site. */
 function Tick({ input, label }: { input: SNode; label: string }) {
