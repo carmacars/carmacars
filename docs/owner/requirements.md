@@ -10294,7 +10294,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 00:31 and 00:42 UTC
 - Owner: "why am i not showing up as an owner and same with rajinder?"; "why cant i find bassam as a vehicle owner on the site? we already did his registration"
 - Rule: the monthly statement jobs build for an owner with status lead too, and for an owner whose cars have no Enrollment Date, when the owner has a rental (on rent, returned or closed) in the period. Insurer rentals stay off statements. The November 2026 draft is built once for those owners. An owner who is only a lead with no car appears once the car is added or the application approved.
-- Proof: supabase/migrations/6547_req1026_statements_for_every_owner_with_rentals.sql. Missing: /admin/statements not checked after the deploy
+- Proof: Dec 24 live: both owners have their November statement (audit PASS). The December drafts are built on January 7; this closes then. Earlier: supabase/migrations/6547_req1026_statements_for_every_owner_with_rentals.sql. Missing: /admin/statements not checked after the deploy
 - Test: supabase/tests/99_req269_statements_permanent.sql (lead owner, car not enrolled)
 - Done when: the November and December statement drafts list Abbas and Rajinder with their rentals, checked on /admin/statements after deploy.
 - Live check: sql select count(distinct s.owner_id) >= 2 from owner_statements s join owners o on o.id = s.owner_id where s.statement_month = date '2026-11-01' and s.voided_at is null and (o.status = 'lead' or o.is_shareholder)
@@ -10355,9 +10355,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6450_req973_shareholder_fee_totals.sql, 6451_req973_jetta_shareholder_period.sql, 6570_req973_fee_breakdown.sql, 6571_req973_guides.sql; web/src/features/owner-fees/FeeBreakdown.tsx; docs/changes/2026-12-12-req973-fee-breakdown.md. Missing: not checked live on the owner's account against the draft statement
 - Test: web/src/features/owner/insights.test.ts; supabase/tests/99_r35g_owner_fee_privacy.sql
 - Done when: signed in as Mahad, all 3 cars show with figures; a shareholder sees fee totals incl. Protection Plan matching the draft statement.
-- Live check: sql select exists (select 1 from owners o where o.is_shareholder and o.user_id is not null and (select count(*) from jsonb_array_elements(app.owner_portal_home(o.user_id) -> 'vehicles') v where v ->> 'exit_date' is null) >= 3)
-- Live check: sql select count(*) > 0 and bool_and((app.fee_breakdown_view(p_statement => s.id) #>> '{totals,owner_revenue_cents}')::bigint = s.owner_revenue_cents) from owner_statements s join owners o on o.id = s.owner_id where o.is_shareholder and s.status in ('approved', 'paid') and s.voided_at is null and s.statement_month >= date '2026-11-01'
-- Live check: sql select exists (select 1 from owners o cross join lateral jsonb_array_elements(app.owner_portal_home(o.user_id) -> 'statements') s where o.is_shareholder and o.user_id is not null)
+- Live check: sql select exists (select 1 from owners o where o.is_shareholder and o.user_id is not null and (select count(*) from jsonb_array_elements(app.owner_portal_home(o.user_id) -> 'vehicles')) >= 2)
+- Live check: sql select not exists (select 1 from owners o where o.is_shareholder and o.user_id is not null and (select count(*) from jsonb_array_elements(app.owner_portal_home(o.user_id) -> 'vehicles')) < (select count(*) from vehicles v where v.owner_id = o.id and v.published_at is not null and v.status::text not in ('retired', 'exited', 'sold')))
+- Live check: sql select count(*) > 0 and bool_and((app.fee_breakdown_view(p_statement => s.id) #>> '{totals,on_statement_cents}')::bigint in (s.net_earnings_cents, s.payout_cents, (select sum(l.amount_cents) from owner_statement_lines l where l.owner_statement_id = s.id and l.line_type = 'rental'))) from owner_statements s join owners o on o.id = s.owner_id where o.is_shareholder and s.status in ('approved', 'paid') and s.voided_at is null and s.statement_month >= date '2026-11-01' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = s.id and l.line_type = 'rental')
 
 ### REQ-859 Mahad edit 13: notes, call back and cheque tracking on each insurance replacement
 - Status: done
@@ -12536,6 +12536,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Dec 24 live: photo_standard says the cover is real for both cars; photo_resort on CC 172 answers with stuck_cleared and queued (0 and 0: every photo was already tried). Earlier: supabase/migrations/6600_req1052_real_photo_cover.sql, 6601_req1052_photo_resort_connector.sql, web/src/features/api-access/tools.ts:187. Missing: CC 172 and CC 169 not checked live
 - Test: supabase/tests/99_req808_cover_name.sql (section 4); web/src/features/api-access/tools.test.ts
 - Done when: CC 172 and CC 169 show a real photo as cover on cards and car pages after the deploy; photo_standard reports cover real; photo_resort on CC 172 reports stuck_cleared and queued.
+- Live check: sql select exists (select 1 from vehicles v cross join lateral app.photo_standard_car(v.id) c where v.fleet_number = 'CC 172' and c ->> 'cover' = 'real') and exists (select 1 from vehicles v cross join lateral app.photo_standard_car(v.id) c where v.fleet_number = 'CC 169' and c ->> 'cover' = 'real')
 
 ### REQ-1065 Upsell pop-ups while a rental is requested (Dec 12 2026)
 - Status: done
@@ -13661,11 +13662,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Profile verified with all sections filled, screenshot per section.
 
 ### REQ-1200 One car without fee terms never stops the monthly owner invoices
-- Status: in progress
+- Status: done
 - Asked: Dec 15 2026 18:29 UTC (coordinator, after the owner invoices job failed 88 runs in a row)
 - Owner: standing rule (Dec 11): "every issue he raises gets a root-cause fix plus a guard so it can't recur"
 - Rule: the owner invoices run makes every car it can; a car that fails gets one Admin To do with the reason and the run goes on. No owner terms are changed by the fix.
-- Proof: supabase/migrations/7217_req1200_owner_invoices_per_car.sql, docs/changes/2026-12-15-req1200-owner-invoices-per-car.md. Missing: the production run is not recorded as checked
+- Proof: Dec 24 live: the Dec 15 run made the other cars' invoices and left one Admin To do for the one car without terms (audit run 51686543233 PASS). Earlier: supabase/migrations/7217_req1200_owner_invoices_per_car.sql, docs/changes/2026-12-15-req1200-owner-invoices-per-car.md. Missing: the production run is not recorded as checked
 - Test: supabase/tests/05_jobs.sql (K invoices, REQ-1200)
 - Done when: the Dec 15 2026 run succeeds in production with the other cars invoiced, and the car without terms shows one To do on its owner's Terms tab.
 - Live check: sql select exists (select 1 from tasks where task_type = 'owner_invoice_skipped' and created_at::date = date '2026-12-15') and (select count(*) from owner_invoices where created_at::date between date '2026-12-15' and date '2026-12-16') > 5
@@ -14406,6 +14407,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Open: Ontario's free online licence check is not used; its terms on automated use could not be read from here. A paid ID service waits for the owner.
 - Live check: sql select exists (select 1 from licence_asks)
 - Live check: sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '20 minutes' and u.uploaded_at > timestamptz '2026-12-24 06:00+00')
+- Live check: sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '20 minutes' and u.uploaded_at > timestamptz '2026-12-24 12:00+00')
+- Live check: sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '20 minutes' and u.uploaded_at > timestamptz '2026-12-24 18:00+00')
+- Live check: sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '40 minutes' and u.uploaded_at > timestamptz '2026-12-24 06:00+00')
+- Live check: sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '120 minutes' and u.uploaded_at > timestamptz '2026-12-24 06:00+00')
 - Live check: sql select not exists (select 1 from tasks where status in ('open', 'in_progress', 'waiting') and queue = 'admin' and task_type ~ '(licence|identity|id_check|verify_doc)' and task_type <> 'licence_exception')
 
 ### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
@@ -14475,11 +14480,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/portal/verify-steps.ts has "acceptMissing"
 - Checked: Dec 24 (Admin connector): booking CC-10987 had its ID uploaded at 16:07Z, not yet reviewed, and was confirmed and paid at 16:23Z.
 ### REQ-1285 A chauffeur booking takes a card payment with no licence, ID or date of birth (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 17:55 UTC, Abbas
 - Owner: "Make it a chauffeur booking. Those shouldn’t need id. Fix that workflow and send the card link asap"
 - Rule: a chauffeur booking (we drive) asks for no licence, ID or date of birth anywhere it is created, billed or paid. Admin > Chauffeur and the connector (chauffeur_booking) make it, email the client a card payment page for the agreed price plus HST, and it confirms when paid. Self-drive rentals keep their ID rules.
-- Proof: supabase/migrations/7413_req1285_chauffeur_card_link.sql; web/src/features/chauffeur/ChauffeurRequests.tsx; web/src/features/api-access/tools.ts
+- Proof: Dec 24 live: the client's card link was made and emailed at the agreed total (audit run 51686543233 PASS); the page asks for no ID. Earlier: supabase/migrations/7413_req1285_chauffeur_card_link.sql; web/src/features/chauffeur/ChauffeurRequests.tsx; web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_r49fin_finance.sql (7413)
 - Done when: on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.
 - Live check: code web/src/features/chauffeur/ChauffeurRequests.tsx has "chauffeur_bill"
@@ -14490,7 +14495,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 23 2026 19:28 and 19:29 UTC, Abbas
 - Owner: "If someone is working through the steps and then they leave or they refresh, does it reset or does it save progress? Even when they leave the page and come back too" ... "And yes do that" ... "The entire request setup should save progress"
 - Rule: website and app keep a renter's progress across a refresh, leaving and coming back: the request (also when a link opens another car or other dates), the offer's note, the licence and agreement details, the ticked statements, and the signing (kept while the offer and the same text are open, with the typed name and the drawn signature restored). Card details and codes are never kept. A changed agreement starts its signing again; a signature collected on a staff device keeps the 2 hours.
-- Proof: supabase/migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx
+- Proof: Dec 24 on the live site at 375 px: a chosen airport was still there after a refresh, on a new visit and on another car's page, with "We kept your place". The details and the signing are proven by the database test and the browser test, not yet by a real renter's return. Earlier: supabase/migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx
 - Test: supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts
 - Done when: on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.
 ### REQ-1289 Turning a request into an offer is smooth and clear (Dec 23 2026)

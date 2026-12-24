@@ -8236,7 +8236,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 00:31 and 00:42 UTC",
   "done_when": "the November and December statement drafts list Abbas and Rajinder with their rentals, checked on /admin/statements after deploy.",
-  "reason": "migrations/6547_req1026_statements_for_every_owner_with_rentals.sql. Missing: /admin/statements not checked after the deploy",
+  "reason": "Dec 24 live: both owners have their November statement (audit PASS). The December drafts are built on January 7; this closes then. Earlier: migrations/6547_req1026_statements_for_every_owner_with_rentals.sql. Missing: /admin/statements not checked after the deploy",
   "test": "supabase/tests/99_req269_statements_permanent.sql (lead owner, car not enrolled)"
  },
  {
@@ -11193,10 +11193,10 @@
   "id": "REQ-1200",
   "title": "One car without fee terms never stops the monthly owner invoices",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 18:29 UTC (coordinator, after the owner invoices job failed 88 runs in a row)",
   "done_when": "the Dec 15 2026 run succeeds in production with the other cars invoiced, and the car without terms shows one To do on its owner's Terms tab.",
-  "reason": "migrations/7217_req1200_owner_invoices_per_car.sql, docs/changes/2026-12-15-req1200-owner-invoices-per-car.md. Missing: the production run is not recorded as checked",
+  "reason": "",
   "test": "supabase/tests/05_jobs.sql (K invoices, REQ-1200)"
  },
  {
@@ -11933,10 +11933,10 @@
   "id": "REQ-1285",
   "title": "A chauffeur booking takes a card payment with no licence, ID or date of birth (Dec 23 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 23 2026 17:55 UTC, Abbas",
   "done_when": "on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.",
-  "reason": "migrations/7413_req1285_chauffeur_card_link.sql; web/src/features/chauffeur/ChauffeurRequests.tsx; web/src/features/api-access/tools.ts",
+  "reason": "",
   "test": "supabase/tests/99_r49fin_finance.sql (7413)"
  },
  {
@@ -11946,7 +11946,7 @@
   "status": "in progress",
   "asked": "Dec 23 2026 19:28 and 19:29 UTC, Abbas",
   "done_when": "on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.",
-  "reason": "migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx",
+  "reason": "Dec 24 on the live site at 375 px: a chosen airport was still there after a refresh, on a new visit and on another car's page, with \"We kept your place\". The details and the signing are proven by the database test and the browser test, not yet by a real renter's return. Earlie...",
   "test": "supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts"
  },
  {
