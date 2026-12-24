@@ -14259,3 +14259,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts
 - Done when: on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.
+
+### REQ-1309 A chauffeur client can always pay the card link (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:45 and 21:01 UTC (Abbas)
+- Owner: "Still is unable to pay through the payment link that you sent him, make sure that chauffeur bookings have a smooth process for that going forward" and, about a workaround, "No, fix it properly and implement the fix permanently."
+- Found: Airwallex answers a payment key with the first payment made under it for ever. Its card form works for an hour; the next visit cancelled it and made a new one, and every visit after that got the cancelled one back, so the page could never be paid again. A page left open for over an hour opened an empty card window with no message, and nobody was told.
+- Rule: a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)
+- Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
+- Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null

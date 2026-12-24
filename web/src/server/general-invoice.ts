@@ -24,12 +24,19 @@ export async function invoiceByToken(token: string): Promise<PublicInvoice | nul
   return j && j.general ? j : null;
 }
 
-export async function generalInvoiceIntent(inv: PublicInvoice): Promise<Intent> {
+export async function generalInvoiceIntent(inv: PublicInvoice, after: string | null = null): Promise<Intent> {
   const p = await payments();
-  const i = await p.createStaffIntent({ amountCents: inv.balance_cents, customerId: '', capture: 'automatic', description: `CarmaCars invoice ${inv.invoice_number}`,
-    metadata: { purpose: 'general_invoice', invoice_id: inv.id, invoice_number: inv.invoice_number }, idempotencyKey: `general-invoice:${inv.id}:${inv.balance_cents}:${inv.paid_cents}` });
+  const payer = (await rpc('server_invoice_payer', { p_token: inv.view_token }, SR).catch(() => null)) as unknown as Record<string, unknown> | null;
+  const i = await p.createStaffIntent({ payer, amountCents: inv.balance_cents, customerId: '', capture: 'automatic', description: `CarmaCars invoice ${inv.invoice_number}`,
+    metadata: { purpose: 'general_invoice', invoice_id: inv.id, invoice_number: inv.invoice_number }, idempotencyKey: `general-invoice:${inv.id}:${inv.balance_cents}:${inv.paid_cents}${after ? `:after:${after}` : ''}` });
   await rpc('server_invoice_card_intent', { p_token: inv.view_token, p_intent: i.id }, SR);
   return i;
+}
+
+/** REQ-1309: the client cannot pay on the link: a To do and an alert to the Admins and Finance. Never stops the page. */
+export async function invoicePayTrouble(token: string, reason: string): Promise<void> {
+  if (!UUID.test(token)) return;
+  await rpc('server_invoice_pay_trouble', { p_token: token, p_reason: reason.slice(0, 300) }, SR).catch(() => undefined);
 }
 
 export type GeneralInvoiceSettle = { ok: true; status: 'succeeded' | 'pending'; message?: string | null } | { ok: false; reason: string; message: string };
