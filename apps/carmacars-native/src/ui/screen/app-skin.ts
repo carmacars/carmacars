@@ -24,6 +24,9 @@ export const appSkin = (w: number): CssRule[] => [
   [['.ad-today__title'], none, {}], [['.ad-today__lead'], none, {}],
   [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],
   [['.ad-head', 'h1'], none, {}], [['.ad-head__purpose'], none, {}],
+  // the Visitors tabs keep each name on one line ("Live now" broke in two), and a board of figures stands off what follows it
+  [['.vs-tab'], { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingLeft: 8, paddingRight: 8 }, { $nowrap: true }],
+  [['.va-figs'], { marginBottom: 16 }, {}], [['.ad-tiles'], { marginBottom: 16 }, {}],
   // REQ-1039: the printable incident card (7.5 x 4.75 in, three columns) reads as one column on a phone, nothing cut off
   [['.ic-card'], { overflow: 'visible', borderWidth: 1, borderColor: '#E5E5EA', borderRadius: 12, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12 }, { fontSize: 14 }],
   [['.ic-head'], { flexWrap: 'wrap', rowGap: 4 }, {}],
@@ -45,7 +48,7 @@ export const appSkin = (w: number): CssRule[] => [
   // stat tiles: two calm white tiles a row
   [['.ad-board'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, overflow: 'visible', marginTop: 8 }, {}],
   [['.ad-board', 'li'], { backgroundColor: 'transparent' }, {}],
-  [['.ad-board__tile'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, rowGap: 2, columnGap: 2, minHeight: 0 }, { color: INK }],
+  [['.ad-board__tile'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, rowGap: 2, columnGap: 2, minHeight: 0, justifyContent: 'flex-start' }, { color: INK }],
   [['.ad-board__icon'], none, {}],
   [['.ad-board__top'], { $flex: true, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', marginBottom: 2 }, { textAlign: 'left' }],
   [['.ad-board__label'], {}, { color: GREY, fontSize: 13, fontFamily: 'inter-500' }],
