@@ -67,6 +67,9 @@ jobs:
           MAX: ${{ inputs.max_sitemaps || '500' }}
           WARM: ${{ inputs.warm || '0' }}
           SCAN: '1500'
+          # REQ-079: the URL Inspection quota is 2,000 a day. A run after a deploy (warm) inspects 40 pages and the stored errors, so
+          # several deploys in a day leave the quota to the eight timed runs (Dec 24: used up by 18:44 UTC, nothing inspected)
+          INSPECT: ${{ (inputs.warm || '0') == '0' && '150' || '40' }}
         run: |
           set -euo pipefail
           sb="$GITHUB_WORKSPACE/scripts/deploy/sb.sh"
@@ -111,7 +114,8 @@ jobs:
           MISS="$RUNNER_TEMP/missing.json"
           "$sb" sql "select app.gsc_missing_paths() v" > "$MISS" 2>/dev/null || echo '[]' > "$MISS"
           AT="$AT" SITE="$SITE" OUT="$COV" PAGES="$PGS" MISSING="$MISS" INSPECT="${INSPECT:-150}" node --experimental-strip-types --no-warnings web/scripts/gsc-coverage.mjs || echo "::warning title=coverage::the coverage sample did not finish"
-          if [ -s "$COV" ]; then
+          # a run that inspected nothing (quota used) keeps the last real coverage figures
+          if [ -s "$COV" ] && [ "$(jq '.inspected' "$COV" 2>/dev/null || echo 0)" -gt 0 ]; then
             tag="j$(openssl rand -hex 6)"
             printf 'select app.gsc_coverage_store($%s$%s$%s$::jsonb) n' "$tag" "$(cat "$COV")" "$tag" > "$RUNNER_TEMP/cov.sql"
             "$sb" sql-file "$RUNNER_TEMP/cov.sql" >/dev/null && echo "::notice title=coverage::stored (app.gsc_coverage_log)" || echo "::warning title=coverage::not stored (migration 0564 not applied yet?)"

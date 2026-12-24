@@ -23,9 +23,9 @@ Done since the last list: email for `in.carmacars.ca` (its mail records answer, 
    - opens https://script.google.com as turo@, pastes `scripts/turo-gmail.gs` and sets `MAILBOX` to turo@carmacars.ca;
    - Abbas copies the token from the same script in rent@'s script.google.com (one token for both mailboxes), pastes it in `TOKEN`, runs `setup` and accepts Google's access screen (`setup` sends the last 30 days);
    - Claude checks a trip email arrives on the site.
-2. **rent@ trash, filters and auto-responses (REQ-576).** With rent@ signed in, Claude:
+2. **rent@ trash, sorting, filters and auto-responses (REQ-576, REQ-116). Before Jan 2:** Gmail deletes trash after 30 days, and the mail trashed on Dec 3 goes then. With rent@ signed in, Claude:
+   - opens https://script.google.com as rent@, makes a new project, pastes `scripts/rent-organiser.gs` and runs `setup`; Abbas accepts Google's access screen. That brings wanted mail back from the trash under the label BACK FROM TRASH, sorts the inbox and starts the 8 AM digest;
    - opens https://mail.google.com/mail/u/0/#settings/filters, lists every filter and removes only the "Delete it" action from any that has it;
-   - opens https://mail.google.com/mail/u/0/#trash and moves wanted mail back to the inbox. Gmail deletes trash after 30 days, so mail trashed before then is gone;
    - opens https://mail.google.com/mail/u/0/#settings/general and reads the vacation responder;
    - sends one test email to contact@ and checks the automatic reply arrives.
 3. **Quo and Twilio bills (REQ-546).** Claude reads the seats and numbers on the Quo billing page (https://my.quo.com) and the numbers in https://console.twilio.com, then fills docs/finance/phone-cost-comparison.md.
