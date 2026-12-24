@@ -1283,6 +1283,8 @@
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
+     "Messages: a lead who wrote more than once is one line, with every email and answer in it.",
+     "To do > Ask an agent has a new agent for field jobs and details: Field dispatch.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1292,7 +1294,9 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "Site health > Agent desk has a seventh agent, Field dispatch. It is off until you switch it on.",
+     "Agents answer emails from unknown senders and send one answer per person."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",

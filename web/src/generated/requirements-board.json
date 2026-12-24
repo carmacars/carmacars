@@ -5236,8 +5236,8 @@
   "status": "in progress",
   "asked": "Nov 8 (chat turns 3557, 3559, 3561, 3571; dates inferred)",
   "done_when": "a sweep lists every thread with an unanswered customer message, read or unread, and each reply cites the thread context.",
-  "reason": "Lists: app.unanswered_rows, job_unanswered, job_msg_unanswered. Connector send tool: migrations/7042_req523_connector_send_text.sql, web/src/features/api-access/tools.ts send_text (this branch). Not done: the sweep and the replies themselves",
-  "test": "supabase/tests/99_r34o_book_now_connector.sql (7042 block); web/src/features/api-access/tools.test.ts"
+  "reason": "Lists: app.unanswered_rows, job_unanswered, job_msg_unanswered. Connector send tool: migrations/7042_req523_connector_send_text.sql, web/src/features/api-access/tools.ts send_text (this branch). Not done: the sweep and the replies themselves. 7563_req1330_one_conversa...",
+  "test": "supabase/tests/99_r34o_book_now_connector.sql (7042 block); web/src/features/api-access/tools.test.ts; supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)"
  },
  {
   "id": "REQ-524",
@@ -5356,8 +5356,8 @@
   "status": "in progress",
   "asked": "Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921",
   "done_when": "every such thread has a reply and a second round has run.",
-  "reason": "Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send)",
-  "test": ""
+  "reason": "Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting pe...",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)"
  },
  {
   "id": "REQ-537",
@@ -11668,5 +11668,15 @@
   "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
   "reason": "",
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)"
+ },
+ {
+  "id": "REQ-1330",
+  "title": "An agent for every staff type and a website and app for every business (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:15 UTC (Abbas)",
+  "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
+  "reason": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents....",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs"
  }
 ]
