@@ -1247,7 +1247,7 @@ select app.req_live_eval(jsonb_build_array(
 select test.eq('REQ-1021 live checks: a true check, an error and a write attempt',
   (select string_agg((x ->> 'ok') || ':' || coalesce(left(x ->> 'detail', 30), ''), ' ' order by (x ->> 'n')::int)
      from jsonb_array_elements(:'rq_eval'::jsonb) x),
-  'true: false:error: column "no_such_column" false:error: cannot execute INSERT i');
+  'true: false:error 42703 false:error 25006');   -- REQ-1296: the code only, the log is public
 create temp table rq_live (k int, r jsonb);
 insert into rq_live select 1, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
 insert into rq_live select 2, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
