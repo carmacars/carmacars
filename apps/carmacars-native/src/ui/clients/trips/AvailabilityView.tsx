@@ -38,7 +38,10 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
     setPending(false);
     if (r.ok) { setData(r.data); setError(null); } else { setData(null); setError(r.message); }
   };
-  const cars = (data?.cars ?? []).filter((c) => !onlyFree || c.available);
+  const [all, setAll] = useState(false);
+  const match = (data?.cars ?? []).filter((c) => !onlyFree || c.available);
+  // as the website: a few cars first, so the calendar under the list is near
+  const cars = all ? match : match.slice(0, 6);
   const free = (data?.cars ?? []).filter((c) => c.available).length;
   return (
     <View testID="availability" style={{ marginBottom: space.lg }}>
@@ -69,7 +72,8 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
                 onPress={() => ctx.open(`${base}/offers/new?car=${c.id}&from=${encodeURIComponent(f.af)}&to=${encodeURIComponent(f.at)}`)} /> : null}
             </View>);
         })}
-        {data && cars.length === 0 ? <Text style={[type.body, { color: color.muted }]}>No car matches. Change the dates or the filters.</Text> : null}
+        {match.length > 6 ? <Button label={all ? 'Show fewer cars' : `Show all ${match.length} cars`} variant="outline" testID="av-all" onPress={() => setAll(!all)} /> : null}
+        {data && match.length === 0 ? <Text style={[type.body, { color: color.muted }]}>No car matches. Change the dates or the filters.</Text> : null}
       </View>
     </View>
   );

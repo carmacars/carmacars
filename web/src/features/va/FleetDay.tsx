@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { More } from '@/features/portal/Chrome';
 import { PuIcon } from '@/components/portal-ui/icons';
 import { STATE_WORDS, CAR_STATES, countStates, torontoDay, type CarRow, type CarState } from './carboard';
 
@@ -17,7 +18,7 @@ export function todaysJobs(jobs: R[], now: number): R[] {
     .sort((a, b) => String(a.scheduled_at).localeCompare(String(b.scheduled_at)));
 }
 
-export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: handovers, returns and moves' }: { jobs: R[]; now: number; testId?: string; title?: string }) {
+export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: handovers, returns and moves', bookings = '/staff/bookings' }: { jobs: R[]; now: number; testId?: string; title?: string; /** where a booking opens: the viewer's own portal */ bookings?: string }) {
   const rows = todaysJobs(jobs, now);
   return (
     <section className="va-section pu-panel" aria-labelledby={`${testId}-h`} data-testid={testId}>
@@ -35,7 +36,7 @@ export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: hand
               <time className="va-day__time" dateTime={String(j.scheduled_at)}>{clock(String(j.scheduled_at))}</time>
               <span className="va-day__dot" aria-hidden="true" />
               <span className="va-day__body">
-                <span className="va-day__title"><b>{jobWord(kind)}</b> {String(j.vehicle_name ?? '')}{j.booking_number ? <> · <Link prefetch={false} className="link" href={`/staff/bookings/${encodeURIComponent(String(j.booking_number))}`}>{String(j.booking_number)}</Link></> : null}</span>
+                <span className="va-day__title"><b>{jobWord(kind)}</b> {String(j.vehicle_name ?? '')}{j.booking_number ? <> · <Link prefetch={false} className="link" href={`${bookings}/${encodeURIComponent(String(j.booking_number))}`}>{String(j.booking_number)}</Link></> : null}</span>
                 <span className="va-day__meta">
                   {j.place ? <span>{String(j.place)}</span> : null}
                   <span className={nobody ? 'va-warn' : undefined}>{nobody ? 'Nobody assigned' : `${String(j.assignee_name ?? '')}${unack ? ', not acknowledged' : ''}`}</span>
@@ -51,9 +52,18 @@ export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: hand
 
 const TONE: Record<CarState, string> = { late: 'accent', out_today: 'ready', back_today: 'ready', on_rent: 'live', blocked: 'service', turo: 'muted', free: 'muted' };
 
-export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHref }: { rows: CarRow[]; now: number; testId?: string; compact?: boolean; carHref?: (id: string) => string }) {
+/** The cars shown before the fold: the late ones and today's lead the list. */
+const CARS_FIRST = 8;
+export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHref, bookings = '/staff/bookings' }: { rows: CarRow[]; now: number; testId?: string; compact?: boolean; carHref?: (id: string) => string; bookings?: string }) {
   const n = countStates(rows);
   const shown = compact ? rows.filter((r) => ['late', 'out_today', 'back_today'].includes(r.state)).slice(0, 6) : rows;
+  const line = (r: CarRow) => (
+          <li key={r.id} className="va-car">
+            <span className={`pu-pill pu-pill--${TONE[r.state]}`}>{STATE_WORDS[r.state]}</span>
+            <span className="va-car__name">{carHref ? <Link prefetch={false} className="link" href={carHref(r.id)}>{r.label}</Link> : r.label}{r.plate ? <span className="va-car__plate">{r.plate}</span> : null}</span>
+            <span className="va-car__when">{r.at ? `${r.state === 'out_today' ? 'out' : r.state === 'free' ? '' : 'until'} ${clock(r.at)}${torontoDay(Date.parse(r.at)) !== torontoDay(now) ? `, ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' }).format(new Date(r.at))}` : ''}` : r.note ?? ''}
+              {r.booking ? <> · <Link prefetch={false} className="link" href={`${bookings}/${encodeURIComponent(r.booking)}`}>{r.booking}</Link></> : null}</span>
+          </li>);
   return (
     <section className="va-section pu-panel" aria-labelledby={`${testId}-h`} data-testid={testId} id="cars">
       <div className="va-section__head"><h2 className="va-section__title" id={`${testId}-h`}>Cars right now</h2>
@@ -62,13 +72,10 @@ export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHr
         {CAR_STATES.map((s) => <li key={s} className={`va-carstate va-carstate--${s}`} data-state={s}><b>{n[s]}</b><span>{STATE_WORDS[s]}</span></li>)}
       </ul>
       {shown.length ? (
-        <ul className="va-cars">{shown.map((r) => (
-          <li key={r.id} className="va-car">
-            <span className={`pu-pill pu-pill--${TONE[r.state]}`}>{STATE_WORDS[r.state]}</span>
-            <span className="va-car__name">{carHref ? <Link prefetch={false} className="link" href={carHref(r.id)}>{r.label}</Link> : r.label}{r.plate ? <span className="va-car__plate">{r.plate}</span> : null}</span>
-            <span className="va-car__when">{r.at ? `${r.state === 'out_today' ? 'out' : r.state === 'free' ? '' : 'until'} ${clock(r.at)}${torontoDay(Date.parse(r.at)) !== torontoDay(now) ? `, ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' }).format(new Date(r.at))}` : ''}` : r.note ?? ''}
-              {r.booking ? <> · <Link prefetch={false} className="link" href={`/staff/bookings/${encodeURIComponent(r.booking)}`}>{r.booking}</Link></> : null}</span>
-          </li>))}</ul>
+        <>
+          <ul className="va-cars">{shown.slice(0, CARS_FIRST).map(line)}</ul>
+          {shown.length > CARS_FIRST && <More summary={`${shown.length - CARS_FIRST} more cars`} testId={`${testId}-more`}><ul className="va-cars">{shown.slice(CARS_FIRST).map(line)}</ul></More>}
+        </>
       ) : compact ? <p className="va-empty-line"><PuIcon name="check" /> No car goes out or comes back today.</p> : <p className="va-empty-line">No cars.</p>}
     </section>
   );

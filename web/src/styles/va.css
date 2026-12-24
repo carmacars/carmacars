@@ -171,7 +171,7 @@
 .va-car__name { font-weight: 600; min-width: 0; overflow-wrap: break-word; display: flex; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
 .va-car__plate { font-size: var(--fs-2xs); font-weight: 700; color: var(--text-2); }
 .va-car__when { font-size: var(--fs-xs); color: var(--text-2); text-align: right; }
-@media (max-width: 40rem) { .va-car { grid-template-columns: minmax(0, 1fr) auto; } .va-car__name { grid-column: 1 / -1; grid-row: 1; } .va-car__when { text-align: right; } }
+@media (max-width: 40rem) { .va-car { grid-template-columns: auto minmax(0, 1fr); } .va-car__name { grid-column: 1 / -1; grid-row: 1; } .va-car__when { text-align: right; } }
 
 /* ---------------------------------------------------------------- keyboard line */
 .va-keys { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; font-size: var(--fs-xs); color: var(--text-2); }

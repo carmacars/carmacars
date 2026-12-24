@@ -428,7 +428,10 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
    with the words shown. The open Account menu takes its own row under them. */
 .adm .adm__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
-.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { flex: 1 0 100%; grid-column: 1 / -1; }
+/* open: the button keeps its place in the row (its box steps aside) and the list takes its own row under the bar */
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { display: contents; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__btn { flex: 1 1 0; width: auto; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__panel { order: 9; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 52px; margin: 0;
   padding: 6px 1px; border: 0; border-radius: var(--ui-r-tile); background: transparent; color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em;
