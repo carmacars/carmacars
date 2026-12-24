@@ -10956,7 +10956,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
-  "reason": "migrations/7296_req1219_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); w...",
+  "reason": "migrations/7431_req1219_stored_407_file_and_return_readings.sql; scripts/toll-file-check.mjs; .github/workflows/vps-ops.yml (charges-check)",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
  },
  {
@@ -10973,10 +10973,10 @@
   "id": "REQ-1231",
   "title": "The ticket checks run on their own (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 20:29 UTC (Abbas)",
   "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.",
-  "reason": "migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
+  "reason": "",
   "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)"
  },
  {
