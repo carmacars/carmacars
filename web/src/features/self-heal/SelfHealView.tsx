@@ -2,6 +2,7 @@ import './self-heal.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card, t } from '@/features/admin/ui';
+import { plain } from '@/features/admin/words';
 import { SOURCE_WORDS, STATUS_WORDS, attemptWords, crawlerWords, healedWords, saveOptions, splitIncidents, successRate, type HealIncident, type HealStatus } from './model';
 
 // Admin > Self-healing (release 50, migration 4800): what the site fixed by itself, what it is fixing, what needs a person and
@@ -51,7 +52,7 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
               const rate = successRate(p);
               return (
                 <tr key={p.id} data-testid={`playbook-${p.key}`} data-enabled={p.enabled}>
-                  <td><b>{p.title}</b>{p.learned_from && <span className="adm-sub">{p.learned_from}</span>}{p.disabled_reason && <span className="adm-sub adm-late">{p.disabled_reason}</span>}</td>
+                  <td><b>{p.title}</b>{p.learned_from && <span className="adm-sub">{plain(p.learned_from)}</span>}{p.disabled_reason && <span className="adm-sub adm-late">{p.disabled_reason}</span>}</td>
                   <td><span className="adm-pill">{SOURCE_WORDS[p.source]}</span>{(p.match_key || p.match_pattern || p.match_state) && <span className="adm-sub sh2__sig">{[p.match_key, p.match_pattern, p.match_state].filter(Boolean).join(' · ')}</span>}</td>
                   <td>{p.action_label}{p.action_kind === 'server' && <span className="adm-sub">on the server</span>}</td>
                   <td className="num">{p.successes}{rate !== null && <span className="adm-sub">{rate}%</span>}</td>

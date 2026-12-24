@@ -6,6 +6,7 @@ import { vaPage, FN_LABEL } from '@/server/va';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
 import { Badge, Table, t } from '@/features/admin/ui';
+import { plain, sentence } from '@/features/admin/words';
 import { PortalHero } from '@/components/portal-ui/PortalHero';
 import { StatCard } from '@/components/portal-ui/StatCard';
 import { ProgressRing } from '@/components/portal-ui/ProgressRing';
@@ -198,7 +199,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
         {fn === 'fleet' && <DayTimeline jobs={jobs} now={now} />}
         {fn === 'fleet' && <CarBoard rows={carBoard(cal, now)} now={now} compact carHref={(id) => `/staff/vehicles/${id}`} />}
         <section className="va-section pu-panel" aria-labelledby="va-find-h" data-testid="va-find">
-          <div className="va-section__head"><h2 className="va-section__title" id="va-find-h">{fn === 'sales' ? 'Find a car' : 'Find a renter'}</h2><p className="va-section__note">Press <kbd>/</kbd> to search from anywhere on this page.</p></div>
+          <div className="va-section__head"><h2 className="va-section__title" id="va-find-h">{fn === 'sales' ? 'Find a car' : 'Find a renter'}</h2><p className="va-section__note va-kbdhint">Press <kbd>/</kbd> to search from anywhere on this page.</p></div>
           <form className="va-find" action={fn === 'sales' ? '/staff/cars' : '/staff/renters'} role="search">
             <label className="vh" htmlFor="va-find-q">{fn === 'sales' ? 'Car code, plate, VIN or name' : 'Name, email or booking number'}</label>
             <input className="input" id="va-find-q" name="q" type="search" minLength={3} placeholder={fn === 'sales' ? 'Car code, plate, VIN or name' : 'Name, email or booking number'} data-shortcut="/" />
@@ -216,8 +217,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
           chips={{ name: 'tab', label: 'Whose', options: [['', `All (${all.length})`], ['mine', `Mine (${count('mine')})`], ['unassigned', `Unassigned (${count('unassigned')})`], ['waiting', `Waiting (${count('waiting')})`]] }}
           kept={['only', 'type']} />
         <Table<Task & Record<string, unknown>> testId="queue" caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
-          { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{r.priority}</Badge> },
-          { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{r.title}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
+          { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{sentence(r.priority)}</Badge> },
+          { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{plain(r.title)}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
           { key: 'record', label: 'Record', render: (r) => r.booking_number ?? r.plate ?? r.vehicle_name ?? '' },
           { key: 'due_at', label: 'Due', render: (r) => <span className={r.overdue ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
           { key: 'created_at', label: 'Waiting', render: (r) => <WaitTimer since={r.created_at} now={now} /> },

@@ -45,7 +45,7 @@ export const ADDRESS = {
   unit: 'Apartment or unit',
   optional: ' (optional)',
   city: 'City',
-  province: 'Province or state',
+  province: 'Province',
   postal: 'Postal code',
   country: 'Country'
 } as const;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { space, type } from '@/theme';
@@ -27,10 +27,10 @@ export default function OwnerCars() {
       </Wrap>
       <Small style={{ marginBottom: space.md }}>{shown === 'referred' ? CARS.purposeReferred : CARS.purposeCars}</Small>
       {shown === 'cars' && !d.partner ? (
-        <Row>
-          <Button label={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} style={{ flex: 1 }} testID="owner-add-vehicle" />
-          <Button label={CARS.addFromVins} variant="outline" onPress={() => router.push('/owner/vehicles/add' as never)} style={{ flex: 1 }} testID="owner-add-cars" />
-        </Row>
+        <View style={{ marginBottom: space.md }}>
+          <Button label={CARS.addVehicle} onPress={() => router.push('/list-your-car/apply' as never)} testID="owner-add-vehicle" />
+          <Button label={CARS.addFromVins} variant="outline" onPress={() => router.push('/owner/vehicles/add' as never)} testID="owner-add-cars" />
+        </View>
       ) : null}
       {d.toSign.length ? (
         <Card testID="referral-agreement-to-sign">

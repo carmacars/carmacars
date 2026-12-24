@@ -5,7 +5,7 @@ import { useAct, useApp } from '@/app-state';
 import type { AgreementBlock } from '@/shared';
 import type { SignStage } from '@/logic/esign';
 import { clock, moneyOf, timeSlots, torontoInstant, whenTo, type ChangeView } from '@/logic/renter/shared';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Check, Failed, Field, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Section, Timer } from '@/ui/renter/parts';
@@ -145,7 +145,7 @@ export default function Change() {
           {x.open ? <Answer number={number} x={x} /> : <P>The time to answer has passed. Your booking stays as it was.</P>}
         </Section>
       </> : c.mode === 'none' ? <Redirect href={`/trip/${number}` as never} /> : <>
-        <Text accessibilityRole="header" style={type.h1}>Ask to change dates</Text>
+        <Text accessibilityRole="header" style={TITLE}>Ask to change dates</Text>
         <Section>
           {c.mode === 'asked' ? <P>You already asked for a change. We will answer soon; it is on the booking page.</P> : c.ask ? <Ask number={number} a={c.ask} /> : null}
         </Section>

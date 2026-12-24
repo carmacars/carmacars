@@ -33,7 +33,7 @@ export default function Notifications() {
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-notifications">
       <Stack.Screen options={{ title: 'Account' }} />
       <RenterTop />
-      <Head title="Account" purpose="Messages from CarmaCars, and which optional emails you get." />
+      <Head purpose="Messages from CarmaCars, and which optional emails you get." />
       <AccountTabs on="notifications" />
       {r.loading ? <Busy label="Loading your messages" /> : !r.data ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         <H2>Messages</H2>
@@ -58,7 +58,6 @@ export default function Notifications() {
           <Small>Booking, payment and safety messages are always sent.</Small>
           {a.error ? <View style={{ marginTop: space.sm }}><Say tone="bad">{a.error}</Say></View> : null}
         </Section>
-        <H2>Notification preferences</H2>
         <NotifyPrefs portal="renter" idp="np-renter" />
       </>)}
     </Screen>

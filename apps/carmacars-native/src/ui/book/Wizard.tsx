@@ -336,7 +336,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             return (
               <Pressable key={b} disabled={!done} onPress={() => show(n)} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
                 <View style={[s.stepBar, (cur || done) && { backgroundColor: done ? color.black : color.red }]} />
-                <Text style={[s.stepT, cur && { color: color.black, fontFamily: font.semi }, done && { textDecorationLine: 'underline' }]}>{`${n}. ${b}`}{cur ? rest : ''}</Text>
+                <Text maxFontSizeMultiplier={1.1} style={[s.stepT, cur && { color: color.black, fontFamily: font.semi }, done && { textDecorationLine: 'underline' }]}>{`${n}. ${b}`}{cur ? rest : ''}</Text>
               </Pressable>);
           })}
         </View>

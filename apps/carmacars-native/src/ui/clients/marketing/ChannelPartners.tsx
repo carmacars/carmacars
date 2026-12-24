@@ -45,7 +45,7 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
       {key ? <View testID="channel-new-key"><Notice tone="info" title={`The key for ${key.partner}: copy it now, it is shown once`}><Text selectable style={[type.small, { color: color.ink }]}>{key.key}</Text></Notice></View> : null}
 
       <Appear><Card>
-        <H3>Add a partner</H3>
+        <H3 style={{ marginBottom: space.md }}>Add a partner</H3>
         <Field label="Name" value={f.name} onChangeText={(x) => setF({ ...f, name: x })} maxLength={80} placeholder="VIPCars" />
         <Field label="Markup on our price (%)" value={f.markup} onChangeText={(x) => setF({ ...f, markup: x })} keyboardType="decimal-pad" />
         <Field label="Their commission (%)" value={f.commission} onChangeText={(x) => setF({ ...f, commission: x })} keyboardType="decimal-pad" />
@@ -57,13 +57,13 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
 
       {s.partners.map((pt) => (
         <Appear key={pt.id}><Card testID="channel-partner">
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1 }}><H3>{pt.name}</H3><Badge label={pt.status === 'active' ? 'Active' : 'Paused'} tone={pt.status === 'active' ? 'ok' : 'muted'} /></View>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, gap: space.xs }}><H3>{pt.name}</H3><Badge label={pt.status === 'active' ? 'Active' : 'Paused'} tone={pt.status === 'active' ? 'ok' : 'muted'} /></View>
             <Button label={pt.status === 'active' ? 'Pause' : 'Resume'} variant="outline" disabled={pending} onPress={() => void run('channel_partner_save', { ...pt, status: pt.status === 'active' ? 'paused' : 'active' }, pt.status === 'active' ? 'Paused: its keys are refused.' : 'Active again.')} />
           </Row>
           <P style={{ marginTop: space.sm }}>Markup {pct(pt.markup_bps)} · commission {pct(pt.commission_bps)} · {pt.calls_per_minute} calls a minute · classes: {pt.allowed_classes.length ? pt.allowed_classes.join(', ') : 'all'} · {pt.calls_today} calls in the last day</P>
           {scopesOf(pt).map(([x, label, d]) => <Check key={x} label={label} on={on(pt.id, x, d)} onChange={(v) => setScopes({ ...scopes, [pt.id]: { ...scopes[pt.id], [x]: v } })} />)}
-          <Button label="Make a key" disabled={pending} testID="channel-key-create" onPress={() => void run('channel_key_create', { partner: pt.id, scopes: scopesOf(pt).filter(([x, , d]) => on(pt.id, x, d)).map(([x]) => x) }, 'Key made.', (d) => setKey({ partner: pt.name, key: String(d.new_key ?? '') }))} />
+          <Button label="Make a key" style={{ marginTop: space.sm }} disabled={pending} testID="channel-key-create" onPress={() => void run('channel_key_create', { partner: pt.id, scopes: scopesOf(pt).filter(([x, , d]) => on(pt.id, x, d)).map(([x]) => x) }, 'Key made.', (d) => setKey({ partner: pt.name, key: String(d.new_key ?? '') }))} />
           <Muted>A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</Muted>
           {pt.keys.map((k) => (
             <View key={k.id} style={{ marginTop: space.sm }}>

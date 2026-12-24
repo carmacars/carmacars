@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROUTES, ROUTE_IDS, bearerOf, compareVersions, matchRoute, routePath, type RouteDef } from './contract.ts';
 import { oldSkin } from './screen.ts';
+import { screenStyle } from './screen-style.ts';
 import { parse } from './shape.ts';
 import { answerOf, answerOfError } from './respond.ts';
 
@@ -203,4 +204,13 @@ test('the app has a voice route and the renter and owner portals mount the Speak
 test('REQ-1126: an app build from before the class rename gets the names its styles know, and only class names change', () => {
   const nodes = [{ t: 'el', tag: 'div', a: { className: 'adm adm-card pt-card adm__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin adm-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x adm-note' }, kids: [] }] } } }];
   assert.deepEqual(oldSkin(nodes), [{ t: 'el', tag: 'div', a: { className: 'ad ad-card pt-card ad__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin ad-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x ad-note' }, kids: [] }] } } }]);
+});
+
+test('REQ-1322: a page style reaches the app only as the plain values it draws', () => {
+  assert.equal(screenStyle({ width: '40%', background: 'var(--red-600)' }), 'width:40%;backgroundColor:#D0111B');
+  assert.equal(screenStyle({ position: 'absolute', inset: '0 auto 0 0', borderRadius: 'var(--r-1)' }), 'position:absolute;top:0;bottom:0;left:0;borderRadius:4');
+  assert.equal(screenStyle({ display: 'grid', gridTemplateColumns: 'minmax(7rem, 11rem) 1fr', gap: '0.5rem 1.25rem' }), 'display:grid;tracks:112,fr;rowGap:8;columnGap:20');
+  assert.equal(screenStyle({ ['--p']: '0.4', flex: '1 1 100%' }), '--p:0.4;flexGrow:1;flexShrink:1;flexBasis:100%');
+  // no picture, no script, no value of another shape
+  assert.equal(screenStyle({ background: 'url(https://x.invalid/a.png)', width: 'calc(100% - 1px)', position: 'fixed', color: 'red', ['--x']: 'url(a);b:c' }), undefined);
 });

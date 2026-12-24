@@ -15,7 +15,7 @@ export function Tip({ text, k, topic, label, testID, children, float }: { text?:
   if (!body) return children ? <>{children}</> : null;
   const name = label ?? (topic ? `About ${topic}` : 'What is this?');
   return (
-    <View style={float ? s.float : undefined}>
+    <View style={float ? s.float : children ? s.wide : s.alone}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       {children}
       <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} testID={testID} style={s.tap}>
@@ -34,6 +34,8 @@ const s = StyleSheet.create({
   tap: { width: 44, height: 44, margin: -11, alignItems: 'center', justifyContent: 'center' },
   btn: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
   i: { fontFamily: font.semi, fontSize: 13, lineHeight: 16, color: color.muted },
+  wide: { flexShrink: 1, minWidth: 0 },
+  alone: { alignSelf: 'flex-start', maxWidth: '100%' },
   float: { position: 'absolute', top: 0, right: 0, zIndex: 2, alignItems: 'flex-end' },
   over: { width: 280, ...shadow },
   tip: { marginTop: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line }

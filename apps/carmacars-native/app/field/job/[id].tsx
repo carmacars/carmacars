@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
@@ -6,6 +6,9 @@ import { CLEANLINESS, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, reportP
 import { FUEL_EIGHTHS } from '@/shared';
 import { clock, when } from '@/logic/format';
 import { locate, openSite, photoProblem, takePhoto } from '@/native';
+import { NOT_KEPT, queuePhoto, sendPhoto, sendWaitingPhotos, useJobPhotos } from '@/photo-queue';
+import { useKept } from '@/ui/use-kept';
+import { PhotosWaiting } from '@/ui/clients/sfield/parts';
 import { color, space, type } from '@/theme';
 import { Badge, Busy, Button, Card, Check, Chip, Failed, Field, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
@@ -25,22 +28,30 @@ interface Job {
   defaults?: { odometer_km?: number | null; fuel_pct?: number | null } | null;
 }
 
+/** Never brought back after a restart: a signature and what was looked at belong to this handover, now. */
+const FRESH = ['renter_signature_ref', 'staff_signature_ref', 'licence_seen', 'card_seen', 'shotsDone'];
+
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api, config } = useApp();
   const router = useRouter();
   const job = useLoad<Job>(`field.job:${id}`, () => api.call('field.job', { params: { id } }) as Promise<{ ok: true; data: Job } | { ok: false; code: string; message: string }>);
   const { busy, error, act, setError } = useAct();
-  const [d, setD] = useState<Draft | null>(null);
   const [block, setBlock] = useState<string | null>(null);
+  const signing = useRef<{ renter?: number; staff?: number }>({});
+  const [sending, setSending] = useState<{ renter?: boolean; staff?: boolean }>({});
   const [finished, setFinished] = useState<string | null>(null);
   const j = job.data;
-  useEffect(() => { if (j && !d) setD(emptyDraft(j.report, j.defaults)); }, [j, d]);
+  // REQ-1321: what was typed stays on this phone until the job is complete (an app closed in a garage loses nothing); a
+  // value the server changed since then wins. The photos done are the server's plus those on this phone.
+  const [kept, setKept, dropKept] = useKept<Draft | null>(j ? `field-job.${id}` : 'field-job', j ? emptyDraft(j.report, j.defaults) : null, FRESH, true);
+  const q = useJobPhotos(id);
+  const d: Draft | null = kept && j ? { ...kept, shotsDone: j.shots.filter((x) => q.has(x.shot, x.seq) || j.report?.photos.some((y) => y.shot === x.shot)).map((x) => x.shot) } : null;
   const facts: JobFacts | null = useMemo(() => (j ? { kind: j.report_kind, shots: j.shots, unattended: !!j.booking?.unattended, detailsLater: !!j.details_later, odometerOutKm: j.booking?.odometer_out_km ?? null } : null), [j]);
 
   if (job.loading) return <Busy label="Loading the job" />;
   if (!j || !facts) return <Failed message={job.error ?? 'This job could not be loaded.'} onRetry={job.reload} />;
-  const set = (p: Partial<Draft>) => setD((x) => (x ? { ...x, ...p } : x));
+  const set = (p: Partial<Draft>) => setKept((x) => (x ? { ...x, ...p } : x));
   const run = (action: Parameters<typeof api.call<'field.act'>>[1]['body']['action'], p: Record<string, unknown>) => act(action, () => api.call('field.act', { body: { action, p: { job: id, ...p } } }));
   const title = j.report_kind === 'pickup' ? 'Hand over' : j.report_kind === 'return' ? 'Take back' : j.job.kind.replace(/_/g, ' ');
   const started = !!j.job.started_at;
@@ -53,24 +64,32 @@ export default function JobScreen() {
   };
   const shoot = async (shot: { seq: number; shot: string }, label?: string) => {
     setError(null);
-    const [p, fix] = await Promise.all([takePhoto(), locate()]);
+    const [p, fix] = await Promise.all([takePhoto(), locate(4000)]);
     if (!p.ok) { setError(photoProblem(p)); return; }
-    const r = await act(`shot-${shot.shot}`, () => api.upload('field.photo', { id }, p.shot, { shot: shot.shot, seq: String(shot.seq), taken_at: p.shot.takenAt, width: String(p.shot.width), height: String(p.shot.height),
-      ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}), ...(label ? { damage_label: label } : {}) }));
-    if (r.ok) setD((x) => (x ? { ...x, shotsDone: [...new Set([...x.shotsDone, shot.shot])] } : x));
+    const ok = await queuePhoto({ job: id, seq: shot.seq, shot: shot.shot, fields: { taken_at: p.shot.takenAt, width: String(p.shot.width), height: String(p.shot.height),
+      ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}), ...(label ? { damage_label: label } : {}) } }, p.shot);
+    if (!ok) setError(NOT_KEPT);
   };
   const sign = async (who: 'renter' | 'staff', file: string | null) => {
-    if (!file) { set(who === 'renter' ? { renter_signature_ref: null } : { staff_signature_ref: null }); return; }
-    const r = await act(`sign-${who}`, () => api.upload('field.photo', { id }, { uri: file, name: `signature-${who}.png`, type: 'image/png' }, { shot: `signature_${who}`, seq: who === 'renter' ? '900' : '901', mode: 'raw', taken_at: new Date().toISOString() }));
-    if (r.ok) set(who === 'renter' ? { renter_signature_ref: r.data.key } : { staff_signature_ref: r.data.key });
+    if (!file) { signing.current[who] = (signing.current[who] ?? 0) + 1; setSending((x) => ({ ...x, [who]: false })); set(who === 'renter' ? { renter_signature_ref: null } : { staff_signature_ref: null }); return; }
+    // each new stroke is a new picture: only the newest one counts
+    const mine = (signing.current[who] = (signing.current[who] ?? 0) + 1);
+    set(who === 'renter' ? { renter_signature_ref: null } : { staff_signature_ref: null });
+    setSending((x) => ({ ...x, [who]: true }));
+    const r = await sendPhoto({ job: id, seq: who === 'renter' ? 900 : 901, shot: `signature_${who}`, fields: { taken_at: new Date().toISOString() } }, { uri: file, name: `signature-${who}.png`, type: 'image/png' });
+    if (signing.current[who] !== mine) return;
+    setSending((x) => ({ ...x, [who]: false }));
+    if (r.ok) set(who === 'renter' ? { renter_signature_ref: r.key } : { staff_signature_ref: r.key }); else setError(r.message);
   };
   const save = async () => { if (d) await run('save_report', { report: reportPayload(facts, d) }); };
   const complete = async () => {
     if (!d) return;
     const problem = firstProblem(facts, d);
     if (problem) { setError(problem); return; }
+    if (q.refused.length) { setError('A photo was refused. Take it again or remove it first.'); return; }
+    if (q.waiting.length) { sendWaitingPhotos(); setError(`Wait for the photos to finish sending (${q.waiting.length} left).`); return; }
     const r = await run(j.report_kind === 'pickup' ? 'complete_handover' : 'complete_return', { report: reportPayload(facts, d) });
-    if (r.ok) { forgetLoaded('field.'); setFinished(j.report_kind === 'pickup' ? 'The car is handed over. The renter\'s trip has started.' : 'The car is back. The return is recorded.'); }
+    if (r.ok) { dropKept(); forgetLoaded('field.'); setFinished(j.report_kind === 'pickup' ? 'The car is handed over. The renter\'s trip has started.' : 'The car is back. The return is recorded.'); }
   };
   const stop = async () => { const r = await run('block_handover', { reason: block ?? '' }); if (r.ok) { forgetLoaded('field.'); router.back(); } };
   const parts = d ? sections(facts, d) : [];
@@ -115,13 +134,14 @@ export default function JobScreen() {
             return (
               <View key={s.shot} style={{ width: '48%' }}>
                 <Card onPress={() => void shoot(s)} label={`${shotName(s.shot)}${got ? ', taken' : ', to take'}`} style={{ marginBottom: 0, borderColor: got ? color.ok : color.line, padding: space.md }} testID={`shot-${s.shot}`}>
-                  <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{busy === `shot-${s.shot}` ? '…' : got ? '✓' : '＋'}</Text></Row>
+                  <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
                   {s.guide ? <Text style={type.small} numberOfLines={2}>{s.guide}</Text> : null}
                 </Card>
               </View>
             );
           })}
         </View>
+        <PhotosWaiting job={id} />
 
         {head('readings', 'Odometer, fuel and keys')}
         <Field label="Odometer (km)" value={d.odometer_km} onChangeText={(v) => set({ odometer_km: v.replace(/[^\d,\s]/g, '') })} keyboardType="number-pad" testID="odometer" help={j.booking?.odometer_out_km ? `At pickup: ${j.booking.odometer_out_km.toLocaleString('en-CA')} km` : undefined} />
@@ -154,14 +174,14 @@ export default function JobScreen() {
         {!facts.unattended && !facts.detailsLater ? (<>
           {j.report_kind === 'return' ? <Check label="The renter is here" on={d.renter_present} onChange={(v) => set({ renter_present: v })} /> : null}
           {d.renter_present && !d.renter_declined_to_sign ? <SignaturePad as="file" label={`${j.booking?.renter?.name ?? 'The renter'} signs`} onSigned={(f) => void sign('renter', f)} /> : null}
-          {d.renter_signature_ref ? <Small style={{ color: color.ok }}>Renter's signature saved.</Small> : null}
+          {sending.renter ? <Small>Saving the signature. With no signal, stay on this page until it is saved.</Small> : d.renter_signature_ref ? <Small style={{ color: color.ok }}>Renter's signature saved.</Small> : null}
           {j.report_kind === 'return' && d.renter_present ? (<>
             <Check label="The renter would not sign" on={d.renter_declined_to_sign} onChange={(v) => set({ renter_declined_to_sign: v })} />
             {d.renter_declined_to_sign ? <Field label="Why" value={d.renter_decline_reason} onChangeText={(v) => set({ renter_decline_reason: v })} /> : null}
           </>) : null}
         </>) : <Small>No renter signature on this one.</Small>}
         <SignaturePad as="file" label="You sign, for CarmaCars" onSigned={(f) => void sign('staff', f)} />
-        {d.staff_signature_ref ? <Small style={{ color: color.ok }}>Your signature saved.</Small> : null}
+        {sending.staff ? <Small>Saving the signature. With no signal, stay on this page until it is saved.</Small> : d.staff_signature_ref ? <Small style={{ color: color.ok }}>Your signature saved.</Small> : null}
         <Field label="Notes (optional)" value={d.notes} onChangeText={(v) => set({ notes: v })} multiline />
         <Button label="Save and finish later" variant="outline" onPress={() => void save()} busy={busy === 'save_report'} />
         {j.report_kind === 'pickup' ? (block === null ? <Button label="The car cannot go out" variant="outline" onPress={() => setBlock('')} /> : (<>

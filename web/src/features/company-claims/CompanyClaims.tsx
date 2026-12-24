@@ -24,7 +24,7 @@ export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { us
   const docs = base.startsWith('/admin') ? '/admin' : '/staff';
   return (<>
     <PageHead title="Our claims" purpose="Repairs and damage CarmaCars handles itself. Company only." />
-    <Tabs label="Claims" current={one ? '' : `${base}?status=${status}`} items={[[`${base}?status=open`, 'Open'], [`${base}?status=closed`, 'Closed'], [`${base}?status=all`, 'All'], [`${base}?claim=new`, 'New claim']]} />
+    <Tabs label="Claims" current={sp.claim === 'new' ? `${base}?claim=new` : one ? '' : `${base}?status=${status}`} items={[[`${base}?status=open`, 'Open'], [`${base}?status=closed`, 'Closed'], [`${base}?status=all`, 'All'], [`${base}?claim=new`, 'New claim']]} />
     {sp.claim === 'new' ? <Card title="New claim" testId="cc-new"><ClaimForm cars={l.cars} staff={l.staff} base={base} /></Card>
       : one ? (<>
         <Card title={`${one.claim_number} · ${one.vehicle_name ?? ''} · ${word(STATUSES, one.status)}`} testId="cc-one">

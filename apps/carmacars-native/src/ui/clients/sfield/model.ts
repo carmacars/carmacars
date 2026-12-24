@@ -85,8 +85,8 @@ export const CAR_UPDATES: Array<[string, string]> = [['taken_in', 'Taken in for 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 export const WEEKDAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 export const PARTS = [
-  { key: 'am', label: 'Morning', short: 'AM', hours: '6 AM to 12 PM' },
-  { key: 'pm', label: 'Afternoon', short: 'PM', hours: '12 to 5 PM' },
+  { key: 'am', label: 'Morning', short: 'AM', hours: '6 AM to noon' },
+  { key: 'pm', label: 'Afternoon', short: 'PM', hours: 'Noon to 5 PM' },
   { key: 'eve', label: 'Evening', short: 'Eve', hours: '5 to 11 PM' }
 ] as const;
 export type PartKey = typeof PARTS[number]['key'];

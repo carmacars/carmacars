@@ -8,6 +8,8 @@ import type { CssRule } from './css.gen';
 const BG = '#F2F2F7', INK = '#000000', GREY = '#6E6E73', QUIET = '#8E8E93', RED = '#D0111B', WHITE = '#FFFFFF';
 const none = { display: 'none' };
 const card = { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 16, paddingRight: 16, paddingBottom: 16, paddingLeft: 16, marginBottom: 16 };
+// (a border colour of its own takes the site's border with it, also one kept as written, css.ts RAW_OF)
+const plain = { ...card, borderColor: 'transparent', $grid: true };
 const zero = { paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0 };
 /** Hints the renderer draws (render.tsx): the red corner glow of a black panel, and the brand's red gradient panel. */
 export const GLOW = 'app:glow', RED_PANEL = 'app:red';
@@ -20,6 +22,9 @@ export const appSkin = (w: number): CssRule[] => [
   // the grouped background of every portal page
   [['.adm'], { backgroundColor: BG }, {}],
   [['.adm__main'], { backgroundColor: BG }, {}],
+  // REQ-1323: on a wide iPad the site keeps a column for its menu; the app has taken the menu out, and the page itself
+  // stood in that 240 pt column. One column, always
+  [['.adm', '.adm__frame'], { $cols: 1, $tracks: null }, {}], [['.adm__frame'], { $cols: 1, $tracks: null }, {}],
   // the title bar already names the page: the page's own title and its purpose line go
   [['.adm-today__title'], none, {}], [['.adm-today__lead'], none, {}],
   [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],
@@ -29,6 +34,64 @@ export const appSkin = (w: number): CssRule[] => [
   // a booking's facts two a row: in three the car's name stood one word per line
   [['.adm-bsum__facts'], { $cols: 2, $tracks: null }, {}],
   [['.va-figs'], { marginBottom: 16 }, {}], [['.adm-tiles'], { marginBottom: 16 }, {}],
+  // REQ-1322 (Abbas, Dec 24: "a lot of stuff that still looks like it's buggy and has text overlapping"): the picture
+  // round of every portal page. A page's head stacks on a phone: its actions under its words, no line under it
+  [['.adm-head'], { ...(w < 768 ? { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' } : {}), rowGap: 8, marginBottom: 12, borderBottomWidth: 0, paddingBottom: 0 }, {}],
+  [['.ui-head'], { marginBottom: 12, borderBottomWidth: 0, paddingBottom: 0 }, {}],
+  [['.bk-head'], { marginBottom: 12 }, {}],
+  [['.ui-head__lead'], none, {}],
+  // words for a keyboard, and the raw match pattern of a fix
+  [['.va-keys'], none, {}], [['.va-kbdhint'], none, {}], [['.sh2__sig'], none, {}],
+  // the small line under a name is a line of its own
+  [['.adm-sub'], { $block: true, marginTop: 2 }, { color: GREY, fontSize: 13 }],
+  // tables are cards of their own on the grey page, never a box around boxes
+  [['.adm-scroll'], { backgroundColor: 'transparent', borderColor: 'transparent', borderWidth: 0, borderRadius: 0, marginBottom: 16 }, {}],
+  [['.adm-sortbar'], { justifyContent: 'flex-start', marginTop: 0, marginBottom: 0 }, {}],
+  [['.adm-tile'], { justifyContent: 'flex-start', paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12 }, {}],
+  [['.rv', '.adm-tiles'], {}, { color: WHITE }],
+  [['.rv', '.adm-list', 'li'], { borderRadius: 0 }, {}],
+  [['.adm-bsum'], { marginBottom: 16, borderWidth: 0, borderColor: 'transparent', borderRadius: 12 }, {}],
+  // the accident card is a page to read here, not the printed card: its own height, words at reading size, room in its boxes
+  [['.ic-sheets'], { alignItems: 'stretch', rowGap: 12 }, {}],
+  [['.ic-sheet'], { width: '100%', paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, rowGap: 12, alignItems: 'stretch', backgroundColor: 'transparent' }, {}],
+  [['.ic-card'], { width: '100%', height: 'auto', paddingTop: 16, paddingRight: 16, paddingBottom: 16, paddingLeft: 16, borderRadius: 12 }, { fontSize: 15, lineHeight: 21 }],
+  [['.ic-crop'], none, {}], [['.ic-head'], { flexWrap: 'wrap', paddingBottom: 8, marginBottom: 12 }, {}],
+  [['.ic-body'], { $cols: 1, $tracks: null, rowGap: 16, columnGap: 0 }, {}],
+  [['.ic-body', 'h2'], { marginBottom: 8 }, { fontSize: 17, lineHeight: 22 }],
+  [['.ic-report'], { columnGap: 12, marginTop: 12 }, { fontSize: 13, lineHeight: 18 }],
+  [['.ic-show', 'li'], { paddingLeft: 10 }, {}], [['.ic-show', 'ul'], { rowGap: 12 }, {}],
+  [['.ic-slip'], { paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, borderRadius: 8 }, {}],
+  [['.adm-next'], { marginBottom: 16 }, {}],
+  [['.pt-note'], { marginBottom: 16 }, {}],
+  [['.pay-methods'], { columnGap: 28 }, {}],
+  [['.vs-tabs'], { borderRadius: 16 }, {}],
+  // maintenance: each car a card, the counts as white pills
+  [['.mt-car'], plain, {}],
+  [['.mt-tally'], { marginBottom: 12 }, {}],
+  [['.mt-tally__a'], { backgroundColor: WHITE, borderColor: 'transparent', borderWidth: 0, borderRadius: 999 }, { color: INK }],
+  [['.pt-empty'], { ...plain, paddingTop: 24, paddingBottom: 24 }, {}],
+  [['.ow-rows'], { borderWidth: 0, borderColor: 'transparent', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }, {}],
+  // the social calendar: its month between the arrows, its notes as a white card
+  [['.rw-cal__nav'], { columnGap: 8, rowGap: 8, marginBottom: 8 }, {}],
+  [['.rw-cal__month'], {}, { fontSize: 17, fontFamily: 'inter-600', letterSpacing: 0 }],
+  [['.rw-cal__notes'], { backgroundColor: WHITE, borderWidth: 0, borderColor: 'transparent', marginTop: 12 }, { color: GREY }],
+  [['.im-pill'], { alignSelf: 'flex-start' }, {}],
+  [['.pu-legend', 'i.is-dash'], { backgroundColor: QUIET }, {}],
+  [['.gd-fig--phone'], { width: 264 }, {}],
+  [['.gd-head', '.gd-title'], {}, { fontSize: 26, $lh: 1.15 }],
+  // the driver's pages: the grouped grey page and white cards of the other portals. Red stays where something is owed
+  [['.fd'], { backgroundColor: BG, minHeight: 0 }, {}],
+  [['.fd--in-staff', '.fd__frame'], zero, {}],
+  [['.fd-card'], plain, {}], [['.fp-shiftcard'], plain, {}], [['.sp-min'], { ...plain, borderWidth: 1.5, borderColor: RED }, {}],
+  [['.fd-empty'], { ...plain, paddingTop: 24, paddingBottom: 24 }, {}],
+  [['.fp-shiftcard.is-offer'], { borderWidth: 1.5, borderColor: RED }, {}],
+  [['.fp-paystep'], { ...plain, borderWidth: 1.5, borderColor: RED }, {}],
+  [['.fp-paystep.is-done'], { borderWidth: 0, borderColor: 'transparent' }, {}], [['.sp-min.is-met'], { borderWidth: 0, borderColor: 'transparent' }, {}],
+  [['.sp-day'], { backgroundColor: WHITE, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 12 }, {}],
+  [['.sp-day.is-today'], { borderColor: INK }, {}],
+  [['.sp-weeks', 'a'], { backgroundColor: '#E5E5EA', borderWidth: 0, borderColor: 'transparent' }, { color: INK }],
+  [['.sp-weeks', 'a.[aria-current]'], { backgroundColor: INK }, { color: WHITE }],
+  [['.fd-empty__ico'], { alignSelf: 'center' }, {}],
   // REQ-1039: the printable incident card (7.5 x 4.75 in, three columns) reads as one column on a phone, nothing cut off
   [['.ic-card'], { overflow: 'visible', borderWidth: 1, borderColor: '#E5E5EA', borderRadius: 12, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12 }, { fontSize: 14 }],
   [['.ic-head'], { flexWrap: 'wrap', rowGap: 4 }, {}],
@@ -64,9 +127,10 @@ export const appSkin = (w: number): CssRule[] => [
   [['.bk-head__top'], { justifyContent: 'flex-start' }, {}],
   // REQ-1116: a site notice (.alert) is a grid whose first column is its ::before icon; the app draws no pseudo element, so
   // its words and its list stood side by side, a word a line (Admin > Field jobs): one column here
-  [['.alert'], { $cols: 1, $tracks: null }, {}],
+  [['.alert'], { $cols: 1, $tracks: null, borderRadius: 12, marginBottom: 16 }, {}],
   // cards and sections: white, rounded, no borders
   [['.pt-card'], card, {}], [['.adm-card'], card, {}],
+  [['.adm-card--warn'], { borderTopWidth: 0, borderLeftWidth: 0 }, {}], [['.pt-card--next'], { borderTopWidth: 0 }, {}],
   [['.pt-card__head'], { marginBottom: 8 }, {}],
   [['.d4'], {}, { fontSize: 20, fontFamily: 'inter-display-700', color: INK }],
   [['.adm-needs__count'], { backgroundColor: 'transparent', borderWidth: 0 }, { color: GREY, fontSize: 15 }],
@@ -81,7 +145,7 @@ export const appSkin = (w: number): CssRule[] => [
   // and black are ok in some places"): the hero is a black panel with the red corner glow, white words, its stats as
   // glass tiles; the rows below it stay white on grey
   [['.pu-hero'], { ...dark, $grid: true, rowGap: 12, columnGap: 12 }, { color: WHITE }],
-  [['.pu-hero__kicker'], { marginBottom: 2 }, { color: SOFT, fontSize: 13, fontFamily: 'inter-600', textTransform: 'none', letterSpacing: 0 }],
+  [['.pu-hero__kicker'], { $flex: false, marginBottom: 2 }, { color: SOFT, fontSize: 13, fontFamily: 'inter-600', textTransform: 'none', letterSpacing: 0 }],
   [['.pu-hero__title'], none, {}],
   [['.pu-hero__lead'], {}, { color: SOFT, fontSize: 15 }],
   [['.pu-hero__stats'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 3, $tracks: null, rowGap: 8, columnGap: 8, borderWidth: 0, backgroundColor: 'transparent' }, {}],
@@ -113,6 +177,7 @@ export const appSkin = (w: number): CssRule[] => [
   [['.va-lanes'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderWidth: 0 }, {}],
   [['.va-lane'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, minHeight: 0 }, { color: INK }],
   [['.va-lane__top'], {}, { color: INK, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
+  [['.va-lane__icon'], { $grid: false, $flex: true, alignItems: 'center', justifyContent: 'center' }, {}],
   [['.va-lane--h0', '.va-lane__top'], {}, { color: QUIET }],
   [['.va-lane__label'], {}, { color: INK, fontSize: 15, fontFamily: 'inter-600' }],
   [['.va-lane__verb'], {}, { color: GREY, fontSize: 13 }],

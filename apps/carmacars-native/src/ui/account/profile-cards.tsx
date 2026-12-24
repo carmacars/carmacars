@@ -59,7 +59,7 @@ export function SelfProfileCard({ data, onSaved, delay }: { data: AccSelf; onSav
       {data.renter ? <RenterIdentity d={{ legal_name: data.legal_name, date_of_birth: data.date_of_birth ?? null, identity_locked: !!data.identity_locked, pending: data.pending }} onSaved={onSaved} />
         : data.pending ? <View testID="sp-pending"><Small>Name change waiting for an Admin: {data.pending.requested_name}.</Small></View>
         : !asking ? (<>
-          <Small>The name on your signed agreements is changed by an Admin.</Small>
+          <Small style={{ marginBottom: space.sm }}>The name on your signed agreements is changed by an Admin.</Small>
           <Button variant="outline" label="Request a name change" onPress={() => { setAsking(true); setMsg(null); }} testID="sp-name-open" />
         </>) : (<>
           <Field label="Full legal name" help="As it should appear on your agreements." error={err('name')} value={name} onChangeText={setName} autoComplete="name" testID="sp-name" />

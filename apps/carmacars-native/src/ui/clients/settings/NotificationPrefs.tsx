@@ -9,9 +9,9 @@ import { Pick, useCall } from './_ui';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 
-function Row({ t, s, busy, onSwitch, idp }: { t: PrefType; s: PrefState; busy: Set<string>; onSwitch: (t: PrefType, c: Channel, on: boolean) => void; idp: string }) {
+function Row({ t, s, busy, onSwitch, idp, last }: { t: PrefType; s: PrefState; busy: Set<string>; onSwitch: (t: PrefType, c: Channel, on: boolean) => void; idp: string; last: boolean }) {
   return (
-    <View testID={`${idp}-type-${t.code}`} style={{ paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: color.line }}>
+    <View testID={`${idp}-type-${t.code}`} style={{ paddingVertical: space.sm, borderBottomWidth: last ? 0 : 1, borderBottomColor: color.line }}>
       <Text style={[type.body, { color: color.ink }]}>{t.label}</Text>
       {t.detail ? <Small>{t.detail}</Small> : null}
       {BOOKING_NOTE_CODES.includes(t.code) && !t.locked && bookingNote(t) ? <Small>{BOOKING_NOTE}</Small> : null}
@@ -61,7 +61,7 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
     <View testID={`${idp}-prefs`}>
       <P>{summaryLine(s)}</P>
       {s.admin_email ? <Small>{ADMIN_EMAIL_NOTE}</Small> : null}
-      {notes.map((c) => <Small key={c.key}>{`${c.label}. ${c.note}`}</Small>)}
+      {notes.map((c, i) => <Small key={c.key} style={{ marginBottom: i === notes.length - 1 ? space.sm : space.xs }}>{`${c.label}: ${c.note!.charAt(0).toLowerCase()}${c.note!.slice(1)}`}</Small>)}
       {msg ? <Appear><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></Appear> : null}
 
       {s.kind === 'user' ? (
@@ -85,7 +85,7 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
         <Card key={g.name} testID={`${idp}-group`}>
           <H3>{g.name}</H3>
           <View style={{ opacity: s.profile.all_off ? 0.5 : 1 }}>
-            {g.types.map((t) => <Row key={t.code} t={t} s={s} busy={busy} idp={idp} onSwitch={(x, c, on) => void send({ type: x.code, channel: c, on }, switchKey(x.code, c))} />)}
+            {g.types.map((t, i) => <Row key={t.code} last={i === g.types.length - 1} t={t} s={s} busy={busy} idp={idp} onSwitch={(x, c, on) => void send({ type: x.code, channel: c, on }, switchKey(x.code, c))} />)}
           </View>
         </Card>
       ))}
@@ -95,7 +95,7 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
         <Card key={g.name} testID={`${idp}-locked`}>
           <H3>Always on</H3>
           <Small>{`These are about your security, your agreements, your money${s.portal === 'renter' ? ' and your booking' : s.staff ? ' and the work assigned to you' : ''}. They cannot be switched off.`}</Small>
-          {g.types.map((t) => <Row key={t.code} t={t} s={s} busy={busy} idp={idp} onSwitch={() => undefined} />)}
+          {g.types.map((t, i) => <Row key={t.code} last={i === g.types.length - 1} t={t} s={s} busy={busy} idp={idp} onSwitch={() => undefined} />)}
         </Card>
       ))}
     </View>

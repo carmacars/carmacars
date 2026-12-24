@@ -131,7 +131,7 @@ export function SiteFooter() {
         <Text style={s.bandText}><Text style={{ fontFamily: font.semi }}>{f.accident.title}</Text> {f.accident.sub}</Text>
         <View style={{ gap: space.sm, marginTop: space.sm }}>
           {f.phone ? <Pressable accessibilityRole="link" onPress={() => ext(`tel:${f.phone}`)} style={[s.btn, s.btnRed]}><Text style={s.btnText}>Call {f.phone_display || 'us'}</Text></Pressable> : null}
-          <Pressable accessibilityRole="link" onPress={() => open(f.accident.href)} style={[s.btn, s.btnGhost]}><Text style={s.btnText}>{f.accident.link}</Text></Pressable>
+          <Pressable accessibilityRole="link" onPress={() => open(f.accident.href)} style={[s.btn, s.btnGhost]}><Text style={[s.btnText, { textAlign: 'center' }]}>{f.accident.link}</Text></Pressable>
         </View>
       </View>
       <View style={s.footCol}>
@@ -166,7 +166,7 @@ const s = StyleSheet.create({
   menuLink: { paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#333' },
   menuLabel: { color: color.white, fontFamily: font.display, fontSize: 24 },
   menuSub: { color: '#BBBBBB', fontFamily: font.text, fontSize: 14, marginTop: 2 },
-  btn: { flex: 1, minHeight: TOUCH, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
+  btn: { flex: 1, minHeight: TOUCH, paddingVertical: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
   btnRed: { backgroundColor: color.red },
   btnLight: { backgroundColor: color.white },
   btnGhost: { borderWidth: 1, borderColor: '#555' },

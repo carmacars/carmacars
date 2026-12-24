@@ -748,7 +748,7 @@ function HomeLookup({ onParts }: { onParts: (p: { street?: string; unit?: string
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sm: { minHeight: TOUCH, paddingHorizontal: space.md },
+  sm: { minHeight: TOUCH, paddingHorizontal: space.md, marginBottom: 0 },
   sub: { borderLeftWidth: 3, borderLeftColor: color.line, paddingLeft: space.md, marginBottom: space.md },
   input: { minHeight: TOUCH, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink, marginBottom: space.sm },
   price: { borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.md },

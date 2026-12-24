@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { type } from '@/theme';
+import { type, TITLE } from '@/theme';
 import { Busy, Failed, Screen } from '@/ui/kit';
 import { Section } from '@/ui/renter/parts';
 import { TipPicker } from '@/ui/renter/money';
@@ -18,7 +18,7 @@ export default function Tip() {
     <Screen testID="tip" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
-      <Text accessibilityRole="header" style={type.h1}>Thank the team</Text>
+      <Text accessibilityRole="header" style={TITLE}>Thank the team</Text>
       {v.data.tips ? <TipPicker number={number} options={v.data.tips} source="link" onDone={() => { forgetTrip(); v.reload(); }} />
         : <Section testID="tip-off"><Text style={type.body}>A tip cannot be added to this booking. Thank you all the same!</Text></Section>}
     </Screen>

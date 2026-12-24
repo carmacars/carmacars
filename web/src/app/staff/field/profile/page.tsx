@@ -1,4 +1,5 @@
 import { Tabs } from '@/features/admin/ui';
+import { sentence } from '@/features/admin/words';
 import { MyLine } from '@/features/phone/MyLine';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
@@ -45,8 +46,8 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       <Tabs label="Profile" current={`/staff/field/profile?tab=${tab}`} items={[['/staff/field/profile?tab=me', 'Me'], ['/staff/field/profile?tab=alerts', 'Alerts and line'], ['/staff/field/profile?tab=account', 'Sign-in and account']]} />
       {tab === 'me' && <>
       <section className="fd-card" aria-labelledby="me-t"><h2 className="d4" id="me-t">{p.name}</h2>
-        <dl className="pt-dl"><div><dt>Email</dt><dd>{p.email}</dd></div><div><dt>Phone</dt><dd data-testid="profile-phone">{p.phone ?? 'not given'}</dd></div>
-          <div><dt>Work</dt><dd>{p.field_function.replace(/_/g, ' ')}</dd></div>{p.started_on && <div><dt>Since</dt><dd>{p.started_on}</dd></div>}</dl>
+        <dl className="pt-dl"><div><dt>Email</dt><dd>{p.email}</dd></div><div><dt>Phone</dt><dd data-testid="profile-phone">{p.phone ?? 'Not given'}</dd></div>
+          <div><dt>Work</dt><dd>{sentence(p.field_function)}</dd></div>{p.started_on && <div><dt>Since</dt><dd>{p.started_on}</dd></div>}</dl>
         <FieldButton action="profile_save" payload={{}} label="Save my phone" testId="profile-save" fields={[{ name: 'phone', label: 'Mobile phone', required: true }]} />
       </section>
       <HomeAddressSection portal="field" state={home} />

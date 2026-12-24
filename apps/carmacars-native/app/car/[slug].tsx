@@ -331,7 +331,7 @@ function Toggle({ label, note, on, onChange }: { label: string; note: string; on
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}>
       <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{label} <Text style={type.small}>{note}</Text></Text></View>
-      <Switch value={on} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} accessibilityLabel={`${label} ${note}`} />
+      <Switch value={on} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} accessibilityLabel={`${label} ${note}`} />
     </View>
   );
 }

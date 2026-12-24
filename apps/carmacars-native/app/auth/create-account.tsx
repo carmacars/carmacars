@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useAct } from '@/app-state';
 import { AUTH } from '@/logic/auth/shared-auth';
 import { space, type } from '@/theme';
-import { Appear, Button, Field, H1, Notice, Screen } from '@/ui/kit';
+import { Appear, Button, Field, Notice, Screen } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { useAfterSignIn } from '@/ui/auth/after';
 import { AgreeBox, AuthTabs, InlineLink, LinkLine, PasswordField, Sent } from '@/ui/auth/parts';
@@ -43,7 +43,6 @@ export default function CreateAccount() {
       <Stack.Screen options={{ title: AUTH.createAccount }} />
       {bot.sheet}
       <Appear>
-        <H1>{AUTH.createAccount}</H1>
         <AuthTabs current="new" />
       </Appear>
       <Appear delay={60}>

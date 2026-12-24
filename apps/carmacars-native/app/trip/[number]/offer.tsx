@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Dl, PriceLines, Section, Timer, useGo } from '@/ui/renter/parts';
@@ -37,7 +37,7 @@ export default function Offer() {
   if (!o.open && o.closed) return (
     <Screen testID="offer-closed">
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>{o.closed.title}</Text>
+      <Text accessibilityRole="header" style={TITLE}>{o.closed.title}</Text>
       <Section next>
         <P>{o.closed.text}</P>
         {o.closed.reopen ? (reopened ? <Notice tone="ok">We’ve asked the team to reopen it. We’ll text you.</Notice> : (<>

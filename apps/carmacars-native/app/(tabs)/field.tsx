@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
+import { forgetLoaded, keepAhead, useAct, useApp, useLoad } from '@/app-state';
 import { locate } from '@/native';
 import { clock } from '@/logic/format';
 import { clockProblem, elapsed } from '@/logic/field';
+import { PhotosWaiting } from '@/ui/clients/sfield/parts';
 import { heldMessage } from '@/logic/roles';
 import { color, space, type } from '@/theme';
 import { Badge, Busy, Button, Card, Empty, Failed, Field, H2, Notice, Row, Screen, Small } from '@/ui/kit';
@@ -25,6 +26,10 @@ export default function FieldToday() {
   const [askReason, setAskReason] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30_000); return () => clearInterval(t); }, []);
+
+  // REQ-1321: today's open jobs are kept on the phone, so each opens in a garage with no signal
+  const jobs = (today.data?.cards ?? []).filter((c) => c.type === 'job' && c.id && !c.done).slice(0, 8).map((c) => c.id!).join();
+  useEffect(() => { for (const id of jobs ? jobs.split(',') : []) void keepAhead(`field.job:${id}`, () => api.call('field.job', { params: { id } })); }, [api, jobs]);
 
   const held = heldMessage(me?.roles ?? null);
   if (held) return <Screen><Notice tone="warn" title="Not open yet">{held}</Notice></Screen>;
@@ -63,6 +68,7 @@ export default function FieldToday() {
         </View>
       </Card>
 
+      <PhotosWaiting />
       <H2>{t.counts.must ? `${t.counts.done} of ${t.counts.must} done` : 'Today'}</H2>
       {!t.cards.length ? <Empty title="No pickups or returns today" body="New jobs show here and arrive as alerts." /> : null}
       {t.cards.map((c) => (

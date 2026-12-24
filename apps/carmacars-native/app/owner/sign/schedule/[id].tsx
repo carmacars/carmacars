@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, type, TITLE } from '@/theme';
 import { Appear, Button, Card, Notice, P, Row, Screen } from '@/ui/kit';
 import { EsignSteps, forgetSigned, Kicker, LoadFailed, Loading, SCHEDULE, useOwnerApi, useOwnerLoad, type EsignReady, type SignBox } from '@/ui/owner-docs';
 
@@ -33,7 +33,7 @@ export default function ScheduleChange() {
     <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="schedule-change">
       <Stack.Screen options={{ title: SCHEDULE.pageTitle }} />
       <Kicker>{SCHEDULE.kicker}</Kicker>
-      <Text accessibilityRole="header" style={type.h1}>{c.vehicle_name}</Text>
+      <Text accessibilityRole="header" style={TITLE}>{c.vehicle_name}</Text>
       <P>{SCHEDULE.from(day(c.effective_from))}</P>
       <Card testID="schedule-compare">
         <Text style={[type.h3, { marginBottom: space.sm }]}>{SCHEDULE.whatChanges}</Text>

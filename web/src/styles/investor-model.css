@@ -90,6 +90,10 @@
 .im-chart .cash { fill: none; stroke: var(--red-600); stroke-width: 2.5; }
 .im-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--text-2); margin: 0; padding: 0; list-style: none; }
 .im-legend i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: var(--r-1); margin-right: 0.35rem; vertical-align: -0.1rem; }
+.im-legend .is-actual { background: var(--black); }
+.im-legend .is-forecast { background: var(--grey-300); }
+.im-legend .is-loss { background: var(--red-700); }
+.im-legend .is-cash { background: var(--red-600); height: 3px; }
 .im-grid th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--white); min-width: 15rem; white-space: normal; }
 .im-grid thead th:first-child { left: 0; z-index: 2; }
 .im-grid .is-f { color: var(--text-2); }

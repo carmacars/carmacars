@@ -97,7 +97,7 @@ export default function Cars() {
           sheet; sort and filters are two pills under it (six boxes used to take most of the screen before any car). */}
       <View style={s.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${W.when}: ${when}`} onPress={() => setSheet('dates')} style={({ pressed }) => [s.when, pressed && { backgroundColor: color.track }]} testID="fleet-dates-open">
-          <View style={{ flex: 1 }}><Text style={type.label}>{W.when}</Text><Text style={[type.body, { color: hasDates ? color.ink : color.muted }]} numberOfLines={1}>{when}</Text></View>
+          <View style={{ flex: 1 }}><Text style={type.label}>{W.when}</Text><Text style={[type.body, { color: hasDates ? color.ink : color.muted }]} numberOfLines={2}>{when}</Text></View>
           <Chevron />
         </Pressable>
         <View style={[s.barRow, { marginTop: space.sm }]}>

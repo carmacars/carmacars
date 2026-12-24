@@ -132,7 +132,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
         <View>
           <Button label={a.busy ? 'Working' : data.card ? `Pay ${$(o.total_cents)} with ${brand(data.card.brand)} ending ${data.card.last4}` : `Pay ${$(o.total_cents)} by card`} busy={!!a.busy} onPress={() => void run()} testID="extend-pay" />
           <Small><Text style={{ fontFamily: font.semi }}>New return: {at(o.new_return_at)}</Text>{data.per_day_cents && o.days > 0 && o.pricing !== 'short' ? ` (${o.days} ${o.days === 1 ? 'day' : 'days'} at ${$(data.per_day_cents)} a day: ${$(o.total_cents)})` : ''}</Small>
-          <Small style={{ color: color.muted }}>HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</Small>
+          <Small style={{ color: color.muted, marginBottom: space.md }}>HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</Small>
         </View>
       ) : null}
       <Button label="Another date and time" variant="outline" onPress={() => setAnother(!another)} testID="extend-custom" />

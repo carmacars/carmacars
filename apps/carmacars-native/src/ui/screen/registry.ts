@@ -9,6 +9,8 @@ import type { SNode } from '../../shared.ts';
 export interface ScreenCtx {
   /** The page shown, with its query ("/staff/tolls?bucket=unmatched"). */
   path: string;
+  /** The page's title, as the title bar shows it. */
+  title?: string;
   /** Opens a link as the site would: the same page with another query in place, another page as a new screen. */
   open(href: string): void;
   /** Loads the page again (after an action). */

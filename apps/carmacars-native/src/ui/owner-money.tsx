@@ -6,6 +6,8 @@ import { useAct, useApp, useLoad } from '@/app-state';
 import { cash, day, type OwnerMoney } from '@/logic/owner-money';
 import { BANKING, DEBIT_FORM, INVOICES, PAY_OFFLINE, PAYOUT_FORM, PAYOUT_WAITING, payoutStepRoute } from '../../../../web/src/features/app-words/owner-money.ts';
 import { useRouter } from 'expo-router';
+import { sureItIsYou } from '@/native';
+import type { Result } from '@/api/client';
 
 // The owner money screens' parts, as the site's portal kit draws them (components/portal-ui: tabs, stat cards with the number
 // roll, the bar chart, document rows, the timeline, the money rows, "More" disclosures; features/money/PayOffline). REQ-844.
@@ -295,7 +297,7 @@ function Mandate({ kind, m }: { kind: 'personal' | 'business'; m: OwnerMoney['vi
 }
 
 /** Where we pay you (PayoutForm): bank transfer or e-Transfer; submitPayoutAccount checks the numbers and words the errors. */
-function PayoutForm({ onSaved }: { onSaved: () => void }) {
+export function PayoutForm({ onSaved, save }: { onSaved: () => void; /** an Admin typing an owner's account saves through the Admin's own step */ save?: (p: Record<string, string>) => Promise<Result<'owner.payoutAccount'>> }) {
   const { api } = useApp();
   const a = useAct();
   const [done, setDone] = useState(false);
@@ -303,7 +305,8 @@ function PayoutForm({ onSaved }: { onSaved: () => void }) {
   const set = (k: keyof typeof p) => (v: string) => { setP({ ...p, [k]: v }); setDone(false); };
   const send = async () => {
     setDone(false);
-    const r = await a.act('payout', () => api.call('owner.payoutAccount', { body: p }));
+    if (!(await sureItIsYou('Confirm your new payout details'))) { a.setError('Not confirmed, so nothing was changed.'); return; }
+    const r = await a.act('payout', () => (save ? save(p) : api.call('owner.payoutAccount', { body: p })));
     if (r.ok) { setP({ ...p, account_no: '' }); setDone(true); onSaved(); }
   };
   const fe = a.fieldErrors;
@@ -317,7 +320,7 @@ function PayoutForm({ onSaved }: { onSaved: () => void }) {
         <>
           <Field label={PAYOUT_FORM.holder} value={p.account_holder} onChangeText={set('account_holder')} autoComplete="name" />
           <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}><Field label={PAYOUT_FORM.institution} value={p.institution_no} onChangeText={set('institution_no')} error={fe.institution_no} keyboardType="number-pad" maxLength={3} /></View>
+            <View style={{ flex: 1 }}><Field label="Institution no." accessibilityLabel={PAYOUT_FORM.institution} value={p.institution_no} onChangeText={set('institution_no')} error={fe.institution_no} keyboardType="number-pad" maxLength={3} /></View>
             <View style={{ flex: 1 }}><Field label={PAYOUT_FORM.transit} value={p.transit_no} onChangeText={set('transit_no')} error={fe.transit_no} keyboardType="number-pad" maxLength={5} /></View>
           </Row>
           <Field label={PAYOUT_FORM.account} value={p.account_no} onChangeText={set('account_no')} error={fe.account_no} keyboardType="number-pad" autoComplete="off" help={PAYOUT_FORM.accountHint} />
@@ -360,7 +363,7 @@ function DebitSetupForm({ kind, mandate, replace, holderName, onSaved }: { kind:
         <Small style={{ marginBottom: space.sm }}>{DEBIT_FORM.lead}</Small>
         <Field label={DEBIT_FORM.holder} value={bank.holder} onChangeText={set('holder')} autoComplete="name" />
         <Row style={{ alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}><Field label={DEBIT_FORM.institution} value={bank.institution} onChangeText={set('institution')} keyboardType="number-pad" maxLength={3} /></View>
+          <View style={{ flex: 1 }}><Field label="Institution no." accessibilityLabel={DEBIT_FORM.institution} value={bank.institution} onChangeText={set('institution')} keyboardType="number-pad" maxLength={3} /></View>
           <View style={{ flex: 1 }}><Field label={DEBIT_FORM.transit} value={bank.transit} onChangeText={set('transit')} keyboardType="number-pad" maxLength={5} /></View>
         </Row>
         <Field label={DEBIT_FORM.account} value={bank.account} onChangeText={set('account')} keyboardType="number-pad" autoComplete="off" maxLength={16} />

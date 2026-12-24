@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { plain } from '@/features/admin/words';
 import type { ReactNode } from 'react';
 import { PuIcon } from '@/components/portal-ui/icons';
 import { WaitTimer } from '@/components/portal-ui/WaitTimer';
@@ -31,7 +32,7 @@ export function NextUp({ task, lane, now, target, userId }: { task: Task | null;
       <span className="va-next__icon" aria-hidden="true"><PuIcon name={lane.icon} /></span>
       <div className="va-next__body">
         <h2 className="va-next__kicker" id="va-next-h">Next up: {lane.label.toLowerCase()}</h2>
-        <p className="va-next__title">{task.title}</p>
+        <p className="va-next__title">{plain(task.title)}</p>
         <p className="va-next__meta">
           {record && <span>{record}</span>}
           {task.renter_first_name && <span>{task.renter_first_name}</span>}

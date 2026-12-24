@@ -1,3 +1,4 @@
+import { LicenceScan } from '@/ui/licence-scan';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
@@ -240,6 +241,8 @@ export function DetailsForm({ number, d, onDone, then }: { number: string; d: De
   const err = (k: string) => errs[k] ?? a.fieldErrors[k];
   const set = (k: string) => (x: string) => setV((s) => ({ ...s, [k]: x }));
   const n = fields.length === 1;
+  // REQ-1322: the licence's own barcode fills the licence, the birth date and an address not given yet
+  const scanned = (x: Record<string, string>) => setV((s) => ({ ...s, ...(s.address_line1?.trim() ? Object.fromEntries(Object.entries(x).filter(([k]) => /^(licence_|date_)/.test(k))) : x) }));
   const submit = async () => {
     const vals = v.licence_issuer === 'OTHER' ? { ...v, licence_issuer: v.licence_country ?? '' } : v;
     const e = checkDetails(fields, vals);
@@ -252,6 +255,7 @@ export function DetailsForm({ number, d, onDone, then }: { number: string; d: De
     <View testID="complete-details">
       <P>{`Your rental agreement needs ${n ? 'this' : 'these'} before you ${then ?? 'sign or pay'}. Add ${n ? 'it' : 'them'} once; the agreement then shows ${n ? 'it' : 'them'}.`}</P>
       {Object.keys(d.known).length ? <Small style={{ marginBottom: space.sm }} >We filled in what you gave us last time. Check it is still right, then save.</Small> : null}
+      {fields.some((f) => f.name.startsWith('licence_')) ? <LicenceScan onRead={scanned} /> : null}
       {fields.map((f) => {
         if (f.input === 'address') return <AddressFields key={f.name} idp="pt-cd" value={v as unknown as AddressValue} onChange={(p) => setV((x) => ({ ...x, ...p }))} streetLabel="Home address" lookupLabel="Find your home address"
           errors={{ address_line1: err('address_line1'), city: err('city'), province: err('province'), postal_code: err('postal_code'), country: err('country') }} />;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { font, type } from '@/theme';
+import { font, type, TITLE } from '@/theme';
 import { Busy, Button, Failed, Field, Notice, P, Screen, Small } from '@/ui/kit';
 import { Dl, Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -27,7 +27,7 @@ export default function Cancel() {
   const toTrip = () => router.replace(`/trip/${number}` as never);
   if (c.mode === 'withdraw') return (
     <Screen testID="cancel-withdraw"><Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>Withdraw your request</Text>
+      <Text accessibilityRole="header" style={TITLE}>Withdraw your request</Text>
       <Section><P>This booking is not confirmed yet and no money has moved.</P><Withdraw number={number} onDone={toTrip} /></Section>
     </Screen>
   );
@@ -42,7 +42,7 @@ export default function Cancel() {
     <Screen testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
-      <Text accessibilityRole="header" style={type.h1}>Cancel booking</Text>
+      <Text accessibilityRole="header" style={TITLE}>Cancel booking</Text>
       <Section title="What you get back" testID="cancel-preview">
         {c.non_refundable ? <Notice tone="warn">This booking is non-refundable.</Notice> : null}
         {c.no_refund ? <Notice tone="warn">No refund applies.</Notice> : null}

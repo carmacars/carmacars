@@ -14,7 +14,7 @@ const toDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 const fromDay = (day: string, time = '12:00') => { const [y, m, d] = day.split('-').map(Number); const [hh, mm] = time.split(':').map(Number); return new Date(y!, m! - 1, d!, hh, mm); };
 
 /** A date ("2026-11-20") or a time ("10:00"), chosen with the system picker. The values are wall-clock: the server reads them as Toronto time. */
-export function WhenField({ label, mode, value, onChange, min, error, testID }: { label: string; mode: 'date' | 'time'; value: string; onChange: (v: string) => void; min?: string; error?: string | null; testID?: string }) {
+export function WhenField({ label, mode, value, onChange, min, error, testID, hideLabel }: { label: string; /** the page has its own words over the field: the label is for a screen reader only */ hideLabel?: boolean; mode: 'date' | 'time'; value: string; onChange: (v: string) => void; min?: string; error?: string | null; testID?: string }) {
   const [open, setOpen] = useState(false);
   const current = mode === 'date' ? (value ? fromDay(value) : min ? fromDay(min) : new Date()) : fromDay('2026-01-01', value || '10:00');
   const shown = !value ? 'Choose' : mode === 'date' ? fromDay(value).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }) : fromDay('2026-01-01', value).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
@@ -25,9 +25,9 @@ export function WhenField({ label, mode, value, onChange, min, error, testID }: 
   };
   return (
     <View style={{ flex: 1, marginBottom: space.md }}>
-      <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
+      {hideLabel ? null : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} onPress={press} style={[s.when, !!error && { borderColor: color.red }]}>
-        <Text style={[type.body, { color: value ? color.ink : color.muted }]}>{shown}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[type.body, { color: value ? color.ink : color.muted }]}>{shown}</Text>
       </Pressable>
       {error ? <Small style={{ color: color.red, marginTop: space.xs }}>{error}</Small> : null}
       {Platform.OS === 'ios' ? (

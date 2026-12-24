@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { color, space, type } from '@/theme';
+import { color, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
 import { Section } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -60,7 +60,7 @@ export default function CheckinVisit() {
   return (
     <Screen testID="renter-checkin" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>Check-in visit</Text>
+      <Text accessibilityRole="header" style={TITLE}>Check-in visit</Text>
       {!s.on ? <P style={{ color: color.muted }}>This rental has no check-in visits. They are for rentals of about a month or longer.</P> : <>
         <Section testID="checkin-line">
           {s.line ? <Text style={[type.h3, { marginBottom: space.sm }]}>{s.line}</Text> : null}

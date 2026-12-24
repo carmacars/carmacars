@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { Appear, Badge, Button, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
+import { Appear, Badge, Button, Field, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { CopyText } from './CopyText';
 import { Disclosure, MsgNotice, Pick, useStaff, useStaffRead, usePhotoUrl, when as whenAt, type Msg } from './_ui';
@@ -81,7 +81,6 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
     </View></Appear>);
   return (
     <View testID="social-queue" style={{ gap: space.sm }}>
-      <H2>Scheduled posts</H2>
       {d.meta.connected
         ? <View testID="sq-meta-on"><Small>Meta is connected: Facebook{d.meta.instagram ? ' and Instagram' : ''} posts go out by themselves at their time. TikTok is always posted by hand (its posting API needs TikTok&apos;s app review).</Small></View>
         : <View testID="sq-connect-meta"><Notice tone="info">
@@ -91,7 +90,7 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
       <View testID="sq-form" style={{ gap: space.xs, marginTop: space.sm }}>
         <Text style={type.label}>Schedule a post</Text>
         <Pick label="Where" value={form.channel} options={(Object.keys(CH) as Channel[]).map((c) => [c, CH[c]] as [Channel, string])} onChange={(c) => setForm({ ...form, channel: c })} testID="sq-channel" />
-        <Row><WhenField label="When" mode="date" value={form.day} onChange={(x) => setForm({ ...form, day: x })} testID="sq-when" /><WhenField label="Time" mode="time" value={form.time} onChange={(x) => setForm({ ...form, time: x })} /></Row>
+        <Row style={{ alignItems: 'flex-start' }}><WhenField label="When" mode="date" value={form.day} onChange={(x) => setForm({ ...form, day: x })} testID="sq-when" /><WhenField label="Time" mode="time" value={form.time} onChange={(x) => setForm({ ...form, time: x })} /></Row>
         <Pick label="Caption from a draft" value={form.draft} testID="sq-draft" onChange={(x) => setForm({ ...form, draft: x })}
           options={[['', 'None (write it below)'], ...d.drafts.map((x) => [x.id, `${x.day} · ${x.kind.replace(/_/g, ' ')}${x.car ? ` · ${x.car}` : ''}`] as [string, string])]} />
         <Pick label="Video" value={form.video} testID="sq-video" onChange={(x) => setForm({ ...form, video: x })}

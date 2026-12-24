@@ -156,7 +156,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
             <Text style={[type.body, { fontFamily: font.semi }]}>Keep Guide me on</Text>
             <Small>On the first page of a workflow, it offers to walk you through it.</Small>
           </View>
-          <Switch value={store.on} onValueChange={keepOn} accessibilityLabel="Keep Guide me on" trackColor={{ true: color.red, false: color.line }} testID="guide-me-keep" />
+          <Switch value={store.on} onValueChange={keepOn} accessibilityLabel="Keep Guide me on" trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} testID="guide-me-keep" />
         </View>
         {groups.here.length ? <><Text style={s.h}>On this page</Text><View testID="guide-me-here">{groups.here.map(item)}</View></> : null}
         {groups.rest.length ? <><Text style={s.h}>{groups.here.length ? 'Everything else' : 'Walk me through'}</Text><View testID="guide-me-all">{groups.rest.map(item)}</View></> : null}

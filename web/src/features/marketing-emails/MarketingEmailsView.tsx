@@ -1,4 +1,5 @@
 import { Badge, Card, Table, t } from '@/features/admin/ui';
+import { plain, sentence } from '@/features/admin/words';
 import { prefLabel } from '@/features/portal/pref-label';
 
 // Admin > Marketing > Email campaigns (migration 2490), and Sales > Marketing > Email campaigns read only: who is in the
@@ -48,7 +49,7 @@ export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
     <Card title="Sent in the last 7 days, by email" testId="mkt-report" tone={(d.report ?? []).some((r) => r.flag) ? 'warn' : undefined}>
       <p className="small muted">Every automated marketing email: rewards, offers and codes ending, the follow-up discounts, the weekly, new car and promo emails. A red flag means it should have sent and did not, with why.</p>
       <Table<ReportRow> rows={d.report ?? []} rowKey={(r) => r.code} sort={false} empty="No automated marketing email yet." cols={[
-        { key: 'subject', label: 'Email', render: (r) => <span>{r.flag ? <span data-testid={`mkt-flag-${r.code}`}><Badge s="failed">Not sending</Badge> </span> : null}{prefLabel(r.code, r.subject)}<br /><span className="xs muted">{r.timing ?? r.code}</span></span> },
+        { key: 'subject', label: 'Email', render: (r) => <span>{r.flag ? <span data-testid={`mkt-flag-${r.code}`}><Badge s="failed">Not sending</Badge> </span> : null}{sentence(prefLabel(r.code, r.subject))}<br /><span className="xs muted">{plain(r.timing ?? r.code)}</span></span> },
         { key: 'sent_7d', label: 'Sent', render: (r) => <span className="num">{n(r.sent_7d)}</span> },
         { key: 'made_7d', label: 'Made', render: (r) => <span className="num">{n(r.made_7d)}</span> },
         { key: 'waiting', label: 'Waiting', render: (r) => <span className="num">{n(r.waiting)}</span> },

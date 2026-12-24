@@ -28,7 +28,6 @@ export default function Saved() {
   return (
     <Screen onRefresh={fleet.reload} refreshing={fleet.loading} testID="saved-cars">
       <Stack.Screen options={{ title: W.savedH1 }} />
-      <Text accessibilityRole="header" style={type.d1}>{W.savedH1}</Text>
       <Text style={[type.lead, { marginBottom: space.lg }]}>{W.savedLead}</Text>
       <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{W.savedH1}</Text>
       {s.length ? grid(s, 'saved') : empty(W.savedEmpty)}

@@ -260,7 +260,6 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
   return (
     <Screen testID="apply">
       <Stack.Screen options={{ title: APPLY_PAGE.title }} />
-      <H1>{APPLY_PAGE.title}</H1>
       <Small style={{ marginBottom: space.sm }}>{APPLY_PAGE.lead}</Small>
       {start.resumed !== null ? <Notice testID="resumed">{APPLY_PAGE.resumed(start.resumed)}</Notice> : null}
       {expired ? <Notice tone="bad">{APPLY_PAGE.expired}</Notice> : null}
@@ -274,7 +273,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
             {i === at ? <Text style={[type.small, { color: color.ink, fontFamily: font.semi }]}>{i + 1}. {t}</Text> : null}
           </View>)))}
       </Row>
-      <Row style={{ justifyContent: 'space-between' }}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <H2 style={{ marginTop: 0, flex: 1 }}>{s.started ? STEPS[s.step] : APPLY.startTitle}</H2>
         {savedText ? <Small testID="autosave">{savedText}</Small> : null}
       </Row>

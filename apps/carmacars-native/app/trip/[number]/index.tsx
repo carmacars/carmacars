@@ -14,6 +14,8 @@ import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { AddToCalendar, Addons, DetailsForm, DriverLink, Protection, PushInvite, SecondaryForm } from '@/ui/renter/booking';
 import { DonePanel, TripMoment, useOnce } from '@/ui/renter/moments';
+import { OnTheRoad } from '@/ui/renter/on-the-road';
+import { useRateApp } from '@/ui/renter/rate-app';
 import { AccidentReport } from '../../account/incident';
 
 // One booking (the site's /account/bookings/[number]), section by section in the site's order: Do this next, the pickup
@@ -35,6 +37,7 @@ export default function TripScreen() {
   const confirmedFirst = useOnce(`cc-confirmed-${number}`, !!m?.confirmed);
   const doneFirst = useOnce(`cc-trip-done:${number}`, !!m?.done);
   const vaultFirst = useOnce(`cc-vault:${number}`, !!m?.vault);
+  useRateApp(doneFirst);
   if (v.loading) return <Busy label="Loading your trip" shape="cards" />;
   if (!v.data) return <Failed message={v.error ?? 'This trip could not be loaded.'} onRetry={v.reload} />;
   const b = v.data;
@@ -74,7 +77,7 @@ export default function TripScreen() {
       <NextPanel a={b.next} />
       {b.pickup_countdown ? (
         <View testID="pickup-block">
-          {b.pickup_countdown.on ? <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} /> : null}
+          {b.pickup_countdown.on ? <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} map={b.hero.tiles.find((t) => t.key === 'pickup')?.href} /> : null}
           <AddToCalendar number={b.number} c={b.pickup_countdown.calendar} site={config?.site_url ?? 'https://carmacars.ca'} />
         </View>
       ) : null}
@@ -84,6 +87,8 @@ export default function TripScreen() {
       <HeroCard h={b.hero}><Small style={{ marginTop: space.md }}>{b.hero.status.blurb}</Small></HeroCard>
       {Platform.OS === 'ios' && config?.wallet && b.wallet.apple ? <Button label="Add to Apple Wallet" variant="dark" onPress={() => void addToWallet()} busy={busy === 'wallet'} testID="add-to-wallet" /> : null}
       {Platform.OS === 'android' && b.wallet.google ? <Button label="Add to Google Wallet" variant="dark" onPress={() => void addToGoogleWallet()} busy={busy === 'gwallet'} testID="add-to-google-wallet" /> : null}
+
+      {b.status === 'on_rent' ? <OnTheRoad number={b.number} back={b.hero.tiles.find((t) => t.key === 'return')?.href ?? null} /> : null}
 
       {b.request_notice ? (
         <Appear><Notice title={REQUEST_TITLE}>{REQUEST_POINTS.map((p) => <P key={p}>{`• ${p}`}</P>)}</Notice></Appear>

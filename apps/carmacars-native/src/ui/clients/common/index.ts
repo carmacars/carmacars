@@ -3,6 +3,7 @@ import { Act, SaveForm } from './act';
 import { SortedBody, SortSelect, FocusRow, QuickRange, GetForm, RememberFilters, LiveWait, Countdown, GuideMeLink, PrintButton } from './misc';
 import { DateInput } from './date-input';
 import { InfoTip } from './info-tip';
+import { RefreshIn, ViewAsButton, ViewAsPicker } from './view-as';
 import { ContactButtons } from './contact';
 export { CarPick } from './car-pick';
 
@@ -21,7 +22,10 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/list-filters/RememberFilters.tsx#RememberFilters': RememberFilters,
   'features/phone/QuoButtons.tsx#ContactButtons': ContactButtons,
   'features/admin/shell/LiveWait.tsx#LiveWait': LiveWait,
-  'features/bookings-now/Countdown.tsx#Countdown': Countdown,
+  'features/bookings-now/DueCountdown.tsx#DueCountdown': Countdown,
   'features/guide-me/GuideMeLink.tsx#GuideMeLink': GuideMeLink,
-  'features/incident-cards/PrintButton.tsx#PrintButton': PrintButton
+  'components/PrintButton.tsx#PrintButton': PrintButton,
+  'features/live/realtime/LiveRefresh.tsx#RefreshIn': RefreshIn,
+  'features/admin/ViewAs.tsx#ViewAsButton': ViewAsButton,
+  'features/admin/ViewAs.tsx#ViewAsPicker': ViewAsPicker
 };

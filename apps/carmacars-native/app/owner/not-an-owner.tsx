@@ -21,7 +21,7 @@ export default function NotAnOwner() {
     <Screen onRefresh={p.reload} refreshing={p.refreshing} testID="no-access">
       {head}
       <H1>{NOT_OWNER.title}</H1>
-      <P>{NOT_OWNER.signedInAs} <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]} testID="no-access-email">{d.email}</Text>.</P>
+      <P>{NOT_OWNER.signedInAs} <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]} testID="no-access-email">{d.email}</Text></P>
       <Small style={{ marginBottom: space.md }}>{NOT_OWNER.text}</Small>
       {!d.owner ? <Button label={NOT_OWNER.apply} onPress={() => router.push('/list-your-car/apply' as never)} testID="no-access-apply" /> : null}
       {d.portals.length ? <><Small style={{ marginTop: space.md }}>{NOT_OWNER.portals}</Small>{d.portals.map((x) => <LinkText key={x.href} label={x.label} onPress={() => go(x.href)} />)}</> : null}

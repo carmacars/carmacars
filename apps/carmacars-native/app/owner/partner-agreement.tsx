@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { Stack } from 'expo-router';
-import { type } from '@/theme';
+import { type, TITLE } from '@/theme';
 import { Button, Notice, P, Screen } from '@/ui/kit';
 import { COMMON, DoneBox, Kicker, LoadFailed, Loading, OneDocSign, PARTNER, signedHow, useOpenDoc, useOwnerLoad, type OneDoc } from '@/ui/owner-docs';
 
@@ -19,13 +19,13 @@ export default function PartnerAgreement() {
       <Stack.Screen options={{ title: d.title }} />
       {doc.error ? <Notice tone="bad">{doc.error}</Notice> : null}
       {d.signed ? (<>
-        <Text accessibilityRole="header" style={type.h1}>{d.title}</Text>
+        <Text accessibilityRole="header" style={TITLE}>{d.title}</Text>
         <DoneBox title={COMMON.signed} body={`${signedHow(d.signed.method, d.signed.signed_at)}. ${COMMON.nothingElse}`} testID="partner-agreement-signed">
           {d.signed.document_id ? <Button label={COMMON.openSignedCopy} variant="outline" busy={doc.busy !== null} onPress={() => void doc.open(d.signed!.document_id!)} /> : null}
         </DoneBox>
       </>) : (<>
         <Kicker>{PARTNER.kicker(d.partner_number)}</Kicker>
-        <Text accessibilityRole="header" style={type.h1}>{d.title}</Text>
+        <Text accessibilityRole="header" style={TITLE}>{d.title}</Text>
         <P>{PARTNER.lead}</P>
         <OneDocSign d={d} signTitle={PARTNER.signTitle} onReload={q.reload} testID="partner-sign-box" />
       </>)}

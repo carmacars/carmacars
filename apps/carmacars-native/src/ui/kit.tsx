@@ -1,8 +1,8 @@
 import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
 import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
+import { btn, color, font, motion, radius, shadow, space, TITLE, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { MARK_SVG, PAGE_ENTER } from '@/shared';
 import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
@@ -101,7 +101,7 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   );
 }
 
-export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.sm }, style]}>{children}</Text>;
+export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[TITLE, style]}>{children}</Text>;
 export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg, marginBottom: space.sm }, style]}>{children}</Text>;
 export const H3 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h3, style]}>{children}</Text>;
 export const P = ({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) => <Text testID={testID} style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
@@ -158,9 +158,9 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
         style, { transform: press.pressed && ledge ? [...press.transform, { translateY: btn.ledge }] : press.transform }]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.pill, overflow: 'hidden' }]}>{ripple.draw(text)}</View>
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
-        <Text style={[type.button, { fontSize: variant === 'text' ? btn.fontSize.sm + 1 : btn.fontSize[size] }, { color: text, opacity: busy ? 0.85 : 1, textAlign: 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
+        <Text style={[type.button, { fontSize: variant === 'text' ? btn.fontSize.sm + 1 : btn.fontSize[size] }, { color: text, opacity: busy ? 0.85 : 1, textAlign: variant === 'text' ? 'left' : 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -287,19 +287,21 @@ export function Notice({ tone = 'info', children, title, testID }: { tone?: 'inf
 }
 
 /** A filter chip as iOS draws one: 34 pt, grey fill, no outline; black when chosen (REQ-998 design pass). Every chip row of the app uses it. */
-export const CHIP: ViewStyle = { maxWidth: '100%', minHeight: 34, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 0, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E5E5EA' };
+export const CHIP: ViewStyle = { maxWidth: '100%', minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 0, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E5E5EA' };
 export function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} hitSlop={6}
       style={[s.chip, on && { backgroundColor: color.black, borderColor: color.black }]}>
-      <Text style={[type.label, { color: on ? color.white : color.ink }]}>{label}</Text>
+      <Text style={[type.label, { color: on ? color.white : color.ink, flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
     </Pressable>
   );
 }
 export function Check({ label, on, onChange, error, testID }: { label: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string }) {
+  // the box stays level with the first line of its words at any text size (the app's text grows to 1.5 times, src/rn.js)
+  const line = (type.body.lineHeight ?? 25) * Math.min(1.5, Math.max(1, useWindowDimensions().fontScale || 1));
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={s.check}>
-      <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2.2} /></Svg> : null}</View>
+      <View style={[s.box, { marginTop: Math.max(0, (line - 26) / 2) }, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2.2} /></Svg> : null}</View>
       <View style={{ flexShrink: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
@@ -312,12 +314,13 @@ export const Wrap = ({ children, style }: { children: ReactNode; style?: StylePr
 export const Line = () => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md }} />;
 export const Pair = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 5 }}>
-    <Text style={[type.body, { color: color.muted, flexShrink: 1 }]}>{k}</Text>
-    <Text style={[type.body, { color: color.ink, fontFamily: strong ? font.displayHeavy : font.medium, textAlign: 'right', flexShrink: 1, fontVariant: ['tabular-nums'] }]}>{v}</Text>
+    <Text style={[type.body, { color: color.muted, flexShrink: 0, maxWidth: '45%' }]}>{k}</Text>
+    <Text style={[type.body, { color: color.ink, fontFamily: strong ? font.displayHeavy : font.medium, textAlign: 'right', flexShrink: 1, minWidth: 0, fontVariant: ['tabular-nums'] }]}>{v}</Text>
   </View>
 );
-export const Badge = ({ label, tone = 'dark' }: { label: string; tone?: 'dark' | 'red' | 'ok' | 'muted' }) => (
-  <View style={[s.badge, { backgroundColor: tone === 'red' ? color.red : tone === 'ok' ? color.ok : tone === 'muted' ? color.line : color.black }]}>
+/** mid: beside words in a row that centres its parts. */
+export const Badge = ({ label, tone = 'dark', mid }: { label: string; tone?: 'dark' | 'red' | 'ok' | 'muted'; mid?: boolean }) => (
+  <View style={[s.badge, mid && { alignSelf: 'center' }, { backgroundColor: tone === 'red' ? color.red : tone === 'ok' ? color.ok : tone === 'muted' ? color.line : color.black }]}>
     <Text style={{ fontSize: 12, fontFamily: font.semi, color: tone === 'muted' ? color.ink : color.white }}>{label}</Text>
   </View>
 );
@@ -378,8 +381,9 @@ const s = StyleSheet.create({
   pad: { padding: space.lg, paddingBottom: space.xxl },
   footer: { padding: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
   buttonSm: { marginBottom: 0 },
-  buttonText: { minHeight: 36, paddingHorizontal: 0, marginBottom: 0, alignSelf: 'flex-start' },
-  button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  buttonText: { paddingVertical: 0, minHeight: 36, paddingHorizontal: 0, marginBottom: 0, alignSelf: 'flex-start', flexShrink: 1 },
+  // a label on two lines keeps off the pill's border (REQ-1323)
+  button: { maxWidth: '100%', paddingVertical: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
   cardGrouped: { borderWidth: 0, borderRadius: 12, shadowOpacity: 0, elevation: 0 },
@@ -390,8 +394,8 @@ const s = StyleSheet.create({
   markText: { color: color.white, fontFamily: font.displayHeavy, fontSize: 13, lineHeight: 16 },
   chip: CHIP,
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
-  box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },
+  box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
+  badge: { alignSelf: 'flex-start', maxWidth: '100%', flexShrink: 1, paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },
   skCard: { borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
 
 });

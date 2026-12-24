@@ -39,7 +39,7 @@ import { failedAttemptState } from '@/features/money/money-panels';
 import { BookingFees, type Fees } from '@/features/money/BookingFees';
 import { ProtectionChange } from '@/features/protection/ProtectionChange';
 import type { ProtectionOptions } from '@/features/protection/model';
-import type { CardList } from '@/features/coverage/cards';
+import { cardName, type CardList } from '@/features/coverage/cards';
 import { storage } from '@/integrations/storage';
 import type { Bucket } from '@/integrations/storage/types';
 import { BookingEdit, type EditForm } from '@/features/money/BookingEdit';
@@ -243,7 +243,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // r35 (0890): card coverage or the Protection Plan, on an offer or an active booking
   // r41 (2540, 2541): Change protection, one control on the top card, the three options in a small dialog
   const protection = (on('overview') || on('money')) && notOwner && !['cancelled', 'declined', 'expired'].includes(b.status) ? await ops<ProtectionOptions>('protection_options', { booking: b.booking_number }, true).catch(none(null)) : null;
-  const protectionCards = protection?.may ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? []).filter((c) => c.is_active).map((c) => ({ id: c.id, label: `${c.issuer} ${c.card}` })) : [];
+  const protectionCards = protection?.may ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? []).filter((c) => c.is_active).map((c) => ({ id: c.id, label: cardName(c) })) : [];
   const pReq = protection?.request?.status === 'pending' ? protection.request : null;
   const protectionProof = pReq?.proof_bucket && pReq.proof_path ? await (await storage()).signedDownloadUrl(pReq.proof_bucket as Bucket, pReq.proof_path, 300).catch(() => null) : null;
   // r35a (1300 to 1304): the original request and its offers with the coverage card; an old offer loaded back (?revert=N);

@@ -56,7 +56,6 @@ export default function OwnerReview() {
       {title}
       <Button label={W.back} variant="ghost" onPress={() => open('/owner')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
       <Text style={[type.eyebrow, { color: color.red }]}>{W.kicker}</Text>
-      <Text accessibilityRole="header" style={type.h1}>{W.title}</Text>
       <Text style={[type.body, { color: color.muted, marginBottom: space.md }]}>{W.lead}</Text>
       <Appear>
         <Card>

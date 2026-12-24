@@ -29,7 +29,6 @@ export default function SignGovForms() {
     <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="gov-form-sign">
       <Stack.Screen options={{ title: GOV_SIGN.pageTitle }} />
       <Pressable accessibilityRole="link" onPress={() => open('/owner/documents#ow-forms')}><Kicker>{COMMON.documents}</Kicker></Pressable>
-      <Text accessibilityRole="header" style={type.h1}>{GOV_SIGN.pageTitle}</Text>
       <Small>{d.vehicle_name}{d.plate ? `, ${d.plate}` : ''}</Small>
       <P style={{ marginTop: space.sm }}>{d.summary || GOV_SIGN.lead}</P>
       {!d.due || d.forms.length === 0 ? <Card testID="gov-form-sign-none"><Text style={type.body}>{GOV_SIGN.none}</Text></Card> : (<>

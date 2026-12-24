@@ -380,7 +380,7 @@ const s = StyleSheet.create({
   today: { position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: color.red },
   partMark: { position: 'absolute', right: 0, bottom: 0, width: 0, height: 0, borderStyle: 'solid', borderRightWidth: 14, borderTopWidth: 14, borderRightColor: GREY[300], borderTopColor: 'transparent' },
   status: { minHeight: 20, fontFamily: font.text, fontSize: 14, lineHeight: 20, color: color.black, marginTop: space.md },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm, marginTop: space.lg },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm, marginTop: space.lg, marginBottom: space.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   legendT: { fontFamily: font.text, fontSize: 13, color: GREY[600] },
   key: { width: 16, height: 16, borderRadius: radius.badge },

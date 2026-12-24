@@ -6,7 +6,7 @@ import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
 import { VERIFY } from '@/logic/auth/shared-auth';
 import { color, font, space, type } from '@/theme';
-import { Appear, Busy, Button, H1, Notice, Screen } from '@/ui/kit';
+import { Appear, Busy, Button, Notice, Screen } from '@/ui/kit';
 
 // /verify, as the website (REQ-844): choose a signed PDF; the phone computes its SHA-256 (the file never leaves it) and
 // asks whether CarmaCars recorded it (the site's verifySha).
@@ -31,7 +31,6 @@ export default function Verify() {
     <Screen testID="verify">
       <Stack.Screen options={{ title: VERIFY.title }} />
       <Appear>
-        <H1>{VERIFY.title}</H1>
         <Text style={[type.lead, { marginBottom: space.lg }]}>{VERIFY.lead}</Text>
         <Text style={[type.label, { marginBottom: space.xs }]}>{VERIFY.label}</Text>
         <Button label="Choose a PDF" variant="outline" onPress={() => void pick()} disabled={busy} testID="verify-file" />

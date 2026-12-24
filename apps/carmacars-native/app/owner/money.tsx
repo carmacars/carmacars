@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { cash, day, dollars as dollarsOf, monthOf, type MonthToDate, type OwnerMoney } from '@/logic/owner-money';
 import { color, font, space, type } from '@/theme';
-import { Appear, Badge, Busy, Card, Failed, H1, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Badge, Busy, Card, Failed, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMoney, MoneyRow, More, Stat, Tabs } from '@/ui/owner-money';
 import { EXTRAS, FLEET_LEASE, INVOICES, LEDGER, MONEY, MTD, MTD_LINE } from '../../../../web/src/features/app-words/owner-money.ts';
 import { moneyLines, moneyNumbers, OWNER_LINKS, showOf, type MoneyKind } from '../../../../web/src/features/owner-money/ledger.ts';
@@ -29,7 +29,6 @@ export default function MoneyScreen() {
   return (
     <Screen onRefresh={m.reload} refreshing={m.refreshing} testID="owner-money">
       <Stack.Screen options={{ title: MONEY.title }} />
-      <H1>{MONEY.title}</H1>
       <PayoutWaitingBlock steps={home.payout_waiting_on} />
       {home.fleet_lease ? <FleetLeaseCard d={d} /> : null}
       <Wrap style={{ gap: space.md, marginBottom: space.md }}>

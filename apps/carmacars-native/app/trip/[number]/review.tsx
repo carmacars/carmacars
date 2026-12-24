@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Check, Chip, Failed, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
 import { Section, Vh } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -123,7 +123,7 @@ export default function Review() {
     <Screen testID="review" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
-      <Text accessibilityRole="header" style={type.h1}>Review your rental</Text>
+      <Text accessibilityRole="header" style={TITLE}>Review your rental</Text>
       {r.helper ? <Section title="Review us on Google" testID="review-helper-card"><Helper number={number} r={r} onDone={forgetTrip} /></Section> : null}
       {r.helper ? <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Or review on our site</Text> : null}
       <Section testID="review-mine">

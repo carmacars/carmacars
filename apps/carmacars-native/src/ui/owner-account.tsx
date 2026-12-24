@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import { type PrefState } from '@/shared';
 import type { GBlock, GuideFig, Inline } from '@/logic/owner-account';
 import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Button, Card, Check, Chip, Field, H2, Notice, Row, Small } from '@/ui/kit';
+import { Appear, Button, Card, Check, Chip, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { noTags } from '../../../../web/src/features/portal/pref-label.ts';
+import { OWNER_ACCOUNT_TABS } from '../../../../web/src/features/owner/menu.ts';
 import { dayClockTo } from '../../../../web/src/lib/clock.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
 import { ADDRESS, NOTICES, PREFS } from '../../../../web/src/features/app-words/owner-account.ts';
@@ -20,6 +21,15 @@ type Msg = { ok: boolean; text: string } | null;
 export const Said = ({ msg }: { msg: Msg }) => (msg ? <Appear><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></Appear> : null);
 /** A card's heading, as the site's d4 card titles. */
 export const CardTitle = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{children}</Text>;
+
+/** Account's three tabs, on Account and on Banking (REQ-1323). */
+export function AccountTabs({ current, counts, onPick }: { current: string; counts: Record<string, number>; onPick: (key: string) => void }) {
+  return (
+    <Wrap style={{ marginBottom: space.lg }}>
+      {OWNER_ACCOUNT_TABS.map((t) => <Chip key={t.key} label={counts[t.key] ? `${t.label} (${counts[t.key]})` : t.label} on={current === t.key} onPress={() => onPick(t.key)} testID={`account-tab-${t.key}`} />)}
+    </Wrap>
+  );
+}
 
 /** A radio row with a title and a line under it (the site's .option). */
 export function Option({ title, body, on, onPress, disabled, testID }: { title: string; body?: string; on: boolean; onPress: () => void; disabled?: boolean; testID?: string }) {
@@ -127,7 +137,7 @@ export function AddressLookup({ onParts, label = ADDRESS.lookup, hint = ADDRESS.
   };
   return (
     <View testID={testID}>
-      <Field label={label} value={q} onChangeText={search} placeholder={ADDRESS.lookupPlaceholder} autoComplete="off" autoCorrect={false} help={hint} />
+      <Field label={label} value={q} onChangeText={search} placeholder="Street address" autoComplete="off" autoCorrect={false} help={hint} />
       {items.length ? (
         <Appear style={s.lookup}>
           {items.map((it) => <Pressable key={it.id} accessibilityRole="button" onPress={() => choose(it)} style={s.lookupRow}><Text style={type.body}>{it.label}</Text></Pressable>)}
@@ -150,7 +160,11 @@ export function Rich({ inl, style }: { inl: Inline[]; style?: StyleProp<TextStyl
     </Text>
   );
 }
-const Num = ({ n }: { n: string }) => <View style={s.num}><Text style={s.numText}>{n}</Text></View>;
+const Num = ({ n }: { n: string }) => {
+  // REQ-1323: the circle follows the first line when the phone's text is larger
+  const grow = (Math.min(useWindowDimensions().fontScale, 1.5) - 1) * type.body.lineHeight / 2;
+  return <View style={[s.num, { marginTop: 1 + grow }]}><Text style={s.numText}>{n}</Text></View>;
+};
 
 /** A screenshot in its frame (a phone, or a browser bar with the address), its highlight boxes and numbered pins. */
 export function GuideFigure({ fig, site }: { fig: GuideFig; site: string }) {

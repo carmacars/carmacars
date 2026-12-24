@@ -38,8 +38,9 @@ export function Select({ label, value, options, onChange, testID, help, placehol
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
-        style={{ minHeight: 48, borderRadius: radius.sm, borderWidth: 1.5, borderColor: open ? color.ink : color.line, backgroundColor: color.field, paddingHorizontal: space.md, justifyContent: 'center' }}>
-        <Text style={[type.body, { color: shown ? color.ink : color.muted }]}>{shown ?? placeholder}  ▾</Text>
+        style={{ minHeight: 48, borderRadius: radius.sm, borderWidth: 1.5, borderColor: open ? color.ink : color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Text style={[type.body, { flex: 1, color: shown ? color.ink : color.muted }]}>{shown ?? placeholder}</Text>
+        <Text style={[type.body, { color: color.muted }]}>▾</Text>
       </Pressable>
       {open ? (
         <Appear><Wrap style={{ marginTop: space.sm }}>

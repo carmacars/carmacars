@@ -214,7 +214,7 @@ export function CarCardView({ car, index = 0 }: { car: CarCard; index?: number }
               <Pair k={CARS.rentalCharges} v={car.month.rental} />
             </View>
           ) : null}
-          {car.next ? <Pair k={car.next.lead} v={car.next.when} /> : car.noNext ? <Small>{CARS.noneComing}</Small> : null}
+          {car.next ? <Pair k={car.next.lead} v={car.next.when.replace(/,? 20\d\d/, '')} /> : car.noNext ? <Small>{CARS.noneComing}</Small> : null}
           {car.km.map((k) => <Small key={k}>{k}</Small>)}
           {car.step ? (
             <View style={{ marginTop: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: car.step.mine ? color.redSoft : color.field }}>
@@ -260,11 +260,11 @@ export function ComingList({ rows, testID }: { rows: ComingView[]; testID?: stri
       {rows.map((b, i) => (
         <View key={b.id} style={{ paddingVertical: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: color.line }}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{b.date} · {b.title}</Text>
               <Small>{b.range}</Small>
             </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+            <View style={{ alignItems: 'flex-end', gap: 4, maxWidth: '45%' }}>
               {b.amount ? <Text style={type.body}>{b.amount}</Text> : null}
               <Badge label={b.now ? HOME.onRentNow : b.status} tone={b.now ? 'red' : 'muted'} />
             </View>
@@ -486,8 +486,8 @@ export function Timeline({ t }: { t: TimelineView }) {
   return (
     <Card testID="owner-timeline">
       <Text style={type.h3}>{t.title}</Text>
-      <View style={{ marginTop: space.sm, height: 14 }}>
-        {t.weeks.map((w) => <Text key={w.label} style={[type.small, { fontSize: 10, position: 'absolute', left: `${w.left}%` }]}>{w.label}</Text>)}
+      <View style={{ marginTop: space.sm, height: 18 }}>
+        {t.weeks.map((w) => <Text key={w.label} maxFontSizeMultiplier={1} style={[type.small, { fontSize: 10, position: 'absolute', left: `${w.left}%` }]}>{w.label}</Text>)}
       </View>
       {t.rows.map((r) => (
         <View key={r.vehicle_id} style={{ marginTop: space.sm }}>

@@ -37,7 +37,7 @@ function Group({ title, items, open, testPrefix }: { title: string; items: Array
       <View style={s.box}>
         {items.map(([label, path], i) => (
           <Pressable key={path} accessibilityRole="link" onPress={() => open(path)} style={({ pressed }) => [s.row, i > 0 && s.sep, pressed && { backgroundColor: color.field }]} testID={`${testPrefix}${path.slice(1).replace(/[/?=&]/g, '-')}`}>
-            <Text style={s.rowT} numberOfLines={1}>{label}</Text>
+            <Text style={s.rowT} numberOfLines={2}>{label}</Text>
             <Icon name="next" size={18} tint={QUIET} />
           </Pressable>
         ))}
@@ -60,7 +60,7 @@ function PreviewGroup() {
             onPress={async () => { setErr(null); setBusy(d.key); const e = await startPreview(d.key); setBusy(null); if (e) setErr(e); }}
             style={({ pressed }) => [s.row, i > 0 && s.sep, pressed && { backgroundColor: color.field }]} testID={`preview-${d.key}`}>
             <View style={{ flex: 1, paddingVertical: 8 }}>
-              <Text style={s.rowT} numberOfLines={1}>{d.label}</Text>
+              <Text style={s.rowT} numberOfLines={2}>{d.label}</Text>
               <Text style={s.rowH} numberOfLines={1}>{busy === d.key ? 'Opening...' : d.hint}</Text>
             </View>
             <Icon name="next" size={18} tint={QUIET} />

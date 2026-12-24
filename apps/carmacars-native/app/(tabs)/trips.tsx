@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useAct, useApp, useLoad } from '@/app-state';
+import { keepAhead, useAct, useApp, useLoad } from '@/app-state';
 import type { HomeView, TripRow } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
@@ -25,6 +25,15 @@ export default function Trips() {
   const seen = useAct();
   const [pastOpen, setPastOpen] = useState(false);
   const [numbersOpen, setNumbersOpen] = useState(false);
+  // REQ-1321: the nearest trip and its incident card are kept on the phone for a place with no signal
+  const near = home.data?.hero?.number ?? null;
+  const card = home.data?.incident ?? null;
+  useEffect(() => {
+    if (near) void keepAhead(`renter.booking:${near}`, () => api.call('renter.booking', { params: { number: near } }));
+    if (card === null) return;
+    const b = new URLSearchParams(card.split('?')[1] ?? '').get('b') ?? '';
+    for (const x of new Set(['', b])) void keepAhead(`account:incident:${x}`, () => api.call('account.incident', { query: x ? { b: x } : {} }));
+  }, [api, near, card]);
   if (!session) return <Screen><Empty title="Your trips live here" body="Sign in to see your bookings, sign your agreement, pay and check in." action={<Button label="Sign in" onPress={() => router.push('/sign-in')} />} /></Screen>;
   if (home.loading) return <Busy label="Loading your trips" shape="cards" />;
   if (!home.data) return <Failed message={home.error ?? 'Your trips could not be loaded.'} onRetry={home.reload} />;

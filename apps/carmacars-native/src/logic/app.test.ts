@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sitePath, targetFor } from './links.ts';
-import { LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
+import { isSensitive, LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
 import { cancelled, createRequest, getRequest, none } from './passkey.ts';
 import { addDays, ago, carName, daysBetween, money, torontoDay, when } from './format.ts';
 import { mustChoosePortal, onlyPortal, tabsFor } from './roles.ts';
@@ -68,6 +68,8 @@ test('app lock: locks after five minutes away and at a cold start, only when it 
   assert.equal(onUnlocked(away(LOCK_AFTER_MS)).locked, false);
   // still locked when the app is opened again without unlocking
   assert.equal(onForeground(lock({ locked: true }), t).locked, true);
+  // REQ-1323: money that leaves asks for the face at that moment, through an assistant's door too
+  assert.deepEqual([isSensitive('payout_approve'), isSensitive('common.va', { action: 'refund_issue' }), isSensitive('common.va', { action: 'task_done' }), isSensitive('lead_claim')], [true, true, false, false]);
 });
 
 test('passkeys: the phone is asked for a key bound to the site, kept on the phone, with the screen lock', () => {

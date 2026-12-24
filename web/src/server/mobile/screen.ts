@@ -3,6 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from '@/lib/env';
 import { Fragment, Suspense, isValidElement, type ReactNode } from 'react';
 import type { ScreenDoc, SNode } from '@/features/mobile-api/screen';
+import { screenStyle } from '@/features/mobile-api/screen-style';
+import { SECTIONS } from '@/app/admin/settings/sections';
 import { createElement } from 'react';
 import { SCREEN_LAYOUTS, SCREEN_PAGES } from './screen-pages';
 import { withScreenPath } from './context';
@@ -75,11 +77,12 @@ export function htmlNodes(html: string): SNode[] {
   }
   return root.kids;
 }
-/** HTML attributes the app reads; the rest (style, event handlers, aria noise) stays on the web. */
+/** HTML attributes the app reads; the rest (event handlers, aria noise) stays on the web. A style
+ *  goes as the few plain values the app draws (screenStyle). */
 const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-count', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
 /** An icon's drawing (REQ-844: the app draws the site's inline SVG icons with react-native-svg). */
-const SVG_TAGS = new Set(['svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'ellipse']);
-const SVG_KEEP = ['viewBox', 'd', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillRule', 'clipRule', 'points', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity'] as const;
+const SVG_TAGS = new Set(['svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'ellipse', 'text', 'tspan']);
+const SVG_KEEP = ['viewBox', 'd', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillRule', 'clipRule', 'points', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity', 'textAnchor', 'fontSize', 'dx', 'dy', 'strokeDasharray', 'preserveAspectRatio'] as const;
 const MAX_NODES = 40_000;
 
 type Ref = { $$typeof?: symbol; $$id?: string; name?: string };
@@ -156,6 +159,7 @@ export async function walk(node: ReactNode | Promise<ReactNode>, st: { n: number
       const x = props[k];
       if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') (n.a ??= {})[k] = x;
     }
+    if (props.style && !SVG_TAGS.has(type)) { const st1 = screenStyle(props.style); if (st1) (n.a ??= {}).style = st1; }
     if (type === 'input' || type === 'textarea' || type === 'select') {
       const dv = props.defaultValue ?? props.value;
       if (dv !== undefined && dv !== null) (n.a ??= {}).value = String(dv);
@@ -263,7 +267,9 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   for (const [k, v] of u.searchParams) { const was = sp[k]; sp[k] = was === undefined ? v : Array.isArray(was) ? [...was, v] : [was, v]; }
   const mod = await SCREEN_PAGES[m.key]!();
   const meta = (mod as { metadata?: { title?: unknown } }).metadata;
-  const title = typeof meta?.title === 'string' ? meta.title.replace(/\s*[|·-]\s*CarmaCars.*$/, '') : typeof (meta?.title as { absolute?: unknown })?.absolute === 'string' ? String((meta!.title as { absolute: string }).absolute) : '';
+  // every settings page shares one title on the web ("Settings"): the app's title bar names the section
+  const section = m.key === '/admin/settings/[section]' ? SECTIONS.find(([k]) => k === m.params.section)?.[1] : undefined;
+  const title = section ? section : typeof meta?.title === 'string' ? meta.title.replace(/\s*[|·-]\s*CarmaCars.*$/, '') : typeof (meta?.title as { absolute?: unknown })?.absolute === 'string' ? String((meta!.title as { absolute: string }).absolute) : '';
   const Page = mod.default as (p: { params: Promise<Record<string, string | string[]>>; searchParams: Promise<typeof sp> }) => ReactNode | Promise<ReactNode>;
   const params = Promise.resolve(m.params);
   // the page inside its portal's frames (layout.tsx), as the site sends it: the frame's gates, cards and menu come too.

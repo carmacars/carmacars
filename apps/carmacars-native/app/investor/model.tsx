@@ -27,7 +27,6 @@ export default function InvestorModel() {
     <Screen testID="investor-model" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: MODEL.title }} />
       <Text style={[type.eyebrow, { color: color.red }]}>{MODEL.eyebrow}</Text>
-      <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{MODEL.title}</Text>
       <Small style={{ marginBottom: space.md }}>{MODEL.lead}</Small>
       <Button label={MODEL.excel} onPress={() => void file.open(FILE_PATHS.model('excel', reinvest))} busy={file.busy === FILE_PATHS.model('excel', reinvest)} testID="model-excel" />
       <Button label={MODEL.pdf} variant="outline" onPress={() => void file.open(FILE_PATHS.model('pdf', reinvest))} busy={file.busy === FILE_PATHS.model('pdf', reinvest)} testID="model-pdf" />

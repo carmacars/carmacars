@@ -24,7 +24,7 @@ export default function Profile() {
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-profile">
       <Stack.Screen options={{ title: 'Account' }} />
-      <Head title="Account" purpose="Your details, sign-in, card on file and drivers." />
+      <Head purpose="Your details, sign-in, card on file and drivers." />
       <AccountTabs on="profile" />
       {r.loading ? <Busy label="Loading your account" shape="cards" /> : !p ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         <Section title="You">

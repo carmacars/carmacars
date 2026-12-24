@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { plain } from '@/features/admin/words';
 import { Act } from '@/features/admin/Act';
 import { DocumentReview } from '@/features/admin/DocumentReview';
 import { InsurerBulk, InsurerConfirm } from '@/features/admin/InsurerConfirm';
@@ -137,18 +138,18 @@ function Line({ l }: { l: PromptLine }) {
   return 'one' in l ? (
     <li className={`gd-item gd-item--p${l.one.priority}`} data-testid={`prompt-${l.key}`} data-kind={l.one.kind}>
       <span className="gd-when">{WHEN[l.one.priority]}</span>
-      <span className="gd-text"><b className="gd-title">{l.one.title}</b>{l.one.why && <span className="gd-why">{l.one.why}</span>}</span>
+      <span className="gd-text"><b className="gd-title">{plain(l.one.title)}</b>{l.one.why && <span className="gd-why">{l.one.why}</span>}</span>
       <span className="gd-act"><Control p={l.one} /></span>
     </li>) : (
     <li className={`gd-item gd-item--p${l.priority}`} data-testid={`prompt-${l.key}`} data-kind={l.items[0]!.kind} data-count={l.items.length}>
       <span className="gd-when">{WHEN[l.priority]}</span>
-      <span className="gd-text"><b className="gd-title">{l.title}</b>{l.items[0]!.why && <span className="gd-why">{l.items[0]!.why}</span>}</span>
+      <span className="gd-text"><b className="gd-title">{plain(l.title)}</b>{l.items[0]!.why && <span className="gd-why">{l.items[0]!.why}</span>}</span>
       <span className="gd-act">
         <Pop label="Show the list" title={l.title} wide testId={`${l.key}-open`}>
           <ol className="gd-list gd-list--inner">
             {l.items.map((p) => (
               <li key={p.key} className="gd-item gd-item--inner" data-testid={`prompt-${p.key}`} data-kind={p.kind}>
-                <span className="gd-text"><span className="gd-title">{p.title}</span>{p.why && <span className="gd-why">{p.why}</span>}</span>
+                <span className="gd-text"><span className="gd-title">{plain(p.title)}</span>{p.why && <span className="gd-why">{p.why}</span>}</span>
                 <span className="gd-act"><Control p={p} /></span>
               </li>))}
           </ol>

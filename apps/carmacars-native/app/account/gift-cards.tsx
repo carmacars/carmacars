@@ -29,13 +29,13 @@ export default function GiftCards() {
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-gift-cards">
       <Stack.Screen options={{ title: 'Gift cards' }} />
-      <Head title="Gift cards" purpose="Your balance is used before your card when you sign and pay. It never pays the deposit."
+      <Head purpose="Your balance is used before your card when you sign and pay. It never pays the deposit."
         action={<Button label="Give a gift card" variant="outline" onPress={() => open('/gift-cards')} style={{ minHeight: 40 }} />} />
       {r.loading ? <Busy label="Loading your gift cards" /> : !r.data ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         <Section testID="gift-balance">
           <Text style={[type.eyebrow, { color: color.red }]}>Balance</Text>
           <Text style={[type.d1, { fontVariant: ['tabular-nums'], marginBottom: space.md }]}>{cents(r.data.balance_cents)}</Text>
-          <Field label="Add a gift card code" value={code} onChangeText={(v) => { setCode(v); setMsg(null); }} placeholder="CCGC-XXXX-XXXX-XXXX" autoCapitalize="characters" autoCorrect={false}
+          <Field label="Add a gift card code" value={code} onChangeText={(v) => { setCode(v); setMsg(null); }} placeholder="CCGC-..." autoCapitalize="characters" autoCorrect={false}
             autoComplete="off" returnKeyType="done" onSubmitEditing={() => { if (code.trim()) void claim(); }} testID="gift-claim-code" />
           <Button label={busy === 'claim' ? 'Adding' : 'Add'} onPress={() => void claim()} busy={busy === 'claim'} disabled={!code.trim()} hint={!code.trim() ? 'Type the code from your gift card email first.' : undefined} testID="gift-claim" />
           {!busy && !code.trim() ? <Small>Type the code from your gift card email first.</Small> : null}

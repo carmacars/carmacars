@@ -36,7 +36,7 @@ export default function Rewards() {
   if (!r.data) return <Screen><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
   const w = r.data.rewards;
   if (!w.enabled || !w.renter) return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-rewards"><Stack.Screen options={{ title: 'Rewards' }} /><Head title="Rewards" purpose="Points on every rental." />
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-rewards"><Stack.Screen options={{ title: 'Rewards' }} /><Head purpose="Points on every rental." />
       <Section><Text style={type.body}>{w.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</Text></Section>
       {/* REQ-1253 (Abbas, Dec 16): the game plays whether or not the points account exists yet or rewards are paused */}
       {r.data.game ? <RewardsGameClient p={{ portal: 'renter', initial: r.data.game }} ctx={{ open, reload: r.reload, path: '/account/rewards' }} /> : null}</Screen>);
@@ -46,7 +46,7 @@ export default function Rewards() {
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-rewards">
       <Stack.Screen options={{ title: 'Rewards' }} />
-      <Head title="Rewards" purpose="Points on every rental, off your next rental charge. Earn more to reach Gold, Platinum and Black."
+      <Head purpose="Points on every rental, off your next rental charge. Earn more to reach Gold, Platinum and Black."
         action={<Button variant="outline" label="Gift cards" onPress={() => open('/account/gift-cards')} testID="rewards-gift-cards" />} />
       {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <Button variant="dark" label="Add my Rewards card to Apple Wallet" busy={a.busy === 'wallet'} onPress={() => void addCard()} testID="rewards-wallet" /> : null}
       {wallet ? <View style={{ marginBottom: space.md }}><Say tone="bad">{wallet}</Say></View> : null}

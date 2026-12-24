@@ -22,7 +22,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const cars = await carThumbs(user.id, data.vehicles.map((v) => v.id));
   return (
     <>
-      <PageHead title="Calendar" kicker="Drag a booking to move it or its right edge to resize; double-click a row for a new block. Tap a bar for its details." />
+      <PageHead title="Calendar" kicker="Tap a bar for its details." />
       <Suspense><AvailabilityView data={avail.d} error={avail.e} from={av.af} to={av.at} base="/admin" canOffer /></Suspense>
       <Suspense><MasterCalendar initial={data} cars={cars} /></Suspense>
     </>

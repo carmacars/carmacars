@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
+import { stop } from '@/features/admin/words';
 import { door } from '@/server/door';
 import data from '@/features/investor/updates-data.json';
 import './townhall.css';
@@ -68,7 +69,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
     </Card>}
     {/* 5263 (REQ-156): the list fills itself from the call; Correct only fixes a mistake */}
     {v.admin && v.mark && <Card title="Attendance" testId="townhall-mark">
-      <p className="small muted" data-testid="townhall-mark-how">{v.mark.meeting_at ? `The townhall of ${when(v.mark.meeting_at)}. ` : 'No townhall yet. '}
+      <p className="small muted" data-testid="townhall-mark-how">{v.mark.meeting_at ? `${stop(`The townhall of ${when(v.mark.meeting_at)}`)} ` : 'No townhall yet. '}
         {v.mark.from_call ? `Filled from the call (${v.mark.call_minutes ?? 0} minutes): being in it for ${Math.round((v.mark.share_bps ?? 5000) / 100)}% of it counts as there.` : 'Filled from the call once it starts.'} Change the share in Program settings.</p>
       <ul className="small th-attend">{v.mark.people.map((p) => <li key={p.user_id} data-testid={`townhall-mark-${p.user_id}`}><b>{p.name}</b>: {attendWords(p, !!v.mark!.from_call)}{' '}
         <Act ops action="townhall_mark" payload={{ user_id: p.user_id, present: !p.present, meeting_at: v.mark!.meeting_at }} label="Correct" variant="quiet" title={`Correct ${p.name}'s attendance`}

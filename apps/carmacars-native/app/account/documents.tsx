@@ -28,7 +28,7 @@ export default function Documents() {
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-documents">
       <Stack.Screen options={{ title: 'Your documents' }} />
-      <Head title="Your documents" purpose="Your rental agreements, receipts, statements and the photos you uploaded." />
+      <Head purpose="Your rental agreements, receipts, statements and the photos you uploaded." />
       {r.loading ? <Busy label="Loading your documents" /> : !r.data ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         {r.data.reports.length > 0 ? (
           <Section title="Photo reports" testID="photo-reports">

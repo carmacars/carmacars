@@ -22,7 +22,6 @@ export default function Statement() {
   return (
     <Screen testID="statement" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: STATEMENT.title(month) }} />
-      <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.sm }]}>{STATEMENT.title(month)}</Text>
       <Button label={STATEMENT.pdf} variant="outline" onPress={() => void file.open(FILE_PATHS.statement(id))} busy={!!file.busy} testID="statement-pdf" />
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}
       <Panel>

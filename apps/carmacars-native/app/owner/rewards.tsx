@@ -6,9 +6,10 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { dollars, fmtDay, pct } from '@/logic/owner-money';
 import { color, font, motion, radius, space, type } from '@/theme';
-import { Appear, Badge, Busy, Button, Card, Chip, Empty, Field, H1, Notice, Row, Screen, Small, Wrap, useReducedMotion } from '@/ui/kit';
+import { Appear, Badge, Busy, Button, Card, Chip, Empty, Field, Notice, Row, Screen, Small, Wrap, useReducedMotion } from '@/ui/kit';
 import { FadeRow } from '@/ui/fade-row';
 import { More, Purpose } from '@/ui/owner-money';
+import { breakable } from '@/ui/account/parts';
 // build once (REQ-791): the same game card, with the 11 games, as the renter and staff Rewards
 import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
 import { REWARD_ACTIONS, REWARDS, SHIRT_SIZES } from '../../../../web/src/features/app-words/owner-money.ts';
@@ -47,7 +48,7 @@ export default function RewardsScreen() {
     return <Screen testID="or-error"><Stack.Screen options={{ title: REWARDS.title }} /><Empty title={REWARDS.errorTitle} body={REWARDS.errorBody} action={<Button label="Try again" variant="outline" onPress={reload} />} /></Screen>;
   }
   const d = r.data;
-  if (!d.on) return <Screen testID="or-off"><Stack.Screen options={{ title: REWARDS.title }} /><H1>{REWARDS.title}</H1><Card><Text style={type.body}>{d.why ?? REWARDS.off}</Text></Card>
+  if (!d.on) return <Screen testID="or-off"><Stack.Screen options={{ title: REWARDS.title }} /><Card><Text style={type.body}>{d.why ?? REWARDS.off}</Text></Card>
     {/* REQ-1253: the game plays even where the owner rewards are off */}
     {x.data?.game ? <RewardsGameClient p={{ portal: 'owner', initial: x.data.game as never }} ctx={{ open, reload: x.reload, path: '/owner/rewards' }} /> : null}</Screen>;
   const v = x.data?.view;
@@ -55,7 +56,6 @@ export default function RewardsScreen() {
   return (
     <Screen onRefresh={reload} refreshing={r.refreshing || x.refreshing} testID="owner-rewards">
       <Stack.Screen options={{ title: REWARDS.title }} />
-      <H1>{REWARDS.title}</H1>
       {v ? <Purpose>{v.headline}</Purpose> : null}
       {x.data?.game ? <RewardsGameClient p={{ portal: 'owner', initial: x.data.game as never }} ctx={{ open, reload: x.reload, path: '/owner/rewards' }} /> : null}
 
@@ -146,7 +146,7 @@ function Code({ label, value, share, copy, testID }: { label: string; value: str
   return (
     <View style={s.code}>
       <Text style={type.label}>{label}</Text>
-      <Text selectable style={[type.h3, { fontFamily: font.displayHeavy, letterSpacing: 0.5 }]} testID={testID}>{value}</Text>
+      <Text selectable={breakable(value) === value} style={[type.h3, { fontFamily: font.displayHeavy, letterSpacing: 0.5 }]} testID={testID}>{breakable(value)}</Text>
       <Text accessibilityRole="button" style={{ color: color.red, fontFamily: font.semi, paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }} onPress={() => void Share.share({ message: share ?? value }).catch(() => undefined)}>{copy}</Text>
     </View>
   );

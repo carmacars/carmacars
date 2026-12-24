@@ -5,7 +5,7 @@ import { useApp } from '@/app-state';
 import { CHOOSE_PORTAL as W, orderCards, PORTAL_ICON, portalCard, portalsFor } from '@/logic/auth/shared-auth';
 import { homeTab, onlyPortal } from '@/logic/roles';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, Empty, H1, Notice, Screen } from '@/ui/kit';
+import { Appear, Badge, Button, Card, Empty, Notice, Screen } from '@/ui/kit';
 import { choosePortal, useChosenPortal } from '@/ui/auth/portal-choice';
 import { InlineLink } from '@/ui/auth/parts';
 import { Icon } from '@/ui/icons';
@@ -34,7 +34,6 @@ export default function ChoosePortal() {
       <Appear>
         <View style={s.brand}><Image source={require('../../assets/icon.png')} style={s.mark} accessibilityIgnoresInvertColors /><Text style={[type.h2, { marginTop: 0 }]}>CarmaCars</Text></View>
         {password === '1' ? <Notice tone="ok" title={W.passwordSaved}>{W.passwordSavedBody}</Notice> : null}
-        <H1>{W.title}</H1>
         <Text style={[type.body, { color: color.muted, marginBottom: space.lg }]}>{W.signedInAs} <Text style={{ fontFamily: font.semi, color: color.ink }} testID="account-email">{me.user.email || me.user.phone}</Text></Text>
       </Appear>
       <View testID="choose-portal">

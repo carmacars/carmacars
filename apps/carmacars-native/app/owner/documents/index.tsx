@@ -29,7 +29,6 @@ export default function OwnerDocuments() {
   return (
     <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-documents">
       <Stack.Screen options={{ title: DOCS.title }} />
-      <Text accessibilityRole="header" style={type.h1}>{DOCS.title}</Text>
       <P>{DOCS.purpose}</P>
       {doc.error ? <Notice tone="bad">{doc.error}</Notice> : null}
 
@@ -47,7 +46,7 @@ export default function OwnerDocuments() {
           <Appear key={f.code} delay={Math.min(i, 6) * 40}>
             <Card onPress={() => go(`/owner/documents/screen/${f.code.toLowerCase()}`)} label={f.title} testID="owner-screen-forms">
               <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <View style={{ flex: 1 }}><Badge label={DOCS.screenBadge} tone={f.status !== 'signed' ? 'red' : 'muted'} /><Text style={[type.h3, { marginTop: space.xs }]}>{f.title}</Text>
+                <View style={{ flex: 1 }}><Text style={type.h3}>{f.title}</Text>
                   <Small>{f.signed_at ? day(f.signed_at) : DOCS.screenMeta}</Small></View>
                 <Badge label={screenFormStatus(f.status, f.method)} tone={f.status === 'signed' ? 'muted' : 'red'} />
               </Row>

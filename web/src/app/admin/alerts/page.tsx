@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { requireAdmin } from '@/server/admin/data';
 import { PageHead, Tabs } from '@/features/admin/ui';
+import { plain } from '@/features/admin/words';
 import { PushAlerts } from '@/features/push/PushAlerts';
 import { AppProfile } from '@/features/app-shell/AppProfile';
 import { inAppShell } from '@/server/app-shell';
@@ -58,7 +59,7 @@ async function Settings({ userId }: { userId: string }) {
       )}
       {prefs && <AlertSettings initial={prefs} />}
       <SoundSettings userId={userId} />
-      {rules.length > 0 && <AlertRules initial={rules} />}
+      {rules.length > 0 && <AlertRules initial={rules.map((r) => ({ ...r, hint: r.hint ? plain(r.hint) : r.hint }))} />}
       <AppProfile userId={userId} lock className="pt-card stack" />
       <p className="small muted">The money threshold, escalation, briefs, grouping and complaint words, and emails and texts to customers: <Link prefetch={false} className="link" href="/admin/settings/text-alerts">Settings &gt; Text alerts</Link>.</p>
     </>

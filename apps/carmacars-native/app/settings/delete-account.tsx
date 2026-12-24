@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { when } from '@/logic/format';
-import { Button, Field, H1, Notice, P, Screen, Small } from '@/ui/kit';
+import { Button, Field, Notice, P, Screen, Small } from '@/ui/kit';
 
 // Delete my account, started here in the app (the same request as on the site, migration 0390): the account and its
 // personal data are removed by an Admin within 30 days, except what the law makes a rental company keep (signed
@@ -22,7 +22,6 @@ export default function DeleteAccount() {
   return (
     <Screen testID="delete-account">
       <Stack.Screen options={{ title: 'Delete my account' }} />
-      <H1>Delete my account</H1>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {d && !d.allowed ? <Notice tone="warn">A staff account is closed by an Admin, not from the app. Ask your manager, or write to us from Contact us.</Notice> : open ? (<>
         <Notice tone="ok" title="Your request is in">We delete the account within 30 days and email you when it is done. Asked {when(d!.request!.requested_at)}.</Notice>

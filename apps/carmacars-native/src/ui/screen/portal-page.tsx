@@ -43,6 +43,7 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
   }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
   const [q, setQ] = useState(() => new URLSearchParams(path.split('?')[1] ?? '').get(pull?.search?.param ?? 'q') ?? '');
   const d = doc.data;
+  const drawn = useMemo<ScreenCtx>(() => ({ ...ctx, title: d?.title }), [ctx, d?.title]);
   // a page that sends the person elsewhere: followed once, after the draw (never during it: a render loop)
   const redirect = d?.status === 307 ? d.redirect ?? null : null;
   useEffect(() => {
@@ -64,7 +65,7 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
       <FrameStrip menu={d.menu} ctx={ctx} />
       {/* REQ-1039: never a dead end; a page this account does not open (403) or that is gone (404) offers the way home */}
-      {d.status === 404 || d.status === 403 ? <View style={{ padding: space.lg }}><Empty title={d.status === 403 ? 'Not part of your account' : 'This page has moved'} action={<Button label="Go to my home" onPress={() => router.replace('/' as never)} testID="screen-home" />} /></View> : <ScreenNodes nodes={d.nodes} ctx={ctx} page />}
+      {d.status === 404 || d.status === 403 ? <View style={{ padding: space.lg }}><Empty title={d.status === 403 ? 'Not part of your account' : 'This page has moved'} action={<Button label="Go to my home" onPress={() => router.replace('/' as never)} testID="screen-home" />} /></View> : <ScreenNodes nodes={d.nodes} ctx={drawn} page />}
     </PullActions>
     </OverlayHost>
   );

@@ -55,7 +55,8 @@ export function Timer({ until, label }: { until: string; label: string }) {
 }
 
 /** The pickup countdown (the site's PickupCountdown): days, hours, minutes and seconds, then "It's pickup time". */
-export function PickupCountdown({ until, place }: { until: string; place: string | null }) {
+export function PickupCountdown({ until, place, map }: { until: string; place: string | null; /** the place on the map */ map?: string | null }) {
+  const go = useGo();
   const [left, setLeft] = useState(new Date(until).getTime() - Date.now());
   useEffect(() => { const t = setInterval(() => setLeft(new Date(until).getTime() - Date.now()), 1000); return () => clearInterval(t); }, [until]);
   const two = (n: number) => String(n).padStart(2, '0');
@@ -69,6 +70,7 @@ export function PickupCountdown({ until, place }: { until: string; place: string
           <View key={w} style={s.cd}><Text style={[type.h2, { color: color.white, fontVariant: ['tabular-nums'] }]}>{v}</Text><Text style={[type.small, { color: color.line }]}>{w}</Text></View>))}
       </Row> : null}
       {place ? <Text style={[type.body, { color: color.line, marginTop: space.sm }]}>{place}</Text> : null}
+      {map ? <Button label="Directions" variant="outline" size="sm" flat onPress={() => go(map)} testID="directions-pickup" style={{ borderColor: 'rgba(255,255,255,0.7)', marginBottom: 0, marginTop: space.sm, alignSelf: 'flex-start' }} textStyle={{ color: color.white }} /> : null}
     </View>
   );
 }
@@ -76,11 +78,11 @@ export function PickupCountdown({ until, place }: { until: string; place: string
 /** The header of a step page: the car's thumbnail, the kicker, the title, the car and the dates. */
 export function StepHead({ kicker, title, meta, photo }: { kicker?: string; title: string; meta?: string; photo?: { url: string; alt: string } | null }) {
   return (
-    <Appear style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginBottom: space.lg }}>
+    <Appear style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', marginBottom: space.lg }}>
       {photo ? <Image source={{ uri: photo.url }} style={s.thumb} contentFit="cover" accessibilityLabel={photo.alt} /> : null}
       <View style={{ flex: 1 }}>
         {kicker ? <Text style={[type.eyebrow, { color: color.red }]}>{kicker}</Text> : null}
-        <Text accessibilityRole="header" style={type.h1}>{title}</Text>
+        <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.xs }]}>{title}</Text>
         {meta ? <Small>{meta}</Small> : null}
       </View>
     </Appear>

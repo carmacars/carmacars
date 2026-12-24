@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { REQUEST_NEXT, SENT } from '@/logic/book/web';
 import { clock, longDate } from '@/logic/book/dates';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, Screen } from '@/ui/kit';
 import { RequestNotice, SentMoment } from '@/ui/book/parts';
 import { lastFor } from '@/ui/book/last';
@@ -50,7 +50,7 @@ export default function Sent() {
           <Stack.Screen options={{ title: 'Enquiry sent' }} />
           {head(SENT.enquiryTitle(first), SENT.enquiryNumber, <Text style={[type.lead, { color: color.quiet, marginTop: space.sm }]} testID={d.hasMatch ? 'enquiry-match' : undefined}>{d.hasMatch ? SENT.enquiryMatch : SENT.enquiryLead(T)}</Text>, 'enquiry-title')}
           <View style={s.body}>
-            <Text accessibilityRole="header" style={type.h1}>{SENT.next}</Text>
+            <Text accessibilityRole="header" style={TITLE}>{SENT.next}</Text>
             {SENT.enquirySteps(T, d.hasMatch).map(([h, p, who], i) => <Appear key={h} delay={i * 60}><Step h={h} who={who}>{i === 1 ? <>{SENT.byEmail.trim()}{email}{p}</> : p}</Step></Appear>)}
             <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg }]}>{SENT.questions}</Text>
             {contact('enquiry')}

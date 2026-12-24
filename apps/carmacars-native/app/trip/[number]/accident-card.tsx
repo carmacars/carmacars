@@ -1,6 +1,6 @@
 import { Linking, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Busy, Failed, P, Pair, Screen, Small } from '@/ui/kit';
 import { Section } from '@/ui/renter/parts';
 import { useView } from '@/ui/renter/load';
@@ -16,7 +16,7 @@ export default function AccidentCard() {
   return (
     <Screen testID="renter-accident-card">
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>Accident card</Text>
+      <Text accessibilityRole="header" style={TITLE}>Accident card</Text>
       <P>Keep it in the glovebox or on your phone. Print it on Letter paper and cut along the corner marks.</P>
       <View style={{ borderRadius: radius.lg, borderWidth: 2, borderColor: color.ink, overflow: 'hidden', marginBottom: space.lg }} testID="accident-card">
         <View style={{ backgroundColor: color.black, padding: space.md }}>

@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Badge, Card, PageHead, Table, t, label } from '@/features/admin/ui';
+import { sentence } from '@/features/admin/words';
 import { CarBoard, DayTimeline } from '@/features/va/FleetDay';
 import { carBoard, type CalVehicle } from '@/features/va/carboard';
 import { CarCell } from '@/features/admin/revamp/CarCell';
@@ -113,7 +114,7 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
         <Card title="Jobs, next three days" testId="jobs">
           <Table rows={b.jobs} focus={focus?.job} empty="No jobs." cols={[
             { key: 'scheduled_at', label: 'When', className: 'fj-when', render: (r) => <><span className={late(r) ? 'adm-late' : undefined}>{t(r.scheduled_at)}</span>{r.work_day ? <span className="muted small" data-testid="work-day"><br />planned for {dayWord(String(r.work_day))}</span> : null}{r.place ? <span className="muted small"><br />{String(r.place)}</span> : null}</> },
-            { key: 'kind', label: 'Kind', render: (r) => <>{label(r.kind)}{r.auto_created ? <span className="muted small"> · made from the booking</span> : null}</> },
+            { key: 'kind', label: 'Kind', render: (r) => <>{sentence(r.kind)}{r.auto_created ? <span className="muted small"> · made from the booking</span> : null}</> },
             { key: 'vehicle_name', label: 'Car', render: (r) => <CarCell name={r.vehicle_name} sub={r.booking_number} photo={photos[String(r.vehicle_id)]} /> },
             { key: 'shift_slot_id', label: 'Shift', className: 'wrap', render: (r) => { const s = slotOf(r.shift_slot_id); return s ? <span data-testid="job-shift">{t(s.starts_at)}</span> : <span className="muted">no shift</span>; } },
             { key: 'assignee_name', label: 'Field staff', render: (r) => r.assignee_name ? <>{String(r.assignee_name)} {r.acknowledged_at ? <span className="muted small">acknowledged</span> : <span className="adm-flag adm-flag--red">not acknowledged</span>}</> : <span className="adm-flag adm-flag--red">nobody</span> },

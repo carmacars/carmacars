@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { money, when } from '@/logic/format';
 import { type } from '@/theme';
-import { Badge, Button, Card, H1, H2, Pair, Screen, Small } from '@/ui/kit';
+import { Badge, Button, Card, H2, Pair, Screen, Small } from '@/ui/kit';
 import { Tabs } from '@/ui/owner-money';
 import { Kicker, LoadFailed, Loading, PackageSign, forgetSigned, useOpenDoc, useOwnerApi, useOwnerLoad, type SignBox } from '@/ui/owner-docs';
 import { BlockDays, P, PolicySend, PriceAsk, Unblock } from '@/ui/partner';
@@ -42,7 +42,6 @@ export default function PartnerDesk() {
     <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="partner-desk">
       <Stack.Screen options={{ title: P.title }} />
       <Kicker>{`Partner portal · ${d.partner.partner_number}`}</Kicker>
-      <H1>{P.title}</H1>
       <Small style={{ marginBottom: 12 }}>{P.lead}</Small>
       {!ro ? <Button label={P.addCar} onPress={() => open('/owner/partner/add')} testID="partner-add-car" /> : null}
       <Tabs tabs={tabs} current={tab} counts={{ agreements: d.agreements.filter((a) => a.can_sign).length }} onChange={(k) => router.setParams({ tab: k })} />

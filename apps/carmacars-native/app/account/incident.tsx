@@ -34,7 +34,6 @@ export default function Incident() {
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="incident-digital">
       <Stack.Screen options={{ title: 'Incident card' }} />
-      <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.md }]}>Incident card</Text>
       <Section title="Call us" testID="incident-numbers">
         <Button label="Someone is hurt: 911" onPress={() => call('911')} />
         {phone ? <Button variant="outline" label={`Support: ${phone}`} onPress={() => call(phone)} testID="incident-support" /> : null}

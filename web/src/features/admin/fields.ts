@@ -372,13 +372,13 @@ const LABELS: Record<string, string> = {
   sms_stop_line: 'Text alerts: add "Reply STOP to opt out." to the first text to a number', sms_generic_text: 'Text alerts: the text of a notification without its own',
   sms_stop_confirm_text: 'Text alerts: the confirmation texted after STOP', sms_start_confirm_text: 'Text alerts: the confirmation texted after START',
   // field pay (0165)
-  field_pay_anchor: 'Field pay: not used since pay became monthly (REQ-1008)', payroll_pay_day: 'Payroll: the day of the month last month\'s pay is worked out and put up for approval', payroll_auto_approve: 'Payroll: the monthly run approves itself on the pay day and Airwallex pays it (REQ-1080)', payroll_approval_sends: 'Payroll: approving it also sends Airwallex payouts to verified bank accounts', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
+  field_pay_anchor: 'Field pay: not used since pay became monthly', payroll_pay_day: 'Payroll: the day of the month last month\'s pay is worked out and put up for approval', payroll_auto_approve: 'Payroll: the monthly run approves itself on the pay day and Airwallex pays it (REQ-1080)', payroll_approval_sends: 'Payroll: approving it also sends Airwallex payouts to verified bank accounts', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
   field_overtime_on: 'Field pay: pay overtime', field_overtime_weekly_hours: 'Field pay: overtime starts after this many hours in a week', field_overtime_bps: 'Field pay: overtime is paid at this share of the hourly rate',
   field_vacation_pay_bps: 'Field pay: vacation pay added to each pay statement (employees: never under 4%)', field_shift_max_hours: 'Field pay: the longest shift (hours)',
   licence_auto_approve: 'Approve automatically when every check passes', licence_primary_ontario: 'Primary driver must hold an Ontario licence',
   ai_vision_enabled: 'Vision model on', ai_vision_model: 'Vision model', ai_vision_fallback_model: 'Vision model if the first is not available', ai_vision_daily_neurons: 'Vision model: neurons a day',
   esign_code_required: 'E-signing: ask for a one-time code by text or email first', esign_strict: 'E-signing: sign only after reading, initialling, consenting and drawing the signature',
-  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their initials (the signature is always drawn, REQ-186)', esign_code_minutes: 'E-signing: the code works for (minutes)',
+  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their initials (the signature is always drawn)', esign_code_minutes: 'E-signing: the code works for (minutes)',
   card_name_check: 'Card in the renter\'s name: check the name on the card (a name that differs goes to staff, never blocks)'
 };
 const HINTS: Record<string, string> = {
@@ -398,9 +398,9 @@ const HINTS: Record<string, string> = {
   delivery_base_cents: '$75 by default, each way, with the km below included from the delivery origin (below); then the rate per km. A car with its own delivery fee on its rate card keeps it (the per-car override); every other car follows this.',
   delivery_road_factor: '1.3 by default. Without a road distance from the maps service, the straight line from the delivery origin times this.',
   owner_rebill_markup_bps: '15% by default. A vendor invoice we paid for a program owner\'s car is charged to the owner on our own draft owner invoice: the amount before HST plus this, HST on it. Government fees (registration, plates, tax), tolls and fines, and a shareholder\'s own car are charged at cost. Owners never see the vendor\'s invoice (REQ-1018).',
-  money_sync_day: 'On this day each month the Admins get a To do, a notice and an email to sync the month before\'s company account transactions, with the count of unmatched payments (REQ-977).',
+  money_sync_day: 'On this day each month the Admins get a To do, a notice and an email to sync the month before\'s company account transactions, with the count of unmatched payments.',
   card_payments: 'On by default. Off: Sign and pay, pay links and the offer show e-Transfer instructions (the e-Transfer email below, the booking number as the message, the exact rental and deposit) and the renter uploads the screenshot for Finance; staff card tools are paused. Cards are also off by themselves while the processor reports it cannot take payments.',
-  card_provider: 'Airwallex (REQ-741). Cards are off by themselves while Airwallex has no keys on the server or cannot take charges.',
+  card_provider: 'Airwallex. Cards are off by themselves while Airwallex has no keys on the server or cannot take charges.',
   opcf27_before_payment: 'Off by default (Nov 23). On: a booking on OPCF 27 is paid, and so confirmed, only once the renter uploaded the pink slip and the OPCF 27 endorsement page. Off: the renter pays at once and the pages are checked before handover (the car is not released without confirmed coverage).',
   booking_licence_before_payment: 'Off by default (Nov 23). On: the licence photos and expiry are needed before an offer is accepted or paid (staff recording a phone approval still go ahead when the photos are there; an Admin with a reason). Off: checked before handover (every driver\'s identity is verified before the car is released).',
   app_store_url: 'Empty until the app is live. When set, iPhones browsing the site see "Download the CarmaCars app" in the footer and in the alerts invitation.',

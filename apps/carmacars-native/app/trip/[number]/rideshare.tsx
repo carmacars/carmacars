@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Pair, Screen, Small, Wrap } from '@/ui/kit';
 import { Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -44,7 +44,7 @@ export default function Rideshare() {
   return (
     <Screen testID="renter-rideshare" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>Rideshare and delivery documents</Text>
+      <Text accessibilityRole="header" style={TITLE}>Rideshare and delivery documents</Text>
       {!f.shown ? <P style={{ color: color.muted }}>These documents are made for a booked trip, from the offer you accepted until the return.</P> : <>
         <Section>
           <Small>{f.waitNote}</Small>
