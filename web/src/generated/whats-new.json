@@ -1273,6 +1273,7 @@
     ],
     "staff": [
      "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
+     "Customer service: an owner's own booking whose car is not back yet waits, with a To do that says which booking holds the car. Record that return and it confirms by itself.",
      "Shifts in the app: swipe through the week, one day at a time.",
      "Filters on Payments and reports work in the app.",
      "In the app, tap a day on My shifts to go straight to that day.",
