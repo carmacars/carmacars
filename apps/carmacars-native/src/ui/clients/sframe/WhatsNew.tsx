@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ClientComp } from '../types';
@@ -26,7 +26,7 @@ export const WhatsNew: ClientComp<Props> = ({ p, ctx }) => {
   const phase = useSyncExternalStore(subscribeVoice, () => voiceState().phase);
   const [open, setOpen] = useState<false | 'auto' | 'own'>(false);
   const [seenEnd, setSeenEnd] = useState(false);
-  const list = useRef<ScrollView>(null);
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
   const at = useRef({ top: 0, view: 0, full: 0 });
   const must = mustRead(p.portal);
   const can = mayDismiss({ must, own: open === 'own', seenEnd });
