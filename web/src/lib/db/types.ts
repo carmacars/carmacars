@@ -43822,6 +43822,8 @@ export type Database = {
       server_id_review_record: { Args: { p: Json }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
       server_inbound_ack: { Args: { p: Json }; Returns: Json };
+      server_missed_call_done: { Args: { p: Json }; Returns: Json };
+      server_missed_call_due: { Args: { p_limit?: number }; Returns: Json };
       server_inbound_email_store: { Args: { p: Json }; Returns: Json };
       server_inbox: { Args: { p_user: string }; Returns: Json };
       server_incident_digital: { Args: { p_by: string; p?: Json }; Returns: Json };

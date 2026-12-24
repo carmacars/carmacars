@@ -1,6 +1,6 @@
 # REQ-1324 to 1328: insurance calls, where you take them (Dec 24)
 
-The phone has an Insurance tab with every company and adjuster, and the claims card opens from it with no call needed, on the website and in the app. A call with an insurer in the Quo app sends a notification that opens the claims. Every auto insurer in Ontario with a published claims line is saved. An unknown adjuster is saved to a company from the call. No automatic text goes to an insurer's number.
+The phone has an Insurance tab with every company and adjuster, and the claims card opens from it with no call needed, on the website and in the app. A call with an insurer in the Quo app sends a notification that opens the claims. Every auto insurer in Ontario with a published claims line is saved. An unknown adjuster is saved to a company from the call. No automatic text goes to an insurer's number. The card on an insurer's call is its claims: the renters' script stays out.
 
 ## Guides
 `admin/texts-and-calls-the-quo-phone-line` and `va/texts-and-calls` have a new section, "Calls with insurance companies".

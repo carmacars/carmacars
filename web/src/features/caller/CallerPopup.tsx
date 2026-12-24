@@ -176,7 +176,7 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
           {handMsg.bad && <p className="cpop-foot"><button type="button" className="btn btn--ghost btn--sm" onClick={() => setHandMsg(null)}>Close</button></p>}
         </div></div>)}
       {open.length > 0 && (
-        <section className={`cpop-panel${open.some(isHand) ? ' cpop-panel--claims' : ''}`} aria-label={open.every(isHand) ? 'Insurance claims' : 'Who is calling'} data-testid="caller-popup" ref={dragRef} style={dragStyle}>
+        <section className={`cpop-panel${open.some((c) => c.kind === 'insurer') ? ' cpop-panel--claims' : ''}`} aria-label={open.every(isHand) ? 'Insurance claims' : 'Who is calling'} data-testid="caller-popup" ref={dragRef} style={dragStyle}>
           {open.map((c) => <CallCard key={c.id} c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp} handle={dragHandle}
             onClose={() => close(c)} onMinimize={() => minimize([c.id], true)} onReload={load}
             onRefresh={isHand(c) && c.insurer ? () => void openHand({ insurer_id: c.insurer!.insurer.id, adjuster_id: c.insurer!.adjuster?.id ?? null }) : undefined} />)}
@@ -224,8 +224,9 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
   const who = callerTitle(c);
   const hand = isHand(c);
   const what = hand ? 'the claims of' : 'the call from';
-  // the card opened by hand is the claims alone: nobody is greeted
-  const tools = help && !helpHidden && !hand ? <HelperTools help={help} portal={portal} /> : null;
+  // an insurer's card is its claims, on a call or opened by hand: the greeting and the topics are for renters
+  const helped = !hand && c.kind !== 'insurer';
+  const tools = help && helped && !helpHidden ? <HelperTools help={help} portal={portal} /> : null;
   // REQ-1233: the caller's name opens their renter, lead or owner page (staff outside the renter's window open it from the call, logged)
   const href = callerHref(portal, c);
   const router = useRouter();
@@ -253,8 +254,8 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
         </div>
       </header>
-      {help && !hand && <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} />}
-      {r ? <RenterBody c={c} portal={portal} tools={tools} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} tools={tools} /> : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} onReload={onReload} /> : tools}
+      {help && helped && <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} />}
+      {r ? <RenterBody c={c} portal={portal} tools={tools} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} /> : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} onReload={onReload} /> : tools}
     </article>
   );
 }

@@ -1286,6 +1286,8 @@
      "The phone button has an Insurance tab: every company and adjuster, with Call and Claims",
      "An unknown caller can be saved as an insurance company or adjuster",
      "The phone button has an Insurance tab: every company and adjuster, with Call and Claims",
+     "Missed callers get an automatic reply; the Missed call task shows the voicemail and what we answered",
+     "An alert that a caller needs a person now means: call back first",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1300,7 +1302,9 @@
      "Bookings > Insurance has Call an insurer; its Rates tab has Download for Quo, the contacts file for the Quo app",
      "On an insurance call in the Quo app you get a notification: tap it for the open claims and notes",
      "An unknown caller can be saved as an insurance company or adjuster",
-     "Adjusters can have a second phone"
+     "Adjusters can have a second phone",
+     "Missed callers get a reply that fits their voicemail and their booking; the voicemail and the reply are on the Missed call task",
+     "A pickup or return today, an accident, a stuck payment or a third call sends an alert at once"
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",

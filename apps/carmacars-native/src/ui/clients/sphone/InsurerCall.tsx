@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import { color, font, radius, space, type } from '@/theme';
 import { Button, Chip, Field, Notice } from '@/ui/kit';
@@ -12,8 +12,8 @@ import { phoneDo } from './voice';
 
 // web/src/features/caller/InsurerCall.tsx: an insurance company on the phone (REQ-1325): its active claims (the adjuster's
 // own first), each with where it stands, the rate authorized, the last note and a note box, then a note on the company or
-// adjuster, the rates authorized before and the profile. Not as on the website: the Call helper's tools come after the
-// claims, because on a phone they would push the claims off the screen.
+// adjuster, the rates authorized before and the profile. The renters' script and topics
+// stay out of it, as on the website.
 
 /** Notes being written, kept when the card is minimized or the call replaces the card opened by hand. */
 const drafts = new Map<string, string>();
@@ -73,7 +73,7 @@ function Rates({ title, rows }: { title: string; rows: InsurerCard['rates']['ins
   return <View><Text style={type.label}>{title}</Text>{rows.map((r, i) => <Text key={i} style={type.small}>{rateRowWords(r)}</Text>)}</View>;
 }
 
-export function InsurerBody({ c, portal, tools, ctx }: { c: LiveCall; portal: Portal; tools: ReactNode; ctx: ClientCtx }) {
+export function InsurerBody({ c, portal, ctx }: { c: LiveCall; portal: Portal; ctx: ClientCtx }) {
   const card = c.insurer!;
   const [extra, setExtra] = useState<string[]>([]);
   const { mine, others } = claimGroups(card.claims);
@@ -97,7 +97,6 @@ export function InsurerBody({ c, portal, tools, ctx }: { c: LiveCall; portal: Po
       <Rates title={`Rates ${card.insurer.name} authorized before`} rows={card.rates.insurer} />
       {card.log.length ? <View testID="insurer-log"><Text style={type.label}>Profile</Text>
         {card.log.slice(0, 6).map((l) => <Text key={l.id} style={type.small}>{dayClockTo(l.at)} · {l.body}{l.by ? `, ${l.by}` : ''}</Text>)}</View> : null}
-      {tools}
       {portal === 'admin' ? <Button label="Open the insurer's page" variant="outline" onPress={page} testID="insurer-open" /> : null}
     </View>
   );

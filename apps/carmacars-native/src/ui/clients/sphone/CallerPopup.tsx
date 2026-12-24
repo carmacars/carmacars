@@ -179,7 +179,9 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
   const r = c.renter;
   const who = callerTitle(c);
   const hand = isHand(c);
-  const tools = help && !helpHidden && !hand ? <HelperTools help={help} portal={portal} ctx={ctx} /> : null;
+  // an insurer's card is its claims, on a call or opened by hand: the greeting and the topics are for renters
+  const helped = !hand && c.kind !== 'insurer';
+  const tools = help && helped && !helpHidden ? <HelperTools help={help} portal={portal} ctx={ctx} /> : null;
   return (
     <Appear><View style={[s.card, c.live && { borderColor: color.red }]} testID="caller-card">
       <View style={s.head}>
@@ -200,8 +202,8 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
           <Pressable accessibilityRole="button" accessibilityLabel={`Close ${callWords(c)}`} onPress={onClose} style={s.tool} testID="caller-close"><Ic d={CROSS} box={16} size={16} w={2} /></Pressable>
         </View>
       </View>
-      {help && !hand ? <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} portal={portal} ctx={ctx} /> : null}
-      {r ? <RenterBody c={c} portal={portal} tools={tools} ctx={ctx} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} tools={tools} ctx={ctx} />
+      {help && helped ? <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} portal={portal} ctx={ctx} /> : null}
+      {r ? <RenterBody c={c} portal={portal} tools={tools} ctx={ctx} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} ctx={ctx} />
         : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} onChanged={onChanged} ctx={ctx} /> : tools}
     </View></Appear>
   );

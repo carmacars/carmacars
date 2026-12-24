@@ -1,7 +1,7 @@
 'use client';
 import './caller.css';
 import Link from '@/components/Link';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { dayClock } from '@/features/live/staff';
 import { phoneDo, type DeskState } from '@/features/phone/client';
 import { isHand } from './desk';
@@ -10,7 +10,7 @@ import { noteProblem, claimGroups, claimHref, claimMoney, claimStanding, insurer
 // An insurance company on the phone (7362, REQ-1264 to 1267): the pop-up opens the insurer's active claims (the adjuster's own
 // first), each with where it stands, the rate authorized and the last note, and a note box on each, so notes are written during
 // the call. Below: the rates this adjuster and this company authorized before (by class), and the profile entries the site wrote by
-// itself (calls, texts, emails, authorizations, approvals, payments) with the staff notes. The Call helper's tools sit above.
+// itself (calls, texts, emails, authorizations, approvals, payments) with the staff notes. Its claims are the call helper: the renters' script and topics stay out.
 
 // a note being written stays when the card is minimized, or when the live call takes the place of the card opened by hand
 const drafts = new Map<string, string>();
@@ -70,7 +70,10 @@ function Rates({ title, rows }: { title: string; rows: InsurerCard['rates']['ins
   return (<div className="ic-rates"><p className="small"><b>{title}</b></p><ul className="ic-list">{rows.map((r, i) => <li key={i} className="small">{rateRowWords(r)}</li>)}</ul></div>);
 }
 
-export function InsurerBody({ c, portal, tools }: { c: LiveCall; portal: Portal; tools: ReactNode }) {
+export function InsurerBody({ c, portal }: { c: LiveCall; portal: Portal }) {
+  // an unknown caller just saved as an adjuster: the claims show from the top, not where the form was scrolled to
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { top.current?.closest('.cpop-panel')?.scrollTo({ top: 0 }); }, []);
   const card = c.insurer!;
   const [extra, setExtra] = useState<string[]>([]);
   // a note the profile lists already (the card was read again) is not shown twice
@@ -78,13 +81,12 @@ export function InsurerBody({ c, portal, tools }: { c: LiveCall; portal: Portal;
   const { mine, others } = claimGroups(card.claims);
   const adj = card.adjuster;
   return (
-    <div className="cpop-body" data-testid="insurer-card">
+    <div className="cpop-body" data-testid="insurer-card" ref={top}>
       <dl className="cpop-kv">
         <div><dt>Company</dt><dd data-testid="insurer-name">{portal === 'admin' ? <Link prefetch={false} className="link" href={insurerHref(card.insurer.id)}>{card.insurer.name}</Link> : card.insurer.name}</dd></div>
         {adj && <div><dt>Adjuster</dt><dd data-testid="insurer-adjuster">{adj.name ?? adj.email}{adj.email && adj.name ? `, ${adj.email}` : ''}</dd></div>}
         <div><dt>Active claims</dt><dd data-testid="insurer-claim-count">{card.claims.length ? `${card.claims.length}${adj ? `, ${mine.length} with this adjuster` : ''}` : 'None open'}</dd></div>
       </dl>
-      {tools}
       {card.claims.length > 0 && (
         <div className="ic-claims">
           {mine.length > 0 && <><p className="chelp-label">This adjuster&apos;s claims</p><ul className="ic-claim-list">{mine.map((x) => <Claim key={x.booking_number} c={x} call={c} card={card} portal={portal} />)}</ul></>}

@@ -140,6 +140,8 @@
 @media (max-width: 47.99rem) {
   .vc { inset: 0; width: auto; max-height: none; border-radius: 0; padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
     align-content: space-between; }
+  .vc--dialing:has(.vc-contacts) { align-content: start; }
+  .vc-ins { max-height: calc(100dvh - 230px); }
   .vc--problem { inset: auto 0 0 0; border-radius: var(--ui-r-card) var(--ui-r-card) 0 0; align-content: start; }
   .vc-who { padding-top: 6vh; }
   .vc-avatar { width: 88px; height: 88px; font-size: 2rem; }
