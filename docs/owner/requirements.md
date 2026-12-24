@@ -14204,3 +14204,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1365 Guides, Academy, What's new and the investor deck follow every change; nobody redoes the Academy (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:57 UTC, Abbas
+- Owner: "Make sure the guides and Academy and Investor Deck are updated with all of the stuff that you're implementing. And make sure that when you're updating the Academy, you're not forcing people to redo it, because that would be extremely irritating for staff. But just make sure that staff have to scroll through the what's new in order to move forward so they can see the changes that have been made."
+- Done when: the guides describe what is live; no staff member who passed the Academy has to redo a lesson after an update; staff must scroll What's new to the end before they continue, on the website and in the app; the investor deck shows what is live and marks what is still being built.
+- Proof: supabase/migrations/7587_req1365_guides.sql, supabase/migrations/7588_req1365_academy_see_it.sql (What's new step and deck in their own commits)
+- Test: GAP

@@ -11668,5 +11668,15 @@
   "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
   "reason": "",
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)"
+ },
+ {
+  "id": "REQ-1365",
+  "title": "Guides, Academy, What's new and the investor deck follow every change; nobody redoes the Academy (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:57 UTC, Abbas",
+  "done_when": "the guides describe what is live; no staff member who passed the Academy has to redo a lesson after an update; staff must scroll What's new to the end before they continue, on the website and in the app; the investor deck shows what is live and marks what is still being built.",
+  "reason": "migrations/7587_req1365_guides.sql, migrations/7588_req1365_academy_see_it.sql (What's new step and deck in their own commits)",
+  "test": ""
  }
 ]
