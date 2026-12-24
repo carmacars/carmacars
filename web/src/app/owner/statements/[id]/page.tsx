@@ -7,8 +7,8 @@ import { day } from '@/features/owner/Blocks';
 import { MODE_LABEL, type StatementLine } from '@/features/owner/types';
 import { ownerFeeBreakdown, ownerStatement, requireOwner } from '@/server/owner/data';
 import { FeeBreakdown } from '@/features/owner-fees/FeeBreakdown';
-import { STATEMENT, statementLine } from '@/features/app-words/owner-money';
-import { payoutWaitingOn } from '@/features/owner/insights';
+import { STATEMENT, statementLead, statementLine } from '@/features/app-words/owner-money';
+import { payoutWaitingOn, torontoDay } from '@/features/owner/insights';
 import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +26,9 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
   const [{ user, home }, { id }] = await Promise.all([requireOwner('/owner/statements'), params]);
   const s = await ownerStatement(user, id);
   const st = s.statement;
+  const waiting = payoutWaitingOn(home);
+  const today = torontoDay(new Date());
+  const lead = (payout_date: string) => statementLead({ paid: !!s.payout?.paid_at, payout_date, waits: waiting.length > 0, debit_day_text: home.auto_debit.terms.debit_day_text }, today, day);
   // REQ-973 (6570): a shareholder sees every fee, booking by booking (null for a regular owner)
   const fees = await ownerFeeBreakdown(user, st.id);
   // r44 (2783): a statement shorter than a full period says so
@@ -33,13 +36,13 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
   return (
     <>
       <Back href="/owner/money">{STATEMENT.back}</Back>
-      <header className="stack"><p className="pt-kicker">{STATEMENT.kicker(st.statement_number, st.is_final)}</p><h1 className="d2">{periodOf(st)}</h1><p className="muted">{!s.payout?.paid_at && st.payout_date < new Date().toISOString().slice(0, 10) ? STATEMENT.leadReady : STATEMENT.lead(day(st.payout_date), home.auto_debit.terms.debit_day_text)}</p>
+      <header className="stack"><p className="pt-kicker">{STATEMENT.kicker(st.statement_number, st.is_final)}</p><h1 className="d2">{periodOf(st)}</h1><p className="muted">{lead(st.payout_date)}</p>
         {partial && <p className="alert" role="note" data-testid="statement-partial"><span>{partial}</span></p>}
         {/* r48 O (3081): next month projected against this month, by how much and why (the season) */}
         {s.fee_waived && <p className="alert" role="note" data-testid="statement-fee-waived"><span>{STATEMENT.feeWaived}</span></p>}
         {s.forecast?.text && <p className="small" data-testid="statement-forecast">{s.forecast.text}</p>}
         <p><a className="btn btn--ghost btn--sm" href={`/files/owner_statement/${id}`} data-testid="statement-pdf">{STATEMENT.pdf}</a></p></header>
-      {!s.payout?.paid_at && <PayoutWaiting steps={payoutWaitingOn(home)} />}
+      {!s.payout?.paid_at && <PayoutWaiting steps={waiting} />}
       <div className="pt-split">
         <div className="stack-lg">
           {s.vehicles.map((v) => (
@@ -74,7 +77,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
               <p className="small"><b>{s.not_collected.line}</b>{STATEMENT.notCollected}</p>
               <ul className="ow-rows">{s.not_collected.bookings.map((b) => <li key={`${b.booking_id}-${b.vehicle_id}`}><span>{STATEMENT.booking(b.booking_number)}</span><span className="ow-amount">{c(b.cents)}</span><span className="ow-meta"><span>{b.reason_label}</span></span></li>)}</ul>
             </div>}
-            {s.payout && <Dl rows={[[STATEMENT.paid, s.payout.paid_at ? day(s.payout.paid_at) : s.payout.scheduled_for < new Date().toISOString().slice(0, 10) ? STATEMENT.leadReady : STATEMENT.scheduled(day(s.payout.scheduled_for))], [STATEMENT.method, s.payout.method.replace('_', ' ')], [STATEMENT.reference, s.payout.reference ?? '']]} />}
+            {s.payout && <Dl rows={[[STATEMENT.paid, s.payout.paid_at ? day(s.payout.paid_at) : s.payout.scheduled_for < today ? STATEMENT.notYet : STATEMENT.scheduled(day(s.payout.scheduled_for))], [STATEMENT.method, s.payout.method.replace('_', ' ')], [STATEMENT.reference, s.payout.reference ?? '']]} />}
           </section>
         </aside>
       </div>

@@ -24,7 +24,7 @@ export function BarChart({ bars, title, selected, onSelect, testId, caption }: {
             : <span key={b.key} className={cls}>{inner}</span>;
         })}
       </div>
-      <div className="pu-bars__labels" aria-hidden="true">{bars.map((b) => <span key={b.key} className={selected === b.key ? 'is-on' : undefined}>{b.short}</span>)}</div>
+      <div className={`pu-bars__labels${bars.length > 8 ? ' is-dense' : ''}`} aria-hidden="true">{bars.map((b) => <span key={b.key} className={selected === b.key ? 'is-on' : undefined}>{b.short}</span>)}</div>
       {!onSelect && <p className="vh">{`${title}: ${bars.map((b) => `${b.label}, ${b.display}`).join('; ')}.`}</p>}
       {caption && <figcaption className="pu-chart__cap">{caption}</figcaption>}
     </figure>

@@ -1,7 +1,7 @@
 // What the owner portal's charts and figures show, worked out from the owner's own reads (owner_portal_home and
 // owner_portal_bookings): their cars, their bookings, their invoices and their statements. Display only: nothing here
 // bills, splits or pays; the statement stays the record of what is paid. No fleet-wide figure is read or shown.
-import type { OwnerBooking, OwnerHome, OwnerVehicle, OwnerView, PayoutStep } from './types.ts';
+import type { OwnerBooking, OwnerHome, OwnerMonthToDate, OwnerVehicle, OwnerView, PayoutStep } from './types.ts';
 
 const TZ = 'America/Toronto';
 const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -140,4 +140,18 @@ export function carThisMonth(months: MonthStat[], vehicleId: string): MonthCar |
  *  invoice option), shown wherever the payout or statement would show; empty for an owner with no car yet. */
 export function payoutWaitingOn(home: Pick<OwnerHome, 'payout_waiting_on' | 'vehicles'>): PayoutStep[] {
   return home.vehicles.length > 0 ? home.payout_waiting_on ?? [] : [];
+}
+
+/** REQ-1301: when the owner is paid next, in one answer for home, Money, Admin and the app: an approved payout (it waits on the
+ *  owner, it is late on our side, or it goes on its date), else what this month gives so far, else the date alone. */
+export type PayoutState = 'waiting' | 'late' | 'on' | 'expected' | 'date';
+export interface PayoutLine { cents: number | null; date: string; state: PayoutState; statement_id: string | null }
+export function payoutLine(home: Pick<OwnerHome, 'statements' | 'next_payout_date' | 'payout_waiting_on'> & { vehicles?: unknown[] }, mtd: OwnerMonthToDate | null, today = torontoDay(new Date())): PayoutLine {
+  const next = nextPayout(home, today);
+  if (next.cents !== null) {
+    const waits = next.cents > 0 && (home.vehicles?.length ?? 0) > 0 && (home.payout_waiting_on ?? []).length > 0;
+    return { cents: next.cents, date: next.date, state: waits ? 'waiting' : next.overdue ? 'late' : 'on', statement_id: next.statement_id };
+  }
+  const soFar = mtd && !mtd.final ? mtd.totals?.payout_cents ?? 0 : 0;
+  return soFar > 0 ? { cents: soFar, date: mtd!.payout_date ?? next.date, state: 'expected', statement_id: null } : { cents: null, date: next.date, state: 'date', statement_id: null };
 }

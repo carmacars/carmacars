@@ -11,9 +11,9 @@ function loadIndex(): Promise<Map<string, CarFacts>> {
     .then((j: { cars?: CarFacts[] }) => new Map((j.cars ?? []).map((c) => [c.id, c] as const))).catch(() => { loaded = null; return new Map<string, CarFacts>(); });
   return loaded;
 }
-export function useCarIndex(): ReadonlyMap<string, CarFacts> {
+export function useCarIndex(read = true): ReadonlyMap<string, CarFacts> {
   const [m, setM] = useState<ReadonlyMap<string, CarFacts>>(new Map());
-  useEffect(() => { let on = true; void loadIndex().then((x) => { if (on) setM(x); }); return () => { on = false; }; }, []);
+  useEffect(() => { if (!read) return; let on = true; void loadIndex().then((x) => { if (on) setM(x); }); return () => { on = false; }; }, [read]);
   return m;
 }
 
@@ -21,10 +21,11 @@ export type CarPickerProps = {
   cars: readonly PickCar[]; value?: string; defaultValue?: string; onChange?: (id: string) => void; label?: string; id?: string; name?: string; testId?: string;
   /** the first, empty choice, e.g. "Choose the car" */ placeholder?: string; required?: boolean; disabled?: boolean; invalid?: boolean; describedBy?: string;
   /** a line of text for an option the label does not already carry (e.g. "Free") */ extra?: (c: PickCar) => string; compact?: boolean;
+  /** outside the staff portals: the list as given, no read of the staff car index */ plain?: boolean;
 };
-export function CarPicker({ cars, value: valueProp, defaultValue = '', onChange, label = 'Car', id, name, testId, placeholder = 'Choose the car', required, disabled, invalid, describedBy, extra, compact }: CarPickerProps) {
+export function CarPicker({ cars, value: valueProp, defaultValue = '', onChange, label = 'Car', id, name, testId, placeholder = 'Choose the car', required, disabled, invalid, describedBy, extra, compact, plain }: CarPickerProps) {
   const uid = useId(); const sid = id ?? `cp${uid}`;
-  const index = useCarIndex();
+  const index = useCarIndex(!plain);
   const [own, setOwn] = useState(defaultValue); const value = valueProp ?? own;
   const pick = (v: string) => { setOwn(v); onChange?.(v); };
   const [q, setQ] = useState(''); const [whose, setWhose] = useState('');

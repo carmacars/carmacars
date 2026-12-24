@@ -63,6 +63,7 @@ export interface OwnerProfile {
   email: string | null; phone: string | null; hst_number: string | null; address_line1: string | null; address_line2: string | null; city: string | null;
   province: string | null; postal_code: string | null; country: string | null; signing_officer_name: string | null; signing_officer_title: string | null;
   balance_carried_forward_cents: number; missing: string[];
+  /** 7455 (REQ-1262): a shareholder owner is never asked to sign or fill in anything on the home */ is_shareholder?: boolean;
 }
 export interface OwnerHome {
   owner: OwnerProfile;
@@ -79,7 +80,8 @@ export interface OwnerHome {
   /** 0046: program (an owner in the program), partner (a partner rental company), company (CarmaCars' own fleet). */
   kind?: 'program' | 'partner' | 'company';
   partner?: { id: string; business_name: string; partner_number: string; commission_effective_bps: number; agreement_status: 'not_sent' | 'sent' | 'signed' | string;
-    agreement_signed_at: string | null; agreement_method: string | null; agreement_document_id: string | null; insurance_expiry: string | null } | null;
+    agreement_signed_at: string | null; agreement_method: string | null; agreement_document_id: string | null; insurance_expiry: string | null;
+    /** 7455: purchase: we buy each rental at an agreed cost, so there is no commission, statement or payout */ payout_basis?: 'renter_price' | 'partner_rate' | 'purchase' } | null;
   signing: { needed: boolean; enrollment: string | null; title_holding: string | null; unsigned_schedules: number; signed_schedules: number };
   payment_methods: Array<{ id: string; kind: string; status: string; brand_or_bank: string | null; last4: string | null; is_default: boolean; authorized_at: string | null }>;
   payout_accounts: Array<{ id: string; method: string; account_last4: string | null; institution_no: string | null; e_transfer_email: string | null; is_current: boolean; verified_at: string | null; submitted_at: string }>;
@@ -180,9 +182,9 @@ const FROM_STATEMENT: Record<string, { label: string; badge: string }> = {
   partially_deducted: { label: 'Part paid from statement', badge: 'badge--outline' },
   deducted: { label: 'Paid from statement', badge: '' }
 };
-export const invoiceStatus = (i: Pick<OwnerInvoiceRow, 'status' | 'pending'> & { partly_paid?: boolean; from_statement?: boolean }) => (i.pending && i.status !== 'paid' ? { label: 'Payment processing', badge: 'badge--grey' }
+export const invoiceStatus = (i: Pick<OwnerInvoiceRow, 'status' | 'pending'> & { partly_paid?: boolean; from_statement?: boolean; total_cents?: number; balance_cents?: number }) => (i.pending && i.status !== 'paid' ? { label: 'Payment processing', badge: 'badge--grey' }
   : i.from_statement && FROM_STATEMENT[i.status] ? FROM_STATEMENT[i.status]!
-  : i.partly_paid && i.status === 'issued' ? { label: 'Partly paid', badge: 'badge--outline' } : INVOICE_STATUS[i.status] ?? { label: i.status, badge: '' });
+  : i.status === 'issued' && (i.partly_paid || (i.balance_cents !== undefined && i.total_cents !== undefined && i.balance_cents > 0 && i.balance_cents < i.total_cents)) ? { label: 'Partly paid', badge: 'badge--outline' } : INVOICE_STATUS[i.status] ?? { label: i.status, badge: '' });
 
 export const invoiceTitle = (i: { kind: string; period_month: string | null; title?: string | null }, month: (iso: string | null) => string) =>
   i.title ? i.title : i.kind === 'upfront' ? 'First and last month\'s insurance' : i.kind === 'tracker_install' ? 'Tracker install' : i.kind === 'adjustment' ? 'Adjustment'
