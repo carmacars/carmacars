@@ -10,7 +10,7 @@ when the train merges, which is the point: the release thread resolves it before
 ## THIS BLOCK IS CURRENT (Dec 24 20:28Z). Release thread keeps it; edit this block, do not add your own.
 
 - portals testing (d7ucft): REQ-1297..1308, migrations 7446..7457
-- public site testing (d9o15o): REQ-1309..1320, migrations 7458..7469
+- public site testing (d9o15o): REQ-1309..1320, migrations 7458 (live) and 7605..7614 (7459..7469 freed)
 - native app (opt8ry): REQ-1321..1323, migration 7470
 - 77fdka (older open requests): migrations 7596..7604 (old 7471..7520 freed)
 - be2ath (insurer calls): REQ-1324..1328, migrations 7521..7524
@@ -41,9 +41,10 @@ when the train merges, which is the point: the release thread resolves it before
 - 1e9dek (REQ-953, 955, 946, 822): migrations 7591..7593 (also REQ-1360, 7578..7579)
 - investor deck guide text (with REQ-1365): migration 7594
 - security fixes thread (REQ-1359): migration 7595
+- 1e9dek: also migration 7615 (7594 is the investor deck)
 - live through 4z84
 
-Next free migration: 7605. Next free REQ: 1366.
+Next free migration: 7616. Next free REQ: 1366.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
