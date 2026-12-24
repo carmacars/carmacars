@@ -32,6 +32,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
 import { addNonce, nonceRewriter } from '../src/lib/security/nonce-stream.ts';
+import { cssOnce } from '../src/lib/edge/css-once.ts';
 import { callPage, cspHeader, embeddable, mediaOrigins, newNonce, securityHeaders, voicePage } from '../src/lib/security/csp.ts';
 import { ADMIN_AREA_HEADER, isAdminArea, viewAsRefusal, viewAsWriteRefused } from '../src/lib/security/view-as-guard.ts';
 import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '../src/lib/security/request-guard.ts';
@@ -285,10 +286,13 @@ function streamHtml(res, o, upstream, done) {
   res.writeHead(status, h);
   if (method === 'HEAD') { upstream.resume(); upstream.on('end', () => { res.end(); done(null); }); return; }
   const rw = nonceRewriter(nonce);
+  // REQ-1319: the styles once per page (src/lib/edge/css-once.ts); the kept copy is made of what was sent, before the nonce
+  const once = cssOnce(env.INLINE_CSS_ONCE !== '0');
   const dec = new StringDecoder('utf8');
   const chunks = [];
-  upstream.on('data', (c) => { chunks.push(c); const out = rw.push(dec.write(c)); if (out) res.write(out); });
-  upstream.on('end', () => { const out = rw.push(dec.end()) + rw.end(); res.end(out || undefined); done(Buffer.concat(chunks)); });
+  const pass = (s) => { if (!s) return; chunks.push(s); const out = rw.push(s); if (out) res.write(out); };
+  upstream.on('data', (c) => pass(once.push(dec.write(c))));
+  upstream.on('end', () => { pass(once.push(dec.end())); pass(once.end()); res.end(rw.end() || undefined); done(Buffer.from(chunks.join(''))); });
   upstream.on('error', () => { res.end(); done(null); });
 }
 

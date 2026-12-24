@@ -28,6 +28,8 @@ for (const p of ['/', '/sign-in', '/cars', '/cars/mercedes-benz-c300']) {
   if (r.status === 0 || r.status >= 500) problems.push(`${p}: ${r.status || body.slice(0, 200)}`);
   if (p === '/' && r.status !== 200) problems.push(`/: ${r.status}, expected 200`);
   if (html && r.status === 200 && (!nonce || !body.includes(`<script nonce="${nonce}"`))) problems.push(`${p}: no nonce on the scripts or no matching policy`);
+  // REQ-1319: the page's stylesheets (over 64 KB each) are not in its React payload again (src/lib/edge/css-once.ts)
+  if (html && r.status === 200 && process.env.INLINE_CSS_ONCE !== '0' && /:T[0-9a-f]{5},/.test(body)) problems.push(`${p}: the styles are in the page more than once`);
   if (!r.headers.get('x-content-type-options')) problems.push(`${p}: the security headers are missing`);
 }
 
