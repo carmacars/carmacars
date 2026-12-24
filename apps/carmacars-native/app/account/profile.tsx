@@ -8,6 +8,7 @@ import { Busy, Button, Failed, Field, Screen, Small } from '@/ui/kit';
 import { AccountTabs, Dl, Head, Say, Section } from '@/ui/account/parts';
 import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { BirthdayForm } from '@/ui/account/birthday';
+import { ProfileChecklistCard } from '@/ui/account/profile-checklist';
 import { ChannelCard, SelfProfileCard, SignInCard } from '@/ui/account/profile-cards';
 
 // Account > Profile (/account/profile, web app/account/profile/ProfileTab.tsx): who you are, your contact details with the
@@ -27,10 +28,11 @@ export default function Profile() {
       <Head title="Account" purpose="Your details, sign-in, card on file and drivers." />
       <AccountTabs on="profile" />
       {r.loading ? <Busy label="Loading your account" shape="cards" /> : !p ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
+        {p.missing ? <ProfileChecklistCard m={p.missing} /> : null}
         <Section title="You">
           <Dl rows={[['Legal name', rn?.legal_name ?? p.user?.full_name ?? ''], ['Email', p.user?.email ?? p.email ?? ''], ['Identity', rn ? STATUS[rn.identity_status] ?? rn.identity_status : 'Checked with your first booking']]} />
           {/* REQ-852: a complete profile with a verified ID is Rewards Gold and books instantly */}
-          <Small style={{ marginBottom: 6 }}>Complete your profile (legal name, date of birth, home address, mobile) and get your ID verified: you become Rewards Gold and can book any car instantly, without sending a request.</Small>
+          <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold, you can book any car instantly, and an open request turns into an instant booking when the car is still free at the same price.</Small>
           <Small>Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</Small>
         </Section>
         <Section title="Contact details" delay={40}>
