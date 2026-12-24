@@ -33,7 +33,7 @@ export default async function OwnerDocuments() {
   const pending = home.kind !== 'partner' && home.vehicles.some((v) => v.onboarding_status === 'intake');
   return (
     <>
-      <ChromePageHeader title={DOCS.title} purpose={DOCS.purpose} />
+      <ChromePageHeader title={DOCS.title} purpose={DOCS.purpose} action={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/owner/send-to-sign" data-testid="owner-send-to-sign">Send a PDF to sign</Link>} />
       <div className="pt-split">
         <div className="stack-lg">
         {home.kind === 'partner' && (

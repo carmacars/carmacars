@@ -86,6 +86,8 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'health', label: 'Site health', tabs: [{ href: '/admin/bug-reports', label: 'Bug reports' }, { href: '/admin/self-healing', label: 'Self-healing' }, { href: '/admin/progress', label: 'Progress board' },
     // REQ-453 (Dec 12): Portals was a group of its own with rarely used pages; they are tabs of Site health now (Settings keeps four items)
     { href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }, { href: '/admin/agents', label: 'Agent desk' }, { href: '/admin/reply-channels', label: 'Reply channels' }] },
+  // REQ-1339 (7552): any PDF sent for signature, first; CarmaCars's own documents beside it (REQ-738)
+  { key: 'documents', label: 'Documents', tabs: [{ href: '/admin/send-to-sign', label: 'Send to sign' }, { href: '/admin/company-documents', label: 'Company documents' }] },
   { key: 'ads', label: 'Ads', tabs: [
     { href: '/admin/marketing/listings', label: 'Ad listings' }, { href: '/admin/marketing/ads', label: 'Posted ads' }, { href: '/admin/marketing/social', label: 'Social drafts' },
     // r48 (3263): the month of social posts, approved before anything is published
@@ -155,6 +157,8 @@ export const STAFF_HUBS: Hub[] = [
   // REQ-1187: Fleet has them under Cars; Finance's Expenses item
   { key: 'car-costs', label: 'Expenses', tabs: [{ href: '/staff/expenses', label: 'Expenses', fns: 'finance' }, { href: '/staff/maintenance', label: 'Maintenance', fns: 'finance' }, { href: '/staff/company-claims', label: 'Our claims', fns: 'finance' }] },
   // r50 hotfix 2: the Academy and the demo portals are one Me item (a Me section has at most five items)
+  // REQ-1339: Meetings and Townhall are one link, as in Admin, so Send to sign has a link of its own on Me
+  { key: 'staff-meetings', label: 'Meetings', tabs: [{ href: '/staff/meetings', label: 'Meetings', fns: 'cs fleet finance sales growth field' }, { href: '/staff/townhall', label: 'Townhall', fns: 'cs fleet finance sales growth field' }] },
   { key: 'learn', label: 'Academy', tabs: [{ href: '/staff/academy', label: 'Academy', fns: 'cs fleet finance sales growth field' }, { href: '/staff/demo', label: 'Demo portals', fns: 'cs fleet finance sales growth field' }] },
   { key: 'numbers', label: 'My numbers', tabs: [{ href: '/staff/scorecard', label: 'Scorecard', fns: 'cs fleet finance sales growth' }, { href: '/staff/my-sales', label: 'My sales', fns: 'cs fleet finance sales' },
     // r48 (3261): the staff member's own rewards
@@ -236,7 +240,7 @@ export const ADMIN_SECTIONS: Section[] = [
   // REQ-152: Insurers is the Insurance link of Bookings (REQ-145); it was in this row a second time
   { key: 'money', label: 'Money', items: ['payments', 'deposits', 'owner-money', { href: '/admin/tolls', label: 'Tolls and tickets' }, 'company'] },
   // REQ-152: settings and the tools used rarely, in one place
-  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', { href: '/admin/company-documents', label: 'Documents' }] }
+  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health'] }
 ];
 
 // The staff portal's sections: what each role does less often ("More ..."), Bookings and Me. Single pages name their
@@ -259,7 +263,7 @@ export const STAFF_SECTIONS: Section[] = [
   { key: 'finance', label: 'Finance', items: ['money', 'owner-money', { href: '/staff/tolls', label: 'Tolls and tickets', fns: 'finance' }, 'car-costs'] },
   { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/handovers', label: 'Check-ins and check-outs', fns: 'cs fleet sales' }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
     { href: '/staff/renters', label: 'Find a renter', fns: 'cs fleet finance' }, { href: '/staff/card-coverage', label: 'Card coverage', fns: OFFICE }] },
-  { key: 'me', label: 'Me', items: ['numbers', 'hours', { href: '/staff/meetings', label: 'Meetings', fns: `${OFFICE} growth field` }, { href: '/staff/townhall', label: 'Townhall', fns: `${OFFICE} growth field` }, 'learn', { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/bug-reports', label: 'My bug reports', fns: `${OFFICE} growth` }] }
+  { key: 'me', label: 'Me', items: ['numbers', 'hours', 'staff-meetings', 'learn', { href: '/staff/send-to-sign', label: 'Send to sign', fns: `${OFFICE} growth field` }, { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/bug-reports', label: 'My bug reports', fns: `${OFFICE} growth` }] }
 ];
 
 /** Actions that are buttons on a page, not menu items (r27 consolidation): each with its parent page. They stay one search away. */

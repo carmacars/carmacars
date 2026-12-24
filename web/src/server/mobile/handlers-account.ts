@@ -232,6 +232,13 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
   },
   'link.versionSign': async ({ params: q, body }) => (await import('@/server/actions/agreements')).signVersion(q.token!, { session: body.session, method: body.method, drawnPath: body.drawnPath,
     typedName: body.typedName, carmacarsSha: body.carmacarsSha, blindspotSha: body.blindspotSha ?? null }),
+  // ---------------------------------------------------------------- /sign/document/[token] (REQ-1339)
+  'link.pdfSign': async ({ params: q }) => {
+    const [{ parseLayout }, { PDF_SIGN_CONSENT, textPlaces }, { requestMeta }] = await Promise.all([import('@/features/company-documents/pdf-layout'), import('@/features/pdf-sign/model'), import('@/server/request')]);
+    const l = (await rpc('server_pdf_sign_open', { p_token: q.token!, p_ip: (await requestMeta()).ip ?? '' }, SR).catch(() => null)) as unknown as import('@/features/pdf-sign/model').SignLink | null;
+    return ok(l ? { found: true, title: l.title, sender: l.sender, name: l.name, expires_at: l.expires_at, consent: PDF_SIGN_CONSENT, texts: textPlaces(parseLayout(l.layout)) } : { found: false });
+  },
+  'link.pdfSignSign': async ({ params: q, body }) => (await import('@/server/actions/pdf-sign')).pdfSignSign(q.token!, { typedName: body.typedName, drawn: body.drawn, agreed: body.agreed === 'yes', answers: (body.answers ?? {}) as Record<string, string> }),
   // ---------------------------------------------------------------- /sign/driver/[token]
   'link.driver': async ({ params: q }) => {
     const token = q.token!;

@@ -50,7 +50,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
   const waiting = data.roles.reduce((n, r) => n + (r.counts.below_bar ?? 0), 0);
   const tabs = <Tabs current={`${base}?tab=${tab}`} items={[[`${base}?tab=stages`, 'Pipeline'], [`${base}?tab=pipeline`, 'Applications', waiting], [`${base}?tab=calls`, 'Calls'], [`${base}?tab=shortlist`, 'Shortlist'],
     [`${base}?tab=days`, 'Interview days'], [`${base}?tab=roles`, 'Roles and links'], [`${base}?tab=emails`, 'Emails to send', data.decisions_waiting ?? 0]]} />;
-  const pageHead = <PageHead title="Hiring" kicker={`${data.roles.filter((r) => r.active).length} roles open`} purpose="Applicants are scored on the server. The rest wait here for you." />;
+  const pageHead = <PageHead title="Hiring" kicker={`${data.roles.filter((r) => r.active).length} roles open`} purpose="Applicants are scored on the server. The rest wait here for you."><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/send-to-sign" data-testid="hiring-send-to-sign">Send a PDF to sign</Link></PageHead>;
   // r37 (2303): video calls on Google Meet once the company calendar is connected, else Jitsi
   const meet = await read<MeetState>('calendar_google_state').catch(() => null);
   const head = <>{pageHead}<MeetCard s={meet} flash={sp.calendar} /></>;

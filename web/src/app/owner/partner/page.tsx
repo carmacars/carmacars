@@ -90,6 +90,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
 
       {tab.key === 'agreements' && (
         <><SortBar list="owner-partner-agreements" rows={d.agreements} /><section className="stack" data-testid="partner-agreements">
+          <p><Link prefetch={false} className="btn btn--ghost btn--sm" href="/owner/send-to-sign" data-testid="partner-send-to-sign">Send your own PDF to sign</Link></p>
           {d.agreements.length === 0 && <p className="muted">No booking agreements yet.</p>}
           <SortedItems list="owner-partner-agreements" rows={d.agreements}>{(a) => (
             <article key={a.id} className="pt-card stack-sm" data-testid="partner-agreement-row">

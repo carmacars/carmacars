@@ -2,6 +2,9 @@ import 'server-only';
 import type { PortalFn } from './fns';
 import { applicationApprove, applicationCheck, applicationDecline, applicationNote, applicationRequest } from '@/server/actions/applications';
 import { companyDocumentCheckCode, companyDocumentFields, companyDocumentFill, companyDocumentLayout, companyDocumentRetry, companyDocumentSave, companyDocumentSendCode, companyDocumentSign } from '@/server/actions/company-documents';
+import { pdfSignLayout, pdfSignSigners, pdfSignStep, pdfSignUpload } from '@/server/actions/pdf-sign';
+import type { SignPortal } from '@/features/pdf-sign/model';
+import { signFile } from '@/server/pdf-sign';
 import { partnerAgreementSave } from '@/server/actions/partner-agreements';
 import { hireApplicant, hirePreview, sendHireAgreementNow, verifyStaffPay } from '@/server/actions/hiring';
 import { deleteGuideSection, guideVersion, moveGuideSection, publishGuide, revertGuideAuto, saveGuideSection, uploadGuideImage } from '@/server/actions/guides';
@@ -29,7 +32,10 @@ const image = (p: Record<string, unknown>) => { const f = form({ portal: p.porta
 const json = (body: unknown) => new Request('https://app.invalid/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const answer = async (r: Response) => { const j = (await r.json().catch(() => null)) as Record<string, unknown> | null; return r.ok && j && !j.error ? { ok: true, data: j } : { ok: false, code: 'refused', message: String(j?.error ?? 'The call could not be opened') }; };
 const id = (m: RegExpMatchArray) => ({ params: Promise.resolve({ id: m[1]!, version: m[1]! }) });
+// REQ-1339: a PDF sent for signature, in whichever portal its sender works (the database checks they may see it)
+const SIGN_SOURCE = /^\/(admin|staff|owner)\/send-to-sign\/([0-9a-f-]{36})\/source$/;
 const PDF_ROUTES: Array<[RegExp, (m: RegExpMatchArray) => Promise<Response>]> = [
+  [SIGN_SOURCE, (m) => signFile(m[1] as SignPortal, m[2]!, 'source')],
   [/^\/admin\/company-documents\/source\/([0-9a-f-]{36})$/, async (m) => (await import('@/app/admin/company-documents/source/[version]/route')).GET(new Request('https://app.invalid/'), id(m) as never)],
   [/^\/admin\/partner-agreements\/pdf\/([0-9a-f-]{36})$/, async (m) => (await import('@/app/admin/partner-agreements/pdf/[version]/route')).GET(new Request('https://app.invalid/'), id(m) as never)],
   [/^\/owner\/documents\/forms\/([0-9a-f-]{36})\/template$/, async (m) => (await import('@/app/owner/documents/forms/[id]/template/route')).GET(new Request('https://app.invalid/'), id(m) as never)],
@@ -46,7 +52,7 @@ const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
 // the text of each page as pdf.js gives it (what PdfLayoutEditor and PartnerFields read in the browser), and a scan's pages as
 // their JPEG (claims.pdfRead), for the vision model
 const pdfText = async (p: Record<string, unknown>) => {
-  if (!(await isStaff())) return { ok: false, code: 'forbidden', message: 'Only staff can read this file.' };
+  if (!SIGN_SOURCE.test(String(p.path ?? '')) && !(await isStaff())) return { ok: false, code: 'forbidden', message: 'Only staff can read this file.' };
   const bytes = await pdfBytes(p.path);
   if (!bytes) return NO_PDF;
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -134,6 +140,10 @@ export const FNS: Record<string, PortalFn> = {
   'people.callLive': async (p) => answer(await (await import('@/app/api/calls/live/route')).GET(new Request(`https://app.invalid/api/calls/live?room=${encodeURIComponent(String(p.room ?? ''))}`))),
   'people.pdfFile': async (p) => { const b = await pdfBytes(p.path); return b ? { ok: true, data: { b64: b64(b) } } : NO_PDF; },
   'people.pdfText': (p) => pdfText(p),
+  'people.pdfSignUpload': (p) => pdfSignUpload(form(p)),
+  'people.pdfSignSigners': (p) => pdfSignSigners(p.portal as SignPortal, p.id as string, p.signers as never),
+  'people.pdfSignLayout': (p) => pdfSignLayout(p.portal as SignPortal, p.id as string, p.layout as string, p.send as boolean),
+  'people.pdfSignStep': (p) => pdfSignStep(p.portal as SignPortal, p.id as string, p.step as 'remind' | 'void'),
   'people.officialFill': async (p) => filled(await pdfBytes(p.path), p.values as Record<string, string | null>, p.map as Record<string, unknown>),
   'people.formTemplatePreview': (p) => formPreview(p),
   'people.uploadFormTemplate': (p) => formUpload(p),
