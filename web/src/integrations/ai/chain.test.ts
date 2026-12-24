@@ -168,8 +168,11 @@ test('REQ-836: on the Workers Free plan the image model answers text, never an i
   // thinking off, and never reasoning_effort: the image model answers 400 to it
   assert.deepEqual(seen.map((x) => { const b = x.body as Record<string, unknown>; return [b.model, b.reasoning_effort, b.chat_template_kwargs]; }),
     [[conf.textModel, 'none', undefined], [conf.visionModel, undefined, { enable_thinking: false }]]);
-  const score = await apiText(conf, 0, api(free)).generate({ ...chatReq, task: 'interview_score' });
-  assert.ok(!score.ok && /Workers Paid/.test(score.message));
+  // never where an answer hires a person or decides on the Protection Plan
+  for (const task of ['interview_score', 'value_estimate'] as const) {
+    const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
+    assert.ok(!no.ok && /Workers Paid/.test(no.message), task);
+  }
   const off = await apiText(conf, 0, api(() => ({ status: 403, json: { errors: [{ message: 'Authentication error' }] } }))).generate(chatReq);
   assert.ok(!off.ok && /AI_API_KEY/.test(off.message));
 });

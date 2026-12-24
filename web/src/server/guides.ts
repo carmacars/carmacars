@@ -21,6 +21,13 @@ export interface GuideData {
   reader: { last_version: number | null; last_opened_at: string | null; banner_dismissed_at: string | null } | null;
 }
 
+/** REQ-104: the number is never written in a guide; {{support_phone}} is the one in Site settings. Every reader of a guide's
+ *  html goes through here: the guide page, the "Stuck?" panel (web and app) and the PDF printer. */
+export async function fillGuidePhone<T extends { html: string }>(sections: T[]): Promise<T[]> {
+  const phone = (await getSettings()).phone_display || 'the number on carmacars.ca/contact';
+  return sections.map((s) => ({ ...s, html: s.html.replaceAll('{{support_phone}}', phone) }));
+}
+
 /** The published guide for this person; records that they opened it (not while an Admin views as them). */
 export async function guideFor(user: SessionUser, portal: GuidePortal, record = true): Promise<GuideData> {
   // REQ-1059 (Dec 12 18:46 UTC, a server error on /account/guide): the database refuses a guide to someone it is not for
@@ -32,9 +39,7 @@ export async function guideFor(user: SessionUser, portal: GuidePortal, record = 
   if (record && data.version > 0 && !(await viewAs())) {
     await rpc('guide_opened', { p_by: user.id, p_portal: portal }, SR).catch(() => undefined);
   }
-  // REQ-104: the number is never written in a guide; {{support_phone}} is the one in Site settings
-  const phone = (await getSettings()).phone_display ?? '';
-  return { ...data, sections: data.sections.map((s) => ({ ...s, html: s.html.replaceAll('{{support_phone}}', phone || 'the number on carmacars.ca/contact') })) };
+  return { ...data, sections: await fillGuidePhone(data.sections) };
 }
 
 /** The database's refusal of a guide to someone it is not for (guide_access, 42501). */

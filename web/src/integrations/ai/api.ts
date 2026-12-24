@@ -168,8 +168,9 @@ export function apiText(conf: ApiConf, timeoutMs = 0, f: Fetch = fetch): TextGen
       const r = await apiChat(conf, conf.textModel, {
         system: `${req.system}\nReply with one JSON object only.`, user: req.prompt, format: schemaOf(req.schema),
         maxTokens: req.maxOutputTokens, temperature: req.temperature ?? 0.4, priority: priorityOf(TASK_PURPOSE[req.task] ?? req.task),
+        // an estimate decides whether a car gets the Protection Plan;
         // a pass can hire a Sales applicant by itself: only the model chosen for it scores (staff read the answers meanwhile)
-        noStandIn: req.task === 'interview_score'
+        noStandIn: req.task === 'interview_score' || req.task === 'value_estimate'
       }, wait, f);
       if (!r.ok) return r;
       const usage = { inputTokens: r.promptTokens, outputTokens: r.outputTokens, neurons: 0, usd: usdOf(conf.price.text, r.promptTokens, r.outputTokens) };

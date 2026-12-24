@@ -44,6 +44,8 @@ begin
    where t.task_type = 'visitor_follow_up' and t.status in ('open', 'in_progress', 'waiting')
      and t.booking_id is null and t.queue = p_queue and o.id <> p_signal
      and app.visitor_signal_person(o.id) = v_who
+     -- a follow-up closes by itself 7 days after it was made: an older one would take the new signal with it
+     and t.created_at > p_now - interval '1 day'
    order by t.created_at desc limit 1;
   if v_task is null then return null; end if;
   update tasks set detail = left(coalesce(detail, '') || format(E'\nAlso %s: %s.', to_char(p_now at time zone 'America/Toronto', 'Mon FMDD FMHH12:MI a.m.'), v_label), 4000),

@@ -78,7 +78,8 @@ secrets() {
   done
   # REQ-112: the same for the site's Google OAuth client (the owner setup guide, B2, said to paste it in GitHub, and no deploy read it).
   # The Maps key is only read from the vault, where it is: an old repository secret must not replace it
-  for gw in google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do
+  # both or neither: one of the two alone would break a working pair
+  [ -n "${GOOGLE_REVIEWS_CLIENT_ID:-}" ] && [ -n "${GOOGLE_REVIEWS_CLIENT_SECRET:-}" ] && for gw in google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do
     gwn="deploy_${gw%%:*}"; gwe="${gw##*:}"
     gwv="${!gwe:-}"
     [ -n "$gwv" ] || continue

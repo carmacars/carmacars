@@ -14,7 +14,7 @@ const LOGO = require('../../../../web/public/brand/carma-logo-white-1000w.png');
 export function useSite() {
   const { api } = useApp();
   // the number staff may send comes from Site settings (REQ-104)
-  return useLoad('site', async () => { const d = await api.call('site'); setCompanyPhones([d.phone]); return d; });
+  return useLoad('site', async () => { const r = await api.call('site'); if (r.ok) setCompanyPhones([r.data.phone]); return r; });
 }
 
 /** The black site header of every public screen. back: show a back arrow (a screen pushed on top of a tab). */

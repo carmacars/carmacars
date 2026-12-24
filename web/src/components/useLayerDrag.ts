@@ -35,8 +35,12 @@ export function useLayerDrag<T extends HTMLElement = HTMLElement>(key: string, b
   // the page moved the layer (the element it stands beside scrolled): back inside the screen when it was dragged
   const at = beside?.at ?? '';
   useEffect(() => {
-    const f = requestAnimationFrame(() => setOff((o) => (o.x || o.y ? fit(o) : o)));
-    return () => cancelAnimationFrame(f);
+    const back = () => setOff((o) => (o.x || o.y ? fit(o) : o));
+    const f = requestAnimationFrame(back);
+    // the layer glides to its new place: measured again when it is there
+    const el = ref.current;
+    el?.addEventListener('transitionend', back);
+    return () => { cancelAnimationFrame(f); el?.removeEventListener('transitionend', back); };
   }, [at, fit, setOff]);
   const handle = {
     onPointerDown: (e: RPE<HTMLElement>) => {

@@ -48,7 +48,7 @@ export default async function StaffPerson({ params }: { params: Promise<{ id: st
         <L href={`/admin/staff/${id}/sales`}>Sales and commissions</L>
         {fns.some((f) => f !== 'field') && <L href={`/admin/staff/${id}/scorecard`}>Scorecard</L>}
         <L href={`/admin/academy/staff/${id}`}>{ac?.sections ? `Academy (${ac.done ? 'passed' : `${ac.passed} of ${ac.sections}`})` : 'Academy'}</L>
-        <L href={`/admin/settings/staff#staff-agr-${id}`}>Agreement</L>
+        {!a?.ended_on && <L href={`/admin/settings/staff#staff-agr-${id}`}>Agreement</L>}
       </p>
     </Card>
   </>);
