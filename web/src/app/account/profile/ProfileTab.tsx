@@ -15,7 +15,9 @@ import { SecondaryContactForm, type ContactValue } from '@/features/portal/Secon
 import { BirthdayForm } from '@/features/rewards/BirthdayForm';
 import type { RewardBirthday } from '@/features/rewards/types';
 
-const STATUS: Record<string, string> = { verified: 'Verified', pending: 'In review', unverified: 'Not verified yet', rejected: 'Needs new photos' };
+const STATUS: Record<string, string> = { verified: 'Verified', pending: 'In review', unverified: 'Not verified yet', rejected: 'Needs new photos',
+  // the database's own words (identity_status): "not_started" stood on the page
+  not_started: 'Not verified yet', failed: 'Needs new photos', expired: 'Expired: send new photos' };
 
 // Account > Profile: who you are, how you sign in, your contact details, card on file and drivers.
 export async function ProfileTab({ user }: { user: SessionUser }) {

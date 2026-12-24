@@ -2,6 +2,8 @@
 // database says is done (app.rental_walkthrough) and the booking's own facts. No rule and no amount is made here: every
 // figure is one the booking already stores. Pure, so model.test.ts covers it.
 
+/** One full stop at the end ("10:00 a.m." already has its own). */
+const stop = (s: string) => (s.endsWith('.') ? s : `${s}.`);
 export type Stage = 'before' | 'pickup' | 'road' | 'return';
 export type StepKey = 'licence' | 'sign' | 'pay' | 'deposit' | 'bring' | 'meet' | 'inspect' | 'own_photos' | 'rules' | 'help' | 'return_prep' | 'checkin' | 'deposit_back';
 export interface DbStep { key: StepKey; stage: Stage; kind: 'task' | 'read'; done: boolean; at?: string | null; needed?: boolean }
@@ -42,7 +44,7 @@ function copy(k: StepKey, f: Facts, s: DbStep): Omit<View, 'key' | 'stage' | 'st
       points: [] };
     case 'bring': return { icon: 'key', title: 'What to bring', body: 'The person collecting the car brings:',
       points: ['Your original driver\'s licence (a photo is not enough)', f.cardLast4 ? `The card ending ${f.cardLast4}` : 'The credit card in your name', 'Your phone, to sign the condition report'] };
-    case 'meet': return { icon: 'pin', title: f.delivery ? 'We bring the car to you' : 'Where we meet', body: `${f.pickupWhen}${f.pickupPlace ? `, ${f.pickupPlace}` : ''}. A person from our team meets you with the car: there is no counter and no line. Please be on time; call us if you are running late.`,
+    case 'meet': return { icon: 'pin', title: f.delivery ? 'We bring the car to you' : 'Where we meet', body: `${stop(`${f.pickupWhen}${f.pickupPlace ? `, ${f.pickupPlace}` : ''}`)} A person from our team meets you with the car: there is no counter and no line. Please be on time; call us if you are running late.`,
       points: [], cta: f.mapsPickup ? { href: f.mapsPickup, label: 'Open in maps' } : undefined };
     case 'inspect': return { icon: 'camera', title: 'Walk around the car with us', body: 'Before you drive off we go around the car together. We photograph every side, the wheels, the inside, the kilometres and the fuel, and mark any scratch or dent on the diagram. You check it and sign the condition report on your phone.',
       points: ['Point out anything we missed: it goes on the report, so it is never charged to you', 'You get the photo report by email right after'], cta: s.done ? { href: path(f.number, 'condition-report'), label: 'See the photo report' } : undefined };
@@ -55,7 +57,7 @@ function copy(k: StepKey, f: Facts, s: DbStep): Omit<View, 'key' | 'stage' | 'st
     case 'help': return { icon: 'alert', title: 'If something goes wrong', body: 'Stay safe first. Then tell us right away, before any repair or tow.',
       points: [f.roadside ? `Roadside help, 24 hours: ${f.roadside}` : 'Roadside help: call us, day and night', 'An accident: call the police if anyone is hurt, take photos, and get the other driver\'s details', f.phone ? `Our team: ${f.phone}, or message us on your booking` : 'Our team: message us on your booking'],
       cta: f.status === 'on_rent' ? { href: `${path(f.number)}?ask=problem#messages`, label: 'Report a problem' } : undefined };
-    case 'return_prep': return { icon: 'clock', title: 'Before you bring it back', body: `Return by ${f.returnWhen}${f.returnPlace ? `, ${f.returnPlace}` : ''}. Need more time? Ask to extend before then.`,
+    case 'return_prep': return { icon: 'clock', title: 'Before you bring it back', body: `${stop(`Return by ${f.returnWhen}${f.returnPlace ? `, ${f.returnPlace}` : ''}`)} Need more time? Ask to extend before then.`,
       points: [f.prepaidFuel ? 'Fuel is prepaid: no need to fill up' : 'Fill the tank to the level it had at pickup', 'Take your things out: check the glovebox, the trunk and under the seats', 'Remove any garbage, so no cleaning is charged'],
       cta: f.status === 'on_rent' ? { href: path(f.number, 'extend'), label: 'Ask for more time' } : undefined };
     case 'checkin': return { icon: 'camera', title: 'The check-out', body: 'We go around the car with you again: the same photos, the kilometres and the fuel. You see the difference from the pickup on your phone.',

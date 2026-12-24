@@ -35,26 +35,33 @@ export function FleetBrowser(props: Props) {
 }
 
 // REQ-318 (Dec 23): with about 180 cars, React took every card's photo and buttons in one go and the page did not answer a tap for
-// 0.7 s on a phone. The first cards are whole in the HTML; the ones after them start light (every name, link and price is
-// there, at the same size) and become whole a few at a time while the browser is idle.
-const FIRST = 12, STEP = 12;
+// 0.7 s on a phone. The first cards are whole in the HTML; the rest are light (every name, link and price, at the same size).
+// REQ-1343 (Dec 24): every card then became whole for good, so a scroll down /cars held all their photos and an iPhone ended the
+// tab ("a problem repeatedly occurred"). A card is whole only while it is near the screen; far away it is light again.
+const FIRST = 12, NEAR = '2000px 0px';
 const FleetCard = memo(CarCard);
 type Row = { c: ListCar; busy: boolean; href: string; price?: string; unit?: string };
-function FleetCards({ rows, labels, photosMax }: { rows: Row[]; labels: Record<string, string>; photosMax: number }) {
-  const [whole, setWhole] = useState(FIRST);
-  const done = whole >= rows.length;
+const watch = new WeakMap<Element, (near: boolean) => void>();
+let io: IntersectionObserver | null = null;
+const FleetItem = memo(function FleetItem({ c, busy, href, price, unit, i, labels, photosMax }: Row & { i: number; labels: Record<string, string>; photosMax: number }) {
+  const [whole, setWhole] = useState(i < FIRST);
+  const li = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (done) return;
-    const idle = typeof window.requestIdleCallback === 'function';
-    const more = () => later(() => setWhole((n) => n + STEP));
-    const t = idle ? window.requestIdleCallback(more, { timeout: 500 }) : window.setTimeout(more, 60);
-    return () => { if (idle) window.cancelIdleCallback(t); else window.clearTimeout(t); };
-  }, [whole, done]);
-  return rows.map(({ c, busy, href, price, unit }, i) => (
-    <li key={c.slug} className={busy ? 'is-booked' : undefined}>
-      <FleetCard key={i < whole ? 'whole' : 'light'} light={i >= whole} c={c} labels={labels} tag="h2" eager={i === 0} href={href} booked={busy} photosMax={photosMax} price={price} unit={unit} />
+    const el = li.current!;
+    io ??= new IntersectionObserver((es) => later(() => es.forEach((en) => watch.get(en.target)?.(en.isIntersecting))), { rootMargin: NEAR });
+    // a card in use (its link or a button has the focus) stays as it is
+    watch.set(el, (near) => { if (near || !el.contains(document.activeElement)) setWhole(near); });
+    io.observe(el);
+    return () => { io?.unobserve(el); watch.delete(el); };
+  }, []);
+  return (
+    <li ref={li} className={busy ? 'is-booked' : undefined}>
+      <FleetCard key={whole ? 'whole' : 'light'} light={!whole} c={c} labels={labels} tag="h2" eager={i === 0} href={href} booked={busy} photosMax={photosMax} price={price} unit={unit} />
     </li>
-  ));
+  );
+});
+function FleetCards({ rows, labels, photosMax }: { rows: Row[]; labels: Record<string, string>; photosMax: number }) {
+  return rows.map((r, i) => <FleetItem key={r.c.slug} {...r} i={i} labels={labels} photosMax={photosMax} />);
 }
 
 function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p: URLSearchParams; sync: boolean }) {

@@ -9,6 +9,7 @@ import { CostBlock, InventoryBlock, productLd, Questions, SimilarModels, SpecsTa
 import { chooseText, writeKit } from '@/features/kit';
 import { KitText } from '@/features/kit/KitText';
 import { vehicleInput, vehicleKit, type VehicleRead } from '@/features/kit/pages';
+import { classOf } from './normalise';
 import type { Spec } from './content';
 import { stockPhoto } from './photo';
 import { extras } from './twin';
@@ -22,7 +23,7 @@ import '@/styles/vehicles.css';
 // page's own data: the EPA powertrains, the Canadian trims, the other years and trims, our cars and the settings.
 
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((c) => [c.code, c.label]));
-const lower = (s: string | null) => (s ?? '').toLowerCase();
+const lower = (s: string | null) => (classOf(s) ?? '').toLowerCase();
 /** REQ-848: "2019-2021" for a generation of several model years, else the year. */
 const yearLabel = (g: Generation | null, year: number) => (g && g.first !== g.last ? `${g.first}-${g.last}` : String(year));
 /** The writing kit's text for a vehicle page (docs/changes/2026-10-24-writing-kit.md): written text first, else the kit's. */

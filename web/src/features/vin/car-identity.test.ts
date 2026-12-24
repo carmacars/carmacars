@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { carBody, carIdentity, carMake, familyGroups } from './car-identity.ts';
+import { carBody, carIdentity, carMake, familyGroups, nameOfSlugs, onePerModel } from './car-identity.ts';
 
 // The same cases as supabase/tests/99_r48an_renders_identity.sql (app.car_identity, 3151).
 const CASES = JSON.parse(readFileSync(new URL('./car-identity.cases.json', import.meta.url), 'utf8')) as Array<[string, string, string | null, string, string, string | null]>;
@@ -17,6 +17,9 @@ describe('one make, model family and trim per car (3151)', () => {
     assert.equal(carIdentity('Audi', 'Zeppelin', null).known, false);
     assert.equal(carIdentity('Acme', 'Thing', null).known, null);
   });
+  it('a list of cars by name says each name once (REQ-1318)', () => {
+    assert.deepEqual(onePerModel([{ make: 'Audi', model: 'Q5', id: 1 }, { make: 'BMW', model: 'X5', id: 2 }, { make: 'audi', model: 'Q5', id: 3 }]).map((c) => c.id), [1, 2]);
+  });
   it('one body name', () => {
     assert.deepEqual(['Compact SUV', 'Mid-size sedan', 'Four-door coupe', 'Pickup truck', 'Sport Utility Vehicle (SUV)/Multi-Purpose Vehicle (MPV)', 'Cabriolet', 'Minivan', 'Hatchback'].map(carBody),
       ['SUV', 'Sedan', 'Coupe', 'Pickup truck', 'SUV', 'Convertible', 'Minivan', 'Hatchback']);
@@ -31,6 +34,11 @@ describe('near-duplicate makes cannot come back (REQ-1155)', () => {
   it('a one-letter typo of a known make is that make', () => {
     const want: Record<string, string> = { 'Mecedes Benz': 'Mercedes-Benz', 'Mercedes Bens': 'Mercedes-Benz', 'Mercedez-Benz': 'Mercedes-Benz', Toyata: 'Toyota', Volkswagon: 'Volkswagen', Porshe: 'Porsche' };
     for (const [t, m] of Object.entries(want)) assert.equal(carMake(t), m, t);
+  });
+  it('a link names the car as people write it, not as the address does (REQ-1318)', () => {
+    const want: Array<[string, string, string]> = [['honda', 'cr-v', 'Honda CR-V'], ['mercedes-benz', 'c-class', 'Mercedes-Benz C-Class'], ['ford', 'mustang-mach-e', 'Ford Mustang Mach-E'], ['ford', 'f150', 'Ford F-150'],
+      ['mazda', 'mx-5', 'Mazda MX-5'], ['toyota', 'corolla-cross', 'Toyota Corolla Cross'], ['acme', 'road-king-2x', 'Acme Road King 2X']];
+    for (const [mk, md, n] of want) assert.equal(nameOfSlugs(mk, md), n);
   });
   it('short names and unknown makes are left as typed', () => {
     for (const t of ['Kia', 'Ram', 'Ford', 'Acme Motors']) assert.equal(carMake(t), t);

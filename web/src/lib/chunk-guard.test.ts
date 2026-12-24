@@ -47,8 +47,8 @@ test('a chunk error on a client navigation reloads; other errors do not', async 
   assert.equal(a.w.location.reloads, 1);
 });
 
-test('a reload in the last minute: no second one (a real outage never loops)', async () => {
-  const { w } = fakeWindow({ [RELOAD_KEY]: String(Date.now() - 5000) });
+test('a reload in the last 10 minutes: no second one (a real outage never loops)', async () => {
+  const { w } = fakeWindow({ [RELOAD_KEY]: String(Date.now() - 9 * 60_000) });
   w.fire('error', { target: { tagName: 'SCRIPT', src: '/_next/static/chunks/main.js' } });
   await tick();
   assert.equal(w.location.reloads, 0);
@@ -82,6 +82,9 @@ test('new version: a new build reloads when nothing would be lost, else shows th
   assert.equal(decide({ ...base, live: 'b2', typing: true }), 'notice');
   assert.equal(decide({ ...base, live: 'b2', dialog: true }), 'notice');
   assert.equal(decide({ ...base, live: 'b2', hidden: true }), 'notice');
+  // REQ-1343: a kept copy of the old build came back after the reload; it reloaded on every tap
+  assert.equal(decide({ ...base, live: 'b2', tried: 'b2' }), 'notice');
+  assert.equal(decide({ ...base, live: 'c3', tried: 'b2' }), 'reload', 'the next deploy may reload once again');
 });
 
 // REQ-422: on the company's server an earlier build's files stay beside the new build's for the window, then go

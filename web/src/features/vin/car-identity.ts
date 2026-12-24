@@ -106,6 +106,20 @@ export function carBody(body: string | null | undefined): string | null {
   return b;
 }
 
+/** One car per name ("Mercedes-Benz C-Class" once, not once for each of our seven), the first of each. */
+export function onePerModel<T extends { make: string; model: string }>(cars: T[]): T[] {
+  const seen = new Set<string>();
+  return cars.filter((c) => { const k = `${c.make} ${c.model}`.toLowerCase(); return !seen.has(k) && !!seen.add(k); });
+}
+
+/** The name a make and model slug of an address stands for ("honda", "cr-v" is Honda CR-V); a model we do not list is title case. */
+export function nameOfSlugs(make: string, model: string): string {
+  const words = (s: string) => s.split('-').filter(Boolean).map((w) => (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  const mk = carMake(words(make));
+  const names = (MODEL_FAMILIES[mk] ?? []).flatMap((f) => (typeof f === 'string' ? [f] : [f[0], ...f[1]]));
+  return `${mk} ${names.find((n) => carKey(n) === carKey(model)) ?? words(model).replace(/ (Class|E)$/, '-$1')}`;
+}
+
 /** The cars grouped by make and model family (the filters' options: families only, the trim is a detail). */
 export function familyGroups<T extends { make: string; model: string; trim?: string | null; model_family?: string | null }>(cars: T[]): Array<{ make: string; families: Array<{ model: string; count: number }> }> {
   const makes = new Map<string, Map<string, number>>();

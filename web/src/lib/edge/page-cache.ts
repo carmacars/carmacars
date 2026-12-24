@@ -333,9 +333,10 @@ export function busyPage(status = 503): Response {
     + '@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}p{color:#bbb}a{color:#8ab4f8}}</style></head>'
     + '<body><main><h1>Busy for a moment, retrying</h1><p>CarmaCars is very busy right now. This page tries again by itself in a few seconds.</p>'
     + '<p id="cc-busy-next" aria-live="polite"></p><p><a href="">Try now</a></p></main>'
-    + '<script>(function(){var k="cc-busy",n=0,t=Date.now();try{var o=JSON.parse(sessionStorage.getItem(k)||"null");if(o&&t-o.t<120000)n=o.n+1;sessionStorage.setItem(k,JSON.stringify({n:n,t:t}))}catch(e){}'
-    + 'var ms=Math.min(30000,Math.round(3000*Math.pow(1.6,n)));var el=document.getElementById("cc-busy-next");if(el)el.textContent="Trying again in "+Math.round(ms/1000)+" seconds.";'
-    + 'setTimeout(function(){location.reload()},ms)})()</script></body></html>';
+    // REQ-1343: it asks quietly and reloads once, when the page answers (a page reloading itself again and again reads as broken)
+    + '<script>(function(){var n=0,el=document.getElementById("cc-busy-next");function say(t){if(el)el.textContent=t}'
+    + 'function next(){if(n>=8){say("Tap Try now when you are ready.");return}var ms=Math.min(30000,Math.round(3000*Math.pow(1.6,n++)));say("Trying again in "+Math.round(ms/1000)+" seconds.");setTimeout(ask,ms)}'
+    + 'function ask(){fetch(location.href,{cache:"no-store",credentials:"same-origin"}).then(function(r){if(r.ok)location.reload();else next()},next)}next()})()</script></body></html>';
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '5', [STALE_HEADER]: 'busy' } });
 }
 
