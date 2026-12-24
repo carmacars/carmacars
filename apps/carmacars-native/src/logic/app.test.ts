@@ -193,6 +193,10 @@ test('the page for an unknown address opens the website once, not again for ever
   const { fileURLToPath } = await import('node:url');
   const src = readFileSync(fileURLToPath(new URL('../../app/+not-found.tsx', import.meta.url).href), 'utf8');
   assert.match(src, /const \[path\] = useState\(usePathname\(\)\)/);
+  // on a page the website sends, a server action in a component's props is a description, not a function (Dec 24: every
+  // notification switch failed with "save is not a function")
+  const prefs = readFileSync(fileURLToPath(new URL('../ui/clients/settings/NotificationPrefs.tsx', import.meta.url).href), 'utf8');
+  assert.match(prefs, /typeof p\.save === 'function' \? await p\.save\(/);
 });
 
 test('REQ-1251: every screen with its own list or scroll can be pulled down to refresh', async () => {

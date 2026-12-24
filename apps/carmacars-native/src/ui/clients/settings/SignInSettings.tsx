@@ -135,7 +135,7 @@ export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
       ) : null}
 
       <Pick label="Sign in with" value={preferred} disabled={busy}
-        options={[['phone', 'My phone number (a code by text)'], ['email', 'My email and password']]} onChange={(m) => { if ((m === 'phone' && state.phone_verified) || (m === 'email' && state.email)) void choose(m); }} />
+        options={[['phone', 'My phone number (a code by text)'], ['email', 'My email and password']]} onChange={(m) => { if (m === 'phone' ? state.phone_verified : state.email) void choose(m); else setMsg({ ok: false, text: m === 'phone' ? 'Add and verify a phone number first.' : 'Add an email first.' }); }} />
       <Small>{state.phone_verified ? 'Both keep working; this is the one the sign-in page opens on.' : 'Verify a phone number to sign in with a texted code.'}</Small>
     </Card>
   );

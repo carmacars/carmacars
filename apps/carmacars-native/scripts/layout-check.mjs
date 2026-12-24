@@ -8,11 +8,13 @@
 //   small       a button or link under 32 pt high (a finger needs 44)
 //   overlap     two controls on top of each other
 //   narrow      on an iPad, a page that uses less than half of the width (REQ-1323)
+//   words       two pieces of text drawn over each other (Abbas, Dec 24: "has text overlapping")
 //   unreadable  words nearly the colour of what is behind them (contrast under 1.6, REQ-1116)
 // Runs on the app's web export beside a local site, as scripts/tap-test.mjs:
 //   node scripts/layout-check.mjs --app http://localhost:4600 --who sample.renter@example.test --password <local> \
 //        --paths tabs --deep 30 --out /tmp/layout
-// Exit 1 when anything is listed. Screens with problems are saved as pictures in --out.
+// --text 1.3 draws every word that much larger, as a phone with a larger text size does (Settings, Display, Text Size); the
+// web export does not follow that setting itself. Exit 1 when anything is listed. Screens with problems are saved as pictures in --out.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -32,6 +34,14 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: W, height: 852 }, isMobile: true, hasTouch: true });
 const page = await ctx.newPage();
+const TEXT = Number(arg('text', '1'));
+if (TEXT !== 1) await page.addInitScript((k) => {
+  const seen = new WeakSet();
+  const grow = () => { for (const e of document.querySelectorAll('[dir=auto], input, textarea')) { if (seen.has(e) || e.parentElement?.closest('[dir=auto]')) continue; seen.add(e);
+    const all = [e, ...e.querySelectorAll('*')].map((x) => [x, parseFloat(getComputedStyle(x).fontSize), parseFloat(getComputedStyle(x).lineHeight)]);
+    for (const [x, f, l] of all) { seen.add(x); x.style.setProperty('font-size', `${f * k}px`, 'important'); if (l) x.style.setProperty('line-height', `${l * k}px`, 'important'); } } };
+  setInterval(grow, 150);
+}, TEXT);
 const errors = []; page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
 
 async function signIn() {
@@ -135,6 +145,14 @@ const inspect = () => page.evaluate(() => {
     if (inside(a, b) || inside(b, a) || bar(ctl[i]) || bar(ctl[j])) continue;
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (w > 4 && h > 4) found.push({ kind: 'overlap', what: `${name(ctl[i])} / ${name(ctl[j])}` });
+  }
+  // words over words: the drawn lines of one text against another's (a line box is taller than its letters, so 4 px is let go)
+  const lines = els.filter((e) => ownText(e) && !onLane(e)).map((e) => { const box = clipRect(e); const g = document.createRange(); g.selectNodeContents(e);
+    return { e, t: ownText(e).slice(0, 40), rs: box ? [...g.getClientRects()].map((q) => ({ left: Math.max(q.left, box.left), right: Math.min(q.right, box.right), top: Math.max(q.top, box.top), bottom: Math.min(q.bottom, box.bottom) })).filter((q) => q.right > q.left && q.bottom > q.top) : [] }; });
+  const chrome = (e) => !!e.closest('[role=tab],[role=tablist],[data-testid=bottom-bar]');
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+    const a = lines[i], b = lines[j]; if (a.e.contains(b.e) || b.e.contains(a.e) || chrome(a.e) !== chrome(b.e)) continue;
+    if (a.rs.some((x) => b.rs.some((y) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 3 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 5))) found.push({ kind: 'words', what: `${a.t} / ${b.t}` });
   }
   const links = [...document.querySelectorAll('a[href^="/"]')].filter((a) => shown(a)).map((a) => a.getAttribute('href'));
   const seen = new Set(); return { found: found.filter((f) => { const k = f.kind + f.what; if (seen.has(k)) return false; seen.add(k); return true; }), links, title: document.title };

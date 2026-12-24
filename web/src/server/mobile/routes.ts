@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { photoUrl } from '@/lib/photo';
 import { getClasses, getFacts, getFleet, getSettings } from '@/lib/site';
 import { torontoInstant } from '@/lib/dates';
-import type { ApiResult, BodyOf, Me, ResponseOf, Roles, RouteId, TrackerCustomerView } from '@/features/mobile-api/contract';
+import { APP_HEADER, type ApiResult, type BodyOf, type Me, type ResponseOf, type Roles, type RouteId, type TrackerCustomerView } from '@/features/mobile-api/contract';
 import { door, rolesOf } from '@/server/door';
 import { requestCountry, requestMeta } from '@/server/request';
 import { deviceLabel } from '@/features/push/topics';
@@ -502,7 +502,7 @@ export const HANDLERS: Handlers = {
   'sales.offer': async ({ body }) => (await import('@/server/actions/offers')).offersDo(body.action, body.p),
 
   // ---------------------------------------------------------------- owner (src/server/owner/data.ts)
-  glance: async (c) => (await import('./glance')).glanceFor(me(c)),
+  glance: async (c) => (await import('@/features/glance/model')).glanceForApp(await (await import('./glance')).glanceFor(me(c)), c.req.headers.get(APP_HEADER)),
   'owner.home': async (c) => {
     const u = me(c);
     const d = await import('@/server/owner/data');
