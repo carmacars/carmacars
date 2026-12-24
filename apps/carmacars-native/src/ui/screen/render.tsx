@@ -1,5 +1,5 @@
 import { useReducedMotion } from '@/ui/motion';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
@@ -20,7 +20,7 @@ import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey } from '@/logic/get-form';
-import { useAnchor } from './anchors';
+import { AnchorCtx, useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
@@ -384,10 +384,17 @@ function SwipeRow({ each, style, kids }: { each: number | `${number}%`; style: u
   const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
   const gap = typeof flat.columnGap === 'number' ? flat.columnGap : space.md;
   const cell = typeof each === 'number' ? each : Math.round((w * parseFloat(each)) / 100);
+  const still = useReducedMotion();
+  const page = useContext(AnchorCtx);
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
+  // a link to a card of the strip (the days above the week of shifts) slides the strip to it, as the site does
+  const mark = (k: SNode, i: number) => (v: ComponentRef<typeof View> | null) => {
+    if (k.t === 'el' && typeof k.a?.id === 'string') page?.set(k.a.id, v, () => strip.current?.scrollTo({ x: i * (cell + gap), animated: !still }));
+  };
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={cell ? cell + gap : undefined} style={{ alignSelf: 'stretch', flexGrow: 0, marginBottom: space.md }}
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={cell ? cell + gap : undefined} style={{ alignSelf: 'stretch', flexGrow: 0, marginBottom: space.md }}
       contentContainerStyle={{ columnGap: gap, alignItems: 'flex-start' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {kids.filter((k) => k.t !== 'text' || k.v.trim()).map((k, i) => <View key={i} style={{ width: cell || 280 }}><Nodes nodes={[k]} /></View>)}
+      {kids.filter((k) => k.t !== 'text' || k.v.trim()).map((k, i) => <View key={i} ref={mark(k, i)} collapsable={false} style={{ width: cell || 280 }}><Nodes nodes={[k]} /></View>)}
     </ScrollView>
   );
 }
