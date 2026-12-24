@@ -110,7 +110,7 @@ def build():
     g.steps([
         f'Agreement not signed: press {B("Sign now on this device")} and hand the phone to the renter. Signed on paper instead? Open {B("Signed on paper instead? Scan it")}, take a photo of each page, then press {B("Record the signed paper copy")}.',
         f'Identity not verified: for each driver, press {B("Take")} for the licence front, the back and the selfie. Hold the original licence: tick that the name matches, the photo is the person, it is valid past the return and it is class G2 or G. No expiry on file? Type the licence number and the expiry. Press {B("The licence checks out")}.',
-        f'Deposit not taken: press {B("Card hold: hand this phone to the renter")}. They type their card in Stripe\'s secure form; take the phone back and press {B("Back to the job")}.',
+        f'Deposit not taken: press {B("Card hold: hand this phone to the renter")}. They press the button with their saved card, or {B("Use another card")} and type it; take the phone back and press {B("Back to the job")}.',
         f'Paid by e-Transfer instead: open {B("Paid by e-Transfer")}, type the reference number from their confirmation and press {B("Record the e-Transfer")}.',
         f'Paid in cash: open {B("Paid in cash")}, count the amount in front of the renter and press {B("I received")}. Keep the cash apart from your own money and hand it to CarmaCars within 1 business day, as Finance directs: Finance gets a task to collect it from you.',
         f'Additional driver not accepted: press {B("Sign now on this device (additional driver)")}.',
@@ -155,7 +155,7 @@ def build():
     ])
     g.task('The deposit on your phone', 'Deposit not taken yet? The ready check shows how to take it under the Deposit line. You never type a card number.')
     g.steps([
-        f'Press {B("Card hold: hand this phone to the renter")}. They type their credit card in Stripe\'s secure form and press the button with the amount.',
+        f'Press {B("Card hold: hand this phone to the renter")}. They press the button with the amount and their saved card. For a different card they press {B("Use another card")} and type it in the secure form, which opens by itself when no card is saved.',
         f'They see "Hold placed": take the phone back and press {B("Back to the job")}. The ready check shows the deposit taken.',
         'A rental of any length takes the hold here, a long one too.',
         'No credit card? When CarmaCars allows it, the renter pays the deposit by e-Transfer or in cash: record it under the Deposit line.',

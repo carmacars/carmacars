@@ -1272,6 +1272,23 @@
      "Filters on Payments and reports work in the app."
     ]
    }
+  },
+  "u20261224": {
+   "date": "2026-12-24",
+   "seq": 0,
+   "summary": "What went live on December 24, 2026.",
+   "sections": {
+    "renters": [
+     "Your deposit hold goes on your saved card in one tap. No need to type it again."
+    ],
+    "staff": [
+     "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
+     "Finance: a refused deposit hold is tried again by itself until the pickup."
+    ],
+    "admins": [
+     "Deposit holds on the saved card are tried again by themselves until the pickup."
+    ]
+   }
   }
  }
 }

@@ -43996,6 +43996,7 @@ export type Database = {
       server_payout_result: { Args: { p_id: string; p: Json }; Returns: Json };
       server_payout_wallet_check: { Args: { p_ids: string[]; p_available_cents: number }; Returns: Json };
       server_payouts_due: { Args: never; Returns: Json };
+      server_deposit_unclear: { Args: never; Returns: Json };
       server_payreq_attach: { Args: { p_id: string; p_intent: string }; Returns: undefined };
       server_payreq_card_check: { Args: { p_id: string; p_card: Json }; Returns: Json };
       server_payreq_card_ok: { Args: { p_id: string; p_card: Json }; Returns: boolean };
@@ -44005,6 +44006,10 @@ export type Database = {
       server_payreq_hold_required: { Args: { p_id: string; p_card: Json }; Returns: number };
       server_payreq_hold_reset: { Args: { p_id: string; p_intent: string; p_amount: number }; Returns: undefined };
       server_payreq_opened: { Args: { p_token_sha256: string }; Returns: undefined };
+      server_payreq_hold_match: { Args: { p_id: string; p_intent: string; p_key?: string }; Returns: string };
+      server_payreq_saved_card: { Args: { p_id: string }; Returns: Json };
+      server_payreq_saved_claim: { Args: { p_id: string }; Returns: Json };
+      server_payreq_saved_release: { Args: { p_id: string }; Returns: undefined };
       server_payreq_reader: { Args: { p_id: string }; Returns: Json };
       server_payreq_reader_fail: { Args: { p_id: string; p_reason: string }; Returns: Json };
       server_payreq_settle: { Args: { p_id: string; p_intent: Json }; Returns: Json };

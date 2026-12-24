@@ -11430,6 +11430,16 @@
   "test": "web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP"
  },
  {
+  "id": "REQ-1293",
+  "title": "The deposit hold on the saved card is placed by itself, and never asks for the card again (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)",
+  "done_when": "live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.",
+  "reason": "migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx",
+  "test": "supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts"
+ },
+ {
   "id": "REQ-1292",
   "title": "A field job given to a person by hand stays with them (Dec 23 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

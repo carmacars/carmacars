@@ -4,13 +4,14 @@ import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { money } from '@/lib/format';
 import { reloadIfStale } from '@/lib/client-error/recover';
 import { reportClientError } from '@/lib/client-error/report';
-import { payLinkFakeConfirm, payLinkFinish, payLinkStandardHold, payLinkStart, type PayLinkStart } from '@/server/actions/paylink';
+import { payLinkFakeConfirm, payLinkFinish, payLinkHoldSaved, payLinkStandardHold, payLinkStart, type PayLinkStart } from '@/server/actions/paylink';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // The card form of a pay link (0129): the processor's card form in its own frame (locally, the fake adapter's test
 // card form). The result is read again from the processor on the server and recorded there.
 
-export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null, debitOk = false, debitDepositCents = null }: { token: string; kind: 'charge' | 'hold' | 'setup'; amountCents: number; legalName: string; backTo?: string | null;
+export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null, savedCard = null, debitOk = false, debitDepositCents = null }: { token: string; kind: 'charge' | 'hold' | 'setup'; amountCents: number; legalName: string; backTo?: string | null;
+  /** REQ-1293: a deposit hold: the card on file, placed in one tap; another card opens the form */ savedCard?: string | null;
   /** 0230: the booking takes a debit or prepaid card (an Admin's override, the site-wide setting, a car needing no credit card) */ debitOk?: boolean;
   /** 0262: the deposit with a debit or prepaid card (higher), said before the card is entered */ debitDepositCents?: number | null }) {
   const [p, setP] = useState<PayLinkStart | null>(null);
@@ -22,10 +23,12 @@ export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [form, setForm] = useState(!savedCard);
   const box = useRef<{ js: CardJs; elements: unknown } | null>(null);
   const mount = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!form) return;
     let live = true;
     payLinkStart(token).then(async (r) => {
       if (!live) return;
@@ -44,7 +47,18 @@ export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null
       setFatal('The card form did not load. Reload the page.');
     });
     return () => { live = false; };
-  }, [token, round]);
+  }, [token, round, form]);
+
+  const holdSaved = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await payLinkHoldSaved(token);
+      if (r.ok && r.data.ok) { setDone(true); return; }
+      setMsg((r.ok ? r.data.message : r.message) ?? 'The saved card was not accepted. Enter a card below.');
+      if (r.ok) setForm(true);
+    } catch { setMsg('We could not finish. Reload the page to see if the hold was placed.'); }
+    setBusy(false);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +94,13 @@ export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null
   // is beside it, so its mount and React never touch the same nodes).
   if (fatal) return <p className="alert alert--error" role="alert" translate="no"><span>{fatal}</span></p>;
   if (done) return <p className="alert alert--ok" role="status" data-testid="paylink-done" translate="no"><span className="alert__title">{kind === 'hold' ? 'Hold placed' : kind === 'setup' ? 'Card saved' : 'Paid'}</span><span>Thank you. {kind === 'charge' ? 'Your receipt is on its way by email.' : 'Nothing was charged now.'} You can hand the device back.</span>{backTo && <a className="btn btn--ghost btn--sm" href={backTo} data-testid="paylink-back">Back to the job</a>}</p>;
+  if (!form) return (
+    <div className="pt-pay stack" translate="no" aria-busy={busy} data-testid="paylink-saved">
+      <button className="btn btn--primary btn--lg btn--block pay-thumb" type="button" disabled={busy} onClick={holdSaved} data-testid="paylink-saved-hold">{busy ? 'Working' : `Hold ${money(amountCents, { cents: true })} on ${savedCard}`}</button>
+      <button className="btn btn--ghost btn--block" type="button" disabled={busy} onClick={() => { setMsg(null); setForm(true); }} data-testid="paylink-other-card">Use another card</button>
+      {msg && <p className="alert alert--error" role="alert"><span>{msg}</span></p>}
+    </div>
+  );
   return (
     <form className="pt-pay stack" noValidate onSubmit={submit} aria-label="Card" aria-busy={!p || busy} translate="no">
       <div className="field"><label className="label" htmlFor="pl-name">Name on the card</label>
