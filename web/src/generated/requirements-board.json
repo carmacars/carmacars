@@ -11670,6 +11670,16 @@
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)"
  },
  {
+  "id": "REQ-1309",
+  "title": "A chauffeur client can always pay the card link (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:45 and 21:01 UTC (Abbas)",
+  "done_when": "on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/payment-account-provider.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; migrations/7458_req1309_invoice_pay_trouble.sql",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)"
+ },
+ {
   "id": "REQ-1335",
   "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

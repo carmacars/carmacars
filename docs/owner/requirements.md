@@ -14205,6 +14205,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
 
+### REQ-1309 A chauffeur client can always pay the card link (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:45 and 21:01 UTC (Abbas)
+- Owner: "Still is unable to pay through the payment link that you sent him, make sure that chauffeur bookings have a smooth process for that going forward" and, about a workaround, "No, fix it properly and implement the fix permanently."
+- Found: Airwallex answers a payment key with the first payment made under it for ever. Its card form works for an hour; the next visit cancelled it and made a new one, and every visit after that got the cancelled one back, so the page could never be paid again. A page left open for over an hour opened an empty card window with no message, and nobody was told.
+- Rule: a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)
+- Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
+- Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null
+
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
 - Status: in progress
 - Reason: built Dec 24, waits for its release and the live check

@@ -112,6 +112,8 @@ export interface StaffIntentRequest {
   description: string;
   metadata: Record<string, string>;
   idempotencyKey: string;
+  /** REQ-1309: who pays when there is no saved customer (an invoice to anyone): name, email, phone for the processor's checks */
+  payer?: Record<string, unknown> | null;
 }
 /** Saving a card for later (a SetupIntent), shaped as an Intent of 0 (status succeeded once the card is saved). */
 export interface CardSetupRequest {

@@ -43846,6 +43846,8 @@ export type Database = {
       server_invoice_by_token: { Args: { p_token: string }; Returns: Json };
       server_invoice_card_intent: { Args: { p_token: string; p_intent: string }; Returns: undefined };
       server_invoice_card_paid: { Args: { p: Json }; Returns: Json };
+      server_invoice_pay_trouble: { Args: { p_token: string; p_reason: string }; Returns: string };
+      server_invoice_payer: { Args: { p_token: string }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
