@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; sim-video = the same, filmed, with a finger that presses the buttons, one encrypted video per portal; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, sim-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -35,13 +35,16 @@ on:
         type: string
         default: ''
       mac:
-        description: sim-widgets only, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        description: sim-widgets and sim-video, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
         type: choice
         options: [xcode-27, macos-26]
         default: xcode-27
       apps_run:
-        description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
+        description: sim-widgets and sim-video, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
         default: ''
+      who:
+        description: sim-video only, the portals to film (a JSON list)
+        default: '["public","renter","owner","investor","sales","cs","fleet","finance","field","admin"]'
 
 # The workflow's token only reads the repository.
 permissions:
@@ -546,7 +549,7 @@ jobs:
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
   # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
   tour-site:
-    if: inputs.platform == 'sim-tour'
+    if: inputs.platform == 'sim-tour' || (inputs.platform == 'sim-video' && inputs.apps_run == '')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -630,6 +633,95 @@ jobs:
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # Abbas, Dec 24: "record a video for me of all of it". The same local site and made-up people as the crash check. This
+  # repository is public, so a video leaves the Mac only encrypted: a key made for the run, itself encrypted for the public
+  # key in scripts/walk-video/video.pub. Two Macs at a time, the store builds need the others.
+  sim-video-build:
+    if: inputs.platform == 'sim-video' && inputs.apps_run == ''
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          # the finger first: it builds in a minute, the app in half an hour
+          command -v xcodegen >/dev/null || brew install -q xcodegen
+          (cd scripts/walk-video && xcodegen -q && xcodebuild build-for-testing -project WalkVideo.xcodeproj -scheme WalkVideo -destination 'generic/platform=iOS Simulator' -derivedDataPath ../../build/walk CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet)
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean > /dev/null
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet
+          tar -czf build/video-app.tgz -C build/sim/Build/Products/Release-iphonesimulator $(cd build/sim/Build/Products/Release-iphonesimulator && ls -d *.app | head -1)
+      - uses: actions/upload-artifact@v4
+        with: { name: video-app, path: apps/carmacars-native/build/video-app.tgz, retention-days: 1 }
+
+  sim-video:
+    needs: [tour-site, sim-video-build]
+    if: inputs.platform == 'sim-video' && !cancelled() && ((needs.tour-site.result == 'success' && needs.sim-video-build.result == 'success') || inputs.apps_run != '')
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        who: ${{ fromJSON(inputs.who) }}
+    permissions:
+      contents: read
+      actions: read     # the built app and site of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:54322/tour
+      CARMACARS_LOCAL_DB: tour
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "{video-app,tour-site}", merge-multiple: true, path: "${{ runner.temp }}/built", run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: The site, its database and the finger
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          mkdir -p build/video
+          brew list postgresql@16 >/dev/null 2>&1 || brew install -q postgresql@16
+          command -v xcodegen >/dev/null || brew install -q xcodegen
+          (export PATH="$(brew --prefix postgresql@16)/bin:$PATH"; cd ../../web; npm ci --no-audit --no-fund; cp .env.example .env.local; bash scripts/local-db.sh up; tar -xzf "$RUNNER_TEMP/built/site.tgz") > build/site.log 2>&1 || { tail -60 build/site.log; exit 1; }
+          tar -xzf "$RUNNER_TEMP/built/video-app.tgz" -C build
+          (cd scripts/walk-video && xcodegen -q && xcodebuild build-for-testing -project WalkVideo.xcodeproj -scheme WalkVideo -destination 'generic/platform=iOS Simulator' -derivedDataPath ../../build/walk CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet)
+      - name: Film ${{ matrix.who }}
+        timeout-minutes: 150
+        run: |
+          (cd ../../web && PORT=3000 NODE_OPTIONS=--max-old-space-size=1500 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3000/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
+          for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 20 ] && break; sleep 15; done; echo "load $l"
+          xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          xcrun simctl install "$id" "$(ls -d build/*.app | head -1)"
+          (cd scripts/walk-video && nohup xcodebuild test-without-building -project WalkVideo.xcodeproj -scheme WalkVideo -destination "id=$id" -derivedDataPath ../../build/walk CODE_SIGN_IDENTITY=- > ../../build/video/finger.log 2>&1 &)
+          node scripts/sim-tour.mjs --udid "$id" --out build/video --who "${{ matrix.who }}" --video 1 --max 200 --minutes 140
+      - name: Encrypt
+        if: always()
+        run: |
+          ls -la build/video; tail -c 3000 build/video/finger.log || true
+          tail -c 200000 build/web.log > build/video/web.log || true
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C build/video . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out build/video.enc
+          openssl pkeyutl -encrypt -pubin -inkey scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out build/video.key; rm "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-${{ matrix.who }}", retention-days: 1, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
 
   # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
