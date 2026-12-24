@@ -139,9 +139,13 @@ Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free 
 
 7441 and REQ-1295: "Clear the data health problems" thread (false alarms in the data health check). Live through 4z79 (10:41Z, includes 7441). Next free migration: 7442. Next free REQ: 1296.
 
-## THIS BLOCK IS CURRENT (Dec 24 12:46Z)
+## earlier block (Dec 24 12:46Z)
 
 7442: b8a0q5 (REQ-019/1271, owner's own $0 booking confirms after signing). Live through 4z79. Next free migration: 7443. Next free REQ: 1296.
+
+## THIS BLOCK IS CURRENT (Dec 24 13:54Z)
+
+7443 and REQ-1296: kzndfv (paid payout To dos close themselves; live audit prints only pass or fail). 7442: b8a0q5, in train4z80. Live through 4z79. Next free migration: 7444. Next free REQ: 1297.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
