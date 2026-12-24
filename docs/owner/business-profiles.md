@@ -10,7 +10,7 @@ One card per business. The same facts go into the ChatGPT Business Hub form, the
 | Phone | 289-312-5991 (+12893125991) |
 | Website | https://carmacars.ca |
 | Public email | contact@carmacars.ca |
-| Street address | 1571 The Queensway, Unit D, Toronto, ON M8Z 1T8 (live settings read Dec 24 2026; lat 43.617646, lng -79.540015). Postal code NOT yet checked on Canada Post (one listing showed M8Z 1T5): check before submitting a profile |
+| Street address | 1571 The Queensway, Unit D, Toronto, ON M8Z 1T8 (live settings read Dec 24 2026; lat 43.617646, lng -79.540015). M8Z 1T8 is printed by several real estate listings for unit D (checked by the listings thread Dec 24); not checked on Canada Post: check there before submitting a profile |
 | Mailing address | same as the street address (live settings, Dec 24 2026); Google verification mail goes there |
 | Service area | Toronto, Ontario; delivery area text "All of Ontario"; airport delivery Pearson and Billy Bishop |
 | Hours | Open 24 hours |
