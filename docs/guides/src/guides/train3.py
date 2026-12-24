@@ -149,7 +149,7 @@ def phone_extras(g, who):
         else:
             g.para(f'Sales: in the app, open {B("Account")}. Under {B("Apple Wallet")}, "Add My commissions" shows your days booked, your tier and what you earned this month.')
         if who == 'admin':
-            g.para('A car that is late back, or a check-in or check-out within the hour, shows on the Lock Screen and at the top of newer iPhones. A call you are on shows its timer. Tap it to open the booking.')
+            g.para('A call you are on shows its timer on the Lock Screen and at the top of newer iPhones.')
         else:
             g.para('The Lock Screen counts down to what is next for you: a lead you claimed and have not contacted, your next check-in or check-out, then the end of your shift. A call you are on shows its timer. Tap it to open the page.')
         if who == 'admin':

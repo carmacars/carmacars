@@ -182,14 +182,18 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
 }
 
 /** REQ-1123 (Abbas, Dec 24: "There's still that black weird notification thing"): app builds before 1.0.32 cannot draw a Live
- *  Activity and leave an empty black box on the Lock Screen. They get none, and the one they left is ended the next time the
+ *  Activity and leave an empty black box on the Lock Screen, and builds before 1.0.36 cannot take away one that iOS ended (it
+ *  stays up to 4 hours more). They get none, and the one they left is ended the next time the
  *  app reads its glance. `app` is the app's header ("1.0.31 ios"). */
-const DRAWS_ACTIVITIES = [1, 0, 32];
+const DRAWS_ACTIVITIES = [1, 0, 36];
 const before = (app: string | null, build: number[]) => {
   const n = (app ?? '').split(' ')[0]!.split('.').map(Number);
   return n.length === 3 && (build.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0) < 0;
 };
-export const glanceForApp = (v: GlanceView, app: string | null): GlanceView => (before(app, DRAWS_ACTIVITIES) ? { ...v, trip: null, work: null } : v);
+/** An Admin's card waits until Abbas has seen the black box gone from his phone (Dec 24, asked twice that day): then set this true. */
+const ADMIN_CARDS = false;
+export const glanceForApp = (v: GlanceView, app: string | null): GlanceView =>
+  before(app, DRAWS_ACTIVITIES) || (!ADMIN_CARDS && v.board?.who === 'admin') ? { ...v, trip: null, work: null } : v;
 /** REQ-1364: from this build the work card carries its own page, so a tap opens what the card says now; older builds open the
  *  page the card was started with. */
 export const cardHasOwnPage = (app: string | null): boolean => !!app && !before(app, [1, 0, 38]);

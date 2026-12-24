@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { glanceView } from '../../../web/src/features/glance/model.ts';
+import { glanceForApp, glanceView } from '../../../web/src/features/glance/model.ts';
 
 // what the app reads: the saved answers of a local test Admin, with the check-in moved to two hours from now
 const API = JSON.parse(readFileSync(path.join(import.meta.dirname, 'widget-check/api.json'), 'utf8'));
@@ -38,7 +38,8 @@ export const CARDS = {
   owner: ['back soon', { ...quiet, handovers: null, roles: { ...R, owner: true }, carsOut: ['2021 Ram 1500 Sport'], ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(7) }] }],
 };
 for (const [k, [, g]] of Object.entries(CARDS)) people[`card-${k}`] = g;
-export const show = (who) => { API['GET /glance'] = { ok: true, data: glanceView({ now: new Date().toISOString(), ...people[who] }) }; };
+// what this build gets from the website; a named card is drawn also while the website holds it back (an Admin's)
+export const show = (who) => { const v = glanceView({ now: new Date().toISOString(), ...people[who] }); API['GET /glance'] = { ok: true, data: who.startsWith('card-') ? v : glanceForApp(v, '1.0.99 ios') }; };
 show('admin');
 export const site = createServer((req, res) => {
   const a = API[`${req.method} ${new URL(req.url, 'http://x').pathname.replace('/api/m/v1', '')}`];

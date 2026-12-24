@@ -40,6 +40,24 @@ private struct LiveActivityBannerView`],
     } else {
       ActivityFallback(props: context.state.props)
     }`],
+  // iOS ends an activity after 8 hours and can leave it on the Lock Screen for 4 more; expo-widgets never lists those, so opening
+  // the app could not take one away (Abbas, Dec 24). They are cleared when the app starts and each time it looks at its activities.
+  ['LiveActivityFactory.swift', `    WidgetsStorage.set(layout, forKey: "__expo_widgets_live_activity_\\(name)_layout")
+  }
+`, `    WidgetsStorage.set(layout, forKey: "__expo_widgets_live_activity_\\(name)_layout")
+    Self.clearEnded()
+  }
+
+  static func clearEnded() {
+    for activity in Activity<LiveActivityAttributes>.activities where activity.activityState == .ended {
+      Task { await activity.end(nil, dismissalPolicy: .immediate) }
+    }
+  }
+`],
+  ['LiveActivityFactory.swift', `  func getInstances() throws -> [LiveActivity] {
+`, `  func getInstances() throws -> [LiveActivity] {
+    Self.clearEnded()
+`],
   ['Widgets/LiveActivityBanner.swift', '      EmptyView()\n', '      ActivityFallback(props: context.state.props)\n'],
   ['Widgets/Utils.swift', '    return ["banner": createRedBox(message: error.message)]\n', '    return [:]\n']
 ];
@@ -47,7 +65,7 @@ function neverEmpty(lib) {
   fs.copyFileSync(path.join(__dirname, 'ActivityFallback.swift'), path.join(lib, 'Widgets/ActivityFallback.swift'));
   for (const [f, from, to] of PATCHES) {
     const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
-    if (s.includes(to) && !s.includes(from)) continue; // done by an earlier prebuild
+    if (s.includes(to)) continue; // done by an earlier prebuild
     // a new expo-widgets with other code stops the build here instead of shipping a box that can be empty
     if (s.split(from).length !== 2) throw new Error(`expo-widgets' ${f} changed: update PATCHES in plugins/with-carmacars.js`);
     fs.writeFileSync(p, s.replace(from, () => to));
@@ -110,3 +128,4 @@ module.exports = function withCarmaCars(config) {
     return c;
   });
 };
+module.exports.neverEmpty = neverEmpty;
