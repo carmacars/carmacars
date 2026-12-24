@@ -19295,5 +19295,20 @@
     "proof": "supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts",
     "test": "supabase/tests/99_r50_heal.sql (REQ-1295); web/src/features/auto-reply/faq.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1296",
+    "title": "Payout To dos close by themselves, and no private value reaches a public log (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 22 2026 02:54 UTC (Abbas); the log part follows the 12 run logs deleted on Dec 22 with his yes",
+    "owner_quote": "\"Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well.\" On the log card: \"Delete all 12 run logs\".",
+    "rule": "a payout To do closes once its payout is sent, cancelled or replaced; money a bank sent back always waits for an Admin. A live check answers true, false, null or an error code, never a value from the database: names, amounts and invoice numbers are read through the Admin connector or the page.",
+    "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
+    "proof": "supabase/migrations/7443_req1296_payout_todos_close.sql; scripts/req-live-safe.mjs; scripts/req-live-audit.mjs; CLAUDE.md (Process rules 6)",
+    "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)",
+    "live_checks": [
+      "sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')"
+    ]
   }
 ]
