@@ -425,6 +425,9 @@ create or replace function test.lic_door(p_name text, p_n text, p jsonb default 
 select test.lic_job('LQ1'), test.lic_job('LQ6');
 update licence_reads set licence_class = 'G1', issuer = 'ON', licence_number = 'I1234-56789-00505' where booking_id = test.id('booking:LQ6') and side = 'licence_front';
 select test.eq('REQ-1291: the handover screen asks only for the face when the licence agrees', (test.lic_door('licence_review', 'LQ1') ->> 'face_only') || '/' || (test.lic_door('licence_review', 'LQ6') ->> 'face_only'), 'true/false');
+select test.eq('REQ-1291: a message to a renter never asks for a photo by a time that has passed',
+  (select (app.ntf_booking(b.id) ->> 'verify_by' = app.fmt_at(b.pickup_at))::text from bookings b where b.id = test.id('booking:LQ1'))
+  || '/' || (select (app.ntf_booking(b.id) ->> 'verify_by' = app.fmt_at(b.pickup_at - interval '24 hours'))::text from bookings b where b.id = test.id('booking:LQ3')), 'true/true');
 select app.id_pickup_sweep(now());
 select test.eq('REQ-1291: no alert before the pickup while a person is on the handover and only the face is left', (select count(*)::integer from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LQ1')), 0);
 select test.eq('REQ-1291: not sure about the face: nothing is approved and an Admin is told', (test.lic_door('licence_approve_all', 'LQ1', '{"face": "unsure"}') ->> 'told') || ' ' || test.lic_state('LQ1'), 'true pending/0/false');

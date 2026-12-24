@@ -1296,6 +1296,7 @@
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
+     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
      "Your deposit hold goes on your saved card in one tap. No need to type it again."
     ]
    }

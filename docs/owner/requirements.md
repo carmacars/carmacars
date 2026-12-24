@@ -14074,6 +14074,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx
 - Test: supabase/tests/99_licence_reader.sql
 - Checked: Dec 24 2026 02:00Z live, counts only: of 8 drivers with a waiting ID, 4 agree, 2 have a name for a person to look at, 1 a class, 1 an expiry. The class was a temporary licence paper read as M1: fixed by supabase/migrations/7438_req1291_temporary_licence_paper.sql.
+- Checked: Dec 24 2026 19:30Z live: the first two renters were asked by themselves, for the right thing (an Alberta licence, and a photo that shows no card). Both messages said to send it by Dec 23, which had passed: fixed by supabase/migrations/7445_req1291_send_by_date_not_past.sql.
 - Open: Ontario's free online licence check is not used; its terms on automated use could not be read from here. A paid ID service waits for the owner.
 
 ### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
