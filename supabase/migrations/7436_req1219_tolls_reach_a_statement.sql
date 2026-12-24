@@ -64,6 +64,26 @@ $o$,
       end;
     end loop;
 
+    -- the other charge is one step 4 never bills by itself (damage, added by hand, over 90 days): a person bills them together
+    for r in select bk.id, bk.booking_number, bk.renter_id
+               from bookings bk
+              where bk.status in ('returned', 'closed') and bk.booking_type::text <> 'owner'
+                and coalesce(bk.checked_in_at, bk.return_at) < p_now - interval '24 hours'
+                and exists (select 1 from booking_line_items li where li.booking_id = bk.id and li.toll_ticket_id is not null and li.statement_id is null and li.voided_at is null
+                               and li.charged_to_renter and li.stage = 'after_return' and li.amount_cents > 0 and li.evidence_status is distinct from 'needs_evidence')
+                and not exists (select 1 from booking_statements st where st.booking_id = bk.id and st.kind = 'check_in')
+                and exists (select 1 from booking_line_items o left join fee_types f on f.code = o.charge_type
+                             where o.booking_id = bk.id and o.statement_id is null and o.voided_at is null and o.charged_to_renter and o.toll_ticket_id is null
+                               and o.stage in ('check_in', 'after_return', 'on_decline') and o.amount_cents > 0
+                               and (o.assessment_key is null or f.family = 'damage' or coalesce(bk.checked_in_at, bk.return_at) < p_now - interval '90 days'))
+                and not exists (select 1 from tasks k where k.dedupe_key = 'recover_charge_review:' || bk.id)
+    loop
+      perform app.raise_task(p_type => 'recover_charge_review',
+          p_title => left(format('Booking %s: a toll waits with another charge nobody billed', r.booking_number), 200),
+          p_detail => 'The toll is on the booking and no statement went out, because another charge on it needs a person. Bill them together (Money, Charge after the rental) or waive each with the reason.',
+          p_booking => r.id, p_renter => r.renter_id, p_dedupe => 'recover_charge_review:' || r.id);
+    end loop;
+
     -- 4. the return charges (km, fuel, late return, cleaning, keys), a day after the return
 $n$);
 
@@ -72,6 +92,29 @@ select pg_temp.patch_fn('app.job_recover_charges(timestamptz)'::regprocedure,
   $n$'charged_from', app.statement_paid_from(v_stmt))$n$);
 
 -- ================================================================ 2. the email: plain words, and what is still to pay
+-- what a renter reads about the money, from the records (never from who called): deposit, card, and what is still to pay
+create function app.charge_payment_note(p_booking uuid, p_lines uuid[]) returns text
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare v_total bigint; v_open bigint; v_dep bigint; v_paid bigint; v_card boolean; v_billed boolean;
+begin
+  select coalesce(sum(l.amount_cents + l.hst_cents), 0), coalesce(sum(app.line_open_cents(l.id)), 0), bool_or(l.statement_id is not null),
+         bool_or(coalesce(p.purpose <> 'deposit' and p.method = 'card' and p.status in ('succeeded', 'pending', 'authorized', 'requires_action'), false))
+    into v_total, v_open, v_billed, v_card
+    from booking_line_items l left join payments p on p.id = l.payment_id where l.id = any (p_lines) and l.voided_at is null;
+  if v_total <= 0 then return 'The charge is on your booking.'; end if;
+  if v_billed then v_open := least(v_open, app.booking_balance_open(p_booking)); end if;
+  select coalesce(sum(e.amount_cents), 0) into v_dep from deposit_events e left join payments px on px.id = e.payment_id
+   where e.line_item_id = any (p_lines) and e.kind = 'applied' and (px.id is null or px.status not in ('failed', 'cancelled'));
+  v_dep := least(v_dep, v_total - v_open);
+  v_paid := v_total - v_open - v_dep;
+  return concat_ws(' ',
+    case when v_dep > 0 then app.fmt_money(v_dep) || ' was taken from your deposit.' end,
+    case when v_paid > 0 then app.fmt_money(v_paid) || case when v_card then ' is charged to your card on file.' else ' is paid.' end end,
+    case when v_open > 0 then app.fmt_money(v_open) || ' is still to pay: open your booking and press Pay the balance.' end);
+end $$;
+revoke all on function app.charge_payment_note(uuid, uuid[]) from public, anon, authenticated;
+grant execute on function app.charge_payment_note(uuid, uuid[]) to service_role;
+
 create function app.charge_kind_words(p_kind text) returns text
 language sql immutable set search_path = public, app, pg_temp as $$
   select case p_kind when 'toll_invoice' then 'Toll' when 'camera_offence' then 'Camera ticket' when 'parking' then 'Parking ticket' when 'mileage' then 'Extra km'
@@ -86,9 +129,7 @@ select pg_temp.patch_fn('app.ntf_payload_base(text, app_events, jsonb)'::regproc
 select pg_temp.patch_fn('app.ntf_payload_base(text, app_events, jsonb)'::regprocedure,
   $o$      'charge_summary', initcap(coalesce(p ->> 'charge_kind', 'charge')) || ' charged after your rental',$o$,
   $n$      'charge_summary', app.charge_kind_words(p ->> 'charge_kind') || ' charged after your rental',
-      'charge_payment_note', case when p ->> 'charged_from' is distinct from 'deposit' and app.booking_balance_open(v_booking) > 0
-                                  then app.fmt_money(app.booking_balance_open(v_booking)) || ' is still to pay for the charges after your rental. We send you a secure link to pay it.'
-                                  when p ->> 'charged_from' = 'deposit' then app.fmt_money(bs.charges_cents + bs.hst_cents) || ' was taken from your deposit on ' || app.fmt_date(bs.issued_at) || '.'
-                                  else app.fmt_money(bs.charges_cents + bs.hst_cents) || ' is charged to your card on file.' end,$n$);
+      'charge_payment_note', app.charge_payment_note(v_booking, case when p_event.entity = 'booking_line_item' then array[p_event.entity_id]
+                               else array(select li.id from booking_line_items li where li.statement_id = p_event.entity_id) end),$n$);
 update notification_catalogue set variables = variables || '[{"name":"charge_payment_note","type":"string"}]'::jsonb
  where code = 'renter_extra_charge' and not variables @> '[{"name":"charge_payment_note"}]'::jsonb;

@@ -317,6 +317,8 @@ select test.dgk_job('18:00');
 select test.eq('toll with no return statement: the next run bills nothing twice', test.dgq(), '2:1:0/1:pay_link/true');
 select test.eq('toll email: plain words, and never "was taken" while it is still to pay',
   (select (x ->> 'charge_type') || '/' || (x ->> 'charge_payment_note') from (select app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) x from app_events e
-    where e.code = 'renter_extra_charge' and e.payload ->> 'booking_id' = test.dgb('DG-QR')::text) q) like 'Toll/$% is still to pay for the charges after your rental. We send you a secure link to pay it.', true);
+    where e.code = 'renter_extra_charge' and e.payload ->> 'booking_id' = test.dgb('DG-QR')::text) q) like 'Toll/$% is still to pay: open your booking and press Pay the balance.', true);
+select test.eq('charge emails: every kind of event has its payment line (the sender refuses a missing one)',
+  (select count(*) from app_events e where e.code = 'renter_extra_charge' and nullif(app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) ->> 'charge_payment_note', '') is null), 0::bigint);
 
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;
