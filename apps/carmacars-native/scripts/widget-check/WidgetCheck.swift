@@ -2,13 +2,13 @@ import XCTest
 
 // REQ-1123: puts the CarmaCars widget on the Home and Lock Screen the way a person does and takes a picture of each step.
 // Started by scripts/sim-widgets.mjs, after the app signed in.
-final class WidgetCheck: XCTestCase {
+@MainActor final class WidgetCheck: XCTestCase {
   private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let out = ProcessInfo.processInfo.environment["OUT"] ?? "/tmp"
-  private let name = ProcessInfo.processInfo.environment["NAME"] ?? "after"
+  private let pass = ProcessInfo.processInfo.environment["NAME"] ?? "after"
 
   private func shot(_ step: String, tree: Bool = false) {
-    let file = "\(out)/\(name)-\(step)"
+    let file = "\(out)/\(pass)-\(step)"
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file + ".png"))
     if tree { try? home.debugDescription.write(toFile: file + ".txt", atomically: true, encoding: .utf8) }
   }

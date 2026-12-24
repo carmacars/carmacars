@@ -39,6 +39,9 @@ on:
         type: choice
         options: [xcode-27, macos-26]
         default: xcode-27
+      apps_run:
+        description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
+        default: ''
 
 # The workflow's token only reads the repository.
 permissions:
@@ -634,7 +637,7 @@ jobs:
   # The app is built on one Mac and tried on another (Dec 23): these Macs have 7 GB, and a build beside the Simulator's first
   # start stood still for half an hour. "before" is the same app with the storage every build up to 1.0.31 had.
   sim-widgets-build:
-    if: inputs.platform == 'sim-widgets'
+    if: inputs.platform == 'sim-widgets' && inputs.apps_run == ''
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 75
     defaults:
@@ -656,10 +659,12 @@ jobs:
 
   sim-widgets:
     needs: sim-widgets-build
+    if: inputs.platform == 'sim-widgets' && !cancelled() && (needs.sim-widgets-build.result == 'success' || inputs.apps_run != '')
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 90
     permissions:
       contents: write   # the pictures go to the app-shots branch
+      actions: read     # the built apps of an earlier run
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -668,7 +673,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: sim-widgets, path: apps/carmacars-native/build }
+        with: { name: sim-widgets, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
       - name: Newest Xcode and the Simulator
         run: |
           tar -xzf build/apps.tgz -C build
