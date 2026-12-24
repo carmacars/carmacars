@@ -5,3 +5,6 @@ workflow first so the files exist). The rear three-quarter is taken from the pas
 
 ## For Admin
 - Gemini studio: the three-quarter views now come with their own angle drawing.
+
+## Guides
+No guide change: the screen and its buttons are the same, only the images sent to Gemini differ.
