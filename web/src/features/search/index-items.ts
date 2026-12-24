@@ -70,7 +70,8 @@ export function rankItems(items: Item[], query: string, max = 20): Item[] {
   items.forEach((it, i) => {
     const t = norm(it.t);
     const all = `${t} ${norm(it.s ?? '')} ${norm(it.w ?? '')}`;
-    if (!words.every((w) => all.includes(w))) return;
+    // a word of one or two letters starts a word: "ev" is not "Chevrolet"
+    if (!words.every((w) => (w.length <= 2 ? ` ${all}`.includes(` ${w}`) : all.includes(w)))) return;
     let score = 0;
     if (t.startsWith(q)) score += 100;
     else if ((' ' + t).includes(' ' + q)) score += 60;

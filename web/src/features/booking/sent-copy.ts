@@ -1,6 +1,6 @@
 // The words of the request sent page (/book/sent/[number]), once for the website and the app (REQ-844). No imports:
 // the app reads this file as it is. `t` holds the site's {{tokens}} already filled (reply, offerHours, verifyHours, depLead).
-export type SentTokens = { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string };
+export type SentTokens = { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string; /** "at 8 am on pickup day" */ depWhen: string };
 export const SENT = {
   requestNumber: 'Your request number', enquiryNumber: 'Your enquiry number',
   title: (first: string) => `Request sent${first ? `, ${first}` : ''}.`,
@@ -20,7 +20,7 @@ export const SENT = {
   takenLine: ' If someone else pays for the same car and dates first, we tell you and offer another car or other dates.',
   coverage: 'You send your coverage proof', coverageBody: (t: SentTokens) => `Your licence is already with your request. The proof of coverage, at least ${t.verifyHours} hours before pickup.`,
   coverageOption: { '1': ' For option 1, add the policy page or insurer letter that shows OPCF 27.', '2': ' For option 2, add your card’s benefits certificate, and pay with that card.', '3': ' For option 3, we send the Protection Plan’s terms and activate it once it is paid.' } as Record<string, string>,
-  pickupDay: 'Pickup day', pickupDayBody: (t: SentTokens) => `We take the deposit about ${t.depLead} before pickup. Bring your original licence and the card you paid with. We walk around the car with you and hand over the keys.`,
+  pickupDay: 'Pickup day', pickupDayBody: (t: SentTokens) => `We take the deposit ${t.depWhen}. Bring your original licence and, if you paid by card, that card. We walk around the car with you and hand over the keys.`,
   /** the second step's text follows "By email" and the address */
   enquirySteps: (t: SentTokens, match: boolean) => [
     [match ? 'We confirm the similar car' : 'We find a similar real car', `The same kind of car at a similar price, free for your dates. ${t.reply}, day or night.`, t.brand],
@@ -29,7 +29,7 @@ export const SENT = {
   ] as Array<[string, string, string]>,
   you: 'You', both: 'Both', byEmail: ' By email',
   asked: 'What you asked for', withUs: 'Your request is with us', withUsBody: 'The details are in the email we send you. Keep your request number for any question.',
-  rows: { car: 'Car', pickup: 'Pickup', ret: 'Return', length: 'Length', total: 'Estimated total', deposit: (lead: string) => `Deposit, about ${lead} before pickup`, delivered: ', delivered',
+  rows: { car: 'Car', pickup: 'Pickup', ret: 'Return', length: 'Length', total: 'Estimated total', deposit: (when: string) => `Deposit, ${when}`, delivered: ', delivered',
     totalNote: ' with HST. An estimate that may go up or down. Not charged.' },
   change: 'Need to change something?', questions: 'Questions?',
   emailWith: (what: 'request' | 'enquiry') => ` with your ${what} number`, orCall: ', or call ',

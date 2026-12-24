@@ -30,7 +30,7 @@ export function replies(c: CarFacts, r: Rules, link: string, phone: string | nul
     { key: 'availability', label: 'Availability', when: 'Is it free on my dates? Today? This weekend?',
       text: `The live calendar for the ${name} is here, and you can request your dates in 2 minutes (nothing is charged until we confirm): ${l}\n\nOr send your number and your dates, and we will call you to book it.` },
     { key: 'requirements', label: 'Requirements', when: 'What do I need? Age? G2? Insurance? Credit card?',
-      text: `To book: ${minAge ? `age ${minAge} or older, ` : ''}a G2 or G licence, and one coverage option: OPCF 27 on your own auto policy, a credit card with collision damage cover, or our Protection Plan.${c.no_credit_card ? '' : ' A credit card in your name for the deposit.'} Request here and upload your licence: ${l}\n\n${ask}` },
+      text: `To book: ${minAge ? `age ${minAge} or older, ` : ''}a G2 or G licence, and one coverage option: OPCF 27 on your own auto policy, a credit card with collision damage cover, or our Protection Plan.${c.no_credit_card ? '' : ' The deposit is on a credit or debit card in your name, or by e-Transfer (lowest with a credit card).'} Request here and upload your licence: ${l}\n\n${ask}` },
     { key: 'deposit', label: 'Deposit', when: 'Is there a deposit? How much? Cash?',
       text: `${c.deposit ? `The refundable deposit for the ${name} is ${money(c.deposit)}, held on pickup day` : `The refundable deposit is held on pickup day`} and returned after the trip once tolls and tickets are clear. Full details for your dates: ${l}\n\n${ask}` },
     { key: 'delivery', label: 'Delivery', when: 'Can you deliver? Where is it? Pickup location?',

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { carBody, carIdentity, carMake, familyGroups } from './car-identity.ts';
+import { carBody, carIdentity, carMake, carShown, familyGroups } from './car-identity.ts';
 
 // The same cases as supabase/tests/99_r48an_renders_identity.sql (app.car_identity, 3151).
 const CASES = JSON.parse(readFileSync(new URL('./car-identity.cases.json', import.meta.url), 'utf8')) as Array<[string, string, string | null, string, string, string | null]>;
@@ -16,6 +16,14 @@ describe('one make, model family and trim per car (3151)', () => {
   it('an unknown model of a make we keep families for is flagged, another make is not', () => {
     assert.equal(carIdentity('Audi', 'Zeppelin', null).known, false);
     assert.equal(carIdentity('Acme', 'Thing', null).known, null);
+  });
+  it('REQ-1317: a listing typed wrong reads right: a model as the make, a model cut in two, one wrong letter, an electric car as gasoline', () => {
+    const say = (make: string, model: string, trim: string | null, fuel = 'gasoline') => { const s = carShown({ make, model, trim, fuel }); return [s.make, s.model, s.trim, s.fuel].join('|'); };
+    assert.equal(say('Elantra', 'N', null), 'Hyundai|Elantra|N|gasoline');
+    assert.equal(say('Hyundai', 'Santa', 'Fe'), 'Hyundai|Santa Fe||gasoline');
+    assert.match(say('Lamborghini', 'Huracon', 'Evo Spyder'), /^Lamborghini\|Huracan\|Evo Spyder/);
+    assert.match(say('Porsche', 'Taycan', 'Turbo'), /electric$/);
+    assert.equal(say('Toyota', 'Camry', 'SE'), 'Toyota|Camry|SE|gasoline');
   });
   it('one body name', () => {
     assert.deepEqual(['Compact SUV', 'Mid-size sedan', 'Four-door coupe', 'Pickup truck', 'Sport Utility Vehicle (SUV)/Multi-Purpose Vehicle (MPV)', 'Cabriolet', 'Minivan', 'Hatchback'].map(carBody),
