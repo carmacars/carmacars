@@ -41,3 +41,22 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
   const carsOut = home ? home.vehicles.filter((v) => v.status === 'on_rent').map((v) => v.name) : null;
   return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned, carsOut, incident, dash, paid, sales, live, ownerTrips: month?.in_progress ?? null, ownerCars: home?.vehicles.length ?? null });
 }
+
+/** REQ-1364: the same view for the server's own job (live-activity-push.ts), cards only. It reads no staff page: a portal read counts
+ *  as the person's own activity, which the inactivity lock goes by. It throws when a part cannot be read, so a card is left as
+ *  it is rather than ended. */
+export async function liveGlanceFor(u: { id: string; email: string }): Promise<GlanceView> {
+  const { rpc } = await import('@/lib/db/repo');
+  const SR = { role: 'service_role' as const };
+  const live = (await rpc('server_live_facts', { p_user: u.id }, SR)) as unknown as NonNullable<GlanceInput['live']> & { roles: GlanceInput['roles']; handovers: NonNullable<GlanceInput['handovers']> };
+  const { admin, staff, owner, renter } = live.roles;
+  const [home, incident, owned, month] = await Promise.all([
+    renter && !admin ? import('./renter-views').then((m) => m.homeView({ id: u.id, email: u.email })) : null,
+    renter && !admin ? rpc('server_renter_open_incident', { p_user: u.id }, SR).then((r) => r as unknown as GlanceInput['incident']) : null,
+    owner && !admin ? import('@/server/owner/data').then((d) => d.ownerHome({ id: u.id, email: u.email } as never)) : null,
+    owner && !admin ? import('@/server/owner/data').then((d) => d.ownerMonthToDate({ id: u.id, email: u.email })) : null]);
+  const clock = home?.hero?.clock;
+  return glanceView({ now: new Date().toISOString(), roles: { admin, staff: staff && !admin, owner, renter }, need: null, handovers: live.handovers, live, incident, earned: null,
+    trip: clock ? { number: home!.hero!.number, car: home!.hero!.car, label: clock.label, until: clock.until } : null,
+    carsOut: owned?.vehicles.filter((v) => v.status === 'on_rent').map((v) => v.name) ?? null, ownerTrips: month?.in_progress ?? null });
+}

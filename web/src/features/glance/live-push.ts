@@ -25,15 +25,23 @@ export function livePush(kind: LiveKind, v: GlanceView | null, lastHash: string 
   return { hash, body: JSON.stringify({ aps }) };
 }
 
+/** What a card is about, not what it says: a card the person swiped away stays away while only its words change ("late", "2 jobs
+ *  left"), and comes back once on its last day, when a clock starts (REQ-1364). */
+function about(kind: LiveKind, v: GlanceView): string {
+  const t = v.trip;
+  if (kind === 'trip') return t ? `${t.number}|${t.label.slice(0, 6)}|${Date.parse(t.until) - Date.parse(v.at) <= 24 * 3600_000 ? 'day' : ''}` : '';
+  return v.work ? `${v.work.kind}|${v.work.path}|${v.work.until ? 'clock' : ''}` : '';
+}
+
 /** REQ-1191 push-to-start (iOS 17.2): the push that starts an activity on a phone whose app is closed. Sent when the activity should
- *  show something, none is running, and this state was not started before (the hash). `null`: nothing to do. `'clear'`: nothing
+ *  show something, none is running, and this one was not started before (the hash: `about`). `null`: nothing to do. `'clear'`: nothing
  *  to show now, so forget the last start (the next one starts again). The alert text is public on a lock screen: a car and a
  *  number, never a name, a phone number or an address. */
 export type LiveStart = { hash: string; body: string } | 'clear' | null;
 export function livePushStart(kind: LiveKind, v: GlanceView | null, lastHash: string | null, nowSec: number, ownPage = false): LiveStart {
   const props = liveProps(v, kind);
   if (!props) return lastHash ? 'clear' : null;
-  const hash = JSON.stringify(props);
+  const hash = about(kind, v!);
   if (hash === lastHash) return null;
   const trip = kind === 'trip' ? v?.trip : null;
   const work = kind === 'work' ? v?.work : null;

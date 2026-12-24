@@ -21,6 +21,11 @@ end $$;
 create function app.live_facts(p_user uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select jsonb_build_object(
+    -- for the server's own job: the same handover list as the Today page, without the renter's name, and without counting as the
+    -- staff member's own activity (a portal read marks them seen, which the inactivity lock goes by)
+    'roles', jsonb_build_object('admin', app.user_is_admin(p_user), 'staff', exists (select 1 from staff_profiles sp where sp.user_id = p_user and sp.is_active),
+               'owner', exists (select 1 from owners o where o.user_id = p_user), 'renter', exists (select 1 from renters r where r.user_id = p_user)),
+    'handovers', (select coalesce(jsonb_agg(h - 'renter' order by h ->> 'at'), '[]'::jsonb) from jsonb_array_elements(app.handovers_today(p_user)) h),
     'shift', (select jsonb_build_object('ends_at', p.ends_at,
                        'jobs_left', (select count(*) from field_jobs j where j.assigned_to = p_user and j.status in ('scheduled', 'acknowledged', 'in_progress')
                                         and app.local_date(j.scheduled_at) = app.today()))

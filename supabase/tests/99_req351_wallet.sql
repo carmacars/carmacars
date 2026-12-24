@@ -152,9 +152,10 @@ select test.eq('a refused token is dropped', (select count(*) from live_activity
 delete from push_subscriptions where endpoint = 'fcm:w351-phone-token-0123456789';
 
 -- REQ-1364 (7583): what the cards count down to: no name, phone number, address or amount in it
-select test.eq('REQ-1364: a person with nothing on has no facts', app.live_facts(gen_random_uuid()), '{"job": null, "pay": null, "claim": null, "offer": null, "shift": null}'::jsonb);
+select test.eq('REQ-1364: a person with nothing on has no facts', app.live_facts(gen_random_uuid()) - 'roles' - 'handovers', '{"job": null, "pay": null, "claim": null, "offer": null, "shift": null}'::jsonb);
 insert into field_jobs (id, kind, vehicle_id, assigned_to, scheduled_at, place, instructions) values (test.id('job:w351'), 'tracker_install', test.id('vehicle:w351V'), test.id('w351_renter'), now() + interval '2 hours', '1 Private Road', 'Call Ann');
 select test.ok('REQ-1364: a job shows its kind, car and time, never its place or words',
   app.live_facts(test.id('w351_renter')) -> 'job' ->> 'kind' = 'tracker_install' and app.live_facts(test.id('w351_renter'))::text !~ 'Private|Ann');
 delete from field_jobs where id = test.id('job:w351');
+select test.eq('REQ-1364: a renter is no staff member and gets no handover list', (select concat_ws(' ', x -> 'roles' ->> 'renter', x -> 'roles' ->> 'staff', x -> 'handovers') from app.live_facts(test.id('w351_renter')) x), 'true false []');
 select test.ok('REQ-1364: only the server reads the facts', not has_function_privilege('authenticated', 'public.server_live_facts(uuid)', 'execute') and not has_function_privilege('anon', 'app.live_facts(uuid)', 'execute'));

@@ -34,6 +34,8 @@ test('REQ-1364: the Dynamic Island card of every kind of person, and none all da
   const offer = { number: 'CC-5', vehicle: 'Kia Soul', until: '2026-12-18T20:00:00Z' };
   assert.equal(as('renter', { live: { ...none, offer, pay: offer } })?.path, '/account/bookings/CC-5/offer');
   assert.equal(as('renter', { live: { ...none, pay: offer } })?.path, '/account/bookings/CC-5/pay');
+  const both = glanceView({ ...base, roles: { ...base.roles, renter: true }, live: { ...none, pay: offer }, trip: { number: 'CC-5', car: 'Kia Soul', label: 'Pickup today', until: offer.until } });
+  assert.deepEqual([both.trip, both.work?.kind], [null, 'pay'], 'one card for one booking');
   assert.equal(as('renter', { live: { ...none, offer: { ...offer, until: '2026-12-21T20:00:00Z' } } }), null, 'an offer with days left has no card');
   const trip = { booking_number: 'CC-6', vehicle_name: 'Ram 1500', status: 'on_rent', pickup_at: '2026-12-10T15:00:00Z', return_at: '2026-12-18T21:00:00Z' };
   assert.deepEqual([as('owner', { carsOut: ['Ram 1500'], ownerTrips: [trip] })?.until, as('owner', { carsOut: ['Ram 1500'], ownerTrips: [{ ...trip, return_at: '2026-12-28T21:00:00Z' }] })?.until], ['2026-12-18T21:00:00Z', null]);
@@ -88,6 +90,10 @@ test('push-to-start: starts a trip once, forgets it when nothing shows, no name 
   assert.equal(aps['content-state'].name, 'Trip');
   assert.deepEqual(aps.alert, { title: 'Your trip', body: 'Pickup in: Honda Civic' });
   assert.equal(livePushStart('trip', v, (a as { hash: string }).hash, 1060), null, 'the same state is not started twice');
+  const job = (detail: string, until: string | null = '2026-12-18T17:00:00Z') => view({ work: { kind: 'job', title: 'Check-in CC-9', detail, until, path: '/staff/today' } });
+  const j = livePushStart('work', job('Civic'), null, 1000) as { hash: string };
+  assert.equal(livePushStart('work', job('Civic \u00b7 late'), j.hash, 1060), null, 'REQ-1364: a card swiped away does not come back because its words changed');
+  assert.ok(livePush('work', job('Civic \u00b7 late'), livePush('work', job('Civic'), null, 1000)!.hash, 1060), 'while a running one does change');
   assert.equal(livePushStart('trip', view({}), (a as { hash: string }).hash, 1120), 'clear');
   assert.equal(livePushStart('work', view({}), null, 1180), null);
   const w = livePushStart('work', view({ work: { kind: 'help', title: 'Breakdown IN-1', detail: 'Report and photos due', until: '2026-12-19T15:00:00Z', path: '/account/incident' } }), null, 1240) as { body: string };

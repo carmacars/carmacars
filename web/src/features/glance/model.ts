@@ -104,7 +104,10 @@ export function glanceView(g: GlanceInput): GlanceView {
   // REQ-1364: a late return stays for a day, saying it is due now, so the renter sees it until the car is back
   const future = !!t && Date.parse(t.until) >= Date.parse(g.now) - (/^return/i.test(t.label) ? LIVE_WINDOW_MS : 0);
   const soon = future && (Math.abs(Date.parse(t!.until) - Date.parse(g.now)) <= LIVE_WINDOW_MS || /^return/i.test(t!.label));
-  return { at: g.now, cards, board: boardOf(g, rows), trip: soon && t && !g.roles.admin ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work: workOf(g, rows) };
+  const work = workOf(g, rows);
+  // REQ-1364: an offer or a payment is the one thing to do for that booking: its pickup clock waits
+  const asked = !!t && (work?.kind === 'offer' || work?.kind === 'pay') && work.path.startsWith(`/account/bookings/${encodeURIComponent(t.number)}/`);
+  return { at: g.now, cards, board: boardOf(g, rows), trip: soon && t && !asked && !g.roles.admin ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work };
 }
 
 const TZ = 'America/Toronto';
