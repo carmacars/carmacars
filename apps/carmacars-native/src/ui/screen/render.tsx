@@ -519,6 +519,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
             {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
           </View>);
         const label = head[j] ?? '';
+        // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
+        if (label && textOf(kids).length > 90) return <View key={j} style={[s.rowLine, { rowGap: 4 }]}><Text style={type.small}>{label}</Text><Nodes nodes={kids} /></View>;
         return (
           <View key={j} style={[s.cell, s.rowLine]}>
             {label ? <Text style={[type.small, s.cellLabel]}>{label}</Text> : null}
