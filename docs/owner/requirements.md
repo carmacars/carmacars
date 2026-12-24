@@ -14218,3 +14218,42 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)
 - Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
 - Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null
+### REQ-1331 Business listings with identical details and LocalBusiness data (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: "Do this" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: about 20 listing platforms carry the same name, address and phone.
+- Proof: supabase/migrations/7545_req1331_req1334_web_presence.sql (all 20 platforms and the ChatGPT profile on one list, the words from Site settings, a weekly check, an Admin To do when a listing is wrong); web/src/features/web-presence/WebPresence.tsx (Listings, Text to paste); web/src/features/seo/business.ts businessLd (LocalBusiness data on every page). Live today: website, Instagram, TikTok. Wikipedia, Angi and Thumbtack do not take us, with the reason. The other sites wait for the owner's sign-in.
+- Test: supabase/tests/99_req785_crawler_errors.sql (section 14)
+- Done when: a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.
+- Live check: sql select count(*) = 20 from web_presence_targets where name in ('CarmaCars website', 'Google Business Profile', 'Google Reviews', 'Facebook Page', 'Instagram', 'LinkedIn company page', 'YouTube channel', 'Yelp for Business', 'Trustpilot', 'Tripadvisor for owners', 'Better Business Bureau', 'Apple Business Connect', 'Bing Places for Business', 'Wikipedia', 'Reddit account', 'Threads', 'Angi', 'Thumbtack', 'Yellow Pages Canada', 'ChatGPT business profile')
+
+### REQ-1332 Borrowed authority posts for renter search questions (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: 20 renter search questions each get an honest article, deck and answer on large sites.
+- Proof: supabase/migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, Google position, ChatGPT and Google AI answers). Nothing is posted: that waits for the owner's go-ahead and accounts.
+- Test: supabase/tests/99_req785_crawler_errors.sql (section 14)
+- Done when: the 20 pieces are written and posted, or ready to post with the account named.
+- Live check: sql select count(*) = 60 from web_presence_targets where kind = 'post'
+
+### REQ-1333 Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: "implement later" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: public images have keyword file names, are WebP under 200 KB and have alt text.
+- Proof: web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB.
+- Test: web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs
+- Done when: a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.
+- Live check: sql select exists (select 1 from app.gsc_image_daily)
+
+### REQ-1334 Monthly backlink report and weekly ChatGPT profile check (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: links gained are reported each month; the business profile in ChatGPT is checked each week.
+- Proof: supabase/migrations/7545_req1331_req1334_web_presence.sql (app.job_web_presence_month on the 1st, kept and on Admin's To do; app.presence_check_due and presence_check_store); web/scripts/presence-check.mjs in gsc.yml (each live page read once a week); office-agent/briefs/growth.md (the ChatGPT profile and the pages a server cannot read, once a week); Marketing > Web presence > Report. The ChatGPT profile itself waits for the owner to claim it.
+- Test: supabase/tests/99_req785_crawler_errors.sql (section 14); web/src/lib/car-fit.test.ts
+- Done when: a monthly report and a weekly check run on their own and reach Admin.
+- Live check: sql select to_regprocedure('app.job_web_presence_month(timestamptz)') is not null
