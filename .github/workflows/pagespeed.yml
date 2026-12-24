@@ -45,6 +45,26 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund lighthouse@$(node -p "require('./package.json').devDependencies.lighthouse") chrome-launcher@$(node -p "require('./package-lock.json').packages['node_modules/chrome-launcher'].version") @playwright/test@$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
           npx playwright install chromium
+      - name: Google's own answer
+        run: |
+          cat > google.mjs <<'EOF'
+          import { chromium } from '@playwright/test';
+          const b = await chromium.launch();
+          for (const path of process.env.PAGES.split(',')) {
+            const p = await b.newPage({ viewport: { width: 1200, height: 1600 } });
+            await p.goto('https://pagespeed.web.dev/analysis?url=' + encodeURIComponent('https://carmacars.ca' + path) + '&form_factor=mobile', { waitUntil: 'domcontentloaded' });
+            await p.waitForFunction(() => /Largest Contentful Paint[\s\S]*Total Blocking Time|Oops|quota|unusual traffic/i.test(document.body.innerText), null, { timeout: 120000 }).catch(() => undefined);
+            await p.waitForTimeout(5000);
+            const t = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
+            console.log('GOOGLE', path, t.slice(0, 1800));
+            await p.close();
+          }
+          await b.close();
+          EOF
+          node google.mjs
+          exit 0
+      - name: stop
+        run: exit 1
       - name: Server time and cache state of each page (a slow first byte is a page the server renders every time)
         run: |
           IFS=',' read -ra P <<< "$PAGES"
