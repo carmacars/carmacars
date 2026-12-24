@@ -121,8 +121,6 @@ a.adm-tile:hover { border-color: var(--black); }
 .adm-list > li > * { min-width: 0; overflow-wrap: break-word; }
 .adm-list .adm-sub { grid-column: 1 / -1; font-size: var(--fs-2xs); color: var(--text-2); }
 /* a phone: how late it is on its own line, never squeezing the time and the name */
-@media (max-width: 47.99rem) { .due-list > li { grid-template-columns: minmax(0, 1fr); } }
-.adm-list .due-acts { grid-column: 1 / -1; justify-content: flex-start; }
 .adm-kv > div { padding-block: 0.4rem; font-size: var(--fs-sm); }
 
 /* badges */

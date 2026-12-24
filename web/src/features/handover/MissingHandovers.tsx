@@ -13,6 +13,8 @@ export type MissingRow = { booking_id: string; booking_number: string; kind: 'pi
 // add the photos and readings there; an Admin and Fleet see every one and give it to a field staff member.
 export async function MissingHandovers({ userId, aal, mode, base }: { userId: string; aal?: 'aal1' | 'aal2' | null; mode: 'admin' | 'fleet' | 'field'; base: '/admin' | '/staff' }) {
   const rows = await door<MissingRow[]>(userId, 'ops_read', 'handover_missing', {}, aal).catch(() => [] as MissingRow[]);
+  // REQ-1300: an empty card took the top of the field person's Today; Add old photos stays in the links at its end
+  if (mode === 'field' && !rows.length) return null;
   const assign = mode !== 'field';
   const staff = assign ? (await door<{ staff: Array<{ id: string; name: string }> }>(userId, 'ops_read', 'field_staff', {}, aal).catch(() => ({ staff: [] }))).staff : [];
   const word = (k: MissingRow['kind']) => (k === 'pickup' ? 'Check-in' : 'Check-out');

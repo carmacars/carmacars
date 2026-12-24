@@ -18,7 +18,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // own phone, or the renter typing on this phone. Field staff never type a card number;
 // refunds and voids stay with Finance and Admin (bookingCan: field). The database checks each request (app.card_collect_allowed).
 export interface HelpBooking { id: string; number: string; status: string; pickup_at: string; return_at: string; job: string | null; vehicle: string;
-  renter: { name: string; mobile: string | null; email: string | null } | null; open_cents: number; deposit_cents: number; deposit: 'taken' | 'not_taken' | 'waived' | 'none';
+  renter: { name: string; mobile: string | null; email: string | null } | null; open_cents: number; deposit_cents: number; /** REQ-1300: by e-Transfer it is another amount (3052) */ deposit_offline_cents?: number; deposit: 'taken' | 'not_taken' | 'waived' | 'none';
   signed: boolean; identity: boolean; drivers: Array<{ name: string; role: string; verified: boolean }> }
 
 function Collect({ b, kind }: { b: HelpBooking; kind: 'charge' | 'hold' }) {
@@ -44,7 +44,7 @@ function Collect({ b, kind }: { b: HelpBooking; kind: 'charge' | 'hold' }) {
     setMsg({ ok: !!r.data.sent?.ok, text: r.data.sent?.ok ? `Link sent${r.data.sent.to ? ` to ${r.data.sent.to}` : ''}. It works for 3 days.` : `Not sent: ${r.data.sent?.reason ?? 'no answer'}` });
   });
   // hotfix 3650: card payments paused: no link, QR or phone; ask the renter to e-Transfer
-  if (!cardOn(cardState)) return <CardPausedNote compact card={cardState} bookingNumber={b.number} rentalCents={kind === 'charge' ? b.open_cents : 0} depositCents={kind === 'hold' ? b.deposit_cents : 0} firstName={b.renter?.name.split(' ')[0] ?? null} />;
+  if (!cardOn(cardState)) return <CardPausedNote compact card={cardState} bookingNumber={b.number} rentalCents={kind === 'charge' ? b.open_cents : 0} depositCents={kind === 'hold' ? b.deposit_offline_cents ?? b.deposit_cents : 0} firstName={b.renter?.name.split(' ')[0] ?? null} />;
   return (
     <div className="fp-form">
       {kind === 'charge' && <div className="field"><label className="label" htmlFor={`amt-${kind}`}>Amount ($)</label><input id={`amt-${kind}`} className="input fd-num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>}

@@ -44,6 +44,8 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
   photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; on_behalf_of?: string; refresh?: string[];
   /** REQ-684: the photos and readings were reused from the other side's report (staff only; no selfie then) */
   reused?: boolean;
+  /** REQ-1300: a check-out reading far above the check-in's, checked on the dash */
+  odometer_confirmed?: boolean;
   /** 6415: what the staff member found at a check-out */
   condition?: { dirt?: boolean; scent?: boolean; smoke?: boolean; pet?: boolean; note?: string } }): Promise<R<{ report_id?: string; booking_status?: string }>> {
   try {
@@ -60,7 +62,7 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     const r = await door<{ report_id?: string; booking_status?: string }>(user.id, 'ops_do', 'handover_one_screen', {
       booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
-      photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
+      photos: p.photos, reading: p.reading ?? null, odometer_confirmed: p.odometer_confirmed || null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
     }, aal);
     for (const x of p.refresh ?? []) revalidatePath(x);
     return { ok: true, data: r };

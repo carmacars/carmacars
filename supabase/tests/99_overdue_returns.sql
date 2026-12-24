@@ -266,3 +266,44 @@ select app.notify_reminders(timestamptz '2027-03-02 10:00 America/Toronto');
 select test.eq('a same-day return gets no "ends tomorrow"; a return the next day does',
   (select string_agg(b.booking_number, ',' order by b.booking_number) from app_events e join bookings b on e.entity_id = b.id
     where e.code = 'renter_return_reminder' and b.booking_number in ('OR-11', 'OR-12')), 'OR-12');
+-- ---------------------------------------------------------------- 7452, 7453 (REQ-1300): the handover day and the cars with something missing
+select test.mk_user('or_field', 'field');
+select test.mk_vehicle('ORH', 'or_o');
+select test.mk_vehicle('ORI', 'or_o');
+select test.mk_booking('OR-14', 'ORH', 'or_r', test.or_t(- interval '2 days'), test.or_t(interval '2 days'), 'on_rent');
+select test.mk_booking('OR-15', 'ORI', 'or_r', test.or_t(- interval '26 hours'), test.or_t(interval '2 days'), 'confirmed');
+select test.mk_booking('OR-16', 'ORH', 'or_r', test.or_t(interval '2 days 3 hours'), test.or_t(interval '4 days'), 'confirmed');
+update bookings set odometer_out_km = 41000 where id = test.id('booking:OR-14');
+select test.eq('odometer: 410,000 for 41,000 is doubted, a long drive and a lower number are not', concat_ws('/',
+  app.odometer_doubt(test.id('booking:OR-14'), 410000) is not null, app.odometer_doubt(test.id('booking:OR-14'), 43000) is null, app.odometer_doubt(test.id('booking:OR-14'), 40000) is null,
+  app.odometer_doubt(test.id('booking:OR-14'), null) is null), 't/t/t/t');
+select test.throws('odometer: the check-out checklist refuses it before anything is written',
+  format($$select app.complete_return(%L, %L, '{"odometer_km": 410000, "cleanliness": "clean"}')$$, test.id('booking:OR-14'), test.id('or_fleet')), '369,000 km more than at check-in');
+select test.throws('odometer: so does the return recorded now',
+  format($$select app.handover_record_now(%L, '{"booking": "OR-14", "kind": "return", "odometer_km": 410000, "reason": "no photos now"}')$$, test.id('or_fleet')), 'or leave the odometer empty');
+select test.eq('odometer: the car stays on rent, no reading kept', (select status || ':' || coalesce(odometer_in_km::text, '-') from bookings where booking_number = 'OR-14'), 'on_rent:-');
+
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or15:job'), test.id('booking:OR-15'), test.id('vehicle:ORI'), 'handover', now() - interval '26 hours', app.today() - 1, test.id('or_field'), 'scheduled');
+create function test.or_on_today() returns integer language sql stable as $$
+  select count(*)::integer from jsonb_array_elements(app.fx_today_pre1051(test.id('or_field'), null) -> 'cards') c where c ->> 'id' = test.id('or15:job')::text $$;
+select test.eq('Today: yesterday''s check-in nobody recorded is still there', test.or_on_today(), 1);
+
+create function test.or_due(p text) returns jsonb language sql stable as $$
+  select x from jsonb_array_elements(app.handovers_due(test.id('or_fleet'), '{}')) x where x ->> 'booking_number' = p $$;
+select test.ok('due: the late check-in says what it needs', (test.or_due('OR-15') -> 'needs') @> '["signature", "id"]' and not (test.or_due('OR-15') -> 'needs') ? 'nobody' and (test.or_due('OR-15') ->> 'late')::boolean);
+select test.ok('due: a car still out with another renter is said on its next check-in', (test.or_due('OR-16') -> 'needs') @> '["car_out", "nobody"]');
+select test.ok('due: and its return says the next renter is close', (test.or_due('OR-14') -> 'needs') ? 'next_soon');
+update field_jobs set status = 'done', acknowledged_at = now(), started_at = now(), completed_at = now() where id = test.id('or15:job');
+select test.eq('Today: recorded, it goes', test.or_on_today(), 0);
+select test.mk_booking('OR-17', 'ORI', 'or_r', test.or_t(- interval '20 days'), test.or_t(- interval '12 days'), 'confirmed');
+select test.eq('due: 20 days late is still listed, as ended', test.or_due('OR-17') ->> 'ended', 'true');
+
+create function test.or_gap(p text) returns jsonb language sql stable as $$
+  select x -> 'gaps' from jsonb_array_elements(public.door(test.id('or_fleet'), null, 'ops_read', 'car_gaps', '{}')) x where x ->> 'vehicle_id' = test.id('vehicle:' || p)::text $$;
+select test.ok('car gaps: a car with no value is on the list', test.or_gap('ORH') ? 'value');
+select public.door(test.id('or_fleet'), null, 'ops_do', 'car_gaps_fill', jsonb_build_object('vehicle_id', test.id('vehicle:ORH'), 'black_book_value_cents', 2500000));
+select test.eq('car gaps: the value typed on the line is the car''s value', app.vehicle_cover_value(test.id('vehicle:ORH')) ->> 'value_cents', '2500000');
+select test.ok('car gaps: and the car leaves that line', coalesce(not test.or_gap('ORH') ? 'value', true));
+select test.throws('car gaps: Finance does not fill it', format($$select public.door(%L, null, 'ops_do', 'car_gaps_fill', '{"vehicle_id": "%s", "seats": 5}')$$, test.id('or_fin'), test.id('vehicle:ORH')), 'Only an Admin or Fleet');
+select test.throws('car gaps: a value in the wrong unit is refused', format($$select app.car_gaps_fill(%L, '{"vehicle_id": "%s", "black_book_value_cents": 2500}')$$, test.id('or_fleet'), test.id('vehicle:ORH')), '1,000 or more');
