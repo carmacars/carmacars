@@ -1336,8 +1336,8 @@
   "status": "in progress",
   "asked": "Nov 26 06:58, Nov 20",
   "done_when": "widgets and app ship to the stores.",
-  "reason": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Centre control not built (expo-widgets 58 offers no control hook to check here)",
-  "test": "apps/carmacars-native/src/logic/staff.test.ts"
+  "reason": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Center button (plugins/ControlCenter.swift, iOS 18) and Android Quick Settings tile (pl...",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts; apps/carmacars-native/src/logic/app.test.ts (REQ-084)"
  },
  {
   "id": "REQ-085",

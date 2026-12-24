@@ -2318,8 +2318,8 @@
     "owner_quote": null,
     "rule": "iOS and Android home, lock screen, control centre widgets per role; a real native app.",
     "done_when": "widgets and app ship to the stores.",
-    "proof": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Centre control not built (expo-widgets 58 offers no control hook to check here)",
-    "test": "apps/carmacars-native/src/logic/staff.test.ts",
+    "proof": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Center button (plugins/ControlCenter.swift, iOS 18) and Android Quick Settings tile (plugins/QuickTile.kt), added by plugins/with-carmacars.js, built Dec 24, in app 1.0.38",
+    "test": "apps/carmacars-native/src/logic/staff.test.ts; apps/carmacars-native/src/logic/app.test.ts (REQ-084)",
     "live_checks": [
       "owner finish the Apple Developer and Google Play developer accounts, then start the apps-native build with upload on and submit both apps for review",
       "code apps/carmacars-native/app.config.ts has \"expo-widgets\""
