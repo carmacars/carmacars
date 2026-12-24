@@ -23,7 +23,8 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
     <form className="row" method="get" action={path} data-testid="ce-pick">
       {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, -1) })} aria-label="Month before">‹</Link>
-      <div className="field"><label className="label" htmlFor="ce-month">Month</label><input className="input" id="ce-month" type="month" name="month" defaultValue={month} /></div>
+      <div className="field"><label className="label" htmlFor="ce-month">Month</label><select className="input" id="ce-month" name="month" defaultValue={month}>
+        {[...Array(24).keys()].map((n) => shiftMonth(monthOf(undefined, torontoToday()), -n)).concat(month).filter((m, i, a) => a.indexOf(m) === i).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></div>
       <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, 1) })} aria-label="Month after">›</Link>
       {cars && <div className="field"><label className="label" htmlFor="ce-car">Car</label>
         <select className="input" id="ce-car" name="car" defaultValue={car ?? ''}><option value="">All cars</option>

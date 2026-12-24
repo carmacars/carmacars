@@ -166,7 +166,9 @@ insert into leads (kind, name, email, source, created_at) values
   ('contact', 'Aq Old', 'aq.old@gmail.com', 'manual', timestamptz '2026-05-01 14:00+00');
 insert into job_applications (role_id, full_name, email) values ((select id from hiring_roles limit 1), 'Aq Applicant', 'aq.applicant@gmail.com');
 insert into leads (kind, name, email, source, created_at) values ('contact', 'Aq Applicant', 'aq.applicant@gmail.com', 'manual', timestamptz '2026-12-01 15:00+00');
+insert into leads (kind, name, email, source, created_at, do_not_contact_at) values ('contact', 'Aq Stop', 'aq.stop@gmail.com', 'manual', timestamptz '2026-12-01 15:00+00', timestamptz '2026-12-02 15:00+00');
 insert into inbound_emails (message_id, from_address, from_name, received_at, automated) values
+  ('<aq4@x>', 'aq.stop@gmail.com', 'Aq Stop', timestamptz '2026-12-03 15:00+00', false),
   ('<aq1@x>', 'Aq.Mail@Gmail.com', 'Aq Mail', timestamptz '2026-12-02 15:00+00', false),
   ('<aq2@x>', 'parts@aq-vendor.example', 'Aq Vendor', timestamptz '2026-12-02 15:00+00', false),
   ('<aq3@x>', 'aq.robot@gmail.com', 'Aq Robot', timestamptz '2026-12-02 15:00+00', true);
@@ -174,7 +176,7 @@ select app.marketing_audience_refresh(timestamptz '2026-12-12 15:00+00');
 select test.eq('REQ-1105 a phone lead and a person who emailed us join, as an inquiry',
   (select string_agg(email || ':' || consent_basis, ',' order by email) from marketing_contacts where email in ('aq.phone@gmail.com', 'aq.mail@gmail.com')),
   'aq.mail@gmail.com:implied_inquiry,aq.phone@gmail.com:implied_inquiry');
-select test.ok('REQ-1105 an inquiry over 6 months old, a job applicant, a company inbox and an automated email stay out',
-  not exists (select 1 from marketing_contacts where email in ('aq.old@gmail.com', 'aq.applicant@gmail.com', 'parts@aq-vendor.example', 'aq.robot@gmail.com')));
+select test.ok('REQ-1105 an inquiry over 6 months old, a job applicant, a company inbox, an automated email and a person marked do not contact stay out',
+  not exists (select 1 from marketing_contacts where email in ('aq.old@gmail.com', 'aq.applicant@gmail.com', 'parts@aq-vendor.example', 'aq.robot@gmail.com', 'aq.stop@gmail.com')));
 select app.marketing_audience_refresh(timestamptz '2027-06-15 14:00+00');
 select test.ok('REQ-1105 after 6 months the inquiry leaves the audience by itself', not exists (select 1 from marketing_contacts where email = 'aq.phone@gmail.com'));

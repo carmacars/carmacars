@@ -92,7 +92,7 @@ export function storeLink(ua: string, store: PushStore | undefined, maxTouchPoin
   return null;
 }
 
-/** REQ-1101: a browser that kept the permission but lost its subscription is subscribed again by itself; never after the
- *  person's own Turn off on this browser, and never when that would need a permission prompt. */
-export const subscribesAgain = (s: { permission: string; subscribed: boolean; hasKey: boolean; turnedOff: boolean }) =>
-  s.permission === 'granted' && !s.subscribed && s.hasKey && !s.turnedOff;
+/** REQ-1101: a browser that kept the permission but lost its subscription is subscribed again by itself; only where alerts
+ *  were on (Turn off clears that mark), and never when that would need a permission prompt. */
+export const subscribesAgain = (s: { permission: string; subscribed: boolean; hasKey: boolean; wasOn: boolean }) =>
+  s.permission === 'granted' && !s.subscribed && s.hasKey && s.wasOn;

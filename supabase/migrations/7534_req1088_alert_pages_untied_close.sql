@@ -21,7 +21,7 @@ select pg_temp.patch_fn('app.alert_routes()'::regprocedure, $o$'^/admin$',$o$,
 create function app.airwallex_untied_close() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
-  if new.processor_payment_id is not null then
+  if new.processor_payment_id is not null and exists (select 1 from payments p where p.id = new.payment_id and p.kind in ('charge', 'capture')) then
     update tasks t
        set status = 'done', completed_at = now(),
            completion_note = left('Recorded on ' || coalesce((select b.booking_number from payments p join bookings b on b.id = p.booking_id where p.id = new.payment_id), 'its booking')

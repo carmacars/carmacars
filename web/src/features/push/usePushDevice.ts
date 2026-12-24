@@ -14,13 +14,6 @@ const store = {
   set: (v: string | null) => { try { if (v) localStorage.setItem(LAST, v); else localStorage.removeItem(LAST); } catch { /* private mode */ } }
 };
 
-// REQ-1101: set only by the person's own Turn off on this browser; while it is set nothing turns alerts on by itself.
-const OFF = 'cc-push-off';
-export const offHere = {
-  get: () => { try { return localStorage.getItem(OFF) === '1'; } catch { return false; } },
-  set: (v: boolean) => { try { if (v) localStorage.setItem(OFF, '1'); else localStorage.removeItem(OFF); } catch { /* private mode */ } }
-};
-
 function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
   const t = b64.replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(t + '='.repeat((4 - (t.length % 4)) % 4));
@@ -166,8 +159,8 @@ export function usePushDevice(publicKey: string | null, portal: PushRole, initia
       }
       if (!sub) {
         // Permission is granted but the browser has no subscription (the push service dropped it, the service worker was
-        // cleared or replaced): subscribe again by itself, no prompt, unless the person turned alerts off here.
-        if (!publicKey || !subscribesAgain({ permission: Notification.permission, subscribed: false, hasKey: !!publicKey, turnedOff: offHere.get() })) {
+        // cleared or replaced): subscribe again by itself, no prompt, only where alerts were on (Turn off clears that mark).
+        if (!publicKey || !subscribesAgain({ permission: Notification.permission, subscribed: false, hasKey: true, wasOn: store.get() !== null })) {
           const r = await pushStateFor(null).catch(() => null);
           if (live && r?.ok) setState(r.data);
           if (live) setStatus('ready');
@@ -230,7 +223,6 @@ export function usePushDevice(publicKey: string | null, portal: PushRole, initia
       // made with another key (the keys were changed): start again with the current one
       if (sub && !sameKey(sub.options.applicationServerKey, key)) { await sub.unsubscribe().catch(() => undefined); sub = null; }
       sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-      offHere.set(false);
       await send(sub);
       return true;
     } catch (e) {
@@ -255,7 +247,6 @@ export function usePushDevice(publicKey: string | null, portal: PushRole, initia
       const sub = await currentSubscription().catch(() => null);
       const ep = sub?.endpoint ?? endpoint;
       await sub?.unsubscribe().catch(() => undefined);
-      offHere.set(true);
       store.set(null);
       if (ep) { const r = await unsubscribePush({ endpoint: ep }); if (r.ok) setState(r.data); }
       setEndpoint(null); setStatus('ready');

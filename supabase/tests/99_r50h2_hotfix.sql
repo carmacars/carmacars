@@ -145,6 +145,10 @@ select test.eq('...staff are alerted once and the booking shows why', (select co
 select test.mk_booking('H2F-RQ4', 'H2FB', 'h2f_r3', test.h2ft(interval '16 days'), test.h2ft(interval '18 days'), 'requested');
 update rate_cards set daily_rate_cents = daily_rate_cents + 500 where vehicle_id = test.id('vehicle:H2FB');
 select test.eq('a price that changed since the request stays a request', app.request_to_instant(test.id('booking:H2F-RQ4')) ->> 'reason', 'The price changed since the request');
+update bookings set status = 'requested' where booking_number = 'H2F-RQ3';
+update renters set postal_code = 'M5V 1A2' where id = test.id('renter:h2f_r3');
+select test.eq('a later correction of the profile sends no second offer, and a request whose offer came back waits for a person',
+  (select status::text from bookings where booking_number = 'H2F-RQ3') || ':' || (app.request_to_instant(test.id('booking:H2F-RQ3')) ->> 'reason'), 'requested:An offer was sent before');
 select test.mk_booking('H2F-RQ5', 'H2FA', 'h2f_r3', test.h2ft(interval '50 days'), test.h2ft(interval '52 days'), 'requested');
 update bookings set total_due_at_booking_cents = total_due_at_booking_cents + 100 where booking_number = 'H2F-RQ5';
 select test.eq('a request whose total would change when it is sent waits for a person', (app.request_to_instant(test.id('booking:H2F-RQ5')) ->> 'reason') || ':' || (select status from bookings where booking_number = 'H2F-RQ5'), 'The price changed since the request:requested');

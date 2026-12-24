@@ -26,12 +26,12 @@ export interface AllCars { month: string; month_end: string; cars: AllCarsRow[] 
 /** Every line, in the order the page, the CSV and the PDF show them. The fee groups and their words are REQ-973's (6570 app.fee_bucket,
  *  app-words FEE_BUCKETS): one list for both views. */
 export const LINES: Array<[string, Kind, string]> = [
-  ...FEE_BUCKETS.map(([k, l]) => [k, 'in', l] as [string, Kind, string]), ['insurance_replacement', 'in', 'Insurance replacement income'],
+  ...FEE_BUCKETS.map(([k, l]) => [k, 'in', l] as [string, Kind, string]), ['insurance_replacement', 'in', 'Insurance replacement income'], ['refunded', 'in', 'Refunded to the renter'],
   ['owner_fees', 'in', 'Billed to the owner'], ['owner_charges', 'in', "Taken from the owner's payouts"], ['partner_kickbacks', 'in', 'Partner kickbacks received'], ['claim_recovered', 'in', 'Claim money recovered'],
   ['owner_share', 'out', "Owner's share"], ['referral_kickback', 'out', 'Referral kickbacks'], ['partner_cost', 'out', 'Paid to the partner'],
   ['expenses', 'out', 'Expenses and receipts'], ['repairs', 'out', 'Repairs'], ['claim_costs', 'out', 'Claim costs'], ['claim_paid_out', 'out', 'Claim money paid out'],
   ['tolls_paid', 'out', 'Tolls and fines paid'],
-  ['management_fee', 'memo', 'Management fee (part of what CarmaCars kept)'], ['hst', 'memo', 'HST charged'], ['paid', 'memo', 'Paid by the renter'],
+  ['not_ended', 'memo', 'Rentals not ended yet, counted when they end'], ['management_fee', 'memo', 'Management fee (part of what CarmaCars kept)'], ['hst', 'memo', 'HST charged'], ['paid', 'memo', 'Paid by the renter'],
   ['deposit_applied', 'memo', 'Paid from the deposit'], ['owing', 'memo', 'Still owed by the renter']
 ];
 const ORDER = new Map(LINES.map(([k], i) => [k, i]));

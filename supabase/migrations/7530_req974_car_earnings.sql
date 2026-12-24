@@ -12,7 +12,8 @@
 --   Memo       HST, paid, paid from the deposit, still owed and the management fee (part of what CarmaCars kept), never added up.
 -- A booking counts in the month it ends (its return date in Toronto, the date 6570 uses); one still on rent shows as in progress. A
 -- cost counts on its own date (expense date, repair date, ledger date, the day the toll was paid). Every line names its booking,
--- invoice, expense, repair, claim or ticket. Before HST throughout. Test bookings are left out.
+-- invoice, expense, repair, claim or ticket. What was refunded to the renter comes off money in. A booking still on rent whose split is
+-- not worked out yet is a memo until it ends. Before HST (a cost is as on its receipt). Test bookings are left out.
 -- Double counting avoided on purpose: a receipt on a company claim is a company expense, so the claim's copy of it is skipped; a repair
 -- cost on an insurance claim whose ledger has repair entries is skipped (the ledger has it); a claim recovery from the renter of a
 -- claim tied to a booking is a booking charge already; the deposit only pays charges already counted (memo).
@@ -27,9 +28,18 @@ returns table (vehicle_id uuid, kind text, line text, on_date date, cents bigint
                source text, source_id uuid, ref text, note text)
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with r as (
-    select x.*, b.bill_to, b.is_test, x.status in ('confirmed', 'on_rent') as not_ended
+    select x.*, b.bill_to, b.is_test, x.status in ('confirmed', 'on_rent') as not_ended,
+           -- not ended and no split yet: the owner's share is not known, so nothing of it is money in or kept
+           x.status in ('confirmed', 'on_rent') and not x.has_split as pending,
+           -- what went back to the renter of the charges still on the booking, before HST: never more than the payments now fall short
+           -- by, so a duplicate payment returned, or a charge voided and refunded, is not taken off twice
+           case when x.total_cents > 0 then round(least(coalesce(rf.cents, 0) * x.total_cents / greatest(coalesce(tt.cents, 0), 1), greatest(x.owing_cents, 0))::numeric
+                                                  * x.charged_cents / x.total_cents)::bigint else 0 end as refunded_cents
       from app.booking_fee_breakdown(p_from, p_to, null, p_vehicle, null, null, true) x
       join bookings b on b.id = x.booking_id
+      left join lateral (select sum(f.amount_cents)::numeric as cents from refunds f where f.booking_id = x.booking_id and f.status = 'paid') rf on true
+      left join lateral (select sum(l.amount_cents + l.hst_cents)::numeric as cents from booking_line_items l
+                          where l.booking_id = x.booking_id and l.voided_at is null and l.charged_to_renter) tt on true
      where not coalesce(b.is_test, false)
   ),
   claim_ledger as (
@@ -49,7 +59,14 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          r.ends_on, sum(g.value::bigint)::bigint, r.booking_id, r.booking_number, 'booking', r.booking_id, r.booking_number,
          case when r.not_ended then 'not ended yet' end
     from r cross join lateral jsonb_each_text(r.buckets) g
+   where not r.pending
    group by r.vehicle_id, 2, 3, r.ends_on, r.booking_id, r.booking_number, r.not_ended
+  union all
+  select r.vehicle_id, 'in', 'refunded', r.ends_on, -r.refunded_cents, r.booking_id, r.booking_number, 'booking', r.booking_id, r.booking_number, null
+    from r where not r.pending and r.refunded_cents > 0
+  union all
+  select r.vehicle_id, 'memo', 'not_ended', r.ends_on, r.charged_cents, r.booking_id, r.booking_number, 'booking', r.booking_id, r.booking_number, 'not ended yet'
+    from r where r.pending
   -- the split: the owner's share and the referral kickback come out; the management fee is a memo (part of what CarmaCars kept)
   union all
   select r.vehicle_id, 'out', 'owner_share', r.ends_on, r.owner_payout_cents, r.booking_id, r.booking_number, 'booking', r.booking_id, r.booking_number,
@@ -61,7 +78,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   union all
   select r.vehicle_id, 'memo', m.line, r.ends_on, m.cents, r.booking_id, r.booking_number, 'booking', r.booking_id, r.booking_number, null
     from r cross join lateral (values ('management_fee', case when r.has_split then r.company_share_cents end), ('hst', r.hst_cents),
-                                      ('paid', r.paid_cents), ('deposit_applied', r.deposit_applied_cents), ('owing', r.owing_cents)) m(line, cents)
+                                      ('paid', r.paid_cents), ('deposit_applied', r.deposit_applied_cents), ('owing', r.owing_cents - r.refunded_cents - case when r.refunded_cents > 0 then round(r.refunded_cents::numeric * r.hst_cents / greatest(r.charged_cents, 1))::bigint else 0 end)) m(line, cents)
    where coalesce(m.cents, 0) <> 0
   -- what the owner was billed for the car (insurance fee, tracker, registration, owner-use charges)
   union all
@@ -72,10 +89,11 @@ language sql stable security definer set search_path = public, app, pg_temp as $
      and i.fees_cents + i.late_fee_cents <> 0
   -- charges taken from the owner's payouts (owner-use tolls and tickets, plate renewal, their share of a refund, ...); invoiced ones are owner invoices
   union all
-  select d.vehicle_id, 'in', 'owner_charges', d.incurred_on, d.amount_cents, d.booking_id, (select b.booking_number from bookings b where b.id = d.booking_id),
+  select d.vehicle_id, 'in', 'owner_charges', d.incurred_on, d.amount_cents - d.hst_cents, d.booking_id, (select b.booking_number from bookings b where b.id = d.booking_id),
          'owner_deduction', d.id, replace(d.kind, '_', ' '), d.description
     from owner_deductions d
    where d.vehicle_id is not null and d.status in ('open', 'deducted', 'paid') and d.owner_invoice_id is null
+     and d.kind <> 'owner_kept_cash' -- the rental the owner was paid in cash for is a booking charge already (6606)
      and d.incurred_on between p_from and p_to and (p_vehicle is null or d.vehicle_id = p_vehicle)
   -- partner kickbacks received (body shop, tow, storage), before HST
   union all
@@ -208,7 +226,8 @@ begin
   end if;
   return (
     with r as (
-      select x.* from app.booking_fee_breakdown(null, v_end, o.id, p_vehicle) x join bookings b on b.id = x.booking_id where not coalesce(b.is_test, false)
+      select x.* from app.booking_fee_breakdown(null, v_end, o.id, p_vehicle) x join bookings b on b.id = x.booking_id
+       where not coalesce(b.is_test, false) and app.booking_owner_view(b) = 'full'
     ),
     cars as (
       select v.id, app.vehicle_name(v.id) as name, v.plate, least(coalesce(v.enrollment_date, app.local_date(v.created_at)), app.local_date(v.created_at)) as added
@@ -225,6 +244,8 @@ begin
                      'in_progress', r.status in ('confirmed', 'on_rent'),
                      -- a regular owner sees only the groups that make their revenue (1830); a shareholder every fee (REQ-973)
                      'groups', case when v_sh then r.buckets
+                                    -- a partner paid its own rate never sees the renter's price (0361, 6434)
+                                    when app.partner_purchase(r.vehicle_id) or exists (select 1 from booking_splits sp where sp.booking_id = r.booking_id and sp.vehicle_id = r.vehicle_id and sp.partner_rate_basis) then null
                                     else (select jsonb_object_agg(g.key, g.value) from jsonb_each(r.buckets) g where g.key in ('rental', 'extension', 'extra_km')) end, 'owner_revenue_cents', r.owner_revenue_cents,
                      'management_fee_cents', r.company_share_cents, 'owner_payout_cents', r.owner_payout_cents, 'statement_number', r.statement_number,
                      'charged_cents', case when v_sh then r.charged_cents end, 'hst_cents', case when v_sh then r.hst_cents end,

@@ -59,6 +59,8 @@ begin
     return jsonb_build_object('instant', false, 'reason', 'Not a standard request');
   end if;
   if b.pickup_at <= now() then return jsonb_build_object('instant', false, 'reason', 'The pickup time has passed'); end if;
+  -- an offer already went out and came back (withdrawn, expired, changed): a person decides what happens next
+  if exists (select 1 from booking_offers o where o.booking_id = b.id) then return jsonb_build_object('instant', false, 'reason', 'An offer was sent before'); end if;
   if app.booking_is_test(b.id) then return jsonb_build_object('instant', false, 'reason', 'Test booking'); end if;
   if not app.vehicle_instant_ok(b.vehicle_id) then return jsonb_build_object('instant', false, 'reason', 'This car is booked by request'); end if;
   c := app.instant_book_check(b.renter_id);
@@ -102,7 +104,12 @@ create function app.renters_request_to_instant() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare x record;
 begin
+  -- only when the last detail comes in, never on a later correction of a profile that was complete already
   if not app.renter_profile_complete(new.id) then return null; end if;
+  if nullif(btrim(old.legal_name), '') is not null and old.date_of_birth is not null and nullif(btrim(coalesce(old.address_line1, '')), '') is not null
+     and nullif(btrim(coalesce(old.city, '')), '') is not null and nullif(btrim(coalesce(old.postal_code, '')), '') is not null
+     and nullif(btrim(coalesce(old.mobile, '')), '') is not null and nullif(btrim(coalesce(old.email, '')), '') is not null
+     and old.identity_status::text = 'verified' then return null; end if;
   for x in select id from bookings where renter_id = new.id and status = 'requested' and booking_type = 'standard' and pickup_at > now() order by created_at loop
     begin
       perform app.request_to_instant(x.id);

@@ -29,6 +29,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
      and p_email !~ '@(carmacars\.ca|almash\.ca|blindspotcarrental\.ca)$'
      and p_email !~ '(no-?reply|donotreply|notification|mailer-daemon|postmaster|bounce|alerts?@|news(letter)?@|info@|support@|billing@|invoice|receipts?@|team@|hello@|sales@|admin@|accounts?@)'
      and not exists (select 1 from users u join user_roles ur on ur.user_id = u.id where lower(u.email) = p_email and ur.role::text in ('admin', 'va', 'field', 'owner'))
+     and not exists (select 1 from users u where lower(u.email) = p_email and u.status::text = 'closed')
+     and not exists (select 1 from leads l where lower(btrim(l.email)) = p_email and (l.do_not_contact_at is not null or l.status = 'spam'))
      and not exists (select 1 from owners o where lower(o.email) = p_email)
      and not exists (select 1 from investors i join users u on u.id = i.user_id where lower(u.email) = p_email)
      and not exists (select 1 from partners p where lower(p.email) = p_email)

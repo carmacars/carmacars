@@ -51,9 +51,9 @@ test('the download prompt replaces browser alerts on phones once the app is publ
 });
 
 test('alerts come back by themselves, but never after Turn off or without the permission (REQ-1101)', () => {
-  const lost = { permission: 'granted', subscribed: false, hasKey: true, turnedOff: false };
+  const lost = { permission: 'granted', subscribed: false, hasKey: true, wasOn: true };
   assert.equal(subscribesAgain(lost), true);
-  assert.equal(subscribesAgain({ ...lost, turnedOff: true }), false);
+  assert.equal(subscribesAgain({ ...lost, wasOn: false }), false);
   assert.equal(subscribesAgain({ ...lost, permission: 'default' }), false);
   assert.equal(subscribesAgain({ ...lost, permission: 'denied' }), false);
   assert.equal(subscribesAgain({ ...lost, subscribed: true }), false);
