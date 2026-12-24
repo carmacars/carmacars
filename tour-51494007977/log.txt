@@ -14,3 +14,14 @@ Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' passed (36.969 seco
 03:43:29 with the old storage
 ca.carmacars.app: 35055
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' started.
+SEEN home: CarmaCars | CarmaCars | CARMA | Open CarmaCars | CarmaCars | CarmaCars
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:52: error: -[WidgetCheck.WidgetCheck test1HomeScreen] : XCTAssertTrue failed - the widget has no figure
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' failed (63.262 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: 
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:59: error: -[WidgetCheck.WidgetCheck test2LockScreen] : XCTAssertTrue failed - the Live Activity shows nothing
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' failed (24.334 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' started.
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' passed (26.872 seconds).
+** TEST FAILED **
