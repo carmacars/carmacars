@@ -3,13 +3,16 @@
 -- gave the agents each lead by itself, so one person got several answers that did not know of each other.
 --   1. Who a conversation is with: app.person_email and app.person_phone (exact, normalised; never empty, a machine's, our own or a
 --      staff member's), and app.lead_person: every lead of the same email or phone. A phone that leads with two different emails
---      share, or an email used with more than 3 phones, joins nothing: one person's messages never show to another.
+--      share, or an email used with more than 3 phones, joins nothing: one person's messages never show to another. A lead merged
+--      into another has no line of its own: its words show in the lead it went to.
 --   2. app.msg_items_raw for l:: every lead, email, text and call of that person, our replies by email and the site's own email
---      answers. An email that also made a lead shows once. The Messages list keeps one line per person: the newest lead.
+--      answers. An email that also made a lead shows once. What is tied to a renter, an owner or an insurer never shows in a lead.
+--      The Messages list keeps one line per person: the newest lead. Sales does not open an unassigned lead whose email or phone
+--      is on a lead of another salesperson.
 --   3. e:<inbound email id>: the emails of a sender who is no renter, owner or lead, with our replies. message_thread reads it and
 --      reply_message answers it by email, through the same email and checks as a lead's (app.lead_email_reply, 6441): no address or
 --      phone in the words, the stop list, no second reply within a day before they write again. Never a dismissed sender, a bounce, a no-reply
---      address, a code, a newsletter or an insurer.
+--      address, a code, a newsletter or an insurer. The sweep takes emails from Dec 24 2026 on, never the older ones.
 --   4. app.agent_waits, read by app.agent_sweep: one item per person (a live chat first, then the renter, the owner, the newest
 --      lead, the unknown number, the email); the item names their other waiting conversations, so one answer covers all.
 --   5. The sweep gives a To do to app.agent_todo_role (7562): booking requests to Sales, field work to the field agent. The limits of
@@ -29,41 +32,76 @@ end $$;
 -- plpgsql, so their plans are kept: the Messages list asks for every lead
 create function app.person_email(p text) returns text
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare m text := app.capture_clean_email(p);
+declare m text := lower(btrim(p));
 begin
-  if m is null or split_part(m, '@', 2) ~ '(^|\.)(carmacars\.ca|invalid)$' or app.sender_is_automated(m, null)
-     or exists (select 1 from users u join user_roles r on r.user_id = u.id where lower(u.email) = m and r.role in ('admin', 'va', 'field')) then return null; end if;
+  if m is null or length(m) > 200 or m !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' or m ~ '@([^@]*\.)?(carmacars\.ca|invalid)$' then return null; end if;
+  -- the cheap test first: only an address that can be a machine's asks the full rule
+  if m ~ '(reply|daemon|postmaster|bounce|notification|alert|verif|security|mailer)' and app.sender_is_automated(m, null) then return null; end if;
+  if exists (select 1 from users u join user_roles r on r.user_id = u.id where lower(u.email) = m and r.role in ('admin', 'va', 'field')) then return null; end if;
   return m;
+end $$;
+-- the same rule as before, kept as plpgsql: one plan, not one parse a call (asked once or more for every lead)
+create or replace function app.phone_e164(p text) returns text
+language plpgsql immutable as $$
+declare d text := regexp_replace(coalesce(p, ''), '[^0-9]', '', 'g');
+begin
+  return case
+    when d ~ '^[2-9][0-9]{9}$' then '+1' || d
+    when d ~ '^1[2-9][0-9]{9}$' then '+' || d
+    when btrim(coalesce(p, '')) like '+%' and length(d) between 8 and 15 then '+' || d
+  end;
 end $$;
 create function app.person_phone(p text) returns text
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare
-  n text := app.phone_e164(p);
-  v_own text[];
+declare n text;
 begin
+  if p is null then return null; end if;
+  n := app.phone_e164(p);
   if n is null then return null; end if;
-  -- our own numbers, read without a parameter so the plan is kept
-  v_own := array(select app.phone_e164(x.v) from app.settings_now() s, lateral (values (s.company_phone), (s.incident_line_phone)) x(v)
-                 union all select app.phone_e164(x.v) from site_settings s, lateral (values (s.phone), (s.whatsapp), (s.roadside_phone)) x(v));
-  if coalesce(n = any (v_own), false)
+  -- our own numbers. Two columns by name: app.settings_now() builds a row of 1,080 columns, 0.24 ms a call, once or more per lead
+  if exists (select 1 from (select p.company_phone, p.incident_line_phone from program_settings p
+                             where p.effective_from <= (now() at time zone 'America/Toronto')::date order by p.effective_from desc limit 1) s,
+                   lateral (values (s.company_phone), (s.incident_line_phone)) x(v)
+              where right(regexp_replace(x.v, '\D', '', 'g'), 10) = right(n, 10))
+     or exists (select 1 from site_settings s, lateral (values (s.phone), (s.whatsapp), (s.roadside_phone)) x(v)
+              where right(regexp_replace(x.v, '\D', '', 'g'), 10) = right(n, 10))
      or exists (select 1 from phone_threads t where t.number = n and (t.match_kind = 'staff' or t.staff_user_id is not null or t.automated)) then return null; end if;
   return n;
 end $$;
 -- ids: the leads of the same person, newest first (always the lead itself); mail and tel: what may be joined on, null when shared
 create function app.lead_person(p_lead uuid, out ids uuid[], out mail text, out tel text) returns record
-language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare l record;
+language plpgsql stable security definer set search_path = public, app, pg_temp set plan_cache_mode = force_generic_plan as $$
+declare
+  l record;
+  v_key text;
 begin
-  select x.email, x.phone into l from leads x where x.id = p_lead;
+  -- one read: the lead, and whether anyone shares its email or phone or was merged into it (most people wrote once)
+  select x.email, x.phone,
+         exists (select 1 from leads y where lower(y.email) = lower(x.email) and y.id <> x.id)
+           or exists (select 1 from leads y where y.phone is not null and app.phone_key(y.phone) = app.phone_key(x.phone) and y.id <> x.id) as more,
+         exists (select 1 from leads y where y.merged_into = x.id) as folded
+    into l from leads x where x.id = p_lead;
   mail := app.person_email(l.email);
   tel := app.person_phone(l.phone);
-  if mail is not null and (select count(distinct app.phone_key(x.phone)) from leads x where lower(x.email) = mail) > 3 then mail := null; end if;
-  if tel is not null and (select count(distinct lower(btrim(x.email))) from leads x where app.phone_key(x.phone) = app.phone_key(tel) and x.phone is not null
-                            and nullif(btrim(coalesce(x.email, '')), '') is not null) > 1 then tel := null; end if;
-  ids := array(select x.id from leads x
-                where x.id = p_lead or (mail is not null and lower(x.email) = mail)
-                   or (tel is not null and x.phone is not null and app.phone_key(x.phone) = app.phone_key(tel) and app.phone_e164(x.phone) = tel)
-                order by x.created_at desc, x.id desc limit 100);
+  ids := array[p_lead];
+  if l.more then
+    v_key := app.phone_key(tel);
+    if mail is not null and (select count(distinct app.phone_key(x.phone)) from leads x where lower(x.email) = mail) > 3 then mail := null; end if;
+    if tel is not null and (select count(distinct lower(btrim(x.email))) from leads x where x.phone is not null and app.phone_key(x.phone) = v_key
+                              and nullif(btrim(coalesce(x.email, '')), '') is not null) > 1 then tel := null; end if;
+    ids := array(select x.id from leads x
+                  where x.id = p_lead or (mail is not null and lower(x.email) = mail)
+                     or (tel is not null and x.phone is not null and app.phone_key(x.phone) = v_key and app.phone_e164(x.phone) = tel)
+                  order by x.created_at desc, x.id desc limit 100);
+    if not p_lead = any (ids) then ids := ids || p_lead; end if;
+  end if;
+  -- a lead merged into one of these has no line of its own: its words show here
+  if l.more or l.folded then
+    ids := ids || array(with recursive m as (
+        select x.id from leads x where x.merged_into = any (ids)
+        union select x.id from leads x join m on x.merged_into = m.id)
+      select m.id from m where m.id <> all (ids) limit 100);
+  end if;
 end $$;
 -- the email and phone a conversation is with, for the sweep: e:<address>, t:<number>
 create function app.convo_person(p_convo text) returns text[]
@@ -76,7 +114,10 @@ begin
   if p_convo !~ '^[rolpce]:[0-9a-f-]{36}$' then return '{}'; end if;
   v_id := split_part(p_convo, ':', 2)::uuid;
   case k
-    when 'l' then select x.mail, x.tel into m, t from app.lead_person(v_id) x;
+    when 'l' then   -- a lead that others were merged into is also their addresses, so their own email is not a second item
+      return (select array_remove(array['e:' || x.mail, 't:' || x.tel]
+                                  || array(select distinct 'e:' || app.person_email(d.email) from leads d where d.id = any (x.ids) and d.merged_into is not null), null)
+                from app.lead_person(v_id) x);
     when 'r' then select app.person_email(x.email), app.person_phone(x.mobile) into m, t from renters x where x.id = v_id;
     when 'o' then select app.person_email(x.email), app.person_phone(x.phone) into m, t from owners x where x.id = v_id;
     when 'c' then select app.person_email(x.email), app.person_phone(x.phone) into m, t from chat_conversations x where x.id = v_id;
@@ -102,33 +143,49 @@ $o$, $n$  v_id uuid := nullif(split_part(p_convo, ':', 2), '')::uuid;
   v_mail text;
   v_thread uuid;
 begin
-  if k = 'l' then
-    select x.ids, x.mail, (select t.id from phone_threads t where t.number = x.tel and t.renter_id is null and t.owner_id is null and t.staff_user_id is null)
-      into v_ids, v_mail, v_thread from app.lead_person(v_id) x;
-  elsif k = 'e' then
-    select app.person_email(x.from_address) into v_mail from inbound_emails x where x.id = v_id;
-  end if;
-$n$);
-select pg_temp.patch_fn('app.msg_items_raw(text, integer)'::regprocedure, $o$      or (k = 'l' and a.lead_id = v_id and a.renter_id is null and a.owner_id is null) or$o$,
-  $n$      or (k = 'l' and (a.lead_id = any (v_ids) or a.thread_id = v_thread) and a.renter_id is null and a.owner_id is null) or$n$);
-select pg_temp.patch_fn('app.msg_items_raw(text, integer)'::regprocedure,
-  $o$    from leads l where k = 'l' and l.id = v_id and nullif(btrim(coalesce(l.message, '')), '') is not null
-$o$,
-  $n$    from leads l where k = 'l' and l.id = any (v_ids) and nullif(btrim(coalesce(l.message, '')), '') is not null
+  if k in ('l', 'e') then
+    -- a lead or an email with no lead: only the reads it can have (the list asks this for every lead)
+    if k = 'l' then
+      select x.ids, x.mail, (select t.id from phone_threads t where t.number = x.tel and t.renter_id is null and t.owner_id is null and t.staff_user_id is null
+                                                                  and t.insurer_id is null and t.adjuster_id is null)
+        into v_ids, v_mail, v_thread from app.lead_person(v_id) x;
+    else
+      select app.person_email(x.from_address) into v_mail from inbound_emails x where x.id = v_id;
+    end if;
+    return query
+  select 't' || a.id::text, case when a.direction = 'in' then 'in' else 'out' end, case when a.kind = 'call' then 'call' else 'sms' end,
+         case when a.kind = 'call' then case when a.missed then coalesce('Missed call. Voicemail: ' || a.voicemail_text, 'Missed call')
+                                             else 'Call' || coalesce(', ' || (a.duration_seconds / 60) || ' min', '') || coalesce('. ' || app.call_summary_text(a), '') end
+              else a.body end,
+         null::text, a.started_at, null::text, a.sent_by, a.status, null::uuid,
+         a.booking_id, case when a.direction = 'in' then null else a.sent_by end, null::uuid
+    from phone_activity a
+   where (a.lead_id = any (v_ids) or a.thread_id = v_thread) and a.renter_id is null and a.owner_id is null
+     and not exists (select 1 from phone_threads t where t.id = a.thread_id and (t.insurer_id is not null or t.adjuster_id is not null))
   union all
-  -- 7563: the other emails from exactly that address (one that made a lead is already the form above)
+  select 'f' || l.id::text, 'in', 'form', nullif(btrim(coalesce(l.message, '')), ''), 'Form: ' || l.kind, l.created_at, null, null::uuid, null, null::uuid, null::uuid, null::uuid, null
+    from leads l where l.id = any (v_ids) and nullif(btrim(coalesce(l.message, '')), '') is not null
+  union all
+  -- the other emails from exactly that address (one that made a lead is already the form above); never one tied to a renter, an owner or an insurer
   select 'e' || e.id::text, 'in', 'email', e.body, e.subject, e.received_at, null::text, null::uuid, null::text, null::uuid, e.booking_id, null::uuid, null
     from inbound_emails e
-   where k in ('l', 'e') and lower(e.from_address) = v_mail and not e.automated
+   where lower(e.from_address) = v_mail and not e.automated and e.renter_id is null and e.owner_id is null and e.insurer_id is null and e.adjuster_id is null
      and not exists (select 1 from leads x where x.id = any (v_ids) and x.payload ->> 'message_id' = e.message_id)
   union all
-  -- 7563: our replies by email to that address, and the site's own email answers
+  -- our replies by email to that address, and the site's own email answers
   select 's' || v.id::text, 'out', 'email', v.payload ->> 'answer', 'Re: ' || coalesce(v.payload ->> 'subject', 'your question'), v.created_at, null::text, (v.payload ->> 'by')::uuid,
          null::text, null::uuid, null::uuid, (v.payload ->> 'by')::uuid, null
-    from app_events v where k in ('l', 'e') and v.code = 'sales_lead_reply' and v.payload ->> 'to' = v_mail
+    from app_events v where v.code = 'sales_lead_reply' and v.payload ->> 'to' = v_mail
   union all
   select 'a' || r.id::text, 'out', 'email', r.answer, null, r.created_at, 'Assistant', null::uuid, null::text, null::uuid, null::uuid, null::uuid, null
-    from auto_replies r where k in ('l', 'e') and r.channel = 'email' and r.sender = v_mail and r.status = 'sent' and nullif(btrim(coalesce(r.answer, '')), '') is not null
+    from auto_replies r where r.channel = 'email' and r.sender = v_mail and r.status = 'sent' and nullif(btrim(coalesce(r.answer, '')), '') is not null
+  union all
+  select 'n' || n.id::text, 'note', 'note', n.body, null, n.created_at, null, n.author_id, null, null::uuid, null, n.author_id, null
+    from msg_notes n where n.convo = p_convo
+  order by 6 desc
+  limit greatest(1, least(coalesce(p_n, 200), 500));
+    return;
+  end if;
 $n$);
 
 -- the Messages list: one line per person, the newest of their leads this reader may open (a pinned or handed over one stays)
@@ -136,8 +193,9 @@ select pg_temp.patch_fn('app.msg_list_rows(uuid, text)'::regprocedure, $o$  ), m
     select k.k from keys k where app.msg_can_for(p_user, k.k, true, v_scope, v_admin, v_field)
   ), items as ($o$, $n$  ), may as materialized (
     select k.k from keys k where app.msg_can_for(p_user, k.k, true, v_scope, v_admin, v_field)
-  ), twice as materialized (   -- 7563: only a lead that shares an email or phone with another here can be the same person
-    select z.k, z.id from (select m.k, l.id, l.email, l.phone, count(*) over (partition by lower(l.email)) as n_mail, count(*) over (partition by app.phone_key(l.phone)) as n_tel
+  ), twice as materialized (   -- 7563: only a lead with a newer one here of the same email or phone can be the older line of a person
+    select z.k, z.id from (select m.k, l.id, l.email, l.phone, row_number() over (partition by lower(l.email) order by l.created_at desc, l.id desc) as n_mail,
+                                    row_number() over (partition by app.phone_key(l.phone) order by l.created_at desc, l.id desc) as n_tel
                              from may m join leads l on 'l:' || l.id = m.k) z
      where (z.email is not null and z.n_mail > 1) or (app.phone_key(z.phone) is not null and z.n_tel > 1)
   ), lp as materialized (
@@ -145,11 +203,25 @@ select pg_temp.patch_fn('app.msg_list_rows(uuid, text)'::regprocedure, $o$  ), m
   ), older as materialized (
     select a.k from lp a join lp self on self.k = a.k and self.other = self.id join may m on m.k = 'l:' || a.other where a.n < self.n
   ), mine as (
-    select m.k from may m
-     where m.k not in (select o.k from older o)
+    select m.k from may m left join (select distinct a.k from older a) o on o.k = m.k
+     where o.k is null
         or exists (select 1 from msg_state s where s.user_id = p_user and s.convo = m.k and s.pinned)
         or exists (select 1 from msg_assignments a where a.user_id = p_user and a.convo = m.k)
   ), items as ($n$);
+
+-- a salesperson does not open an unassigned lead whose person another salesperson has: its conversation now holds that lead's words too
+select pg_temp.patch_fn('app.msg_can_for(uuid, text, boolean, text, boolean, boolean)'::regprocedure, $o$(l.assigned_to is null and l.status not in ('closed', 'converted', 'spam'))));
+$o$, $n$(l.assigned_to is null and l.status not in ('closed', 'converted', 'spam')
+             and not exists (select 1 from leads o where lower(o.email) = lower(l.email) and o.id <> l.id and o.assigned_to is not null and o.assigned_to <> p_user)
+             and not exists (select 1 from leads o where o.phone is not null and app.phone_key(o.phone) = app.phone_key(l.phone) and o.id <> l.id
+                               and o.assigned_to is not null and o.assigned_to <> p_user))));
+$n$);
+
+-- staff text the number the person wrote from, also when that text sits on their other lead
+select pg_temp.patch_fn('public.server_msg(uuid, text, jsonb)'::regprocedure, $o$(k = 'l' and a.lead_id = v_id)$o$,
+  $n$(k = 'l' and (a.lead_id = v_id or (a.renter_id is null and a.owner_id is null and (a.lead_id in (select unnest(x.ids) from app.lead_person(v_id) x)
+            or a.thread_id in (select t.id from app.lead_person(v_id) x join phone_threads t on t.number = x.tel and t.renter_id is null and t.owner_id is null
+                                 and t.staff_user_id is null and t.insurer_id is null and t.adjuster_id is null)))))$n$);
 
 -- a lead that last wrote by email is answered by email, also when they have a phone
 create or replace function app.agent_reply_by(p_key text) returns text
@@ -158,7 +230,13 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     when split_part(p_key, ':', 1) = 'l'
          and exists (select 1 from leads l where l.id::text = split_part(p_key, ':', 2) and nullif(btrim(coalesce(l.email, '')), '') is not null
                        and (app.phone_e164(l.phone) is null
-                            or coalesce((select i.channel = 'email' or exists (select 1 from leads f where 'f' || f.id = i.id and f.source = 'email')
+                            or coalesce((select i.channel = 'email'
+                                                -- a web form proves nobody's phone: when the conversation holds an address's other emails or leads, the answer goes to that address
+                                                or (i.channel = 'form' and (exists (select 1 from inbound_emails e where lower(e.from_address) = lower(btrim(l.email)) and not e.automated)
+                                                     or exists (select 1 from leads o where lower(o.email) = lower(l.email) and o.id <> l.id and app.phone_key(o.phone) is distinct from app.phone_key(l.phone)
+                                                                  and nullif(btrim(coalesce(o.message, '')), '') is not null)))
+                                                -- by email only when the last words came from the address the reply goes to
+                                                or exists (select 1 from leads f where 'f' || f.id = i.id and f.source = 'email' and lower(f.email) = lower(btrim(l.email)))
                                            from app.msg_items_raw(p_key, 60) i where i.dir = 'in' order by i.at desc limit 1), false)))
       then 'email'
     else app.agent_reply_by_pre7333(p_key) end
@@ -173,6 +251,7 @@ declare
   v_id uuid := gen_random_uuid();
   v_last timestamptz;
 begin
+  perform pg_advisory_xact_lock(hashtext('email_answer:' || v_to));   -- one answer at a time to an address (a lead or an email): the second sees the first
   if app.email_suppressed(v_to, false) then raise exception 'This address is on the stop list: no email goes to it' using errcode = '23514'; end if;
   if exists (select 1 from app_events v where v.code = 'sales_lead_reply' and v.payload ->> 'to' = v_to and v.payload ->> 'answer' = p_body and v.created_at > now() - interval '24 hours') then
     raise exception 'This same reply was already sent to them today' using errcode = '23514';
@@ -229,13 +308,14 @@ begin
   end if;
   return null;
 end $$;
--- the senders with no renter, owner or open lead who wait for an answer: the newest email of each, and since when
+-- the senders with no renter, owner or open lead who wait for an answer: the newest email of each, and since when.
+-- Only emails since the day this shipped: an older one may have been answered outside the site
 create function app.email_waits(p_now timestamptz) returns table (id uuid, name text, waiting timestamptz)
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select n.id, coalesce(nullif(btrim(n.from_name), ''), 'Unknown sender'), s.first_in_after
     from (select distinct on (lower(e.from_address)) e.id, e.from_name, lower(e.from_address) as mail
             from inbound_emails e
-           where e.received_at > p_now - interval '14 days' and not e.automated and e.renter_id is null and e.owner_id is null
+           where e.received_at > greatest(p_now - interval '14 days', timestamptz '2026-12-24 00:00 America/Toronto') and not e.automated and e.renter_id is null and e.owner_id is null
            order by lower(e.from_address), e.received_at desc) n
     cross join lateral app.msg_summary('e:' || n.id, null) s
    where s.first_in_after is not null
@@ -294,7 +374,6 @@ begin
   select * into e from inbound_emails where id = split_part(v_key, ':', 2)::uuid;
   v_why := app.email_no_answer(split_part(v_key, ':', 2)::uuid);
   if v_why is not null then raise exception '%', v_why using errcode = '23514'; end if;
-  perform pg_advisory_xact_lock(hashtext('email_answer:' || lower(e.from_address)));   -- two replies at once: the second sees the first
   perform app.email_answer_send(p_by, e.from_address, e.from_name, regexp_replace(coalesce(e.subject, ''), '^\s*((re|fwd?)\s*:\s*)+', '', 'i'), v_body);
   return jsonb_build_object('convo', v_key, 'by', 'email', 'body', v_body, 'sent', true);
 end $$;
@@ -332,12 +411,15 @@ begin
        and not exists (select 1 from runs r where r.convo = w.convo
                          and (r.source_ref = w.convo || '@' || floor(extract(epoch from w.waiting))::bigint
                               or r.status in ('queued', 'running')
+                              -- a run that covers their last words covers a wait that only looks older because leads were joined
+                              or (w.kind in ('l', 'e') and (r.created_at >= w.last_in or (r.status = 'handed_back' and r.finished_at >= w.last_in and w.waiting <= r.created_at)))
                               -- 7393 (REQ-1276): handed back in the last 12 hours, a person owns it (7423: not a chat, a lead or an email)
                               or (r.status = 'handed_back' and r.finished_at > p_now - interval '12 hours' and w.kind not in ('c', 'l', 'e'))))
        -- the same person in another conversation: an item is open, or one was made after they last wrote (it named this conversation too)
        and not exists (select 1 from ran n join runs r on r.convo = n.convo
                         where n.convo <> w.convo and n.who && w.who and app.same_person(n.who, w.who) and (left(n.convo, 1) <> w.kind or w.kind = 'l')
-                          and (r.status in ('queued', 'running') or r.created_at >= w.last_in))
+                          and (r.status in ('queued', 'running') or (r.created_at >= w.last_in and r.status not in ('failed', 'cancelled'))
+                               or (r.status = 'handed_back' and r.finished_at >= w.last_in and w.waiting <= r.created_at)))
        -- 7423: a chat, lead or email that writes again runs again, until 4 runs in 24 hours; then its person has it for 12 hours (counted for the person)
        and (w.kind not in ('c', 'l', 'e')
             or (select count(*) < 4 or bool_and(r.status <> 'handed_back' or r.finished_at <= p_now - interval '12 hours')
@@ -347,7 +429,10 @@ begin
   select f.convo, f.kind, f.title, f.ref, f.waiting, f.said,
          (select string_agg(o.convo, ', ' order by o.rank) from w o where o.convo <> f.convo and o.who && f.who and app.same_person(o.who, f.who) and o.kind <> f.kind)
     from free f
-   where not exists (select 1 from free g where g.who && f.who and app.same_person(g.who, f.who) and g.rank < f.rank)
+   where not exists (select 1 from free g where g.who && f.who and app.same_person(g.who, f.who) and g.rank < f.rank
+                       -- a lead waits for the other item only when an agent that takes that item is on
+                       and (g.kind = 'l' or f.kind <> 'l' or app.agent_role_for(coalesce(g.said, '')) = 'sales'
+                            or exists (select 1 from agent_roles c where c.role = 'cs' and c.enabled and c.user_id is not null)))
    order by f.waiting
    limit 80;
 end $$;

@@ -722,6 +722,68 @@ insert into email_suppressions (email, scope, reason) values ('una.known@ag1330m
 insert into inbound_emails (id, message_id, from_address, subject, body) values (test.id('ag1330_e6'), 'ag1330-10', 'una.known@ag1330mail.test', 'Re: Your cars', 'ag1330 again');
 select test.ok('REQ-1330: an address on the stop list is never answered', test.ag1330_reply('e:' || test.id('ag1330_e6'), 'Thank you.') like '%stop list%');
 select test.throws('REQ-1330: a salesperson cannot open such an email', format($$select app.api_msg_thread(%L, jsonb_build_object('convo', 'e:' || %L))$$, test.id('mi6405_staff'), test.id('ag1330_e1')), '%not yours%');
+-- what a lead's conversation may hold, who may open it, how it is answered and when it is queued
+select test.mk_renter('ag1330_renter', false);
+update renters set email = 'tie.renter@ag1330mail.test' where id = test.id('renter:ag1330_renter');
+select test.mk_user('ag1330_rep', 'va', 'sales');
+insert into insurers (id, name) values (test.id('ag1330_ins'), 'Ag1330 Mutual');
+alter table leads disable trigger leads_zzz_auto_merge;   -- each lead stays its own; one is merged below by hand
+insert into leads (id, kind, name, email, phone, source, status, message, created_at) values
+  (test.id('ag1330_tie'), 'contact', 'Tie One', 'tie.renter@ag1330mail.test', '416-555-1331', 'web', 'new', 'ag1330 tie form', now() - interval '3 hours'),   -- date-safe: inside the 14-day window
+  (test.id('ag1330_rep1'), 'contact', 'Rep One', 'rep.one@ag1330mail.test', '416-555-1332', 'email', 'new', 'ag1330 rep one', now() - interval '5 hours'),   -- date-safe: same
+  (test.id('ag1330_rep2'), 'contact', 'Rep One', 'Rep.One@ag1330mail.test', null, 'email', 'new', 'ag1330 rep two', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_rep3'), 'contact', 'Rep Three', 'rep.three@ag1330mail.test', '+1 416 555 1332', 'web', 'new', 'ag1330 rep three', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_free'), 'contact', 'Free One', 'free.one@ag1330mail.test', '416-555-1333', 'web', 'new', 'ag1330 free', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_txt1'), 'contact', 'Tex Ting', 'tex.ting@ag1330mail.test', '416-555-1334', 'web', 'new', 'ag1330 text one', now() - interval '5 hours'),   -- date-safe: same
+  (test.id('ag1330_txt2'), 'contact', 'Tex Ting', 'tex.ting@ag1330mail.test', null, 'web', 'new', 'ag1330 text two', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_keep'), 'contact', 'Kim Keep', 'kim.keep@ag1330mail.test', '416-555-1335', 'web', 'new', 'ag1330 kept words', now() - interval '5 hours'),   -- date-safe: same
+  (test.id('ag1330_fold'), 'contact', 'Kim Keep', 'other.keep@ag1330mail.test', '416-555-1335', 'email', 'new', 'ag1330 merged words', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_form'), 'contact', 'Fo Rm', 'held.mail@ag1330mail.test', '416-555-1336', 'web', 'new', 'ag1330 typed form', now() - interval '3 hours');   -- date-safe: same
+alter table leads enable trigger leads_zzz_auto_merge;
+select app.lead_merge(null, test.id('ag1330_keep'), test.id('ag1330_fold'));
+insert into inbound_emails (id, message_id, from_address, subject, body, received_at, automated, renter_id, insurer_id) values
+  (test.id('ag1330_e7'), 'ag1330-11', 'tie.renter@ag1330mail.test', 'My booking', 'ag1330 the renter''s own words', now() - interval '2 hours', false, test.id('renter:ag1330_renter'), null),   -- date-safe: same
+  (test.id('ag1330_e8'), 'ag1330-12', 'tie.renter@ag1330mail.test', 'Claim', 'ag1330 the insurer''s email', now() - interval '2 hours', false, null, test.id('ag1330_ins')),   -- date-safe: same
+  (test.id('ag1330_e9'), 'ag1330-13', 'held.mail@ag1330mail.test', 'Hello', 'ag1330 from the address itself', now() - interval '4 hours', false, null, null),   -- date-safe: same
+  (test.id('ag1330_e10'), 'ag1330-14', 'old.mail@ag1330mail.test', 'Hello', 'ag1330 before this shipped', timestamptz '2026-12-23 10:00 America/Toronto', false, null, null),
+  (test.id('ag1330_e11'), 'ag1330-15', 'new.mail@ag1330mail.test', 'Hello', 'ag1330 after this shipped', timestamptz '2026-12-24 10:00 America/Toronto', false, null, null);
+insert into phone_threads (id, number, insurer_id) values (test.id('ag1330_pt1'), '+14165551331', test.id('ag1330_ins'));
+insert into phone_threads (id, number, lead_id) values (test.id('ag1330_pt2'), '+14165551334', test.id('ag1330_txt1'));
+insert into phone_activity (thread_id, kind, direction, body, started_at, lead_id) values
+  (test.id('ag1330_pt1'), 'text', 'in', 'ag1330 the insurer''s text', now() - interval '2 hours', null),   -- date-safe: same
+  (test.id('ag1330_pt2'), 'text', 'in', 'ag1330 their text', now() - interval '2 hours', test.id('ag1330_txt1'));   -- date-safe: same
+select test.eq('REQ-1330: an email tied to a renter or an insurer never shows in a lead',
+  (select string_agg(i.body, '|' order by i.at) from app.msg_items('l:' || test.id('ag1330_tie'), 80) i where i.channel <> 'sms'), 'ag1330 tie form');
+select test.eq('REQ-1330: an insurer''s phone conversation never shows in a lead',
+  (select count(*)::integer from app.msg_items('l:' || test.id('ag1330_tie'), 80) i where i.channel = 'sms'), 0);
+select test.eq('REQ-1330: an email from before this shipped is not queued, a newer one is',
+  (select string_agg(m.id::text, ',') from app.email_waits(timestamptz '2026-12-25 12:00 America/Toronto') m where m.id in (test.id('ag1330_e10'), test.id('ag1330_e11'))), test.id('ag1330_e11')::text);
+update leads set assigned_to = test.id('ag1330_rep') where id = test.id('ag1330_rep1');
+select test.eq('REQ-1330: Sales does not open an unassigned lead whose email or phone is on another salesperson''s lead',
+  (select string_agg(app.msg_can(test.id('mi6405_staff'), 'l:' || test.id('ag1330_' || k))::text, ',' order by k) from unnest(array['free', 'rep1', 'rep2', 'rep3']) k), 'true,false,false,false');
+select test.eq('REQ-1330: the salesperson who has the person opens them all',
+  (select string_agg(app.msg_can(test.id('ag1330_rep'), 'l:' || test.id('ag1330_' || k))::text, ',' order by k) from unnest(array['free', 'rep1', 'rep2', 'rep3']) k), 'true,true,true,true');
+select test.eq('REQ-1330: staff text the number a person wrote from, also when that text is on their other lead',
+  public.server_msg(test.id('ag1217_admin'), 'reply_target', jsonb_build_object('key', 'l:' || test.id('ag1330_txt2'))) ->> 'thread', test.id('ag1330_pt2')::text);
+select test.eq('REQ-1330: the words of a merged lead stay in the conversation of the lead it went to',
+  (select string_agg(i.body, '|' order by i.at) from app.msg_items('l:' || test.id('ag1330_keep'), 80) i), 'ag1330 kept words|ag1330 merged words');
+select test.eq('REQ-1330: last words from another address are not answered to this lead''s email', app.agent_reply_by('l:' || test.id('ag1330_keep')), 'sms');
+select test.eq('REQ-1330: a web form that names an address with its own emails is answered to that address, not to the typed phone', app.agent_reply_by('l:' || test.id('ag1330_form')), 'email');
+-- the queue: work handed back stays with its person when leads are joined; work that never ran does not hold the person back
+create function test.ag1330_waits(variadic p_ids text[]) returns text language sql as $$
+  select string_agg(k, ',' order by k) from unnest(p_ids) k join app.agent_waits(test.id('ag1217_admin'), now()) w
+      on split_part(w.convo, ':', 2)::uuid in (test.id('ag1330_' || k), test.id('renter:ag1330_' || k)) $$;
+insert into agent_escalations (id, role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
+select test.id('ag1330_run'), 'sales', 'inbox', 'l:' || l.id || '@' || floor(extract(epoch from l.created_at))::bigint, 'ag1330 run', 2, 'handed_back', 'ag1330 a person must act', now() - interval '4 hours', now() - interval '1 hour'   -- date-safe: inside the 12-hour hold
+  from leads l where l.id = test.id('ag1330_rep1');
+select test.eq('REQ-1330: a conversation handed back is not run again because its leads are now one', test.ag1330_waits('rep1', 'rep2', 'free'), 'free');
+update agent_escalations set status = 'failed', created_at = now() - interval '2 hours' where id = test.id('ag1330_run');   -- date-safe: after their last words
+select test.eq('REQ-1330: a run that failed on their other lead does not hold the person back', test.ag1330_waits('rep1', 'rep2'), 'rep2');
+select test.eq('REQ-1330: a lead waits for the same person''s renter conversation', test.ag1330_waits('tie', 'renter'), 'renter');
+update agent_roles set enabled = false where role = 'cs';
+select test.eq('REQ-1330: but not while the agent for renters is off', test.ag1330_waits('tie', 'renter'), 'renter,tie');
+update agent_roles set enabled = true where role = 'cs';
+delete from agent_escalations where id = test.id('ag1330_run');
 
 -- To dos: a booking request goes to Sales, field work to the field agent once it is on; before that the queue's own agent has it
 select test.eq('REQ-1330: To do roles while the field agent is off', app.agent_todo_role('booking_request', 'cs') || '/' || app.agent_todo_role('schedule_detail', 'fleet') || '/' || app.agent_role_from('who is on shift', false), 'sales/fleet/fleet');

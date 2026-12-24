@@ -11676,7 +11676,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:15 UTC (Abbas)",
   "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
-  "reason": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents....",
+  "reason": "CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), office-agent/r...",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs"
  }
 ]
