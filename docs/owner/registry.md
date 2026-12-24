@@ -131,9 +131,13 @@ Next free migration: 7435. Next free REQ: 1293.
 
 7436: zvypsa (REQ-1219, toll lines with no return statement). 7437: cop6cn (REQ-1289, publish the guide chapter again). 7438: uhma6p (REQ-1291 temporary licence hotfix). 7439/REQ-1294: bhufg5 (partner Sprinter daily rates; it wrote 7435/1293, which b8a0q5 holds, so it renumbers). Still claimed: 7435/REQ-1293 b8a0q5. Live through 4z73; 1e9dek's 7425, 7426 are in 4z74. Next free migration: 7440. Next free REQ: 1295.
 
-## THIS BLOCK IS CURRENT (Dec 24 04:50Z)
+## earlier block (Dec 24 04:50Z)
 
 Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free REQ: 1295.
+
+## THIS BLOCK IS CURRENT (Dec 24 08:37Z)
+
+7441 and REQ-1295: "Clear the data health problems" thread (false alarms in the data health check). Live through 4z77. Next free migration: 7442. Next free REQ: 1296.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
