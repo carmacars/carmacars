@@ -1248,6 +1248,16 @@
      "The List your car page shows sooner on a phone."
     ]
    }
+  },
+  "u20261224": {
+   "date": "2026-12-24",
+   "seq": 0,
+   "summary": "What went live on December 24, 2026.",
+   "sections": {
+    "admins": [
+     "Public pages keep loading while the database is updated."
+    ]
+   }
   }
  }
 }

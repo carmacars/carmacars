@@ -85,6 +85,46 @@ for (const f of files) {
     problems.push(`${f}: inserts a settings row by a few columns, which the live database refuses (no defaults there); copy the current row, as app.admin_save does`);
 }
 
+// REQ-1059 (Dec 24): a migration is one transaction, so a table it alters stays locked until the file ends, and every page that
+// reads it waits (7414 altered program_settings first and then updated guides and cars: 6 s, one page timed out). From 7435 on,
+// what locks a table that exists already comes last; slow work goes before it, or in the next file when it needs the change.
+const NAME = String.raw`(?:public\.|app\.)?"?(\w+)"?`;
+const LOCKS = new RegExp(String.raw`^(?:alter table (?:if exists )?(?:only )?|truncate (?:table )?|(?:drop trigger|(?:create|alter|drop) policy) (?:if exists )?(?:"[^"]+"|\w+) on )${NAME}`, 'i');
+const SLOW = /^(?:with\b[\s\S]*\b)?(?:update|delete from)\b|^insert into\b[\s\S]*\bfrom\b|^select app\.guide_release_section\b|^do\b[\s\S]*\b(?:update \w+(?: \w+)? set|delete from|insert into)\b/i;
+/** The file's statements, without comments; a quoted or dollar-quoted text never splits one. */
+export function statements(sql) {
+  const out = []; let cur = '';
+  for (const [t] of sql.matchAll(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|(\$\w*\$)[\s\S]*?\1|;|[^;'$/-]+|[\s\S]/g)) {
+    if (t === ';') { out.push(cur); cur = ''; } else if (!/^(--|\/\*)/.test(t)) cur += t;
+  }
+  return [...out, cur].map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+}
+/** The first slow statement that runs while a table locked before it stays locked, or null. */
+export function slowUnderLock(sql) {
+  const made = new Set(); let lock = null;
+  for (const st of statements(sql)) {
+    const c = new RegExp(`^create (?:unlogged )?table (?:if not exists )?${NAME}`, 'i').exec(st);
+    if (c) { made.add(c[1].toLowerCase()); continue; }
+    const l = LOCKS.exec(st);
+    if (l && !made.has(l[1].toLowerCase())) lock ??= l[1];
+    else if (lock && SLOW.test(st)) return { table: lock, statement: st.slice(0, 70) };
+  }
+  return null;
+}
+for (const f of files) {
+  if (f.slice(0, 4) < (process.env.MIGRATIONS_LOCK_FROM || '7435')) continue;
+  const bad = slowUnderLock(readFileSync(join(ROOT, DIR, f), 'utf8'));
+  if (bad) problems.push(`${f}: locks ${bad.table} and then runs "${bad.statement}": pages that read ${bad.table} wait until the file ends. Put what locks a table last, or the slow part in the next file`);
+}
+// the check itself: the case that failed live, the right order, a table made in the file, and a lock word inside a function
+for (const [sql, want] of [
+  ["alter table program_settings add column a int; update vehicles set b = 1;", 'program_settings'],
+  ["update vehicles set b = 1; alter table program_settings add column a int; select set_config('x', 'y', true);", null],
+  ["create table t (a int); alter table t enable row level security; insert into t select 1 from vehicles;", null],
+  ["drop trigger x on emails; create function f() returns void language sql as $f$ update a set b = 1; $f$;", null],
+  ["drop trigger x on emails; -- why\nselect app.guide_release_section('a;b');", 'emails'],
+]) if ((slowUnderLock(sql)?.table ?? null) !== want) problems.push(`check-migrations: the lock check read "${sql.slice(0, 50)}" wrong`);
+
 if (problems.length) {
   console.log(problems.join('\n'));
   console.log(`MIGRATIONS CHECK FAILED: ${problems.length} problem(s)`);
