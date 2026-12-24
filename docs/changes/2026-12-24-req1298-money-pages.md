@@ -8,7 +8,7 @@ Changed in the Admin guide: Invoices to anyone (New invoice from a booking, a ca
 ## For staff
 - Finance: New invoice at the top of a booking or a car opens the form with the renter and the car filled in
 - Finance: Owner money, the Open and Partly paid filters and the Open count work; statement and invoice numbers open the PDF
-- Finance: Unmatched payments shows Match first; Set aside is under Not a renter's payment
+- Finance: Unmatched payments shows Match first; Set aside is under Not a renter's payment, and on a phone each payment reads normally (its text was one letter wide)
 - Our claims opens again, and each invoice of a claim is a link
 - Reading a toll file names a row whose date could not be read, instead of dropping it
 - Lists on a phone no longer show a label with nothing after it
