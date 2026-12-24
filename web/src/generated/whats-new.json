@@ -1277,6 +1277,7 @@
      "Shifts in the app: swipe through the week, one day at a time.",
      "Filters on Payments and reports work in the app.",
      "In the app, tap a day on My shifts to go straight to that day.",
+     "If an old app version left a black CarmaCars box on your Lock Screen, open the app once and it goes away.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
      "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
@@ -1287,6 +1288,7 @@
     ],
     "admins": [
      "Public pages keep loading while the database is updated.",
+     "The black CarmaCars box on the iPhone Lock Screen goes away once you open the app. Your next check-ins and check-outs are in the widget.",
      "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
