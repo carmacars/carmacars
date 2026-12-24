@@ -32,9 +32,11 @@ when the train merges, which is the point: the release thread resolves it before
 - ehxlan (REQ-1107, 1045): migration 7577
 - field jobs default person: REQ-1360, migrations 7578..7579
 - REQ-1286 follow-up (01 Motors values): migration 7569
+- 54nmxh: also REQ-1361..1362
+- jf29vp (REQ-1202, 447 references): migration 7580
 - 7445 uhma6p in train4z83; live through 4z82
 
-Next free migration: 7580. Next free REQ: 1361.
+Next free migration: 7581. Next free REQ: 1363.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
