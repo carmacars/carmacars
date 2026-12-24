@@ -23,7 +23,7 @@ export function DocumentCheck({ data }: { data: DocCheck }) {
         <li key={o.owner_id} data-owner={o.owner_id}>
           <Link prefetch={false} className="ow-row-link" href={`/admin/owners/${o.owner_id}?tab=terms`}>{o.name}</Link>
           <span className="ow-meta"><span>{o.count} to look at</span></span>
-          <ul className="ad-list small" style={{ flex: '1 1 100%' }}>{data.items.filter((i) => i.owner_id === o.owner_id).map((i, n) => (
+          <ul className="adm-list small" style={{ flex: '1 1 100%' }}>{data.items.filter((i) => i.owner_id === o.owner_id).map((i, n) => (
             <li key={`${i.code}-${i.vehicle_id ?? ''}-${n}`} data-code={i.code}><span><span className="badge badge--outline">{ISSUE[i.code] ?? i.code}</span> {i.label}</span>{i.fix && <span className="muted">{i.fix}</span>}</li>))}</ul>
         </li>))}</ul>
     </div>

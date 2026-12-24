@@ -77,7 +77,7 @@ export function JobChecklist({ j, listing }: { j: FieldJob; listing?: ReactNode 
           {s.text && <p className="pt-note small">{s.text}</p>}
           <div className="fd-pick" role="radiogroup" aria-label={s.label}>
             <button type="button" className={`btn ${v.v === 'ok' ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={v.v === 'ok'} onClick={() => void save(s.key, { v: 'ok' })} data-testid={`ck-${s.key}-ok`}>{s.type === 'rules' ? 'I have read this' : 'OK'}</button>
-            {s.type === 'tick' && <button type="button" className={`btn ${v.v === 'problem' ? 'btn--primary ad-btn--danger' : 'btn--ghost'}`} aria-pressed={v.v === 'problem'} onClick={() => void save(s.key, { v: 'problem' })} data-testid={`ck-${s.key}-problem`}>Problem</button>}
+            {s.type === 'tick' && <button type="button" className={`btn ${v.v === 'problem' ? 'btn--primary adm-btn--danger' : 'btn--ghost'}`} aria-pressed={v.v === 'problem'} onClick={() => void save(s.key, { v: 'problem' })} data-testid={`ck-${s.key}-problem`}>Problem</button>}
           </div>
           {v.v === 'problem' && <label className="field"><span className="label">What is wrong{s.stop ? ' (tell Fleet before you go on)' : ''}</span>
             <SpokenNote k={`${s.key}-note`} init={v.note ?? ''} save={(t) => void save(s.key, { note: t })} line /></label>}

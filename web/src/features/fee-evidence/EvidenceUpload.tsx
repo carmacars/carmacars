@@ -35,7 +35,7 @@ export function EvidenceUpload({ bookingId, lineId, testId }: { bookingId: strin
         <input className="input" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
       <label className="field"><span className="label">A note or description (the renter may see it)</span>
         <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What it shows: where, when, how bad" /></label>
-      <p className="ad-actions"><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={send}>{pending ? 'Sending' : 'Attach'}</button>
+      <p className="adm-actions"><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={send}>{pending ? 'Sending' : 'Attach'}</button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(false)}>Cancel</button></p>
       {msg && <p className={msg.ok ? 'small' : 'error'} role="alert">{msg.text}</p>}
     </div>

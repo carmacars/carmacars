@@ -30,7 +30,7 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
     <PageHead title="This run" purpose={`${monthName(data.month)} statements and the pay run, as the site holds them.`} />
     <Tiles items={[{ k: 'Total to pay', v: $(data.total_cents) }, { k: 'Owners', v: $(data.owners_cents) }, { k: 'Staff', v: $(data.staff_cents) },
       { k: 'Status', v: data.held ? 'Held' : 'Approved', warn: data.held }]} />
-    {admin && data.held && <div className="ad-actions">
+    {admin && data.held && <div className="adm-actions">
       <Act action="payout_run_approve" label="Approve this run" variant="primary" refresh={R} testId="payout-run-approve"
         confirm={`Every held statement is approved and ${$(data.total_cents)} goes out to each payee once their bank account is on file.`} done="Approved." />
     </div>}
@@ -55,7 +55,7 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
         { key: 'net_cents', label: 'Net', num: true, render: (r) => <b>{$(r.net_cents)}</b> },
         { key: 'payout_status', label: 'Status', render: (r) => <><Badge s={r.held ? 'held' : r.payout_status ?? 'waiting'} />{r.waiting_on ? <span className="small muted"> waits on {r.waiting_on.replace(/_/g, ' ')}</span> : null}
           {(r.expense_checks ?? []).map((e) => <div key={e.id} className="small" data-testid="payout-run-expense-check">{e.description}, {e.spent_on}: HST typed {$(e.hst_entered_cents)} on {$(e.amount_cents)}
-            {admin && <span className="ad-actions">
+            {admin && <span className="adm-actions">
               <Act action="staff_expense_settle" payload={{ id: e.id, corrected: true }} label={`Pay ${$(e.corrected_cents)}`} refresh={R} done="Settled." />
               <Act action="staff_expense_settle" payload={{ id: e.id, corrected: false }} label={`Pay ${$(e.owed_now_cents)} as entered`} refresh={R} done="Settled." />
             </span>}</div>)}</> }]} />}

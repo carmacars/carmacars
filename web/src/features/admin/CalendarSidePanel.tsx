@@ -45,7 +45,7 @@ export function SidePanel({ sel, vehicles, onClose, onDone }: { sel: { entry?: E
           <div><dt>{trip ? 'Pickup (check-in)' : 'From'}</dt><dd>{when(e.starts_at)}</dd></div>
           <div><dt>{trip ? 'Return (check-out)' : 'To'}</dt><dd data-testid="cal-return-time">{trip && e.returned_at ? <>{when(e.returned_at)} <span className="muted">(came back; due {when(e.ends_at ?? e.returned_at)})</span></> : e.ends_at ? <>{when(e.ends_at)}{trip ? <span className="muted"> (due)</span> : null}</> : 'until further notice'}</dd></div>
           {e.status && <div><dt>Status</dt><dd>{e.status.replace(/_/g, ' ')}{e.placeholder ? ', placeholder (never blocks, never handed over, never matched to a toll)' : e.blocks === false ? ', not blocking' : ''}</dd></div>}
-          {!!e.clash?.length && <div><dt>Dates taken</dt><dd className="ad-late" data-testid="cal-clash">Clashes with {e.clash.join(', ')}{e.type === 'booking' && !['confirmed', 'on_rent'].includes(e.status ?? '') ? ': offer another car or other dates' : ''}</dd></div>}
+          {!!e.clash?.length && <div><dt>Dates taken</dt><dd className="adm-late" data-testid="cal-clash">Clashes with {e.clash.join(', ')}{e.type === 'booking' && !['confirmed', 'on_rent'].includes(e.status ?? '') ? ': offer another car or other dates' : ''}</dd></div>}
           {e.booking_type === 'owner' && <div><dt>Kind</dt><dd data-testid="cal-owner-trip">{OWNER_TRIP}: the owner books their own car, no charge</dd></div>}
           {e.renter && <div><dt>Renter</dt><dd>{e.renter}</dd></div>}
           {e.insurer && <div><dt>Insurer</dt><dd>{e.insurer}{e.provisional ? ', dates provisional' : ''}</dd></div>}
@@ -71,14 +71,14 @@ export function SidePanel({ sel, vehicles, onClose, onDone }: { sel: { entry?: E
           <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => run('block_end', { block: e.id })}>End now</button>
           {/* the cleaning block after a trip (migration 0040) is removed by Fleet, customer service or an Admin; it is not put back */}
           {e.reason === 'cleaning' && (e.note ?? '').startsWith('Cleaning after booking') && <p className="small muted" data-testid="cleaning-block">Added after the trip for cleaning. Remove it if the car is ready sooner.</p>}
-          <form className="ad-form" onSubmit={(ev) => { ev.preventDefault(); run(e.reason === 'cleaning' && (e.note ?? '').startsWith('Cleaning after booking') ? 'turnaround_block_remove' : 'block_remove', { block: e.id, reason: f.remove }); }}>
+          <form className="adm-form" onSubmit={(ev) => { ev.preventDefault(); run(e.reason === 'cleaning' && (e.note ?? '').startsWith('Cleaning after booking') ? 'turnaround_block_remove' : 'block_remove', { block: e.id, reason: f.remove }); }}>
             <div className="field"><label className="label" htmlFor="cal-rm">Reason for removing</label><input className="input" id="cal-rm" value={f.remove} onChange={(x) => setF({ ...f, remove: x.target.value })} required /></div>
-            <><button className="btn btn--primary btn--sm ad-btn--danger" type="submit" disabled={pending || !f.remove.trim()} data-testid="block-remove" aria-describedby="why-mastercalendar-391">Remove the block</button><WhyDisabled id="why-mastercalendar-391" why={((!f.remove.trim())) ? 'Say why it is removed first' : null} /></>
+            <><button className="btn btn--primary btn--sm adm-btn--danger" type="submit" disabled={pending || !f.remove.trim()} data-testid="block-remove" aria-describedby="why-mastercalendar-391">Remove the block</button><WhyDisabled id="why-mastercalendar-391" why={((!f.remove.trim())) ? 'Say why it is removed first' : null} /></>
           </form>
         </div>
       )}
       {!e && !sel.job && (
-        <form className="ad-form" data-testid="block-form" onSubmit={(ev) => { ev.preventDefault(); run('block_create', blockBody()); }}>
+        <form className="adm-form" data-testid="block-form" onSubmit={(ev) => { ev.preventDefault(); run('block_create', blockBody()); }}>
           <div className="field"><CarPicker id="bk-v" label="Vehicle" value={f.vehicle} onChange={(v) => setF({ ...f, vehicle: v })} cars={vehicles.map((v) => ({ id: v.id, label: `${v.label} ${v.plate ?? ''}`.trim() }))} /></div>
           <div className="field"><label className="label" htmlFor="bk-r">Reason</label><select className="select" id="bk-r" value={f.reason} onChange={(x) => setF({ ...f, reason: x.target.value })}>{REASONS.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></div>
           <div className="field"><label className="label" htmlFor="bk-s">From</label><DateInput className="input" id="bk-s" type="datetime-local" value={f.starts_at} onChange={(x) => setF({ ...f, starts_at: x.target.value })} required /></div>

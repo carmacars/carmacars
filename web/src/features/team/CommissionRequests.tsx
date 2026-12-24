@@ -28,7 +28,7 @@ function CommissionRequestsHistory({ rows, admin }: { rows: CrRequest[]; admin: 
       ...(admin ? [{ key: 'act', label: '', render: (r: unknown) => {
         const q = r as CrRequest;
         if (q.status !== 'pending') return null;
-        return <span className="ad-actions">
+        return <span className="adm-actions">
           <Act action="commission_request_decide" payload={{ id: q.id, approve: true }} label="Approve" variant="primary" title={`Approve for ${q.member}`} refresh={['/admin/commission-requests']} done="Approved."
             testId={`cr-approve-${q.id}`} fields={q.kind === 'percent' ? [{ name: 'percent', label: 'Rate to set (change it if you want a different one)', type: 'number', value: (q.bps ?? 0) / 100, min: 0, max: 100 }] : []} />
           <Act action="commission_request_decide" payload={{ id: q.id, approve: false }} label="Reject" variant="danger" title={`Reject for ${q.member}`} refresh={['/admin/commission-requests']} done="Rejected."
@@ -49,7 +49,7 @@ export function ManagerCommission({ d }: { d: CrData }) {
           { key: 'month_cents', label: 'Commission this month', num: true, render: (m) => $((m as unknown as CrMember).month_cents) },
           { key: 'act', label: '', render: (m) => {
             const x = m as unknown as CrMember;
-            return <span className="ad-actions">
+            return <span className="adm-actions">
               <Act ops action="commission_request_make" payload={{ member: x.id, kind: 'percent' }} label="Ask for a rate" title={`Ask for a rate for ${x.name}`} submitLabel="Send to an Admin" refresh={['/staff/team/commission']} done="Sent. It shows here as waiting for an Admin."
                 testId={`cr-ask-rate-${x.id}`} fields={[{ name: 'percent', label: 'Rate (percent)', type: 'number', required: true, min: 0, max: d.max_bps / 100 }, { name: 'start_on', label: 'From', type: 'date' }, { name: 'reason', label: 'Why', type: 'textarea', required: true }]} />
               <Act ops action="commission_request_make" payload={{ member: x.id, kind: 'one_off' }} label="Ask for a one-off" title={`Ask for a one-off amount for ${x.name}`} submitLabel="Send to an Admin" refresh={['/staff/team/commission']} done="Sent. Nothing is paid before an Admin approves."

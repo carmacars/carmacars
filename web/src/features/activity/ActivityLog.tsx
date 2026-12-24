@@ -40,7 +40,7 @@ export function ActivityLog({ data, base, sp, emailHref, chatBase, inbox, phone,
     return <Link prefetch={false} className="link small" href={a.href}>{a.label}</Link>;
   };
   return (
-    <section className="pt-card ad-card al" id="activity" aria-labelledby="activity-h" data-testid="activity-log">
+    <section className="pt-card adm-card al" id="activity" aria-labelledby="activity-h" data-testid="activity-log">
       <div className="al-head">
         <h2 className="d4" id="activity-h">Activity</h2>
         <div className="al-acts">

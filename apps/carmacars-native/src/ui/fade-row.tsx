@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -11,11 +11,12 @@ const BG = '#F2F2F7';
 const Focus = createContext<((x: number, width: number) => void) | null>(null);
 export const useFadeFocus = () => useContext(Focus);
 function Fade({ side, tint }: { side: 'left' | 'right'; tint: string }) {
+  const id = `f${useId().replace(/\W/g, '')}`; // one page can hold a fade on black and one on grey
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: 28, [side]: 0 }}>
       <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 28 10">
-        <Defs><LinearGradient id={`f${side}`} x1={side === 'right' ? '0' : '1'} y1="0" x2={side === 'right' ? '1' : '0'} y2="0"><Stop offset="0" stopColor={tint} stopOpacity="0" /><Stop offset="1" stopColor={tint} stopOpacity="1" /></LinearGradient></Defs>
-        <Rect x="0" y="0" width="28" height="10" fill={`url(#f${side})`} />
+        <Defs><LinearGradient id={id} x1={side === 'right' ? '0' : '1'} y1="0" x2={side === 'right' ? '1' : '0'} y2="0"><Stop offset="0" stopColor={tint} stopOpacity="0" /><Stop offset="1" stopColor={tint} stopOpacity="1" /></LinearGradient></Defs>
+        <Rect x="0" y="0" width="28" height="10" fill={`url(#${id})`} />
       </Svg>
     </View>
   );

@@ -17,7 +17,7 @@ export function WhatsAppConfirm({ groups, primary, refresh }: { groups: NonNulla
     <div className="stack" data-testid="welcome-groups" data-guide="welcome-groups">
       {left.map((g) => (
         <div key={g.key} className="stack" data-testid={`welcome-group-${g.key}`}>
-          <p className="ad-actions">{g.url
+          <p className="adm-actions">{g.url
             ? <a className="btn btn--sm btn--primary" href={g.url} target="_blank" rel="noopener noreferrer" data-testid={`welcome-join-${g.key}`}>Join {g.name} on WhatsApp</a>
             : <span className="small" data-testid={`welcome-join-${g.key}`}>{g.name}: the link is not set yet. Ask your manager for the invite link.</span>}
             {g.required === false && <span className="small muted">You passed the Sales academy: join the Sales group too.</span>}</p>

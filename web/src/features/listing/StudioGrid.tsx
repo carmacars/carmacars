@@ -40,8 +40,8 @@ export function StudioGrid() {
     <section className="stack" data-testid="studio-grid" aria-labelledby="studio-grid-h">
       <h3 className="d4" id="studio-grid-h">Studio grid</h3>
       <p className="small muted">Each car&apos;s nine views side by side (standard {d.spec}). Every row should look the same: the same room, floor, car size and angle in each column. Only views marked Live are on the site.</p>
-      <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="The studio views of every car (scrolls sideways)">
-        <table className="ad-table studio-grid" data-testid="studio-grid-table">
+      <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The studio views of every car (scrolls sideways)">
+        <table className="adm-table studio-grid" data-testid="studio-grid-table">
           <caption className="sr-only">Every car&apos;s nine studio views</caption>
           <thead><tr><th scope="col">Car</th>{d.order.map((s) => <th scope="col" key={s}>{LABEL[s] ?? s}</th>)}</tr></thead>
           <tbody>

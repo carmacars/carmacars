@@ -7,6 +7,7 @@ import { useAct, useApp, useLoad } from '@/app-state';
 import { dollars, fmtDay, pct } from '@/logic/owner-money';
 import { color, font, motion, radius, space, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Card, Chip, Empty, Field, H1, Notice, Row, Screen, Small, Wrap, useReducedMotion } from '@/ui/kit';
+import { FadeRow } from '@/ui/fade-row';
 import { More, Purpose } from '@/ui/owner-money';
 // build once (REQ-791): the same game card, with the 11 games, as the renter and staff Rewards
 import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
@@ -206,7 +207,7 @@ function Upgrade({ d, onDone }: { d: Rewards; onDone: () => void }) {
         <Appear style={s.sheet}>
           <Text style={[type.small, { color: color.body, marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>{REWARD_ACTIONS.askLead}</Text>{REWARD_ACTIONS.askBody}</Text>
           <Text style={[type.label, { marginBottom: space.xs }]}>{REWARD_ACTIONS.whichCar}</Text>
-          <Wrap style={{ marginBottom: space.md }}>{cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={vehicle === c.vehicle_id} onPress={() => { setVehicle(c.vehicle_id); a.setError(null); }} />)}</Wrap>
+          <FadeRow tint={color.white} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>{cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={vehicle === c.vehicle_id} onPress={() => { setVehicle(c.vehicle_id); a.setError(null); }} />)}</FadeRow>
           <Field label={REWARD_ACTIONS.what} value={note} onChangeText={(t) => { setNote(t); a.setError(null); }} multiline maxLength={600} testID="or-upgrade-note" />
           {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
           <Button label={a.busy ? REWARD_ACTIONS.sending : REWARD_ACTIONS.send} busy={a.busy === 'upgrade_ask'} onPress={() => void run('upgrade_ask', { vehicle, note })} testID="or-upgrade-send" />

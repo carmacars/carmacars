@@ -82,9 +82,9 @@ export function SalesBoard({ s, base: path, sp, own, bookingHref, dealAction, co
           { key: 'revenue_cents', label: 'Booked revenue', num: true, render: (r) => $(r.revenue_cents) }]} />
       </Card>
       <Card title={`Follow-ups due (${s.follow_ups.length})`} testId="sales-follow-ups">
-        {s.follow_ups.length ? <ul className="ad-list">{s.follow_ups.map((f) => (
-          <li key={f.booking_number}><span>{num(f.booking_number)} {f.renter ?? ''}</span><span className={late(f.due_at) ? 'ad-late' : 'small'}>{f.step}{f.due_at ? `, by ${t(f.due_at)}` : ''}</span>
-            <span className="ad-sub">{f.vehicle} · pickup {t(f.pickup_at)}</span></li>))}</ul>
+        {s.follow_ups.length ? <ul className="adm-list">{s.follow_ups.map((f) => (
+          <li key={f.booking_number}><span>{num(f.booking_number)} {f.renter ?? ''}</span><span className={late(f.due_at) ? 'adm-late' : 'small'}>{f.step}{f.due_at ? `, by ${t(f.due_at)}` : ''}</span>
+            <span className="adm-sub">{f.vehicle} · pickup {t(f.pickup_at)}</span></li>))}</ul>
           : <p className="small muted">Nothing to follow up. Every deal {own ? 'of yours ' : ''}is confirmed or closed.</p>}
       </Card>
       <Card title="Deals" testId="sales-deals">

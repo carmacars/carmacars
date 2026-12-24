@@ -70,7 +70,7 @@ async function triedTwice<T>(call: () => Promise<Res<T>>): Promise<Tried<T>> {
 
 type CtxT = { v: V; set: (k: string) => (x: string | boolean) => void; changed: (k: string) => boolean; editable: boolean };
 const Ctx = createContext<CtxT>({ v: {}, set: () => () => {}, changed: () => false, editable: false });
-/** A box of the form; a box changed from the booking is marked (the web's ad-diff). */
+/** A box of the form; a box changed from the booking is marked (the web's adm-diff). */
 function F({ k, l, hint, money: m, kb }: { k: string; l: string; hint?: string; money?: boolean; kb?: 'email' | 'tel' | 'num' }) {
   const { v, set, changed, editable } = useContext(Ctx);
   return (

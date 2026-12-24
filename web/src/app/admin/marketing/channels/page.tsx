@@ -39,7 +39,7 @@ export default async function Channels() {
         { key: 'feed', label: 'Feed', render: (c) => c.feed_enabled ? <span className="stack" style={{ gap: 4 }}>
             <CopyFeed url={feed(c, 'json')} label="JSON" /><CopyFeed url={feed(c, 'csv')} label="CSV" /><CopyFeed url={feed(c, 'xml')} label="XML" />
             <span className="xs muted">{c.feed_last_at ? `Last read ${t(c.feed_last_at)} (${c.feed_fetches})` : 'Not read yet'}</span></span> : <span className="small muted">Off</span> },
-        { key: 'act', label: '', render: (c) => <span className="ad-actions">
+        { key: 'act', label: '', render: (c) => <span className="adm-actions">
           <Act action="listing_channel_save" payload={{ id: c.id }} label="Update" refresh={refresh} done="Saved." testId={`channel-${c.slug}`}
             fields={[{ name: 'status', label: 'Status', type: 'select', value: c.status, options: STATUS }, { name: 'login_owner', label: 'Who holds the login', type: 'text', value: c.login_owner },
               { name: 'url', label: 'Address (https://...)', type: 'text', value: c.url }, { name: 'notes', label: 'Notes', type: 'textarea', value: c.notes }, { name: 'feed_enabled', label: 'Feed on', type: 'bool', value: c.feed_enabled }]} />

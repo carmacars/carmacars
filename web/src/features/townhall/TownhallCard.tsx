@@ -14,7 +14,7 @@ export async function TownhallCard({ userId, admin = false }: { userId: string; 
   const page = admin ? '/admin/townhall' : '/staff/townhall';
   return (
     <Card title={c.headline} testId="townhall-card" tone={c.warn || c.joinOpen ? 'warn' : 'next'}
-      aside={<span className="ad-pill" data-testid="townhall-card-countdown">{c.countdown}</span>}>
+      aside={<span className="adm-pill" data-testid="townhall-card-countdown">{c.countdown}</span>}>
       <p className="small">{c.when}. {c.checkedIn ? 'You are marked present.' : 'Joining through the button marks you present.'}</p>
       {c.warn && <p className="alert alert--warn" role="status" data-testid="townhall-card-warn"><span>{c.warn}</span></p>}
       <div className="row">

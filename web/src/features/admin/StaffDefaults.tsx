@@ -56,8 +56,8 @@ export function StaffDefaults({ value }: { value: StaffDefaultsValue }) {
   return (
     <form className="stack" noValidate onSubmit={save} data-testid="staff-defaults-form">
       <p className="small muted">What a staff agreement starts with when you press Send the agreement to sign. You can still change any value before sending. An empty value is asked for at that time.</p>
-      <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Assistants by function">
-        <table className="ad-table ad-table--dense">
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Assistants by function">
+        <table className="adm-table adm-table--dense">
           <caption className="vh">Assistants by function</caption>
           <thead><tr><th scope="col">Function</th><th scope="col">Pay</th><th scope="col">Rate</th><th scope="col">Schedule</th><th scope="col">Days a week</th><th scope="col">Hours a day</th></tr></thead>
           <tbody>{FNS.map(([f, l]) => (
@@ -80,13 +80,13 @@ export function StaffDefaults({ value }: { value: StaffDefaultsValue }) {
         </table>
       </div>
       <h3 className="d4">Every assistant</h3>
-      <div className="ad-fields">{COMMON.map(([k, l, hint]) => (
-        <div key={k} className="field ad-field"><label className="label" htmlFor={`${idp}-va-${k}`}>{l}</label>
+      <div className="adm-fields">{COMMON.map(([k, l, hint]) => (
+        <div key={k} className="field adm-field"><label className="label" htmlFor={`${idp}-va-${k}`}>{l}</label>
           <input className="input" id={`${idp}-va-${k}`} value={va[k] ?? ''} onChange={(e) => setVa((v) => ({ ...v, [k]: e.target.value }))} aria-describedby={hint ? `${idp}-va-${k}-h` : undefined} data-testid={`sd-va-${k}`} />
           {hint && <p className="hint" id={`${idp}-va-${k}-h`}>{hint}</p>}</div>))}</div>
       <h3 className="d4">Field staff</h3>
-      <div className="ad-fields">{FIELD.map(([k, l, hint]) => (
-        <div key={k} className="field ad-field"><label className="label" htmlFor={`${idp}-field-${k}`}>{l}</label>
+      <div className="adm-fields">{FIELD.map(([k, l, hint]) => (
+        <div key={k} className="field adm-field"><label className="label" htmlFor={`${idp}-field-${k}`}>{l}</label>
           <input className="input" id={`${idp}-field-${k}`} value={field[k] ?? ''} onChange={(e) => setField((v) => ({ ...v, [k]: e.target.value }))} aria-describedby={hint ? `${idp}-field-${k}-h` : undefined} data-testid={`sd-field-${k}`} />
           {hint && <p className="hint" id={`${idp}-field-${k}-h`}>{hint}</p>}</div>))}</div>
       {msg && <p className={msg.ok ? 'small' : 'alert alert--error'} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}

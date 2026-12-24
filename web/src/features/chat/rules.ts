@@ -32,6 +32,13 @@ function yearless(today: string, m: number, d: number): string | null {
   return validDate(y + 1, m, d);
 }
 
+/** "12/23": the month first, as most people here write it; the day first when that is the only date it can be, or the only one still ahead. */
+function slashed(today: string, a: number, b: number, y?: number): string | null {
+  const of = (m: number, d: number) => (y ? validDate(y, m, d) : yearless(today, m, d));
+  const first = of(a, b), second = of(b, a);
+  return first && (first >= today || !second || second < today) ? first : second ?? first;
+}
+
 /** The dates a text names, in the order written: 2026-12-10, "dec 10", "10th of december", "dec 10-14", "tomorrow", "next friday". */
 export function datesIn(text: string, today: string): string[] {
   const t = text.toLowerCase();
@@ -40,6 +47,13 @@ export function datesIn(text: string, today: string): string[] {
   const free = (a: number, b: number) => !taken.some(([x, y]) => a < y && b > x);
   const take = (a: number, b: number, ...isos: Array<string | null>) => { taken.push([a, b]); isos.forEach((v, i) => { if (v) found.push({ at: a + i * 0.001, iso: v }); }); };
   for (const m of t.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) take(m.index!, m.index! + m[0].length, validDate(+m[1]!, +m[2]!, +m[3]!));
+  // REQ-1145: "12/23/2026", "12-23-26", "2026/12/23" and, with a word like pickup or a second one beside it, "12/23"
+  for (const m of t.matchAll(/(?<![\d/-])(\d{4})\/(\d{1,2})\/(\d{1,2})(?![\d/])/g)) take(m.index!, m.index! + m[0].length, validDate(+m[1]!, +m[2]!, +m[3]!));
+  for (const m of t.matchAll(/(?<![\d/-])(\d{1,2})([/-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-])/g)) if (free(m.index!, m.index! + m[0].length)) take(m.index!, m.index! + m[0].length, slashed(today, +m[1]!, +m[3]!, +m[4]! < 100 ? 2000 + +m[4]! : +m[4]!));
+  const short = [...t.matchAll(/(?<![\d/$.-])(\d{1,2})\/(\d{1,2})(?![\d/%])/g)].filter((m) => m[0] !== '24/7' && free(m.index!, m.index! + m[0].length));
+  // "is the tank 1/2 or 3/4 full" names no day
+  const fuel = /\b(tank|fuel|gas|full|empty)\b/.test(t);
+  for (const m of short) if (!(fuel && /^(1\/[2348]|2\/3|[357]\/8|3\/4)$/.test(m[0])) && (short.length > 1 || /\b(from|on|pick ?up|drop ?off|return|until|till|to|by|date)\b[\s:]*(date|is|on|for|the|\s|:)*$/.test(t.slice(0, m.index!)))) take(m.index!, m.index! + m[0].length, slashed(today, +m[1]!, +m[2]!));
   // "dec 10 to 14", "dec 10-14", "december 10 until dec 14"
   for (const m of t.matchAll(new RegExp(`\\b${MON}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:-|–|to|until|till|through|thru)\\s*(?:${MON}\\.?\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b`, 'g'))) {
     if (!free(m.index!, m.index! + m[0].length)) continue;
@@ -81,6 +95,9 @@ export function rangeIn(text: string, today: string): { from: string; to: string
   return null;
 }
 
+/** A message that names a car (or a make) of the fleet and both dates. */
+export const namesCarAndDates = (f: ChatFacts, text: string): boolean => !!rangeIn(text, f.today) && (carsNamed(f, text).length > 0 || codesIn(text).length > 0 || !!makeIn(f, text));
+
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
 const PHONE = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/;
 export function contactIn(text: string): { email?: string; phone?: string } {
@@ -109,7 +126,7 @@ export function nameIn(text: string, asked: boolean): string | undefined {
 const visitorTexts = (input: AgentInput) => [...input.history.filter((t) => t.sender === 'visitor').map((t) => t.body), input.text];
 const lastAi = (history: Turn[]) => [...history].reverse().find((t) => t.sender === 'ai' && !(t.meta as { greeting?: boolean } | undefined)?.greeting);
 
-export interface Slots { car?: FleetCar; range?: { from: string; to: string }; name?: string; email?: string; phone?: string; seats?: number; cls?: string; make?: string }
+export interface Slots { car?: FleetCar; range?: { from: string; to: string }; pickup?: string; name?: string; email?: string; phone?: string; seats?: number; cls?: string; make?: string }
 /** What the conversation has told us so far, newest message first. */
 export function slotsOf(f: ChatFacts, input: AgentInput): Slots {
   const texts = visitorTexts(input);
@@ -129,6 +146,7 @@ export function slotsOf(f: ChatFacts, input: AgentInput): Slots {
   // two single dates in two messages ("dec 10" then "dec 14") make one range
   if (!s.range) {
     const singles = texts.flatMap((t) => datesIn(t, f.today)).slice(-2);
+    if (singles.length) s.pickup = singles[singles.length - 1];
     if (singles.length === 2 && singles[0] !== singles[1]) s.range = singles[0]! < singles[1]! ? { from: singles[0]!, to: singles[1]! } : { from: singles[1]!, to: singles[0]! };
   }
   if (!s.car) {
@@ -234,6 +252,16 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
     return { action: 'reply', reply: `Happy to start a booking request (it is not a booking and takes no payment). I still need ${missingWords(missing)}.` };
   }
 
+  // REQ-1145: one date given: it is the pickup, so only the return day is asked for (a visitor who had named the pickup day was
+  // asked for both dates again, then "I do not want to repeat myself")
+  if (!slots.range && slots.pickup && datesIn(text, f.today).length) {
+    if (slots.pickup < f.today) return { action: 'reply', reply: 'That pickup date has already passed. What are your pickup and return dates?' };
+    if (/\b(return(ing)?|bring(ing)? (it|the car) back|drop(ping)? (it |the car )?off|until|till|back (on|by))\b/i.test(text) && !/\b(pick(ing)? ?(it |the car )?up|start(ing)?|from)\b/i.test(text)) {
+      return { action: 'reply', reply: `Return on ${slots.pickup}, got it. What day would you like to pick the car up? If you already have the car, say so and a team member will help you here.` };
+    }
+    return { action: 'reply', reply: `Pickup on ${slots.pickup}, got it${slots.car ? `: ${carLine(slots.car)}` : ''}. What day will you bring the car back? Then I check it is free and give you the total with HST.` };
+  }
+
   // a price or availability, with the dates known
   if (slots.range && (asksPrice || slots.car || datesIn(text, f.today).length)) {
     const { from, to } = slots.range;
@@ -262,7 +290,8 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   }
 
   if (THANKS.test(text)) return { action: 'reply', reply: 'You are welcome. Ask here any time, or send a booking request on the car\'s page.' };
-  if (GREET.test(text)) return { action: 'reply', reply: 'Hello! I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?' };
+  // REQ-1145: a bare "yes" to our own greeting went to a person
+  if (GREET.test(text) || (YES.test(text) && text.length <= 12)) return { action: 'reply', reply: 'Hello! I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?' };
   if (slots.range) return { action: 'search_cars', pickup_date: slots.range.from, return_date: slots.range.to };
   // nothing we understand: a person answers
   return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'A team member will help you with that.' };

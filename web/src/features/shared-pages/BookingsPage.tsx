@@ -90,7 +90,7 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
       <BookingsHead current="all" lead={`${count} found. Every booking, newest first by when it came in; open one for its trip, payments and documents.`} />
       <ListFilters id="admin-bookings" base="/admin/bookings?view=all" sp={sp} search={{ placeholder: 'Booking number, name, email, phone, plate, car code or insurer', action: '/admin/bookings' }}
         chips={{ name: 'status', label: 'Status', options: STATUSES }} kept={['bill', 'supply', 'added']} />
-      <div className="ad-sortbar"><SortSelect options={['newest', 'oldest']} def="newest" /></div>
+      <div className="adm-sortbar"><SortSelect options={['newest', 'oldest']} def="newest" /></div>
       <UnfinishedRentals rows={drafts} base="/admin" />
       {waitingRows.length > 0 && <p className="small" data-testid="bookings-waiting-payment">{waitingRows.length === 1 ? '1 booking is' : `${waitingRows.length} bookings are`} booked with the payment due: the renter accepted the offer and has not paid yet. They are listed first.</p>}
       <BookingRows rows={listed.map((r) => ({ ...r, late: lateLabel(r) }))} cards={cards} base="/admin" at={at} empty={q ? `Nothing matches "${q}".` : 'No bookings with these filters.'} />
@@ -137,7 +137,7 @@ async function FindBooking({ ctx, sp }: { ctx: PageCtx; sp: Record<string, strin
         <header className="bn-sec__head"><h2 id="my-bk-h">My bookings <span className="bn-count">{mine.length}</span></h2><p className="bn-sec__note">Credited to you, offered by you or added by you, with your commission</p></header>
         <BookingRows rows={mine.map((r) => ({ ...r, tags: commissionTag(r) }))} cards={cards} base="/staff" at={at} testId="my-bookings-list" empty="No bookings of yours yet. Offers you send and rentals you add show up here." />
       </section>)}
-    {!q && !board && <p className="ad-empty" data-testid="booking-search-hint">Search any booking: type at least 3 characters, then press Enter.</p>}
+    {!q && !board && <p className="adm-empty" data-testid="booking-search-hint">Search any booking: type at least 3 characters, then press Enter.</p>}
     {q && q.length < 3 && <p className="small muted">Type at least 3 characters.</p>}
     {q.length >= 3 && <BookingRows rows={rows.map((r) => ({ ...r, found: MATCHED[r.matched] ?? r.matched }))} cards={cards} base="/staff" at={at} testId="booking-search" empty={`Nothing matches "${q}".`} />}
   </>);

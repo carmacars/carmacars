@@ -1,6 +1,6 @@
 // Mirrors features/meetings/MeetingsDesk.tsx (and SlotPicker.tsx): book a meeting, the meetings ahead, the person's weekly hours.
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Check, Chip, Field, H3, Line, Notice, Row, Small, Wrap } from '@/ui/kit';
 
 import { WhenField } from '@/ui/inputs';
@@ -66,10 +66,10 @@ function BookForm({ v, lead, onDone }: { v: MeetingsPage; lead: { id: string; na
       <Choice label="Length" value={minutes} testID="meeting-minutes" onChange={(m) => { setMinutes(m); reset(); }} options={[...new Set([v.minutes, ...LENGTHS])].sort((a, b) => a - b).map((m) => ({ v: m, l: `${m} minutes` }))} />
       <Label>{lead ? 'Others from the team (optional)' : 'Who to meet'}</Label>
       <Field label="Find a person" placeholder="Find a person" value={find} onChangeText={setFind} />
-      <View testID="meeting-people" style={{ maxHeight: 240 }}>
+      <ScrollView nestedScrollEnabled testID="meeting-people" style={{ maxHeight: 240, marginBottom: 12 }}>
         {shown.slice(0, 40).map((p) => <Check key={p.user_id} label={`${p.name}${p.admin ? ' (Admin)' : ''}`} on={people.includes(p.user_id)} onChange={(on) => { setPeople(on ? [...people, p.user_id] : people.filter((x) => x !== p.user_id)); reset(); }} />)}
         {!shown.length ? <Small>Nobody matches.</Small> : null}
-      </View>
+      </ScrollView>
       <Button label="Show free times" variant="outline" disabled={busy || (!lead && !people.length)} hint={!lead && !people.length ? 'Tick who to meet first' : undefined} onPress={load} testID="meeting-find" />
       {slots ? <SlotPicker slots={slots} value={at} onPick={setAt} testId="meeting-slots" /> : null}
       {v.admin ? (

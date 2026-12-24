@@ -19,8 +19,8 @@ export async function Unanswered({ userId, aal, base }: { userId: string; aal?: 
         { key: 'name', label: 'Who', render: (r) => <>{r.name}{r.booking_number ? <span className="muted small"> · {r.booking_number}</span> : null}</> },
         { key: 'kind', label: 'What', render: (r) => (r.kind === 'missed_call' ? 'Missed call' : 'Text') },
         { key: 'preview', label: 'Said', render: (r) => <span className="small">{r.preview ?? ''}</span> },
-        { key: 'minutes', label: 'Waiting', render: (r) => <span className={r.late ? 'ad-late' : undefined}>{waitWords(r.minutes)}</span> },
-        { key: 'thread_id', label: '', render: (r) => <span className="ad-actions">
+        { key: 'minutes', label: 'Waiting', render: (r) => <span className={r.late ? 'adm-late' : undefined}>{waitWords(r.minutes)}</span> },
+        { key: 'thread_id', label: '', render: (r) => <span className="adm-actions">
           {/* calls first, texts after (r37): Call comes first, the text reply is the secondary button */}
           {r.number && <a className="btn btn--sm btn--primary" href={`tel:${r.number}`} data-testid={`unanswered-call-${r.thread_id}`}>{r.kind === 'missed_call' ? 'Call back' : 'Call'}</a>}
           <Link prefetch={false} className={`btn btn--sm ${r.number ? 'btn--quiet' : 'btn--primary'}`} href={`${base}/visitors?view=chat&inbox=phone&id=${r.thread_id}`}>{r.kind === 'missed_call' ? 'Open' : 'Reply'}</Link>

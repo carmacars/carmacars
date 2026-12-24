@@ -9,6 +9,7 @@ import { addDays, torontoDay, when } from '@/logic/format';
 import { color, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, H3, Notice, Pair, Row, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { VoiceFill } from '@/ui/speak';
 import type { ClientComp } from '../types';
 import { Small, Disclose, Info, Select, usd } from './parts';
 import { AddressLookup } from './AddressLookup';
@@ -451,6 +452,14 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     <View testID="offer-composer">
       <Small testID="oc-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}</Small>
       {draftId ? <Button label="Discard the draft" variant="outline" disabled={pending} testID="oc-discard-draft" onPress={() => void call('fleet.draftClose', { id: draftId, status: 'discarded' }).then(() => ctx.open(`${base}/offers/new`))} /> : null}
+
+      {/* REQ-1190: speak the quote; each find is reviewed before it goes into the form (as the website's composer) */}
+      <VoiceFill testID="oc-voice" onApply={(v) => {
+        if (v.name && !chosen) setQ(v.phone ?? v.name);
+        setF((x) => ({ ...x, ...(chosen ? {} : { full_name: v.name ?? x.full_name, email: v.email ?? x.email, mobile: v.phone ?? x.mobile }),
+          pickup_at: v.pickup ?? x.pickup_at, return_at: v.ret ?? x.return_at, note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
+        if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
+      }} />
 
       {phase(1, 'Car and dates')}
       {step('Who is renting and when', 'Find the renter (or add them), then set when they pick up and return the car.', <>

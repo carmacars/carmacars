@@ -32,14 +32,14 @@ export default async function Toll({ params }: { params: Promise<{ id: string }>
       {(!n.flow?.stage || n.flow.can_pay) && <Act action="toll_authority_paid" payload={P} label="Paid the authority" fields={[{ name: 'reference', label: 'Reference', required: true }]} refresh={R} />}
       <Act action="toll_close" payload={P} label="Close" variant="danger" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />
     </PageHead>
-    <div className="ad-cols ad-cols--main">
+    <div className="adm-cols adm-cols--main">
       <div className="stack">
         <TicketSteps id={id} flow={n.flow} refresh={R} />
         <Card title="Candidates" testId="toll-candidates" aside={<span className="small">{n.candidates ? `${label(n.candidates.decision)}${n.candidates.reason ? `: ${n.candidates.reason}` : ''}` : 'no vehicle found'}</span>}>
-          {cands.length ? <ol className="ad-list">{cands.map((c, i) => (
+          {cands.length ? <ol className="adm-list">{cands.map((c, i) => (
             <li key={i} data-testid="toll-candidate"><span><b>{label(c.kind)}</b> {c.booking_number ? <BookingLink n={c.booking_number} /> : null} {c.renter_first_name ?? c.staff_name ?? ''} <span className="muted small">{c.confidence} confidence{n.candidates?.suggested === i ? ', suggested' : ''}</span></span>
               <Act action="toll_confirm" payload={{ id, choice: { index: i } }} label="Confirm" variant={n.candidates?.suggested === i ? 'primary' : 'ghost'} testId={`toll-confirm-${i}`} refresh={R} />
-              <span className="ad-sub">{c.window_start ? `${t(c.window_start)} to ${c.window_end ? t(c.window_end) : 'still on rent'}` : ''}{c.position_pct !== undefined ? ` · ${c.position_pct}% into the window` : ''}{c.near_boundary ? ' · near the edge' : ''}{c.late_return ? ' · late return' : ''}{c.extended ? ' · extended' : ''}{c.swapped ? ' · swapped' : ''}{c.reason ? ` · ${c.reason}` : ''}</span></li>))}</ol>
+              <span className="adm-sub">{c.window_start ? `${t(c.window_start)} to ${c.window_end ? t(c.window_end) : 'still on rent'}` : ''}{c.position_pct !== undefined ? ` · ${c.position_pct}% into the window` : ''}{c.near_boundary ? ' · near the edge' : ''}{c.late_return ? ' · late return' : ''}{c.extended ? ' · extended' : ''}{c.swapped ? ' · swapped' : ''}{c.reason ? ` · ${c.reason}` : ''}</span></li>))}</ol>
             : <p className="small muted">Nobody on record had the car. Close it with the reason, or dispute it.</p>}
         </Card>
       </div>

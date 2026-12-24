@@ -43,7 +43,7 @@ export function FleetLease({ data, ownerId }: { data: FleetLeaseData; ownerId: s
     <Card title="Fleet lease" testId="fleet-lease" aside={data.awaiting_lawyer ? <span className="badge badge--outline" data-testid="fleet-lease-lawyer">Agreement awaiting lawyer OK</span> : undefined}>
       {data.route === 'fleet_supplier' && <p className="small" data-testid="fleet-lease-route"><span className="badge badge--outline">Fleet supplier route</span> He signed up on the route: the default terms and Upkeep Table were set at once (change them here), he chose each car&apos;s tier, and he signs in the owner portal only.</p>}
       <p className="small">For a supplier&apos;s corporation that leases cars to CarmaCars: a fixed lease a month per car by tier, paid on the 10th. CarmaCars keeps the rentals; the supplier pays no fee. {data.pay_model === 'fleet_lease' ? 'Every car of this owner is on the lease.' : 'Put each car on the lease below; the agreement switches once every car is.'}</p>
-      {t ? <dl className="ad-kv small" data-testid="fleet-lease-terms">
+      {t ? <dl className="adm-kv small" data-testid="fleet-lease-terms">
         <dt>Regular / Troubled</dt><dd>{$(t.regular_cents)} / {$(t.troubled_cents)} a month per car</dd>
         <dt>Claim Profit Share</dt><dd>{pct(t.claim_profit_bps)}</dd>
         <dt>Write-off</dt><dd>{pct(t.early_writeoff_bps)} under {t.writeoff_months} months in service, {pct(t.later_writeoff_bps)} after, of the balance after any lien</dd>
@@ -54,7 +54,7 @@ export function FleetLease({ data, ownerId }: { data: FleetLeaseData; ownerId: s
         title="Fleet lease terms" submitLabel="Save" testId="fleet-lease-terms-save" fields={termFields}
         done={t ? 'Saved. Once the supplier has signed, new terms wait for the supplier to sign the new agreement.' : 'Saved.'} />
       <h3 className="d5">Cars</h3>
-      {data.cars.length ? <ul className="ad-list" data-testid="fleet-lease-cars">{data.cars.map((c) => (
+      {data.cars.length ? <ul className="adm-list" data-testid="fleet-lease-cars">{data.cars.map((c) => (
         <li key={c.vehicle_id}><span><b>{c.name}</b>{c.plate ? ` · ${c.plate}` : ''} · {c.tier ? <><span data-testid={`fleet-tier-${c.vehicle_id}`}>{cap(c.tier)}</span>, {$(c.monthly_cents)} a month · delivered {d(c.delivered_on)} · first payment {d(c.first_payout)}</> : c.requested_tier ? <><span data-testid={`fleet-tier-${c.vehicle_id}`}>{cap(c.requested_tier)}</span> (chosen by the supplier), on the lease when you approve the car</> : 'not on the lease'}</span>
           {!c.tier && c.requested_tier
             ? <Act action="fleet_onboarding_tier_correct" payload={{ vehicle_id: c.vehicle_id }} label="Correct the tier" variant="quiet" refresh={refresh} title="Correct a tier chosen by mistake" submitLabel="Correct"
@@ -70,7 +70,7 @@ export function FleetLease({ data, ownerId }: { data: FleetLeaseData; ownerId: s
                 fields={[{ name: 'delivered_on', label: 'Delivered on', type: 'date', required: true }, { name: 'tier', label: 'Tier (set once, it does not change)', type: 'select', required: true, options: tierOpts }, { name: 'reason', label: 'Note', value: 'Delivered' }]} />}
         </li>))}</ul> : <p className="small muted">No cars yet: add them with Add another car, then put each on the lease.</p>}
       <h3 className="d5">Upkeep Table</h3>
-      <ul className="ad-list small" data-testid="fleet-upkeep">{data.upkeep.map((u) => <li key={u.cost_type}><span>{u.label}</span><span>{u.party === 'supplier' ? 'The supplier' : u.party === 'company' ? 'CarmaCars' : 'Not set'}</span></li>)}</ul>
+      <ul className="adm-list small" data-testid="fleet-upkeep">{data.upkeep.map((u) => <li key={u.cost_type}><span>{u.label}</span><span>{u.party === 'supplier' ? 'The supplier' : u.party === 'company' ? 'CarmaCars' : 'Not set'}</span></li>)}</ul>
       <Act action="upkeep_split_save" payload={{ owner_id: ownerId }} nest="split" label="Set who pays each cost" refresh={refresh} title="Upkeep Table" submitLabel="Save" done="Saved." testId="fleet-upkeep-save"
         fields={data.upkeep.map((u) => ({ name: u.cost_type, label: u.label, type: 'select', required: true, value: u.party ?? '', options: [['supplier', 'The supplier'], ['company', 'CarmaCars']] }))} />
       {data.cars.some((c) => c.tier) && <Act action="fleet_upkeep_cost" label="Record an upkeep cost" refresh={refresh} title="An upkeep cost" submitLabel="Record" done="Recorded. A cost the supplier pays is on its next statement."
