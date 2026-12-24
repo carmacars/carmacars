@@ -29,7 +29,7 @@ function kick() {
   } catch { /* outside a request: the five-minute tick takes it */ }
 }
 
-export async function seoAct<T = Record<string, unknown>>(action: 'car_copy_edit' | 'car_copy_regenerate' | 'seo_page_save' | 'article_save' | 'business_listing_tick',
+export async function seoAct<T = Record<string, unknown>>(action: 'car_copy_edit' | 'car_copy_regenerate' | 'seo_page_save' | 'article_save',
   p: Record<string, unknown>, paths: string[] = []): Promise<R<T>> {
   try {
     if (action === 'car_copy_edit' && !p.unlock) { const bad = check(String(p.field), p.value); if (bad) return { ok: false, code: 'refused', message: bad }; }
@@ -43,7 +43,6 @@ export async function seoAct<T = Record<string, unknown>>(action: 'car_copy_edit
     const { user, aal } = await me();
     const data = await door<T>(user.id, 'ops_do', action, p, aal);
     for (const x of paths) { try { revalidatePath(x); } catch { /* ignore */ } }
-    if (action === 'business_listing_tick') revalidatePath('/admin/settings/site');
     revalidatePath('/admin/settings/search');
     if (action === 'car_copy_regenerate' || p.unlock || p.regenerate) kick();
     return { ok: true, data };

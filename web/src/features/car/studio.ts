@@ -6,6 +6,7 @@
 // r35 S2: the frame is the showroom v2 (studio() below); the car sits on its floor line (80% of the height).
 import logoData from '../listing/presets/showroom-logo.json' with { type: 'json' };
 import { plateSvgInner } from '../listing/plate-art.ts';
+import { quarterSvg } from './quarter.ts';
 /** r35 S2: the rear plate of every car drawn here is the company's CARMA Ontario plate (no front plate). */
 const CARMA_PLATE = plateSvgInner();
 
@@ -228,6 +229,8 @@ export function carShot(c: Car, shot: string, w: number, h: number, slateText?: 
   uid = 0;
   // r35 S2: the sample cars are showcase listings and look like real ones (no slate); a real car's stand-in says so
   const slate = slateText ?? '';
+  // REQ-1202: the camera drawings of the two three-quarter views (Gemini studio only, never a sample car's photo)
+  if (shot === 'q-front' || shot === 'q-rear') return studio(w, h, { slate, content: (W: number, H: number, fy: number) => quarterSvg(c.shape, PAINT[c.paint]!, shot === 'q-rear', W, H, fy) });
   const box = (inner: string) => `<g transform="scale(${w / 1000} ${h / 620})">${inner}</g>`;
   if (shot === 'dash') return studio(w, h, { slate, ghost: false, content: () => box(interior('dash')) });
   if (shot === 'seats') return studio(w, h, { slate, ghost: false, content: () => box(interior('seats')) });
