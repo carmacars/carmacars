@@ -19,6 +19,7 @@ import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 're
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
+import { formQuery, formStart, tickKey } from '@/logic/get-form';
 import { useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
@@ -154,7 +155,11 @@ function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
     const href = n.a.href;
     return <Text accessibilityRole="link" style={[st, s.link]} onPress={() => ctx.open(href)}>{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
   }
-  return <Text style={st}>{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
+  // a chip keeps its colour in a line too: its white words stood on the card's white ("Coverage: not chosen yet", staff booking)
+  const fill = typeof m.v.backgroundColor === 'string' && m.v.backgroundColor !== 'transparent' ? m.v.backgroundColor : undefined;
+  if (fill) return <Text style={[st, { backgroundColor: fill }]}>{'\u00A0'}{n.kids.map((k, i) => <Inline key={i} n={k} />)}{'\u00A0'}</Text>;
+  // a small label after words has its margin on the site; in a line of text that is a space ("the carsample photos")
+  return <Text style={st}>{n.tag === 'small' || classes(n).includes('ad-flag') ? ' ' : null}{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
 }
 
 function inlineStyle(n: SNode): TextStyle {
@@ -191,12 +196,14 @@ function Block({ n }: { n: SNode }) {
   const body = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={mh} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
   const inner = counted ? <CountCtx.Provider value={counted}>{body}</CountCtx.Provider> : body;
   // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
-  const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;
+  const id = el && typeof el.a?.id === 'string' && el.a.id ? el.a.id : null;
+  // a card's heading holds the id inside its head row: a mark beside it, which takes no room there
+  if (id && parent.row) return /^h[1-6]$/.test(el!.tag) ? <><AnchorPart id={id} mark />{inner}</> : inner;
   return id ? <AnchorPart id={id}>{inner}</AnchorPart> : inner;
 }
-function AnchorPart({ id, children }: { id: string; children: ReactNode }) {
+function AnchorPart({ id, mark, children }: { id: string; mark?: boolean; children?: ReactNode }) {
   const ref = useAnchor(id);
-  return <View ref={ref} collapsable={false}>{children}</View>;
+  return <View ref={ref} collapsable={false} style={mark ? s.anchorMark : null}>{children}</View>;
 }
 
 function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; inRow: boolean; even: boolean; cell: boolean }) {
@@ -204,6 +211,8 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const scope = useScope();
   if (n.t === 'text') return null;
   if (n.t === 'c') {
+    // the site's own filter form (dates, methods, reports): a GET form here too, or its button has nothing to send
+    if (n.c === 'components/GetForm.tsx#GetForm') return <GetForm n={{ t: 'el', tag: 'form', a: n.p as Record<string, never>, kids: n.kids ?? [] }} />;
     const C = clientFor(n.c);
     if (C) return <Part key={n.c} id={n.c}><C p={n.p} kids={n.kids} ctx={ctx} /></Part>;
     // the area maps of the Admin slices (src/ui/clients): children arrive already drawn
@@ -217,13 +226,15 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const tag = n.tag;
   // a page's own actions: one row that scrolls sideways, never three rows of buttons (REQ-998 design pass: Cars had six)
   if (c.some((x) => ACTION_ROWS.includes(x))) return (
-    <FadeRow style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></FadeRow>
+    <ActRow><Nodes nodes={n.kids} /></ActRow>
   );
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
   // unclassed <div> took its lead's full width and ran the words off the screen)
   const fit = [inRow ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
   const css = m && m.any ? [m.v, ...fit] : null;
+  const tick = tag === 'label' ? n.kids.find((k) => k.t === 'el' && k.tag === 'input' && (k.a?.type === 'checkbox' || k.a?.type === 'radio')) : undefined;
+  if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
   if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
   if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
@@ -258,6 +269,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
   const text = hand ? textOut(hand, scope.text) : undefined;
+  if (m && m.h.swipe) return <SwipeRow each={m.h.swipe} style={css} kids={n.kids} />;
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
   // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
@@ -282,9 +294,20 @@ function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
         {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
           strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
       </Svg>
-      <Nodes nodes={label} />
+      <RingWords nodes={label} />
     </View>
   );
+}
+
+/** The ring's words: the number, and under it the small words ("0" over "of 100 days", which ran together on one line). */
+function RingWords({ nodes }: { nodes: SNode[] }) {
+  const small: SNode[] = [];
+  const main = (ns: SNode[]): SNode[] => ns.flatMap((k): SNode[] => {
+    if (k.t === 'el' && k.tag === 'small') { small.push(k); return []; }
+    return k.t === 'el' ? [{ ...k, kids: main(k.kids) }] : [k];
+  });
+  const top = main(nodes);
+  return <View style={{ alignItems: 'center', maxWidth: '76%' }}><Nodes nodes={top} />{small.length ? <Nodes nodes={small} /> : null}</View>;
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
@@ -352,6 +375,20 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
         return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%`, flexGrow: cell && full[i] ? 1 : 0 }}><ScopeCtx.Provider value={inCell}><Nodes nodes={[k]} /></ScopeCtx.Provider></View>;
       })}
     </View>
+  );
+}
+
+/** A strip of wide cards swiped sideways, one at a time (the site's scroll-snap grids: the week of shifts, promotions). */
+function SwipeRow({ each, style, kids }: { each: number | `${number}%`; style: unknown; kids: SNode[] }) {
+  const [w, setW] = useState(0);
+  const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
+  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : space.md;
+  const cell = typeof each === 'number' ? each : Math.round((w * parseFloat(each)) / 100);
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={cell ? cell + gap : undefined} style={{ alignSelf: 'stretch', flexGrow: 0, marginBottom: space.md }}
+      contentContainerStyle={{ columnGap: gap, alignItems: 'flex-start' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {kids.filter((k) => k.t !== 'text' || k.v.trim()).map((k, i) => <View key={i} style={{ width: cell || 280 }}><Nodes nodes={[k]} /></View>)}
+    </ScrollView>
   );
 }
 
@@ -482,6 +519,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
             {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
           </View>);
         const label = head[j] ?? '';
+        // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
+        if (label && textOf(kids).length > 90) return <View key={j} style={[s.rowLine, { rowGap: 4 }]}><Text style={type.small}>{label}</Text><Nodes nodes={kids} /></View>;
         return (
           <View key={j} style={[s.cell, s.rowLine]}>
             {label ? <Text style={[type.small, s.cellLabel]}>{label}</Text> : null}
@@ -588,13 +627,13 @@ const FormCtx = createContext<FormState>(null);
 
 function GetForm({ n }: { n: SNode }) {
   const ctx = useScreen();
-  const init = useMemo(() => { const v: Record<string, string> = {}; const visit = (k: SNode) => { if (k.t !== 'el') return; const nm = k.a?.name; if (typeof nm === 'string' && (k.tag === 'input' || k.tag === 'select' || k.tag === 'textarea')) { if (k.a?.type === 'checkbox' || k.a?.type === 'radio') { if (k.a?.checked) v[nm] = String(k.a?.value ?? 'on'); } else v[nm] = String(k.a?.value ?? (k.tag === 'select' ? firstOption(k) : '')); } k.kids.forEach(visit); }; visit(n); return v; }, [n]);
+  const init = useMemo(() => formStart(n), [n]);
   const [values, setValues] = useState(init);
   const a = n.t === 'el' ? n.a ?? {} : {};
   const method = String(a.method ?? 'get').toLowerCase();
   const action = typeof a.action === 'string' ? a.action : ctx.path.split('?')[0]!;
   const submit = () => {
-    const q = Object.entries(values).filter(([, v]) => v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+    const q = formQuery(values);
     ctx.open(q ? `${action}?${q}` : action);
   };
   if (method !== 'get') return <View style={boxStyle(classes(n))}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
@@ -602,7 +641,6 @@ function GetForm({ n }: { n: SNode }) {
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
   return <FormCtx.Provider value={{ values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n))]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
 }
-const firstOption = (sel: SNode): string => { let v = ''; const visit = (k: SNode) => { if (v || k.t !== 'el') return; if (k.tag === 'option') v = String(k.a?.value ?? textOf(k.kids)); else k.kids.forEach(visit); }; visit(sel); return v; };
 /** A form field's value and change, inside a GET form; null outside one. */
 export const useFormField = (name: string | undefined): { value: string; set: (v: string) => void; submit: () => void } | null => {
   const f = useContext(FormCtx);
@@ -610,11 +648,26 @@ export const useFormField = (name: string | undefined): { value: string; set: (v
   return { value: f.values[name] ?? '', set: (v) => f.set(name, v), submit: f.submit };
 };
 
+/** The row fades out in the colour it stands on (a white fade cut the buttons on the To do's black panel). */
+function ActRow({ children }: { children: ReactNode }) {
+  const black = useOnDark() === 'black';
+  return <FadeRow style={[s.actRow, black ? { marginBottom: 0 } : null]} contentContainerStyle={s.actRowIn} {...(black ? { tint: color.black } : {})}>{children}</FadeRow>;
+}
+
+/** A box or a round choice inside its <label>: one control with its words, pressed anywhere on it, as on the site. */
+function Tick({ input, label }: { input: SNode; label: string }) {
+  const a = input.t === 'el' ? input.a ?? {} : {};
+  const value = String(a.value ?? 'on');
+  const f = useFormField(typeof a.name !== 'string' ? undefined : a.type === 'radio' ? a.name : tickKey(a.name, a.value));
+  if (a.type === 'radio') return <Chip label={label} on={f?.value === value} onPress={() => f?.set(value)} />;
+  return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? value : '')} />;
+}
+
 function Input({ n }: { n: SNode }) {
   const a = n.t === 'el' ? n.a ?? {} : {};
   const name = typeof a.name === 'string' ? a.name : undefined;
-  const f = useFormField(name);
   const kind = String(a.type ?? (n.t === 'el' ? n.tag : 'text'));
+  const f = useFormField(name && kind === 'checkbox' ? tickKey(name, a.value) : name);
   if (kind === 'hidden' || kind === 'submit') return kind === 'submit' && f ? <Button label={String(a.value ?? 'Search')} variant="outline" onPress={f.submit} /> : null;
   const label = String(a['aria-label'] ?? a.placeholder ?? a.title ?? '');
   if (n.t === 'el' && n.tag === 'select') {
@@ -715,6 +768,7 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
+  anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
   loneLink: { minHeight: 44, justifyContent: 'center' },
   linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 },
   shrink: { flexShrink: 1, minWidth: 0 },

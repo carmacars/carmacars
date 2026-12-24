@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -30,13 +30,17 @@ on:
         description: Also send the store listing texts (after the app exists in each store)
         type: boolean
         default: false
-      app_group:
-        description: iOS, sign the app and widget with the app group group.ca.carmacars.app (needs the group registered in Apple Developer and App Groups on both App IDs; off = the widget cannot read the app's data)
-        type: boolean
-        default: true
       cert:
         description: voip-push only, the VoIP Services certificate Apple made (the .cer file in base64; public, not a secret)
         type: string
+        default: ''
+      mac:
+        description: sim-widgets only, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
+      apps_run:
+        description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
         default: ''
 
 # The workflow's token only reads the repository.
@@ -44,7 +48,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}-${{ inputs.platform }}
+  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}
   cancel-in-progress: false
 
 env:
@@ -260,13 +264,6 @@ jobs:
           umask 077
           if [ -n "$FB" ]; then printf '%s' "$FB" | base64 -d > GoogleService-Info.plist; fi
           npx expo prebuild --platform ios --clean
-          if [ "${{ inputs.app_group }}" != "true" ]; then
-            # REQ-1123: without the group in Apple Developer the export finds no profile; keep push, drop only the group
-            for f in $(find ios -name '*.entitlements'); do
-              /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.application-groups' "$f" 2>/dev/null || true
-            done
-            echo "::warning title=ios::built without the app group: widgets cannot read the app's data"
-          fi
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
       - name: Archive
@@ -281,9 +278,9 @@ jobs:
           printf '%s' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
           bundle exec fastlane ios build
           rm -f "$ASC_KEY_PATH" GoogleService-Info.plist
-      - name: Entitlements of the signed app (app group, push) before any upload
+      - name: Entitlements of the signed app (the widget's shared storage, push) before any upload
         if: steps.has.outputs.ok == '1'
-        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa group.ca.carmacars.app ${{ inputs.app_group && 'group' || 'nogroup' }}
+        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa
       - name: Upload to TestFlight
         if: steps.has.outputs.ok == '1' && inputs.upload
         env:
@@ -632,4 +629,63 @@ jobs:
       - name: Pictures and result to the app-shots branch
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
+  # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
+  # Simulator did not get through its first start in 30 minutes.
+  # The app is built on one Mac and tried on another (Dec 23): these Macs have 7 GB, and a build beside the Simulator's first
+  # start stood still for half an hour. "before" is the same app with the storage every build up to 1.0.31 had.
+  sim-widgets-build:
+    if: inputs.platform == 'sim-widgets' && inputs.apps_run == ''
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-widgets.sh build
+      - uses: actions/upload-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build/apps.tgz, retention-days: 1 }
+
+  sim-widgets:
+    needs: sim-widgets-build
+    if: inputs.platform == 'sim-widgets' && !cancelled() && (needs.sim-widgets-build.result == 'success' || inputs.apps_run != '')
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 90
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+      actions: read     # the built apps of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: Newest Xcode and the Simulator
+        run: |
+          tar -xzf build/apps.tgz -C build
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+          (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
+      - name: The widget and the Live Activity, with data
+        timeout-minutes: 60
+        run: bash scripts/sim-widgets.sh "$SIM" build/tour
+      - name: Its pictures
+        if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"

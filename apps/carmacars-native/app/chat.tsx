@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PullActions } from '@/ui/screen/pull-actions';
 import { Stack } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
@@ -53,6 +54,14 @@ export default function ChatScreen() {
     return () => clearInterval(t);
   }, [conv?.token, config, post, merge]);
 
+  // pulled down: the messages are read again now, not at the next tick
+  const [reading, setReading] = useState(false);
+  const again = () => {
+    if (!conv?.token) return;
+    setReading(true);
+    void post<Poll>({ action: 'poll', token: conv.token, after: last.current }).then(merge).catch(() => undefined).finally(() => setReading(false));
+  };
+
   const start = async (): Promise<Conv | null> => {
     let vid = await getFlag('chat.vid');
     if (!vid) { vid = Crypto.randomUUID(); await setFlag('chat.vid', vid); }
@@ -85,7 +94,8 @@ export default function ChatScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <Stack.Screen options={{ title: CHAT.title }} />
       <Text style={[type.small, s.status]} testID="chat-status">{chatStatus(conv)}</Text>
-      <ScrollView ref={log as never} contentContainerStyle={{ padding: space.lg, gap: space.sm }} onContentSizeChange={() => log.current?.scrollToEnd({ animated: true })} testID="chat-log">
+      <PullActions onRefresh={again} refreshing={reading} testID="chat-pull" list={(pl) => (
+      <ScrollView {...pl} ref={log as never} contentContainerStyle={{ padding: space.lg, gap: space.sm }} onContentSizeChange={() => log.current?.scrollToEnd({ animated: true })} testID="chat-log">
         {!msgs.length ? <Text style={s.sys}>{CHAT.hello}</Text> : null}
         {msgs.map((m) => m.sender === 'system' ? <Text key={m.id} style={s.sys}>{m.body}</Text> : (
           <View key={m.id} style={[s.bubble, m.sender === 'visitor' ? s.mine : s.theirs]}>
@@ -102,7 +112,7 @@ export default function ChatScreen() {
           </View>
         ) : null}
         {ask && conv ? <ContactForm token={conv.token} post={post} onDone={() => setConv({ ...conv, has_contact: true })} onSkip={must ? undefined : () => setOpened(false)} /> : null}
-      </ScrollView>
+      </ScrollView>)}>{null}</PullActions>
       {error ? <Text style={[type.small, { color: color.red, paddingHorizontal: space.lg }]} accessibilityRole="alert">{error}</Text> : null}
       {conv?.status === 'closed' ? (
         <View style={s.foot}><Button label={CHAT.fresh} onPress={() => { setConv(null); setMsgs([]); }} /></View>
