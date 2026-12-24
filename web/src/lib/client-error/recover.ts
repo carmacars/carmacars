@@ -38,6 +38,14 @@ export function reloadIfStale(e: unknown): boolean {
   return STALE_BUILD.test(m) && recoverInBrowser({ message: m });
 }
 
+/** REQ-1314: a server action whose connection dropped (no signal in a parking garage): what the form says instead of the
+ *  error page; null for any other error. The answer was lost, so it may have gone through: check before sending again. */
+export function connectionLost(e: unknown): string | null {
+  const m = e instanceof Error ? e.message : String(e ?? '');
+  return /^(TypeError: )?(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|network error|The network connection was lost\.?|The Internet connection appears to be offline\.?)$/i.test(m)
+    ? 'Your connection dropped. Check your signal, then reload the page to see if it went through before you try again.' : null;
+}
+
 // ------------------------------------------------------------------ what the page says (r27b, the owner: "Try again and Reload
 // just fail again, and it says call or text us with no number")
 /** The server could not answer (busy, a gateway timeout, the network dropped it): not the device's fault. */

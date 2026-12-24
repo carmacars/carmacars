@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { recoveryFor } from './recover.ts';
+import { connectionLost, recoveryFor } from './recover.ts';
 
 const now = 1_800_000_000_000;
 test('a page of an older deploy or a failed server render reloads once a minute at most', () => {
@@ -66,4 +66,11 @@ test('REQ-248: the cause, the retry wait and the contact come out right', () => 
   assert.equal(dialable('(289) 312-5991'), '+12893125991');
   const meta = { querySelector: () => ({ getAttribute: (n: string) => (n === 'content' ? '289-312-5991|info@example.test' : null) }) };
   assert.ok(readContact(meta).phone.length > 0);
+});
+
+test('REQ-1314: a dropped connection in a form is said in words; any other error still reaches the error page', () => {
+  assert.match(connectionLost(new TypeError('Failed to fetch')) ?? '', /connection dropped/);
+  assert.match(connectionLost(new TypeError('Load failed')) ?? '', /connection dropped/);
+  assert.equal(connectionLost(new Error('NEXT_REDIRECT')), null);
+  assert.equal(connectionLost(new Error("Cannot read properties of undefined (reading 'x')")), null);
 });

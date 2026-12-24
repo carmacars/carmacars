@@ -1,6 +1,6 @@
 import type { NextStep, Progress } from './status.ts';
 import type { BookingSummary } from './types.ts';
-import { renterNow, type RenterNow } from './now.ts';
+import { renterNow, sentence, type RenterNow } from './now.ts';
 import { NEED_STATUS, needHref, orderNeeds, type StillNeeded } from './still-needed.ts';
 import type { QuickLink } from './quick-links.ts';
 import { span } from '../../components/portal-ui/time.ts';
@@ -64,9 +64,15 @@ export function nextAction(b: BookingSummary, step: NextStep, opts: {
   // the database's checklist: the first thing still to send, when nothing more urgent comes first
   // 4730: a car out with its pickup never recorded: the return comes first; nothing still needed blocks it
   const outUnrecorded = b.status === 'confirmed' && !b.handed_over_at && new Date(b.pickup_at).getTime() <= now;
-  const need = !step.urgent && balance === 0 && !outUnrecorded && opts.needs
+  // REQ-1314: at the return time (from 2 hours before) the return comes first, before a form or a payment
+  const returnNow = !step.urgent && b.status === 'on_rent' && new Date(b.return_at).getTime() - now <= 2 * HOUR;
+  const need = !step.urgent && balance === 0 && !outUnrecorded && !returnNow && opts.needs
     ? orderNeeds(opts.needs.items).find((i) => (i.status === 'missing' || i.status === 'rejected') && i.action) : undefined;
-  if (need?.action) {
+  if (returnNow) {
+    kind = 'return';
+    out = { ...base, kicker: `${DO_NEXT} · ${b.booking_number}`, urgent: true,
+      actions: [{ key: 'returned', label: 'Return the car', href: `${path}/returned`, primary: true, testId: 'now-return' }, ...base.actions.map((a) => ({ ...a, primary: false }))] };
+  } else if (need?.action) {
     kind = 'verify';
     const act = needLabel(need.action.label, need.label);
     const when = b.status === 'on_rent' ? '' : ' Needed before pickup.';
@@ -92,6 +98,9 @@ export function nextAction(b: BookingSummary, step: NextStep, opts: {
     };
   } else if (step.urgent || balance > 0) {
     out = { ...base, kicker: `${DO_NEXT} · ${b.booking_number}` };
+    // the payment is the thing to do: the card says it, and the trip goes under it
+    const pay = !step.urgent && base.actions.find((x) => x.key === 'pay');
+    if (pay) out = { ...out, headline: pay.label, detail: sentence(base.headline) };
   }
 
   let dl: Deadline | null = null;
@@ -131,7 +140,7 @@ export function stages(steps: Progress[], status?: string): Stage[] {
     const href = parts.find((p) => !p.done && p.href)?.href;
     const state: StageState = done ? 'done' : seenNow ? 'later' : 'now';
     if (state === 'now') seenNow = true;
-    return { key: s.key, label: s.label, state, href, yours: !!href };
+    return { key: s.key, label: s.label, state, href, yours: !!href || (s.key === 'pickup' && status === 'confirmed') || (s.key === 'return' && status === 'on_rent') };
   });
 }
 

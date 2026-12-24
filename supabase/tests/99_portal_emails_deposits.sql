@@ -180,3 +180,21 @@ insert into deposits (id, booking_id, amount_cents, method, status, release_due_
 values (test.id('dep:PQ-6'), test.id('booking:PQ-6'), 30000, 'charged', 'captured', app.today() - 1, now());
 select test.ok('Admin > To do: deposits due back today or overdue',
   coalesce((select (x ->> 'count')::integer >= 1 and x ->> 'href' = '/admin/tasks?queue=finance' from jsonb_array_elements(app.admin_todo(test.id('pq_admin')) -> 'items') x where x ->> 'key' = 'deposits_overdue'), false));
+
+-- REQ-1314 (7466): the renter's page reads the deposit, the later charges, the refund and the plan of their own booking only
+select test.mk_booking('PQ-7', 'PQ1', 'pq_r1', '2033-06-01 10:00', '2033-08-20 10:00', 'on_rent');
+update bookings set pay_every = 'monthly' where id = test.id('booking:PQ-7');
+update payments set amount_cents = 100 where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
+select test.eq('REQ-1314: the deposit given back, as it stands',
+  (select (v -> 'deposit' -> 'taken' ->> 'released_cents') || '/' || (v -> 'deposit' -> 'taken' ->> 'status') from public.server_renter_after_trip(test.id('booking:PQ-3'), test.id('pq_r1')) v), '100000/settled');
+select test.eq('REQ-1314: a deposit not given back carries the day it is due, the same as the Finance reminder',
+  (select v -> 'deposit' -> 'taken' ->> 'due_on' from public.server_renter_after_trip(test.id('booking:PQ-4'), test.id('pq_r2')) v), '2033-04-29');
+select test.throws('REQ-1314: another renter''s booking is refused', $$select public.server_renter_after_trip(test.id('booking:PQ-4'), test.id('pq_r1'))$$);
+select test.ok('REQ-1314: only the server reads it', not has_function_privilege('authenticated', 'public.server_renter_after_trip(uuid, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.renter_balance_payreq(uuid, uuid, text, boolean)', 'execute'));
+select test.ok('REQ-1314 (7466): on a monthly plan the part due is the payments whose day has come, less what is paid, not the whole rental',
+  (select app.renter_plan_due(b.id, test.at('2033-07-02 10:00')) = least(app.booking_part_open(b.id, 'balance'),
+            (s -> 'schedule' -> 0 ->> 'cents')::bigint + (s -> 'schedule' -> 1 ->> 'cents')::bigint - 100)
+          and jsonb_array_length(s -> 'schedule') = 3
+     from bookings b, app.booking_pay_schedule(b.id, test.at('2033-07-02 10:00')) s where b.id = test.id('booking:PQ-7')));
+select test.ok('REQ-1314: no plan, no part due', app.renter_plan_due(test.id('booking:PQ-4')) is null);

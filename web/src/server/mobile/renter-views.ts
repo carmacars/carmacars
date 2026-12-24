@@ -5,6 +5,7 @@ import { photoUrl } from '@/lib/photo';
 import { getFleet, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
 import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, nextStep, progress } from '@/features/portal/status';
+import { ourPlace } from '@/features/portal/our-place';
 import { nextAction, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
 import { stageMilestones } from '@/features/portal/stage-hints';
 import { quickLinks } from '@/features/portal/quick-links';
@@ -63,14 +64,14 @@ export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, setti
   const clock = tripClock(b);
   const addr = ourAddress(settings);
   const live = ['confirmed', 'on_rent'].includes(b.status);
-  const place = (label: string, at: string, p: string | null, method: string, pickup: boolean) => ({ key: label.toLowerCase(), label, value: shortWhen(at), sub: placeText(p, method, pickup), href: mapLink(p ?? addr) });
+  const place = (label: string, at: string, p: string | null, method: string, pickup: boolean) => ({ key: label.toLowerCase(), label, value: shortWhen(at), sub: placeText(ourPlace(p, addr), method, pickup), href: mapLink(p ?? addr) });
   const tiles = [
     place('Pickup', b.pickup_at, b.pickup_place, b.pickup_method, true),
     place('Return', b.return_at, b.return_place, b.return_method, false),
     { key: 'km', label: 'Kilometres', value: b.km_allowance_total ? `${b.km_allowance_total.toLocaleString('en-CA')} km` : 'Unlimited',
       sub: o.kmDriven !== null && o.kmDriven !== undefined ? `${o.kmDriven.toLocaleString('en-CA')} km driven` : b.km_allowance_total && b.overage_cents_per_km ? `included, then ${c$(b.overage_cents_per_km)} per km` : 'included', href: null },
     { key: 'fuel', label: 'Fuel', value: o.prepaidFuel ? 'Prepaid' : 'Same as pickup', sub: o.prepaidFuel ? 'return it at any level' : 'return it with the same fuel or charge', href: null },
-    ...(live && b.deposit_cents > 0 ? [{ key: 'deposit', label: 'Deposit', value: money(b.deposit_cents), sub: b.status === 'on_rent' ? 'held, released after the return' : 'taken at pickup', href: null }] : []),
+    ...(live && b.deposit_cents > 0 ? [{ key: 'deposit', label: 'Deposit', value: money(b.deposit_cents), sub: 'refundable', href: null }] : []),
     { key: 'length', label: 'Length', value: `${b.billable_days} ${b.billable_days === 1 ? 'day' : 'days'}`, sub: `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`, href: null }
   ];
   return { number: b.booking_number, car: carTitle(b), subtitle: [b.vehicle_colour, b.car_code ? `car code ${b.car_code}` : null].filter(Boolean).join(' · ') || `${b.billable_days} days`,

@@ -16,7 +16,7 @@ export async function renterPayBalance(form: FormData): Promise<void> {
   if (!user) redirect('/sign-in');
   const bookingId = String(form.get('booking') ?? '');
   const token = newPayToken();
-  const q = (await rpc('renter_balance_payreq', { p_booking: bookingId, p_by: user.id, p_token_sha256: await payTokenHash(token) }, SR)) as unknown as Req;
+  const q = (await rpc('renter_balance_payreq', { p_booking: bookingId, p_by: user.id, p_token_sha256: await payTokenHash(token), p_due_only: form.get('part') === 'due' }, SR)) as unknown as Req;
   const pay = await payments();
   const customerId = await renterCustomer(pay, q.renter);
   const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', description: `CarmaCars booking ${q.booking_number}: the balance`,
