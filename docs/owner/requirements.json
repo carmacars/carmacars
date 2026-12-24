@@ -16436,7 +16436,7 @@
     "owner_quote": "Abbas",
     "rule": "the daily indexed share by page family is stored and shown (Admin > Settings > Search, connector search_console_issues); the place sitemap lists the biggest places first and a daily job grows the ring when more than half of the place family is indexed; place pages link to the ring's places first; the growth agent has a weekly search and demand job. The ring lists live pages only (no 3xx, 404 or 410 in a sitemap).",
     "done_when": "live, search_console_issues returns \"families\" and \"sitemap_place_ring\", the place files list at most the ring's places a term, verify-live selfqa finds no sitemap address answering 3xx/404/410, and the ring grows by itself once the place family passes half indexed.",
-    "proof": "supabase/migrations/6580_req851_sitemap_rings.sql, 6581_req1045_noindex_outside_ring.sql; web/src/app/admin/settings/[section]/page.tsx (card); web/src/features/places/hub-data.ts (FAQ 8); scripts/diag/page-duplication.mjs; office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md; Dec 23: web/src/features/seo/depth.ts (brief), vehicle-sections.ts, web/src/features/places/copy.ts (localFirst), docs/changes/2026-12-23-req1045-1188-less-repeated-text.md. Live Dec 23: the connector returns families and sitemap_place_ring (500, step 500, max 20,000); car-rental.1 lists 510 addresses; 200 of 200 sampled addresses from 40 of 355 sitemap files answer 200 and may be indexed. Text cut, before and after on a local copy with the same data (scripts/diag/page-duplication.mjs, the page's own text without the cookie notice, car cards and site-wide blocks): SUV rental place page 1,928 to 1,110 words and 66% to 44% shared with its neighbour; ceramic coating place page 1,488 to 1,069 words and 69% to 57%; car year page 3,499 to 2,471 words and 63% to 49%. The under 20% target is not met: what is left is headings, labels and facts two places really share. Next: measure live after the deploy",
+    "proof": "supabase/migrations/6580_req851_sitemap_rings.sql, 6581_req1045_noindex_outside_ring.sql; web/src/app/admin/settings/[section]/page.tsx (card); web/src/features/places/hub-data.ts (FAQ 8); scripts/diag/page-duplication.mjs; office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md; Dec 23: web/src/features/seo/depth.ts (brief), vehicle-sections.ts, web/src/features/places/copy.ts (localFirst), docs/changes/2026-12-23-req1045-1188-less-repeated-text.md. Live Dec 23: the connector returns families and sitemap_place_ring (500, step 500, max 20,000); car-rental.1 lists 510 addresses; 200 of 200 sampled addresses from 40 of 355 sitemap files answer 200 and may be indexed. Text cut, before and after on a local copy with the same data (scripts/diag/page-duplication.mjs, the page's own text without the cookie notice, car cards and site-wide blocks): SUV rental place page 1,928 to 1,110 words and 66% to 44% shared with its neighbour; ceramic coating place page 1,488 to 1,069 words and 69% to 57%; car year page 3,499 to 2,471 words and 63% to 49%. The under 20% target is not met: what is left is headings, labels and facts two places really share. Live since Dec 24 01:51Z (train 4z73), measured live 01:58Z, own text shared with a neighbour: SUV rental 42% (62% before), oil change 52%, ceramic coating 59%, car year page 45% (57% before)",
     "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-851 section)",
     "live_checks": []
   },
@@ -17863,9 +17863,18 @@
     "owner_quote": "\"I don’t know if you did this already or not. I’ve already mentioned it before, and if you hadn’t done it, then I’d be rather concerned. But I asked you to make sure we’re indexing on Brave, and we submitted everything to Brave, as well as Bing and any other browsers like that, because I want to show up for every AI, not just ChatGPT.\"",
     "rule": "Bing Webmaster sitemap read, IndexNow live, AI crawlers allowed and served 200, Brave allowed and linked; an Admin Search engines page shows it. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "IndexNow logs accepted, every AI bot in the log with 200.",
-    "proof": "web/src/features/seo/crawlers.ts (Bravebot named), supabase/migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named); Dec 23: robots.txt names and allows every AI bot, IndexNow accepted (last answer 200); supabase/migrations/7430_req1188_ai_answers_connector.sql (ai_answers shows each bot's good answers). Waits on: the owner's Bing Webmaster sign-in",
+    "proof": "web/src/features/seo/crawlers.ts (Bravebot named), supabase/migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named); Dec 23: robots.txt names and allows every AI bot, IndexNow accepted (last answer 200); supabase/migrations/7430_req1188_ai_answers_connector.sql (ai_answers shows each bot's good answers), live Dec 24 01:51Z. Live audit run 51487249298, Dec 24: in the last 7 days the OpenAI, Claude, Perplexity, Brave, Apple and DuckDuckGo bots each got good answers, and no busy bot got only errors, so the Done when is met. Waits only on the Rule's last part, the sitemap read in Bing Webmaster: the owner's sign-in",
     "test": "web/src/lib/platform/crawl-watch.test.ts, web/src/features/accident-help/content.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "sql select to_regprocedure('app.ai_check_run(uuid, jsonb)') is not null",
+      "sql select exists (select 1 from app.ai_bot_minutes where minute > now() - interval '7 days' and bot in ('OAI-SearchBot', 'ChatGPT-User', 'GPTBot') and hits > e4xx + e5xx)",
+      "sql select exists (select 1 from app.ai_bot_minutes where minute > now() - interval '7 days' and bot in ('Claude-SearchBot', 'Claude-User', 'ClaudeBot') and hits > e4xx + e5xx)",
+      "sql select exists (select 1 from app.ai_bot_minutes where minute > now() - interval '7 days' and bot in ('PerplexityBot', 'Perplexity-User') and hits > e4xx + e5xx)",
+      "sql select exists (select 1 from app.ai_bot_minutes where minute > now() - interval '7 days' and bot in ('Bravebot') and hits > e4xx + e5xx)",
+      "sql select exists (select 1 from app.ai_bot_minutes where minute > now() - interval '7 days' and bot in ('Applebot') and hits > e4xx + e5xx)",
+      "sql select exists (select 1 from app.ai_bot_minutes where minute > now() - interval '7 days' and bot in ('DuckDuckBot', 'DuckAssistBot') and hits > e4xx + e5xx)",
+      "sql select not exists (select 1 from app.ai_bot_minutes where minute > now() - interval '7 days' group by bot having sum(hits) >= 20 and sum(hits - e4xx - e5xx) <= 0)"
+    ]
   },
   {
     "id": "REQ-1183",
@@ -17953,7 +17962,10 @@
     "done_when": "Baseline recorded and citations rise over four weeks.",
     "proof": "web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), supabase/migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers; Dec 23: supabase/migrations/7430_req1188_ai_answers_connector.sql, office-agent/briefs/growth.md (one engine a day), baseline docs/seo/ai-answers-baseline-2026-12-23.md (Claude's web search: 0 of 30). Waits on: a connected browser for ChatGPT, Gemini, Perplexity and Brave AI, then four weeks",
     "test": "web/src/features/accident-help/content.test.ts, supabase/tests/99_req785_crawler_errors.sql section 13",
-    "live_checks": []
+    "live_checks": [
+      "page /accident-help status 200",
+      "sql select exists (select 1 from app.ai_answer_checks where checked_on >= date '2026-12-23')"
+    ]
   },
   {
     "id": "REQ-1189",
