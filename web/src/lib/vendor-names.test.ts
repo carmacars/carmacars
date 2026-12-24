@@ -90,7 +90,7 @@ test('partner docs: no document in the scanned set names another business', () =
 
 // REQ-530: the progress board lists every requirement, and no not-done item lacks a reason. The 21 below had none on Dec 22
 // 2026; the list only shrinks (give the item a Proof line that says why it is not done, then delete its id here).
-const NO_REASON_YET = new Set(['REQ-120', 'REQ-122', 'REQ-125', 'REQ-212', 'REQ-270', 'REQ-291', 'REQ-302', 'REQ-334', 'REQ-526', 'REQ-527', 'REQ-529', 'REQ-538',
+const NO_REASON_YET = new Set(['REQ-120', 'REQ-122', 'REQ-125', 'REQ-270', 'REQ-291', 'REQ-334', 'REQ-526', 'REQ-527', 'REQ-538',
   'REQ-1237']);
 test('progress board: lists every requirement; each not-done item has a reason (REQ-530)', () => {
   const board = JSON.parse(readFileSync(new URL('../generated/requirements-board.json', import.meta.url), 'utf8')) as Array<{ id: string; status: string; reason: string }>;

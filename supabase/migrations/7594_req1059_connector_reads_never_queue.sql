@@ -14,6 +14,7 @@ begin
                   for no key update skip locked);
 end $$;
 revoke all on function app.api_key_touch(uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function app.api_key_touch(uuid, text, jsonb) to service_role;
 
 do $$
 declare
