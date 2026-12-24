@@ -10,6 +10,7 @@ import { onBeaconReply, pageContext, sessionId, setChatOpen, visitorId, type Bea
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { greetingAllowed, greetingWait } from './greeting';
 import { aiWriting } from './ai-writing';
+import { keepClear } from './clear-of';
 import { CHAT, chatStatus, contactAsk, PERSON_TAIL } from './chat-words';
 import { ACCIDENT_HUB } from '@/features/accident-help/content';
 
@@ -164,6 +165,10 @@ export function ChatWidget() {
     return () => clearInterval(t);
   }, [conv, open, poll]);
 
+  // REQ-1317: the folded button and its greeting never cover a control of the page
+  const box = useRef<HTMLDivElement>(null);
+  const folded = !open && (cfg.chat || !!conv || !!bubble);
+  useEffect(() => (folded && box.current ? keepClear(box.current) : undefined), [folded, path]);
   // REQ-1158: an open chat sits above the discount game's bar (live check: the bar covered the contact sheet on a phone)
   useEffect(() => { document.documentElement.toggleAttribute('data-cc-chat', open); return () => document.documentElement.removeAttribute('data-cc-chat'); }, [open]);
   useEffect(() => { setChatOpen(Boolean(conv && conv.status !== 'closed')); }, [conv]);
@@ -263,7 +268,7 @@ export function ChatWidget() {
   const writing = !typing && aiWriting(conv?.status, msgs);
 
   return (
-    <div className="ccw" data-testid="chat-widget">
+    <div className="ccw" data-testid="chat-widget" ref={box}>
       {bubble && !open && !(bubble.kind === 'greeting' && gameOpen) && (
         <div className="ccw-bubble" role="status" data-testid="chat-bubble" data-kind={bubble.kind}>
           <p>{bubble.kind === 'invite' && bubble.from ? <b>{bubble.from} from CarmaCars: </b> : bubble.kind === 'greeting' ? <b className="ccw-bubble__from">CarmaCars</b> : null}{bubble.text}</p>

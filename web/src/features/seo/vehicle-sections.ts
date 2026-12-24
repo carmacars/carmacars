@@ -497,7 +497,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
 /** The payments we take, in a sentence (Program settings: card types and card payments). */
 export function paymentsLine(p: VsExtras['payments']): string | null {
   if (!p || !p.cards) return null;
-  return p.card_types === 'credit' ? 'Pay by credit card, or by debit card with a higher deposit.' : 'Pay by credit, debit or prepaid card.';
+  return p.card_types === 'credit' ? 'Pay by credit card, or by debit card or e-Transfer with a higher deposit.' : 'Pay by credit, debit or prepaid card, or by e-Transfer.';
 }
 
 /** The page's sections in the owner's order: depth.ts's (cars, parking, requirements, ratings, maintenance, issues, related)

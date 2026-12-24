@@ -122,3 +122,38 @@ export function familyGroups<T extends { make: string; model: string; trim?: str
   return [...makes.entries()].sort(([a], [b]) => by(a, b))
     .map(([make, fams]) => ({ make, families: [...fams.entries()].sort(([a], [b]) => by(a, b)).map(([model, count]) => ({ model, count })) }));
 }
+
+/** Models sold only as electric cars: a listing entered as gasoline is shown as electric (a Taycan has no tank). */
+const ELECTRIC_ONLY = /^(taycan|model [3sxy]|cybertruck|id\.4|ioniq [56]|ev6|q4 e-tron|e-tron( gt)?|i4|i7|ix|eq[a-z]+|lyriq|spectre|mustang mach-e|bolt|leaf|ariya)$/i;
+
+/** A misspelt model of a make we keep no list for. */
+const MODEL_SPELLING: Record<string, string> = { HURACON: 'Huracan', HURRICAN: 'Huracan', AVENTADORE: 'Aventador', CULINAN: 'Cullinan', CULLINEN: 'Cullinan' };
+
+/** REQ-1317: the car as a visitor reads it, whatever was typed on the listing: a model written as the make ("Elantra" "N"), a
+ *  model cut in two ("Santa" with the trim "Fe"), one wrong letter ("Huracon"), a make's typo, an electric car entered as
+ *  gasoline. Only what is shown changes: the listing, its address and its code stay as they are. */
+export function carShown<T extends { make: string; model: string; trim?: string | null; model_family?: string | null; fuel?: string | null }>(c: T): T {
+  let make = carMake(c.make), model = clean(c.model), trim = clean(c.trim) || null, fixed = false;
+  const spelt = MODEL_SPELLING[carKey(model)];
+  if (spelt) { model = spelt; fixed = true; }
+  const all = (m: string) => familiesOf(m).flatMap((f) => [f.family, ...f.aliases]);
+  if (!all(make).length) {
+    // the "make" is a model of one make we know
+    const owners = Object.keys(MODEL_FAMILIES).filter((m) => familiesOf(m).some((f) => f.family.length > 3 && carKey(f.family) === carKey(make)));
+    if (owners.length === 1) {
+      const family = familiesOf(owners[0]!).find((f) => carKey(f.family) === carKey(make))!.family;
+      trim = [carKey(model) === carKey(family) ? '' : model, trim].filter(Boolean).join(' ') || null; make = owners[0]!; model = family; fixed = true;
+    }
+  }
+  const names = all(make), known = (m: string) => names.find((n) => carKey(n) === carKey(m));
+  if (names.length && !known(model)) {
+    const [head, ...rest] = (trim ?? '').split(' ');
+    const joined = head ? known(`${model} ${head}`) : undefined;
+    const near = carKey(model).length >= 6 ? names.filter((n) => carKey(n).length >= 6 && oneLetterApart(carKey(n), carKey(model))) : [];
+    if (joined) { model = joined; trim = rest.join(' ') || null; fixed = true; }
+    else if (near.length === 1) { model = near[0]!; fixed = true; }
+  }
+  const fuel = c.fuel === 'gasoline' && ELECTRIC_ONLY.test(model) ? 'electric' : c.fuel;
+  if (!fixed && make === c.make && fuel === c.fuel) return c;
+  return { ...c, make, model, ...(c.trim !== undefined || trim ? { trim } : {}), ...(fixed && c.model_family ? { model_family: carIdentity(make, model, trim).model } : {}), ...(c.fuel !== undefined ? { fuel } : {}) };
+}

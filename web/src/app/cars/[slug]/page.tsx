@@ -16,7 +16,7 @@ import { ServicePromo } from '@/features/services/ServicePromo';
 import { Gallery } from '@/features/car/Gallery';
 import { carFaq, perDayFees } from '@/features/car/faq';
 import { absUrl, breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
-import { getHubLinks, getSeoLinks } from '@/features/seo/data';
+import { getSeoLinks } from '@/features/seo/data';
 import { rpc } from '@/lib/db/repo';
 import { money, FUEL_LABEL } from '@/lib/format';
 import { pickSimilar } from '@/features/seo/steer';
@@ -31,6 +31,7 @@ import { carDepth } from '@/features/seo/car-depth';
 import { DepthSections } from '@/features/seo/Depth';
 import { primaryPhoto } from '@/lib/photo-order';
 import * as CC from '@/features/car/car-copy';
+import { carShown } from '@/features/vin/car-identity';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -50,7 +51,7 @@ async function loadAny(slug: string): Promise<Car | MakePage> {
     if (page.status_code === 301) permanentRedirect(page.redirect);
     notFound();
   }
-  return page;
+  return carShown(page);
 }
 const isMake = (x: Car | MakePage): x is MakePage => (x as MakePage).level === 'make';
 const name = CC.name;
@@ -117,8 +118,6 @@ export default async function CarPage({ params }: Params) {
   ]);
   // REQ-989 (6433): a partner's car shows its owner's rules for renters (only the rules that apply; null for every other car)
   const partner = (await rpc('server_car_partner_facts', { p_vehicle: c.vehicle_id }, { role: 'service_role' }).catch(() => null)) as unknown as { rules: PartnerRules | null } | null;
-  // release 28 (B7): the priority place pages, linked from every car (the cached hub list of 0533: no read of its own)
-  const hubs = await getHubLinks();
   const F = (x: string) => fill(x, t);
   const labels = Object.fromEntries(classes.map((k) => [k.code, k.label]));
   const classText = CC.classText(c.classes, labels);
@@ -148,7 +147,7 @@ export default async function CarPage({ params }: Params) {
   const landing = links.filter((l) => want.has(l.slug));
   // release 35 (M): the car's figures from vehicle_specs (with their sources), the cost to drive 100 km, the maintenance
   // estimate when the cost table has the make and segment, and more links (src/features/seo/depth.ts)
-  const depth = await carDepth(c, similar, hubs.places, landing);
+  const depth = await carDepth(c, similar, landing);
   const faq = [...faq0, ...depth.faq.filter((q) => !faq0.some((x) => key(x.question) === key(q.question)))];
   const url = siteUrl() + c.canonical_path;
   const abs = (p: string) => (/^https?:/.test(photoUrl(p)) ? photoUrl(p) : siteUrl() + photoUrl(p));

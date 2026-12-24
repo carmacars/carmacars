@@ -83,7 +83,7 @@ export function ageWords(c: CarFacts, r: Rules): string | null {
 
 function needs(c: CarFacts, r: Rules): string {
   const items = [ageWords(c, r), 'a G2 or G licence', 'one coverage option: OPCF 27 on your own auto policy, your credit card\'s rental coverage, or the CarmaCars Protection Plan',
-    c.no_credit_card ? null : 'a credit card in your name'].filter(Boolean);
+    c.no_credit_card ? null : 'a credit or debit card in your name, or e-Transfer'].filter(Boolean);
   return `You need: ${items.join('; ')}.`;
 }
 

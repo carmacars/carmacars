@@ -129,7 +129,7 @@ export const EXTRA2: Record<string, Bank> = {
     'Bring the card in your name that paid for the booking.',
     'The payment card and the licence must match the driver\'s name.',
     'At pickup, have your original licence and the payment card ready.',
-    'Debit works on cars marked "no credit card needed"; the others take a credit card.',
+    'Debit works on every car, and so does e-Transfer; the deposit is higher than with a credit card.',
     'Your original licence, not a photo, comes with you to the handover.'
   ],
   'c.need.protect': [
@@ -144,9 +144,9 @@ export const EXTRA2: Record<string, Bank> = {
   'c.need.deposit': [
     'The deposit amount depends on the car and is shown on its page.',
     'We take the deposit shortly before pickup and return it after the car comes back.',
-    'The deposit is never taken when you book; it comes about {{depLead}} before pickup.',
+    'The deposit is never taken when you book; it comes {{depWhen}}.',
     'Each car\'s deposit is listed on its page, so you know it before you ask.',
-    'A deposit is held for every rental, about {{depLead}} before you get the car.',
+    'A deposit is held for every rental, {{depWhen}}.',
     'The deposit is released after the return, once the car is checked.'
   ],
   'c.need.check': [
@@ -342,7 +342,7 @@ export const EXTRA2: Record<string, Bank> = {
     ['t-record', 'Tell us about your record in your request; it helps us answer quickly.'],
     ['t-newdriver', 'A rental is a good way for a new driver to get highway experience on a trip.'],
     ['t-newcomer', 'Bring the licence you have; a person reviews it before we confirm.'],
-    ['t-payment', 'Look for the cars marked "no credit card needed" if you pay by debit.'],
+    ['t-payment', 'Paying by debit? Choose it when you pay. The deposit is higher than with a credit card.'],
     ['t-ev', 'Ask about charging in your request if you are new to electric cars.'],
     ['t-delivery', 'Delivery is priced in your offer, and you choose the address and the time.'],
     ['t-airportterm', 'Send your flight number so we can plan around the arrival time.'],

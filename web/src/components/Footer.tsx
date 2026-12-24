@@ -45,7 +45,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
             <p><Link prefetch={false} className="btn btn--primary" href={FIND_A_CAR.href}>{FIND_A_CAR.label}</Link></p>
             {apps && (apps.ios || apps.android) ? <AppDownload apps={apps} /> : null}
           </div>
-          <nav aria-label="Rent"><h2>Rent</h2><ul>
+          <nav aria-label="Rent" className="footer-rent"><h2>Rent</h2><ul>
             {RENT_HEAD.map((l) => li(l, v))}
             {uses.map((l) => <li key={l.slug}><Link prefetch={false} href={l.path}>{l.name}</Link></li>)}
             {RENT_TAIL.map((l) => li(l, v))}

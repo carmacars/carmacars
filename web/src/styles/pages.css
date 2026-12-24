@@ -128,6 +128,32 @@
   .search__go { min-height: 50px; }
 }
 
+/* REQ-1342 (the owner: "the homepage sections have a height that's just way too high"): the home page's own rhythm. The cars keep
+   their size: they are a share of a photo's width, never of its height here (REQ-1185). */
+.p-home { --section: clamp(2.25rem, 1.6rem + 2.2vw, 3.75rem); }
+.p-home .section--tight { padding-block: calc(var(--section) * 0.8); }
+.p-home .section-head { margin-bottom: var(--s-5); }
+.p-home .fleet-rail { padding-bottom: var(--section); }
+.p-home .rail-progress { margin-top: var(--s-5); }
+.p-home .spec th, .p-home .spec td { padding-block: 0.55rem; }
+.p-home .seq > li { grid-template-columns: 2.5rem 1fr; padding-block: var(--s-4); }
+.p-home .seq > li::before { font-size: 1.75rem; }
+.p-home .seq h3 { font-size: 1.125rem; display: inline; margin-right: var(--s-2); }
+.p-home .seq p { margin-top: 0.3rem; font-size: var(--fs-sm); max-width: 44em; }
+.p-home .seq .seq__who { margin-top: 0; border-bottom: 0; color: var(--text-2); font-weight: 500; }
+.p-home .cover.stack-lg, .p-home .cover ~ .stack-lg { gap: var(--s-4); }
+.p-home .faq summary { padding-block: 0.85rem; }
+@media (max-width: 47.99rem) {
+  .p-home .facts__list > div { padding-block: var(--s-3); }
+  .p-home .answer .lead { font-size: 1rem; }
+  .p-home .owner-band__grid { gap: var(--s-5); }
+  .p-home .owner-band__media { aspect-ratio: 8 / 5; }
+  .p-home .owner-band__media .slot-cars { --py: 0.86; }
+  .p-home .home-uses { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); }
+  .p-home .home-uses > li { flex: none; }
+}
+@media (min-width: 48rem) { .p-home .seq > li { grid-template-columns: 3.5rem 1fr; } }
+
 /* ---------- home: fleet rail ---------- */
 .fleet-rail { padding-bottom: var(--s-8); timeline-scope: --rail; overflow: hidden; }
 .rail { display: flex; gap: var(--s-4); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); padding-inline: var(--gutter); padding-bottom: var(--s-2); scrollbar-width: none; scroll-timeline: --rail x; -webkit-overflow-scrolling: touch; }
@@ -149,7 +175,6 @@
 @media (min-width: 48rem) { .owner-band__grid { grid-template-columns: 5fr 6fr; align-items: center; padding-block: 0; gap: var(--s-7); } .owner-band__media { aspect-ratio: 4 / 3; margin-inline: 0 calc(var(--gutter) * -1); margin-block: 0; } .owner-band__grid > .stack { padding-block: var(--section); } }
 @media (min-width: 90rem) { .owner-band__media { margin-right: calc((100vw - var(--maxw)) / -2); } }
 .reviews { display: grid; gap: var(--s-5); }
-.reviews__empty { border-top: var(--bw) solid var(--black); padding-top: var(--s-5); display: grid; gap: var(--s-3); }
 .reviews__list { display: grid; gap: var(--s-5); }
 .review { border-top: var(--bw) solid var(--black); padding-top: var(--s-4); display: grid; gap: var(--s-3); align-content: start; justify-items: start; }
 .review blockquote p { font-size: 1.0625rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
@@ -516,16 +541,8 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 @media (max-width: 47.99rem) { .band--hero .band__inner { padding-bottom: 56vw; } }
 
 /* ---------- reviews: ours and Google ---------- */
-.reviews__set { display: grid; gap: var(--s-7); }
 .stars { color: var(--black); letter-spacing: 0.08em; font-size: 1rem; line-height: 1; }
-.greviews { display: grid; gap: var(--s-5); }
-.greviews__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-3); border-top: var(--bw) solid var(--black); padding-top: var(--s-4); }
-.greviews__source { font-weight: 600; }
 .glogo { font-family: "Product Sans", Arial, sans-serif; font-weight: 500; }
-.greviews__score { display: flex; align-items: baseline; gap: var(--s-2); }
-.greviews__score b { font-family: var(--font-display); font-size: 1.75rem; letter-spacing: -0.02em; }
-.greviews .reviews__empty { border-top: 0; padding-top: 0; }
-.greviews__foot { border-top: 1px solid var(--grey-200); padding-top: var(--s-3); }
 
 /* the chauffeur service (0093) */
 .ch-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-4); }

@@ -20,6 +20,7 @@ import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity'
 // are free for the whole stretch, with the rental charge from the database.
 import { FLEET as W, SEATS, SORTS, TRANS } from './fleet-copy';
 import { fleetRows, priceRange, type Avail } from './fleet-filter';
+import { colourGroup } from './car-search';
 
 type Props = { cars: ListCar[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null };
 
@@ -73,6 +74,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
   const [trans, setTrans] = useState(() => (TRANS.some(([v]) => v === p.get('trans')) ? p.get('trans')! : 'any'));
   // r50 hotfix2: only the cars a renter with a complete profile can book at once (never a sample car; the database says)
   const [inst, setInst] = useState(p.get('instant') === '1');
+  const [young, setYoung] = useState(p.get('young') === '1');
   // make, model and colour (the owner's request of October 31, 2026): the lists come from the cars on the site
   // r48 AN (3151): one make and one model family per car (car-identity.ts, the database's rule); the trim is a detail on
   // the card, never its own option ("CLA 250" and "CLA-Class", "330i" and "3 Series" are one model)
@@ -89,9 +91,10 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     return carIdentity(mk, m, null).model;
   });
   const famOf = (c: { make: string; model: string; trim?: string | null; model_family?: string | null }) => ({ model: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model });
-  const colourOf = (c: { colour: string | null }) => (c.colour ?? '').trim().replace(/^./, (x) => x.toUpperCase());
+  // REQ-1317: about ten plain colours, not every paint name (31 of them on Dec 24)
+  const colourOf = (c: { colour: string | null }) => colourGroup(c.colour);
   const colours = useMemo(() => [...new Set(cars.map(colourOf).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [cars]);
-  const [col, setCol] = useState<string[]>(() => (p.get('colour') ?? '').split(',').filter((c) => colours.includes(c)));
+  const [col, setCol] = useState<string[]>(() => [...new Set((p.get('colour') ?? '').split(',').map(colourGroup))].filter((c) => colours.includes(c)));
   const modelOk = model && models.includes(model) ? model : '';
   const [max, setMax] = useState(() => { const m = Number(p.get('max')); return m >= minP && m <= maxP ? m : maxP; });
   const [sort, setSort] = useState(() => (SORTS.some(([v]) => v === p.get('sort')) ? p.get('sort')! : 'featured'));
@@ -149,6 +152,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     if (seats !== 'any') q.set('seats', seats);
     if (trans !== 'any') q.set('trans', trans);
     if (inst) q.set('instant', '1');
+    if (young) q.set('young', '1');
     if (make) q.set('make', make);
     if (modelOk) q.set('model', modelOk);
     if (col.length) q.set('colour', col.join(','));
@@ -167,7 +171,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
       if (window.location.pathname + window.location.search !== next) window.history.replaceState(window.history.state, '', next);
     }, 300);
     return () => window.clearTimeout(t);
-  }, [sync, hasDates, dates.from, dates.to, tf, tt, mode, cls, seats, trans, inst, make, modelOk, col, max, sort, maxP, qText, quiz]);
+  }, [sync, hasDates, dates.from, dates.to, tf, tt, mode, cls, seats, trans, inst, young, make, modelOk, col, max, sort, maxP, qText, quiz]);
 
   useEffect(() => { document.documentElement.style.overflow = panel ? 'hidden' : ''; return () => { document.documentElement.style.overflow = ''; }; }, [panel]);
 
@@ -191,9 +195,9 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     return () => { window.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf); };
   }, []);
 
-  const rows = useMemo(() => fleetRows(cars, { cls, seats, trans, inst, make, model: modelOk, col, maxDollars: max, words },
+  const rows = useMemo(() => fleetRows(cars, { cls, seats, trans, inst, young, make, model: modelOk, col, maxDollars: max, words },
     { avail, hasDates, sort, labels, makeOf, familyOf: (c) => famOf(c).model, colourOf, ...(quiz ? { fits: (c: (typeof cars)[number]) => fits(c, quiz), score: (c: (typeof cars)[number]) => score(c, quiz) } : {}) }),
-  [cars, cls, seats, trans, inst, make, modelOk, col, max, avail, hasDates, sort, words, labels, quiz]);
+  [cars, cls, seats, trans, inst, young, make, modelOk, col, max, avail, hasDates, sort, words, labels, quiz]);
 
   const shown = rows.filter((r) => r.ok && (!r.busy || showBooked));
   const free = shown.filter((r) => !r.busy).length;
@@ -203,6 +207,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     ...(seats !== 'any' ? [['seats', W.seatChip(seats)] as [string, string]] : []),
     ...(trans !== 'any' ? [['trans', trans] as [string, string]] : []),
     ...(inst ? [['instant', W.instant] as [string, string]] : []),
+    ...(young ? [['young', W.young] as [string, string]] : []),
     ...(make ? [['make', make] as [string, string]] : []),
     ...(modelOk ? [['model', modelOk] as [string, string]] : []),
     ...col.map((k) => ['col:' + k, k] as [string, string]),
@@ -210,8 +215,8 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     ...(quiz ? [['quiz', quizSummary(quiz)] as [string, string]] : []),
     ...(qText ? [['q', `"${qText}"`] as [string, string]] : [])
   ];
-  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setMake(''); setModel(''); setCol([]); setMax(maxP); setQ(''); setQuiz(null); };
-  const removeChip = (k: string) => { if (k === 'make') { setMake(''); setModel(''); return; } if (k === 'model') { setModel(''); return; } if (k.startsWith('col:')) { setCol(col.filter((c) => c !== k.slice(4))); return; } if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'instant') setInst(false); else if (k === 'q') setQ(''); else if (k === 'quiz') setQuiz(null); else setMax(maxP); };
+  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setYoung(false); setMake(''); setModel(''); setCol([]); setMax(maxP); setQ(''); setQuiz(null); };
+  const removeChip = (k: string) => { if (k === 'make') { setMake(''); setModel(''); return; } if (k === 'model') { setModel(''); return; } if (k.startsWith('col:')) { setCol(col.filter((c) => c !== k.slice(4))); return; } if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'instant') setInst(false); else if (k === 'young') setYoung(false); else if (k === 'q') setQ(''); else if (k === 'quiz') setQuiz(null); else setMax(maxP); };
   const carHref = (slug: string) => {
     if (!hasDates) return `/cars/${slug}`;
     const q = new URLSearchParams({ from: dates.from, to: dates.to, tf, tt });
@@ -265,6 +270,8 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
               </fieldset>
               <div className="filters__group">
                 <label className="check"><input type="checkbox" name="instant" checked={inst} onChange={(e) => setInst(e.target.checked)} data-testid="filter-instant" /><span>{W.instant} <span className="small muted">{W.instantNote}</span></span></label>
+                {/* only when it would narrow the list: today every car takes them */}
+                {(young || cars.some((c) => !c.allows_18_to_20)) && <label className="check"><input type="checkbox" name="young" checked={young} onChange={(e) => setYoung(e.target.checked)} data-testid="filter-young" /><span>{W.young}</span></label>}
               </div>
               <fieldset className="filters__group"><legend>{W.seats}</legend>
                 <div className="seg">{SEATS.map(([v, l]) => <label key={v}><input type="radio" name="seats" value={v} checked={seats === v} onChange={() => setSeats(v)} />{l}</label>)}</div>
@@ -315,7 +322,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
             {hasDates && booked > 0 && !showBooked && <p className="alert"><span>{W.someBooked}</span> <button type="button" className="link" onClick={() => setShowBooked(true)}>{W.showAnyway}</button></p>}
             {loading && <ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div><div className="skeleton sk-title"></div><div className="skeleton sk-line" style={{ width: '40%' }}></div></li>)}</ul>}
             <ul className="fleet-grid" id="fleet-grid" hidden={!shown.length} aria-busy={loading || undefined}>
-              <FleetCards rows={shown.map(({ c, busy, a }) => ({ c, busy, href: carHref(c.slug), price: a ? money(a.rental_charge_cents) : undefined, unit: a ? W.card.days(a.billable_days, money(a.total_cents, { cents: true })) : undefined }))}
+              <FleetCards rows={shown.map(({ c, busy, a }) => ({ c, busy, href: carHref(c.slug), price: a ? money(a.rental_charge_cents) : undefined, unit: a ? W.card.days(a.billable_days, money(a.total_cents, { cents: true })) : sort === 'deposit' ? W.withDeposit(money(c.deposit_cents)) : undefined }))}
                 labels={labels} photosMax={cardPhotoCap(gate)} />
             </ul>
             {!shown.length && (
