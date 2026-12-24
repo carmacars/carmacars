@@ -5093,10 +5093,11 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from app_events where code = 'renter_booking_confirmed' and created_at > now() - interval '30 days')
 
 ### REQ-412 Deposit hold taken on the morning of pickup day
-- Status: in progress
+- Status: done
 - Correction (Dec 23): the hold, its link and staff's hold link skipped every rental over 7 days (an old limit left in 0213, 0261 and 0129). 7418 removes it: a rental of any length gets the hold on the pickup day.
 - Correction 2 (Dec 23): Airwallex refused every hold and charge on a saved card: the card went as payment_consent_id, which our account's older API version does not read. It now goes as payment_consent_reference (the hold, tolls, later charges, extensions). Not done until one hold on a saved card is seen live. The check-in screen asked long rentals to save the card, which Airwallex refuses: it takes the hold now (7433 guide).
 - Proof: supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); supabase/migrations/7418_req412_deposit_hold_long_rentals.sql (any length)
+- Seen live (Dec 24): a pickup-day hold was placed on a saved card at 8:00 am, the set hour, with nobody pressing a button.
 - Test: supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts; web/src/features/field/one-screen.test.ts
 - Asked: Oct 31 (chat turns 2583; date inferred)
 - Owner: "Shouldn't the deposit get taken right now? I feel like deposits should be taken day of, not right on the spot"
@@ -13956,16 +13957,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently." and "Make sure this is done automatically in the future."
 - Rule: on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: "Save a card" on the Money tab is gone (the card processor saves no card without a payment).
 - Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx
+- Seen live (Dec 24): the 8:00 am hold on a saved card was placed by itself. Open: the deposit link with a saved card is shown by the browser test only, no renter has used one live yet.
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
 - Done when: live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')
 
 ### REQ-1292 A field job given to a person by hand stays with them (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 21:13 UTC (Abbas)
 - Owner: "Assign all field staff tasks to" one named field person, and again when a job went to someone else: "I told u" the other one "isn't working" (names left out: public repo).
 - Rule: a field job that Fleet or an Admin gave to a person by hand (or that person took in the app) is not moved to someone else by the hourly routing when the shift ends. It moves when a person changes it, or when that person can no longer work. A job nobody chose by hand still carries over to the next shift.
 - Proof: supabase/migrations/7434_req1292_hand_picked_job_stays.sql
+- Seen live (Dec 24): the jobs given by hand were still with the same person after the shift ended and the hourly step ran.
 - Test: supabase/tests/99_r35t_field_assign_gate.sql
 - Done when: a job given by hand whose shift has ended is still with the same person after the hourly step, live.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7434')
