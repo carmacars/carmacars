@@ -14,13 +14,54 @@ const { withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitleme
 const TEAM = process.env.APP_APPLE_TEAM_ID || 'MU84735TV9';
 const WIDGET_GROUP = `${TEAM}.ca.carmacars.app.widgets`;
 const EXT = 'ExpoWidgetsTarget';
+// REQ-1123: a Live Activity whose widget code is missing says its title and line (ActivityFallback.swift), never an empty box
+const PATCHES = [
+  ['Widgets/WidgetLiveActivity.swift', `      WidgetsDynamicView(name: context.activityID, kind: .liveActivity, node: node)
+    } else {
+      EmptyView()
+    }
+  }
+}
+
+private struct LiveActivityBannerView`, `      WidgetsDynamicView(name: context.activityID, kind: .liveActivity, node: node)
+    } else if nodes.isEmpty {
+      ActivitySectionFallback(sectionName: sectionName, props: context.state.props)
+    }
+  }
+}
+
+private struct LiveActivityBannerView`],
+  ['Widgets/WidgetLiveActivity.swift', `    } else if let node = nodes["banner"] as? [String: Any] {
+      WidgetsDynamicView(name: context.activityID, kind: .liveActivity, node: node)
+    } else {
+      EmptyView()
+    }`, `    } else if let node = nodes["banner"] as? [String: Any] {
+      WidgetsDynamicView(name: context.activityID, kind: .liveActivity, node: node)
+    } else {
+      ActivityFallback(props: context.state.props)
+    }`],
+  ['Widgets/LiveActivityBanner.swift', '      EmptyView()\n', '      ActivityFallback(props: context.state.props)\n'],
+  ['Widgets/Utils.swift', '    return ["banner": createRedBox(message: error.message)]\n', '    return [:]\n']
+];
+function neverEmpty(lib) {
+  fs.copyFileSync(path.join(__dirname, 'ActivityFallback.swift'), path.join(lib, 'Widgets/ActivityFallback.swift'));
+  for (const [f, from, to] of PATCHES) {
+    const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
+    if (s.includes(to) && !s.includes(from)) continue; // done by an earlier prebuild
+    // a new expo-widgets with other code stops the build here instead of shipping a box that can be empty
+    if (s.split(from).length !== 2) throw new Error(`expo-widgets' ${f} changed: update PATCHES in plugins/with-carmacars.js`);
+    fs.writeFileSync(p, s.replace(from, () => to));
+  }
+}
 const withWidgetStorage = (config) => withDangerousMod(withEntitlementsPlist(config, (c) => {
   for (const e of [c.modResults, c.ios?.entitlements]) if (e) delete e['com.apple.security.application-groups'];
   c.modResults['keychain-access-groups'] = [`${TEAM}.${c.ios.bundleIdentifier}`, WIDGET_GROUP];
   return c;
 }), ['ios', (c) => {
   const root = c.modRequest.projectRoot;
-  const file = path.join(path.dirname(require.resolve('expo-widgets/package.json', { paths: [root] })), 'ios/WidgetsStorage.swift');
+  const lib = path.join(path.dirname(require.resolve('expo-widgets/package.json', { paths: [root] })), 'ios');
+  neverEmpty(lib);
+  const file = path.join(lib, 'WidgetsStorage.swift');
   const now = fs.readFileSync(file, 'utf8');
   const names = (s) => [...new Set([...s.matchAll(/static (?:func|var) (\w+)/g)].map((m) => m[1]))].filter((n) => n !== 'query' && n !== 'write' && n !== 'read').sort().join();
   const ours = fs.readFileSync(path.join(__dirname, 'WidgetsStorage.swift'), 'utf8').replace('__KEYCHAIN_GROUP__', WIDGET_GROUP);
