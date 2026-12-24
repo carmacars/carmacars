@@ -40,6 +40,19 @@ export interface SendIo {
 const TRIES = 3;
 const PAUSE = [600, 1800];
 
+/** The file is stored: asks to record it. An answer lost on the way is asked for again with the same ticket (the server records
+ *  one file once), never by sending the file again: that would leave two documents. Null when no answer came. */
+async function confirmSent<C>(io: SendIo, confirm: (ticket: string) => Promise<Reply<C>>, ticket: string, tried: string[]): Promise<Reply<C> | null> {
+  for (let n = 0; n < TRIES; n++) {
+    if (n) await io.wait(PAUSE[n - 1]!);
+    try { return await confirm(ticket); } catch (e) {
+      if (!isNetworkError(e)) throw e;
+      tried.push('no answer to the save');
+    }
+  }
+  return null;
+}
+
 /** Sends the file and returns the link's data and the confirmation. Throws SendError with the sentence to show. */
 export async function sendFileWith<L extends UploadLink, C>(io: SendIo, p: {
   body: Blob; link: () => Promise<Reply<L>>; confirm?: (ticket: string) => Promise<Reply<C>>; onProgress?: (pct: number) => void;
@@ -60,7 +73,11 @@ export async function sendFileWith<L extends UploadLink, C>(io: SendIo, p: {
         ? await io.put(RELAY_PATH, p.body, { 'content-type': l.data.headers['content-type'] ?? 'application/octet-stream', 'x-upload-ticket': l.data.ticket }, p.onProgress ?? (() => undefined), 'POST')
         : await io.put(l.data.url, p.body, l.data.headers, p.onProgress ?? (() => undefined));
       if (!put.ok) { why = put.why; tried.push(`${last ? 'our server' : 'storage'} ${put.status || put.why}`); continue; }
-      const c = p.confirm ? await p.confirm(l.data.ticket) : null;
+      let c: Reply<C> | null = null;
+      if (p.confirm) {
+        c = await confirmSent(io, p.confirm, l.data.ticket, tried);
+        if (!c) { why = io.online() ? 'network' : 'offline'; break; }
+      }
       if (c && !c.ok) {
         if (c.code !== NOT_ARRIVED) throw new SendError('answer', c.message);
         why = 'refused'; tried.push('not in storage'); continue;

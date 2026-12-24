@@ -1,6 +1,6 @@
 import { WIZ } from '@/features/booking/wizard-copy';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
-import { signPayOf, signPayOpen } from '@/features/portal/sign-pay';
+import { DEPOSIT_TITLE, depositOnly, signPayOf, signPayOpen } from '@/features/portal/sign-pay';
 import { TripDoneOnce } from '@/features/loyalty/TripDoneOnce';
 import { DepositReleasedOnce } from '@/features/loyalty/DepositReleasedOnce';
 import { Moment } from '@/features/motion/Moment';
@@ -125,9 +125,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const depOwed = b.status === 'on_rent' && b.booking_type !== 'owner'
     ? ((await rpc('server_my_deposit_pending', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { pending: boolean; amount_cents?: number } | null) : null;
   // hotfix 3650: card payments paused: a deposit still owed is sent by e-Transfer from here (the payment box always shows)
-  const cardState = ['confirmed', 'on_rent', 'returned'].includes(b.status) && b.booking_type !== 'owner' ? await cardPayments() : null;
+  const depositAlone = b.status === 'pending_payment' && depositOnly(signPayOf(b));   // REQ-1313: signed, nothing due for the rental
+  const cardState = (depositAlone || ['confirmed', 'on_rent', 'returned'].includes(b.status)) && b.booking_type !== 'owner' ? await cardPayments() : null;
   const cardOff = !!cardState && !cardOn(cardState);
-  const etDep = cardOff && ['confirmed', 'on_rent'].includes(b.status) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as RenterEtransfer | null) : null;
+  const etDep = cardOff && (depositAlone || ['confirmed', 'on_rent'].includes(b.status)) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   const showEtDep = !!etDep && ((etDep.deposit_method === 'e_transfer' && etDep.deposit_cents > 0) || !!etDep.open);
   // the licence first (0130): from the request until it is on file
   const licMissing = ['requested', 'offered', 'pending_payment'].includes(b.status) ? renterMissing(await licenceState(b.id, user.id)) : null;
@@ -220,7 +221,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {b.status === 'requested' && <RequestNotice testId="portal-request-notice" />}
       {checkin?.on && <CheckinCard s={checkin} number={b.booking_number} />}
 
-      {showEtDep && etDep && <EtransferPay s={etDep} title="Send the deposit by e-Transfer" />}
+      {showEtDep && etDep && <EtransferPay s={etDep} title={DEPOSIT_TITLE} />}
       {depOwed?.pending && !showEtDep && (
         <section className="pu-panel pu-panel--next" aria-labelledby="pt-dep" data-testid="renter-deposit-owed" data-guide="renter-deposit-owed"><h2 className="pu-title" id="pt-dep">Deposit still owed: {money(Number(depOwed.amount_cents ?? b.deposit_cents ?? 0), { cents: true })}</h2>
           <p>The deposit hold is not placed yet. It is a hold on your card, not a charge. Tap the link we send by text or email to place it, or call us{phone ? ` at ${phone}` : ''}.</p></section>

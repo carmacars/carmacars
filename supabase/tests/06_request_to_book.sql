@@ -420,7 +420,26 @@ update bookings set bill_to = 'insurer', insurer_id = (select id from insurers w
 set local session_replication_role = origin;
 select app.confirm_free_booking(test.b('T')), app.confirm_free_booking(test.b('T'));
 select test.rq_need() || '/' || (select count(*) from tasks where booking_id = test.b('T') and task_type = 'confirm_offline_booking') || '/' || test.st('T') as need_none \gset
+create function test.rq_can() returns text language sql as $$ select app.booking_money(test.id('rq_cs'), jsonb_build_object('booking', test.b('T'))) ->> 'can_confirm' $$;
+create function test.rq_try() returns text language sql as $$ select coalesce(r ->> 'reason', r ->> 'status') from (select app.confirm_offline_booking(test.id('rq_cs'), test.b('T'), false) r) x $$;
+select app.set_blocks_calendar(test.b('T'), false, test.id('rq_cs'), 'the car is taken on these dates in this test');
+set local session_replication_role = replica;
+insert into payment_requests (booking_id, kind, covers, amount_cents, token_sha256, channel, expires_at) values (test.b('T'), 'charge', 'rental', 100, repeat('7', 64), 'email', now() + interval '1 day');
+select test.rq_can() || '/' || test.rq_try() as can_open \gset
+update payment_requests set expires_at = now() - interval '1 minute' where booking_id = test.b('T');
+update rental_agreements set status = 'open', renter_signed_at = null where booking_id = test.b('T');
+select test.rq_can() || '/' || test.rq_try() as can_unsigned \gset
+update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.b('T');
+update bookings set insurer_share_cents = insurer_share_cents - 100 where id = test.b('T');
+select test.rq_can() || '/' || (test.rq_try() like '%still open: record the payment first') as can_owed \gset
+update bookings set insurer_share_cents = insurer_share_cents + 100 where id = test.b('T');
+set local session_replication_role = origin;
+select test.rq_can() || '/' || test.rq_try() as can_ready \gset
 rollback;
+select test.eq('SW nothing due and signed: staff can confirm it', :'can_ready', 'true/confirmed');
+select test.eq('SW money due: it still cannot be confirmed', :'can_owed', 'false/true');
+select test.eq('SW nothing due, but not signed or a payment request open: not yet', :'can_unsigned' || ' ' || :'can_open',
+  'false/Nothing is due, but the agreement is not signed yet or a payment request is still open false/Nothing is due, but the agreement is not signed yet or a payment request is still open');
 select test.eq('SW nothing due: paying is done, one To do asks staff to confirm, the booking waits', :'need_none', 'done/1/pending_payment');
 select test.rq_pay('T'); select test.rq_card('T');
 select test.throws('SW confirming a booking that overlaps a confirmed one is refused by the database',

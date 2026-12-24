@@ -10,7 +10,7 @@ import { nextAction, splitActions, stageSummary, stages, todos } from '@/feature
 import { stageMilestones } from '@/features/portal/stage-hints';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
-import { signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
+import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
 import { mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
 import { carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { placeText, priceLabel } from '@/features/portal/Blocks';
@@ -182,9 +182,10 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const balance = open(['confirmed', 'on_rent', 'returned']) ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
   const balanceDue = balance && balance.balance_cents > 0 ? balance.balance_cents : 0;
   const depOwed = b.status === 'on_rent' && b.booking_type !== 'owner' ? ((await rpc('server_my_deposit_pending', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { pending: boolean; amount_cents?: number } | null) : null;
-  const cardState = open(['confirmed', 'on_rent', 'returned']) && b.booking_type !== 'owner' ? await cardPayments() : null;
+  const depositAlone = b.status === 'pending_payment' && depositOnly(signPayOf(b));   // REQ-1313, as on the site
+  const cardState = (depositAlone || open(['confirmed', 'on_rent', 'returned'])) && b.booking_type !== 'owner' ? await cardPayments() : null;
   const cardOff = !!cardState && !cardOn(cardState);
-  const etDep = cardOff && open(['confirmed', 'on_rent']) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
+  const etDep = cardOff && (depositAlone || open(['confirmed', 'on_rent'])) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   const showEtDep = !!etDep && ((etDep.deposit_method === 'e_transfer' && etDep.deposit_cents > 0) || !!etDep.open);
   const licMissing = open(['requested', 'offered', 'pending_payment']) ? renterMissing(await licenceState(b.id, user.id)) : null;
   const rd = await renterDetails(b, user.id);

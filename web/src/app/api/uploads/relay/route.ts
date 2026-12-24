@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { storage } from '@/integrations/storage';
 import type { Bucket } from '@/integrations/storage/types';
+import { capped } from '@/lib/capped-body';
 import { imageSniff, isPdf } from '@/lib/file-sniff';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { currentUser } from '@/server/portal/data';
@@ -24,8 +25,9 @@ export async function POST(req: Request) {
   const user = await currentUser();
   if (!user || user.id !== t.u) return no(403, 'Not permitted.');
   if (Number(req.headers.get('content-length') ?? 0) > MAX) return no(413, 'The file must be under 15 MB.');
-  const bytes = new Uint8Array(await req.arrayBuffer());
-  if (!bytes.byteLength || bytes.byteLength > MAX) return no(413, 'The file must be under 15 MB.');
+  // a request may give no length: the read itself stops past the limit
+  const bytes = await capped(req, MAX);
+  if (!bytes?.byteLength) return no(413, 'The file must be under 15 MB.');
   const s = imageSniff(bytes);
   if (t.ct !== (s.jpg ? 'image/jpeg' : s.png ? 'image/png' : isPdf(bytes) ? 'application/pdf' : '')) return no(400, 'That file is not a photo or PDF we can read.');
   try { await (await storage()).put(t.bucket ?? 'documents', t.key, bytes, t.ct); } catch (e) {

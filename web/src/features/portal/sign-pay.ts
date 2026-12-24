@@ -66,6 +66,19 @@ export function signPayWords(s: SignPay): SignPayWords | null {
   }
 }
 
+/** REQ-1313: nothing is due for the rental and the agreement is signed: only the refundable deposit can still be sent. */
+export const depositOnly = (s: SignPay): boolean => s.step === 'pay' && !s.pay_after;
+type DepositSend = { deposit_method: string; deposit_cents: number; open: { covers: string } | null };
+/** Then the e-Transfer box (amount, email, screenshot) stays, for the deposit alone, until the deposit is in. */
+export const depositBox = <T extends DepositSend>(s: SignPay, et: T | null | undefined): T | null =>
+  depositOnly(s) && et && ((et.deposit_method === 'e_transfer' && et.deposit_cents > 0) || et.open) ? et : null;
+export const DEPOSIT_TITLE = 'Send the deposit by e-Transfer';
+/** What is left with that box on the page. */
+export function depositWords(et: DepositSend): SignPayWords {
+  return et.open ? { title: 'We have your e-Transfer', left: 'Your agreement is signed and we have your screenshot. We email you as soon as the money is in the bank.', cta: 'See the details' }
+    : { title: 'Send the deposit', left: `Your agreement is signed and nothing is due for the rental. Send the refundable deposit of ${dollars(et.deposit_cents)} by e-Transfer.`, cta: 'Send the deposit' };
+}
+
 /** REQ-1313: the renter sent the rental by e-Transfer and uploaded the screenshot: we check the bank, they never read "pay" again. */
 export function etransferSent(s: SignPay, et: { open: { covers: string } | null } | null | undefined): SignPayWords | null {
   return s.step === 'pay' && et?.open && et.open.covers !== 'deposit'

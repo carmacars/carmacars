@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NOT_ARRIVED, sendFailure, sendFileWith, type SendError, type SendIo } from './send-file.ts';
+import { capped } from '../../lib/capped-body.ts';
 import type { PutResult } from './put-progress.ts';
 
 const FILES = ['features/field/Checklist.tsx', 'features/field/JobChecklist.tsx', 'features/field/FieldReport.tsx', 'features/checkins/Checklist.tsx',
@@ -56,6 +57,25 @@ test('REQ-1312: every try failed: the reason, logged for us unless the phone is 
   assert.deepEqual([off.r, off.puts, off.said], ['offline', [], []]);
   assert.equal((await tryAll([], { confirm: [{ ok: false, message: 'This is not an image.' }] })).puts.length, 1);
   for (const w of ['offline', 'network', 'timeout', 'refused'] as const) assert.match(sendFailure(w), /Send again/);
+});
+test('REQ-1312: the answer to the save is lost: the same ticket is asked again, the file is never sent twice', async () => {
+  const run = async (lost: number) => {
+    let puts = 0, links = 0, left = lost; const asked: string[] = [];
+    const io: SendIo = { put: async () => { puts++; return { ok: true }; }, online: () => true, wait: async () => undefined, report: () => undefined };
+    const r = await sendFileWith(io, { body: new Blob(['x']), link: async () => ({ ok: true, data: { url: '/s', headers: {}, ticket: `t${++links}` } }),
+      confirm: async (t) => { asked.push(t); if (left-- > 0) throw new TypeError('Load failed'); return { ok: true, data: 'saved' }; } }).then((x) => x.confirmed, (e: SendError) => e.why);
+    return { r, puts, asked };
+  };
+  assert.deepEqual(await run(1), { r: 'saved', puts: 1, asked: ['t1', 't1'] });
+  assert.deepEqual(await run(9), { r: 'network', puts: 1, asked: ['t1', 't1', 't1'] });
+});
+test('REQ-1312: our own server reads a file with no stated length only up to its limit', async () => {
+  let pulled = 0;
+  const endless = () => new ReadableStream<Uint8Array>({ pull(c) { pulled++; c.enqueue(new Uint8Array(10)); } }, { highWaterMark: 0 });
+  assert.equal(await capped({ body: endless() as never }, 35), null);
+  assert.equal(pulled, 4);
+  assert.equal((await capped(new Response(new Uint8Array(35)) as never, 35))?.byteLength, 35);
+  assert.match(src('app/api/uploads/relay/route.ts'), /await capped\(req, MAX\)/);
 });
 test('REQ-1312: storage never sees the site cookies: over 8 KB of them it refused every upload of that browser', () => {
   const caddy = readFileSync(new URL('../../../../infra/vps/web/site.caddy', import.meta.url), 'utf8');

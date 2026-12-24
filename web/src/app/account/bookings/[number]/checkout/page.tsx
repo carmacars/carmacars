@@ -17,7 +17,7 @@ import { ReceiptEmail } from '@/features/portal/ReceiptEmail';
 import { CompleteDetails } from '@/features/portal/CompleteDetails';
 import { StepHeader } from '@/features/portal/trip';
 import { sentence } from '@/features/portal/now';
-import { etransferSent, payBoxPlan, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
+import { DEPOSIT_TITLE, depositBox, depositOnly, depositWords, etransferSent, payBoxPlan, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
 import { myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
 import { blocksFor, openAgreement, unsignedBundle } from '@/server/portal/agreement';
 import { keyTerms, loadBundle } from '@/server/agreements/bundle';
@@ -76,6 +76,8 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const partnerMissing = b.agreement?.status === 'open' ? await partnersMissing(b.id).catch(() => [] as string[]) : [];
   const signing = s.step === 'sign' && b.agreement?.status === 'open';
   const paying = s.step === 'pay' && s.pay_after;
+  // REQ-1313: nothing due for the rental: the deposit alone may still go by e-Transfer
+  const sends = paying || depositOnly(s);
   // hotfix 3420 (the owner, Nov 23: "make paying and booking easier, never harder"): the licence and the insurance pages
   // are checked before pickup, never before paying. What is still to send is a short list beside the card.
   const beforePickup = s.step === 'pay' && !va ? await docsBeforePickup(b.id, user) : [];
@@ -84,15 +86,16 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // still to take by card becomes an e-Transfer deposit first
   const card = await cardPayments();
   const cardOff = !cardOn(card);
-  if (cardOff && paying && !va) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
+  if (cardOff && sends && !va) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   // 5350 (REQ-127): paying by e-Transfer emails the renter the request (the exact amount, the e-Transfer email, the booking
   // number as the message) once per amount; the booking waits for it
-  if (cardOff && paying && !va) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
-  const etAll = s.pay_after ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
+  if (cardOff && sends && !va) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  const etAll = s.pay_after || sends ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   // REQ-1107: the renter's choice of credit card, debit card or e-Transfer; the box below follows it
   const choice = paying && !va ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
   // card payments on: the e-Transfer box once the renter chose it (or staff set e-Transfer), else the card form
   const et = cardOff || etAll?.request || choice?.choice === 'e_transfer' ? etAll : null;
+  const deposit = depositBox(s, et);
   const [bundle, photos, rd, gate, debitOk, debitDeposit, offline, depState, tips] = await Promise.all([
     signing ? loadBundle(b.id, user.id) : Promise.resolve(null), myTripPhotos(user), renterDetails(b, user.id),
     paying ? accountGate(user.id, 'pay') : Promise.resolve(null),
@@ -112,7 +115,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const signStop = detailsMissing.length > 0 && !va ? await renterSignStop(b, user.id) : detailsMissing;
   s = signPayOf(b);
   const { notices } = payBoxPlan({ detailsMissing: detailsMissing.length, gate });
-  const words = etransferSent(s, etAll) ?? signPayWords(s);
+  const words = deposit ? depositWords(deposit) : etransferSent(s, etAll) ?? signPayWords(s);
   const steps = signPaySteps(s);
   const facts = bundle?.f;
   const r = facts?.renter;
@@ -259,6 +262,11 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                 </aside>
               </div>
             )}
+        </section>
+      )}
+      {deposit && (
+        <section className="stack sp-section" id="pay" aria-label="The deposit" data-testid="sign-pay-deposit">
+          <EtransferPay s={deposit} title={DEPOSIT_TITLE} />
         </section>
       )}
       {tips && <TipPicker number={b.booking_number} options={tips} source="checkout" />}
