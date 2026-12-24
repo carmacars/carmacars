@@ -11677,6 +11677,6 @@
   "asked": "Dec 24 2026 20:45 and 21:01 UTC (Abbas)",
   "done_when": "on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.",
   "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/payment-account-provider.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; migrations/7458_req1309_invoice_pay_trouble.sql",
-  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)"
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (step 4: a chauffeur client pays the invoice link by card)"
  }
 ]

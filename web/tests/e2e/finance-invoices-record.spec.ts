@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, db, noOverflow } from './helpers';
 
@@ -6,6 +6,7 @@ import { acceptCookies, db, noOverflow } from './helpers';
 //   1. An Admin opens Finance > Invoices: the booking, owner and insurer sections, New owner invoice, and a booking number opens its booking,
 //      whose title shows the deposit chip.
 //   2. Record a payment: cash on that booking with initials; the result names the booking.
+//   4. (REQ-1309) A chauffeur client pays the invoice link by card on a phone: declined once, then paid, recorded and confirmed.
 //   3. A Finance VA sees the same tab with the lists and no New owner invoice button.
 const PW = 'correct horse battery';
 type Sql = ReturnType<typeof db>;
@@ -57,7 +58,7 @@ async function confirmedUnpaid(sql: Sql, renter: { id: string; email: string }) 
 }
 
 test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then the Finance role', async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const sql = db();
   await sql`truncate app.rate_limit_hits`;
   const admin = await mkUser(sql, 'admin');
@@ -107,16 +108,15 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   await expect(p2.getByTestId('invoices-new-owner')).toHaveCount(0);
   await noOverflow(p2);
   await ctx2.close();
+
+  // 4. a chauffeur client pays the invoice link by card
+  await chauffeurClientPays(browser, sql, admin);
   await sql.end();
 });
 
 // REQ-1309 (Abbas Dec 24): a chauffeur client pays the invoice link by card: a declined card says so and can be tried again, the
 // payment is recorded, the booking is confirmed, and opening the link again shows it paid.
-test('A chauffeur client pays the invoice link by card on a phone', async ({ browser }) => {
-  test.setTimeout(120_000);
-  const sql = db();
-  await sql`truncate app.rate_limit_hits`;
-  const admin = await mkUser(sql, 'admin');
+async function chauffeurClientPays(browser: Browser, sql: Sql, admin: { id: string }) {
   const slug = `e2e-chauffeur-${tag()}`;
   await sql`insert into chauffeur_vehicles (name, slug, kind, passengers, sheet_2h_cents, sheet_3plus_cents) values (${slug}, ${slug}, 'chauffeur_only', 4, 60000, 50000)`;
   const p = { vehicle: slug, name: 'Wedding Client', email: `${slug}@example.test`, date: '2027-06-12', start_time: '12:00', pickup_address: '1 Test Road, Vaughan', amount_cents: 100000, due_on: '2027-06-10' };
@@ -147,5 +147,4 @@ test('A chauffeur client pays the invoice link by card on a phone', async ({ bro
     from chauffeur_requests c join partner_invoices i on i.id = c.invoice_id where c.reference = ${v.reference}`;
   expect(row).toMatchObject({ status: 'confirmed', paid: 113000, n: 1 });
   await ctx.close();
-  await sql.end();
-});
+}
