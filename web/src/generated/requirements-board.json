@@ -8956,7 +8956,7 @@
   "status": "in progress",
   "asked": "Dec 9 2026 04:49 UTC",
   "done_when": "scheduled runs stop failing.",
-  "reason": "Dec 23, audits run 51334282275 on the live 4z57: all 10 crawl, link and SEO jobs clean; the one red job was a car page's first byte (321 ms against 200), a limit taken from a local measurement, now 400 from three live ones (docs/perf/response-budget.json). Earlier, audits run ...",
+  "reason": "main's fix is merged (PR 57, Dec 23 16:46Z) and every on-live run since then is green (51385858532, 51400717997, 51416644224, 51486118258; academy videos green too). Dec 23, audits run 51334282275 on the live 4z57: all 10 crawl, link and SEO jobs clean; the one red job was a c...",
   "test": "web/tests/lint/component-rules.mjs (dialog-in-p)"
  },
  {
