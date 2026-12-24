@@ -8407,7 +8407,7 @@
   "asked": "Dec 12 2026 01:17 and 01:18 UTC",
   "done_when": "renter, Sales, CS, Finance, Fleet, field, owner, investor and partner screens follow the app look, a tap test presses every button on every screen without an error, and the pull shows the red band with a different car each time on the app and the website; scripts/layout-check.mjs lists 0 problems for every portal at 393 px, and a fresh-eyes screenshot review of every screen against Apple's design and App Review rules finds nothing open.",
   "reason": "apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /...",
-  "test": "apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)"
+  "test": "apps/carmacars-native/src/logic/get-form.test.ts; apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)"
  },
  {
   "id": "REQ-1011",
@@ -10216,8 +10216,8 @@
   "status": "in progress",
   "asked": "Dec 12 2026 20:51 UTC (Abbas, via the coordinator)",
   "done_when": "the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.",
-  "reason": "web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets)",
-  "test": "web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)"
+  "reason": "web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets). Dec 23: every store build up to 1.0.31 was signed without the ...",
+  "test": "web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day); apps/carmacars-native/src/logic/app.test.ts (shared keychain group, starting words)"
  },
  {
   "id": "REQ-1132",
@@ -11307,7 +11307,7 @@
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a tap test pulls every app screen.",
   "reason": "apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/o...",
-  "test": ""
+  "test": "apps/carmacars-native/scripts/crash-test.mjs with --pull 1 (pulls every screen it opens and lists the ones that read nothing again)"
  },
  {
   "id": "REQ-1252",
@@ -11316,8 +11316,8 @@
   "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "going back and tapping again leaves the cutout in place.",
-  "reason": "apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); built, not yet live",
-  "test": ""
+  "reason": "apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); Dec 23: tapped, back, tapped again 3 times, only the car moves and it starts from the same place; in TestFlight 1.0.32; done once its...",
+  "test": "apps/carmacars-native/scripts/drive-test.mjs (tap a card, back, tap again; the photo behind never moves)"
  },
  {
   "id": "REQ-1253",
