@@ -8,6 +8,7 @@ import { WhenField } from '@/ui/inputs';
 import { VoiceFillAs } from '@/ui/speak';
 import { expenseFinds, spokenExpense } from '@/shared';
 import type { ClientComp } from '../types';
+import { LongPick } from '../money/parts';
 import { Status, Switch, Why, askVision, centsOf, dollars, pickPics, useCall, type Pic, type Say } from './_ui';
 import { mergeReads, money, normalizeReceipt, torontoToday, type ReceiptRead } from './web';
 
@@ -103,11 +104,8 @@ export const ExpenseCapture: ClientComp = ({ ctx: screen }) => {
       <Field label="HST ($)" value={f.tax} onChangeText={(v) => set('tax', v)} keyboardType="decimal-pad" testID="expense-tax" />
       <WhenField label="Date on the receipt" mode="date" value={f.date} onChange={(v) => set('date', v)} testID="expense-date" />
       <Field label="Shop or vendor" value={f.vendor} maxLength={160} onChangeText={(v) => set('vendor', v)} testID="expense-vendor" />
-      <Text style={[type.label, { marginBottom: space.xs }]}>Category</Text>
-      <Wrap style={{ marginBottom: space.md }}>{ctx?.categories.map((c) => <Chip key={c.code} label={c.label} on={f.category === c.code} onPress={() => set('category', c.code)} testID={`expense-category-${c.code}`} />)}</Wrap>
-      <Text style={[type.label, { marginBottom: space.xs }]}>Car</Text>
-      <Wrap style={{ marginBottom: space.md }}><Chip label="No car" on={!f.car} onPress={() => set('car', '')} testID="expense-car" />
-        {ctx?.cars.map((c) => <Chip key={c.id} label={[c.name, c.plate].filter(Boolean).join(', ')} on={f.car === c.id} onPress={() => set('car', c.id)} />)}</Wrap>
+      <LongPick label="Category" value={f.category} options={(ctx?.categories ?? []).map((c) => [c.code, c.label] as const)} onChange={(v) => set('category', v)} testID="expense-category" />
+      <LongPick label="Car" value={f.car} options={[['', 'No car'] as const, ...(ctx?.cars ?? []).map((c) => [c.id, [c.name, c.plate].filter(Boolean).join(', ')] as const)]} onChange={(v) => set('car', v)} testID="expense-car" />
       <Text style={[type.label, { marginBottom: space.xs }]}>Who pays</Text>
       <Wrap style={{ marginBottom: space.md }}>
         <Chip label={car?.owner_pays ? `${car.owner_name ?? 'The owner'}: next statement` : 'The car\'s owner'} on={f.payer === 'owner'} onPress={() => { if (car?.owner_pays) set('payer', 'owner'); }} testID="expense-payer-owner" />
