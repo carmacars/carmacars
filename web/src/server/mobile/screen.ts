@@ -267,7 +267,7 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   const Page = mod.default as (p: { params: Promise<Record<string, string | string[]>>; searchParams: Promise<typeof sp> }) => ReactNode | Promise<ReactNode>;
   const params = Promise.resolve(m.params);
   // the page inside its portal's frames (layout.tsx), as the site sends it: the frame's gates, cards and menu come too.
-  // The page sits in a <cc-page> element; the frame's menu rail (.ad__rail) is taken out as the screen's menu.
+  // The page sits in a <cc-page> element; the frame's menu rail (.adm__rail) is taken out as the screen's menu.
   const frames = Object.keys(SCREEN_LAYOUTS).filter((k) => m.key === k || m.key.startsWith(k + '/')).sort((a, b) => b.length - a.length);
   try {
     // inside the try: a plain (not async) page that calls redirect() throws as it is called (/admin/marketing, /admin/staff)
@@ -277,7 +277,7 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
     // REQ-1039 (Dec 12): a portal's refusal page (NoAccess: "This area is for ...", the signed-in email) is a dead end in
     // the app: it answers 403 and the app sends the person to their own home instead
     if (takeOut([...all], (n) => n.t === 'el' && n.a?.['data-testid'] === 'no-access')) return { path, title, status: 403, nodes: [] };
-    const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)ad__rail(\s|$)/.test(n.a.className));
+    const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)adm__rail(\s|$)/.test(n.a.className));
     return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
   } catch (e) {
     const sig = nextSignal(e);

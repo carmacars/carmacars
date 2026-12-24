@@ -31,12 +31,12 @@ export function WinterTireCard({ booking, addons, insurer }: { booking: string; 
   return (
     <div className="stack" data-testid="winter-tire-card">
       <p className="small">{now ? <>Winter tires on this rental: <b>{money(now.unit_price_cents, { cents: true })} a day</b>{now.amount_cents != null ? <>, {money(now.amount_cents, { cents: true })} for the rental</> : null}.</> : 'No winter tires on this rental.'}{insurer ? ' Billed to the insurer with the rental.' : ''}</p>
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="wt-rate">Rate a day ($, 0 removes them)</label>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="wt-rate">Rate a day ($, 0 removes them)</label>
           <input className="input" id="wt-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} disabled={pending} data-testid="winter-rate" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="wt-cap">Cap for the rental ($, optional)</label>
+        <div className="field adm-field"><label className="label" htmlFor="wt-cap">Cap for the rental ($, optional)</label>
           <input className="input" id="wt-cap" inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} disabled={pending} /></div>
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor="wt-why">Why</label>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="wt-why">Why</label>
           <input className="input" id="wt-why" value={reason} onChange={(e) => setReason(e.target.value)} disabled={pending} data-testid="winter-reason" /></div>
       </div>
       <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending || !!why} onClick={save} aria-describedby="why-winter" data-testid="winter-save">{pending ? 'Saving' : 'Save the winter tire fee'}</button>

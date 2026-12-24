@@ -22,22 +22,22 @@ const dayWords = () => new Intl.DateTimeFormat('en-CA', { weekday: 'long', month
 
 export function TodayBoard({ name, lead, tiles, actions }: { name: string | null; lead: ReactNode; tiles: BoardTile[]; actions?: ReactNode }) {
   return (
-    <section className="ad-today" aria-labelledby="today-h" data-testid="today-board">
-      <div className="ad-today__head">
-        <div className="ad-today__text">
-          <p className="ad-today__day">{dayWords()} <span aria-hidden="true">/</span> {greeting(name)}</p>
-          <h1 className="ad-today__title" id="today-h">To do</h1>
-          <p className="ad-today__lead" data-testid="today-lead">{lead}</p>
+    <section className="adm-today" aria-labelledby="today-h" data-testid="today-board">
+      <div className="adm-today__head">
+        <div className="adm-today__text">
+          <p className="adm-today__day">{dayWords()} <span aria-hidden="true">/</span> {greeting(name)}</p>
+          <h1 className="adm-today__title" id="today-h">To do</h1>
+          <p className="adm-today__lead" data-testid="today-lead">{lead}</p>
         </div>
-        {actions && <div className="ad-today__actions">{actions}</div>}
+        {actions && <div className="adm-today__actions">{actions}</div>}
       </div>
-      <ul className="ad-board" aria-label="Today in numbers">
+      <ul className="adm-board" aria-label="Today in numbers">
         {tiles.map((t) => (
           <li key={t.key}>
-            <Link prefetch={false} href={t.href} className={`ad-board__tile${t.urgent ? ' is-urgent' : ''}${t.count === 0 ? ' is-zero' : ''}`} data-testid={`today-tile-${t.key}`}>
-              <span className="ad-board__top"><span className="ad-board__icon"><PuIcon name={t.icon} /></span><span className="ad-board__label">{t.label}</span></span>
-              <b className="ad-board__count">{t.count}</b>
-              <span className="ad-board__note">{t.urgent ? <span className="vh">Needs you: </span> : null}{t.wait ? <LiveWait minutes={t.wait.minutes} target={t.wait.target} prefix="Oldest " /> : t.note}</span>
+            <Link prefetch={false} href={t.href} className={`adm-board__tile${t.urgent ? ' is-urgent' : ''}${t.count === 0 ? ' is-zero' : ''}`} data-testid={`today-tile-${t.key}`}>
+              <span className="adm-board__top"><span className="adm-board__icon"><PuIcon name={t.icon} /></span><span className="adm-board__label">{t.label}</span></span>
+              <b className="adm-board__count">{t.count}</b>
+              <span className="adm-board__note">{t.urgent ? <span className="vh">Needs you: </span> : null}{t.wait ? <LiveWait minutes={t.wait.minutes} target={t.wait.target} prefix="Oldest " /> : t.note}</span>
             </Link>
           </li>
         ))}

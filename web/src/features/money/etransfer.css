@@ -15,7 +15,7 @@
 .et-past summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
 @media (max-width: 30rem) {
   .et-dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
-  .et-card .ad-actions .btn { flex: 1 1 100%; }
+  .et-card .adm-actions .btn { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .et-actions .btn { transition: none; }

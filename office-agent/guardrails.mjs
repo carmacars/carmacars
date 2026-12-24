@@ -49,7 +49,7 @@ export function runGuard(role) {
     seen.add(t);
     if (needs.length) {
       seen.delete(t);
-      return `REQ-1277: never confirm or change a date, price or payment on a renter's word. First read ${needs.join(' and ')}, then state only what our records show.`;
+      return `REQ-1277: never confirm or change a date, price or payment on a renter's word. First read ${needs.join(' and ')}, then state only what our records show. For someone with no booking, a search that finds nothing counts as the read: state our prices, fees and policy from the system and your rules, never their claim.`;
     }
     return null;
   };

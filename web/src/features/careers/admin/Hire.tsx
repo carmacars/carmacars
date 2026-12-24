@@ -122,7 +122,7 @@ export function HireStatusCard({ id, status, approval = null, onChange }: { id: 
       <ol className="stack" aria-label="Steps for this person" data-testid="hire-checklist">
         {list.items.map((i, n) => (
           <li key={i.key} data-testid={`hire-check-${i.key}`} data-state={i.state}>
-            <span><span className="ad-b" data-status={i.state}>{STEP_WORDS[i.state]}</span> <b>{n + 1}. {i.label}</b></span>{' '}
+            <span><span className="adm-b" data-status={i.state}>{STEP_WORDS[i.state]}</span> <b>{n + 1}. {i.label}</b></span>{' '}
             <span className="small muted">{i.detail}</span>
           </li>))}
       </ol>
@@ -133,7 +133,7 @@ export function HireStatusCard({ id, status, approval = null, onChange }: { id: 
       <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
         {steps.map((s) => (
           <li key={s.key} className="stack" data-testid={`hire-step-${s.key}`} data-state={s.state}>
-            <span><span className="ad-b" data-status={s.state}>{STEP_WORDS[s.state]}</span> <b>{s.label}</b></span>
+            <span><span className="adm-b" data-status={s.state}>{STEP_WORDS[s.state]}</span> <b>{s.label}</b></span>
             <span className="small muted">{s.detail}</span>
             {s.key === 'agreement' && s.state === 'todo' && <button type="button" className="btn btn--ghost btn--sm" onClick={again} disabled={busy} data-testid="hire-send-agreement">Send the agreement</button>}
             {s.key === 'pay' && s.verify && s.payout_id && <span className="row">

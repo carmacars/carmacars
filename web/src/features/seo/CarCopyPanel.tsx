@@ -51,7 +51,7 @@ export function CarCopyPanel({ d, slug }: { d: CarCopyData | null; slug?: string
     : 'Being written now.';
   const copy = d.copy ?? {};
   return (
-    <section className="pt-card ad-card" aria-labelledby="cc-h" data-testid="car-copy">
+    <section className="pt-card adm-card" aria-labelledby="cc-h" data-testid="car-copy">
       <h2 className="d4" id="cc-h">Copy (written automatically)</h2>
       <p className="small" data-testid="car-copy-status" data-status={d.status ?? 'none'} data-source={d.source ?? 'none'}>{status}</p>
       {!d.up_to_date && d.eligible && <p className="small muted">The car&apos;s facts changed since this text was written; a new version is on its way.</p>}
@@ -60,11 +60,11 @@ export function CarCopyPanel({ d, slug }: { d: CarCopyData | null; slug?: string
         const locked = d.locked.includes(f);
         return (
           <div key={f} className="cc-field" data-testid={`cc-${f}`} data-locked={locked ? 'yes' : 'no'}>
-            <dt><b>{CAR_FIELD_LABEL[f]}</b>{locked && <span className="ad-b ad-b--light"> Locked: kept by every rewrite</span>}</dt>
+            <dt><b>{CAR_FIELD_LABEL[f]}</b>{locked && <span className="adm-b adm-b--light"> Locked: kept by every rewrite</span>}</dt>
             <dd>{editing === f ? (
               <div className="stack">
                 <label className="vh" htmlFor={`cc-in-${f}`}>{CAR_FIELD_LABEL[f]}</label>
-                <textarea className="input ad-textarea" id={`cc-in-${f}`} rows={['intro', 'faq', 'alt_texts'].includes(f) ? 6 : LIST.includes(f) ? 5 : 2} value={text} onChange={(e) => setText(e.target.value)} />
+                <textarea className="input adm-textarea" id={`cc-in-${f}`} rows={['intro', 'faq', 'alt_texts'].includes(f) ? 6 : LIST.includes(f) ? 5 : 2} value={text} onChange={(e) => setText(e.target.value)} />
                 <p className="xs muted">{LIST.includes(f) ? 'One a line.' : f === 'faq' ? 'One a line: question | answer.' : f === 'alt_texts' ? 'One a line: photo: description.' : ''}</p>
                 <p className="row"><button type="button" className="btn btn--primary btn--sm" disabled={pending} data-testid={`cc-save-${f}`} onClick={() => run('car_copy_edit', { field: f, value: fromText(f, text) }, 'Saved and locked.')}>Save and lock</button>
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(null)}>Cancel</button></p>

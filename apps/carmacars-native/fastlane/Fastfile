@@ -87,7 +87,7 @@ platform :ios do
       # A new app has no development profile (Xcode makes one only when a test device is registered), so the archive is
       # signed ad hoc ("-") and the export step signs it again with Apple's cloud-managed distribution certificate and
       # profile. Ad hoc, not unsigned: the export keeps only the entitlements the archive was signed with, and an unsigned
-      # archive has none (Dec 13: no app group, so every widget said "Sign in"; scripts/check-ipa-entitlements.sh guards it).
+      # archive has none (Dec 13: every widget said "Sign in"; scripts/check-ipa-entitlements.sh guards it).
       xcargs: "DEVELOPMENT_TEAM=#{ENV['APP_APPLE_TEAM_ID']} CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO",
       export_xcargs: auth,
       export_options: { method: 'app-store-connect', teamID: ENV['APP_APPLE_TEAM_ID'], signingStyle: 'automatic', manageAppVersionAndBuildNumber: false, uploadSymbols: true }

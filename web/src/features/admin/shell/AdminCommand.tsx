@@ -54,30 +54,30 @@ export function AdminCommand({ groups }: { groups: NavGroup[] }) {
   const list = `${idp}-list`;
   return (
     <>
-      <button type="button" className="ad-jump" onClick={open} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Quick list of pages and records (Ctrl K)" title="Quick list (Ctrl K)" data-testid="admin-jump">
+      <button type="button" className="adm-jump" onClick={open} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Quick list of pages and records (Ctrl K)" title="Quick list (Ctrl K)" data-testid="admin-jump">
         <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 5h14M3 10h14M3 15h9" /></svg>
       </button>
-      <dialog ref={dlg} className="ad-cmd" aria-labelledby={`${idp}-t`} data-testid="admin-jump-dialog" onClick={(e) => { if (e.target === dlg.current) dlg.current?.close(); }}>
+      <dialog ref={dlg} className="adm-cmd" aria-labelledby={`${idp}-t`} data-testid="admin-jump-dialog" onClick={(e) => { if (e.target === dlg.current) dlg.current?.close(); }}>
         <h2 className="vh" id={`${idp}-t`}>Jump to a page</h2>
-        <div className="ad-cmd__field">
+        <div className="adm-cmd__field">
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM12.5 12.5 17 17" /></svg>
           <label className="vh" htmlFor={`${idp}-q`}>Page name, or a booking, plate or name to search for</label>
-          <input ref={input} id={`${idp}-q`} className="ad-cmd__input" type="text" role="combobox" aria-expanded="true" aria-controls={list} aria-autocomplete="list"
+          <input ref={input} id={`${idp}-q`} className="adm-cmd__input" type="text" role="combobox" aria-expanded="true" aria-controls={list} aria-autocomplete="list"
             aria-activedescendant={options[at] ? `${idp}-o${at}` : undefined} autoComplete="off" spellCheck={false} placeholder="Type a page, a booking or a name"
             value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={onKey} data-testid="admin-jump-input" />
-          <kbd className="ad-kbd" aria-hidden="true">Esc</kbd>
+          <kbd className="adm-kbd" aria-hidden="true">Esc</kbd>
         </div>
-        <ul className="ad-cmd__list" id={list} role="listbox" aria-label="Pages">
+        <ul className="adm-cmd__list" id={list} role="listbox" aria-label="Pages">
           {options.map((o, i) => (
-            <li key={o.href} id={`${idp}-o${i}`} role="option" aria-selected={i === at} className={`ad-cmd__opt${i === at ? ' is-on' : ''}`}
+            <li key={o.href} id={`${idp}-o${i}`} role="option" aria-selected={i === at} className={`adm-cmd__opt${i === at ? ' is-on' : ''}`}
               onMouseEnter={() => setAt(i)} onClick={() => go(o.href)}>
-              <span className="ad-cmd__label">{o.label}</span>
-              <span className="ad-cmd__where">{o.where}</span>
-              {o.key ? <kbd className="ad-kbd" aria-hidden="true">g {o.key}</kbd> : null}
+              <span className="adm-cmd__label">{o.label}</span>
+              <span className="adm-cmd__where">{o.where}</span>
+              {o.key ? <kbd className="adm-kbd" aria-hidden="true">g {o.key}</kbd> : null}
             </li>
           ))}
         </ul>
-        <p className="ad-cmd__foot" aria-hidden="true"><span><kbd className="ad-kbd">↑</kbd><kbd className="ad-kbd">↓</kbd> choose</span><span><kbd className="ad-kbd">Enter</kbd> open</span><span><kbd className="ad-kbd">/</kbd> search box</span></p>
+        <p className="adm-cmd__foot" aria-hidden="true"><span><kbd className="adm-kbd">↑</kbd><kbd className="adm-kbd">↓</kbd> choose</span><span><kbd className="adm-kbd">Enter</kbd> open</span><span><kbd className="adm-kbd">/</kbd> search box</span></p>
       </dialog>
     </>
   );

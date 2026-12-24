@@ -42,7 +42,7 @@ export function BalanceActions({ booking, open, rental, fees, card, reach, why }
         {card && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={charge} data-testid="bal-charge">Charge {card.brand} {card.last4} (renter agreed)</button>}
         <a className="btn btn--quiet btn--sm" href={`?tab=money#bm-h`}>Record cash or e-Transfer</a>
       </div>}
-      {msg && <p className={msg.ok ? 'small' : 'small ad-late'} data-testid="bal-msg">{msg.text}</p>}
+      {msg && <p className={msg.ok ? 'small' : 'small adm-late'} data-testid="bal-msg">{msg.text}</p>}
     </div>
   );
 }

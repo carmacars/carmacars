@@ -31,14 +31,14 @@ export function ClassRules({ data }: { data: ClassRulesData }) {
     <>
       <Card title="Rules" testId="class-rules" aside={<Act ops action="class_rule_save" label="Add a rule" variant="primary" testId="rule-add" refresh={R} done="Rule added." fields={fieldsFor(data.classes)} />}>
         <p className="small muted">A new car&apos;s class comes from the first rule that matches it, lowest rank first; a car that matches none is Standard.</p>
-        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Vehicle class rules">
-          <table className="ad-table ad-table--dense ad-table--cards" data-testid="rules-table">
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Vehicle class rules">
+          <table className="adm-table adm-table--dense adm-table--cards" data-testid="rules-table">
             <thead><tr><th scope="col" className="num">Rank</th><th scope="col">When the car is</th><th scope="col">Class</th><th scope="col">Note</th><th scope="col">On</th><th scope="col"><span className="vh">Actions</span></th></tr></thead>
             <tbody>{data.rules.map((r) => (
               <tr key={r.id} data-testid={`rule-${r.id}`}>
                 <td data-label="Rank" className="num">{r.rank}</td><td data-label="When the car is" className="wrap">{ruleWhen(r)}</td><td data-label="Class">{ruleThen(r)}</td>
                 <td data-label="Note" className="wrap">{r.note}</td><td data-label="On">{r.is_active ? 'Yes' : 'Off'}</td>
-                <td><span className="ad-actions">
+                <td><span className="adm-actions">
                   <Act ops action="class_rule_save" payload={{ id: r.id }} label="Change" testId={`rule-edit-${r.id}`} refresh={R} done="Rule changed." fields={fieldsFor(data.classes, r)} />
                   <Act ops action="class_rule_delete" payload={{ id: r.id }} label="Delete" variant="danger" testId={`rule-delete-${r.id}`} refresh={R} done="Rule deleted." confirm={`Delete the rule "${r.note}"? Switch it off instead to keep it.`} /></span></td>
               </tr>))}</tbody>
@@ -58,16 +58,16 @@ function Tester() {
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   return (
     <Card title="Try a car" testId="rule-test">
-      <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); start(async () => {
+      <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); start(async () => {
         const r = await opsAct<{ class_label: string; why: string }>('class_rule_test', { year: v.year ? Number(v.year) : null, make: v.make, model: v.model, trim: v.trim || null, body: v.body || null });
         setOut(r.ok ? { ok: true, text: `${r.data.class_label}: ${r.data.why}` } : { ok: false, text: r.message });
       }); }}>
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="rt-year">Year</label><input id="rt-year" className="input" inputMode="numeric" value={v.year} onChange={set('year')} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="rt-make">Make</label><input id="rt-make" className="input" value={v.make} onChange={set('make')} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="rt-model">Model</label><input id="rt-model" className="input" value={v.model} onChange={set('model')} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="rt-trim">Trim</label><input id="rt-trim" className="input" value={v.trim} onChange={set('trim')} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="rt-body">Body</label><input id="rt-body" className="input" value={v.body} onChange={set('body')} /></div>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor="rt-year">Year</label><input id="rt-year" className="input" inputMode="numeric" value={v.year} onChange={set('year')} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="rt-make">Make</label><input id="rt-make" className="input" value={v.make} onChange={set('make')} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="rt-model">Model</label><input id="rt-model" className="input" value={v.model} onChange={set('model')} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="rt-trim">Trim</label><input id="rt-trim" className="input" value={v.trim} onChange={set('trim')} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="rt-body">Body</label><input id="rt-body" className="input" value={v.body} onChange={set('body')} /></div>
         </div>
         <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="rule-test-run">{pending ? 'Working' : 'Which class?'}</button></div>
         {out && <p className={out.ok ? 'small' : 'alert alert--error'} role={out.ok ? 'status' : 'alert'} data-testid="rule-test-result">{out.text}</p>}

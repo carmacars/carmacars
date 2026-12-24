@@ -71,31 +71,31 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
               {PARTS.map((p) => <div key={p.key} className="sp-heat__row" role="row"><b role="rowheader">{p.short}</b>{WEEKDAYS.map((w, i) => { const n = b.availability_grid!.cells[cell(i + 1, p.key)] ?? 0;
                 return <span key={w + p.key} role="cell" className={n ? undefined : 'is-none'} title={`${w} ${p.label.toLowerCase()}: ${n} available`}>{n}</span>; })}</div>)}</div></div>}
           {under.length > 0 && <p className="alert alert--warn" role="status" data-testid="under-min"><span><b>Under the minimum</b> ({b.rules?.min} shifts in the next {b.rules?.ahead} days): {under.map((p) => `${p.name} (${p.claimed_ahead ?? 0})`).join(', ')}. They have a To do and a reminder.</span></p>}
-          <div className="ad-actions"><Act ops action="field_slot_publish" label="Publish shifts" variant="primary" testId="publish-shifts" fields={[
+          <div className="adm-actions"><Act ops action="field_slot_publish" label="Publish shifts" variant="primary" testId="publish-shifts" fields={[
             { name: 'starts_at', label: 'First day, start', type: 'datetime', required: true }, { name: 'ends_at', label: 'First day, end', type: 'datetime', required: true },
             { name: 'capacity', label: 'How many people', type: 'number', required: true, min: 1, max: 50, value: 1 },
             { name: 'repeat_days', label: 'Same hours for this many days', type: 'number', min: 1, max: 14, value: 7 }, { name: 'note', label: 'Note', type: 'text' }]} refresh={R} done="Published. Field staff can take them." /></div>
           <Table rows={b.slots as unknown as R[]} focus={focus?.slot} empty="No open shifts. Publish the coming week so field staff can take them." cols={[
             { key: 'starts_at', label: 'When', className: 'fj-when', render: (r) => <>{t(r.starts_at)} to {t(r.ends_at)}</> },
-            { key: 'jobs', label: 'Jobs on it', className: 'wrap', render: (r) => { const s = r as unknown as Slot; const w = jobsText(s.jobs); return w ? <span className={s.people.length ? undefined : 'ad-flag ad-flag--red'} data-testid="slot-jobs">{w}{s.people.length ? '' : ', nobody on it'}</span> : <span className="muted">none yet</span>; } },
+            { key: 'jobs', label: 'Jobs on it', className: 'wrap', render: (r) => { const s = r as unknown as Slot; const w = jobsText(s.jobs); return w ? <span className={s.people.length ? undefined : 'adm-flag adm-flag--red'} data-testid="slot-jobs">{w}{s.people.length ? '' : ', nobody on it'}</span> : <span className="muted">none yet</span>; } },
             { key: 'available', label: 'Available', className: 'wrap', render: (r) => { const s = r as unknown as Slot; return <span data-testid="slot-available">{s.available ?? 0} free{s.suggest?.length ? <>{' · ask '}{s.suggest.map((p) => <Act key={p.id} ops action="field_shift_plan_add" payload={{ slot: s.id, staff: p.id }} label={`Add ${p.name}`} variant="quiet" testId={`suggest-${s.id}-${p.id}`} refresh={R} done="Added." />)}</> : null}</span>; } },
             { key: 'people', label: 'Taken', className: 'wrap', render: (r) => {
               const s = r as unknown as Slot;
               return <>{s.people.length} of {s.capacity}{s.people.length ? <>: {s.people.map((p, i) => <span key={p.plan_id}>{i ? ', ' : ''}{p.name} <Act ops action="field_shift_plan_cancel" payload={{ id: p.plan_id }} label="Remove" variant="quiet" confirm={`Take ${p.name} off this shift?`} refresh={R} /></span>)}</> : null}</>;
             } },
-            { key: 'act', label: '', render: (r) => <span className="ad-actions">
+            { key: 'act', label: '', render: (r) => <span className="adm-actions">
               <Act ops action="field_shift_plan_add" payload={{ slot: r.id }} label="Add a person" fields={[{ name: 'staff', label: 'Field staff', type: 'select', required: true, options: crewOptions }]} refresh={R} />
               <Act ops action="field_slot_cancel" payload={{ id: r.id }} label="Cancel shift" variant="quiet" confirm="Cancel this shift for everyone on it?" refresh={R} /></span> }]} />
         </Card>
         <Card title="Field staff" testId="field-people">
           <Table rows={b.staff as unknown as R[]} empty="No field staff yet." cols={[
             { key: 'name', label: 'Name', render: (r) => <>{String(r.name)}{r.admin ? <span className="muted small"> · Admin</span> : null}</> },
-            { key: 'locked', label: 'Academy', render: (r) => r.admin ? <span className="muted">not needed</span> : r.locked ? <span className="ad-flag ad-flag--red">not passed yet</span> : <span>passed or not required</span> },
+            { key: 'locked', label: 'Academy', render: (r) => r.admin ? <span className="muted">not needed</span> : r.locked ? <span className="adm-flag adm-flag--red">not passed yet</span> : <span>passed or not required</span> },
             { key: 'next_shift', label: 'Next shift', render: (r) => { const n = r.next_shift as Person['next_shift']; return n ? <>{n.on_now ? 'on now, until ' : ''}{t(n.on_now ? n.ends_at : n.starts_at)}</> : <span className="muted">{r.admin ? 'none needed' : 'none taken'}</span>; } },
             // r35 SP (1770): when they can work, their standing shifts and the minimum
-            { key: 'claimed_ahead', label: `Next ${b.rules?.ahead ?? 7} days`, render: (r) => r.admin ? null : <span className={r.under_min ? 'ad-flag ad-flag--red' : undefined} data-testid="claimed-ahead">{Number(r.claimed_ahead ?? 0)} of {b.rules?.min ?? 0}{r.under_min ? ', under' : ''}</span> },
+            { key: 'claimed_ahead', label: `Next ${b.rules?.ahead ?? 7} days`, render: (r) => r.admin ? null : <span className={r.under_min ? 'adm-flag adm-flag--red' : undefined} data-testid="claimed-ahead">{Number(r.claimed_ahead ?? 0)} of {b.rules?.min ?? 0}{r.under_min ? ', under' : ''}</span> },
             { key: 'availability', label: 'Usually free', className: 'wrap', render: (r) => { const p = r as unknown as Person; return p.admin ? null : <AvailabilityMini slots={p.availability?.slots} note={p.availability?.note} />; } },
-            { key: 'standing', label: 'Standing shifts', className: 'wrap', render: (r) => { const p = r as unknown as Person; if (p.admin) return null; return <span className="ad-actions">
+            { key: 'standing', label: 'Standing shifts', className: 'wrap', render: (r) => { const p = r as unknown as Person; if (p.admin) return null; return <span className="adm-actions">
               {(p.standing ?? []).map((x) => <span key={x.id}>{x.words} <Act ops action="field_standing_end" payload={{ id: x.id }} label="End" variant="quiet" confirm={`End ${x.words} for ${p.name}? The shifts already claimed stay.`} refresh={R} /></span>)}
               {p.eligible && <Act ops action="field_standing_add" payload={{ staff: p.id }} label="Add standing" variant="quiet" testId={`standing-add-${p.id}`} refresh={R} done="Set. Matching shifts are claimed for them." fields={[
                 { name: 'weekday', label: 'Every', type: 'select', required: true, value: '6', options: WEEKDAYS.map((w, i) => [String(i + 1), w] as [string, string]) },
@@ -112,13 +112,13 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
         </Card>
         <Card title="Jobs, next three days" testId="jobs">
           <Table rows={b.jobs} focus={focus?.job} empty="No jobs." cols={[
-            { key: 'scheduled_at', label: 'When', className: 'fj-when', render: (r) => <><span className={late(r) ? 'ad-late' : undefined}>{t(r.scheduled_at)}</span>{r.work_day ? <span className="muted small" data-testid="work-day"><br />planned for {dayWord(String(r.work_day))}</span> : null}{r.place ? <span className="muted small"><br />{String(r.place)}</span> : null}</> },
+            { key: 'scheduled_at', label: 'When', className: 'fj-when', render: (r) => <><span className={late(r) ? 'adm-late' : undefined}>{t(r.scheduled_at)}</span>{r.work_day ? <span className="muted small" data-testid="work-day"><br />planned for {dayWord(String(r.work_day))}</span> : null}{r.place ? <span className="muted small"><br />{String(r.place)}</span> : null}</> },
             { key: 'kind', label: 'Kind', render: (r) => <>{label(r.kind)}{r.auto_created ? <span className="muted small"> · made from the booking</span> : null}</> },
             { key: 'vehicle_name', label: 'Car', render: (r) => <CarCell name={r.vehicle_name} sub={r.booking_number} photo={photos[String(r.vehicle_id)]} /> },
             { key: 'shift_slot_id', label: 'Shift', className: 'wrap', render: (r) => { const s = slotOf(r.shift_slot_id); return s ? <span data-testid="job-shift">{t(s.starts_at)}</span> : <span className="muted">no shift</span>; } },
-            { key: 'assignee_name', label: 'Field staff', render: (r) => r.assignee_name ? <>{String(r.assignee_name)} {r.acknowledged_at ? <span className="muted small">acknowledged</span> : <span className="ad-flag ad-flag--red">not acknowledged</span>}</> : <span className="ad-flag ad-flag--red">nobody</span> },
+            { key: 'assignee_name', label: 'Field staff', render: (r) => r.assignee_name ? <>{String(r.assignee_name)} {r.acknowledged_at ? <span className="muted small">acknowledged</span> : <span className="adm-flag adm-flag--red">not acknowledged</span>}</> : <span className="adm-flag adm-flag--red">nobody</span> },
             { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
-            { key: 'act', label: '', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="ad-actions">
+            { key: 'act', label: '', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">
               <Act ops action="field_job_assign" payload={{ id: r.id }} label={r.assigned_to ? 'Reassign' : 'Assign'} testId={`assign-${String(r.id)}`} fields={[{ name: 'to', label: 'Field staff on a shift that day, or an Admin', type: 'select', required: true, options }]} refresh={R} />
               {r.assigned_to ? <Act ops action="field_job_unassign" payload={{ id: r.id }} label="Unassign" testId={`unassign-${String(r.id)}`} fields={[{ name: 'tell', label: 'Tell them', hint: 'Send them the message that the job was taken off.', type: 'bool' }]} refresh={R} done="Taken off." /> : null}
               {slotOptions.length ? <Act ops action="field_job_shift" payload={{ id: r.id }} label="To a shift" testId={`to-shift-${String(r.id)}`} fields={[{ name: 'slot', label: 'Shift', type: 'select', required: true, options: slotOptions }]} refresh={R} done="Moved to the shift." /> : null}

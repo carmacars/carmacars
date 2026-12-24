@@ -15,11 +15,11 @@ export function SimilarityTable({ rows, base, refresh, showVehicle = true }: { r
   return (
     <Table<Flag> testId="similar-cars" rows={rows} empty="No possible duplicates." cols={[
       ...(showVehicle ? [{ key: 'vehicle_name', label: 'Car', render: (r: Flag) => base === '/admin' ? <a className="link" href={`/admin/vehicles/${r.vehicle_id}`}>{r.vehicle_name}</a> : r.vehicle_name }] : []),
-      { key: 'kind', label: 'Looks like', render: (r) => <><b>{KIND[r.kind]}</b>{r.blocking ? <span className="ad-flag">stops publishing</span> : null}<br /><span className="small">{r.other_vehicle_name}{r.other_plate ? ` (${r.other_plate})` : ''}</span></> },
+      { key: 'kind', label: 'Looks like', render: (r) => <><b>{KIND[r.kind]}</b>{r.blocking ? <span className="adm-flag">stops publishing</span> : null}<br /><span className="small">{r.other_vehicle_name}{r.other_plate ? ` (${r.other_plate})` : ''}</span></> },
       { key: 'detail', label: 'Detail', className: 'wrap' },
       { key: 'status', label: 'Status', render: (r) => <Badge s={r.status} /> },
       { key: 'decision_note', label: 'Decision', className: 'wrap', render: (r) => r.decided_at ? `${r.decision_note ?? ''} (${r.decided_by_name ?? 'staff'}, ${t(r.decided_at)})` : '' },
-      { key: 'act', label: '', render: (r) => r.status === 'open' ? <span className="ad-actions">
+      { key: 'act', label: '', render: (r) => r.status === 'open' ? <span className="adm-actions">
         <Act action="similarity_decide" payload={{ flag: r.id, decision: 'cleared' }} label="Not a duplicate" variant="primary" testId={`flag-clear-${r.kind}`}
           fields={[{ name: 'note', label: 'What you checked', type: 'textarea', required: true, placeholder: 'Different VIN on the permits; photos taken today' }]} refresh={refresh} done="Cleared." />
         <Act action="similarity_decide" payload={{ flag: r.id, decision: 'confirmed' }} label="Same car" variant="danger"

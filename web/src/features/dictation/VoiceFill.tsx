@@ -2,20 +2,18 @@
 import { useState } from 'react';
 import '@/features/bug-report/bug-report.css';
 import { supportsRecording, useDictation } from '@/features/bug-report/dictate';
-import { extractSpoken, type Spoken } from './extract';
+import { extractSpoken, spokenFinds, type Spoken } from './extract';
 
 // REQ-1190: "Fill by voice" for a form with many fields (an offer or quote, a rental, an invoice). The person speaks, the words are
 // turned into text, the plain-code extractor (extract.ts) finds the amount, dates, days, contact and booking numbers, and a review
 // panel lists each find. Nothing is put in the form until the person presses "Fill the form"; the rest of the words go to the
 // note. Where the browser cannot record, nothing is shown.
-const row = (k: string, v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? null : <li key={k}><span className="muted">{k}</span> <b>{v}</b></li>);
 
 export function VoiceFill({ onApply, testId = 'voice-fill' }: { onApply: (s: Spoken) => void; testId?: string }) {
   const [heard, setHeard] = useState<Spoken | null>(null);
   const dict = useDictation((t) => setHeard(extractSpoken(t)));
   if (typeof window !== 'undefined' && !supportsRecording()) return null;
-  const finds = heard ? [row('Renter', heard.name), row('Phone', heard.phone), row('Email', heard.email), row('Pickup', heard.pickup?.replace('T', ' ')), row('Return', heard.ret?.replace('T', ' ')),
-    row('Days', heard.days), row('Total', heard.amount === null ? null : `$${heard.amount.toFixed(2)}`), row('Booking', heard.bookings.join(', ')), row('Plate', heard.plates.join(', '))].filter(Boolean) : [];
+  const finds = heard ? spokenFinds(heard).map(([k, v]) => <li key={k}><span className="muted">{k}</span> <b>{v}</b></li>) : [];
   return (
     <div className="stack" data-testid={testId}>
       {dict.state === 'listening'

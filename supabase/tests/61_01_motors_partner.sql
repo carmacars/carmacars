@@ -88,6 +88,8 @@ select test.eq('the partner page lists each car with its listed and selling rate
 
 -- ================================================================ 4. a request on a car with insurance included: option 4, confirmed
 -- REQ-1215 (7225): the partner's WhatsApp group is set before the request, so the request queues its post
+select test.eq('partner WhatsApp: both partner groups are named (7238)', (select string_agg(business_name || '=' || whatsapp_group_name, '; ' order by business_name)
+  from partners where business_name in ('01 Motors', 'Sauga City Rentals')), '01 Motors=RENTAL CHAT; Sauga City Rentals=CarmaCars x Sauga City Rentals');
 select app.partner_save(test.id('pm_admin'), jsonb_build_object('id', (select id from partners where business_name = '01 Motors'), 'whatsapp_group_name', ' Rental Test Group ', 'status', 'active'));
 create temp table s61 (k text primary key, v jsonb);
 insert into s61 select 'req', app.submit_booking_request(jsonb_build_object(

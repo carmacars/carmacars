@@ -74,7 +74,7 @@ export function FormReview({ code, templateId, fieldMap, vehicles }: Props) {
   return (
     <>
       <button className="btn btn--primary btn--sm" type="button" onClick={open} aria-haspopup="dialog" data-testid={tid}>Review and check</button>
-      <dialog ref={dlg} className="ad-dialog ad-dialog--wide" aria-labelledby={`${tid}-t`} data-testid={`${tid}-dialog`}>
+      <dialog ref={dlg} className="adm-dialog adm-dialog--wide" aria-labelledby={`${tid}-t`} data-testid={`${tid}-dialog`}>
         <h2 className="d4" id={`${tid}-t`}>Check {code}, filled for a car</h2>
         {/* density-allow: owner money rule staff must see before acting */}
         <p className="small">Read each value against the form. Only the empty text boxes are filled; the form is otherwise exactly as ServiceOntario publishes it, and it is ticked and signed by hand, in ink. If the values are right, press {'"'}Checked: use for owners{'"'}: owners then get the official form instead of the data sheet.</p>
@@ -88,7 +88,7 @@ export function FormReview({ code, templateId, fieldMap, vehicles }: Props) {
           <div className="stack" data-testid={`${tid}-sample`}>
             <p className="small" role="status">{shown.filled} text box(es) filled.{shown.byHand ? ` ${shown.byHand} box(es) to tick or sign by hand at the counter.` : ''}{shown.empty.length ? ` Empty for this car: ${shown.empty.join(', ')}.` : ''}{shown.missing.length ? ` Not in the PDF: ${shown.missing.join(', ')}.` : ''}</p>
             {shown.xfaOnly && <p className="small">This is an Adobe form: download the preview and open it in Adobe Acrobat Reader to read the values in place.</p>}
-            <div className="ad-form-pages">{shown.pages.map((src, i) => /* a page drawn in the browser (a data URL) */ // eslint-disable-next-line @next/next/no-img-element
+            <div className="adm-form-pages">{shown.pages.map((src, i) => /* a page drawn in the browser (a data URL) */ // eslint-disable-next-line @next/next/no-img-element
               <img key={i} src={src} alt={`${code}, page ${i + 1}, filled`} width={700} />)}</div>
           </div>
         )}

@@ -24,13 +24,13 @@ APP=/opt/carmacars/wa-relay
 install_relay() {
   local t="/tmp/carmacars-wa-install"
   vps_ssh "rm -rf $t && install -d -m 700 $t"
-  vps_scp "$SRC/Dockerfile" "$SRC/docker-compose.yml" "$SRC/package.json" "$SRC/relay.mjs" "$t/"
+  vps_scp "$SRC/Dockerfile" "$SRC/docker-compose.yml" "$SRC/package.json" "$SRC/relay.mjs" "$SRC/compose.mjs" "$t/"
   vps_ssh "sudo bash -s" <<REMOTE
 set -euo pipefail
 install -d -m 755 $APP
 install -d -m 700 -o 1000 -g 1000 $ST $ST/outbox $ST/sent $ST/failed $ST/auth
 changed=0
-for f in Dockerfile docker-compose.yml package.json relay.mjs; do
+for f in Dockerfile docker-compose.yml package.json relay.mjs compose.mjs; do
   cmp -s $t/\$f $APP/\$f || { install -m 644 $t/\$f $APP/\$f; changed=1; }
 done
 # REQ-890: the token the poster sends to the site with staff photos, derived on the server from the site's own LINK_SIGNING_KEY
@@ -92,6 +92,7 @@ pair() {
     st="$(vps_ssh "sudo cat $ST/status.json 2>/dev/null || true")"
     state="$(jq -r '.state // empty' <<<"$st" 2>/dev/null || true)"; code="$(jq -r '.code // empty' <<<"$st" 2>/dev/null || true)"
     if [ "$state" = connected ]; then say "linked: the poster is connected and found the group"; return 0; fi
+    if grep -q rate-overlimit <<<"$st"; then die "WhatsApp is refusing new pairing codes for now (rate-overlimit): wait a few hours, then run pair ONCE"; fi
     if [ "$state" = group_missing ]; then die "linked, but the number is in no group named exactly \"${WA_GROUP_NAME:-CarmaCars Team}\""; fi
     if [ -n "$code" ] && [ "$code" != "$last" ]; then last="$code"; echo "::notice title=wa-relay pairing code::$code"; say "pairing code: $code"; fi
   done

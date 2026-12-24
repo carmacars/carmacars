@@ -34,14 +34,14 @@ export function SignalSettings({ initial }: { initial: SignalSettingsData }) {
   return (
     <div className="lv stack" data-testid="signal-settings">
       <p className="small"><Link prefetch={false} className="link" href="/admin/visitors">Back to Visitors</Link></p>
-      <div className="ad-tiles">
-        <div className="ad-tile"><span className="ad-tile__k">Hot visits, 7 days</span><b className="ad-tile__v">{w.hot}</b></div>
-        <div className="ad-tile"><span className="ad-tile__k">Actions taken, 7 days</span><b className="ad-tile__v">{w.acted}</b></div>
-        <div className="ad-tile"><span className="ad-tile__k">Discount codes sent, 7 days</span><b className="ad-tile__v">{w.discounts}</b><span className="ad-tile__s">{w.discounts_used} used in 30 days</span></div>
+      <div className="adm-tiles">
+        <div className="adm-tile"><span className="adm-tile__k">Hot visits, 7 days</span><b className="adm-tile__v">{w.hot}</b></div>
+        <div className="adm-tile"><span className="adm-tile__k">Actions taken, 7 days</span><b className="adm-tile__v">{w.acted}</b></div>
+        <div className="adm-tile"><span className="adm-tile__k">Discount codes sent, 7 days</span><b className="adm-tile__v">{w.discounts}</b><span className="adm-tile__s">{w.discounts_used} used in 30 days</span></div>
       </div>
       {!can && <p className="pt-note" role="status">Only an Admin changes these settings.</p>}
 
-      <section className="pt-card ad-card" aria-labelledby="ss-score">
+      <section className="pt-card adm-card" aria-labelledby="ss-score">
         <div className="pt-card__head"><h2 className="d4" id="ss-score">Score and actions</h2></div>
         <p className="small muted">The booking likelihood of a visit is the sum of the points of its signals, from 0 to 100. A signal is strong or medium from the points below.</p>
         <fieldset className="ss-grid" disabled={!can}>
@@ -64,7 +64,7 @@ export function SignalSettings({ initial }: { initial: SignalSettingsData }) {
       </section>
 
       {GROUPS.map((g) => (
-        <section key={g} className="pt-card ad-card" aria-labelledby={`ss-${g}`} data-testid={`rules-${g}`}>
+        <section key={g} className="pt-card adm-card" aria-labelledby={`ss-${g}`} data-testid={`rules-${g}`}>
           <div className="pt-card__head"><h2 className="d4" id={`ss-${g}`}>{GROUP_WORDS[g]}</h2></div>
           <ul className="ss-rules">{rules.filter((r) => r.grp === g).map((r) => (
             <li key={r.code} className="ss-rule" data-testid="rule">

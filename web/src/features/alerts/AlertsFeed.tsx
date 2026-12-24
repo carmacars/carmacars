@@ -4,7 +4,7 @@ import Link from '@/components/Link';
 import { useEffect, useState, useTransition } from 'react';
 import { markAlertsRead, snoozeAlert } from '@/server/actions/alerts';
 import { ago, FILTERS, TIER_LABEL, type AlertFilter, type AlertItem } from './types';
-import { hotTone, kindWords, reasonsOf, scoreOf, TONE_WORDS } from './person';
+import { hotTone, kindWords, lineText, reasonsOf, scoreOf, TONE_WORDS, urgentIds } from './person';
 
 // The staff Alerts feed (migration 0466), behind the bell of the Admin and staff portals: every alert of the person,
 // newest first. Seeing one marks it read (REQ-900), so does opening it; urgent ones can be snoozed for 30 minutes (the phone alert comes again then
@@ -26,16 +26,19 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
   // REQ-900 (Dec 7): an alert is read once it has been on screen, so the bell clears by looking; it stays in the list
   // (Mark read, which hid it from the unread view, is no longer the only way). A moment's delay, so a flick past does not count.
   useEffect(() => {
-    const ids = initial.filter((x) => !x.read_at).map((x) => x.id).slice(0, 200);
+    const ids = initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
     if (!ids.length) return;
     const t = window.setTimeout(() => read(ids), 1500);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const snooze = (id: string) => start(async () => {
-    const r = await snoozeAlert(id, 30);
+  // a joined card snoozes each of its urgent alerts (its newest one may not be the urgent one)
+  const snooze = (card: AlertItem) => start(async () => {
+    let r: Awaited<ReturnType<typeof snoozeAlert>> = { ok: true, data: null };
+    for (const id of urgentIds(card)) { const one = await snoozeAlert(id, 30); if (!one.ok || one.data) r = one; if (!one.ok) break; }
     if (!r.ok) { setMsg(r.message); return; }
-    setItems((xs) => xs.map((x) => (x.id === id ? { ...x, snoozed_until: r.data } : x)));
+    const until = r.data;
+    setItems((xs) => xs.map((x) => (x.id === card.id ? { ...x, snoozed_until: until } : x)));
     setMsg(r.data ? `Snoozed until ${hhmm(r.data)}. It comes again then.` : 'Already read.');
   });
 
@@ -74,7 +77,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
                         <li key={l.id} className={l.read_at ? '' : 'is-unread'}>
                           <time dateTime={l.created_at} suppressHydrationWarning>{hhmm(l.created_at)}</time>
                           <span className="al__kind">{kindWords(l.code)}</span>
-                          <span className="al__text">{l.body ?? l.title}</span>
+                          <Link prefetch={false} href={l.url || '/'} className="al__text" onClick={() => { if (!x.read_at) read(x.ids ?? [x.id]); }}>{lineText(l)}</Link>
                         </li>))}
                     </ol>)
                   : x.body && <p className="al__body">{x.body}</p>}
@@ -88,7 +91,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
               </div>
               {!x.read_at && (
                 <div className="al__acts">
-                  {x.tier === 'urgent' && <button type="button" className="btn btn--ghost btn--sm" onClick={() => snooze(x.id)} disabled={pending} data-testid="alert-snooze">Snooze 30 min</button>}
+                  {x.tier === 'urgent' && <button type="button" className="btn btn--ghost btn--sm" onClick={() => snooze(x)} disabled={pending} data-testid="alert-snooze">Snooze 30 min</button>}
                   <button type="button" className="btn btn--quiet btn--sm" onClick={() => read(x.ids ?? [x.id])} disabled={pending} data-testid="alert-read">Mark read</button>
                 </div>
               )}

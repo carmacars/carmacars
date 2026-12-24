@@ -52,8 +52,8 @@ export interface OwnerHistory {
 }
 
 export const STATUS_LABEL: Record<Status, string> = { overdue: 'Overdue', due_soon: 'Due soon', unknown: 'Unknown', ok: 'OK', none: 'No schedule', off: 'Off' };
-/** The admin badge tone of a status (admin.css: .ad-b--red, --amber, --wait, --light). */
-export const STATUS_TONE: Record<Status, string> = { overdue: 'ad-b--red', due_soon: 'ad-b--amber', unknown: 'ad-b--wait', ok: 'ad-b--light', none: 'ad-b--light', off: 'ad-b--light' };
+/** The admin badge tone of a status (admin.css: .adm-b--red, --amber, --wait, --light). */
+export const STATUS_TONE: Record<Status, string> = { overdue: 'adm-b--red', due_soon: 'adm-b--amber', unknown: 'adm-b--wait', ok: 'adm-b--light', none: 'adm-b--light', off: 'adm-b--light' };
 export const SEASON_LABEL: Record<Season, string> = { summer: 'Summer', all_season: 'All-season', winter: 'Winter', all_weather: 'All-weather' };
 export const SEASONS: Array<[Season, string]> = (Object.keys(SEASON_LABEL) as Season[]).map((s) => [s, SEASON_LABEL[s]]);
 export const BILLING_LABEL: Record<Billing, string> = { billed: 'Billed', not_billed: 'Not billed yet', needs_admin: 'Waiting for an Admin to bill', no_charge: 'No charge' };

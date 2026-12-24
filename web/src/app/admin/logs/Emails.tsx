@@ -42,7 +42,7 @@ export async function Emails({ ctx: { list, read }, sp, tab }: { ctx: AdminPage;
       { key: 'send_ms', label: 'Took', num: true, render: (r) => took(r.send_ms) },
       { key: 'provider_id', label: 'Sent by', render: (r) => sentBy(r.provider_id) }, { key: 'last_error', label: 'Error', className: 'wrap' },
       { key: 'status_reason', label: 'Why', className: 'wrap' },
-      { key: 'act', label: '', render: (r) => <span className="ad-actions"><Act action="outbox_resend" payload={{ id: r.id }} label="Resend" refresh={['/admin/logs']} />{['queued', 'delayed'].includes(String(r.status)) && <Act action="outbox_cancel" payload={{ id: r.id }} label="Cancel" refresh={['/admin/logs']} />}
+      { key: 'act', label: '', render: (r) => <span className="adm-actions"><Act action="outbox_resend" payload={{ id: r.id }} label="Resend" refresh={['/admin/logs']} />{['queued', 'delayed'].includes(String(r.status)) && <Act action="outbox_cancel" payload={{ id: r.id }} label="Cancel" refresh={['/admin/logs']} />}
         {/* 0212: an email waiting (held for the limit, or queued) goes by text at once; the email still goes later */}
         {['queued', 'delayed'].includes(String(r.status)) && (r.limit_texted_at
           ? <span className="small muted" data-testid={`outbox-texted-${String(r.id)}`}>Texted {t(r.limit_texted_at)}</span>

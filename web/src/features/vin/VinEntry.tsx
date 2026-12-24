@@ -80,9 +80,9 @@ export function YearMakeModel({ value, onChange, prefix, errs = {} }: { value: C
   }, [key]);
   const typedModel = otherMake || (models !== null && (otherModel || (!models.length && !!value.make && !!year)));
   const field = (k: string, label: string, el: React.ReactNode) => (
-    <div className={`field ad-field${errs[k] ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-${k}`}>{label}</label>{el}<p className="error" role="alert">{errs[k] ?? ''}</p></div>);
+    <div className={`field adm-field${errs[k] ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-${k}`}>{label}</label>{el}<p className="error" role="alert">{errs[k] ?? ''}</p></div>);
   return (
-    <div className="ad-fields" data-testid={`${prefix}-ymm`}>
+    <div className="adm-fields" data-testid={`${prefix}-ymm`}>
       {field('year', 'Year', <select className="select" id={`${uid}-year`} value={value.year ?? ''} onChange={(e) => onChange({ ...value, year: e.target.value })} data-testid={`${prefix}-year`}>
         <option value="">Choose</option>{yearChoices().map((y) => <option key={y} value={y}>{y}</option>)}</select>)}
       {field('make', 'Make', otherMake
@@ -205,12 +205,12 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowPlate = true, a
         </div>)}
       {d && editing && (
         <div className="stack" data-testid={`${prefix}-edit-fields`}>
-          <div className="ad-fields">
+          <div className="adm-fields">
             {(['year', 'make', 'model', 'trim'] as const).map((k) => (
-              <div key={k} className="field ad-field"><label className="label" htmlFor={`${uid}-e-${k}`}>{k[0]!.toUpperCase() + k.slice(1)}{k === 'trim' ? ' (optional)' : ''}</label>
+              <div key={k} className="field adm-field"><label className="label" htmlFor={`${uid}-e-${k}`}>{k[0]!.toUpperCase() + k.slice(1)}{k === 'trim' ? ' (optional)' : ''}</label>
                 <input className="input" id={`${uid}-e-${k}`} inputMode={k === 'year' ? 'numeric' : undefined} value={value.edits[k] ?? String(d[k] ?? '')}
                   onChange={(e) => set({ edits: { ...value.edits, [k]: e.target.value } })} data-testid={`${prefix}-edit-${k}`} /></div>))}
-            <div className="field ad-field"><label className="label" htmlFor={`${uid}-e-fuel`}>Fuel</label>
+            <div className="field adm-field"><label className="label" htmlFor={`${uid}-e-fuel`}>Fuel</label>
               <select className="select" id={`${uid}-e-fuel`} value={value.edits.fuel ?? d.fuel ?? ''} onChange={(e) => set({ edits: { ...value.edits, fuel: e.target.value } })}>
                 <option value="">Choose</option>{fuelOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
           </div>

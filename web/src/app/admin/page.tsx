@@ -70,10 +70,10 @@ export default async function AdminToDo() {
         lead={needSentence(need)}
         actions={<><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/bookings" data-testid="today-cars-now">Cars out now</Link><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/overview">Overview</Link><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/bookings/new">Add a rental</Link></>} />
       {approvals.length > 0 && <Card title="Waiting for your approval" id="today-onboarding" testId="today-onboarding-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin']} rows={approvals} /></Card>}
-      <div className="ad-home">
-        <div className="ad-home__main">
-          <section className="pt-card ad-card ad-needs" aria-labelledby="todo-h" data-testid="todo-list">
-            <div className="pt-card__head"><h2 className="d4" id="todo-h">Needs you</h2>{need > 0 && <span className="ad-needs__count" aria-hidden="true">{need}</span>}</div>
+      <div className="adm-home">
+        <div className="adm-home__main">
+          <section className="pt-card adm-card adm-needs" aria-labelledby="todo-h" data-testid="todo-list">
+            <div className="pt-card__head"><h2 className="d4" id="todo-h">Needs you</h2>{need > 0 && <span className="adm-needs__count" aria-hidden="true">{need}</span>}</div>
             <Prompts prompts={prompts} />
             {open.length ? (
               <ol className="todo">{open.map((i) => (
@@ -84,8 +84,8 @@ export default async function AdminToDo() {
                 </li>))}
               </ol>
             ) : prompts.length ? null : (
-              <div className="ad-allclear" data-testid="todo-empty">
-                <span className="ad-allclear__mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5l4 4 8-9" /></svg></span>
+              <div className="adm-allclear" data-testid="todo-empty">
+                <span className="adm-allclear__mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5l4 4 8-9" /></svg></span>
                 <p><b>All clear.</b> New requests, applications and anything that needs you will show up here.</p>
               </div>)}
             {clear.length > 0 && <details className="todo__clear"><summary className="small muted">{clear.length} more with nothing waiting</summary>
@@ -105,31 +105,31 @@ export default async function AdminToDo() {
             </div>
           </More>
         </div>
-        <div className="ad-home__side">
+        <div className="adm-home__side">
           {/* 2590: the weekly townhall from the day before, and the day's interview calls */}
           <TownhallCard userId={user.id} admin />
           <InterviewsToday userId={user.id} />
           <Card title={`Pickups today (${d.pickups.length})`} testId="todo-pickups" aside={<Link prefetch={false} className="link small" href="/admin/calendar">Calendar</Link>}>
-            {d.pickups.length ? <ul className="ad-sched">{d.pickups.map((r) => (
-              <li key={r.booking_number}><time className="ad-sched__time">{time(r.at)}</time>
-                <span className="ad-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="ad-sub">{r.vehicle}</span></span>
-                <span className={r.ready ? 'ad-pill ad-pill--ok' : 'ad-pill ad-pill--red'}>{r.ready ? 'ready' : 'not ready'}</span></li>))}</ul>
-              : <p className="ad-none">No pickups today.</p>}
+            {d.pickups.length ? <ul className="adm-sched">{d.pickups.map((r) => (
+              <li key={r.booking_number}><time className="adm-sched__time">{time(r.at)}</time>
+                <span className="adm-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-sub">{r.vehicle}</span></span>
+                <span className={r.ready ? 'adm-pill adm-pill--ok' : 'adm-pill adm-pill--red'}>{r.ready ? 'ready' : 'not ready'}</span></li>))}</ul>
+              : <p className="adm-none">No pickups today.</p>}
           </Card>
           <Card title={`Returns today (${d.returns.length})`} testId="todo-returns" tone={d.late ? 'warn' : undefined}>
-            {d.returns.length ? <ul className="ad-sched">{d.returns.map((r) => (
-              <li key={r.booking_number}><time className="ad-sched__time">{time(r.at)}</time>
-                <span className="ad-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="ad-sub">{r.vehicle}</span></span>
-                <span className={r.late ? 'ad-pill ad-pill--red' : 'ad-pill'}>{r.late ? 'late' : 'due'}</span></li>))}</ul>
-              : <p className="ad-none">No returns today.</p>}
+            {d.returns.length ? <ul className="adm-sched">{d.returns.map((r) => (
+              <li key={r.booking_number}><time className="adm-sched__time">{time(r.at)}</time>
+                <span className="adm-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-sub">{r.vehicle}</span></span>
+                <span className={r.late ? 'adm-pill adm-pill--red' : 'adm-pill'}>{r.late ? 'late' : 'due'}</span></li>))}</ul>
+              : <p className="adm-none">No returns today.</p>}
             {d.late > 0 && <p className="small"><Link prefetch={false} className="link" href="/admin/bookings?status=on_rent">{d.late} car{d.late > 1 ? 's' : ''} late now</Link></p>}
           </Card>
           {/* 0093: the chauffeur bookings confirmed for today */}
           <Card title={`Chauffeur today (${d.chauffeur_today?.length ?? 0})`} testId="todo-chauffeur" aside={<Link prefetch={false} className="link small" href="/admin/requests?tab=chauffeur">Chauffeur</Link>}>
-            {d.chauffeur_today?.length ? <ul className="ad-sched">{d.chauffeur_today.map((r) => (
-              <li key={r.reference}><time className="ad-sched__time">{r.start_time}</time>
-                <span className="ad-sched__body"><span>{r.reference} {r.name}</span><span className="ad-sub">{r.vehicle}</span></span><span className="ad-pill">{r.hours} hours</span></li>))}</ul>
-              : <p className="ad-none">No chauffeur bookings today.</p>}
+            {d.chauffeur_today?.length ? <ul className="adm-sched">{d.chauffeur_today.map((r) => (
+              <li key={r.reference}><time className="adm-sched__time">{r.start_time}</time>
+                <span className="adm-sched__body"><span>{r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}</span></span><span className="adm-pill">{r.hours} hours</span></li>))}</ul>
+              : <p className="adm-none">No chauffeur bookings today.</p>}
           </Card>
         </div>
       </div>
@@ -152,17 +152,17 @@ function SiteHealth({ h }: { h: Health }) {
       {/* portal cleanup (October 23, 2026): every check in one line while nothing is wrong; the details one tap away */}
       {!failing && !h.open.length && <p className="small" data-testid="site-health-summary">{h.checks.every((c) => c.status === 'ok') ? `All ${h.checks.length} checks working.` : h.checks.some((c) => c.status === 'ok') ? `${h.checks.filter((c) => c.status === 'ok').length} of ${h.checks.length} checks working; the others are not checked yet.` : 'Not checked yet.'}</p>}
       {h.open.length > 0 && (
-        <ul className="ad-list" data-testid="site-alerts">{h.open.map((a) => (
+        <ul className="adm-list" data-testid="site-alerts">{h.open.map((a) => (
           <li key={a.id}><span><b>{a.label}</b>: {a.detail} <span className="small muted">since {t(a.opened_at)}{a.emailed ? ', emailed' : a.held ? `, not emailed: ${a.held}` : a.real ? '' : ', short problem: not emailed'}</span></span>
-            <span className="ad-sub">{a.advice}</span></li>))}</ul>
+            <span className="adm-sub">{a.advice}</span></li>))}</ul>
       )}
       <More summary={failing || h.open.length ? 'Every check' : 'Every check, the alert rules and texts'} open={!!failing} testId="site-health-more">
       <ul className="sh-list">{h.checks.map((c) => (
         <li key={c.key} data-testid={`check-${c.key}`} data-status={c.status}>
           <span className={`sh-dot is-${c.status}`} aria-hidden="true" />
           <span>{c.label}</span>
-          <span className={c.status === 'failing' ? 'small ad-late' : 'small'} data-testid={`check-${c.key}-words`}>{words(c.status)}</span>
-          <span className="ad-sub">{c.detail ?? ''}{c.checked_at ? ` · ${t(c.checked_at)}` : ''}{c.day.checks ? ` · ${c.day.failed} of ${c.day.checks} checks failed in 24 hours` : ''}</span>
+          <span className={c.status === 'failing' ? 'small adm-late' : 'small'} data-testid={`check-${c.key}-words`}>{words(c.status)}</span>
+          <span className="adm-sub">{c.detail ?? ''}{c.checked_at ? ` · ${t(c.checked_at)}` : ''}{c.day.checks ? ` · ${c.day.failed} of ${c.day.checks} checks failed in 24 hours` : ''}</span>
         </li>))}</ul>
       {r && <p className="small muted" data-testid="site-health-rules">Outage emails: page down {r.page_minutes} min, emails {r.email_minutes} min, or backup failing. Max {r.max_emails} a day ({r.emailed_today} today), none {hourWords(r.quiet_from)} to {hourWords(r.quiet_until)}.</p>}
       {h.sms && <SmsVolume s={h.sms} />}
@@ -181,8 +181,8 @@ function SmsVolume({ s }: { s: NonNullable<Health['sms']> }) {
   return (
     <details className="todo__clear" data-testid="sms-volume">
       <summary className="small">Texts today: {today ? `${today.sent} sent${today.failed ? `, ${today.failed} failed` : ''}, ${today.codes} sign-in codes` : 'none'}{s.waiting_quiet ? `; ${s.waiting_quiet} waiting for ${hourWords(s.quiet_until)}` : ''}</summary>
-      <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Texts a day">
-        <table className="ad-table ad-table--dense"><thead><tr><th scope="col">Day</th><th scope="col" className="num">Sent</th><th scope="col" className="num">Alerts</th><th scope="col" className="num">Failed</th><th scope="col" className="num">Not sent</th><th scope="col" className="num">Sign-in codes</th></tr></thead>
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Texts a day">
+        <table className="adm-table adm-table--dense"><thead><tr><th scope="col">Day</th><th scope="col" className="num">Sent</th><th scope="col" className="num">Alerts</th><th scope="col" className="num">Failed</th><th scope="col" className="num">Not sent</th><th scope="col" className="num">Sign-in codes</th></tr></thead>
           <tbody>{s.days.map((d) => <tr key={d.day}><td>{dayWords(d.day)}</td><td className="num">{d.sent}</td><td className="num">{d.alerts}</td><td className="num">{d.failed}</td><td className="num">{d.skipped}</td><td className="num">{d.codes}</td></tr>)}</tbody></table>
       </div>
       <p className="small muted">Not sent: the number replied STOP ({s.opted_out} numbers now), a US number before A2P 10DLC, or the person chose email meanwhile; their email went instead. Quiet hours {hourWords(s.quiet_from)} to {hourWords(s.quiet_until)}.</p>

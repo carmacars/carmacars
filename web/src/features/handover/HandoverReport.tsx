@@ -32,7 +32,7 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh =
     <div className="stack-lg" data-testid="handover-report">
       <section className="pt-card" aria-labelledby="hr-sum">
         <h2 className="d4" id="hr-sum">{r.vehicle}{r.plate ? ` · ${r.plate}` : ''}</h2>
-        <dl className="pt-dl" data-testid="report-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={k === 'Late' && late ? 'ad-late' : undefined}>{v}</dd></div>)}</dl>
+        <dl className="pt-dl" data-testid="report-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={k === 'Late' && late ? 'adm-late' : undefined}>{v}</dd></div>)}</dl>
         {canCorrect && (r.handed_over_at || r.checked_in_at) && (
           <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
             {r.handed_over_at && <Act ops action="handover_time_correct" payload={{ booking: r.booking_id, which: 'out' }} label="Correct the check-in time" testId="correct-out" refresh={refresh}

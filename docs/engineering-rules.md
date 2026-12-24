@@ -38,6 +38,9 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 | Migrations are history: once on `main`, a migration is never edited, renamed or removed. A fix is a new migration. | CI: `scripts/check-migrations.mjs` |
 | Migration file names are `NNNN_lower_snake.sql` with a number no other file uses; each helper works in its own number range. | CI: `scripts/check-migrations.mjs` |
 | `web/src/lib/db/types.ts` is generated (`npm run db:types`), never edited by hand. | CI: regenerates and fails on a diff |
+| A migration never reads back a column default of `program_settings`, nor inserts a row by a few columns: the live table keeps none (`scripts/deploy/settings-defaults.sql`, REQ-1059). | CI: `scripts/check-migrations.mjs` |
+| In a migration, what locks a table that exists already (`alter table`, `drop trigger`, a policy) comes last; updates, deletes and guide sections go before it, or in the next file when they need the change. The table stays locked until the file ends, and pages wait (REQ-1059, Dec 24). | CI: `scripts/check-migrations.mjs` |
+| Our own counts on the live database (vps-ops, a diagnosis) never slow the site: `docker exec -e PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=5s -c max_parallel_workers_per_gather=0"`, one query at a time, and not while a deploy runs. A count that needs longer reads a smaller window (REQ-1059, Dec 23). | Review |
 | Every join-path foreign key has an index. Columns that only record who acted (`created_by`, `approved_by` and the like) are exempt. | Test: `99_r35sec_security.sql` (names any missing) |
 | Lists read in one query, never one query per row (no N+1). A page that needs several reads makes them in parallel, and a read asked twice in one render is cached for the request (`door()` does this). | Review |
 | Prices, fees, thresholds, limits and wording an Admin may change are Program settings (or settings tables), never constants in code. Constants in code are for facts that cannot change (a file signature, a unit). | Review |
@@ -89,6 +92,14 @@ check its size; heavy libraries used by one route load with a dynamic `import()`
 of the Nov 9 build): of 40.5 MiB, 30.7 MiB are Turbopack's server chunks, and 16.3 MiB of those are second and later
 copies of the same modules compiled into each route's chunks. Removing that duplication is the large win (see
 `docs/releases/r35.md`, security audit).
+
+## Class and id names ad blockers hide (REQ-1126)
+
+Ad blockers (EasyList, uBlock) hide any element whose class or id is an ad name. Admin and staff pages once used the prefix
+`ad-` and looked blank in a browser with an ad blocker, although the data loaded. Never start a class or id name with `ad`,
+`ads`, `advert`, `sponsor`, `banner` or `promo`. The admin prefix is `adm-`. `web/tests/lint/filter-safe.mjs` (part of
+`npm run lint`) fails on these names. A branch made before the rename: run it with `--fix`, regenerate `css.gen.ts`
+(`apps/carmacars-native/scripts/css-native.mjs`), commit, then merge.
 
 ## Standing owner rules (REQ-113, REQ-120, REQ-226, REQ-410, REQ-441, REQ-533)
 

@@ -61,7 +61,7 @@ function Feed({ f, onDone }: { f: FeedRow; onDone: (msg: string) => void }) {
         <b>{f.name}</b> <Status f={f} />
         <span className="small muted">{f.status === 'error' ? `Last good sync ${at(f.last_success_at)}` : `Read ${at(f.last_attempt_at)}`} · {f.events} upcoming</span>
       </div>
-      {f.status === 'error' && f.last_error && <p className="small ad-late" role="status">{f.last_error}</p>}
+      {f.status === 'error' && f.last_error && <p className="small adm-late" role="status">{f.last_error}</p>}
       {f.upcoming.length > 0 && (
         <ul className="cs-events small" aria-label={`Upcoming on ${f.name}`}>
           {f.upcoming.map((e, i) => <li key={i}>{span(e.starts_at, e.ends_at, e.all_day)}: {e.summary || 'Booked'}{e.blocked ? '' : ' (block removed by staff)'}</li>)}
@@ -78,7 +78,7 @@ function Feed({ f, onDone }: { f: FeedRow; onDone: (msg: string) => void }) {
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending}
           onClick={() => { if (confirm(`Remove the ${f.name} link? Its trips stop blocking the car.`)) run(() => calendarAct('calendar_feed_remove', { id: f.id }), 'Removed'); }}>Remove</button>
       </div>
-      {err && <p className="small ad-late" role="alert">{err}</p>}
+      {err && <p className="small adm-late" role="alert">{err}</p>}
     </li>
   );
 }
@@ -110,7 +110,7 @@ function AddFeed({ car, onDone }: { car: CarRow; onDone: (msg: string) => void }
           <input className="input" id={`lb-${id}`} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Getaround" /></div>
       </div>
       <><button type="submit" className="btn btn--primary btn--sm" disabled={pending || !url.trim()} data-testid="feed-add-submit" aria-describedby="why-calendarsync-111">{pending ? 'Adding' : 'Add the link'}</button><WhyDisabled id="why-calendarsync-111" why={((!url.trim())) ? 'Paste the link first' : null} /></>
-      {err && <p className="small ad-late" role="alert">{err}</p>}
+      {err && <p className="small adm-late" role="alert">{err}</p>}
     </form>
   );
 }
@@ -122,7 +122,7 @@ function Car({ car, minutes, turo, bookingBase }: { car: CarRow; minutes: number
   const done = (m: string) => { setMsg(m); router.refresh(); };
   const base = car.export.url;
   return (
-    <section className="pt-card ad-card cs-car" aria-labelledby={`car-${car.id}`} data-testid={`cs-car-${car.id}`}>
+    <section className="pt-card adm-card cs-car" aria-labelledby={`car-${car.id}`} data-testid={`cs-car-${car.id}`}>
       <div className="cs-car__head">
         <h2 className="d4" id={`car-${car.id}`}>{car.name}</h2>
         <span className="small muted">{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · turnaround {hours(car.turnaround_minutes)}</span>
@@ -166,24 +166,24 @@ export function CalendarSync({ data, bookingBase }: { data: SyncData; bookingBas
         {' '}A link that fails {data.alert_failures} times in a row raises a task and an email.</p>
       <TuroPanel turo={data.turo} cars={data.cars.map((c) => ({ id: c.id, name: c.name }))} />
       {clashes.length > 0 && (
-        <section className="pt-card ad-card cs-clash" aria-labelledby="cs-clash-h" data-testid="cs-clashes">
+        <section className="pt-card adm-card cs-clash" aria-labelledby="cs-clash-h" data-testid="cs-clashes">
           <h2 className="d4" id="cs-clash-h">Double bookings ({clashes.length})</h2>
-          <ul className="ad-list">{clashes.map((c) => (
+          <ul className="adm-list">{clashes.map((c) => (
             <li key={c.id}><span><b>{c.vehicle}</b>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({at(c.pickup_at)} to {at(c.return_at)})</span></li>))}</ul>
           <p className="small">Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.</p>
         </section>
       )}
       {offers.length > 0 && (
-        <section className="pt-card ad-card" aria-labelledby="cs-off-h">
+        <section className="pt-card adm-card" aria-labelledby="cs-off-h">
           <h2 className="d4" id="cs-off-h">Offers over a trip on another platform ({offers.length})</h2>
-          <ul className="ad-list">{offers.map((c) => (
+          <ul className="adm-list">{offers.map((c) => (
             <li key={c.id}><span>{c.vehicle}: <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</span></li>))}</ul>
         </section>
       )}
       <div className="field cs-find"><label className="label" htmlFor="cs-q">Find a car</label>
         <input className="input" id="cs-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or plate" /></div>
       {cars.map((c) => <Car key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} />)}
-      {!cars.length && <p className="ad-empty">No car matches.</p>}
+      {!cars.length && <p className="adm-empty">No car matches.</p>}
     </div>
   );
 }

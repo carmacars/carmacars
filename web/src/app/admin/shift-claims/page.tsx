@@ -30,7 +30,7 @@ export default async function ShiftClaims({ searchParams }: { searchParams: Prom
         { key: 'staff', label: 'Salesperson' }, { key: 'claimed_at', label: 'Claimed', render: (r) => d(r.claimed_at) },
         { key: 'taken', label: 'On it', num: true, render: (r) => `${Number(r.taken)} of ${Number(r.capacity)}` },
         { key: 'status', label: 'Status', className: 'wrap', render: (r) => <><Badge s={r.status === 'approved' ? 'paid' : r.status === 'pending' ? 'pending' : 'void'}>{WORDS[String(r.status)] ?? String(r.status)}</Badge>{r.note ? <><br /><span className="small muted">{String(r.note)}</span></> : null}</> },
-        { key: 'act', label: '', render: (r) => (r.status === 'pending' ? <span className="ad-actions">
+        { key: 'act', label: '', render: (r) => (r.status === 'pending' ? <span className="adm-actions">
           <Act action="shift_claim_decide" payload={{ claim: r.id, approve: true }} label="Approve" variant="primary" refresh={refresh} done="Approved: the shift is theirs. They were told." testId={`sc-approve-${String(r.id).slice(0, 8)}`} />
           <Act action="shift_claim_decide" payload={{ claim: r.id, approve: false }} label="Deny" variant="quiet" refresh={refresh} done="Denied. They were told why." testId={`sc-deny-${String(r.id).slice(0, 8)}`}
             fields={[{ name: 'note', label: 'Why (they read it)', type: 'text', required: true }]} /></span> : null) }]} />

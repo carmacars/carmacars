@@ -22,8 +22,8 @@ export default async function StaffOwners({ searchParams }: { searchParams: Prom
       <label className="vh" htmlFor="so-q">Name, email, plate or VIN</label>
       <input className="input" id="so-q" name="q" defaultValue={q} placeholder="Name, email, plate or VIN" data-testid="staff-owners-q" />
       <button className="btn btn--ghost btn--sm" type="submit">Search</button></form>
-    {rows.length ? <ul className="ad-list" data-testid="staff-owners" data-guide="owner-list">{rows.map((o) => (
-      <li key={o.id}><Link prefetch={false} className="link" href={`/staff/owners/${o.id}`}><b>{o.name}</b></Link><span className="ad-sub">{[o.email, `${o.cars} car${o.cars === 1 ? '' : 's'}`, o.onboarding ? `${o.onboarding} onboarding` : null].filter(Boolean).join(' · ')}</span></li>))}</ul>
+    {rows.length ? <ul className="adm-list" data-testid="staff-owners" data-guide="owner-list">{rows.map((o) => (
+      <li key={o.id}><Link prefetch={false} className="link" href={`/staff/owners/${o.id}`}><b>{o.name}</b></Link><span className="adm-sub">{[o.email, `${o.cars} car${o.cars === 1 ? '' : 's'}`, o.onboarding ? `${o.onboarding} onboarding` : null].filter(Boolean).join(' · ')}</span></li>))}</ul>
       : <p className="pt-empty muted">{q ? 'No owner matches.' : 'No owner has a car onboarding.'}</p>}
   </>);
 }

@@ -20,22 +20,22 @@ export function BulkRates({ classes, owners }: { classes: Array<{ code: string; 
     setMsg(r.ok ? `${r.data.changed} cars have new rates from now. Existing bookings keep theirs.` : r.message); if (r.ok) setRows(null);
   });
   const sel = (k: 'class' | 'owner_id' | 'management_mode', label: string, opts: Array<[string, string]>) => (
-    <div className="field ad-field"><label className="label" htmlFor={`br-${k}`}>{label}</label><select className="select" id={`br-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">Any</option>{opts.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></div>);
+    <div className="field adm-field"><label className="label" htmlFor={`br-${k}`}>{label}</label><select className="select" id={`br-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">Any</option>{opts.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></div>);
   return (
     <div className="stack">
-      <form className="pt-card ad-card ad-form" onSubmit={(e) => { e.preventDefault(); run(false); }}>
-        <div className="ad-fields">
+      <form className="pt-card adm-card adm-form" onSubmit={(e) => { e.preventDefault(); run(false); }}>
+        <div className="adm-fields">
           {sel('class', 'Class', classes.map((c) => [c.code, c.label]))}{sel('owner_id', 'Owner', owners.map((o) => [o.id, o.legal_name]))}{sel('management_mode', 'Mode', [['managed', 'Managed'], ['turo_only', 'Turo-Only']])}
-          <div className="field ad-field"><label className="label" htmlFor="br-p">Change by (%)</label><input className="input" id="br-p" inputMode="decimal" value={f.percent} onChange={(e) => setF({ ...f, percent: e.target.value })} placeholder="5 or -10" /></div>
-          <div className="field ad-field"><label className="label" htmlFor="br-a">Or add ($)</label><input className="input" id="br-a" inputMode="decimal" value={f.add} onChange={(e) => setF({ ...f, add: e.target.value })} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="br-r">Round to ($)</label><input className="input" id="br-r" inputMode="decimal" value={f.round} onChange={(e) => setF({ ...f, round: e.target.value })} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="br-p">Change by (%)</label><input className="input" id="br-p" inputMode="decimal" value={f.percent} onChange={(e) => setF({ ...f, percent: e.target.value })} placeholder="5 or -10" /></div>
+          <div className="field adm-field"><label className="label" htmlFor="br-a">Or add ($)</label><input className="input" id="br-a" inputMode="decimal" value={f.add} onChange={(e) => setF({ ...f, add: e.target.value })} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="br-r">Round to ($)</label><input className="input" id="br-r" inputMode="decimal" value={f.round} onChange={(e) => setF({ ...f, round: e.target.value })} /></div>
         </div>
         <fieldset className="row"><legend className="label">Rates to change</legend>{['daily', 'weekend', 'weekly', 'monthly'].map((x) => <label key={x} className="check small"><input type="checkbox" checked={f.fields.includes(x)} onChange={(e) => setF({ ...f, fields: e.target.checked ? [...f.fields, x] : f.fields.filter((y) => y !== x) })} /> <span>{x}</span></label>)}</fieldset>
         <div className="row"><button className="btn btn--ghost btn--sm" type="submit" disabled={pending}>Preview</button>{rows && <><button className="btn btn--primary btn--sm" type="button" disabled={pending || !rows.some((r) => r.will_change)} onClick={() => run(true)} aria-describedby="why-bulkrates-33">Apply to {rows.filter((r) => r.will_change).length} cars</button><WhyDisabled id="why-bulkrates-33" why={((!rows.some((r) => r.will_change))) ? 'Change a rate first: nothing would change yet' : null} /></>}</div>
         {msg && <p className="alert" role="status"><span>{msg}</span></p>}
       </form>
       {rows && (
-        <div className="table-scroll ad-scroll" role="region" aria-label="Preview" tabIndex={0}><table className="ad-table ad-table--dense"><thead><tr><th scope="col">Vehicle</th><th scope="col" className="num">Daily</th><th scope="col" className="num">Weekly</th><th scope="col" className="num">Monthly</th><th scope="col">Note</th></tr></thead>
+        <div className="table-scroll adm-scroll" role="region" aria-label="Preview" tabIndex={0}><table className="adm-table adm-table--dense"><thead><tr><th scope="col">Vehicle</th><th scope="col" className="num">Daily</th><th scope="col" className="num">Weekly</th><th scope="col" className="num">Monthly</th><th scope="col">Note</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.vehicle_id}><td>{r.fleet_number} {r.vehicle_label}{r.will_change ? '' : ' (skipped)'}</td>
             {(['daily', 'weekly', 'monthly'] as const).map((k) => <td key={k} className="num">{money(r[`old_${k}_cents`])} to <b>{money(r[`new_${k}_cents`])}</b></td>)}<td>{r.note}</td></tr>)}</tbody></table></div>
       )}

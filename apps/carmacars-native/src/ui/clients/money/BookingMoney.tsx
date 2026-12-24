@@ -276,8 +276,6 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
           {due > 0 && (may.record || may.collect || may.charge) ? <Btn label={`Collect ${fmt(due)} rental`} onPress={() => toggle('rcollect')} testID="bm-rental-collect" /> : null}
           {afterReturn && (may.charge || may.record || may.collect || may.hold) ? <Btn label="Charge the renter" onPress={() => toggle('charge')} testID="bm-charge-open" /> : null}
           {!afterReturn && (may.charge || may.record) ? <Btn kind="ghost" label="A later charge" onPress={() => toggle('later')} testID="bm-later-open" /> : null}
-          {may.collect ? <Btn kind="quiet" label="Save a card" disabled={pending} testID="bm-save-card" onPress={() => run(async () => {
-            const r = await fn<{ url: string }>('money.startCardRequest', { booking: m.booking_number, kind: 'setup', reason: 'Card on file', channel: 'device' }); if (r.ok) ctx.open(r.data.url); else done('rental', false, refusal(r)); })} /> : null}
         </View>
         <Small muted>Card on file: {m.card ? `${m.card.brand} ending ${m.card.last4}` : 'none'}.</Small>
 

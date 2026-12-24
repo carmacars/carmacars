@@ -43,9 +43,9 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
         { key: 'partner', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${x.partner_id}`}>{x.partner}</Link> },
         { key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={x.booking_number} /> }, { key: 'first_name', label: 'Renter' }, { key: 'month', label: 'Month' },
         { key: 'base_cents', label: 'Rental charge', num: true, render: (x) => $(x.base_cents) }, { key: 'amount_cents', label: 'Kickback', num: true, render: (x) => $(x.amount_cents) },
-        { key: 'status', label: 'Status', className: 'wrap', render: (x) => <span>{x.kind === 'clawback' ? 'Clawback: ' : ''}{EARNING_WORDS[x.status] ?? x.status}{x.reason ? <span className="ad-sub">{x.reason}</span> : null}</span> },
+        { key: 'status', label: 'Status', className: 'wrap', render: (x) => <span>{x.kind === 'clawback' ? 'Clawback: ' : ''}{EARNING_WORDS[x.status] ?? x.status}{x.reason ? <span className="adm-sub">{x.reason}</span> : null}</span> },
         { key: 'paid_from', label: 'Paid from', className: 'wrap', render: (x) => FROM[x.paid_from] ?? '' },
-        { key: 'act', label: '', render: (x) => <span className="ad-actions">
+        { key: 'act', label: '', render: (x) => <span className="adm-actions">
           {x.approvable && <Act action="referral_earning_approve" payload={{ ids: [x.id] }} label="Approve" testId={`rp-approve-${x.booking_number}`} refresh={[root]} done="Approved." />}
           {x.kind === 'earning' && ['accruing', 'pending_approval', 'approved', 'paid'].includes(x.status) && <Act action="referral_earning_reverse" payload={{ id: x.id }} label="Reverse" refresh={[root]} done="Reversed."
             fields={[{ name: 'reason', label: 'Reason (for example the partner\'s own rental)', type: 'text', required: true }]} />}</span> }]} /></>);
@@ -57,11 +57,11 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
         { key: 'business_name', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${x.id}`} data-testid={`rp-${x.referral_code}`}>{x.business_name}</Link> },
         { key: 'kind', label: 'Kind', render: (x) => kindLabel(x.kind) },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'active' ? 'published' : x.status === 'pending' ? 'draft' : 'closed'}>{STATUS_WORDS[x.status] ?? x.status}</Badge> },
-        { key: 'referral_code', label: 'Code' }, { key: 'rate_text', label: 'Kickback', className: 'wrap', render: (x) => <span>{x.rate_text}{x.insurer_name ? <span className="ad-sub">Rentals billed to {x.insurer_name}</span> : null}</span> },
-        { key: 'sourced_by_name', label: 'Sourced by', className: 'wrap', render: (x) => (x.sourced_by_name ? <span>{x.sourced_by_name}<span className="ad-sub">{x.sourced_by_text ?? 'no percentage set'}</span></span> : '') },
+        { key: 'referral_code', label: 'Code' }, { key: 'rate_text', label: 'Kickback', className: 'wrap', render: (x) => <span>{x.rate_text}{x.insurer_name ? <span className="adm-sub">Rentals billed to {x.insurer_name}</span> : null}</span> },
+        { key: 'sourced_by_name', label: 'Sourced by', className: 'wrap', render: (x) => (x.sourced_by_name ? <span>{x.sourced_by_name}<span className="adm-sub">{x.sourced_by_text ?? 'no percentage set'}</span></span> : '') },
         { key: 'referrals', label: 'Referred', num: true }, { key: 'pending_cents', label: 'To approve', num: true, render: (x) => $(x.pending_cents) },
         { key: 'approved_cents', label: 'Approved, to pay', num: true, render: (x) => $(x.approved_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (x) => $(x.paid_cents) },
-        { key: 'act', label: '', render: (x) => <span className="ad-actions">
+        { key: 'act', label: '', render: (x) => <span className="adm-actions">
           {x.status === 'pending' && <><Act action="referral_partner_decide" payload={{ id: x.id, action: 'approve' }} label="Approve" variant="primary" testId={`rp-approve-${x.referral_code}`} refresh={[root]} done="Approved. Send them their link from their page." />
             <Act action="referral_partner_decide" payload={{ id: x.id, action: 'decline' }} label="Decline" refresh={[root]} done="Declined." confirm={`Decline ${x.business_name}? They are not told by email.`} /></>}
           {x.pending_cents > 0 && <Act action="referral_earning_approve" payload={{ partner: x.id }} label="Approve all" testId={`rp-approve-all-${x.referral_code}`} refresh={[root]} done="Approved." confirm={`Approve every kickback of ${x.business_name} that is waiting. Nothing is paid until you record the payment.`} />}

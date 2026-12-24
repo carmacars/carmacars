@@ -46,7 +46,7 @@ export function glanceView(g: GlanceInput): GlanceView {
     `${clock(r.at)} ${r.kind === 'pickup' ? 'Check-in' : r.late ? 'Check-out, late' : 'Check-out'} ${r.booking_number} ${r.vehicle}`.trim();
   if (g.roles.admin && g.need !== null) {
     cards.push({ who: 'admin', title: 'To do', big: String(g.need), small: g.need === 1 ? 'needs you' : 'need you',
-      lines: rows.length ? [`${rows.length} check-in${rows.length === 1 ? '' : 's'} and check-outs today`] : ['No check-ins or check-outs today'], path: '/admin', until: null });
+      lines: rows.length ? [rows.length === 1 ? '1 check-in or check-out today' : `${rows.length} check-ins and check-outs today`] : ['No check-ins or check-outs today'], path: '/admin', until: null });
   }
   if ((g.roles.staff || g.roles.admin) && g.handovers) {
     const late = rows.filter((r) => r.late).length;

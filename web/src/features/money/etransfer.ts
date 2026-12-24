@@ -26,7 +26,7 @@ export const COVERS: Array<[Covers, string]> = [['rental', 'The rental and fees'
 export const coversWords = (c: string): string => ({ rental: 'the rental and fees', deposit: 'the deposit', both: 'the rental and the deposit' } as Record<string, string>)[c] ?? c;
 export const statusWords = (s: string): string => ({ open: 'Waiting for Finance', confirmed: 'Confirmed received', declined: 'Not received' } as Record<string, string>)[s] ?? s;
 /** The badge class of a report's status (the admin badge tones: amber waits, dark is done, light is closed). */
-export const statusTone = (s: string): string => ({ open: 'ad-b--amber', confirmed: 'ad-b--dark', declined: 'ad-b--light' } as Record<string, string>)[s] ?? 'ad-b--light';
+export const statusTone = (s: string): string => ({ open: 'adm-b--amber', confirmed: 'adm-b--dark', declined: 'adm-b--light' } as Record<string, string>)[s] ?? 'adm-b--light';
 
 /** Dollars as typed ("1,240.50", "$600") in cents; null when it is not an amount. */
 export function cents(s: string): number | null {

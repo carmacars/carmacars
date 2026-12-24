@@ -56,7 +56,7 @@ export function ChatInbox({ initial, portal, openId }: { initial: Inbox; portal:
       {err && <p className="pt-note" role="alert">{err}</p>}
       <div className="lc-grid">
         <nav className="lc-list" aria-label="Conversations">
-          <div className="ad-chip-row" role="group" aria-label="Which chats">
+          <div className="adm-chip-row" role="group" aria-label="Which chats">
             <button type="button" className={`btn btn--sm ${!showClosed ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={!showClosed} onClick={() => setShowClosed(false)}>Open ({inbox.open.length})</button>
             <button type="button" className={`btn btn--sm ${showClosed ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={showClosed} onClick={() => setShowClosed(true)}>Closed</button>
           </div>
@@ -80,10 +80,10 @@ export function ChatInbox({ initial, portal, openId }: { initial: Inbox; portal:
 }
 
 function ChatInboxBadge({ c }: { c: ChatRow }) {
-  if (c.followup_at && c.status !== 'closed') return <span className="ad-b ad-b--wait" data-testid="chat-followup">Follow up by text/email</span>;
-  if (c.status === 'closed') return <span className="ad-b ad-b--light">{closedWords(c.closed_reason) ?? STATUS_WORDS.closed}</span>;
-  if (c.needs_reply) return <span className="ad-b ad-b--red" data-testid="chat-needs-reply">{c.status === 'waiting' ? STATUS_WORDS.waiting : 'Needs a reply'}</span>;
-  return <span className={`ad-b ${c.status === 'human' ? 'ad-b--dark' : 'ad-b--wait'}`}>{STATUS_WORDS[c.status]}</span>;
+  if (c.followup_at && c.status !== 'closed') return <span className="adm-b adm-b--wait" data-testid="chat-followup">Follow up by text/email</span>;
+  if (c.status === 'closed') return <span className="adm-b adm-b--light">{closedWords(c.closed_reason) ?? STATUS_WORDS.closed}</span>;
+  if (c.needs_reply) return <span className="adm-b adm-b--red" data-testid="chat-needs-reply">{c.status === 'waiting' ? STATUS_WORDS.waiting : 'Needs a reply'}</span>;
+  return <span className={`adm-b ${c.status === 'human' ? 'adm-b--dark' : 'adm-b--wait'}`}>{STATUS_WORDS[c.status]}</span>;
 }
 
 function Prefs({ prefs, onSaved }: { prefs: Inbox['prefs']; onSaved: () => void }) {
@@ -170,7 +170,7 @@ function ChatThread({ id, portal, onChange }: { id: string; portal: 'admin' | 'v
       </section>
       <aside className="lc-side" aria-label="The visitor">
         <h3 className="d4">The visitor</h3>
-        <dl className="pt-dl ad-kv">
+        <dl className="pt-dl adm-kv">
           {c.email && <div><dt>Email</dt><dd>{c.email}</dd></div>}
           {c.phone && <div><dt>Phone</dt><dd>{c.phone}</dd></div>}
           <div><dt>Started on</dt><dd>{c.page ?? 'the site'}{c.car ? `: ${c.car}` : ''}</dd></div>

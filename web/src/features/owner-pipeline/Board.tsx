@@ -30,7 +30,7 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
               {(l.email || l.phone) && <span className="xs" style={{ overflowWrap: 'anywhere' }}>{[l.email, l.phone].filter(Boolean).join(', ')}</span>}
               <span className="xs muted">{l.replied_at ? `Replied ${t(l.replied_at)}. ` : ''}{followupWords(l, d.followup_days, t)}</span>
               {l.note && <span className="xs">{l.note}</span>}
-              <span className="ad-actions">
+              <span className="adm-actions">
                 <Act action="owner_pipeline_save" payload={{ id: l.id }} label="Move" refresh={refresh} done="Saved." testId={`op-move-${l.id.slice(0, 8)}`}
                   fields={[{ name: 'stage', label: 'Stage', type: 'select', value: l.stage, options: STAGES }, { name: 'note', label: 'Note', type: 'textarea', value: l.note },
                     { name: 'reason', label: 'Why, when lost', type: 'text' }, { name: 'take', label: 'Make it mine', type: 'bool', value: false }]} />

@@ -29,7 +29,7 @@ export function MasterInvoice({ m, today }: { m: MasterDetail; today: string }) 
       </PageHead>
       {m.status === 'draft' && <p className="alert alert--info" role="status" data-testid="master-draft-note"><span>A draft: the owner sees nothing until you issue it. Issuing sends no email.</span></p>}
       {m.status === 'void' && <p className="alert alert--warn" role="status" data-testid="master-void-note"><span>Void{m.voided_at ? ` since ${t(m.voided_at)}` : ''}{m.voided_by ? ` (${m.voided_by})` : ''}: {m.void_reason}. Each invoice stands alone again.</span></p>}
-      <div className="ad-cols ad-cols--main">
+      <div className="adm-cols adm-cols--main">
         <div className="stack">
           <Card title="Invoices on it" testId="master-lines">
             <p className="small muted">Each line is its own invoice. Its money stays on it: paid, deducted from a payout or voided there, the line follows.</p>
@@ -73,7 +73,7 @@ export function MasterInvoice({ m, today }: { m: MasterDetail; today: string }) 
             </div>
           </Card>
           <Card title="History">
-            {m.history.length ? <ul className="ad-list">{m.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
+            {m.history.length ? <ul className="adm-list">{m.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
           </Card>
         </div>
       </div>

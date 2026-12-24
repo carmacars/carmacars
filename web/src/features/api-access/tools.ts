@@ -91,6 +91,14 @@ const read = (name: string, title: string, description: string, properties: Reco
 const booking = { booking: str('The booking number, for example CC-10482') };
 const FNS = ['cs', 'fleet', 'finance', 'sales_in_person', 'sales_remote', 'field'];
 
+// REQ-1289: the agreed price goes on the request in the same step that sends it
+const OFFER_PRICE_KEYS = ['rental_charge_cents', 'price_reason', 'price_tax', 'daily_rate_cents', 'deposit_cents', 'km_allowance_per_day', 'overage_cents_per_km', 'staff_discount_cents', 'staff_discount_reason', 'pickup_at', 'return_at'] as const;
+const OFFER_PRICE: Record<(typeof OFFER_PRICE_KEYS)[number], unknown> = {
+  rental_charge_cents: cents('The agreed rental charge'), price_reason: str('Why that price'), price_tax: str('plus (HST is added on top, the default) or included'),
+  daily_rate_cents: cents('A daily rate'), deposit_cents: cents('The deposit'), km_allowance_per_day: { type: 'integer', minimum: 0 }, overage_cents_per_km: cents('Price of an extra kilometre'),
+  staff_discount_cents: cents('A discount'), staff_discount_reason: str('Why the discount'), pickup_at: { type: 'string', format: 'date-time' }, return_at: { type: 'string', format: 'date-time' }
+};
+
 export const ADMIN_TOOLS: Tool[] = [
   read('get_settings', 'Settings', 'Settings as Admin > Settings shows them. Without section: the Program settings (prices, policies, switches) and the site settings, with the names of the other parts, and card_payments (on, provider airwallex | off, why off, the processor\'s charges and payouts, the e-Transfer email renters send to); with section (fee_defaults, fee_types, deposit_tiers, classes, coverage, promo_codes, ...): that part. Read only.',
     { section: str('One part, for example program, site, fee_defaults, deposit_tiers, staff') }),
@@ -103,8 +111,8 @@ export const ADMIN_TOOLS: Tool[] = [
     { application_id: id('The application') }, ['application_id']),
   read('list_staff', 'List staff', 'Staff and Admins with their roles, functions, start date, pay details (masked) and any resignation (resigning or resigned, the day given, the last day, the reason, the offboarding To do).', { query: str('A name or email'), ...PAGE }),
 
-  write('send_offer', 'Send an offer', 'Send the offer of a request (Admin > the booking > Send the offer), with an optional message and expiry.', ['booking'],
-    { ...booking, message: str('A message to the renter'), expires_at: { type: 'string', format: 'date-time' }, book_now: { type: 'boolean', description: 'Book it now: the offer is approved at once as if the renter had approved it; the booking waits for the renter to sign and pay (the Sign and pay link is emailed) and holds the car. Use when the renter already agreed.' }, book_now_reason: str('Why it is booked without the renter\'s approval (kept in the booking\'s history)') }),
+  write('send_offer', 'Turn a request into an offer', 'Turn a request into an offer and send it (Admin > the booking > Send the offer). One call does it: give the agreed price, car or dates here; never make a second offer with create_offer for a renter who has an open request. The preview shows each price line before and after, and before_you_send: the lines sending changes, a missing Ontario main driver, and the renter\'s other open requests and offers (drop one with decline_request). Say these to the person before confirming.', ['booking'],
+    { ...booking, ...OFFER_PRICE, message: str('A message to the renter'), expires_at: { type: 'string', format: 'date-time' }, book_now: { type: 'boolean', description: 'Book it now: the offer is approved at once as if the renter had approved it; the booking waits for the renter to sign and pay (the Sign and pay link is emailed) and holds the car. Use when the renter already agreed.' }, book_now_reason: str('Why it is booked without the renter\'s approval (kept in the booking\'s history)') }),
   write('create_offer', 'Make an offer', 'Make and send an offer for a renter and a car (the staff offer form): renter_id (or renter {full_name, email, mobile, date_of_birth}), vehicle_id, pickup_at, return_at, and optionally the price fields of the form, coverage_option (1 the renter\'s own insurance with OPCF 27: the booking asks the renter to upload the policy and the OPCF 27; 2 credit card coverage; 3 the Protection Plan), rental_pay_method, deposit_pay_method, message, notify, channels.',
     ['vehicle_id', 'pickup_at', 'return_at'], { renter_id: id('A renter on file'), renter: { type: 'object' }, vehicle_id: id('The car'), pickup_at: { type: 'string', format: 'date-time' },
       return_at: { type: 'string', format: 'date-time' }, source: str('phone, walk_in, email, ...'), rental_pay_method: str('card, cash, e_transfer, ...'), deposit_pay_method: str('card, cash, ...'),
@@ -142,9 +150,11 @@ export const ADMIN_TOOLS: Tool[] = [
   write('allow_booking_overlap', 'Allow two bookings on one car', 'An Admin allows this booking to overlap another live booking on the same car at the same time (REQ-800: the bookings really overlapped). Needs the reason, kept and shown on both bookings with the Admin and the time, and logged in both histories. Every other booking still sees the car as taken. on false takes the override off (refused while the overlap still stands). Admins only.', ['booking'],
     { ...booking, reason: str('Why both bookings had the car at the same time (5 characters or more)'), on: { type: 'boolean', description: 'false takes the override off' } }),
   write('revise_offer', 'Revise an offer', 'Send a revised offer for a booking already offered. vehicle_id moves the offer to another car as the car box of Admin > Edit the offer does (the car must be free for the dates and open for bookings; a refusal names the booking or block in the way): it is priced again and sent as one new version; notify false sends nothing to the renter.', ['booking'],
-    { ...booking, vehicle_id: id('Another car for the offer'), message: str('A message'), expires_at: { type: 'string', format: 'date-time' }, notify: { type: 'boolean' }, internal_note: str('Kept for staff') }),
+    { ...booking, ...OFFER_PRICE, vehicle_id: id('Another car for the offer'), message: str('A message'), expires_at: { type: 'string', format: 'date-time' }, notify: { type: 'boolean' }, internal_note: str('Kept for staff') }),
   write('reopen_offer', 'Reopen an expired offer', 'Reopen the expired offer of a booking as Admin > the booking > Reopen offer does (REQ-1227): the request opens again, it is priced again, and the renter gets the usual offer email and text, open for hours (24 when left out). The car must still be free for the dates; when the pickup has passed, give a new pickup_at and return_at. The preview shows the total before and after: check the price did not change before you confirm. A booking marked do not email is reopened silently.', ['booking'],
     { ...booking, hours: { type: 'integer', minimum: 1, maximum: 336, description: 'How long the offer stays open (24 when left out)' }, note: str('A message to the renter'), pickup_at: { type: 'string', format: 'date-time' }, return_at: { type: 'string', format: 'date-time' } }),
+  write('decline_request', 'Drop a request', 'Decline a request that will not become an offer, for example the older one when the renter sent two (Admin > Requests and offers > Decline). The renter is told unless silent is true.', ['booking', 'note'],
+    { ...booking, note: str('The reason (the renter reads it)') }, true),
   write('withdraw_offer', 'Withdraw an offer', 'Withdraw the open offer of a booking.', ['booking'], { ...booking, note: str('Why') }, true),
   write('change_booking', 'Change a booking', 'Change a booking as Admin > Edit booking does: changes (dates, places, car, kilometres, ...), price lines, the reason, and whether to tell the renter. changes.rolling_weekly true makes it a long-term rental paid weekly (the car stays out on the calendar until the renter gives notice; each weekly payment recorded moves the return 7 days), false turns that off; changes.rolling_end_on (a date, YYYY-MM-DD; empty for until notice) sets its last day. A booking waiting for payment that already has a payment (the first payment of a payment plan, say) changes here too: the car, the dates, the places; its payments stay recorded.',
     ['booking', 'reason'], { ...booking, changes: { type: 'object' }, lines: { type: 'array', items: { type: 'object' } }, reason: str('Why'), tell_renter: { type: 'boolean' } }),
@@ -562,6 +572,16 @@ export const GSC_TOOLS: Tool[] = [
 ];
 TOOLS.push(...GSC_TOOLS);
 
+// REQ-1188, REQ-1182 (7430): the weekly check of the 30 accident questions, and which AI and search bots read the site
+export const AI_ANSWER_TOOLS: Tool[] = [
+  read('ai_answers', 'AI answers and AI bots', 'How often AI engines name CarmaCars for the 30 accident questions, by week and engine for 12 weeks (asked, cited), and each AI and search bot\'s visits of the last 7 days: answers, good answers (ok: not an error or a missing page), server errors and the last visit. Read only.'),
+  write('record_ai_answers', 'Record an AI answer check', 'Record one run of the 30 accident questions on one engine, as Admin > Settings > Search > AI answers does: cited lists the numbers of the questions whose answer named CarmaCars or linked carmacars.ca (empty when none did). Only after every question 1 to checked was really asked. The same engine and day again replaces the run.',
+    ['engine', 'cited', 'checked'], { engine: { type: 'string', enum: ['chatgpt', 'gemini', 'perplexity', 'claude', 'brave'] },
+      cited: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 30 }, maxItems: 30, description: 'The question numbers whose answer named us' },
+      checked: { type: 'integer', minimum: 1, maximum: 30, description: 'How many questions were asked, from number 1' }, day: date('The day it was run, today by default') })
+];
+TOOLS.push(...AI_ANSWER_TOOLS);
+
 // Release 50 (5060): Admin > Company documents, Admins only. list_company_documents reads every kind with each document's
 // versions, its state and its signers (never a body or a storage path). company_document_upload adds a document or its next
 // version: a PDF (pdf_base64, under 15 MB; the web layer checks and stores the bytes) or a text to sign (body_md with
@@ -646,11 +666,20 @@ export const INSURANCE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...INSURANCE_TOOLS);
 
-export function normalizeToolArgs(args: unknown): unknown {
+export function normalizeToolArgs(args: unknown, tool?: string): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
-  const a = args as Record<string, unknown>;
+  let a = args as Record<string, unknown>;
   const t = typeof a.price_tax === 'string' ? PRICE_TAX_ALIAS[a.price_tax.trim().toLowerCase()] : undefined;
-  return t ? { ...a, price_tax: t } : args;
+  if (t) a = { ...a, price_tax: t };
+  // REQ-1289: price fields (and, on send_offer, the car) given at the top level go where the database reads them
+  if (tool === 'send_offer' || tool === 'revise_offer') {
+    const keys: string[] = [...OFFER_PRICE_KEYS, ...(tool === 'send_offer' ? ['vehicle_id'] : [])].filter((k) => k in a);
+    if (keys.length) {
+      const changes = { ...(a.changes as Record<string, unknown> | undefined), ...Object.fromEntries(keys.map((k) => [k, a[k]])) };
+      a = { ...Object.fromEntries(Object.entries(a).filter(([k]) => !keys.includes(k))), changes };
+    }
+  }
+  return a;
 }
 
 // r50 hotfix2 (5112): one Program or Site setting by its key, as Admin > Settings saves it; secrets and bank details refused

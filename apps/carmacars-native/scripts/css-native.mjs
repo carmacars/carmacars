@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // REQ-844: the website's own styles for the app's drawn portal pages. Reads every web/src/**/*.css and writes
-// src/ui/screen/css.gen.ts: every rule whose selector is a chain of class or tag compounds (".ad .ad-tile",
-// ".pt-card.is-warn", ".ad-hero h1"), as it applies at each screen width in WIDTHS: a 375 px phone, a large phone or one
+// src/ui/screen/css.gen.ts: every rule whose selector is a chain of class or tag compounds (".adm .adm-tile",
+// ".pt-card.is-warn", ".adm-hero h1"), as it applies at each screen width in WIDTHS: a 375 px phone, a large phone or one
 // screen of a dual-screen phone (640), an iPad upright (768), an iPad on its side or a dual screen spanned (1024) and a
 // large iPad (1280) (REQ-853: iPads and dual screens get the website's wider layouts). Per width, media rules are kept
 // when they match it; hover, print, dark scheme and motion rules are left out; tokens, calc() and clamp() are worked out
@@ -171,6 +171,8 @@ function decl(p, raw, v, t) {
     case 'flex-basis': L('flexBasis'); break;
     case 'grid-template-columns': { const m = val.match(/^repeat\(\s*(\d+)\s*,/); const n = m ? +m[1] : val.startsWith('repeat(auto') ? 0 : split(val).length; v.$tracks = null; /* a later rule's columns replace an earlier rule's tracks */ if (n > 0) { v.$cols = n; const tr = m ? null : tracks(val); if (tr && tr.length === n && tr.some((x) => x !== 'fr')) v.$tracks = tr; } else if (n === 0) { const mm = val.match(/minmax\(\s*([^,]+),/); const w = mm ? len(mm[1].replace(/min\(([^,]+),.*$/, '$1')) : null; v.$cols = typeof w === 'number' && w > 0 ? Math.max(1, Math.floor((VW - 32) / w)) : 1; } break; }
     case 'grid-auto-flow': if (/column/.test(val)) v.$autocol = true; break;
+    // columns of a set width in one row (a strip swiped sideways: the week of shifts, 86% a day); equal shares (1fr) stay a plain row
+    case 'grid-auto-columns': { const n = len(val); v.$swipe = n === null || /fr|minmax/.test(val) ? null : n; break; }
     case 'grid-column': if (/1\s*\/\s*-1|span\s+(\d+)/.test(val)) v.$span = /1\s*\/\s*-1/.test(val) ? 99 : +val.match(/span\s+(\d+)/)[1]; break;
     case 'width': case 'height': case 'min-width': case 'min-height': case 'max-width': case 'max-height': {
       const n = len(val); if (n === null) break; const k = p.replace(/-(\w)/g, (_, c) => c.toUpperCase());
@@ -205,7 +207,7 @@ function decl(p, raw, v, t) {
 }
 
 // ---------------------------------------------------------------- selectors
-/** ".ad .ad-tile.is-warn" -> [{tag:null, cls:['ad']}, {tag:null, cls:['ad-tile','is-warn']}]; null when it has pseudo or attribute parts. */
+/** ".adm .adm-tile.is-warn" -> [{tag:null, cls:['ad']}, {tag:null, cls:['adm-tile','is-warn']}]; null when it has pseudo or attribute parts. */
 // the attributes the screen route keeps that the site's CSS reads as a state (src/ui/screen/registry.ts classes())
 const STATE_ATTRS = new Set(['aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-state', 'data-tone', 'open', 'checked', 'disabled']);
 function chain(sel) {

@@ -6,7 +6,7 @@ import { hoursText, mapLink, placeWords, type ClockPlace } from './model';
 const Where = ({ label, p }: { label: string; p: ClockPlace | null | undefined }) => {
   if (!p) return null;
   const href = mapLink(p);
-  return <span className="ad-sub" data-testid={p.flag ? 'clock-flag' : undefined}>{label}: {href ? <a className="link" href={href} target="_blank" rel="noopener noreferrer">map</a> : null}{href ? ', ' : ''}{p.flag ? <b>{placeWords(p)}</b> : placeWords(p)}</span>;
+  return <span className="adm-sub" data-testid={p.flag ? 'clock-flag' : undefined}>{label}: {href ? <a className="link" href={href} target="_blank" rel="noopener noreferrer">map</a> : null}{href ? ', ' : ''}{p.flag ? <b>{placeWords(p)}</b> : placeWords(p)}</span>;
 };
 
 export type PayShift = { id: string; staff_id: string; name: string; started_at: string; ended_at: string | null; note: string | null; source: string; minutes: number; open: boolean; day: string; locked: boolean; edits: number; loc?: { in: ClockPlace | null; out: ClockPlace | null } };
@@ -34,7 +34,7 @@ export function HoursBoard({ data, base, extra = '' }: { data: PayData; base: st
           { key: 'name', label: 'Staff member' }, { key: 'started_at', label: 'Since', render: (r) => t(r.started_at) },
           { key: 'act', label: '', render: (r) => <Act ops action="field_shift_edit" payload={{ id: r.shift_id }} label="Clock out for them" testId={`clockout-${r.shift_id}`} refresh={R} done="Clocked out."
             fields={[{ name: 'ended_at', label: 'Ended', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'reason', label: 'Reason', type: 'text', required: true, hint: 'It is written in the log of changes.' }]} /> }]} />
-          : <p className="ad-empty">Nobody is clocked in.</p>}
+          : <p className="adm-empty">Nobody is clocked in.</p>}
       </Card>
       <Card title="Hours of the period" testId="shifts" aside={<Act ops action="field_shift_add" label="Add hours" variant="primary" testId="shift-add" refresh={R} done="Hours added."
         fields={[{ name: 'staff', label: 'Staff member', type: 'select', required: true, options: staff }, { name: 'started_at', label: 'Started', type: 'datetime', required: true, value: `${data.today}T09:00` },
@@ -44,9 +44,9 @@ export function HoursBoard({ data, base, extra = '' }: { data: PayData; base: st
           { key: 'name', label: 'Staff member' }, { key: 'started_at', label: 'From', render: (r) => t(r.started_at) }, { key: 'ended_at', label: 'To', render: (r) => (r.ended_at ? t(r.ended_at) : <b>still open</b>) },
           { key: 'minutes', label: 'Hours', num: true, render: (r) => hoursText(r.minutes) },
           { key: 'loc', label: 'Where', className: 'wrap', render: (r) => (r.loc?.in || r.loc?.out ? <><Where label="In" p={r.loc?.in} /><Where label="Out" p={r.loc?.out} /></> : <span className="muted small">{r.source === 'manual' ? 'entered by the office' : ''}</span>) },
-          { key: 'note', label: 'Note', className: 'wrap', render: (r) => <span>{r.note ?? ''}{r.source === 'manual' ? <span className="ad-sub">entered by the office</span> : null}{r.edits > 0 ? <span className="ad-sub">changed {r.edits} time{r.edits === 1 ? '' : 's'}</span> : null}</span> },
+          { key: 'note', label: 'Note', className: 'wrap', render: (r) => <span>{r.note ?? ''}{r.source === 'manual' ? <span className="adm-sub">entered by the office</span> : null}{r.edits > 0 ? <span className="adm-sub">changed {r.edits} time{r.edits === 1 ? '' : 's'}</span> : null}</span> },
           { key: 'act', label: '', render: (r) => r.locked ? <span className="small muted">Pay run approved</span> : (
-            <span className="ad-actions">
+            <span className="adm-actions">
               <Act ops action="field_shift_edit" payload={{ id: r.id }} label="Change" testId={`shift-edit-${r.id}`} refresh={R} done="Changed. The change is in the log."
                 fields={[{ name: 'started_at', label: 'Started', type: 'datetime', required: true, value: r.started_at }, { name: 'ended_at', label: 'Ended', type: 'datetime', value: r.ended_at },
                   { name: 'note', label: 'Note', type: 'text', value: r.note }, { name: 'reason', label: 'Reason for the change', type: 'text', required: true }]} />

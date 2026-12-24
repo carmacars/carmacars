@@ -274,6 +274,23 @@ select test.ok('the hot visitor alert puts score, reasons and city in its event,
 select test.ok('the Alerts feed returns entity, entity_id and data',
   pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''entity_id'', n.entity_id%' and pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''data'', (select jsonb_strip_nulls%');
 
+-- 7429 (REQ-1247): the feed says who an alert is about, so one person's visit, chat, lead and booking are one card
+select test.mk_renter('aw_ren'), test.mk_renter('aw_other');
+update renters set mobile = '416-555-0731' where id = test.id('renter:aw_ren');
+update renters set mobile = '416-555-0732' where id = test.id('renter:aw_other');
+insert into visitor_sessions (id, visitor_id, known_email, started_at, last_seen_at) values (test.id('ses:aw'), test.id('vis:aw'), 'AW_ren@example.test', '2026-12-01 15:00+00', '2026-12-01 15:05+00');
+insert into leads (id, kind, phone) values (test.id('lead:aw'), 'contact', '(416) 555-0731');
+select test.ok('a visit shares a mark with the renter of its known email', app.alert_who('visitor', test.id('vis:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
+select test.ok('a lead shares a mark with the renter of its phone', app.alert_who('lead', test.id('lead:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
+select test.ok('another renter shares none', not (app.alert_who('renter', test.id('renter:aw_other')) && app.alert_who('renter', test.id('renter:aw_ren'))));
+insert into contact_captures (visitor_id, form, email) values (test.id('vis:aw'), 'contact', 'aw_other@example.test');
+select test.ok('a browser that named two people joins neither', not (app.alert_who('visitor', test.id('vis:aw')) && (app.alert_who('renter', test.id('renter:aw_ren')) || app.alert_who('renter', test.id('renter:aw_other')))));
+select test.ok('a car is about nobody, and no email or phone is in a mark', app.alert_who('vehicle', test.id('renter:aw_ren')) is null
+  and array_to_string(app.alert_who('renter', test.id('renter:aw_ren')), ' ') !~ '@|416');
+select test.ok('the Alerts feed carries the marks and only the server can read them',
+  pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''who'', app.alert_who(n.entity, n.entity_id)%'
+  and not has_function_privilege('authenticated', 'app.alert_who(text, uuid)', 'execute') and not has_function_privilege('anon', 'app.alert_who(text, uuid)', 'execute'));
+
 -- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
 select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
 

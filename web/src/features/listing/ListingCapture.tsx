@@ -110,7 +110,7 @@ export function ListingCapture({ initial, refresh = [] }: { initial: Capture; re
   const [over, setOver] = useState(false);
   const photos = c.shots.flatMap((s) => s.photos.map((ph) => ({ ...ph, shot: s })));
   return (
-    <section className="pt-card ad-card lc" aria-labelledby="lc-h" data-testid="listing-capture">
+    <section className="pt-card adm-card lc" aria-labelledby="lc-h" data-testid="listing-capture">
       <h2 className="d4" id="lc-h">Photos</h2>
       <p className="small muted">{c.submitted ? 'Submitted. A retake replaces the photo and is processed again.' : `Daylight, landscape, the whole car in frame, no people, no other plates readable. ${done} of at least ${required.length} photos added; no angle is required.`}</p>
       {c.may_upload && (
