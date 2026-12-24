@@ -14265,7 +14265,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:14 UTC (Abbas)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
 - Rule: every build gets a tested list of improvements, and they are built.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.
 
@@ -14274,7 +14274,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:15 UTC (Abbas)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business."
 - Rule: every staff role in every business has an agent; every business has its website and app.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
@@ -14283,7 +14283,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 
@@ -14292,7 +14292,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 20. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: all portal lists default to newest first.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: each list in every portal opens newest first, keeps a Sort control and remembers it.
 
@@ -14301,7 +14301,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "the salespeople don't see that as the most immediate people" (queue doc section 23)
 - Rule: a hot lead says why it is hot.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.
 
@@ -14310,7 +14310,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: no staff request waits unseen.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: each kind of staff request is listed with who it notifies, and each notice is sent.
 
@@ -14319,7 +14319,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 21 (he could not find it). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: any PDF can be sent to sign with found fields and a certificate.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.
 
@@ -14328,7 +14328,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 16. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: quotes from email and PDF are compared side by side.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.
 
@@ -14337,7 +14337,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what each agent did can be seen and undone where possible.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: Admin sees each agent action, escalation and failure, and can undo those that can be undone.
 
@@ -14346,7 +14346,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 23:54 UTC (Abbas)
 - Owner: "a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything."
 - Rule: no home page section is taller than its content needs.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: each home page section is checked at 375 and 1440 px and the tall ones are shorter.
 
@@ -14355,7 +14355,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 21:25 UTC (Abbas)
 - Owner: "Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them"
 - Rule: the site never reload loops on a phone.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
@@ -14364,7 +14364,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 4 2026 20:27 UTC (Abbas)
 - Owner: "When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for."
 - Rule: the card check answers with the covered amount.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
 
@@ -14373,7 +14373,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 18 2026 10:21 UTC (Abbas)
 - Owner: "No, don't block anything, but maybe just implement like a mass registration upload tool or something."
 - Rule: registrations for existing cars can be added in one go.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: Admin drops many registration files and each is matched to its car, with the unmatched ones listed.
 
@@ -14382,7 +14382,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: anything owed has a way to pay it.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.
 
@@ -14391,7 +14391,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what staff type is what the renter reads.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: an offer sent with a message shows that message in the email.
 
@@ -14400,7 +14400,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (role agent work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: agents can fix a wrong field job.
-- Proof: none yet; build state not checked in code
+- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
 - Test: GAP
 - Done when: the connector can cancel and unassign a field job with a preview first.
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
@@ -14409,3 +14409,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
 - Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
 - Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.
+- Proof: not built: the reel has not been watched yet (mockups thread)
