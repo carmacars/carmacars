@@ -53,7 +53,7 @@ export interface FleetLease {
 }
 export interface OwnerMoney {
   home: {
-    kind?: 'program' | 'partner' | 'company'; fleet_supplier?: boolean; fleet_lease?: FleetLease | null; next_payout_date: string;
+    kind?: 'program' | 'partner' | 'company'; partner?: { payout_basis?: string } | null; fleet_supplier?: boolean; fleet_lease?: FleetLease | null; next_payout_date: string;
     owner: { owner_type: 'individual' | 'corporation'; legal_name: string; corporation_name: string | null };
     invoices: InvoiceRow[];
     /** REQ-1023 (6541): how many open invoices the owner can combine now */

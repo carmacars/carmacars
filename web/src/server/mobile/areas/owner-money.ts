@@ -16,11 +16,11 @@ const who = (c: Ctx<K>) => { const u = me(c); return { id: u.id, email: u.email 
 async function home(c: Ctx<K>) { return (await import('@/server/owner/data')).ownerHome(who(c)); }
 /** The site's own word rules for these pages, with its own money and date formats. */
 async function words() {
-  const [t, period, insights, mandate, blocks, { money }] = await Promise.all([import('@/features/owner/types'), import('@/features/owner/period'), import('@/features/owner/insights'),
-    import('@/features/owner/mandate'), import('@/features/owner/Blocks'), import('@/lib/format')]);
+  const [t, period, insights, mandate, blocks, { money }, { statementLead }] = await Promise.all([import('@/features/owner/types'), import('@/features/owner/period'), import('@/features/owner/insights'),
+    import('@/features/owner/mandate'), import('@/features/owner/Blocks'), import('@/lib/format'), import('@/features/app-words/owner-money')]);
   const cents = (v: number) => money(v, { cents: true });
   return {
-    periodOf: period.periodOf, partialMonthNotice: period.partialMonthNotice, nextPayout: insights.nextPayout, mandateText: mandate.mandateText, payeeRows: mandate.payeeRows,
+    periodOf: period.periodOf, partialMonthNotice: period.partialMonthNotice, nextPayout: insights.nextPayout, payoutWaitingOn: insights.payoutWaitingOn, torontoDay: insights.torontoDay, statementLead, day: blocks.day, mandateText: mandate.mandateText, payeeRows: mandate.payeeRows,
     MODE_LABEL: t.MODE_LABEL, PAY_METHOD_LABEL: t.PAY_METHOD_LABEL,
     /** an invoice's status, title and debit as the Money tab and the invoice page write them */
     invoiceWords: (i: OwnerInvoiceRow) => {
@@ -57,7 +57,8 @@ export const OWNER_MONEY_H: AreaHandlers<K> = {
     const st = s.statement;
     // REQ-973 (6570): a shareholder's fee breakdown (null for other owners), as the website's statement page shows it
     const fees = await ownerFeeBreakdown(who(c), st.id);
-    return ok({ ...s, fees, view: { period: w.periodOf(st), debit_day_text: h.auto_debit.terms.debit_day_text, modes: w.MODE_LABEL,
+    return ok({ ...s, fees, view: { period: w.periodOf(st), debit_day_text: h.auto_debit.terms.debit_day_text,
+      lead: w.statementLead({ paid: !!s.payout?.paid_at, payout_date: st.payout_date, waits: w.payoutWaitingOn(h).length > 0, debit_day_text: h.auto_debit.terms.debit_day_text }, w.torontoDay(new Date()), w.day), modes: w.MODE_LABEL,
       partial: w.partialMonthNotice({ statement_month: st.statement_month, period_starts_on: s.period_starts_on ?? st.period_starts_on, period_ends_on: s.period_ends_on ?? st.period_ends_on, partial_month: s.partial_month }) } });
   },
   // app/owner/invoices/[number]/page.tsx
