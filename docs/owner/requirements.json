@@ -18900,6 +18900,21 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1293",
+    "title": "The deposit hold on the saved card is placed by itself, and never asks for the card again (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)",
+    "owner_quote": "\"[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently.\" and \"Make sure this is done automatically in the future.\"",
+    "rule": "on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: \"Save a card\" on the Money tab is gone (the card processor saves no card without a payment).",
+    "done_when": "live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.",
+    "proof": "supabase/migrations/7435_req1293_deposit_hold_retry.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx",
+    "test": "supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')"
+    ]
+  },
+  {
     "id": "REQ-1292",
     "title": "A field job given to a person by hand stays with them (Dec 23 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

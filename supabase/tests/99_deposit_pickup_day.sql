@@ -94,9 +94,27 @@ select test.eq('declined at the bank: recorded', public.server_deposit_auto_fail
 select test.eq('recorded once', public.server_deposit_auto_failed((select (v ->> 'id')::uuid from pd where k = 'c'), 'again') ->> 'status', 'failed');
 select test.eq('one task, the reason in it', (select count(*) || '/' || bool_and(t.detail like '%Your card was declined.%') from tasks t where t.booking_id = (test.dpd_b('CC-DPD3')).id and t.task_type = 'deposit_not_taken'), '1/true');
 select test.ok('the link is due at once', test.dpd_link_due('CC-DPD3'));
-select test.ok('the job does not try again', not test.dpd_due('CC-DPD3'));
+-- REQ-1293 (7435): the site tries the saved card again by itself, spaced, never beside a try under way
+create function test.dpd_age(p_number text, p_minutes int) returns void language sql as $$
+  update payment_requests set completed_at = now() - make_interval(mins => p_minutes) where booking_id = (test.dpd_b(p_number)).id and channel = 'auto' and status = 'failed' $$;
+select test.ok('REQ-1293: not tried again at once', not test.dpd_due('CC-DPD3'));
+select test.dpd_age('CC-DPD3', 31);
+select test.ok('REQ-1293: the pickup is within the hour: tried again after 30 minutes', test.dpd_due('CC-DPD3'));
+update payment_requests set last_error = 'the bank wants the renter to approve the hold' where booking_id = (test.dpd_b('CC-DPD3')).id and channel = 'auto';
+select test.ok('REQ-1293: never again when the bank wants the renter', not test.dpd_due('CC-DPD3'));
+update payment_requests set last_error = 'Your card was declined.' where booking_id = (test.dpd_b('CC-DPD3')).id and channel = 'auto';
+insert into pd select 'c2', public.server_deposit_auto_begin((test.dpd_b('CC-DPD3')).id, test.dpd_tok());
+select test.ok('REQ-1293: a new try, none beside it while it runs', (select v ->> 'ok' = 'true' and v ->> 'id' <> (select v ->> 'id' from pd where k = 'c') from pd where k = 'c2') and not test.dpd_due('CC-DPD3'));
+select public.server_deposit_auto_failed((select (v ->> 'id')::uuid from pd where k = 'c2'), 'Your card was declined.');
+select test.eq('REQ-1293: still one open task', (select count(*) from tasks t where t.booking_id = (test.dpd_b('CC-DPD3')).id and t.task_type = 'deposit_not_taken' and t.status = 'open'), 1::bigint);
+insert into payment_requests (booking_id, renter_id, kind, covers, amount_cents, token_sha256, channel, expires_at, status, completed_at, last_error)
+  select b.id, b.renter_id, 'hold', 'deposit', 50000, test.dpd_tok(), 'auto', now() + interval '1 day', 'failed', now(), 'Your card was declined.' from bookings b, generate_series(1, 3) where b.booking_number = 'CC-DPD3';
+select test.dpd_age('CC-DPD3', 600);
+select test.ok('REQ-1293: five tries, then no more', not test.dpd_due('CC-DPD3'));
 insert into pd select 'l', public.server_deposit_link_payreq((test.dpd_b('CC-DPD3')).id, encode(sha256('pdlinkabcdefghijklmnopqrstuvwxyz'::bytea), 'hex'));
 select test.ok('the link texted to the renter', (public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'l'), 'https://carmacars.ca/pay/pdlinkabcdefghijklmnopqrstuvwxyz') ->> 'ok')::boolean);
+select test.eq('REQ-1293: the link offers the card on file', public.server_payreq_saved_card((select (v ->> 'id')::uuid from pd where k = 'l')) - 'brand' - 'last4', '{"taken": false, "customer_id": "cus_dpd_r", "method_id": "pm_dpd_r"}'::jsonb);
+select test.ok('REQ-1293: only the server reads it', has_function_privilege('service_role', 'public.server_payreq_saved_card(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_payreq_saved_card(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.server_payreq_saved_card(uuid)', 'execute'));
 select public.server_payreq_attach((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_3');
 select public.server_payreq_settle((select (v ->> 'id')::uuid from pd where k = 'l'), jsonb_build_object('id', 'pi_dpd_3', 'status', 'requires_capture', 'amount', 50000,
   'customer_id', 'cus_dpd_r', 'method_id', 'pm_dpd_r', 'card', '{"brand": "visa", "last4": "4242", "funding": "credit", "fingerprint": "fp_dpd_r", "exp_month": 12, "exp_year": 2030}'::jsonb));

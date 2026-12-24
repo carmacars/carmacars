@@ -43973,6 +43973,7 @@ export type Database = {
       server_payreq_hold_required: { Args: { p_id: string; p_card: Json }; Returns: number };
       server_payreq_hold_reset: { Args: { p_id: string; p_intent: string; p_amount: number }; Returns: undefined };
       server_payreq_opened: { Args: { p_token_sha256: string }; Returns: undefined };
+      server_payreq_saved_card: { Args: { p_id: string }; Returns: Json };
       server_payreq_reader: { Args: { p_id: string }; Returns: Json };
       server_payreq_reader_fail: { Args: { p_id: string; p_reason: string }; Returns: Json };
       server_payreq_settle: { Args: { p_id: string; p_intent: Json }; Returns: Json };

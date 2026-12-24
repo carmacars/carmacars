@@ -4,7 +4,7 @@ import { Moment } from '@/features/motion/Moment';
 import { pageMeta } from '@/features/seo/meta';
 import { when } from '@/features/agreement/model';
 import { money } from '@/lib/format';
-import { extendedHolds, markPayLinkOpened, payLinkFacts } from '@/server/paylink';
+import { extendedHolds, markPayLinkOpened, payLinkFacts, payreqSavedCard } from '@/server/paylink';
 import { PayLinkForm } from '@/features/money/PayLinkForm';
 import { rpc } from '@/lib/db/repo';
 import { EtransferPay } from '@/features/money/EtransferPay';
@@ -26,6 +26,15 @@ export default async function PayLink({ params, searchParams }: { params: Promis
   const backTo = back && /^\/(field|admin|va|account|staff)\/[\w/-]*$/.test(back) ? back : null;
   const f = await payLinkFacts(token);
   if (f?.status === 'open') await markPayLinkOpened(token);
+  // REQ-1293: a deposit hold: the card already saved is offered in one tap; a deposit taken meanwhile needs nothing more
+  const saved = f?.status === 'open' && f.kind === 'hold' ? await payreqSavedCard(f.id).catch(() => null) : null;
+  if (saved?.taken) return (
+    <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="paylink-taken">
+      <h1 className="d2">Deposit taken, thank you</h1>
+      <p>Nothing more is needed for the deposit.</p>
+      {backTo && <a className="btn btn--ghost btn--sm" href={backTo}>Back to the job</a>}
+    </div></div>
+  );
   if (!f || f.status !== 'open') return (
     <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="paylink-closed">
       {f?.status === 'paid' && <Moment kind="receipt" />}
@@ -71,7 +80,7 @@ export default async function PayLink({ params, searchParams }: { params: Promis
           ? `A hold of ${money(f.amount_cents, { cents: true })} for ${WHAT.deposit}. Nothing is charged now: the hold is released after the rental, unless a charge in your agreement applies. A hold lasts about ${f.hold_days} days${longHold ? ', or up to about 30 days on most credit cards' : ''}.`
           : f.kind === 'setup' ? 'Your card is saved for the deposit and the later charges you agreed to in your rental agreement. Nothing is charged now.'
           : `${money(f.amount_cents, { cents: true })} for ${f.reason ? f.reason.toLowerCase() : WHAT[f.covers] ?? 'your booking'}.`}</p>
-        <PayLinkForm token={token} kind={f.kind} amountCents={f.amount_cents} legalName={f.renter_name} backTo={backTo}
+        <PayLinkForm token={token} kind={f.kind} amountCents={f.amount_cents} legalName={f.renter_name} backTo={backTo} savedCard={saved?.last4 ? `${saved.brand ?? 'card'} ending ${saved.last4}` : null}
           debitOk={(await rpc('booking_takes_debit', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false)) === true}
           debitDepositCents={f.kind === 'hold' ? ((await rpc('server_payreq_debit_deposit', { p_id: f.id }, { role: 'service_role' }).catch(() => null)) as number | null) : null} />
       </section>

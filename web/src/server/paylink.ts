@@ -22,6 +22,12 @@ export async function markPayLinkOpened(token: string): Promise<void> {
   await rpc('server_payreq_opened', { p_token_sha256: await payTokenHash(token) }, SR).catch(() => undefined);
 }
 
+/** REQ-1293: the renter's saved card a deposit hold link may use, or that the deposit is already taken. The ids never leave the server. */
+export interface HoldSavedCard { taken: boolean; customer_id?: string; method_id?: string; brand?: string | null; last4?: string | null }
+export async function payreqSavedCard(id: string): Promise<HoldSavedCard | null> {
+  return (await rpc('server_payreq_saved_card', { p_id: id }, SR)) as unknown as HoldSavedCard | null;
+}
+
 /** r42: Program settings, Extended deposit holds: a deposit hold asks the processor for up to about 30 days, if available
  *  (Airwallex: a pre_auth). */
 export async function extendedHolds(): Promise<boolean> {
