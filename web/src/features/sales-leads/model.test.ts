@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { age, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
+import { age, CALL_RESULTS, followUpAt, followUpFor, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
 import { taskHref, adminTaskHref, type Task } from '../va/tasks.ts';
 import { intentChips } from '../intent/model.ts';
 
@@ -271,4 +271,24 @@ test('bucket labels: the hour, the day, the month', () => {
 test('a share is a whole percent, and a dash when there is nothing to divide by', () => {
   assert.equal(share(1, 3), '33%');
   assert.equal(share(0, 0), '-');
+});
+
+test('REQ-1299: a call result starts with its follow-up; days are 10 a.m. in Toronto, winter and summer', () => {
+  assert.deepEqual(CALL_RESULTS.map(([r]) => followUpFor(r)), ['none', '3h', 'tomorrow', 'none', 'none']);
+  const winter = Date.parse('2026-12-24T22:30:00Z'), summer = Date.parse('2026-07-10T02:30:00Z');   // 5:30 p.m. Dec 24; 10:30 p.m. Jul 9
+  assert.equal(followUpAt('none', null, winter), null);
+  assert.equal(followUpAt('3h', null, winter), '2026-12-25T01:30:00.000Z');
+  assert.equal(followUpAt('tomorrow', null, winter), '2026-12-25T15:00:00.000Z');
+  assert.equal(followUpAt('tomorrow', null, summer), '2026-07-10T14:00:00.000Z');
+  assert.equal(followUpAt('3d', null, winter), '2026-12-27T15:00:00.000Z');
+  assert.equal(followUpAt('pick', null, winter), null);
+  assert.equal(followUpAt('pick', '2026-12-30T16:00:00.000Z', winter), '2026-12-30T16:00:00.000Z');
+});
+
+test('REQ-1299: the lead and request pages never open the staff member\'s own mail app, and the queue opens the offer form', () => {
+  const read = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8');
+  for (const f of ['pages.tsx', '../offers/RequestClaim.tsx']) assert.doesNotMatch(read(f), /mailto:/, f);
+  assert.match(read('../bookings-now/RequestsQueue.tsx'), /label: 'Turn into offer', href: `\$\{href\}\?tab=review#rv-send`/);
+  // the phone app may save a call result too
+  assert.match(read('../mobile-api/contract.ts'), /'lead_log_call'/);
 });

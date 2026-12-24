@@ -42,7 +42,7 @@ export const UPLOAD_KINDS = ['licence_front', 'licence_back', 'selfie', 'coverag
 /** The field steps the app takes (the website's own list, src/server/actions/field.ts, checks the name again). */
 export const FIELD_ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_handover', 'complete_return', 'block_handover', 'move_start', 'move_end', 'late_damage',
   'checklist_save', 'complete_job', 'identity_in_person', 'deposit_offline', 'shift_take', 'shift_drop', 'shift_cancel', 'offer_claim', 'job_take', 'addon_tick'] as const;
-export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
+export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_log_call', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
 export const OFFER_READS = ['offer_form', 'offer_preview', 'find_customers'] as const;
 export const OFFER_ACTIONS = ['offer_create', 'offer_revise'] as const;
 /** REQ-842: which website action a portal button runs: opsAct, adminAct, adminSaveRow, adminPreview, opsRead, or a named one. */

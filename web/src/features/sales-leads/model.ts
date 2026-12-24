@@ -63,6 +63,7 @@ export interface LeadDetail extends LeadRow {
   /** 2330: who helped (customer service, Fleet, Finance...), no money */ helped_by?: Array<{ id: string; name: string; what: string[] }>;
   /** 2870: for an Admin, the Sales people the phone can be shown to */ phone_people?: Person[];
   /** 5772 (REQ-692) */ owner_steps?: OwnerSteps;
+  /** 7450 (REQ-1299): when somebody calls this lead back */ follow_up?: { due_at: string; note: string | null; by: string; mine: boolean } | null;
   /** 3230 */ duplicates?: LeadDuplicate[]; merged?: MergedLead[];
 }
 export interface Figures { claimed: number; won: number; close_rate: number; contacted_pct: number; first_contact_minutes: number | null; expired: number }
@@ -71,7 +72,10 @@ export interface LeadCap { cap: number; wins: number; base: number; per_wins: nu
 export interface TeamRow extends Figures { id: string; name: string; active: number; rank: number; /** 1152 */ cap?: LeadCap }
 /** my_call_minutes for an Admin: each person who called with the site's Call button in the last 40 days, with this month's connected minutes */
 export type CallTeam = Array<{ user_id: string; name: string | null; month: number }>;
-export interface Dashboard { today: Figures; week: Figures; month: Figures; period: 'today' | 'week' | 'month'; team: TeamRow[] | null; active: number; max_active: number; open_pool: number }
+/** 7450 (REQ-1299): a lead this person said they call back, soonest first */
+export interface FollowUp { lead: string; name: string; due_at: string; due: boolean; note: string | null }
+export interface Dashboard { today: Figures; week: Figures; month: Figures; period: 'today' | 'week' | 'month'; team: TeamRow[] | null; active: number; max_active: number; open_pool: number;
+  /** 7450 */ follow_ups?: FollowUp[]; /** 7450: false until onboarding and the academy are done: no lead shows */ leads_open?: boolean }
 export interface LeadSettings { claim_minutes: Record<LeadType, number>; extend_max_minutes: number; max_active: number; hot_hours: number; updated_at: string; updated_by: string | null; /** 1152 */ claim_cooldown_minutes?: number; /** 2320: empty is the Sales claim window */ lead_cs_hold_minutes?: number | null; lead_cap_base?: number; lead_cap_per_wins?: number; lead_cap_max?: number }
 
 export const TYPE_LABEL: Record<LeadType, string> = { renter: 'Renter', owner: 'Owner', partner: 'Partner' };
@@ -107,6 +111,23 @@ export function holdWords(h: LeadHold | null | undefined, now: number = Date.now
   if (!h || new Date(h.until).getTime() <= now) return { text: null, mine: false, locked: false };
   if (h.mine) return { text: `You are handling this lead until ${time(h.until)}. Each call you handle adds time.`, mine: true, locked: false };
   return { text: `Being handled by ${h.first_name} (${h.role_label}) until ${time(h.until)}`, mine: false, locked: h.locked };
+}
+
+/** 7450 (REQ-1299): how a call went, and the follow-up each result starts with (the person can choose another). */
+export type CallResult = 'answered' | 'no_answer' | 'left_message' | 'wrong_number' | 'not_interested';
+export const CALL_RESULTS: Array<[CallResult, string]> = [['answered', 'Answered'], ['no_answer', 'No answer'], ['left_message', 'Left a message'], ['wrong_number', 'Wrong number'], ['not_interested', 'Not interested']];
+export type FollowUpKey = 'none' | '3h' | 'tomorrow' | '3d' | 'pick';
+export const FOLLOW_UPS: Array<[FollowUpKey, string]> = [['none', 'No follow-up'], ['3h', 'In 3 hours'], ['tomorrow', 'Tomorrow 10 a.m.'], ['3d', 'In 3 days'], ['pick', 'Pick a time']];
+export const followUpFor = (r: CallResult): FollowUpKey => (r === 'no_answer' ? '3h' : r === 'left_message' ? 'tomorrow' : 'none');
+/** The follow-up's time as an instant; days are Toronto days at 10 a.m. null: none (or no time picked yet). */
+export function followUpAt(k: FollowUpKey, picked: string | null, now: number = Date.now()): string | null {
+  if (k === 'none') return null;
+  if (k === 'pick') return picked;
+  if (k === '3h') return new Date(now + 3 * 3_600_000).toISOString();
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(now)).map((x) => [x.type, Number(x.value)]));
+  const at = new Date(Date.UTC(p.year!, p.month! - 1, p.day! + (k === '3d' ? 3 : 1), 14));   // 10 a.m. in summer, 9 a.m. in winter
+  const hour = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' }).format(at));
+  return new Date(at.getTime() + (10 - hour) * 3_600_000).toISOString();
 }
 
 /** The lead's state in a word for its badge. */
