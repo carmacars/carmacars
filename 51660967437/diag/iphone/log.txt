@@ -1,0 +1,23 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-24 21:14:11.560 E  CarmaCars[98014:38def] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 21:14:11.613 E  CarmaCars[98014:38def] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 21:14:11.747 E  CarmaCars[98014:38def] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 21:14:12.034 E  CarmaCars[98014:38e5d] [com.facebook.react.log:javascript] '[expo-notifications] Error reading persisted server registration info: ', { [Error: Calling the 'getRegistrationInfoAsync' function has failed
+→ Caused by: Keychain access failed: A required entitlement is not present.] code: '-34018' }
+2026-12-24 21:14:12.200 E  CarmaCars[98014:38e54] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-24 21:14:12.201 F  CarmaCars[98014:38e54] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-24 21:14:12.444 E  CarmaCars[98014:38def] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 21:14:12.603 E  CarmaCars[98014:38def] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 21:14:12.603 E  CarmaCars[98014:38def] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 21:14:12.612 E  CarmaCars[98014:38def] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-24 21:14:12.616 E  CarmaCars[98014:38e4e] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-24 21:14:13.280 E  CarmaCars[98014:38def] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-24 21:14:13.682 E  CarmaCars[98014:38def] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-24 21:14:13.960 E  CarmaCars[98014:38e4e] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-24 21:14:13.960 E  CarmaCars[98014:38e4e] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-24 21:14:13.960 E  CarmaCars[98014:38e4e] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-24 21:14:13.960 E  CarmaCars[98014:38e4e] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-24 21:14:13.969 E  CarmaCars[98014:38e4e] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-24 21:14:23.302 E  CarmaCars[98014:38e4f] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-24 21:14:23.302 E  CarmaCars[98014:38e4f] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000005] No app has been configured yet.
