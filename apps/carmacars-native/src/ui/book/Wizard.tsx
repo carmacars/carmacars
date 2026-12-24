@@ -74,7 +74,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       if (!link.promo) { const g = (await gameMemory()).code; if (g && /^[A-Z0-9-]{3,40}$/.test(g)) link.promo = g; }
       const local = await readDraft();
       const fresh = !!local && ((!!params.slug && local.data.car !== params.slug) || (!!link.from && link.from !== local.data.from));
-      let base: RequestForm | null = local && !fresh ? { ...emptyRequest(), ...local.data } : null;
+      // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
+      let base: RequestForm | null = local ? { ...emptyRequest(), ...local.data, ...(params.slug && local.data.car !== params.slug ? { addons: [] } : {}) } : null;
       let st = local && !fresh ? local.step : 1;
       if (local?.key && !fresh) key.current = local.key;
       if (!base && session && !fresh) {

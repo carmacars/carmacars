@@ -43592,6 +43592,7 @@ export type Database = {
       server_car_values_due: { Args: { p_limit?: number; p_vehicle?: string }; Returns: Json };
       server_card_coverage_preview: { Args: { p_booking: string; p_by: string; p_card?: string }; Returns: Json };
       server_card_off_prepare: { Args: { p_booking: string }; Returns: boolean };
+      server_card_payment_refused: { Args: { p_booking: string; p_reason: string }; Returns: string };
       server_card_payments_state: { Args: never; Returns: Json };
       server_card_processor_due: { Args: { p_provider: string }; Returns: boolean };
       server_card_processor_report: { Args: { p_provider: string; p_charges: boolean; p_payouts: boolean; p_reason?: string }; Returns: Json };
@@ -43709,6 +43710,7 @@ export type Database = {
       server_esign_code_set: { Args: { p_session: string; p_channel: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_id_image: { Args: { p_session: string }; Returns: Json };
       server_esign_id_match_set: { Args: { p_session: string; p_result: string; p_reason: string }; Returns: boolean };
+      server_esign_kept: { Args: { p_session: string }; Returns: Json };
       server_esign_owner: { Args: { p_session: string }; Returns: Json };
       server_esign_redraw: { Args: { p_session: string; p_reason: string; p_ip?: string; p_user_agent?: string }; Returns: boolean };
       server_esign_saved: { Args: { p_session: string }; Returns: Json };

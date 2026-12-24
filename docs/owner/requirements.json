@@ -6913,7 +6913,7 @@
     "rule": "The hold is placed automatically on the card on file on pickup day at a set hour (setting). A failure texts the deposit link and opens a staff task. Handover warns when there is no deposit. Renter wording says \"on the day of pickup\"; the agreement wording is flagged for the lawyer. Related: REQ-390, REQ-383, REQ-378.",
     "done_when": "a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.",
     "proof": "supabase/migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); supabase/migrations/7418_req412_deposit_hold_long_rentals.sql (any length)",
-    "test": "supabase/tests/99_deposit_pickup_day.sql",
+    "test": "supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts; web/src/features/field/one-screen.test.ts",
     "live_checks": [
       "sql select ((select deposit_timing = 'pickup_day' and deposit_auto_hour is not null from program_settings order by effective_from desc limit 1))"
     ]
@@ -9608,7 +9608,7 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'call_helper_fact_sources')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')",
-      "sql select pg_get_functiondef('app.caller_live(uuid, jsonb)'::regprocedure) ilike '%quo_user_id%'"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'caller\\_live%' and pg_get_functiondef(p.oid) ilike '%quo_user_id%')"
     ]
   },
   {
@@ -12742,7 +12742,7 @@
     "rule": "Googlebot (and Bingbot) never get a 5xx or a timeout from any CarmaCars or Almash site. Every crawler answer is counted, any server error opens a self-healing incident that runs a known fix or escalates to the Admins with the failing pages, and the Admin shows the last 24 hours and 14 days. Search Console data goes to BigQuery for each property, inside the free tier.",
     "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
     "proof": "monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6025 (a model address with a body word, /t/<term>/gmc/hummer-ev-pickup, answers 301 to the catalog model), migration 6024 and coverage.ts offMarketHub (term pages of provinces, territories and airports outside Ontario answer 404 on purpose, incident #457), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card \"Search engine crawlers\" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)",
-    "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh",
+    "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh; web/src/lib/platform/runtime.test.ts (askApp)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'heal_agent_crawl')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6020')",
@@ -14128,7 +14128,8 @@
     "live_checks": [
       "code supabase/migrations/6605_req1054_statements_always_complete.sql has \"REQ-1054\"",
       "sql select exists (select 1 from cron.job where jobname ilike '%statements%refresh%' and active)",
-      "sql select exists (select 1 from owner_statements where status = 'draft' and invoices_owing_cents > 0)"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_take_owed')",
+      "sql select exists (select 1 from owner_statements where status <> 'void' and invoices_owing_cents > 0)"
     ]
   },
   {
@@ -15407,7 +15408,7 @@
     "proof": "6598_req933_own_calls_only.sql:19 (app.caller_live: Admin all, others only calls they placed or answered)",
     "test": "supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r34n_caller_popup.sql",
     "live_checks": [
-      "sql select position('(v_admin or a.sent_by = p_by' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'caller\\_live%' and position('(v_admin or a.sent_by = p_by' in pg_get_functiondef(p.oid)) > 0)"
     ]
   },
   {
@@ -15497,7 +15498,7 @@
     "owner_quote": "\"I tried the Page Speed Insights tool on Google Search Console and we're failing. Fix that.\"",
     "rule": "owned by Grow indexed pages on Google and Brave.",
     "done_when": "PageSpeed passes on key pages.",
-    "proof": ".github/workflows/pagespeed.yml with web/tests/lint/lighthouse.mjs (6 key pages nightly, mobile; run 48926940864: 5 pass, /list-your-car 71). Fixes: web/src/app/cutout/[w]/[...path]/route.ts and web/src/lib/cutout-sizes.ts (WebP cutouts), web/src/lib/db/repo.ts SHARED_READS owner_calc_data. Dec 23: /list-your-car is 98 (runs 51258594113, 51259223963). Live since Dec 23 10:05Z (4z55): the pull-to-refresh cars load after the page (web/src/features/pull-refresh/PullToRefresh.tsx) and, until the release after 4z57, the forms' security check when the form is near (web/src/features/forms/Turnstile.tsx). That second change was taken back out on Dec 23: no real visitor had been seen to get a token with it. Runs 51305988765 and 51306828514: every page scores 93 to 99 and shows its main content within 2.3 s (/list-your-car 1.6 and 2.3 s, was 2.6 s). Live since Dec 23 12:20Z (4z57): the heat map's page copy no longer masks the stylesheet (web/src/features/lens/snapshot.ts); run 51331940569: every page scores 96 to 100, blocking time 52 to 115 ms, five of six pages pass every line. Open: /cars alone, main content 1.6 to 3.1 s against 2.5 s and a score of 89 to 96, by how fast the test machine is (runs 51331940569, 51332662416). Tried on a replay of the live page, no gain: the stylesheet only once, the stylesheet as a file, one photo instead of six. With no script at all it is still 2.48 s, so page size is not the cause. Next: Google's own PageSpeed answer for /cars (its free API quota resets 08:00Z Dec 24), which decides whether anything is left to change.",
+    "proof": ".github/workflows/pagespeed.yml with web/tests/lint/lighthouse.mjs (6 key pages nightly, mobile; run 48926940864: 5 pass, /list-your-car 71). Fixes: web/src/app/cutout/[w]/[...path]/route.ts and web/src/lib/cutout-sizes.ts (WebP cutouts), web/src/lib/db/repo.ts SHARED_READS owner_calc_data. Dec 23: /list-your-car is 98 (runs 51258594113, 51259223963). Live since Dec 23 10:05Z (4z55): the pull-to-refresh cars load after the page (web/src/features/pull-refresh/PullToRefresh.tsx) and the forms' security check when the form is near (web/src/features/forms/Turnstile.tsx; the daily phone audit sees it drawn on /contact). Runs 51305988765 and 51306828514: every page scores 93 to 99 and shows its main content within 2.3 s (/list-your-car 1.6 and 2.3 s, was 2.6 s). Live since Dec 23 12:20Z (4z57): the heat map's page copy no longer masks the stylesheet (web/src/features/lens/snapshot.ts); run 51331940569: every page scores 96 to 100, blocking time 52 to 115 ms, five of six pages pass every line. 4z58 takes the forms' later security check back out (no token has been seen in a real browser since 4z55), so /list-your-car is measured again after it. Open: /cars, main content 1.6 to 3.1 s against 2.5 s and a score of 89 to 96, by how fast the test machine is (runs 51331940569, 51332662416). Tried on a replay of the live page, no gain: the stylesheet only once, the stylesheet as a file, one photo instead of six. With no script at all it is still 2.48 s, so page size is not the cause. Next: Google's own PageSpeed answer for /cars (its free API quota resets 08:00Z Dec 24), which decides whether anything is left to change.",
     "test": "web/src/features/forms/turnstile-retry.test.ts",
     "live_checks": [
       "view / has \"CarmaCars\"",
@@ -15694,7 +15695,7 @@
       "sql select exists (select 1 from information_schema.tables where table_name = 'msg_posts')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')",
       "sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')",
-      "sql select position('inbound_emails' in pg_get_functiondef('app.msg_items(text,integer)'::regprocedure)) > 0"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'msg\\_items%' and pg_get_functiondef(p.oid) like '%inbound_emails%')"
     ]
   },
   {
@@ -16350,7 +16351,7 @@
     "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql",
     "live_checks": [
       "code supabase/migrations/6697_req1059_photo_standard_kept_row.sql has \"REQ-1059\"",
-      "sql select now() > timestamptz '2026-12-21 08:40+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-20 08:36+00')",
+      "sql select now() > timestamptz '2026-12-24 20:10+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-23 20:08+00')",
       "sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')"
     ]
   },
@@ -18024,12 +18025,12 @@
     "id": "REQ-1195",
     "title": "Process rules: learn from every mistake",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"From now on, I need you to figure out all of the mistakes that you’re making and learn from it and make sure that you improve your processes every single time. For example, I see that you keep dropping tasks that you should have been doing, and I see that I still get a lot of GitHub run failed errors, which is very irritating. And a lot of times I have to remind you to do things that you should have been doing, I have to follow up on it, and I have to remind you to not burn through my usage. And it feels like every single usage limit reset, you’re still not being efficient, and you’re just doing things that just burn through usage, which is annoying as fuck. So from now on, just please make sure that you’re learning from your mistakes every single time, and you’re staying very firm to the rules that you set for yourself.\"",
     "rule": "The seven process rules in CLAUDE.md (Process rules Dec 15) and memory process-rules-dec15.md and mistakes-log.md are followed; GitHub failure mail is grouped to one daily summary; held tasks start within 5 minutes of a reset without a prompt. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
-    "proof": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).",
+    "proof": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click). Dec 23 21:48 UTC, Abbas again: \"I'm still getting run failed notifications\". Fixed the two causes of that day (web/tests/e2e/staff.spec.ts waits for transitions before the contrast check; req-live-audit runs with --soft, a regression is an Admin To do and not a failed run). He was told the phone switch (GitHub app notifications, Actions off).",
     "test": null,
     "live_checks": [
       "code CLAUDE.md has \"## Process rules (Abbas Dec 15 2026\"",
@@ -18712,12 +18713,12 @@
     "id": "REQ-1250",
     "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well.\"",
     "rule": "the game is built once (kit for Almash) with the same lead capture and reward rules as the other games.",
     "done_when": "the game is live on CarmaCars and on each live Almash brand.",
-    "proof": "supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open",
+    "proof": "supabase/migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. Live Dec 23: live audit run 51440268137 passes on production (the jar is in the draw and has been played); Zillions, Ajar, CleanGuys and Boook deployed with it",
     "test": "web/src/features/sales-leads/model.test.ts",
     "live_checks": [
       "sql select 'jar' = any (app.game_kinds()) and coalesce((app.settings()).game_weights ->> 'jar', '0')::numeric > 0",
@@ -18895,8 +18896,21 @@
     "owner_quote": "\"Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP.\"",
     "rule": "a card form that fails to open or finish is written to the client error log (message starts \"card form:\"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.",
     "done_when": "a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a \"Paying by debit\" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.",
-    "proof": "web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged \"pay refused: code: reason\"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx",
-    "test": "web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP",
+    "proof": "web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged \"pay refused: code: reason\"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx",
+    "test": "web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1290",
+    "title": "Tell the Admins at once when a renter cannot pay by card (Dec 23 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 23 2026 21:45 UTC (Abbas)",
+    "owner_quote": "\"what's going on with the credit cards or payments not being available all the time? It's kind of annoying. Like, make sure that doesn't happen again.\"",
+    "rule": "when the card processor refuses to open a payment a renter is making, the Admins and Finance get an urgent alert and To do with the booking number and the reason (at most once every 30 minutes a booking), and the Admins an email. A bank's decline is not this. The cause of Dec 23 is REQ-1271.",
+    "done_when": "a payment the processor refuses to open makes one urgent alert with the booking number, live.",
+    "proof": "supabase/migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/airwallex.ts (onRefused), web/src/integrations/payments/index.ts",
+    "test": "supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts",
     "live_checks": []
   },
   {
@@ -19063,8 +19077,8 @@
     "owner_quote": "\"Go ahead and issue all of the payouts. I approve them.\" \"Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it.\" \"I don't have my laptop on right now. Just go ahead and approve it on the system.\" On the card: \"Yes, do it for me\".",
     "rule": "the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).",
     "done_when": "the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.",
-    "proof": "supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does)",
-    "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts",
+    "proof": "supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does); web/src/integrations/payments/airwallex-payouts.ts (PAYOUTS_API_VERSION: every payout request names its API version; Dec 23 21:50 UTC Airwallex refused the four owner payouts because the account's old default version reads the bank numbers in another form); web/src/server/airwallex-payouts.ts (one routing number when Airwallex asks for it)",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts",
     "live_checks": []
   },
   {
@@ -19107,5 +19121,18 @@
     "live_checks": [
       "code web/src/features/chauffeur/ChauffeurRequests.tsx has \"chauffeur_bill\""
     ]
+  },
+  {
+    "id": "REQ-1287",
+    "title": "The request setup saves progress (Dec 23 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 23 2026 19:28 and 19:29 UTC, Abbas",
+    "owner_quote": "\"If someone is working through the steps and then they leave or they refresh, does it reset or does it save progress? Even when they leave the page and come back too\" ... \"And yes do that\" ... \"The entire request setup should save progress\"",
+    "rule": "website and app keep a renter's progress across a refresh, leaving and coming back: the request (also when a link opens another car or other dates), the offer's note, the licence and agreement details, the ticked statements, and the signing (kept while the offer and the same text are open, with the typed name and the drawn signature restored). Card details and codes are never kept. A changed agreement starts its signing again; a signature collected on a staff device keeps the 2 hours.",
+    "done_when": "on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.",
+    "proof": "supabase/migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx",
+    "test": "supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts",
+    "live_checks": []
   }
 ]

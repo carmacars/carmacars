@@ -4097,7 +4097,7 @@
   "asked": "Oct 31 (chat turns 2583; date inferred)",
   "done_when": "a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.",
   "reason": "migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); migrations/7418_req412_deposit_hold_long_rentals.sql (any...",
-  "test": "supabase/tests/99_deposit_pickup_day.sql"
+  "test": "supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts; web/src/features/field/one-screen.test.ts"
  },
  {
   "id": "REQ-413",
@@ -7537,7 +7537,7 @@
   "asked": "Dec 6",
   "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
   "reason": "",
-  "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
+  "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh; web/src/lib/platform/runtime.test.ts (askApp)"
  },
  {
   "id": "REQ-786",
@@ -10823,10 +10823,10 @@
   "id": "REQ-1195",
   "title": "Process rules: learn from every mistake",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
-  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click).",
+  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click). Dec 23 21:48 UTC, Abbas again: ...",
   "test": ""
  },
  {
@@ -11293,10 +11293,10 @@
   "id": "REQ-1250",
   "title": "A cookie jar guessing game, on CarmaCars and every Almash brand",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the game is live on CarmaCars and on each live Almash brand.",
-  "reason": "migrations/7379_req1250_cookie_jar_game.sql; web/src/features/games/games/Jar.tsx; the app: apps/carmacars-native/src/ui/book/games/kinds.tsx. CarmaCars half shipped before 4z47; the Almash brands are open",
+  "reason": "",
   "test": "web/src/features/sales-leads/model.test.ts"
  },
  {
@@ -11416,8 +11416,18 @@
   "status": "in progress",
   "asked": "Dec 22 2026 02:47 UTC (Abbas), wording follow-up Dec 22 02:55 UTC (coordinator, with Abbas's yes)",
   "done_when": "a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a \"Paying by debit\" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.",
-  "reason": "web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged \"pay refused: code: reason\"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web...",
-  "test": "web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP"
+  "reason": "web/src/integrations/payments/renter-customer.ts and payment-account-provider.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged \"pay refused: code: reason\"), web/src/l...",
+  "test": "web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP"
+ },
+ {
+  "id": "REQ-1290",
+  "title": "Tell the Admins at once when a renter cannot pay by card (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 21:45 UTC (Abbas)",
+  "done_when": "a payment the processor refuses to open makes one urgent alert with the booking number, live.",
+  "reason": "migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/payment-account-provider.ts (onRefused), web/src/integrations/payments/index.ts",
+  "test": "supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts"
  },
  {
   "id": "REQ-1257",
@@ -11537,7 +11547,7 @@
   "asked": "Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card \"Release this pay run now\")",
   "done_when": "the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.",
   "reason": "migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statem...",
-  "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts"
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts"
  },
  {
   "id": "REQ-1286",
@@ -11568,5 +11578,15 @@
   "done_when": "on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.",
   "reason": "migrations/7413_req1285_chauffeur_card_link.sql; web/src/features/chauffeur/ChauffeurRequests.tsx; web/src/features/api-access/tools.ts",
   "test": "supabase/tests/99_r49fin_finance.sql (7413)"
+ },
+ {
+  "id": "REQ-1287",
+  "title": "The request setup saves progress (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 19:28 and 19:29 UTC, Abbas",
+  "done_when": "on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.",
+  "reason": "migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx",
+  "test": "supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts"
  }
 ]
