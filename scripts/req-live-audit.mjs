@@ -21,6 +21,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { staleReqs, staleLine } from './req-asked.mjs'
 import { fleetCarSlug } from './req-live-car.mjs'
+import { safeSqlDetail } from './req-live-safe.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = (process.env.BASE_URL ?? 'https://carmacars.ca').replace(/\/$/, '')
@@ -217,7 +218,7 @@ if (has('--sql') && sqlChecks.length) {
   }
   for (const o of out) {
     const c = results.find((r) => r.id === o.id)?.checks[o.n]
-    if (c) Object.assign(c, { ok: o.ok, detail: o.detail, pendingSql: false })
+    if (c) Object.assign(c, { ok: o.ok, detail: safeSqlDetail(o.detail), pendingSql: false })
   }
 }
 
