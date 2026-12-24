@@ -133,7 +133,7 @@ Next free migration: 7435. Next free REQ: 1293.
 
 ## THIS BLOCK IS CURRENT (Dec 24 04:50Z)
 
-Live through 4z76 (deployed 04:45Z). 7440: cop6cn (REQ-1289, guide chapter publish again). Next free migration: 7441. Next free REQ: 1295.
+Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free REQ: 1295.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
