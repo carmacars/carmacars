@@ -389,6 +389,7 @@ select test.eq('catalogue: every email code is emitted by a database function, e
       and not (c.code ~ '^staff_digest_(morning|eod)_(admin|va_finance|va_fleet|va_cs|va_sales)$' and src.s like '%''staff_digest_'' || p_slot%')
       and not (c.code in ('staff_field_jobs_today', 'staff_field_jobs_tomorrow') and src.s like '%''staff_field_jobs_'' || p_which%')
       and c.code <> 'owner_document_reissued' -- 3810: emitted by the document correction run, not by name in one function
+      and c.code <> 'pdf_sign_completed' -- 7552: emitted by public.server_pdf_sign_copy_attach (the signed copy's job, through the server)
       and c.code <> 'partner_email_confirm'), -- 7021: emitted by public.server_partner_contact_save (the partner's own page, through the server)
   'account_password_reset,account_security_notice');
 select test.eq('catalogue: those two are documented as sent by the sign-in service; the sign-in link email is the owner invitation''s (0029)',
