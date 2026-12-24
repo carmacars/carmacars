@@ -1,7 +1,7 @@
 import { rpc } from '@/lib/db/repo';
 import { Lane, RpcError } from '@/lib/db/postgrest';
 import { siteUrl } from '@/lib/site';
-import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
+import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, asksConfirm, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
 import { oneStepHire } from '@/server/hire';
 import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
@@ -114,7 +114,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (!TOOLS.some((t) => t.name === name)) return json(fail(msg.id, -32602, `Unknown tool: ${name}`));
       // r50 (3740): add_car reads the VIN's year, make, model and trim from the decode the site records; decoded here first (vPIC)
       // REQ-1071 (6343): an agent's key is held to the agent limits by the database: tools no agent may use, and previews only for the General Admin agent
-      const refused = name === 'whoami' ? null : ((await rpc('server_agent_guard', { p_hash: hash, p_tool: name, p_confirm: (msg.params?.arguments as { confirm?: unknown } | undefined)?.confirm === true }, SR)) as unknown as string | null);
+      const refused = name === 'whoami' ? null : ((await rpc('server_agent_guard', { p_hash: hash, p_tool: name, p_confirm: asksConfirm(msg.params?.arguments) }, SR)) as unknown as string | null);
       if (refused) return json(fail(msg.id, -32001, refused), 403);
       if (name === 'add_car') await decodeForConnector((msg.params?.arguments as { vin?: unknown } | undefined)?.vin);
       let r = name === 'whoami' ? who : await callTool(hash, name, msg.params?.arguments ?? {}, client);

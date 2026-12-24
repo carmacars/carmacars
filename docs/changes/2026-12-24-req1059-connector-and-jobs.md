@@ -7,6 +7,8 @@ The owner (Dec 12): "It should be at 0". Dec 24 had two batches of server errors
   for it. Calls that change something, and every confirm, still take turns (migration 7594).
 - 22:33 UTC, 13 public pages failed. Three jobs of 15 to 22 s (seo-snapshots, sitemap-rows, listing-cache) started in the same
   second while a new website version was starting. They now start 2 to 3 minutes apart.
+- Found in the review: an agent that may only preview could confirm by sending the word "true" instead of true. Any form of yes is
+  now refused for it (REQ-1071).
 
 ## Guides
 No guide change: no screen changed.
