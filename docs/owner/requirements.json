@@ -5088,12 +5088,12 @@
     "id": "REQ-302",
     "title": "Quote Desk shows current quotes",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 24 (chat turn 5920)",
     "owner_quote": "\"U need to get me back on made in China asap and update the quote desk and also the rental desk\"",
     "rule": "The Quote Desk artifact is refreshed with current quotes once the Made-in-China account is restored (an Almash task). The Rental Desk refresh is REQ-284.",
     "done_when": "the Quote Desk shows current quotes after the Made-in-China account is back.",
-    "proof": "none yet",
+    "proof": "Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)",
     "test": "GAP",
     "live_checks": [
       "owner sign in to Made-in-China.com in the CarmaCars Chrome and finish its account appeal, so the Quote Desk can show current quotes"
@@ -17840,12 +17840,12 @@
     "id": "REQ-1181",
     "title": "Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 15 2026 08:08 UTC (Abbas)",
     "owner_quote": "\"You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example.\"",
     "rule": "Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "Desk current, comparison posted, decision card answered.",
-    "proof": "Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.",
+    "proof": "docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for Abbas. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)",
     "test": null,
     "live_checks": [
       "owner answer the decision card that compares forwarders (Desk current, comparison posted)"

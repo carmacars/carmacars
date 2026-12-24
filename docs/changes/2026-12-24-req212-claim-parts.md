@@ -3,7 +3,7 @@
 Every car in a claim, the company's own or an insurer's, has a parts list: searches for each part, the quotes found with the cheapest total first, and the one chosen. Our claims has a Parts to find tab with every open claim. Admin, Finance and Fleet use it; only an Admin marks a part ordered. It never orders or pays. Migrations 7542 and 7543.
 
 ## Guides
-Admin: Fleet and listings, Parts for a car in a claim. Staff: Fleet, Parts for a car in a claim.
+`admin/fleet-and-listings` and `va/fleet`: a new part, Parts for a car in a claim. Published by migration 7543.
 
 ## For admins
 - Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.
