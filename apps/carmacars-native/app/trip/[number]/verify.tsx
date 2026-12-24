@@ -94,6 +94,7 @@ export default function Verify() {
         : `Needed by ${whenTo(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</P>
       <Notice>You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
       {error ? <Notice tone="bad">{error}</Notice> : null}
+      {v.data?.asks?.map((x) => <View key={x.text} testID="licence-ask"><Notice tone="warn" title={x.title}>{x.text}</Notice></View>)}
       {v.data?.confirm.map((d) => <LicenceConfirm key={d.driver_id} number={number} d={d} onChange={d.mine ? () => setChange(true) : undefined} onDone={() => { v.reload(); trip.reload(); }} />)}
       {v.data?.licence && (v.data.licence.ask || change) ? (
         <View testID="licence-details" style={{ marginBottom: space.md }}>

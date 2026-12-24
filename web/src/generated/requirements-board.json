@@ -9653,10 +9653,10 @@
   "id": "REQ-1022",
   "title": "Clear the open To do pile and stop it coming back",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 12 2026 00:27 UTC",
   "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
-  "reason": "",
+  "reason": "migrations/7423_req1022_paused_items_go_back.sql; tests/99_req556_manager_invite_door.sql (7423 block).",
   "test": "supabase/tests/99_offer_claims.sql"
  },
  {
@@ -11518,6 +11518,16 @@
   "done_when": "on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.",
   "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)"
+ },
+ {
+  "id": "REQ-1291",
+  "title": "The site checks driver licences by itself; Abbas never does it by hand (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 21:36 UTC, Abbas",
+  "done_when": "on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with \"compare the face\" as the only ID step left; and no plain licence check is in the Admin queue.",
+  "reason": "migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx",
+  "test": "supabase/tests/99_licence_reader.sql"
  },
  {
   "id": "REQ-1282",

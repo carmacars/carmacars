@@ -11997,7 +11997,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.
 - Live check: code web/src/features/handover/PhotoPicker.tsx has "ho-angles small"
 ### REQ-1022 Clear the open To do pile and stop it coming back
-- Status: done
+- Status: in progress
 - Asked: Dec 12 2026 00:27 UTC
 - Owner: "The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that." (Admin To do showed 913 open, 466 overdue)
 - Rule: the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.
@@ -12008,6 +12008,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from tasks where status = 'open') < 400
 - Checked: Dec 20 2026 live audit: 790 open, 275 of them agent hand-backs made in 3 days (the sweep re-queues a waiting conversation and each hand-back opened a new To do). 7332: one hand-back To do per conversation, round or WhatsApp subject (later notes go on it), agent hand-backs and failures close themselves after 2 days, the open copies folded once.
 - Proof: supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).
+- Checked: Dec 23 2026 live count: 733 open, 328 of them on 96 bookings. 150 are of types only a person may close (money, documents, live rentals), and 36 were items the agents handed back unread while they were paused on Dec 22. 7423: those items go back to the agents and their empty To dos close. The pile stays over 400 until people work the money and booking To dos, so the status is back to in progress.
+- Proof: supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).
 
 ### REQ-1023 A separate owner invoice for each charge, and one click to combine them into one master invoice
 - Status: done
@@ -13983,6 +13985,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1279 block)
 - Done when: on the live site CC-10858 shows the Outlander until Dec 15 and the CLA 250 from Dec 15, each owner credited for their own days, with the Audi Q7, the authorized rate and the invoice unchanged.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')
+
+### REQ-1291 The site checks driver licences by itself; Abbas never does it by hand (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 21:36 UTC, Abbas
+- Owner: "just implement the process to check driver licenses for me. That's just an annoying thing for me to have to do manually every single time."
+- Owner (Dec 23 2026 21:34 UTC, on CC-10985): "He uses Pakistani license, but he also has this Ontario G1 license. He seems to have lost his G2 license. Allow him to book it".
+- Rule: the site checks the name, date of birth, expiry, class, Ontario or not and that the photos can be read. Class: a G or G2 may drive alone, a G1 may not. When a photo is missing, cannot be read, or shows a licence that is not enough, the renter is asked by itself for the exact thing (one message for each new reason, never repeated for the same photo). The face is compared by the staff member at the handover, with customer service as backup, never by Abbas. Only a real exception reaches an Admin, with the reason and one clear choice. Nothing here stops accepting, signing or paying (REQ-1288).
+- Not approved: clearing an ID on the licence alone. The failed face model of REQ-1282 stays off. A paid ID service is his decision (signing up and paying are his).
+- Done when: on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with "compare the face" as the only ID step left; and no plain licence check is in the Admin queue.
+- Owner (Dec 23 2026 21:48 UTC, on CC-10985 only): "Mohammed is good to go with the Pakistan license and the G1. Don't bother him again and allow him to pay." A licence that a person approved, or that was let go for the booking, is never asked about again.
+- Proof: supabase/migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx
+- Test: supabase/tests/99_licence_reader.sql
+- Open: Ontario's free online licence check is not used; its terms on automated use could not be read from here. A paid ID service waits for the owner.
 
 ### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
 - Status: in progress

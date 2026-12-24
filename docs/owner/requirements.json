@@ -16228,12 +16228,12 @@
     "id": "REQ-1022",
     "title": "Clear the open To do pile and stop it coming back",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 12 2026 00:27 UTC",
     "owner_quote": "\"The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that.\" (Admin To do showed 913 open, 466 overdue)",
     "rule": "the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.",
     "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
-    "proof": "supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).",
+    "proof": "supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).",
     "test": "supabase/tests/99_offer_claims.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6535')",
@@ -19051,6 +19051,19 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7397')"
     ]
+  },
+  {
+    "id": "REQ-1291",
+    "title": "The site checks driver licences by itself; Abbas never does it by hand (Dec 23 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 23 2026 21:36 UTC, Abbas",
+    "owner_quote": "\"just implement the process to check driver licenses for me. That's just an annoying thing for me to have to do manually every single time.\"",
+    "rule": "the site checks the name, date of birth, expiry, class, Ontario or not and that the photos can be read. Class: a G or G2 may drive alone, a G1 may not. When a photo is missing, cannot be read, or shows a licence that is not enough, the renter is asked by itself for the exact thing (one message for each new reason, never repeated for the same photo). The face is compared by the staff member at the handover, with customer service as backup, never by Abbas. Only a real exception reaches an Admin, with the reason and one clear choice. Nothing here stops accepting, signing or paying (REQ-1288).",
+    "done_when": "on the live site a renter who sends a G1, an expired licence or an unreadable photo is asked for the right thing within 20 minutes with no staff step; a clear licence reaches the handover screen with \"compare the face\" as the only ID step left; and no plain licence check is in the Admin queue.",
+    "proof": "supabase/migrations/7428_req1291_licence_check_by_itself.sql, web/src/features/field/LicenceReview.tsx, web/src/app/account/bookings/[number]/verify/page.tsx, apps/carmacars-native/app/trip/[number]/verify.tsx",
+    "test": "supabase/tests/99_licence_reader.sql",
+    "live_checks": []
   },
   {
     "id": "REQ-1282",
