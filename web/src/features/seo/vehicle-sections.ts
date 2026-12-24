@@ -98,7 +98,8 @@ export function isElectric(x: Pick<VsInput, 'pt' | 'specs'>): boolean {
   return /^electric/i.test(f);
 }
 
-export const SCORE_METHOD = 'The average of the parts with a figure, each out of 10: combined rating, NHTSA stars, recall campaigns and, from 5 trips up, our trips that ended with no damage claim.';
+/** How the score is worked out, in one line (the parts and their figures are listed above it). */
+export const SCORE_NOTE = 'The average of the parts above, each out of 10.';
 
 /** The driving score and its parts (REQ-678: "driving score", defined from real figures with the method on the page). */
 export function drivingScore(x: Pick<VsInput, 'specs' | 'pt' | 'recalls' | 'extras'>): { score: number; parts: Array<{ label: string; score: number; basis: string }> } | null {
@@ -128,7 +129,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   const out: DepthSection[] = [];
   const faq: DepthText['faq'] = [];
   const attr: string[] = [];
-  const add = (s: DepthSection) => { if (s.paras.length || s.table || s.links?.length) out.push({ icon: SECTION_ICON[s.id], ...s }); };
+  const add = (s: DepthSection) => { if (s.paras.length || s.table || s.links?.length || s.stats?.length) out.push({ icon: SECTION_ICON[s.id], ...s }); };
   const pt = x.pt;
   const epa = pt.length > 0 && !pt.every((q) => (q as { src?: string }).src === 'nrcan');
   if (pt.length) attr.push(epa ? 'Fuel use, powertrains and luggage: US EPA (fueleconomy.gov)' : 'Fuel use: Natural Resources Canada Fuel Consumption Ratings (Open Government Licence - Canada)');
@@ -185,7 +186,6 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
         ...(hwy ? [{ value: n1(hwy), unit: 'L/100 km', label: 'Highway', icon: 'route' }] : []), ...(best?.co2_g_km ? [{ value: int(best.co2_g_km), unit: 'g/km', label: 'CO2', icon: 'sparkle' }] : [])];
     if (cost) stats.push({ value: money(cost.cents, { cents: true }), label: 'Per 100 km at our prices', icon: 'dollar', key: true });
     if (paras.length) add({ id: 'fuel', heading: ev ? `${x.name}: electric use and range` : `${x.name}: fuel economy`, paras, chart, stats });
-    if (comb && !ev) faq.push({ question: `What is the ${x.name}'s fuel economy?`, answer: T(`${n1(comb)} L/100 km combined${city && hwy ? ` (${n1(city)} city, ${n1(hwy)} highway)` : ''}, the ${epa ? 'US EPA' : 'NRCan'} rating.`) });
   }
 
   // ---------------------------------------------------------------- tires and rims: the published size, our cars' tires and what we pay
@@ -213,14 +213,12 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   if (!ev && (x.extras?.oil || oilCosts.length || grade || capacity)) {
     const o = x.extras?.oil ?? { interval_km: null, interval_months: null };
     const paras: string[] = [];
-    if (o.interval_km || o.interval_months) paras.push(T(`We change the oil and filter on our cars every ${[o.interval_km ? `${int(o.interval_km)} km` : '', o.interval_months ? `${o.interval_months} months` : ''].filter(Boolean).join(' or ')}, whichever comes first.`));
     for (const c of oilCosts) {
       paras.push(costLine(c, 'An oil change', x.model));
       if (c.source_url) attr.push(`Price: ${c.source_name ?? 'source'}, ${c.source_url}`);
     }
     if (grade || capacity) paras.push(T(`It takes ${[grade ? `${grade.value} oil` : '', capacity ? `${capacity.value} L with the filter` : ''].filter(Boolean).join(', ')} (${grade?.source_url ?? capacity!.source_url}).`));
-    else paras.push('Oil grade and capacity: see the owner\'s manual.');
-    const stats: DepthStat[] = [...(o.interval_km ? [{ value: int(o.interval_km), unit: 'km', label: 'Between oil changes', icon: 'drop' }] : []), ...(o.interval_months ? [{ value: String(o.interval_months), unit: 'months', label: 'Or at most', icon: 'calendar' }] : []),
+    const stats: DepthStat[] = [...(o.interval_km ? [{ value: int(o.interval_km), unit: 'km', label: 'Between our oil changes', icon: 'drop' }] : []), ...(o.interval_months ? [{ value: String(o.interval_months), unit: 'months', label: 'Or at most', icon: 'calendar' }] : []),
       ...(oilCosts[0] ? [{ value: money(oilCosts[0].amount_cents), label: 'An oil change', icon: 'dollar' }] : []), ...(grade ? [{ value: grade.value, label: 'Oil grade', icon: 'drop' }] : []), ...(capacity ? [{ value: capacity.value, unit: 'L', label: 'Oil with filter', icon: 'drop' }] : [])];
     add({ id: 'oil', heading: `${x.name}: oil changes`, paras, stats });
   }
@@ -230,9 +228,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const ph = x.photo;
     const shows = [ph.year_from && ph.year_to ? (ph.year_from === ph.year_to ? String(ph.year_from) : `${ph.year_from} to ${ph.year_to}`) : '', ph.make_name ?? x.make, ph.model_name ?? x.model].filter(Boolean).join(' ');
     const paras = [T(`The photo at the top of this page shows a ${shows}${ph.generation ? ` (${ph.generation})` : ''}${ph.match === 'exact' ? `, the same generation as the ${x.year}` : ph.match === 'model' ? `, the same model in another year` : ''}. It is not one of our cars.`),
-      T(`Photo by ${ph.author}, ${ph.licence}, from ${ph.source_name ?? 'its source'}, ${int(ph.width)} by ${int(ph.height)} pixels.`)];
-    add({ id: 'photos', heading: 'About the photo', paras, table: { head: ['Detail', 'Value'], rows: [['Shows', shows], ...(ph.generation ? [['Generation', ph.generation]] : []), ['Photographer', ph.author], ['Licence', ph.licence],
-      ['Source', ph.source_url], ['Size', `${int(ph.width)} x ${int(ph.height)} px`]] } });
+      T(`Photo by ${ph.author}, ${ph.licence}, from ${ph.source_name ?? 'its source'}.`)];
+    add({ id: 'photos', heading: 'About the photo', paras, links: [{ href: ph.source_url, label: 'The photo at its source' }] });
   }
 
   // ---------------------------------------------------------------- gas (or charging) at our prices
@@ -244,8 +241,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const kwh = num(m.one('kwh100_combined')) ?? minOf(pt.map((q) => q.kwh100));
     const batt = num(m.one('battery_kwh')) ?? first(pt.map((q) => q.battery_kwh));
     const premium = /premium|91|93/i.test(x.extras?.fleet?.fuel_grade ?? '');
-    if (ev) paras.push(T(`We price charging at ${money(f.fuel.kwhCents, { cents: true })} a kWh, the rate we use for electricity costs.`));
-    else paras.push(T(`We price gas at ${money(f.fuel.gasCents, { cents: true })} a litre of regular${f.fuel.premiumExtraCents ? ` and ${money(f.fuel.gasCents + f.fuel.premiumExtraCents, { cents: true })} of premium` : ''}, the Toronto area pump prices staff set each week.`));
+    // the price itself is the tile, its source the Sources line
     if (premium) paras.push(`Our ${x.model} cars take premium fuel (our car records).`);
     const full = fullTank({ tankL: ev ? null : tank, batteryKwh: ev ? batt : null, l100: comb, kwh100: kwh, premium }, f.fuel);
     if (full) paras.push(T(`${full.what}: about ${money(full.cents, { cents: true })} (${full.basis}${!ev && !tankSpec && tankOurs ? ', the tank size on our car\'s record' : ''})${full.rangeKm ? `, for about ${int(full.rangeKm)} km${full.rangeFrom}` : ''}.`));
@@ -263,9 +259,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   {
     const sc = drivingScore(x);
     if (sc) {
-      add({ gauge: { value: sc.score, max: 10, label: 'Driving score' }, id: 'score', heading: `${x.name}: driving score ${n1(sc.score)} out of 10`, paras: [T(`Our driving score for the ${x.name} is ${n1(sc.score)} out of 10, from ${list(sc.parts.map((q) => `${q.label.toLowerCase()} (${n1(q.score)}, ${q.basis})`))}.`), SCORE_METHOD],
+      add({ gauge: { value: sc.score, max: 10, label: 'Driving score' }, id: 'score', heading: `${x.name}: driving score ${n1(sc.score)} out of 10`, paras: [T(`Our driving score for the ${x.name} is ${n1(sc.score)} out of 10, from ${list(sc.parts.map((q) => `${q.label.toLowerCase()} (${n1(q.score)}, ${q.basis})`))}.`), SCORE_NOTE],
         chart: { caption: `${x.name}: driving score parts, out of 10`, bars: sc.parts.map((q) => ({ label: q.label, value: q.score, text: n1(q.score) })) } });
-      faq.push({ question: `What is the ${x.name}'s driving score?`, answer: T(`${n1(sc.score)} out of 10, the average of ${list(sc.parts.map((q) => q.label.toLowerCase()))}. The method is on the page.`) });
     }
   }
 
@@ -329,9 +324,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   // ---------------------------------------------------------------- our services, with every synonym listed
   // the synonyms are in the page's head ("Also searched as"): once is enough (REQ-1045)
   if (x.services?.length) {
-    const paras: string[] = [];
-    paras.push(T(`Besides renting, we help with the ${x.name}: ${list(x.services.slice(0, 8).map((s) => s.name.toLowerCase()))}.`));
-    add({ id: 'services', heading: `Our services for the ${x.name}`, paras, links: (x.services ?? []).map((s) => ({ href: s.href, label: `${s.name}: ${x.name}${where ? ` in ${where}` : ''}` })) });
+    add({ id: 'services', heading: `Our services for the ${x.name}`, paras: [], links: (x.services ?? []).map((s) => ({ href: s.href, label: `${s.name}: ${x.name}${where ? ` in ${where}` : ''}` })) });
   }
 
   // ---------------------------------------------------------------- travel time to us
@@ -350,9 +343,10 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   {
     const cf = p ? cityFacts({ name: p.name, kind: p.kind, region: p.region }, p.parentCity) : null;
     const on407 = !!cf?.highways.some((h) => /407/.test(h));
-    const paras = [T(`Highway 407 ETR has no toll booths: it bills by plate after the trip. On a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice we pass on` : ''}.${on407 ? ` The 407 runs through ${p!.kind === 'neighbourhood' && p!.parentCity ? p!.parentCity : where}.` : ''}`)];
+    // the rule is the same for every car: the tiles, and our guide to it
+    const paras = [T(`${on407 ? `The 407 runs through ${p!.kind === 'neighbourhood' && p!.parentCity ? p!.parentCity : where}.` : ''}`)].filter(Boolean);
     if (cf) paras.push(T(`Highways through ${p!.kind === 'neighbourhood' && p!.parentCity ? p!.parentCity : where}: ${list(cf.highways)}.`));
-    add({ id: 'tolls', heading: `Tolls${where ? ` around ${where}` : ''}`, paras, stats: [{ value: '407 ETR', label: on407 ? 'Runs through it, billed by plate' : 'Billed by plate, no toll booths', icon: 'receipt' },
+    add({ id: 'tolls', heading: `Tolls${where ? ` around ${where}` : ''}`, paras, links: [{ href: '/guides/407-etr-tolls-in-a-rental-car', label: 'How 407 tolls work in our cars' }], stats: [{ value: '407 ETR', label: on407 ? 'Runs through it, billed by plate' : 'Billed by plate, no toll booths', icon: 'receipt' },
       ...(f.tollFeeCents ? [{ value: money(f.tollFeeCents), label: 'Per toll invoice we pass on', icon: 'dollar' }] : []), ...(cf ? [{ value: String(cf.highways.length), label: cf.highways.length === 1 ? 'Highway through it' : 'Highways through it', icon: 'route' }] : [])] });
     attr.push(`407 ETR tolls: ${ETR407.source}`);
     if (cf) attr.push(`Highways: ${cf.source}`);
@@ -377,8 +371,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   if (x.similar?.length) {
     const xs = x.similar.slice(0, 8);
     const rated = xs.filter((s) => ok(ev ? s.kwh100 : s.l100));
-    add({ id: 'competitors', heading: `Cars like the ${x.name}`, paras: [T(`The ${x.name} competes with the ${list(xs.slice(0, 5).map((s) => s.name))}${rated.length ? `; the table compares their best combined ratings` : ''}.`)],
-      table: rated.length ? { head: ['Car', ev ? 'kWh/100 km' : 'L/100 km'], rows: rated.map((s) => [s.name, n1((ev ? s.kwh100 : s.l100)!)]) } : undefined,
+    add({ id: 'competitors', heading: `Cars like the ${x.name}`, paras: [T(`The ${x.name} competes with the ${list(xs.slice(0, 5).map((s) => s.name))}${rated.length ? `; compare their best combined ratings below` : ''}.`)],
+      table: rated.length === 1 ? { head: ['Car', ev ? 'kWh/100 km' : 'L/100 km'], rows: rated.map((s) => [s.name, n1((ev ? s.kwh100 : s.l100)!)]) } : undefined,
       chart: rated.length > 1 ? { caption: `Best combined rating (${ev ? 'kWh' : 'L'}/100 km, lower uses less)`, bars: rated.map((s) => ({ label: s.name, value: (ev ? s.kwh100 : s.l100)!, text: n1((ev ? s.kwh100 : s.l100)!) })) } : undefined,
       links: xs.map((s) => ({ href: s.path, label: s.name })) });
   }
@@ -437,13 +431,11 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const litres = cargo ?? (epaL ? cuftToL(epaL) : null);
     const bags = num(m.one('suitcases'));
     if (litres) {
-      const paras = [T(`The ${x.name} holds ${int(litres)} L of luggage${cargo ? '' : ` (the EPA's ${epaL} cubic feet, converted)`}${bags ? `, about ${bags} suitcases` : ''}.`),
-        'Add your bags below to see what fits.'];
+      const paras = [T(`The ${x.name} holds ${int(litres)} L of luggage${cargo ? '' : ` (the EPA's ${epaL} cubic feet, converted)`}${bags ? `, about ${bags} suitcases` : ''}.`)];
       const fit = luggageFit(x.specs);
       add({ stats: [{ value: int(litres), unit: 'L', label: 'Luggage space', icon: 'bag', key: true }, ...(bags ? [{ value: String(bags), label: 'Suitcases, about', icon: 'bag' }] : [])],
         id: 'luggage', heading: `${x.name}: luggage space`, paras: fit ? [...paras, T(fit.basis)] : paras, tool: { kind: 'luggage', litres, suitcases: bags },
         table: fit ? { head: ['Bag', 'Fits'], rows: fit.rows } : undefined });
-      faq.push({ question: `How much luggage fits in the ${x.name}?`, answer: T(`${int(litres)} L of luggage space${bags ? `, about ${bags} suitcases` : ''}.`) });
     }
   }
 
@@ -487,8 +479,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   // ---------------------------------------------------------------- add-ons (the add-on list, before HST)
   if (x.extras?.addons?.length) {
     const xs = x.extras.addons;
-    add({ id: 'addons', heading: `Add-ons for the ${x.name}`, paras: [T(`Add to your trip: ${list(xs.slice(0, 6).map((a) => a.name.toLowerCase()))}. Prices are before HST.`)],
-      table: { head: ['Add-on', 'Price'], rows: xs.map((a) => [a.name, `${money(a.price_cents)} ${UNIT[a.unit] ?? ''}${a.cap_cents ? `, up to ${money(a.cap_cents)}` : ''}`.trim()]) } });
+    add({ id: 'addons', heading: `Add-ons for the ${x.name}`, paras: [T(`Add to your trip: ${list(xs.map((a) => a.name.toLowerCase()))}. Each price is shown when you pick your dates.`)] });
   }
 
   return { sections: out, faq, attributions: attr };
