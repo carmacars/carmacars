@@ -233,7 +233,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         ) : null}
 
         {/* the mark (Reduce Motion, or no car made yet): a white round ring that turns red as the pull is ready, then spins */}
-        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round(((refreshing ? PULL.rest : Math.min(dist, PULL.max)) - PULL.size) / 2) }] }]} testID="ptr">
+        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive && !held ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round((refreshing ? PULL.rest : Math.min(dist, PULL.max)) - PULL.size - BAND.road / 2) }] }]} testID="ptr">
           <View style={[s.mark, shadow]}>
             <Animated.View style={[s.dot, (ready || refreshing) && !refreshing ? { borderColor: color.red, borderRightColor: 'transparent' } : null,
               { transform: [{ rotate: refreshing ? spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) : `${turnOf(dist)}deg` }] }]} />

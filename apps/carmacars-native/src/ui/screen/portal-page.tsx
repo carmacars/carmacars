@@ -8,6 +8,7 @@ import { Busy, Button, Empty, Failed } from '@/ui/kit';
 import { space } from '@/theme';
 import { ScreenNodes, setSite } from '@/ui/screen/render';
 import type { ScreenCtx } from '@/ui/screen/registry';
+import { pullListFor } from '../../../../../web/src/features/pull-refresh/lists.ts';
 import { PullActions, type PullAction } from '@/ui/screen/pull-actions';
 import '@/ui/screen/c';
 import { OverlayHost } from '@/ui/screen/overlay';
@@ -18,12 +19,14 @@ import { FrameStrip } from '@/ui/screen/frame-strip';
 // refresh, and on lists the search and the list's actions. Used by /s (any portal path) and the Admin tabs.
 export interface PullConfig { search?: { placeholder: string; param?: string }; actions?: Array<{ key: string; label: string; glyph: string; to: string }> }
 
-export function PortalPage({ path, pull, tab = false, onPath }: { path: string; pull?: PullConfig; /** a tab: no title change, opens other pages as screens */ tab?: boolean; onPath?: (p: string) => void }) {
+export function PortalPage({ path, pull: given, tab = false, onPath }: { path: string; pull?: PullConfig; /** a tab: no title change, opens other pages as screens */ tab?: boolean; onPath?: (p: string) => void }) {
   const { api, open, config } = useApp();
   const router = useRouter();
   setSite(config?.site_url);
   const doc = useLoad(`screen:${path}`, () => api.call('screen', { query: { path } }));
   const base = path.split('?')[0]!;
+  // REQ-845: a list opened as a staff tab or from a link has the same search and shortcuts as the Admin tab
+  const pull: PullConfig | undefined = given ?? pullListFor(base) ?? undefined;
   const jump = useRef<((id: string) => boolean) | null>(null);
   const ctx = useMemo<ScreenCtx>(() => ({
     path,

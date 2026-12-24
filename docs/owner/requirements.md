@@ -10025,9 +10025,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
 - Abbas Dec 7 08:19 UTC: "But it also shows nicer and more appealing pull down to refresh". So the refresh itself gets a branded animation: a car cutout drives in as you pull, idles while loading, drives off when done (like the drive-off, REQ-823); 60fps (transform and opacity only); reduced motion gets a plain spinner; Almash brands pass their own mover through the kit.
 - Web half: see REQ-1002 (Dec 11).
-- Proof: web features/pull-refresh/lists.ts (this branch: Leads, Chats, renter My bookings and the staff To do, Bookings, Cars), PullToRefresh.tsx; app pull-actions.tsx on To do, Bookings, Cars and (this branch) the Leads, Messages and Trips tabs
+- Proof: web features/pull-refresh/lists.ts (this branch: Leads, Chats, renter My bookings and the staff To do, Bookings, Cars), PullToRefresh.tsx; app pull-actions.tsx on To do, Bookings, Cars and (this branch) the Leads, Messages and Trips tabs. Dec 24: tried in the exported app on 11 lists of 5 portals (short pull, search, shortcuts); the staff lists opened as a tab or from a link had none, added in portal-page.tsx. Open: that part in a store build (1.0.35)
 - Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
-- Test: GAP (gesture and tray: no mandatory test, REQ-789)
+- Test: apps/carmacars-native/src/logic/app.test.ts (REQ-845); apps/carmacars-native/scripts/pull-tray-test.mjs
 - Live check: code apps/carmacars-native/src/ui/screen/pull-actions.tsx has "PullActions"
 - Live check: code web/src/features/pull-refresh/lists.ts has "/admin/sales-leads"
 
@@ -13822,22 +13822,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from game_plays where game::text = 'jar')
 
 ### REQ-1251 App: pull to refresh on every page, smooth
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the app, the refresh thing isn't working on every page and it's not as smooth anymore"
 - Rule: every app list and page refreshes on pull with the branded animation (REQ-845).
-- Proof: apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/owner/guide.tsx; Dec 23: 601 screens of 10 portals pulled in the exported app, the missing ones (Home, public pages, request form, chats) built and pulled again; in TestFlight 1.0.32; done once its train is live
+- Proof: apps/carmacars-native/src/ui/kit.tsx (Screen rides on PullActions; a screen with no reload of its own reloads every read via reloadAllLoaded in src/app-state.tsx), src/ui/screen/pull-actions.tsx (list mode), app/(tabs)/cars.tsx, app/car/[slug].tsx, app/account/guide.tsx, app/owner/guide.tsx; Dec 23: 601 screens of 10 portals pulled in the exported app, the missing ones (Home, public pages, request form, chats) built and pulled again; live in 4z75 (Dec 24 04:25 UTC) and in TestFlight 1.0.34
 - Test: apps/carmacars-native/scripts/crash-test.mjs with --pull 1 (pulls every screen it opens and lists the ones that read nothing again)
 - Done when: a tap test pulls every app screen.
+- Live check: code apps/carmacars-native/src/ui/page.tsx has "PullActions"
 
 ### REQ-1252 App: the cutout drive-off never moves the whole image
-- Status: in progress
+- Status: done
 - Asked: Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "On the app, the car drive off from the cutout sometimes has the entire image move and then if u go back and then click it again, the cutoff moves. That needs to be fixed"
 - Rule: the drive-off moves only the cutout and resets on return.
-- Proof: apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); Dec 23: tapped, back, tapped again 3 times, only the car moves and it starts from the same place; in TestFlight 1.0.32; done once its train is live
+- Proof: apps/carmacars-native/src/ui/book/CarCard.tsx (only the cutout drives; no cutout or not loaded in time opens at once; reset on focus and blur); Dec 23: tapped, back, tapped again 3 times, only the car moves and it starts from the same place; live in 4z75 (Dec 24 04:25 UTC) and in TestFlight 1.0.34
 - Test: apps/carmacars-native/scripts/drive-test.mjs (tap a card, back, tap again; the photo behind never moves)
 - Done when: going back and tapping again leaves the cutout in place.
+- Live check: code apps/carmacars-native/src/ui/book/CarCard.tsx has "REQ-1252"
 
 ### REQ-1253 App: Admin Cars and Bookings redesigned, the real role signed in, rewards and games on, map, full parity
 - Status: in progress
