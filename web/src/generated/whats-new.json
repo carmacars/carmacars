@@ -412,6 +412,7 @@
      "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "Registrations, under Cars and Vehicles: drop many car registrations at once; each is matched to its car, and the rest wait for you to pick the car",
      "The Claude connector can cancel a field job or take it off a person; it shows who holds it and who is told, and waits for your yes",
      "Documents is its own menu item: Send to sign takes any PDF, places the boxes, emails each signer a link and keeps the signed copy with its certificate",
      "Chauffeur bookings take a card payment from an emailed invoice, with no licence, ID or date of birth",
@@ -473,6 +474,7 @@
      "The old Cloudflare Worker is no longer deployed now that the site runs on our own server; the steps to remove it and cancel the Workers Paid plan wait for your yes"
     ],
     "staff": [
+     "Registrations (Fleet and customer service, under Cars) takes many car registrations at once and says what happened to each file",
      "Send to sign, under Me: upload a PDF, check the boxes and send it to the people who sign. Meetings and Townhall are one menu item",
      "When the days an insurer covers change, the per-day fees on the next invoice version follow them",
      "Insurance replacement requests from the website: call the insurer, then Switch to insurance replacement, which fills in what the renter typed",
@@ -1296,6 +1298,7 @@
      "You get an alert when a lead turns hot during your shift",
      "Me > Send to sign: upload a PDF, check the boxes and send it by email to the people who sign.",
      "Meetings and Townhall are now one item in the menu.",
+     "Fleet and customer service: Cars, Registrations takes many registrations at once, and the cars list links to it. The same file is never filed twice.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1315,6 +1318,7 @@
      "Money, Company, Supplier quotes compares every supplier's quote for each product and marks the lowest confirmed EXW price.",
      "Add a quote reads a PDF, a photo, pasted text or an emailed quote. Check the fields, save, then confirm the price.",
      "Products with no quote are listed first.",
+     "Cars, Vehicles, Registrations: drop many registrations at once. Each file shows its car, or waits for you to pick one.",
      "Claude can cancel a field job or take it off a person. It shows the job, who holds it and who is told, and waits for your yes."
     ],
     "renters": [

@@ -50,7 +50,7 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'vehicles', label: 'Vehicles', tabs: [
     { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' },
     // R50 hotfix 2 (5144): ownership permits uploaded in bulk, each filed on its car
-    { href: '/admin/ownership-documents', label: 'Ownership documents' }],
+    { href: '/admin/ownership-documents', label: 'Registrations' }],
     actions: [{ href: '/admin/vehicles/new', label: 'Add a car' }, { href: '/admin/vehicles/bulk-rates', label: 'Rates for many cars' }, { href: '/admin/vehicles/samples', label: 'Retire or delete' }, { href: '/admin/vehicles/import-photos', label: 'Import photos from Drive' }] },
   // R50 hotfix 2 (5185): Add old photos beside Check-in visits (Cars keeps five items)
   { key: 'visits', label: 'Check-in visits', tabs: [{ href: '/admin/check-ins', label: 'Check-in visits' }, { href: '/admin/old-photos', label: 'Add old photos' }] },
@@ -141,7 +141,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/check-ins', label: 'Check-in visits', fns: 'cs' }, { href: '/staff/old-photos', label: 'Add old photos', fns: 'cs' },
     { href: '/staff/maintenance', label: 'Maintenance', fns: 'fleet' }, { href: '/staff/expenses', label: 'Expenses', fns: 'fleet' }, { href: '/staff/company-claims', label: 'Our claims', fns: 'fleet' },
     { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs fleet' }, { href: '/staff/owner-forms', label: 'Owner forms', fns: 'cs' }, { href: '/staff/government-forms', label: 'Government forms', fns: 'fleet' },
-    { href: '/staff/similar-cars', label: 'Similar cars', fns: 'cs fleet' }, { href: '/staff/ownership-documents', label: 'Ownership documents', fns: 'cs fleet' },
+    { href: '/staff/similar-cars', label: 'Similar cars', fns: 'cs fleet' }, { href: '/staff/ownership-documents', label: 'Registrations', fns: 'cs fleet' },
     { href: '/staff/cars-to-buy', label: 'Cars to buy', fns: 'fleet' }, { href: '/staff/calendar-sync', label: 'Calendar sync', fns: 'fleet' }, { href: '/staff/addons', label: 'Add-ons', fns: 'fleet' }],
     actions: [{ href: '/staff/owners/add-car', label: 'Add a car for an owner', fns: 'cs fleet' }, { href: '/staff/listings/import-photos', label: 'Import photos from Drive', fns: 'cs fleet' }] },
   // REQ-1187: customer service and Fleet open owners from Cars; Sales and Growth keep Owners (the pipeline, the owners they found)
