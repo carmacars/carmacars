@@ -258,6 +258,13 @@ begin
 end $$;
 select pg_temp.copy_grants('app.protection_change(uuid, jsonb)'::regprocedure, 'app.protection_change_pre7525(uuid, jsonb)'::regprocedure);
 
+-- A charge of its own that was already paid comes off too: what was paid for it becomes the booking's credit (the refund waits for
+-- approval, like every lowered price). Every payment ties itself to the lines it paid at commit, so the old rule refused each paid
+-- charge. A line on a statement, and an add-on (it has its own refund, booking_addon_remove), are still refused here.
+select pg_temp.patch_fn('app.booking_fees_change_pre7000(uuid, jsonb)'::regprocedure,
+  'and (l.payment_id is not null or l.statement_id is not null)',
+  'and (l.statement_id is not null or (l.payment_id is not null and l.booking_addon_id is not null))');
+
 -- a change of car puts its own fees back inside one change: no email and no credit of the step in between
 select pg_temp.patch_fn('app.car_change(uuid, jsonb)'::regprocedure,
   $o$'reason', 'Car changed at the same price: ' || v_reason));$o$, $n$'reason', 'Car changed at the same price: ' || v_reason, 'price_step', true));$n$);
