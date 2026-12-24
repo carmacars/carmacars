@@ -835,6 +835,12 @@ jobs:
       && needs.ai-review.result != 'failure' && needs.ai-review-push.result != 'failure'
       && (inputs.checks == false || (needs.fast.result == 'success' && needs.db-suite.result == 'success' && needs.full.result == 'success'))
     needs: [fast, db-suite, full, ai-review, ai-review-push]
+    # REQ-1059 (Dec 23): one deploy on the live database at a time. Two trains migrated in the same minute (21:46 UTC): the
+    # database API reloaded three times in a row and public pages failed.
+    concurrency:
+      group: deploy-database-${{ inputs.environment }}
+      cancel-in-progress: false
+      queue: max   # every waiting deploy keeps its place; by default a third one cancels the second
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: ${{ inputs.environment }}

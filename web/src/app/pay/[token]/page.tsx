@@ -35,6 +35,12 @@ export default async function PayLink({ params, searchParams }: { params: Promis
       {backTo && <a className="btn btn--ghost btn--sm" href={backTo}>Back to the job</a>}
     </div></div>
   );
+  if (saved?.busy) return (
+    <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="paylink-busy">
+      <h1 className="d2">Your bank is checking the hold</h1>
+      <p>Do not pay again. Wait a minute, then reload this page.</p>
+    </div></div>
+  );
   if (!f || f.status !== 'open') return (
     <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="paylink-closed">
       {f?.status === 'paid' && <Moment kind="receipt" />}

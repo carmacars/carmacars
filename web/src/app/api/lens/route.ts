@@ -28,10 +28,11 @@ export async function POST(req: Request) {
   const rec = lensSampled(b.sid, s.sample);
   const watch = s.live && s.watching.has(b.sid);
   if (b.poll || b.start) return NextResponse.json({ on: true, rec, watch, want: b.start ? lensWantCopy(b.path, b.dev) : false }, { headers: H });
-  // a frame nobody is watching is not stored; a page's own writes come at most every 1.5 seconds
+  // a frame nobody is watching is not stored; a page's own writes come at most every 1.5 seconds, but one that carries clicks or the
+  // page's copy is always kept: the browser has already let go of them, so they would be lost (REQ-1245)
   if (b.live && !watch) return NextResponse.json({ on: true, rec, watch: false }, { headers: H });
   const now = Date.now();
-  if (!b.fin && !b.live && now - (lastWrite.get(b.sid) ?? 0) < 1500) return none();
+  if (!b.fin && !b.live && !b.z && !b.clicks.length && now - (lastWrite.get(b.sid) ?? 0) < 1500) return none();
   if (lastWrite.size > 5000) lastWrite.clear();
   lastWrite.set(b.sid, now);
   const p = lensIngest(b).catch(() => null);

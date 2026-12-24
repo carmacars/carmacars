@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useKept } from '@/lib/use-kept';
 import { useRouter } from 'next/navigation';
 import { completeAgreementDetails } from '@/server/actions/portal';
 import { AddressFields } from '@/features/forms/AddressFields';
@@ -25,7 +26,7 @@ export function CompleteDetails({ number, missing, known, then, bare }: { number
   const router = useRouter();
   const a = useAct<{ missing: unknown[] }>();
   const fields = detailFields(missing);
-  const [v, setV] = useState<Record<string, string>>({ province: 'ON', country: 'Canada', licence_issuer: 'ON', ...(known ?? {}) });
+  const [v, setV, drop] = useKept<Record<string, string>>(`complete.${number}`, { province: 'ON', country: 'Canada', licence_issuer: 'ON', ...(known ?? {}) }, ['card_last4', 'card_issuer']);
   const prefilled = !!known && Object.keys(known).length > 0;
   const [errs, setErrs] = useState<Record<string, string>>({});
   if (!fields.length) return null;
@@ -36,7 +37,7 @@ export function CompleteDetails({ number, missing, known, then, bare }: { number
     const e = checkDetails(fields, vals);
     setErrs(e);
     if (Object.keys(e).length) return;
-    a.run(() => completeAgreementDetails(number, detailPayload(fields, vals)), (r) => { if (r.ok) router.refresh(); });
+    a.run(() => completeAgreementDetails(number, detailPayload(fields, vals)), (r) => { if (r.ok) { drop(); router.refresh(); } });
   };
   return (
     <section className={bare ? 'stack' : 'pu-panel pu-panel--next'} aria-labelledby="pt-complete" data-testid="complete-details" data-guide="complete-details">

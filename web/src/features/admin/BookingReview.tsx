@@ -132,7 +132,8 @@ async function triedTwice<T>(call: () => Promise<{ ok: true; data: T } | { ok: f
   return { ok: false, code: r.code, message: BUSY.test(r.message) ? 'The server is busy and did not answer twice. Nothing was sent twice: wait a minute, then press the button once more.' : r.message };
 }
 
-export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null }: { b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
+export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false }: { b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
+  /** REQ-1289: the checks above the review have something to say */ warnings?: boolean;
   /** r35a (1300): an old offer version loaded back as a new offer to review and send (?revert=N) */
   revert?: Revert | null;
   /** r35a (1301): the owner's own trip ($0): nothing to price */
@@ -491,9 +492,9 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
     <Ctx.Provider value={{ v, set, changed, editable }}>
     <div className="ad-review" data-testid="booking-review" data-guide="review" id="booking-review">
       {/* r48: one form, one main action. Enter in a box saves without sending (never sends to the renter by itself) */}
-      <form className="pt-card ad-card ad-form ad-form--narrow rv-form" aria-label={out ? 'Edit the offer' : 'Review and send the offer'} onSubmit={(e) => { e.preventDefault(); if (editable && !doneLabel) quiet((e.nativeEvent as SubmitEvent).submitter as HTMLElement | null); }}
+      <form className="pt-card ad-card ad-form ad-form--narrow rv-form" aria-label={out ? 'Edit the offer' : 'Turn this request into an offer'} onSubmit={(e) => { e.preventDefault(); if (editable && !doneLabel) quiet((e.nativeEvent as SubmitEvent).submitter as HTMLElement | null); }}
         onInputCapture={() => setDoneLabel(null)} onChangeCapture={() => setDoneLabel(null)}>
-        <h2 className="d4">{out ? 'Edit the offer' : b.status === 'requested' ? 'Review and send the offer' : 'The booking'}</h2>
+        <h2 className="d4">{out ? 'Edit the offer' : b.status === 'requested' ? 'Turn this request into an offer' : 'The booking'}</h2>
         {quick && <ol className="rv-steps small" data-testid="review-steps"><li>Check the price and the car on the right: it is filled in from the request and the rate sheet.</li><li>Change something only if you agreed it with the renter.</li><li>Add a message if you like, then press Send the offer.</li></ol>}
         {ownerTrip && <p className="alert alert--info small" role="note" data-testid="review-owner-trip"><span>Owner booking ($0): the owner books their own car. There is nothing to price; only the dates and places matter.</span></p>}
         {revert && <p className="alert alert--info small" role="status" data-testid="review-reverted"><span>Version {revert.version} is loaded as a new offer ({money(revert.total_cents, { cents: true })} when it was sent). The changes are highlighted: check the price, then send it. Nothing changes until you send.</span></p>}
@@ -646,6 +647,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
               <p className="row"><button type="button" className="btn btn--primary" disabled={ovr.trim().length < 3} aria-describedby="why-override-go" data-testid="review-override-go"
                 onClick={(e) => { ovrOn.current = true; setProblem(null); const el = e.currentTarget; queueMicrotask(() => { void primary({ currentTarget: el }); }); }}>Send anyway</button><WhyDisabled id="why-override-go" why={ovr.trim().length < 3 ? 'Write why you are sending it anyway first' : null} /></p>
             </div>)}
+          {sendable && warnings && <p className="alert alert--warn small" data-testid="review-warnings"><a className="link" href="#send-checks">Check the warnings above before you send</a></p>}
           <div className="oc-actions">
             {sendable && <><button className="btn btn--primary" type="button" disabled={pending || !fresh || passed || !!doneLabel} onClick={primary} data-testid="review-send" data-guide="review-send" aria-describedby="why-bookingreview-554">{primaryLabel}</button><WhyDisabled id="why-bookingreview-554" why={((!fresh) || (passed)) ? (passed ? 'The pickup time has passed: choose a later pickup first' : 'Refresh the price first') : null} /></>}
             <><button className={sendable ? 'btn btn--quiet' : 'btn btn--primary'} type="submit" disabled={pending || !fresh} data-testid="review-save" aria-describedby="why-bookingreview-555">{pending && !sendable ? 'Saving' : doneLabel && !sendable ? `${doneLabel} ✓` : 'Save without sending'}</button><WhyDisabled id="why-bookingreview-555" why={((!fresh)) ? 'Refresh the reading first' : null} /></>

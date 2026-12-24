@@ -551,7 +551,7 @@ export async function resendDriverLink(number: string, signerId: string): Promis
     const n = (await rpc('server_driver_link_renew', { p_signer: signerId, p_by: userId }, SR)) as unknown as { version: number; expires_at: string; email: string | null };
     const url = await driverLinkUrl(signerId, n.version, n.expires_at);
     let emailed: string | null = null;
-    if (n.email) { await rpc('server_driver_link_send', { p_signer: signerId, p_by: userId, p_version: n.version, p_url: url }, SR); emailed = n.email; }
+    if (n.email && !((await rpc('server_driver_link_send', { p_signer: signerId, p_by: userId, p_version: n.version, p_url: url }, SR)) as unknown as { skipped?: string } | null)?.skipped) emailed = n.email;
     refresh(number);
     return { ok: true, data: { url, emailed, expiresAt: n.expires_at } };
   } catch (e) { return fail(dbMessage(e)); }

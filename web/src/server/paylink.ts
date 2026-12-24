@@ -2,6 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { payments, provider, type Intent } from '@/integrations/payments';
 import { isPayToken, payTokenHash } from '@/server/pay-token';
+import { placeSavedHold } from '@/server/deposit-auto';
 import { CARD_NOT_CREDIT, holdAmountMessage, holdAmountStep, payCardStep } from '@/server/pay-card';
 
 // A card request staff started (0129): its facts by the link's token, and what the processor reports for it, read again from
@@ -23,7 +24,8 @@ export async function markPayLinkOpened(token: string): Promise<void> {
 }
 
 /** REQ-1293: the renter's saved card a deposit hold link may use, or that the deposit is already taken. The ids never leave the server. */
-export interface HoldSavedCard { taken: boolean; customer_id?: string; method_id?: string; brand?: string | null; last4?: string | null }
+/** busy: a hold on the saved card is with the bank now, so no card is asked for */
+export interface HoldSavedCard { taken: boolean; busy?: boolean; key?: string; customer_id?: string; method_id?: string; brand?: string | null; last4?: string | null }
 export async function payreqSavedCard(id: string): Promise<HoldSavedCard | null> {
   return (await rpc('server_payreq_saved_card', { p_id: id }, SR)) as unknown as HoldSavedCard | null;
 }
@@ -42,6 +44,12 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
   if (kind !== 'setup' && (i.status === 'canceled' || i.status === 'requires_payment_method')) {
     if (await rpc('server_payreq_card_refused', { p_id: id }, SR).catch(() => false)) return { ok: false, reason: 'card_not_credit', message: CARD_NOT_CREDIT };
     if (i.status === 'canceled') return { ok: false, reason: 'canceled', message: 'This payment was cancelled. Nothing was charged.' };
+  }
+  // REQ-1293: a hold no request waits for any more (the deposit was taken another way meanwhile) is given back: never two holds
+  if (kind === 'hold' && i.status === 'requires_capture'
+    && (await rpc('server_payreq_hold_match', { p_id: id, p_intent: i.id, p_key: i.metadata.saved_hold ?? undefined }, SR)) === 'stray') {
+    await p.cancelIntent(i.id, `void:${i.id}`);
+    return { ok: false, reason: 'not_needed', message: 'The deposit was already taken another way. This hold was released.' };
   }
   // the same cards as the booking's pay page (0213): a debit or prepaid card is refused before anything is charged
   if (kind !== 'setup' && i.card && (i.status === 'requires_capture' || i.status === 'succeeded')) {
@@ -103,3 +111,33 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
   return { ok: res.ok, reason: res.reason };
 }
 
+
+/** REQ-1293: one try of the hold on the saved card, for the pickup-day job and the deposit page: placed and recorded, refused (nothing
+ *  is held), or no clear answer yet (the request stays open; the payment event or resolveUnclearHolds ends it). */
+export interface SavedHoldTry { id: string; booking_id: string; booking_number: string; amount_cents: number; key: string; customer_id: string; method_id: string }
+export async function trySavedHold(t: SavedHoldTry, extendedHold: boolean): Promise<{ next: 'held' } | { next: 'unclear' } | { next: 'failed'; reason: string }> {
+  const p = await payments();
+  const a = await placeSavedHold(() => p.chargeOffSession({ customerId: t.customer_id, paymentMethodId: t.method_id, amountCents: t.amount_cents, capture: 'manual', extendedHold,
+    description: `CarmaCars booking ${t.booking_number}: deposit hold`,
+    metadata: { booking_id: t.booking_id, booking_number: t.booking_number, purpose: 'staff_request', payment_request_id: t.id, covers: 'deposit', saved_hold: t.key },
+    idempotencyKey: t.key }), (id) => p.cancelIntent(id, `void:${id}`));
+  if (a.next !== 'settle') return a;
+  try {
+    const r = await settlePayreq(t.id, a.intent.id, 'hold', a.intent);
+    if (r.ok) return { next: 'held' };
+    // released: the deposit was taken, or the request ended, meanwhile (the page says which when it is read again)
+    return r.reason === 'not_needed' ? { next: 'unclear' } : { next: 'failed', reason: r.message ?? r.reason ?? 'the hold was not recorded' };
+  } catch { return { next: 'unclear' }; }
+}
+
+/** A tap that ended with no hold: the link gets a new payment for a typed card. */
+export async function reopenSavedLink(id: string, amountCents: number, oldIntent: string, bookingNumber: string, extendedHold: boolean): Promise<void> {
+  const p = await payments();
+  const old = await p.retrieveIntent(oldIntent);
+  if (old.status === 'canceled') {
+    const fresh = await p.createStaffIntent({ amountCents, customerId: old.customerId ?? '', capture: 'manual', extendedHold, description: `CarmaCars booking ${bookingNumber}: deposit hold`,
+      metadata: { ...old.metadata }, idempotencyKey: `payreq:${id}:after-saved:${old.id}` });
+    await rpc('server_payreq_attach', { p_id: id, p_intent: fresh.id }, SR);
+  }
+  await rpc('server_payreq_saved_release', { p_id: id }, SR);
+}

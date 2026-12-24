@@ -48,6 +48,8 @@ name: vps-ops
 #   id-check             read only (REQ-1282): how the face comparison did on known pairs, and the ID decisions so far. Counts only.
 #   agent-runs           read only (REQ-1276): agent runs per day since Dec 14 by role, source, result, repeats of the same subject,
 #                        and the runner's ledger. Counts only (public logs).
+#   charges-check        read only (REQ-1219): tolls with and without a statement copy, returns with and without readings, what the
+#                        hourly charge job did, and the ticket sweep runs. Counts only (public logs).
 #   todo-pile            read only (REQ-1022): open To dos by type, queue and age, how many carry an agent note, and the 7320 dedupe state.
 #                        Counts only.
 #   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
@@ -59,7 +61,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -560,6 +562,71 @@ jobs:
           P "select $K, count(*), string_agg(distinct b.booking_number, ' ') from audit_log a join bookings b on a.entity_table = 'bookings' and a.entity_id = b.id::text where a.at >= '2026-12-18' and a.after ->> 'status' = 'offered' and coalesce(a.before ->> 'status', '') <> 'offered' group by 1 order by 2 desc"
           REMOTE
 
+  charges-check:
+    # REQ-1219: is anything not billed in silence? Counts only (public logs): no name, plate, booking or amount.
+    if: inputs.action == 'charges-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tolls, return charges and the ticket sweep (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | grep -vE '^(BEGIN|SET|ROLLBACK)$' | head -n 60; }
+          echo "== tolls: kind, status, matched to, has a copy, its import has a file, n"
+          P "select t.kind, t.status, t.matched_to, t.document_id is not null, ib.document_id is not null, count(*) from toll_tickets t left join toll_import_batches ib on ib.id = t.import_batch_id group by 1, 2, 3, 4, 5 order by 6 desc"
+          echo "== import batches: n, with a file; notice reads: n, with a file, by status"
+          P "select count(*), count(document_id) from toll_import_batches"
+          P "select status, method, count(*), count(document_id) from toll_notice_reads group by 1, 2"
+          echo "== notice reads with a file: when, method, lines, lines equal to a logged toll with no copy (amount and time), equal by amount and notice, held, line status"
+          P "select to_char(x.created_at, 'YYYY-MM-DD'), x.method, x.status, count(l.id), count(l.id) filter (where exists (select 1 from toll_tickets t where t.document_id is null and t.amount_cents = l.amount_cents and t.occurred_at = l.occurred_at)), count(l.id) filter (where exists (select 1 from toll_tickets t where t.document_id is null and t.amount_cents = l.amount_cents and t.notice_number = btrim(l.notice_number))), cardinality(coalesce(x.charge_hold, '{}')), string_agg(distinct l.status, ',') from toll_notice_reads x left join toll_notice_read_lines l on l.read_id = x.id where x.document_id is not null group by x.id order by 1"
+          echo "== the csv read against the logged tolls: lines, no amount, no time, no plate, same amount and plate, same amount and day, same amount, time apart in hours (min, max) for amount and plate, kinds of problem"
+          P "with l as (select l.* from toll_notice_read_lines l join toll_notice_reads x on x.id = l.read_id where x.method = 'csv' and x.document_id is not null) select count(*), count(*) filter (where amount_cents is null), count(*) filter (where occurred_at is null), count(*) filter (where app.norm_plate(plate) is null), count(*) filter (where exists (select 1 from toll_tickets t where t.amount_cents = l.amount_cents and app.norm_plate(t.plate) = app.norm_plate(l.plate))), count(*) filter (where exists (select 1 from toll_tickets t where t.amount_cents = l.amount_cents and app.local_date(t.occurred_at) = app.local_date(l.occurred_at))), count(*) filter (where exists (select 1 from toll_tickets t where t.amount_cents = l.amount_cents)), (select count(*) from toll_tickets t where app.norm_plate(t.plate) in (select app.norm_plate(plate) from l)) from l"
+          P "select x.file_name ilike '%407%', x.file_name ilike '%demo%' or x.file_name ilike '%test%' or x.file_name ilike '%sample%', x.authority ilike '%407%', x.statement_number is not null, x.statement_number = (select max(statement_number) from toll_import_batches), x.total_cents = (select sum(amount_cents) from toll_tickets), (select min(l.occurred_at)::date from toll_notice_read_lines l where l.read_id = x.id), (select max(l.occurred_at)::date from toll_notice_read_lines l where l.read_id = x.id), (select min(occurred_at)::date from toll_tickets), (select max(occurred_at)::date from toll_tickets), exists (select 1 from storage.objects o join documents d on d.storage_path = o.name where d.id = x.document_id), x.created_by is not null and exists (select 1 from auth.users u where u.id = x.created_by and u.email ilike 'verify%') from toll_notice_reads x where x.document_id is not null"
+          echo "== tolls and reads: created day, n"
+          P "select 'toll', created_at::date::text, count(*) from toll_tickets group by 2 union all select 'batch', created_at::date::text, count(*) from toll_import_batches group by 2 order by 2"
+          echo "== the sweep: last check, open sweep To dos, agent switch and queue"
+          P "select run_on::text, to_char(last_check_at, 'MM-DD HH24:MI'), to_char(created_at, 'MM-DD HH24:MI') from deposit_review_sweeps order by run_on desc, created_at desc limit 3"
+          P "select status, count(*), max(to_char(created_at, 'MM-DD HH24:MI')) from tasks where task_type = 'deposit_review_sweep' group by 1"
+          P "select jobname, schedule, active from cron.job where command ilike '%agent_sweep%' or jobname ilike '%agent%'"
+          P "select role, status, count(*), max(to_char(created_at, 'MM-DD HH24:MI')) from agent_escalations where created_at > now() - interval '8 hours' group by 1, 2 order by 1, 2"
+          echo "== returns (not owner use, not test) by age: n, with a done return report, both odometers, both fuel readings, over the km allowance, of those with a km line, fuel short, of those with a fuel line"
+          P "select case when coalesce(b.checked_in_at, b.return_at) > now() - interval '14 days' then 'last 14 days' else '15 to 90 days' end, count(*), count(*) filter (where exists (select 1 from condition_reports c where c.booking_id = b.id and c.kind = 'return' and c.completed_at is not null)), count(*) filter (where b.odometer_in_km is not null and b.odometer_out_km is not null), count(*) filter (where b.fuel_in_pct is not null and b.fuel_out_pct is not null), count(*) filter (where b.odometer_in_km - b.odometer_out_km > b.km_allowance_total), count(*) filter (where b.odometer_in_km - b.odometer_out_km > b.km_allowance_total and exists (select 1 from booking_line_items l where l.booking_id = b.id and l.charge_type = 'mileage_overage')), count(*) filter (where b.fuel_in_pct < b.fuel_out_pct), count(*) filter (where b.fuel_in_pct < b.fuel_out_pct and exists (select 1 from booking_line_items l where l.booking_id = b.id and l.charge_type in ('fuel', 'recharging', 'fuel_service_fee'))) from bookings b where b.status in ('returned', 'closed') and b.booking_type::text <> 'owner' and not app.booking_is_test(b.id) and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' group by 1 order by 1"
+          echo "== returns of the last 90 days with no readings: how the pickup and return were recorded (audit action, n)"
+          P "select a.action, count(distinct b.id) from bookings b join audit_log a on a.entity_id = b.id::text where b.status in ('returned', 'closed') and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' and (a.action ilike '%return%' or a.action ilike '%handover%' or a.action ilike '%past%' or a.action ilike '%check%') group by 1 order by 2 desc limit 25"
+          P "select count(*) filter (where odometer_out_km is not null), count(*) filter (where odometer_in_km is not null), count(*) filter (where booking_type::text like 'insur%') from bookings b where b.status in ('returned', 'closed') and not app.booking_is_test(b.id) and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days'"
+          P "select c.kind, count(*), count(c.completed_at), count(c.odometer_km), count(c.fuel_pct) from condition_reports c join bookings b on b.id = c.booking_id where b.status in ('returned', 'closed') and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' group by 1"
+          echo "== To dos that ask for readings: type, status, n, closed as over"
+          P "select t.task_type, t.status, count(*), count(*) filter (where t.completion_note like 'The booking is over%') from tasks t where t.task_type in ('handover_details', 'return_reading_missing', 'return_review_charges') and t.created_at > now() - interval '90 days' group by 1, 2 order by 1, 2"
+          echo "== returns of the last 14 days with a reading missing: n, with an open To do for it, with a dashboard photo at pickup, at return, readings given by the renter"
+          P "select count(*), count(*) filter (where exists (select 1 from tasks t where t.booking_id = b.id and t.task_type in ('handover_details', 'return_reading_missing') and t.status in ('open', 'in_progress', 'waiting'))), count(*) filter (where exists (select 1 from condition_reports c join condition_report_photos p on p.condition_report_id = c.id where c.booking_id = b.id and c.kind = 'pickup' and p.shot = 'instrument_cluster')), count(*) filter (where exists (select 1 from condition_reports c join condition_report_photos p on p.condition_report_id = c.id where c.booking_id = b.id and c.kind = 'return' and p.shot = 'instrument_cluster')), count(*) filter (where exists (select 1 from handover_readings h where h.booking_id = b.id and h.odometer_km is not null)) from bookings b where b.status in ('returned', 'closed') and b.booking_type::text <> 'owner' and not app.booking_is_test(b.id) and coalesce(b.checked_in_at, b.return_at) > now() - interval '14 days' and (b.odometer_in_km is null or b.odometer_out_km is null or b.fuel_in_pct is null or b.fuel_out_pct is null)"
+          echo "== return charge lines never put on a statement: type, evidence, voided, n"
+          P "select l.charge_type, l.evidence_status, l.voided_at is not null, count(*) from booking_line_items l join bookings b on b.id = l.booking_id where l.stage in ('check_in', 'after_return') and l.statement_id is null and b.status in ('returned', 'closed') and not app.booking_is_test(b.id) group by 1, 2, 3 order by 4 desc"
+          echo "== readings in the return report but not on the booking (last 90 days)"
+          P "select count(distinct b.id) from bookings b join condition_reports c on c.booking_id = b.id where b.status in ('returned', 'closed') and coalesce(b.checked_in_at, b.return_at) > now() - interval '90 days' and ((c.kind = 'return' and c.odometer_km is not null and b.odometer_in_km is null) or (c.kind = 'pickup' and c.odometer_km is not null and b.odometer_out_km is null))"
+          echo "== the hourly charge job, last 6 runs"
+          P "select to_char(started_at, 'MM-DD HH24:MI'), status, summary - 'failed' from job_runs where job_name = 'recover-charges' order by started_at desc limit 6"
+          echo "== ticket sweep runs since Dec 23: created, status, claimed, finished"
+          P "select e.number, to_char(e.created_at, 'MM-DD HH24:MI'), e.status, to_char(e.finished_at, 'MM-DD HH24:MI') from agent_escalations e join tasks k on k.id::text = e.source_ref where k.task_type = 'deposit_review_sweep' and e.created_at > '2026-12-23' order by e.created_at"
+          REMOTE
+      - name: The stored toll CSV read with today's reader, against the tolls logged without a copy (counts only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null > "$RUNNER_TEMP/tolls.json" <<'REMOTE'
+          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select coalesce(jsonb_agg(jsonb_build_object('plate', app.norm_plate(plate), 'at', to_char(occurred_at at time zone 'America/Toronto', 'YYYY-MM-DD\"T\"HH24:MI:SS'), 'amount', amount_cents)), '[]') from toll_tickets where document_id is null"
+          REMOTE
+          vps_ssh 'sudo bash -s' < /dev/null > "$RUNNER_TEMP/toll.csv" <<'REMOTE'
+          p=$(docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select d.storage_bucket || '/' || d.storage_path from toll_notice_reads r join documents d on d.id = r.document_id where r.method = 'csv' and r.status = 'in_review' order by r.created_at desc limit 1")
+          f=$(find /opt/carmacars/supabase/volumes/storage -type f -path "*/$p/*" | head -1)
+          [ -n "$f" ] || f=$(find /opt/carmacars/supabase/volumes/storage -type f -path "*/$p" | head -1)
+          [ -n "$f" ] && cat "$f"
+          REMOTE
+          echo "bytes $(wc -c < "$RUNNER_TEMP/toll.csv")"
+          node --experimental-strip-types scripts/toll-file-check.mjs "$RUNNER_TEMP/toll.csv" "$RUNNER_TEMP/tolls.json"
+          rm -f "$RUNNER_TEMP/toll.csv" "$RUNNER_TEMP/tolls.json"
+
   todo-pile:
     # REQ-1022: what the open To do pile is made of. Counts only (public logs).
     if: inputs.action == 'todo-pile'
@@ -581,6 +648,25 @@ jobs:
           echo "== open per day created (last 10 days)"; P "select created_at::date::text, count(*) from tasks where status = 'open' group by 1 order by 1 desc limit 10"
           echo "== open agent hand-backs by role, source, ref kind, created day (n, distinct subjects)"
           P "select e.role, e.source, split_part(coalesce(e.source_ref, ''), ':', 1), t.created_at::date::text, count(*), count(distinct split_part(coalesce(e.source_ref, ''), '@', 1)) from tasks t join agent_escalations e on e.id = t.related_id where t.task_type in ('agent_handback', 'agent_failed') and t.status = 'open' group by 1, 2, 3, 4 order by 5 desc limit 30"
+          echo "== To dos on a booking, bookings, and bookings with 1, 2, 3 or more"
+          P "with c as (select booking_id, count(*) n from tasks where status = 'open' and booking_id is not null group by 1) select sum(n), count(*), count(*) filter (where n = 1), count(*) filter (where n = 2), count(*) filter (where n = 3), count(*) filter (where n > 3) from c"
+          echo "== paperwork To dos on one booking (n, bookings)"
+          P "select count(*), count(distinct booking_id) from tasks where status = 'open' and booking_id is not null and task_type in ('verify_renter', 'live_rental_identity', 'chase_verification', 'signature_id_review', 'signature_name_review', 'offer_approved_paid', 'docs_review_after_return', 'live_rental_agreement', 'rental_out_unsigned', 'live_rental_coverage')"
+          echo "== deposit To dos on one booking (n, bookings)"
+          P "select count(*), count(distinct booking_id) from tasks where status = 'open' and booking_id is not null and task_type in ('release_deposit', 'deposit_review_fleet', 'deposit_money_review', 'deposit_not_taken', 'take_deposit', 'live_rental_deposit')"
+          echo "== identity To dos whose booking has every driver verified"
+          P "select t.task_type, count(*) from tasks t where t.status = 'open' and t.booking_id is not null and t.task_type in ('verify_renter', 'live_rental_identity', 'chase_verification', 'offer_approved_paid', 'signature_id_review', 'signature_name_review') and (app.booking_readiness(t.booking_id) ->> 'all_drivers_verified')::boolean group by 1"
+          echo "== hand-backs of a conversation (n, no longer waiting on us, only says agents are paused)"
+          P "select count(*), count(*) filter (where w.first_in_after is null), count(*) filter (where t.detail like '%Agents are paused%') from tasks t join agent_escalations e on e.id = t.related_id left join lateral app.msg_summary(split_part(e.source_ref, '@', 1), null) w on true where t.status = 'open' and t.task_type = 'agent_handback' and e.source = 'inbox'"
+          echo "== any To do that only says agents are paused, by type"
+          P "select task_type, count(*) from tasks where status = 'open' and detail like '%Agents are paused%' group by 1 order by 2 desc limit 15"
+          echo "== payout_problem by payout state"
+          P "select t.related_table, coalesce(p.status::text, 'none'), count(*), count(distinct t.owner_id) from tasks t left join payouts p on p.id = t.related_id where t.status = 'open' and t.task_type = 'payout_problem' group by 1, 2"
+          echo "== related tables of the lead follow-ups"
+          P "select task_type, related_table, count(*), count(distinct related_id) from tasks where status = 'open' and queue = 'sales' group by 1, 2 order by 3 desc"
+          echo "== auto-close rule (person or expires) and past its time"
+          P "select coalesce(r.auto_close, 'no rule'), count(*), count(*) filter (where t.created_at < now() - app.todo_expires_after(t.task_type)) from tasks t left join task_rules r on r.task_type = t.task_type where t.status = 'open' group by 1"
+          echo "== test records"; P "select count(*) from tasks where status = 'open' and booking_id is not null and app.booking_is_test(booking_id)"
           echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
           REMOTE
           echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"
@@ -624,8 +710,9 @@ jobs:
           echo "== proven for the model in use, pairs still to try (20 at most)"; P "select app.id_face_proven(app.id_face_model()), jsonb_array_length(app.id_face_trial_due(20))"
           echo "== ID decisions (decision, face, runs)"; P "select decision, face, count(*) from id_reviews group by 1, 2 order by 1, 2"
           echo "== licence photos waiting on open bookings (side, day sent, read or not, photos)"; P "select u.kind, u.uploaded_at::date, coalesce((select r.quality || '/' || r.source from licence_reads r where r.upload_id = u.id order by r.created_at desc limit 1), 'never read'), count(*) from verification_uploads u join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and b.return_at > now() group by 1, 2, 3 order by 2, 1"
-          echo "== of those never read: photo fingerprint missing, car handed over (photos)"; P "select d.sha256 is null, b.handed_over_at is not null, count(*) from verification_uploads u join documents d on d.id = u.document_id join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and b.return_at > now() and not exists (select 1 from licence_reads r where r.upload_id = u.id) group by 1, 2"
+          echo "== of those never read: booking status, tries to read again (photos)"; P "select b.status, coalesce((select t.tries from licence_read_tries t where t.upload_id = u.id), 0), count(*) from verification_uploads u join documents d on d.id = u.document_id join bookings b on b.id = u.booking_id where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and b.return_at > now() and not exists (select 1 from licence_reads r where r.upload_id = u.id) group by 1, 2"
           echo "== licence reads by the image model (day, answered, calls)"; P "select created_at::date, ok, count(*) from provider_calls where purpose = 'licence_read' and created_at > now() - interval '12 days' group by 1, 2 order by 1, 2"
+          echo "== main driver moved since the re-read (state, booking status, bookings)"; P "select w.state, b.status, count(*) from booking_primary_swaps w join bookings b on b.id = w.booking_id where w.created_at > '2026-12-23 10:00+00' group by 1, 2"
           REMOTE
           echo "::notice title=id-check::done"
 

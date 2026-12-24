@@ -114,6 +114,17 @@ select test.ok('REQ-1293: five tries, then no more', not test.dpd_due('CC-DPD3')
 insert into pd select 'l', public.server_deposit_link_payreq((test.dpd_b('CC-DPD3')).id, encode(sha256('pdlinkabcdefghijklmnopqrstuvwxyz'::bytea), 'hex'));
 select test.ok('the link texted to the renter', (public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'l'), 'https://carmacars.ca/pay/pdlinkabcdefghijklmnopqrstuvwxyz') ->> 'ok')::boolean);
 select test.eq('REQ-1293: the link offers the card on file', public.server_payreq_saved_card((select (v ->> 'id')::uuid from pd where k = 'l')) - 'brand' - 'last4', '{"taken": false, "customer_id": "cus_dpd_r", "method_id": "pm_dpd_r"}'::jsonb);
+insert into pd select 't', public.server_payreq_saved_claim((select (v ->> 'id')::uuid from pd where k = 'l'));
+select test.ok('REQ-1293: one tap at a time, and the site does not try beside it', (select v ->> 'key' is not null from pd where k = 't')
+  and public.server_payreq_saved_claim((select (v ->> 'id')::uuid from pd where k = 'l')) ->> 'busy' = 'true' and app.deposit_hold_running((test.dpd_b('CC-DPD3')).id));
+update payment_requests set saved_hold_at = now() - interval '6 minutes' where id = (select (v ->> 'id')::uuid from pd where k = 'l');
+select test.eq('REQ-1293: a tap with no answer is asked about again under the same key', (select x ->> 'key' || ' ' || (x ->> 'over') from jsonb_array_elements(public.server_deposit_unclear()) x where x ->> 'booking_number' = 'CC-DPD3'),
+  (select v ->> 'key' || ' false' from pd where k = 't'));
+select test.eq('REQ-1293: its hold is the request''s own, whoever hears it', public.server_payreq_hold_match((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_tap', (select v ->> 'key' from pd where k = 't')), 'ok');
+select test.eq('REQ-1293: and it is on the request', (select processor_intent_id from payment_requests where id = (select (v ->> 'id')::uuid from pd where k = 'l')), 'pi_dpd_tap');
+select public.server_payreq_saved_release((select (v ->> 'id')::uuid from pd where k = 'l'));
+select test.eq('REQ-1293: a hold of a try ended since is given back', public.server_payreq_hold_match((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_late', 'an old key'), 'stray');
+select test.eq('REQ-1293: a hold of a request that failed or was replaced is given back', public.server_payreq_hold_match((select (v ->> 'id')::uuid from pd where k = 'c'), 'pi_dpd_late'), 'stray');
 select test.ok('REQ-1293: only the server reads it', has_function_privilege('service_role', 'public.server_payreq_saved_card(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_payreq_saved_card(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.server_payreq_saved_card(uuid)', 'execute'));
 select public.server_payreq_attach((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_3');
 select public.server_payreq_settle((select (v ->> 'id')::uuid from pd where k = 'l'), jsonb_build_object('id', 'pi_dpd_3', 'status', 'requires_capture', 'amount', 50000,
