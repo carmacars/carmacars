@@ -307,3 +307,19 @@ select test.eq('car gaps: the value typed on the line is the car''s value', app.
 select test.ok('car gaps: and the car leaves that line', coalesce(not test.or_gap('ORH') ? 'value', true));
 select test.throws('car gaps: Finance does not fill it', format($$select public.door(%L, null, 'ops_do', 'car_gaps_fill', '{"vehicle_id": "%s", "seats": 5}')$$, test.id('or_fin'), test.id('vehicle:ORH')), 'Only an Admin or Fleet');
 select test.throws('car gaps: a value in the wrong unit is refused', format($$select app.car_gaps_fill(%L, '{"vehicle_id": "%s", "black_book_value_cents": 2500}')$$, test.id('or_fleet'), test.id('vehicle:ORH')), '1,000 or more');
+-- the renter's own report with a reading far above the check-in's: refused, then kept once staff ticked that they checked the dash
+insert into return_claims (booking_id, returned_at, odometer_km, fuel_pct) values (test.id('booking:OR-14'), now(), 60000, 100);
+select test.throws('odometer: confirming the renter''s report refuses a far reading', $$select test.or_do('or_fleet', '{"booking": "OR-14", "decision": "confirm"}')$$, 'more than at check-in');
+select test.or_do('or_fleet', '{"booking": "OR-14", "decision": "confirm", "odometer_confirmed": true}');
+select test.eq('odometer: ticked as checked, it is kept', (select status || ':' || odometer_in_km from bookings where booking_number = 'OR-14'), 'returned:60000');
+-- the check-out of a car swapped in mid-rental is not compared with the first car's odometer
+select test.mk_vehicle('ORJ', 'or_o');
+select test.mk_booking('OR-18', 'ORJ', 'or_r', test.or_t(- interval '2 days'), test.or_t(interval '1 day'), 'on_rent');
+insert into condition_reports (vehicle_id, booking_id, kind, odometer_km, fuel_pct) values (test.id('vehicle:ORJ'), test.id('booking:OR-18'), 'pickup', 80000, 100);
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or18:job'), test.id('booking:OR-18'), test.id('vehicle:ORJ'), 'return_check_in', now() + interval '1 day', app.today() + 1, test.id('or_field'), 'scheduled');
+create function test.or_last() returns text language sql as $$
+  select coalesce(app.field_read_0031(test.id('or_field'), 'job', jsonb_build_object('id', test.id('or18:job'))) #>> '{pickup,odometer_km}', 'none') $$;
+select test.eq('check-out: compared with the check-in''s reading of the same car', test.or_last(), '80000');
+update field_jobs set vehicle_id = test.id('vehicle:ORW') where id = test.id('or18:job');  -- what app.swap_vehicle does
+select test.eq('check-out after a swap: no reading of the other car', test.or_last(), 'none');

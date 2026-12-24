@@ -195,6 +195,7 @@ test('r48 (2970): record_handover takes deposit_pending with its reason, preview
   const props = (t!.inputSchema as { properties: Record<string, { type?: string }> }).properties;
   assert.equal(props.deposit_pending?.type, 'boolean');
   assert.equal(props.deposit_pending_reason?.type, 'string');
+  assert.equal(props.odometer_confirmed?.type, 'boolean', 'REQ-1300: a checked high odometer can be recorded');
   assert.ok(props.preview_id || props.confirm, 'a write: preview first, then confirm');
   assert.match(t!.description, /deposit_pending true and deposit_pending_reason/);
 });
