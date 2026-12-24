@@ -232,6 +232,9 @@ export const DECK_PAGE = {
   option1Text: (lo: string, hi: string, amount: string) => `Fixed, simple interest. Minimum ${dollars(RAISE.option1.minimum)}. ${OPTION_ONE_START} Then paid monthly: ${lo} to ${hi} a month on ${amount}.`,
   option2: (low: number, high: number) => `Option 2: ${low} to ${high}% profit share`,
   option2Text: `From the cars this money puts on the road. ${OPTION_TWO_STATE}`,
+  live: 'Live today',
+  building: 'Being built',
+  buildingNote: 'Plans, not promises: timing and scope may change.',
   searchFollows: 'Google clicks and impressions, week by week, follow the slides.',
   video: 'Watch the deck',
   videoLabel: 'CarmaCars investor deck video'
