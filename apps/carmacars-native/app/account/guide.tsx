@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import type { AccGuide } from '@/logic/account/shared';
@@ -10,6 +9,7 @@ import { day } from '@/logic/account/words';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Field, Small } from '@/ui/kit';
+import { PageSafe } from '@/ui/layout';
 import { GuideBlocks } from '@/ui/account/guide-html';
 
 // The renter guide (/account/guide, web GuideView): the cover, the stored PDF, search within the guide, the contents
@@ -65,7 +65,7 @@ export default function Guide() {
   const edition = g?.published_at ? day(g.published_at) : null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="account-guide">
+    <PageSafe style={{ flex: 1, backgroundColor: color.white }} testID="account-guide">
       <Stack.Screen options={{ title: 'Renter guide' }} />
       <PullActions onRefresh={r.reload} refreshing={r.refreshing} testID="guide-pull" padded={false} list={(pl) => (
       <ScrollView ref={scroll} {...pl} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -142,6 +142,6 @@ export default function Guide() {
             </View>)}
         </>)}
       </ScrollView>)}>{null}</PullActions>
-    </SafeAreaView>
+    </PageSafe>
   );
 }

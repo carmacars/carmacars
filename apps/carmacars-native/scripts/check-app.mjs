@@ -34,6 +34,7 @@ ok(!blocked.some((p) => p.endsWith('RECORD_AUDIO')) && (cfg.android?.permissions
 ok(/call/i.test(plist.NSMicrophoneUsageDescription ?? ''), 'NSMicrophoneUsageDescription says it is for calls');
 ok(!(cfg.android?.permissions ?? []).some((p) => /READ_CONTACTS|READ_SMS/.test(p)), 'no permission the app does not use');
 // r48 (3350) the live map: background location (staff on shift or on a job) says why, runs as a location foreground service, never off duty
+ok(plist.UIViewControllerBasedStatusBarAppearance === true, 'the status bar takes the app\'s colour (iOS 27 SDK): the clock is white on the black header');
 ok((plist.UIBackgroundModes ?? []).includes('location'), 'iOS background mode: location (the live map)');
 ok(/never taken off duty/i.test(plist.NSLocationAlwaysAndWhenInUseUsageDescription ?? ''), 'the Always location text says it is never taken off duty');
 for (const p of ['ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE_LOCATION']) ok((cfg.android?.permissions ?? []).some((x) => x.endsWith(p)), `Android ${p} (the live map)`);

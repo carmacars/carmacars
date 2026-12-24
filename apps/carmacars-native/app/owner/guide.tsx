@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { guideBlocks, guideSearch, type GBlock } from '@/logic/owner-account';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, Field, Notice, Small } from '@/ui/kit';
+import { PageSafe } from '@/ui/layout';
 import { GuideBlock, Rich } from '@/ui/owner-account';
 import { GuideTools } from '@/ui/clients/people/GuideClient';
 import { GUIDE as W } from '../../../../web/src/features/app-words/owner-account.ts';
@@ -47,7 +47,7 @@ export default function OwnerGuide() {
   const pdf = () => void act('pdf', () => api.call('owner.guidePdf')).then((r) => { if (r.ok) void openSite((r.data as { url: string }).url, site); });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="guide">
+    <PageSafe style={{ flex: 1, backgroundColor: color.white }} testID="guide">
       {title}
       <PullActions onRefresh={g.reload} refreshing={g.refreshing} testID="guide-pull" padded={false} list={(pl) => (
       <ScrollView ref={scroll} {...pl} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
@@ -125,7 +125,7 @@ export default function OwnerGuide() {
           ))}
         </>)}
       </ScrollView>)}>{null}</PullActions>
-    </SafeAreaView>
+    </PageSafe>
   );
 }
 

@@ -3,7 +3,6 @@ import { LogoDraw } from '@/ui/logo-draw';
 import { SlotScene } from '@/ui/slot-scene';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { reloadAllLoaded, useApp } from '@/app-state';
 import type { PageBlock, PageDoc, PageLink, Rich } from '@/shared';
@@ -11,7 +10,7 @@ import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useViewport, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
-import { Columns, useLayout } from '@/ui/layout';
+import { Columns, useLayout, PageSafe } from '@/ui/layout';
 
 // A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
 // route, web/src/server/mobile/content.ts, with the website's own words). One renderer for every page: a new page is new
@@ -85,7 +84,7 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   }, []);
   return (
     <PageCtx.Provider value={ctx}>
-      <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
+      <PageSafe style={s.screen} testID={testID}>
         {/* REQ-1251: the public pages take the same branded pull-down as every other screen */}
         <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} list={(pl) => (
         <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -95,7 +94,7 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
           </view.Provider>
         </ScrollView>)}>{null}</PullActions>
         {bar ? <Sticky b={bar} /> : null}
-      </SafeAreaView>
+      </PageSafe>
     </PageCtx.Provider>
   );
 }

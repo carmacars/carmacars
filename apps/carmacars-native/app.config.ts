@@ -69,6 +69,9 @@ const config: ExpoConfig = {
       // REQ-844: the team's video calls (Admin call, town hall, meetings, interviews) in the app, as on the website
       NSMicrophoneUsageDescription: MIC,
       UIBackgroundModes: ['remote-notification', 'location'],
+      // from the iOS 27 SDK on, only a screen can set the status bar's colour: with Expo's default (false) the clock, signal
+      // and battery were black on the app's black header
+      UIViewControllerBasedStatusBarAppearance: true,
       LSApplicationQueriesSchemes: ['tel', 'sms', 'mailto']
     },
     // Apple's privacy manifest: no tracking; what the app collects and why; the system APIs it touches and the reasons

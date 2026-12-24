@@ -18,7 +18,7 @@ import { useReducedMotion } from '@/ui/motion';
 import { SpeakButton } from '@/ui/speak';
 
 /** REQ-1039: the site's scroll reveal (Effects.tsx REVEAL): content still below the screen rises in once when it scrolls
- *  into view (12% from the bottom, like the site's rootMargin). A scroll view gives its children this to listen to. */
+ *  into view (as soon as its top shows: held back longer it left a blank card at the fold of a phone). A scroll view gives its children this to listen to. */
 type Viewport = { on: (fn: () => void) => () => void };
 const ViewportCtx = createContext<Viewport | null>(null);
 export function useViewport() {
@@ -39,7 +39,7 @@ export function Appear({ children, delay = 0, style }: { children: ReactNode; de
     let off = () => {};
     const check = () => box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
       const win = Platform.OS === 'web' && typeof window !== 'undefined' ? window.innerHeight : Dimensions.get('window').height;
-      if (h > 0 || y > 0 ? y < win * 0.88 : true) { off(); setSeen(true); }
+      if (h > 0 || y > 0 ? y < win : true) { off(); setSeen(true); }
     });
     off = vp.on(check);
     const t = setTimeout(check, 30);

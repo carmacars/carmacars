@@ -1,13 +1,13 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
 import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/logic/pull';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { GROUPED_BG, GroupedProvider, useReducedMotion } from '@/ui/kit';
+import { PageSafe } from '@/ui/layout';
 import { AnchorCtx, type Anchors } from './anchors';
 import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
 
@@ -185,7 +185,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
 
   return (
     <GroupedProvider value={grouped}>
-    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <PageSafe style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
       <View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers}
         accessibilityActions={a11y}
@@ -256,7 +256,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         ) : null}
       </View>
       {footer ? (rawFooter ? footer : <View style={s.footer}>{footer}</View>) : null}
-    </SafeAreaView>
+    </PageSafe>
     </GroupedProvider>
   );
 }

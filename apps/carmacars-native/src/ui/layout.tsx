@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { currentHinge, watchHinge, type Hinge } from '../../modules/carma-hinge';
+import { SafeAreaView, type SafeAreaViewProps } from 'react-native-safe-area-context';
 import { gutterAt, LAYOUT } from '@/shared';
 
 // REQ-853 (Abbas, Dec 11: "Make sure it's good for iPads and duo too"): one place that says how wide the window is and
@@ -79,3 +80,10 @@ export function Panes({ a, b, first = 0.5, gap = 24 }: { a: ReactNode; b: ReactN
 /** True on a screen of the tab bar (its page ends above the bar); a pushed screen reaches the phone's bottom edge. */
 export const InTabs = createContext(false);
 export const useInTabs = () => useContext(InTabs);
+const SafeKept = createContext(false);
+/** The frame of a page: it keeps the phone's safe sides clear, once. On a tab the tab bar already holds the bottom, and a
+ *  page inside another frame adds nothing: each extra time left an empty white strip that cut the content. */
+export function PageSafe({ children, ...rest }: Omit<SafeAreaViewProps, 'edges'>) {
+  const tab = useInTabs(); const kept = useContext(SafeKept);
+  return <SafeAreaView {...rest} edges={kept ? [] : tab ? ['left', 'right'] : ['left', 'right', 'bottom']}><SafeKept.Provider value>{children}</SafeKept.Provider></SafeAreaView>;
+}
