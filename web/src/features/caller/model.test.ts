@@ -120,10 +120,26 @@ test('an unreadable saved place is home', () => {
 });
 
 // REQ-1192: a new lead, visitor, chat or notification shows a line on screen even when its sound cannot play. node --test
-import { cue, KIND_LABEL } from '../sounds/sounds.ts';
+import { cue, KIND_LABEL, pick, pillPrefs, pillWords } from '../sounds/sounds.ts';
 
 test('a new thing always shows its line, the sound only when the tab can play', () => {
   assert.deepEqual(cue('lead', true), { pill: KIND_LABEL.lead, sound: true });
   assert.deepEqual(cue('visitor', false), { pill: KIND_LABEL.visitor, sound: false });
   assert.deepEqual(cue(null, true), { pill: null, sound: false });
+});
+
+test('REQ-1192: a new notification shows its own title with a link; one older than the mark is not named', () => {
+  const seen = { lead: 0, visitor: 0, chat: 0, alert: 1000 };
+  const mark = { alert: { at: Date.parse('2026-12-20T15:00:00.120Z'), kind: 'alert' as const } };
+  const latest = { title: 'A new request: CC-1', url: '/admin/requests', created_at: '2026-12-20T15:00:00.120Z' };
+  assert.deepEqual(pillWords('alert', seen, mark, latest), { message: 'A new request: CC-1', href: '/admin/requests' });
+  assert.deepEqual(pillWords('alert', seen, mark, { ...latest, created_at: '2026-12-20T14:00:00Z' }), { message: KIND_LABEL.alert, href: null });
+  assert.deepEqual(pillWords('visitor', seen, { visitor: 5, alert: { at: 1000, kind: 'alert' } }, latest), { message: KIND_LABEL.visitor, href: null });
+});
+
+test('REQ-1192: sounds off still shows the line, except for visitors', () => {
+  const seen = { lead: 0, visitor: 0, chat: 0, alert: 0 }; const off = { on: false, off: [] };
+  assert.equal(pick(seen, { alert: { at: 5, kind: 'alert' } }, off), null);
+  assert.equal(pick(seen, { alert: { at: 5, kind: 'alert' } }, pillPrefs(off)), 'alert');
+  assert.equal(pick(seen, { visitor: 5 }, pillPrefs(off)), null);
 });
