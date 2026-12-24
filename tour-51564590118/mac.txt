@@ -154,3 +154,29 @@ PID    COMMAND          %CPU MEM
 1580   SimMetalHost     0.0  47M 
 2461   MercuryPosterExt 0.0  45M 
 23179  ExpoWidgetsTarge 0.0  42M 
+Thu Dec 24 10:39:08 UTC 2026
+10:39  up 19 mins, 1 user, load averages: 188.29 161.26 143.51
+Load Avg: 188.29, 161.26, 143.51 
+CPU usage: 42.30% user, 57.69% sys, 0.0% idle 
+SharedLibs: 110M resident, 32M data, 17M linkedit.
+MemRegions: 85903 total, 604M resident, 130M private, 545M shared.
+PhysMem: 6992M used (2117M wired, 2853M compressor), 159M unused.
+VM: 296T vsize, 6144M framework vsize, 8678(0) swapins, 21396(0) swapouts.
+Networks: packets: 1180557/1557M in, 118703/24M out.
+Disks: 1012560/29G read, 272924/9964M written.
+
+PID    COMMAND          %CPU MEM 
+1574   SimRenderServer  0.0  234M
+1578   SimMetalHost     0.0  208M
+1589   SpringBoard      0.0  181M
+1580   SimMetalHost     0.0  122M
+23176  CarmaCars        0.0  111M
+23934  xcodebuild       0.0  97M 
+1047   Runner.Worker    0.0  88M 
+1031   Runner.Listener  0.0  79M 
+422    Spotlight        0.0  74M 
+27928  WidgetCheck-Runn 0.0  70M 
+2357   Family           0.0  64M 
+1610   backboardd       0.0  63M 
+25747  SWBBuildService  0.0  60M 
+2356   WidgetRenderer_D 0.0  60M 
