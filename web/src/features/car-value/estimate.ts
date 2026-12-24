@@ -1,4 +1,4 @@
-// The AI value estimate of a car (migration 1202), used for the RentalCover $50,000 cap only when the car has no Canadian
+// The AI value estimate of a car (migration 1202), used for the Protection Plan value cap only when the car has no Canadian
 // Black Book value: the prompt and the reading of the model's answer. No imports, so the unit test runs it in Node.
 export interface CarFacts { year: number; make: string; model: string; trim?: string | null; odometer_km?: number | null; fuel?: string | null; body_type?: string | null }
 export interface ValueAnswer { value_cad?: unknown; low_cad?: unknown; high_cad?: unknown; basis?: unknown }
