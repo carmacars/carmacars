@@ -192,3 +192,24 @@ test('the page for an unknown address opens the website once, not again for ever
   const src = readFileSync(fileURLToPath(new URL('../../app/+not-found.tsx', import.meta.url).href), 'utf8');
   assert.match(src, /const \[path\] = useState\(usePathname\(\)\)/);
 });
+
+test('REQ-1251: every screen with its own list or scroll can be pulled down to refresh', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../../', import.meta.url).href);
+  const screens = readdirSync(join(root, 'app'), { recursive: true }).map((f) => join('app', String(f))).filter((f) => f.endsWith('.tsx'));
+  assert.ok(screens.length > 20);
+  const still = [...screens, 'src/ui/page.tsx'].filter((f) => {
+    const src = readFileSync(join(root, f), 'utf8');
+    const scrolls = (src.match(/<(?:ScrollView|FlatList|SectionList)\b[^>]*/g) ?? []).some((tag) => !/\bhorizontal\b/.test(tag));
+    return scrolls && !/PullActions|RefreshControl|onRefresh/.test(src);
+  });
+  assert.deepEqual(still, []);
+});
+
+test('REQ-1190: a spoken quote shows what was found, and leaves out what was not said', async () => {
+  const { extractSpoken, spokenFinds } = await import('../../../../web/src/features/dictation/extract.ts');
+  const heard = extractSpoken('Quote for Sample Renter, pick up December 28 at 10 am, 5 days, total 450 dollars', new Date('2026-12-23T15:00:00Z'));
+  assert.deepEqual(spokenFinds(heard), [['Renter', 'Sample Renter'], ['Pickup', '2026-12-28 10:00'], ['Return', '2027-01-02 10:00'], ['Days', '5'], ['Total', '$450.00']]);
+});
