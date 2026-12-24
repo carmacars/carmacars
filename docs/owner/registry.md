@@ -39,9 +39,10 @@ when the train merges, which is the point: the release thread resolves it before
 - guides and academy: REQ-1365, migrations 7587..7590
 - REQ-1283 pay statements: migration 7572 (not 7581)
 - 1e9dek (REQ-953, 955, 946, 822): migrations 7591..7593 (also REQ-1360, 7578..7579)
+- investor deck guide text (with REQ-1365): migration 7594
 - live through 4z84
 
-Next free migration: 7594. Next free REQ: 1366.
+Next free migration: 7595. Next free REQ: 1366.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
