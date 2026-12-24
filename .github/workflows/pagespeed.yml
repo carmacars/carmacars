@@ -50,17 +50,18 @@ jobs:
           cat > google.mjs <<'EOF'
           import { chromium } from '@playwright/test';
           const b = await chromium.launch();
-          for (const path of process.env.PAGES.split(',')) {
+          for (const path of ['https://example.com/', 'https://www.wikipedia.org/', 'https://carmacars.ca/cars']) {
             const p = await b.newPage({ viewport: { width: 1200, height: 1600 } });
-            await p.goto('https://pagespeed.web.dev/analysis?url=' + encodeURIComponent('https://carmacars.ca' + path) + '&form_factor=mobile', { waitUntil: 'domcontentloaded' });
-            await p.waitForFunction(() => /Largest Contentful Paint[\s\S]*Total Blocking Time|Oops|quota|unusual traffic/i.test(document.body.innerText), null, { timeout: 120000 }).catch(() => undefined);
+            p.on('response', (r) => { if (r.status() >= 400 || /batchexecute|runPagespeed/.test(r.url())) console.log('NET', r.status(), r.url().split('?')[0].slice(0, 120)); }); await p.goto('https://pagespeed.web.dev/analysis?url=' + encodeURIComponent(path) + '&form_factor=mobile', { waitUntil: 'domcontentloaded' });
+            await p.waitForFunction(() => /Largest Contentful Paint[\s\S]*Total Blocking Time|Oops|quota|unusual traffic/i.test(document.body.innerText), null, { timeout: 60000 }).catch(() => undefined);
             await p.waitForTimeout(5000);
             const t = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
-            console.log('GOOGLE', path, t.slice(0, 1800));
+            console.log('GOOGLE', path, t.slice(80, 700));
             await p.close();
           }
           await b.close();
           EOF
+          for t in A AAAA CAA DS; do echo "DNS $t $(curl -s "https://dns.google/resolve?name=carmacars.ca&type=$t&do=1" | jq -c '{Status,AD,n:(.Answer//[]|length),Comment}')"; done
           node google.mjs
           exit 0
       - name: stop
