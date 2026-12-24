@@ -36,7 +36,7 @@ done
 cd "$ROOT"
 git fetch -q origin 2>/dev/null || echo "warning: git fetch failed; using the refs you have"
 if [ -z "$TRAIN" ]; then
-  TRAIN="$(git for-each-ref --sort=-committerdate --format='%(refname:short)' 'refs/remotes/origin/release/*' | head -1 | sed 's|^origin/||')"
+  TRAIN="$(git for-each-ref --sort=-committerdate --format='%(refname:short)' 'refs/remotes/origin/release/*' | grep -vxE 'origin/release/(registry|size-probe)' | head -1 | sed 's|^origin/||')"
   TRAIN="${TRAIN:-main}"
 fi
 BASEREF="origin/$TRAIN"

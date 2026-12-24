@@ -1,5 +1,11 @@
 # Field camera: an Unsorted tray, photos kept with no signal, and guided photos with outlines (REQ-953, REQ-955)
 
+## Guides
+- `field/upload-many-photos`
+- `va/fleet`
+- `admin/settings`
+- `renter/before-pickup`
+
 ## For Field
 - Camera: photos with no booking go to Unsorted, where you can put them on a booking. With no signal, photos wait on your phone and send themselves.
 ## For Fleet

@@ -2,6 +2,10 @@
 
 Settings > Program > Fleet and staff > Who gets field jobs. New jobs, jobs whose time moves and open jobs with nobody go to that person. A person chosen by hand keeps the job until its time changes. Nobody chosen: jobs are shared by shift, as before.
 
+## Guides
+- `admin/settings`
+- `va/fleet`
+
 ## For Admin
 - Choose one person who gets every field job: Settings, Program, Fleet and staff, Who gets field jobs.
 ## For Fleet

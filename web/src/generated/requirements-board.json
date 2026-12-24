@@ -9106,7 +9106,7 @@
   "status": "in progress",
   "asked": "Dec 9 2026 04:49 UTC",
   "done_when": "scheduled runs stop failing.",
-  "reason": "main's fix is merged (PR 57, Dec 23 16:46Z) and every on-live run since then is green (51385858532, 51400717997, 51416644224, 51486118258; academy videos green too). Dec 23, audits run 51334282275 on the live 4z57: all 10 crawl, link and SEO jobs clean; the one red job was a c...",
+  "reason": "Dec 24: the nightly audits of 14:59Z (run 51609857009) failed because the workflow picks the newest release/* branch and took release/registry, the numbers list, whose website code is from Dec 12; every finding in it was already fixed on the live branch. audits.yml and scripts...",
   "test": "web/tests/lint/component-rules.mjs (dialog-in-p)"
  },
  {
@@ -11996,7 +11996,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:18 UTC (Abbas); Dec 22 2026 17:55 UTC (\"Assign all field staff tasks to\" the same person)",
   "done_when": "on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.",
-  "reason": "migrations/7578_req1360_default_field_person.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
+  "reason": "migrations/7578_req1360_default_field_person.sql; migrations/7594_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)"
  },
  {
