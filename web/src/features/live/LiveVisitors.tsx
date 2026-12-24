@@ -47,7 +47,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
   const [source, setSource] = useState('');
   const [err, setErr] = useState('');
   const [open, setOpen] = useState<string | null>(openId ?? null);
-  useEffect(() => { if (openId) document.getElementById(`lv-${openId}`)?.scrollIntoView({ block: 'center' }); }, [openId]);
+  useEffect(() => { if (openId) document.getElementById(`lv-${openId}`)?.scrollIntoView({ block: 'start' }); }, [openId]);
   const [sort, setSort] = useState<'score' | 'recent'>('score');
   const [only, setOnly] = useState(false);
   // REQ-1246: the map card's Open in Visitors button: this visit's row opens, comes to the middle and shows itself for a moment
@@ -65,7 +65,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
       setTimeout(() => {
         const row = document.getElementById(`lv-${d.session_id}`);
         if (!row) return;
-        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        row.scrollIntoView({ behavior: 'smooth', block: 'start' });
         row.classList.add('lv-row--flash');
         setTimeout(() => row.classList.remove('lv-row--flash'), 2500);
       }, 50);

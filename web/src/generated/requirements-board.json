@@ -11186,8 +11186,8 @@
   "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site a field person opens Menu, +, Upload a receipt.",
-  "reason": "web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo)",
-  "test": "web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt)"
+  "reason": "web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo); web/src/features/field-portal/AddButton.tsx (the sheet follows the address: tapped on Today the item opened nothing before)",
+  "test": "web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt); web/tests/e2e/signin.spec.ts 'top bar' (tapped on Today, the form opens, twice)"
  },
  {
   "id": "REQ-1240",
@@ -11213,10 +11213,10 @@
   "id": "REQ-1242",
   "title": "Last request step: offer Book instantly for a complete profile (optional)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the note shows on the live request flow and skipping still sends the request.",
-  "reason": "web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*",
+  "reason": "",
   "test": "none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts"
  },
  {
@@ -11246,8 +11246,8 @@
   "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "each Lens view is opened live and shows data, with a check for each.",
-  "reason": "web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)",
-  "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); Lens recorder tests in web/src/lib/track/shared.test.ts; live check after deploy"
+  "reason": "web/src/features/lens/model.ts sanitizeCopy (root cause: the cleaner removed the whole page after the <base> that every copy starts with, so every replay, heat map and live screen was blank); web/src/app/api/lens/route.ts (clicks and copies are never dropped by the 1.5 second ...",
+  "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); web/src/lib/track/shared.test.ts 'REQ-1096 Lens copy is a picture' (the page itself stays); live check after deploy"
  },
  {
   "id": "REQ-1246",
@@ -11266,8 +11266,8 @@
   "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "five messages from one person show as one card on the live Alerts page.",
-  "reason": "migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx",
-  "test": "web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql"
+  "reason": "migrations/7429_req1247_alerts_joined_by_person.sql (app.alert_who: one person across visit, chat, form, lead, booking, renter and phone); migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person....",
+  "test": "web/src/features/alerts/group.test.ts 'five back to back alerts', 'a visit, a chat and a lead that share a mark are one person'; supabase/tests/99_offer_claims.sql"
  },
  {
   "id": "REQ-1248",

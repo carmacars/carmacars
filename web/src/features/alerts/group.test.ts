@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupFanout } from './group.ts';
-import { groupPerson, hotTone, reasonsOf, scoreOf } from './person.ts';
+import { groupPerson, hotTone, lineText, reasonsOf, scoreOf, urgentIds } from './person.ts';
 import { adminHref, staffHref, visitorHref } from '../live-map/model.ts';
 import type { AlertItem } from './types.ts';
 
@@ -46,6 +46,20 @@ test('another person, a long gap and an alert with no entity stay separate; one 
   assert.equal(r[0]!.lines!.length, 2);
   assert.equal(r[0]!.read_at, null);
   assert.equal(r[1]!.lines!.length, 1);
+});
+test('REQ-1247 a visit, a chat and a lead that share a mark are one person, whatever their order', () => {
+  const r = groupPerson([
+    itemP('lead', '2026-12-21T15:09:00Z', { code: 'staff_lead_new', entity: 'lead', entity_id: 'l1', who: ['email'] }), itemP('other', '2026-12-21T15:08:00Z', { entity_id: 'c9', who: ['someone'] }),
+    itemP('hot', '2026-12-21T15:07:00Z', { code: 'staff_hot_visitor', entity: 'visitor', entity_id: 'v1', who: ['browser'], data: { score: 91 } }),
+    itemP('chat', '2026-12-21T15:01:00Z', { who: ['browser', 'email'] })
+  ]);
+  assert.deepEqual(r.map((x) => x.lines!.map((l) => l.id)), [['chat', 'hot', 'lead'], ['other']]);
+  assert.equal(r[0]!.data!.score, 91);
+  assert.ok(r.every((x) => !('who' in x)), 'the marks stay on the server');
+  // an urgent alert under a newer message keeps its own words, and Snooze holds it back
+  const late = groupPerson([itemP('msg', '2026-12-21T15:09:00Z'), itemP('late', '2026-12-21T15:01:00Z', { code: 'staff_not_back', tier: 'urgent', title: 'Not back' })])[0]!;
+  assert.deepEqual(urgentIds(late), ['late']);
+  assert.deepEqual(late.lines!.map(lineText), ['Not back: text late', 'text msg']);
 });
 test('the colour band of a score', () => {
   assert.equal(hotTone(95), 'blazing');
