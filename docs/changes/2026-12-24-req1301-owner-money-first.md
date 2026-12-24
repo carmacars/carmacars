@@ -4,7 +4,7 @@ The owner's home opens with the four figures once a car is live; the steps come 
  When an owner asks to book their own car, the request stays in their bookings until we confirm it, and a day typed without a time takes 9:00 a.m. instead of being refused.
 
 ## Guides
-No button name or path changed on these pages.
+No guide change: no button name or path changed on these pages.
 
 ## For owners
 - Home shows first what you earned, when you are paid and what is due, then what you must do

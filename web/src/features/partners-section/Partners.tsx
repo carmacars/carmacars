@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
-import { $, BookingLink, Card, Kv, PageHead, Table, Tabs } from '@/features/admin/ui';
+import { $, BookingLink, Kv, PageHead, Table, Tabs } from '@/features/admin/ui';
 import { More } from '@/features/portal/Chrome';
 import { InviteLinkMaker } from './InviteLinkMaker';
 import { torontoToday } from '@/lib/dates';
