@@ -19321,7 +19321,7 @@
     "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "every build gets a tested list of improvements, and they are built.",
     "done_when": "each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19334,7 +19334,7 @@
     "owner_quote": "\"Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business.\"",
     "rule": "every staff role in every business has an agent; every business has its website and app.",
     "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19347,7 +19347,7 @@
     "owner_quote": "\"Do this\" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "about 20 listing platforms carry the same name, address and phone.",
     "done_when": "a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19360,7 +19360,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "20 renter search questions each get an honest article, deck and answer on large sites.",
     "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19373,7 +19373,7 @@
     "owner_quote": "\"implement later\" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "public images have keyword file names, are WebP under 200 KB and have alt text.",
     "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19386,7 +19386,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "links gained are reported each month; the business profile in ChatGPT is checked each week.",
     "done_when": "a monthly report and a weekly check run on their own and reach Admin.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19399,7 +19399,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "the offer and the booking never show different amounts.",
     "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19442,7 +19442,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "no staff request waits unseen.",
     "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19485,7 +19485,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "what each agent did can be seen and undone where possible.",
     "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19498,7 +19498,7 @@
     "owner_quote": "\"a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything.\"",
     "rule": "no home page section is taller than its content needs.",
     "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19511,7 +19511,7 @@
     "owner_quote": "\"Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them\"",
     "rule": "the site never reload loops on a phone.",
     "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19524,7 +19524,7 @@
     "owner_quote": "\"When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for.\"",
     "rule": "the card check answers with the covered amount.",
     "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19537,7 +19537,7 @@
     "owner_quote": "\"No, don't block anything, but maybe just implement like a mass registration upload tool or something.\"",
     "rule": "registrations for existing cars can be added in one go.",
     "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19550,7 +19550,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "anything owed has a way to pay it.",
     "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19563,7 +19563,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "what staff type is what the renter reads.",
     "done_when": "an offer sent with a message shows that message in the email.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19576,7 +19576,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc notes (role agent work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "agents can fix a wrong field job.",
     "done_when": "the connector can cancel and unassign a field job with a preview first.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },

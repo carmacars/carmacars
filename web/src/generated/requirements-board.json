@@ -11676,7 +11676,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11686,7 +11686,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:15 UTC (Abbas)",
   "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11696,7 +11696,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11706,7 +11706,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11716,7 +11716,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11726,7 +11726,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "a monthly report and a weekly check run on their own and reach Admin.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11736,7 +11736,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11766,7 +11766,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11796,7 +11796,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11806,7 +11806,7 @@
   "status": "not started",
   "asked": "Dec 13 2026 23:54 UTC (Abbas)",
   "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11816,7 +11816,7 @@
   "status": "not started",
   "asked": "Dec 13 2026 21:25 UTC (Abbas)",
   "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11826,7 +11826,7 @@
   "status": "not started",
   "asked": "Dec 4 2026 20:27 UTC (Abbas)",
   "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11836,7 +11836,7 @@
   "status": "not started",
   "asked": "Dec 18 2026 10:21 UTC (Abbas)",
   "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11846,7 +11846,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11856,7 +11856,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "an offer sent with a message shows that message in the email.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
@@ -11866,7 +11866,7 @@
   "status": "not started",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "the connector can cancel and unassign a field job with a preview first.",
-  "reason": "",
+  "reason": "recorded Dec 24 2026; what is already built is still to be checked in the code",
   "test": ""
  },
  {
