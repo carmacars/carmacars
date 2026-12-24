@@ -312,3 +312,42 @@ select test.eq('13 ai_answers shows the visits of a bot and its good answers',
   (select x ->> 'ok' from jsonb_array_elements(test.r1188('ai_answers') #> '{result,bots_7_days}') x where x ->> 'bot' = 'Req1188Bot'), '3');
 delete from app.ai_bot_minutes where bot = 'Req1188Bot';
 delete from app.ai_answer_checks where checked_on = date '2026-12-23' and engine = 'brave';
+
+-- ================================================================ 14. REQ-1348 (7553): a wrong field job cancelled or taken off its person through the connector, previewed first
+select test.mk_user('r1348_fay', 'field');
+select test.mk_owner('r1348_own');
+select test.mk_renter('r1348_ren');
+select test.mk_vehicle('R1348', 'r1348_own');
+select test.mk_booking('CC-R1348', 'R1348', 'r1348_ren', '2031-03-02 10:00', '2031-03-05 10:00', 'confirmed');
+create temp table _j1348 as select v.n, app.create_field_job(v.kind, test.id('vehicle:R1348'), (v.at || ' America/Toronto')::timestamptz, test.id('req1188_adm'), v.bk, null) id
+  from (values ('off', 'handover', '2031-03-02 10:00', test.id('booking:CC-R1348')), ('cancel', 'detail', '2031-03-07 10:00', null), ('started', 'detail', '2031-03-08 10:00', null)) v(n, kind, at, bk);
+create function test.j1348(p_n text) returns uuid language sql as $$ select id from _j1348 where n = p_n $$;
+update field_jobs set assigned_to = test.id('r1348_fay'), shift_pinned = true where id in (select id from _j1348);
+create function test.told1348(p_n text) returns bigint language sql as $$
+  select count(*) from app_events where code = 'staff_field_job_changed' and entity_id = test.j1348(p_n) $$;
+create temp table _pv1348 as select v.n, v.tool, v.a, test.r1188(v.tool, v.a) r from (values
+  ('off', 'unassign_field_job', jsonb_build_object('id', test.j1348('off'), 'reason', 'Wrong person', 'tell', true)),
+  ('cancel', 'cancel_field_job', jsonb_build_object('id', test.j1348('cancel'), 'reason', 'Booked twice')),
+  ('quiet', 'unassign_field_job', jsonb_build_object('id', test.j1348('cancel')))) v(n, tool, a);
+select test.ok('14 the preview names the job, the booking, the time, who holds it and who is told',
+  (select r #>> '{result,before,booking_number}' = 'CC-R1348' and r #>> '{result,before,time}' = 'Sun, Mar 2 at 10:00 am' and r #>> '{result,before,held_by}' is not null
+      and r #>> '{result,would_return,told}' = r #>> '{result,before,held_by}' and r #>> '{result,would_return,summary}' like 'Handover for booking CC-R1348, %' from _pv1348 where n = 'off'),
+  (select r::text from _pv1348 where n = 'off'));
+select test.eq('14 taken off without tell: the preview says nobody is told', (select r #>> '{result,would_return,told}' from _pv1348 where n = 'quiet'), 'nobody');
+select test.eq('14 the previews change nothing', (select string_agg(status || ':' || (assigned_to = test.id('r1348_fay')), ',' order by scheduled_at) from field_jobs where id in (select id from _j1348))
+  || ' ' || test.told1348('off') || test.told1348('cancel'), 'scheduled:true,scheduled:true,scheduled:true 00');
+create temp table _do1348 as select n, test.r1188(tool, a || jsonb_build_object('confirm', true, 'preview_id', r #>> '{result,preview_id}')) r from _pv1348 where n <> 'quiet';
+select test.eq('14 confirmed: one has nobody, the other is cancelled with its reason, and each person is told once',
+  (select string_agg(coalesce(status || ':' || (assigned_to is null) || ':' || coalesce(cancel_reason, ''), ''), ',' order by scheduled_at) from field_jobs where id in (test.j1348('off'), test.j1348('cancel')))
+  || ' ' || test.told1348('off') || test.told1348('cancel') || ' ' || (select string_agg(r ->> 'ok', ',') from _do1348), 'scheduled:true:,cancelled:false:Booked twice 11 true,true');
+update field_jobs set status = 'in_progress', started_at = timestamptz '2031-03-08 10:00 America/Toronto' where id = test.j1348('started');
+select test.ok('14 a started, a cancelled, an unheld and an unknown job, and a cancel with no reason, are refused in plain words',
+  test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('started'), 'reason', 'x')) ->> 'error' like '%has started%'
+  and test.r1188('unassign_field_job', jsonb_build_object('id', test.j1348('started'))) ->> 'error' like '%has started%'
+  and test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('cancel'), 'reason', 'x')) ->> 'error' like '%already cancelled%'
+  and test.r1188('unassign_field_job', jsonb_build_object('id', test.j1348('off'))) ->> 'error' like '%Nobody has this job%'
+  and test.r1188('cancel_field_job', '{"id": "nope", "reason": "x"}') ->> 'error' like '%No field job has this id%'
+  and test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('off'), 'reason', ' ')) ->> 'error' like '%Give the reason%');
+update field_jobs set status = 'done', completed_at = timestamptz '2031-03-08 11:00 America/Toronto' where id = test.j1348('started');
+select test.ok('14 a done job is refused', test.r1188('cancel_field_job', jsonb_build_object('id', test.j1348('started'), 'reason', 'x')) ->> 'error' like '%is done%');
+select test.ok('14 the new functions are the server''s only', not has_function_privilege('authenticated', 'app.field_job_fix(uuid, text, jsonb)', 'execute') and not has_function_privilege('anon', 'app.field_job_fix(uuid, text, jsonb)', 'execute'));

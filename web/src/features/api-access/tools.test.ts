@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, claimFileKind } from './tools.ts';
+import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
   for (const t of TOOLS) assert.ok(t.scope === 'any' || (SCOPES as readonly string[]).includes(t.scope), t.name);
@@ -529,5 +529,17 @@ test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no too
     const props = Object.keys(t.inputSchema.properties as object);
     assert.ok(!props.some((k) => /verif|confirmed/.test(k)), t.name);
     assert.equal(props.includes('preview_id'), !t.readOnly, t.name);
+  }
+});
+
+// REQ-1348 (7553): cancel and unassign a field job
+test('7553: the field job fixes are the database\'s, two-step, and a cancel needs its reason', () => {
+  const sql = readFileSync(new URL('../../../../supabase/migrations/7553_req1348_field_job_connector.sql', import.meta.url), 'utf8');
+  const inDb = [...sql.matchAll(/when '([a-z_]+)' then '\{"call"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(FIELD_JOB_TOOLS.map((t) => t.name).sort(), inDb);
+  for (const t of FIELD_JOB_TOOLS) {
+    const s = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
+    assert.ok(TOOLS.includes(t) && t.scope === 'admin:write' && s.properties.confirm && s.properties.preview_id, t.name);
+    assert.deepEqual(s.required, t.name === 'cancel_field_job' ? ['id', 'reason'] : ['id']);
   }
 });
