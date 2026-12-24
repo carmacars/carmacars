@@ -127,4 +127,4 @@ export function availabilityWords(slots: string[] | null | undefined): string {
 }
 
 // REQ-1116: the field portal's tabs come from the website's own model (build once; the copy here had lost Camera)
-export { activeTab, fieldTabs, type Tab } from '../../../../../../web/src/features/field-portal/model.ts';
+export { activeTab, fieldTabs, lateDay, officeNote, type Tab } from '../../../../../../web/src/features/field-portal/model.ts';

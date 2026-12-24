@@ -60,19 +60,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
         <h1>{tomorrow ? 'Tomorrow' : `Today${first ? `, ${first}` : ''}`}</h1>
         <p>{dateText(t.day)}</p>
       </header>
-      <p className="gm-links" data-testid="field-guide-me"><GuideMeLink flow="pickup-handover" label="Guide me: a pickup" /><GuideMeLink flow="return-deposit" label="Guide me: a return" /><GuideMeLink flow="field-expense" label="Guide me: an expense" /></p>
       {t.failed && <p className="error" role="alert" data-testid="today-failed">Your work list did not load. Pull down or <Link prefetch={false} className="link" href="/staff/field">try again</Link> in a moment.</p>}
-      <TeamGroupCard userId={user.id} refresh="/staff/field" />
-      {/* r44 (2815): past check-ins and check-outs still missing their photos and readings */}
-      {!tomorrow && <MissingHandovers userId={user.id} mode="field" base="/staff" />}
-      {/* 2590: the weekly townhall, from the day before until it ends */}
-      <PayDetailsPrompt userId={user.id} portal="field" />
-      <TownhallCard userId={user.id} />
-      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
-      <MeetingsCard userId={user.id} />
-      {!tomorrow && <MyCardCard userId={user.id} />}
-      {/* r48 (3261): the staff member's discount and free rental days */}
-      {!tomorrow && <MyRewardsCard userId={user.id} href="/staff/field/rewards" />}
       <nav className="fd-days" aria-label="Day">
         <Link prefetch={false} href="/staff/field" aria-current={!tomorrow ? 'page' : undefined}>Today</Link>
         <Link prefetch={false} href="/staff/field?day=tomorrow" aria-current={tomorrow ? 'page' : undefined}>Tomorrow</Link>
@@ -82,19 +70,26 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
         {toSign > 0 && <li data-testid="field-to-sign"><Link prefetch={false} href="/staff/field/sign"><FdIcon name="alert" />{toSign === 1 ? 'A document' : `${toSign} documents`} to read and sign</Link></li>}
         {t.todo.map((x) => <li key={x.id}><Link prefetch={false} href={TODO_HREF[x.type] ?? '/staff/field'}><FdIcon name="alert" />{x.title}</Link></li>)}
       </ul>}
-      {licences.length > 0 && <section aria-labelledby="lic-t" data-testid="field-licences" className="fp-stack">
-        <h2 className="fp-group-h" id="lic-t">Licences to check <span className="fd-days__n">{licences.length}</span></h2>
+      <h2 className="fp-group-h">{tomorrow ? 'Planned so far' : 'Your work'}<span className="small">{musts.length ? `${musts.length} ${musts.length === 1 ? 'card' : 'cards'}` : ''}</span></h2>
+      {musts.length ? <ol className="fp-list" data-testid="work-list">{musts.map((c) => <WorkCard key={c.key} c={c} now={now} />)}</ol>
+        : <div className="fd-empty" data-testid="no-jobs"><FdIcon name="car" className="fd-empty__ico" /><p className="fd-empty__h">No pickups or returns {tomorrow ? 'tomorrow yet' : 'today'}.</p>
+          <p className="small">{t.on_shift || tomorrow ? 'New work shows up here as bookings come in.' : 'Jobs go to people on a shift: claim one on My shifts.'}</p></div>}
+      {/* REQ-1300: the work comes first; what is not work today is under it */}
+      {licences.length > 0 && <details className="fd-more" data-testid="field-licences">
+        <summary>Licences to check ({licences.length})</summary>
         <ul className="fd-lic-list">{licences.map((l) => <li key={l.field_job_id} className="fd-lic-card" data-testid="licence-card">
           <p className="fd-lic-card__when">{dayLabel(l.scheduled_at)}, {clock(l.scheduled_at).time} {clock(l.scheduled_at).half}<span className="small"> · {KIND[l.kind] ?? l.kind}</span></p>
           <p className="fd-lic-card__car">{l.vehicle_label}</p>
           <div className="fd-lic-card__id">{l.plate && <Plate plate={l.plate} small />}<span className="small">{[l.renter_first_name, l.booking_number].filter(Boolean).join(', ')}, {l.waiting} image{l.waiting === 1 ? '' : 's'} waiting</span></div>
           <LicenceReview job={l.field_job_id} waiting={l.waiting} />
         </li>)}</ul>
-      </section>}
-      <h2 className="fp-group-h">{tomorrow ? 'Planned so far' : 'Your work'}<span className="small">{musts.length ? `${musts.length} ${musts.length === 1 ? 'card' : 'cards'}` : ''}</span></h2>
-      {musts.length ? <ol className="fp-list" data-testid="work-list">{musts.map((c) => <WorkCard key={c.key} c={c} now={now} />)}</ol>
-        : <div className="fd-empty" data-testid="no-jobs"><FdIcon name="car" className="fd-empty__ico" /><p className="fd-empty__h">No pickups or returns {tomorrow ? 'tomorrow yet' : 'today'}.</p>
-          <p className="small">{t.on_shift || tomorrow ? 'New work shows up here as bookings come in.' : 'Jobs go to people on a shift: claim one on My shifts.'}</p></div>}
+      </details>}
+      {/* r44 (2815): past check-ins and check-outs still missing their photos and readings */}
+      {!tomorrow && <MissingHandovers userId={user.id} mode="field" base="/staff" />}
+      {/* 2590: the weekly townhall, from the day before until it ends */}
+      <TownhallCard userId={user.id} />
+      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      <MeetingsCard userId={user.id} />
       {(t.mates?.length ?? 0) > 0 && <section aria-labelledby="mates-t" className="fp-stack" data-testid="shift-mates">
         <h2 className="fp-group-h" id="mates-t">Also today<span className="small">{t.mates!.length}</span></h2>
         <ul className="fp-plan">{t.mates!.map((m) => <li key={m.id} data-testid="mate-job">{clockText(m.at)} {cardTitle({ type: 'job', kind: m.kind })}: {m.vehicle}{m.booking ? `, ${m.booking}` : ''}{m.who ? ` (${m.who})` : ' (nobody yet)'}
@@ -119,9 +114,15 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
         {list.vehicles.length > 0 && <FieldButton action="move_start" payload={{}} label="Start a move" sheet={{ confirm: 'Start the move now', title: 'Start a move' }} testId="move-start" fields={[{ name: 'vehicle', label: 'Car', options: list.vehicles.map((v) => [v.id, v.name] as [string, string]) },
           { name: 'purpose', label: 'Why', options: [['repositioning', 'Reposition'], ['service', 'Service or repair'], ['detail', 'To the detailer'], ['other', 'Other']] }, { name: 'from_place', label: 'From', address: true }, { name: 'odometer', label: 'Odometer (km)', numeric: true }]} />}
       </section>}
+      <TeamGroupCard userId={user.id} refresh="/staff/field" />
+      <PayDetailsPrompt userId={user.id} portal="field" />
+      {!tomorrow && <MyCardCard userId={user.id} />}
+      {/* r48 (3261): the staff member's discount and free rental days */}
+      {!tomorrow && <MyRewardsCard userId={user.id} href="/staff/field/rewards" />}
       <p className="small fp-links"><Link prefetch={false} className="link" href="/staff/field/now">Cars now</Link> · <Link prefetch={false} className="link" href="/staff/field/map">Map of your cars</Link> · <Link prefetch={false} className="link" href="/staff/field/check-ins" data-testid="field-checkins-link">Check-in visits</Link> · <Link prefetch={false} className="link" href="/staff/field/old-photos" data-testid="field-old-photos-link">Add old photos</Link>
         {tk.phone ? <> · <a className="link" href={tel(tk.phone)}>Call CarmaCars, {tk.phone}</a></> : null}</p>
       {!tomorrow && <p className="gm-links"><Link prefetch={false} className="link" href="/staff/field/old-photos?mode=bulk" data-testid="field-bulk-photos">Upload many photos from the camera roll</Link></p>}
+      <p className="gm-links" data-testid="field-guide-me"><GuideMeLink flow="pickup-handover" label="Guide me: a pickup" /><GuideMeLink flow="return-deposit" label="Guide me: a return" /><GuideMeLink flow="field-expense" label="Guide me: an expense" /></p>
       {!tomorrow && <AddButton cars={cars} bookings={bookings} reportCars={report.vehicles} preps={preps} startOpen={sp.add === 'problem' ? 'problem' : sp.add === 'money' ? 'money' : null} />}
     </>
   );
