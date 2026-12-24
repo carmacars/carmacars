@@ -579,6 +579,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Rule: auto replies work for texts and socials; find why they stopped. A renter's message goes only to our own AI models by default (no owner quote on this default: it is the review's privacy choice, for the owner to confirm).
 - Done when: a test text and a social message get a reply.
 - Decided Dec 14: the private default stands. Since REQ-835 every auto reply is plain code on our own server, so no renter message goes to any outside model.
+- Proof: Dec 24 2026: the answer path is live and plain code; no text can go out now, because Quo refuses every text for lack of prepaid credits (site check sms_signin, failing since Dec 24). Left: the owner adds credits in Quo > Settings > Billing (auto-recharge on), connects Facebook, Instagram and WhatsApp in Meta Business Suite, then sends one test text and one test social message.
 - Live check: sql select pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5091')
 - Live check: owner sign in to Meta Business Suite and WhatsApp Manager in the CarmaCars Chrome and press Connect on each step of docs/runbooks/social-connections.md (Facebook page, Instagram, WhatsApp number), then send one test text and one test social message
@@ -872,6 +873,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 20, Nov 26 06:23
 - Rule: a referral to Sales is one click and pre-filled; applicants who skip the interview are chased; hiring answers pay questions from the known role pay.
 - Done when: drop-off falls and referrals pre-fill.
+- Proof: Dec 24 2026: about 10 applications since Dec 6, the last on Dec 18, and no interview sent since then expired without a reminder. Left: time and applicants: the drop-off check needs 20 interviews sent since Dec 6 that are a week old.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hiring_ai_nudge')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'hiring_ai_reminder_hours')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5161')
@@ -2125,13 +2127,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ### REQ-104 CarmaCars phone line from settings
 - Status: in progress
 - Proof: The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/twilio.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: web/src/lib/client-error/recover.ts:56, features/contact-guard/contact-leaks.ts:7, emails/src/brand.mjs:72 (preview values)
-- Test: GAP
+- Test: scripts/check-text.sh (fails when the number is written in web, the apps or the guides); web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts
 - Asked: Oct 21 (T1034, T1036, T1026)
 - Owner: Real line is (289) 312-5991 (Quo), not 289-321-5991
 - Rule: The number comes from site settings, never hard-coded. Quo set up with caller id, menu, text-backs, contacts, call hold and call transcripts. CarmaCars Quo, Cloudflare and GitHub accounts stay separate from Almash.
 - Done when: No hard-coded number in code, emails, agreements or guides.
+- Proof: Dec 24 2026: no copy of the number is left in the site code, the apps or the guides. The error page reads the page tag, else the number this browser saw last (web/src/lib/client-error/recover.ts), the staff contact check takes it from the same tag or the site details in the app (web/src/features/contact-guard/contact-leaks.ts), and a guide says {{support_phone}}, filled from Site settings (web/src/server/guides.ts, migration 7511). The emails use {{support_phone}}; the number in emails/src is the sample value of previews, and the App Store review form keeps one because the store asks for it. Live settings: company phone and site phone are the right number. Left: the owner in Quo: caller ID, phone menu, call transcripts and missed-call texts (Program setting phone_missed_call_text_enabled is off), and the accounts kept apart from Almash.
 - Live check: sql select (select company_phone='+12893125991' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from site_settings where phone is not null and phone <> '')
+- Live check: code web/src/server/guides.ts has "REQ-104"
 - Live check: owner In Quo, check the main line: caller ID, the phone menu with the extension option (Program setting phone_ext_key), missed-call text-backs and call transcripts on, and the CarmaCars Quo, Cloudflare and GitHub accounts kept apart from Almash
 
 ### REQ-105 VIN-decoded listing data is correct
@@ -2604,11 +2608,12 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-207 Quiz guard against click-through and a higher pass mark
 - Status: in progress
 - Proof: supabase/migrations/1154_r35g_approval_academy_rebooking.sql:42 (pass mark 90%), :485 app.academy_reset (Admin resets an item); 5199_r51_academy_integrity.sql:10-133 (a click-through or automated submit is voided and the Admins are told)
-- Test: GAP
+- Test: supabase/tests/99_req786_academy_practice.sql (REQ-207: a click-through attempt is voided and stored, the pass mark is 90%, an Admin resets a section, staff cannot); supabase/tests/99_r37_calls_first.sql
 - Asked: early Nov (chat turn 3700 and 3701)
 - Owner: "We need some sort of safety guard to make sure that staff are not just clicking every single button and try quizzes again and again and make the percentage pass for each quiz higher please" "Make Jamal safy redo his two academy things"
 - Rule: the academy detects click-through and repeated quick attempts and voids them, and each quiz needs a higher pass percentage than before; the named staff member redoes his two academy items.
 - Done when: a click-through attempt is voided, the pass percentage per quiz is higher than the old value in settings, and the named staff member has his two items reset.
+- Proof: Dec 24 2026: live the pass mark is 90% and voiding is on. The named staff member has passed every section since. Left: the owner names the two items to redo, or says his later passes are enough.
 - Live check: sql select (select academy_pass_bps > 8000 from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='academy_quiz_wait')
 - Live check: owner Admin > Academy > the staff member named in the request > Reset sections: choose the two items the owner meant (the record does not say which two) and press Reset
@@ -3433,13 +3438,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-277 Staff sign a confidentiality, non-solicit and (contractors) non-compete agreement
 - Status: in progress
 - Proof: docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; supabase/migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_staff_onboarding.sql:9 (every staff member gets an agreement, listed in Admin)
-- Test: supabase/tests/99_r33f_signatures_terms.sql
+- Test: supabase/tests/99_r33f_signatures_terms.sql (the pop-up); web/tests/e2e/staff.spec.ts 'va: finance asks for a refund' (REQ-277: text, filled fields and one Sign button at 375)
 - Asked: Nov 20 (chat turn 5587)
 - Owner: "make sure staff are signing a non-compete and a non-disclosure agreement to make sure that they're not giving out all of our information to other people."
 - Rule: Every staff agreement carries confidentiality and non-solicit clauses (non-compete for contractors only, flagged for lawyer review) inside the one signature. Existing staff accept them through the terms-updated pop-up (REQ-178).
 - Owner (Nov 12, Dec 4 audit): "Field staff are saying their agreements aren’t live yet so they’re locked out. ... Make sure every employee has an agreement generated." Added rule: every staff member has a generated agreement; a missing one is created and listed in Admin.
 - Owner (Nov 12, WhatsApp screenshot, Dec 4 audit): a driver showed the agreement page with no visible text and blank fields (Employee, Driver's licence, Role, Hourly Wage, Start Date, Pay Dates). Added rule: the agreement page shows the full text and readable filled fields with one clear Sign button. Added Done when: an e2e test at 375 px shows the text and filled fields.
 - Done when: A new staff agreement shows the clauses, and an existing staff user sees the one-tap pop-up at next sign-in.
+- Proof: Dec 24 2026: every active staff member has an agreement on record live. On the production build at 375 px a new agreement sent by an Admin shows the filled fields and one Sign button, and its PDF carries the confidentiality and non-solicit clauses. Left: a lawyer reviews clause 6.4 (contractor non-compete) and the owner says keep, change or remove.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='agreement_clauses')
 - Live check: owner Have a lawyer review the contractor non-compete (docs/source/va_agreement.md 6.4) and say keep, change or remove
 ### REQ-278 Smart data-check pop-ups with the fix inline
@@ -4133,16 +4139,17 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='review_coverage_proof')
 
 ### REQ-333 Field staff bugs and the sign-in red line
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/3410_hotfix_signin_email_reserve.sql:7-17 (sign-in reserve under the cap, alerts on 3 failed code texts and on the cap, sms_ok); web/src/features/forms/AuthForms.tsx:27 (password form when codes cannot go); BR-1, BR-2: docs/changes/2026-11-24-r50-errors.md:18. Google sign-in waits on REQ-165
-- Test: GAP
+- Test: supabase/tests/99_hotfix_signin_reserve.sql (the reserve under the cap, the alerts, sms_ok)
 - Asked: Nov 23 (chat turn 5863; date inferred)
 - Owner: "there were a few bugs reported by field staff, and also the sign-ins aren't working right now. Red line."
 - Rule: Fix BR-1 (photo-shoot job page cannot submit overview photos) and BR-2 (text unreadable on /staff/field). Sign-in codes and booking emails always go first under the daily email cap, never starved by marketing or hiring email. An alert email and Admin To do fire on 3 text failures or when the cap is hit. Google sign-in works with the current OAuth secret (refreshed outside the repo). The sign-in page offers password sign-in when codes cannot be sent. REQ-042 and the Quo fallback already cover part of this.
 - Done when: BR-1 and BR-2 are fixed and checked at 375 and 1440; codes go first under the cap; the alert fires on 3 text failures or the cap; Google sign-in works; the password option shows when codes fail.
+- Checked: Dec 24 2026: BR-1 and BR-2 on the production build at 375 and 1440: a photo shoot of a listed car takes and stores its first overview photo, and every text of /staff/field reads at 4.5 to 1 or better in the light and dark setting. Live: the reserve is on, the alert for failed code texts fired by itself on Dec 24 (site check sms_signin, with its To do), the sign-in page offers the password while texts fail, and Google sign-in works (the live check of REQ-165 passes: sign-ins in the last 14 days, no refused code in 7), so its owner step is gone.
 - Live check: sql select ((select email_auth_reserve > 0 from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='notify_count_auth_emails')
-- Live check: owner the Google client secret step of REQ-165 (GitHub secret AUTH_GOOGLE_CLIENT_SECRET)
+- Live check: code web/src/features/forms/AuthForms.tsx has "sms_ok"
 
 ### REQ-334 Recover the tracker supplier from Made-in-China
 - Status: not started
@@ -4291,6 +4298,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 29 13:41, answer to the remote Sales tiers question): "These are the numbers for remote sales." The remote numbers in the rule above stand, read as accepting the assistant's 400 logged touches a month with a tier drop if missed and the 2.5% floor. The question text is not in this file: the first helper to touch it confirms from the chat before changing them.
 
 - Done when: a hired Sales person has a mode; statements apply the mode's rates; the remote card, touches and minimum show; a 99_ test covers rates, the drop and the credit rules.
+- Proof: Dec 24 2026: nothing left to build. Left: the lawyer reads docs/source/va_agreement_sales_modes_draft.md and the owner sends back the answer.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_set_sales_mode')
 - Live check: sql select ((select sales_remote_tier_low_bps = 500 and sales_tier_mid_days = 50 and sales_tier_high_days = 100 from program_settings order by effective_from desc limit 1))
 - Live check: owner send docs/source/va_agreement_sales_modes_draft.md (Schedule A, Sales work modes) to the lawyer and approve it, then it is merged into va_agreement.md
@@ -4551,12 +4559,13 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-366 Reply to applicants; auto-reply on OnlineJobs.ph; follow up
 - Status: in progress
 - Proof: branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage states the role's pay. Live: 5506:18 (one follow-up to a passed applicant who has not booked, never two); 3191 hiring_resends. OnlineJobs.ph and Indeed have no API the site can use
-- Test: GAP
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql (REQ-366: one follow-up after 48 hours, never a second one, none to a newer invitation)
 - Asked: Oct 27 and Oct 28 (chat turns 2245, 2263, 2265, 2267, 2308, 2310; date inferred)
 - Owner: "start replying with the website link as well as telling them we thank them for their application and we'd like to ask them to book an interview" | "Double check indeed again" | "Can you set auto replies on online jobs?" "Ya" | "also follow up on the applicants" | "do it for me, i need that booking sorted out"
 - Rule: Every new OnlineJobs.ph applicant gets a thank-you with the apply link within about 2 hours (a scheduled task does it). Indeed is checked each day, and passed applicants who have not booked get one follow-up. Builds on REQ-342.
 - Owner (Nov 13, Dec 4 audit): "Answer questions about pay or hiring urself. U know the pay urself Make sure u write all the emails with each businesses branding" Added rule: applicant replies answer pay and hiring questions directly with the known role pay, in the business's own branding.
 - Done when: a new OnlineJobs.ph applicant gets the message within about 2 hours; Indeed is checked daily; a passed applicant who has not booked gets one follow-up, never two.
+- Proof: Dec 24 2026: the follow-up is tested against the database (app.hiring_book_followup, 5506). Left: the owner pastes the message from Admin > Hiring > Roles and links as the saved reply in OnlineJobs.ph, and Indeed is checked daily; both inboxes are outside the site.
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='hiring_resend_per_run')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='hiring_resends')
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-hiring' and active)
@@ -7004,6 +7013,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded"
 - Rule: Estimate monthly calls, minutes and numbers from real usage and compare Quo plus forwarding against Twilio-only with direct incoming calls. Report the numbers.
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
+- Proof: Dec 24 2026: the usage side is done. Left: the owner opens the Quo billing page and the Twilio numbers page (seats and numbers on each bill), then the comparison is finished.
 - Live check: owner open the Quo billing page and the Twilio numbers page on the laptop so Claude reads the seats and numbers, then choose Quo plus forwarding or Twilio only
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
@@ -7257,11 +7267,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-566 Processes clearer and easier everywhere
 - Status: in progress
 - Proof: Dec 4 21:10 map of every open staff report (Admin connector bug_reports_list, 22 open) to the branch that fixes it: handover photos not findable BR-451, 452 (okpohg, REQ-713: Returned opens the full photo form); All leads tab switching to Mine BR-454, 457, lead page and owner search crash BR-453, 460, Visitors page BR-442, 444, 445 (ffptnw); calls and "servers busy" BR-441, 443, 446, 447, 455, 458, 459, 462 (19zwb9 load fix, 2v4rw0 extensions); offer would not send BR-463 (366bqq); 01 Motors car year BR-464 (waits on the owner). Bookings already show Next step (one button for that step). Done when all of these are live and no new confusion report comes in for a week.
-- Test: GAP
+- Test: none (docs): a measure of live reports, read with the Admin connector (bug_reports_list)
 - Asked: Dec 2 20:40
 - Owner: "everyone is confused by all of the processes"
 - Rule: Review every staff process and make each step, button and message clearer.
 - Done when: Each process shows its next step; staff confusion reports drop.
+- Proof: Dec 24 2026: no staff report is open (76 fixed, the rest answered); the last ones came on Dec 15, 16, 20 and 22. BR-503 (Dec 22: calls blocked, email replies) is fixed by REQ-1280 and REQ-1172. Left: time: a week with no new confusion report, Dec 29 at the earliest.
 - Live check: doc docs/style-guide.md has "soft shadow"
 
 ### REQ-567 Remove the verify test accounts from the staff list
@@ -9089,6 +9100,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Evidence from the server errors: "GET render /staff/sales-leads: Timed out acquiring connection from connection pool." (BR-454, 02:21 Dec 3, ten errors in 15 seconds) and "The system was busy and nothing was changed. Try again in a moment." with references E-IJH35W, E-CQML8C and E-02AGOT; then the browser shows "Minified React error #441" on /staff/sales-leads (BR-453, BR-454, BR-455, BR-458, BR-444, BR-445). The leads list renders too many database calls at once, the pool runs out, and the page throws instead of showing the last good list. Fix the load (fewer queries per render, a cache for the list, a larger or separate pool for staff pages), keep the list on screen when a refresh fails, and never sign the person out on a render error. Related: REQ-561, REQ-123.
 - Dec 4 (pictures read in Chrome): BR-459 (Chromebook, 1366x599): the Leads page with All leads selected shows only the card "Our servers are busy right now. This is on our side, not your device. Trying again now. What you typed is kept." with Try again now and Call 289-312-5991; the text is in plain serif type, the logo is a broken image and the sidebar is unstyled, so the stylesheet and logo failed to load at the same moment as the data. BR-458 (phone photo of a monitor, uploaded by Wasif): the same busy card on the Leads page, but with the Mine tab highlighted, so he saw Mine, not All leads. BR-454 (Darren): the page is unstyled the same way, on Mine, "4 leads, you hold 0 of 3", "246 open in the pool", "Claims that ran out 2". BR-453 left picture is unstyled too, the right picture (his upload) is styled and shows Owners with Claimed selected and "0 leads". Rule added: a busy page must keep the page styled (the CSS and logo must not fail with the data), and a screenshot of an unstyled page is a sign the whole request pool was exhausted.
 - Done when: A load test with 20 staff on the Leads pages shows no pool timeouts and no #441; a forced pool timeout keeps the old list with a banner and does not sign anyone out; site_errors shows no "Timed out acquiring connection" for 24 hours.
+- Proof: Dec 24 2026: in the last 24 hours the site logged no "Timed out acquiring connection" and no #441, and the staff gate held 20 staff with 60 visitors on Dec 23 (0 of 3,795 calls refused, p95 293 ms). That run did not read the Leads list; scripts/diag/staff-load.mjs now reads it in turn with the gate. Left: one run of vps-ops load-test with confirm LOAD, between 03:00 and 05:00 Toronto, by the release thread.
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'heal_settings' and column_name = 'db_busy_pattern')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6210')
 - Live check: code web/src/lib/auth/transient.ts has "REQ-716"
@@ -9707,7 +9719,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Make sure that staff that aren't in the group get kicked out of their admin portal." and "Also make sure that any members of the chat that are not in the portal get kicked out of the group."
 - Rule: extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.
 - Done when: one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing') and exists (select 1 from information_schema.columns where table_name = 'staff_team_chat_followups' and column_name = 'removed_at')
+- Checked: Dec 24 2026: the first live check asked for a column that was never built (removed_at); the table keeps closed_at and outcome (5673), so it now asks for that. Live: 11 active staff, all in the Team group with their member tag. Left: the owner removes the two people whose access has ended from the Team group in WhatsApp (Group info).
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing') and exists (select 1 from information_schema.columns where table_name = 'staff_team_chat_followups' and column_name = 'outcome')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
 
 - Open (owner): one sweep with his approved list. WhatsApp has no API to remove a member, so after the owner reads the list he removes the people in WhatsApp himself; staff outside the group are ended by 5673 or by End access on the same page.
@@ -9844,6 +9857,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do"
 - Rule: Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.
 - Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.
+- Proof: Dec 24 2026: nothing left to build. Left: Mahad opens Admin > To do and says it is short enough.
 - Live check: doc docs/changes/2026-12-06-req816-819-booking-screens.md has "REQ-817"
 - Live check: owner Mahad opens Admin > To do and confirms it is short enough
 ### REQ-818 The booking Overview is short: one summary at the top, no repeats, the rest folded
@@ -10943,6 +10957,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the server's WhatsApp poster (infra/vps/wa-relay, REQ-1042) reads one-to-one messages to the CarmaCars number only when they carry a photo or start with bug, receipt or a booking number (CC-12345); everything else is dropped unread. Only an active staff member's own number is served (public.server_wa_sender, 6579). As that person, with only their rights: photos with "CC-12345 in" or "CC-12345 out" become that booking's check-in or check-out photos (Add old photos, 5185), "bug ..." becomes a bug report, a photo with "receipt" goes to Expenses > Receipts sent in. One short answer comes back per burst of photos. Never a group, never a stranger, nothing stored on the poster.
 - Rule: the server's WhatsApp poster (infra/vps/wa-relay, REQ-1042) reads one-to-one messages to the CarmaCars number only when they carry a photo or start with bug, receipt or a booking number (CC-12345); everything else is dropped unread. Only an active staff member's own number is served (public.server_wa_sender, 6579). As that person, with only their rights: photos with "CC-12345 in" or "CC-12345 out" become that booking's check-in or check-out photos (Add old photos, 5185), "bug ..." becomes a bug report, a photo with a fleet number ("CC 4219", 3 or 4 digits; a booking number has 5 or more) goes to that car's gallery by the same path as an Admin's Add photos (REQ-890 follow-up from the car photos thread, Dec 12 04:54 UTC); a photo with "receipt" goes to Expenses > Receipts sent in. One short answer comes back per burst of photos. Never a group, never a stranger, nothing stored on the poster.
 - Done when: after the one-time link, a staff member's photo with "CC-12345 in" lands on that booking's check-in and the chat gets one line back; "bug ..." creates a bug report the Admins see; a stranger's message gets no answer; the academy lesson is updated.
+- Proof: Dec 24 2026: nothing left to build. Left: the owner links the relay once (the live check below); then one real photo with a booking number is sent to try it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_wa_sender')
 - Live check: owner link the server WhatsApp relay once: run wa-relay.sh pair on the server, then type the 8-letter code under WhatsApp Business > Linked devices > Link with phone number
 
@@ -11072,11 +11087,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## REQ-902 Call greeting must not say staff press 9 (Dec 7 2026)
 - Status: in progress
 - Proof: 7183_req902_extension_greeting.sql: the Admin guide (Texts and calls) gives the phone menu greeting with no word staff, and the older chapter (6001) no longer calls the option "Staff extension"
-- Test: GAP
+- Test: none (copy): the greeting is a recording in Quo; the live check reads our own copy of the words
 - Asked: Dec 7 2026 21:42 UTC
 - Owner: "the thing when u call says staff press 9 for an extension, which doesnt make sense because its random people that will be pressing extension numbers, not staff"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the greeting asks callers for an extension without saying staff.
+- Proof: Dec 24 2026: live, our own prompt has no word staff and the greeting has no "press 9". Left: the owner changes the greeting in Quo (the live check below has the words).
 - Live check: sql select not exists (select 1 from program_settings where phone_ext_greeting ilike '%press 9%')
 - Live check: owner Quo web app > Settings > Phone numbers > the CarmaCars number > Edit call flow > Phone menu > Greeting: replace the text with "If you know the extension of the person you are calling, enter it at any time." and press Save
 
@@ -11411,9 +11427,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Remove staff not in the team group.
 - Done when: both lists match, with Abbas approving the removal list.
 - Decided Dec 14: remove portal access only for the 12 accounts locked for inactivity on the Dec 12 list; keep the 4 recently active ones (Admin shows 3 of them joined the Team group). The chat members with no portal account leave the chat unless they get an account this week.
+- Proof: Dec 24 2026: the inactive accounts of the Dec 12 list are ended; live, all 11 active staff are in the Team group with their member tag. Left: two people with ended access are still in the group; the owner removes them in WhatsApp (Group info).
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
-- Live check: owner Admin > Team > Staff and roles: end the access of each of the 12 inactive accounts of the Dec 12 list; in WhatsApp (Team group > Group info) remove the 5 members with no portal account
+- Live check: owner WhatsApp > Team group > Group info: remove the two members whose portal access has ended
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: done
@@ -11701,10 +11718,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11
 - Owner: "Staff and team section easier to navigate: tabs People, Pay and commissions, Onboarding, Schedule and tasks, Documents; search and filters (active, inactive, role, function); one profile page per person; quick link from any booking/task/receipt to the person; inactive people and past hires out of main list unless filtered in."
 - Rule: the Admin Team group names its tabs Staff and roles, Onboarding (hiring), Schedule and tasks. The staff list already has search and hides inactive people and past hires (REQ-611, 708).
-- Done when: NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.
+- Done when: Team has the Pay and commissions and Documents tabs (or the owner says they stay in Money and Settings, where a page is listed once); one profile page per person opens from the staff list, a booking, a task and a receipt.
 - Proof: features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine)
-- Test: web/src/features/admin/hubs.test.ts
+- Test: web/src/features/admin/hubs.test.ts; the page itself has no kind in docs/testing.md (a read page with links)
+- Proof: Dec 24 2026: web/src/app/admin/staff/[id]/page.tsx, one page per person (who they are; open tasks, sales and commissions, scorecard, academy, agreement), linked from Staff and roles, a booking (Sales credit), Staff tasks (Assigned) and receipts (Paid by). Left: the owner decides the two tabs.
 - Live check: code web/src/features/admin/hubs.ts has "Team"
+- Live check: code web/src/app/admin/staff/[id]/page.tsx has "REQ-990"
 - Live check: owner Abbas decides whether Pay and commissions and Documents move into Team (REQ-152 lists each page in one place; today they are in Money and Settings)
 
 ## REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)
@@ -12024,6 +12043,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7332_req1022_agent_handbacks_one_per_subject.sql; supabase/tests/99_req556_manager_invite_door.sql (7332 block).
 - Checked: Dec 23 2026 live count: 733 open, 328 of them on 96 bookings. 150 are of types only a person may close (money, documents, live rentals), and 36 were items the agents handed back unread while they were paused on Dec 22. 7423: those items go back to the agents and their empty To dos close. The pile stays over 400 until people work the money and booking To dos, so the status is back to in progress.
 - Proof: supabase/migrations/7423_req1022_paused_items_go_back.sql; supabase/tests/99_req556_manager_invite_door.sql (7423 block).
+- Checked: Dec 24 2026 live count: 644 open (733 on Dec 23). Causes of copies found: 28 visitor follow-ups for 15 people, yesterday's daily round open beside today's, and a hand-back closing by itself 2 days after it was made even when an agent had just added a note. 7510: one follow-up per person, one open round per role, the 2 days count from the last note, the copies of now folded once.
+- Proof: supabase/migrations/7510_req1022_one_follow_up_per_person.sql; supabase/tests/99_req556_manager_invite_door.sql (7510 blocks). Left: people work the To dos of live bookings (more than half of the pile) and the money ones; the count must fall under 400.
 
 ### REQ-1023 A separate owner invoice for each charge, and one click to combine them into one master invoice
 - Status: done
@@ -13072,8 +13093,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The sales staff are still saying that they’re experiencing bugs when trying to make calls on the website. I don’t really know what’s going on."
 - Rule: (a5xi1a fixed the +1 mask cause, migration 7216; the Call check button and live proof are open.) Cause found from call logs and error logs (no guessing); fixed; a Call check button in the sales portal proves mic, token and a test call. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Proof: web/src/app/staff/call-check/page.tsx (Check my phone for every staff member), web/src/features/phone/VoiceSelfCheck.tsx, self-check-view.ts, web/src/app/api/staff/phone/route.ts (voice_selfcheck for staff, failed steps to the error log), VoiceDock.tsx (link in the call problem box)
-- Test: web/src/features/phone/self-check-view.test.ts
+- Test: web/src/lib/security/csp.test.ts; web/src/features/phone/voice.test.ts; web/src/features/phone/self-check-view.test.ts
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
+- Proof: Dec 24 2026: root cause of "The operation is insecure" (BR-503): a page keeps the security policy of the document that was opened, signing in moves on without a new one, and the sign-in page did not allow the phone company. The sign-in page now does (web/src/lib/security/csp.ts), and a tab that came from a public or account page reloads itself once (web/src/features/phone/voice.ts reloadForCalls). Shown in Chromium on the production build, signed in through /sign-in with no new document: blocked under the old policy, allowed under the new one. Left: after the release, five test calls in and out by a Sales person.
+- Live check: owner after the release: a Sales person signs in and, without reloading, makes and takes five test calls on Chrome and on Safari with sound both ways
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
 - Proof: Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click
@@ -13275,6 +13298,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/sounds/SoundAlerts.tsx, sounds.ts (cue)
 - Test: web/src/features/sounds/sounds.test.ts
 - Done when: One test alert shows all four on Chrome and Safari.
+- Checked: Dec 24 2026: on the production build in Chromium a new alert showed its line on the page and played its sound together; both come from one read of the same alert (SoundAlerts.tsx, sounds.ts cue). Left: one real alert on a computer with Chrome and with Safari, notifications allowed.
+- Live check: owner on a computer, in Chrome and in Safari, with notifications allowed: have one test alert sent and see the line on the page, the row on Alerts and the computer's own notification, with the sound
 
 ### REQ-1193 boook.ca and ajar.rent list all CarmaCars cars via an API, attributed
 - Status: done
@@ -13770,6 +13795,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each Lens view is opened live and shows data, with a check for each.
 - Live check: code web/src/features/lens/model.ts has "every replay, heat map and live screen was blank"
 - Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: a recording replays the page, the heat map and How far they read draw over it, Watch page shows the visitor's page live. Left: the same look on the live site, signed in, after the release.
+- Checked: Dec 24 2026: the release is live and the live check passes. Left: the signed-in look at the live page (the owner, or a thread with his browser).
 
 ### REQ-1246 The map's Open in visitors button works
 - Status: in progress
@@ -13792,6 +13818,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: five messages from one person show as one card on the live Alerts page.
 - Live check: sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '1 day' group by n.user_id, n.entity_id having count(*) >= 5)
 - Checked: Dec 23 live audit: one person's five alerts in a day carry the person's id, which the grouping needs. Dec 23, used in a browser at 375 and 1440 on the production build of the release: five chat messages, a lead and a hot visit of one person are one card, another lead stays apart. Left: one look at the live Alerts page, signed in, after the release.
+- Checked: Dec 24 2026: the release is live and the live check passes. Left: the signed-in look at the live page (the owner, or a thread with his browser).
 
 
 ### REQ-1248 Hot visitor alerts show the score, a colour and the reasons
@@ -13804,6 +13831,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a live hot visitor alert shows score, colour and reasons.
 - Live check: sql select exists (select 1 from notifications n join app_events e on e.id = n.event_id where e.payload ? 'score' and jsonb_array_length(coalesce(e.payload -> 'reasons', '[]'::jsonb)) > 0 and n.created_at > now() - interval '14 days' and n.body like 'Score %')
 - Checked: Dec 23 live audit: a hot visitor alert of the last 14 days carries its score and reasons. Dec 23, used in a browser at 375 and 1440 on the production build of the release: 92 /100, Very hot in red, with the reasons. Left: one look at the colour on the live Alerts page, signed in.
+- Checked: Dec 24 2026: the release is live and the live check passes. Left: the signed-in look at the live page (the owner, or a thread with his browser).
 
 
 ### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
