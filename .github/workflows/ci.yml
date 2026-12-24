@@ -208,7 +208,14 @@ jobs:
         run: node scripts/check-app.mjs
       - name: Native app logic and API client tests (no install, about a second; the store builds are apps-native.yml, on demand)
         working-directory: apps/carmacars-native
-        run: node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
+        # one test compares our copy of a Swift file with the installed expo-widgets one (REQ-1123): fetch just that
+        # package, at the version the lock file holds
+        run: |
+          v=$(node -p "require('./package-lock.json').packages['node_modules/expo-widgets'].version")
+          mkdir -p node_modules/expo-widgets
+          npm pack -s "expo-widgets@$v" --pack-destination "$RUNNER_TEMP" > /dev/null
+          tar -xzf "$RUNNER_TEMP/expo-widgets-$v.tgz" -C node_modules/expo-widgets --strip-components=1
+          node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
       - name: The native app's style table matches web/src/styles (REQ-326; apps-native android-test failed twice on a stale css.gen.ts)
         working-directory: apps/carmacars-native
         run: |
