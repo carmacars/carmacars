@@ -6921,6 +6921,96 @@ export type Database = {
         };
         Relationships: [];
       };
+      claim_part_quotes: {
+        Row: {
+          id: string;
+          part_id: string;
+          supplier: string;
+          condition: string;
+          price_cents: number;
+          shipping_cents: number;
+          days: number | null;
+          url: string | null;
+          note: string | null;
+          chosen: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          part_id: string;
+          supplier: string;
+          condition: string;
+          price_cents: number;
+          shipping_cents?: number;
+          days?: number | null;
+          url?: string | null;
+          note?: string | null;
+          chosen?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          part_id?: string;
+          supplier?: string;
+          condition?: string;
+          price_cents?: number;
+          shipping_cents?: number;
+          days?: number | null;
+          url?: string | null;
+          note?: string | null;
+          chosen?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      claim_parts: {
+        Row: {
+          id: string;
+          vehicle_id: string;
+          company_claim_id: string | null;
+          insurer_claim_id: string | null;
+          name: string;
+          part_number: string | null;
+          quantity: number;
+          note: string | null;
+          status: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          vehicle_id: string;
+          company_claim_id?: string | null;
+          insurer_claim_id?: string | null;
+          name: string;
+          part_number?: string | null;
+          quantity?: number;
+          note?: string | null;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          vehicle_id?: string;
+          company_claim_id?: string | null;
+          insurer_claim_id?: string | null;
+          name?: string;
+          part_number?: string | null;
+          quantity?: number;
+          note?: string | null;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       claims: {
         Row: {
           id: string;
