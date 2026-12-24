@@ -12,7 +12,7 @@ when the train merges, which is the point: the release thread resolves it before
 - portals testing (d7ucft): REQ-1297..1308, migrations 7446..7457
 - public site testing (d9o15o): REQ-1309..1320, migrations 7458..7469
 - native app (opt8ry): REQ-1321..1323, migration 7470
-- 77fdka (older open requests): migrations 7471..7520
+- 77fdka (older open requests): migrations 7596..7604 (old 7471..7520 freed)
 - be2ath (insurer calls): REQ-1324..1328, migrations 7521..7524
 - a9vtm5 (unrecorded asks, claimed 20:21Z): REQ-1329..1348 (other threads build them under those ids)
 - renter balances: migrations 7525..7529; REQ: a9vtm5's ids, else 1349..1353
@@ -43,7 +43,7 @@ when the train merges, which is the point: the release thread resolves it before
 - security fixes thread (REQ-1359): migration 7595
 - live through 4z84
 
-Next free migration: 7596. Next free REQ: 1366.
+Next free migration: 7605. Next free REQ: 1366.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
