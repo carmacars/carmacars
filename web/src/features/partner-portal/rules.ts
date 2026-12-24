@@ -38,10 +38,15 @@ export function partyLines(q: BookingParties | null | undefined, opts: { staff?:
   return out;
 }
 
+/** A block ends at midnight after its last day: the last day itself, for a person to read. */
+export const lastBlockedDay = (endsAt: string): string => new Date(Date.parse(endsAt) - 1).toISOString();
+/** The partner's own note on a block (the text the database writes when there is none says nothing new). */
+export const blockNoteOf = (b: { note: string | null }): string => (b.note && b.note !== 'Blocked by the partner' ? ` (${b.note})` : '');
+
 export const PARTNER_PORTAL = {
   title: 'Partner',
   lead: 'Your cars and prices, the days a car is not free, your rules and insurance, and the agreements to sign.',
-  tabs: { cars: 'Cars and prices', availability: 'Availability', agreements: 'Agreements', files: 'Files and availability', rules: 'Rules and insurance' },
+  tabs: { cars: 'Cars', availability: 'Days off', agreements: 'To sign', files: 'Files', rules: 'Rules' },
   review: { in_review: 'Waiting for our review', approved: 'Approved', declined: 'Not accepted', retired: 'No longer listed' } as Record<string, string>,
   priceNote: 'A new price goes to CarmaCars to approve. You see your own rate here, not what the renter pays.',
   blockNote: 'Blocked days are off the calendar at once. A day with a booking cannot be blocked: call us to change a booking.',
@@ -51,3 +56,13 @@ export const PARTNER_PORTAL = {
   addLead: 'The plate or VIN, the year, make and model, and your price a day. We fill in the rest and add the photos with you.',
   csvHelp: 'A spreadsheet (CSV) with the columns plate, vin, year, make, model, colour, daily, three_day, weekly (prices in dollars a day). Up to 200 cars at a time.',
 };
+
+// Read by the server page and the form alike, so it cannot live in the form file.
+export const AVAILABILITY_WAYS: Array<[string, string, string]> = [
+  ['calendar', 'An online calendar', 'Send us the calendar link'],
+  ['spreadsheet', 'A spreadsheet', 'Send us the sheet link'],
+  ['fleet_software', 'Fleet or rental software', 'Name the software'],
+  ['phone', 'We keep it in our heads: call or text us', 'The number to call or text'],
+  ['email', 'We answer by email', 'The email to ask'],
+  ['none', 'We do not track it', '']];
+export const availabilityWords = (m: string | null | undefined) => AVAILABILITY_WAYS.find((w) => w[0] === m)?.[1] ?? 'Not told yet';

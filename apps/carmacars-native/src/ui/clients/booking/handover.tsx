@@ -8,7 +8,7 @@ import { Appear, Badge, Button, Card, Check, Chip, Field, Notice, Wrap } from '@
 import { SignaturePad, WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { B, Fold, Head, Hint, Label, Radios, Said, Select, Small, instantOf, localParts, pickPhoto, useCall, useRun, wire, type Msg } from './parts';
-import { LATE_KEYS, LATE_LABEL, NO_CHOICE, SKIP_REASON, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, optionDetail, reuseFuel, reuseNote, skipPayload, skipProblem, type LateChoice, type LateReturn } from './rules';
+import { LATE_KEYS, LATE_LABEL, NO_CHOICE, SKIP_REASON, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, isOdometerDoubt, optionDetail, reuseFuel, reuseNote, skipPayload, skipProblem, type LateChoice, type LateReturn } from './rules';
 
 // The native counterparts of the booking's handover parts: HandoverOneScreen (web: features/handover/HandoverOneScreen.tsx
 // with its PhotoPicker, DashReading, ReusePreview and SkipPhotos), LateReturnDecide (LateReturnChoice.tsx) and SignNow
@@ -74,10 +74,14 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
   const [fuel, setFuel] = useState(fuel0);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, run] = useRun();
+  // REQ-1300: the reading was refused as too far for the days: a tick keeps it
+  const [doubted, setDoubted] = useState(false);
+  const [sure, setSure] = useState(false);
   const send = () => run(async () => {
     const problem = skipProblem(typed, km, fuel);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
-    const r = await act('ops', 'handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra }));
+    const r = await act('ops', 'handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra: sure ? { ...extra, odometer_confirmed: true } : extra }));
+    setDoubted(!r.ok && isOdometerDoubt(r.message));
     setMsg(r.ok ? { ok: true, text: `${kind === 'pickup' ? 'Checked in' : 'Checked out'} without photos. Fleet has a task to add the photos and readings.` } : { ok: false, text: r.message });
     if (r.ok) reload();
   });
@@ -88,6 +92,7 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
       <Field label="Fuel or charge (%), if known" keyboardType="number-pad" value={fuel} onChangeText={setFuel} />
       <Hint>The time is the one above. The skip and the reason go on the report, and Fleet gets a task to add the photos later.</Hint>
       <Said m={msg} />
+      {doubted ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`${testId}-sure`} /> : null}
       <Button label={pending ? 'Saving' : 'Record without photos'} variant="outline" busy={pending} disabled={msg?.ok === true} onPress={send} testID={`${testId}-go`} />
     </Fold></View>
   );
@@ -171,14 +176,17 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     setReusedFrom(reuseNote(kind, r, dayOf));
     setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.${dsh ? '' : ' Add a dashboard photo: the earlier report had none.'}` });
   });
+  const [doubted, setDoubted] = useState(false);
+  const [sure, setSure] = useState(false);
   const go = () => run(async () => {
     setMsg(null);
     const problem = readingProblem(reading);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
     const ph = [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)];
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
-    const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, reused: !!reusedFrom });
+    const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, reused: !!reusedFrom });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
+    setDoubted(!r.ok && isOdometerDoubt(r.message));
     if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); ctx.reload(); }
   });
   const angles = ANGLES.filter(([k]) => !['odometer', 'fuel'].includes(k));
@@ -236,6 +244,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
         <Field label="Deposit not taken: the reason it is waived" value={dep} onChangeText={setDep} />
         <Field label="Without the renter's signature on the report: the reason" value={sig} onChangeText={setSig} />
       </Fold> : null}
+      {doubted ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`os-${kind}-sure`} /> : null}
       <Said m={msg} />
       <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={busy > 0} onPress={go} testID={`os-${kind}-go`} />
       {who === 'staff' ? <SkipPhotos booking={booking} kind={kind} at={at || undefined} testId={`os-${kind}-skip`} reload={ctx.reload}

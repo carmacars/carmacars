@@ -16323,6 +16323,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      lead_follow_ups: {
+        Row: {
+          lead_id: string;
+          by_user: string;
+          due_at: string;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          lead_id: string;
+          by_user: string;
+          due_at: string;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          lead_id?: string;
+          by_user?: string;
+          due_at?: string;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       lead_gen_credits: {
         Row: {
           id: string;
@@ -43612,6 +43636,7 @@ export type Database = {
       calc_total_loss: { Args: { p_settlement_cents: number; p_lender_due_cents: number; p_owner_owes_cents: number }; Returns: { lender_cents: number; company_cents: number; owner_cents: number }[] };
       calendar_export_ics: { Args: { p_token: string; p_for?: string }; Returns: string };
       car_page: { Args: { p_slug: string }; Returns: Json };
+      car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
       card_coverage_public: { Args: never; Returns: Json };
       channel_api: { Args: { p_key: string; p_call: string; p?: Json }; Returns: Json };
       chat_greeting: { Args: { p_page: string }; Returns: Json };
@@ -43676,7 +43701,6 @@ export type Database = {
       my_extension_offers: { Args: { p_booking: string }; Returns: Json };
       my_extension_preview: { Args: { p_booking: string; p_new_return: string }; Returns: Json };
       my_list_sorts: { Args: { p_user: string; p_partner?: string }; Returns: Json };
-      car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
       my_notification_preferences: { Args: never; Returns: Json[] };
       my_notifications: { Args: { p_limit?: number; p_unread_only?: boolean }; Returns: Json[] };
       my_profile: { Args: never; Returns: Json };

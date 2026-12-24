@@ -41,30 +41,29 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/vehicles/incident-cards" data-testid="incident-cards-link">Incident cards</Link>
         {settings.sample_cars > 0 && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/vehicles/samples" data-testid="sample-cars-link">Sample cars ({settings.sample_cars})</Link>}
         {samples && <SampleCarsToggle publicCount={samples.public} compact />}
-        <Act action="listing_start" label="Start a listing" variant="primary" fields={[{ name: 'plate', label: 'Plate', type: 'text' }, { name: 'vin', label: 'or VIN', type: 'vin' }, { name: 'notes', label: 'Notes', type: 'text' }]} go="/admin/listings/{intake_id}" />
+        <Act action="listing_start" label="Start a listing" fields={[{ name: 'plate', label: 'Plate', type: 'text' }, { name: 'vin', label: 'or VIN', type: 'vin' }, { name: 'notes', label: 'Notes', type: 'text' }]} go="/admin/listings/{intake_id}" />
       </PageHead>
       {/* 0400: the list and Fleet tracking are the two views of Cars */}
       <ListFilters id="admin-vehicles" base="/admin/vehicles" sp={sp} search={{ placeholder: 'Plate, model, owner, fleet number, supplier or mode' }}
-        chips={{ name: 'status', label: 'Status', options: [['', 'All'], ...statuses.slice(0, 4).map((x) => [x, x.replace(/_/g, ' ')] as [string, string])] }} kept={['supply', 'mode', 'retired', 'photo']} />
+        chips={{ name: 'status', label: 'Status', options: [['', 'All'], ...statuses.slice(0, 4).map((x) => [x, x.charAt(0).toUpperCase() + x.slice(1).replace(/_/g, ' ')] as [string, string])] }} kept={['supply', 'mode', 'retired', 'photo']} />
       {sp.deleted && <p className="alert alert--ok" role="status"><span>The car was deleted.</span></p>}
       {notPublic.length > 0 && (
         <Card title={`Not on the site yet (${notPublic.length})`} testId="cars-not-public">
           <p className="small muted">Each real car with what is left before it is on the site, the next step first. A car without photos shows sample photos once it is listed.</p>
-          <CarBar rows={notPublic} /><ul className="lt-list">{<CarItems rows={notPublic}>{(c) => (
+          <CarBar rows={notPublic} /><ul className="lt-list"><CarItems rows={notPublic} fold={5} foldId="cars-not-public-more">{(c) => (
             <li key={c.vehicle_id} data-testid="car-not-public"><Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.name}</Link>{' '}
               <span className="small">Next: {c.next ?? 'nothing'}{c.gates.length > 1 ? ` (then ${c.gates.slice(1).map((g) => g.label.toLowerCase()).join(', ')})` : ''}</span>
-              {c.sample_photos && <span className="adm-flag">sample photos</span>}</li>)}</CarItems>}</ul>
+              {c.sample_photos && <span className="adm-flag">sample photos</span>}</li>)}</CarItems></ul>
         </Card>)}
       {viewed.length > 0 && (
         <details className="pt-card adm-card" data-testid="most-viewed-cars"><summary className="link">Most viewed cars this week</summary>
           <CarBar rows={viewed} /><ol className="lt-list">{<CarItems rows={viewed}>{(c) => <li key={c.vehicle_id}><Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.car}</Link> <span className="small muted">{c.views_7d} views, {c.views_today} today, {c.requests_7d} requests{c.looking_now ? `, ${c.looking_now} looking now` : ''}</span></li>}</CarItems>}</ol>
           <p className="small"><Link prefetch={false} className="link" href="/admin/visitors">Visitors</Link></p>
         </details>)}
-      <Table<V> order="the fleet by fleet number" testId="vehicles" caption="Vehicles" rows={rows} empty="No vehicles yet. Press Add a car to add one, or approve an owner application." cols={[
+      <Table<V> order="the fleet by fleet number" testId="vehicles" limit={25} caption="Vehicles" rows={rows} empty="No vehicles yet. Press Add a car to add one, or approve an owner application." cols={[
         { key: 'fleet_number', label: 'No.' },
-        { key: 'name', label: 'Vehicle', render: (v) => <Link prefetch={false} className="link" href={`/admin/vehicles/${v.id}`}>{v.name}</Link> },
-        { key: 'plate', label: 'Plate' }, { key: 'class', label: 'Class' }, { key: 'owner_name', label: 'Supplied by', render: (v) => <>{v.owner_name}<span className="small muted"> · {v.supply_label}</span></> },
-        { key: 'management_mode', label: 'Mode', render: (v) => v.management_mode.replace(/_/g, ' ') },
+        { key: 'name', label: 'Vehicle', render: (v) => <><Link prefetch={false} className="link" href={`/admin/vehicles/${v.id}`}>{v.name}</Link><span className="adm-sub small muted">{[v.class === 'suv' ? 'SUV' : v.class, v.management_mode.replace(/_/g, ' ')].filter(Boolean).join(' · ')}</span></> },
+        { key: 'plate', label: 'Plate' }, { key: 'owner_name', label: 'Supplied by', render: (v) => <>{v.owner_name}<span className="small muted"> · {v.supply_label}</span></> },
         { key: 'status', label: 'Status', render: (v) => v.retired_at ? <Badge s="retired">Retired</Badge> : <Badge s={v.status} /> },
         { key: 'listing_status', label: 'Listing', render: (v) => v.listing_status ? <Badge s={v.listing_status} /> : null },
         { key: 'daily', label: 'Daily', num: true, render: (v) => $(v.daily_rate_cents) },

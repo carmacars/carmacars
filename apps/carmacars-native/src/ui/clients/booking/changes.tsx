@@ -242,13 +242,13 @@ export const ClaimGate: ClientComp<{ testId?: string; explain?: boolean }> = ({ 
   );
 };
 
-/** 6400 (REQ-869; REQ-1131 on the phone): the renter's email address, off until the person has tried to call. */
+/** 6400 (REQ-869; REQ-1131 on the phone): the renter's email address opens the booking's email form (REQ-1299), off until the person has tried to call. */
 const CALL_FIRST_TEXT = 'Call them first. An attempt counts, even if they do not answer. Then you can text or email.';
-export const RequestMail: ClientComp<{ email: string; testId?: string }> = ({ p }) => {
+export const RequestMail: ClientComp<{ email: string; href: string; testId?: string }> = ({ p, ctx }) => {
   const c = useContext(C);
   return c?.state?.text_blocked
     ? <Text testID={p.testId} style={[type.small, { color: color.muted }]} accessibilityHint={CALL_FIRST_TEXT}>{`${p.email} (call first)`}</Text>
-    : <Button label={p.email} variant="text" onPress={() => openOut(`mailto:${p.email}`)} testID={p.testId} />;
+    : <Button label={p.email} variant="text" onPress={() => ctx.open(p.href)} testID={p.testId} />;
 };
 
 // ---------------------------------------------------------------- Milestones

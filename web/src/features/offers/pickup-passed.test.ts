@@ -21,3 +21,9 @@ test('0569: the renter\'s ask: no pickup is fine, a future one is fine, a past o
   assert.match(askPickupError('soon', now) ?? '', /future/);
   assert.match(ASK_REOPEN_DONE, /asked the team to reopen it/);
 });
+
+test('REQ-1297: a pickup typed in a date box is read as Toronto time', () => {
+  // 10:00 in Toronto on this winter day is 15:00 UTC
+  assert.equal(pickupPassed('2026-12-02T10:00', Date.parse('2026-12-02T14:59:00Z')), false);
+  assert.equal(pickupPassed('2026-12-02T10:00', Date.parse('2026-12-02T15:00:00Z')), true);
+});

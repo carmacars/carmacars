@@ -122,3 +122,9 @@ test('5120: an estimate version says Estimate, its version, the bill-to typed, t
   assert.ok(text.includes('Estimated total') && !text.includes('Balance due'));
   assert.ok(!/carmacars/i.test(text));
 });
+
+test('REQ-1302: the notes of an insurer invoice print once when the note and the notes are the same text', () => {
+  const count = (x: Record<string, unknown>) => JSON.stringify(insurerInvoiceBlocks({ ...facts(), ...x } as Parameters<typeof insurerInvoiceBlocks>[0])).split('Rate as approved').length - 1;
+  assert.equal(count({ note: 'Rate as approved', notes: 'Rate as approved' }), 1);
+  assert.equal(count({ note: 'HST on the rental only', notes: 'Rate as approved' }), 1);
+});

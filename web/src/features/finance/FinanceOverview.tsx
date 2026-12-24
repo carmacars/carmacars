@@ -1,6 +1,7 @@
 import { More } from '@/features/portal/Chrome';
 import Link from '@/components/Link';
 import { LineChart } from '@/components/portal-ui/charts';
+import { plural } from '@/lib/format';
 import { $, Card, Table, Tiles, d, t } from '@/features/admin/ui';
 import { freeCash, monthName, monthStep, type Dashboard } from './model';
 
@@ -34,7 +35,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
 
       <Card title="Cash position" testId="finance-cash" aside={<span className="small muted">as at {t(x.as_of)}</span>}>
         <Tiles items={[
-          { k: 'In the bank', v: x.bank.accounts.length ? $(x.bank.total_cad_cents) : 'None', sub: x.bank.accounts.length ? `${x.bank.accounts.length} account(s), from the latest import` : 'Import the RBC download below', href: `${page}?tab=bank`, warn: stale.length > 0 },
+          { k: 'In the bank', v: x.bank.accounts.length ? $(x.bank.total_cad_cents) : 'None', sub: x.bank.accounts.length ? `${plural(x.bank.accounts.length, 'account')}, from the latest import` : 'Import the RBC download below', href: `${page}?tab=bank`, warn: stale.length > 0 },
           { k: 'Free cash', v: $(free), sub: 'after deposits held, payouts due, refunds owed and HST owed', warn: free < 0 }
         ]} />
         {stale.length ? <p className="small adm-late" data-testid="finance-stale">{stale.map((a) => `${a.nickname} (ending ${a.last4})`).join(', ')}: the balance is {stale.some((a) => a.days_old === null) ? 'missing' : 'more than a week old'}. Import this week&apos;s download.</p> : null}
@@ -49,8 +50,9 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
           { k: 'Rentals and charges', v: $(m.month_rentals_cents), sub: 'card and other payments taken (deposits are not income)', href: `${base}/money?tab=day` },
           { k: 'Owner fees', v: $(m.month_owner_fees_cents), sub: 'invoices and debits paid' },
           { k: 'From insurers', v: $(m.month_insurers_cents), sub: 'invoices paid in full this month', href: links.insurers },
-          { k: 'Tips', v: $(m.month_tips_cents), sub: 'for the staff, not revenue' }
+          { k: 'Other invoices', v: $(m.month_invoices_cents ?? 0), sub: 'to anyone and to partners', href: `${page}?tab=invoices` }
         ]} />
+        <p className="small muted">Tips {$(m.month_tips_cents)}: for the staff, not in these figures.</p>
       </Card>
 
       <Card title="Held for others" testId="finance-held">
@@ -78,7 +80,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
 
       <Card title={`HST, ${d(x.hst.from)} to ${d(x.hst.to)}`} testId="finance-hst">
         <Tiles items={[
-          { k: 'Collected', v: $(x.hst.collected_cents), sub: `renters ${$(x.hst.collected.renters)}, owners ${$(x.hst.collected.owners)}, insurers ${$(x.hst.collected.insurers)}` },
+          { k: 'Collected', v: $(x.hst.collected_cents), sub: `renters ${$(x.hst.collected.renters)}, owners ${$(x.hst.collected.owners)}, insurers ${$(x.hst.collected.insurers)}, other invoices ${$(x.hst.collected.invoices ?? 0)}` },
           { k: 'Paid (input tax credits)', v: $(x.hst.paid_cents), sub: `expenses ${$(x.hst.paid.expenses)}, payouts to registered owners ${$(x.hst.paid.payouts)}` },
           { k: x.hst.owed_cents >= 0 ? 'Owed to the CRA' : 'Refund from the CRA', v: $(Math.abs(x.hst.owed_cents)), sub: 'for the quarter so far', warn: x.hst.owed_cents > 0 }
         ]} />

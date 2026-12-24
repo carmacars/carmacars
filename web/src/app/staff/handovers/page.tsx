@@ -8,6 +8,6 @@ export const metadata = pageMeta({ title: 'Check-ins and check-outs', path: '/st
 
 // REQ-714 (Dec 4): one tab for the check-ins and check-outs of Fleet, customer service and Sales; each row opens its screen.
 export default async function StaffHandovers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/handovers', ['fleet', 'cs', 'sales']), searchParams]);
-  return (<><PageHead title="Check-ins and check-outs" purpose="What is late or due in the next 3 days. Tap a row to open it and add the photos." /><HandoversDue userId={user.id} aal={aal} base="/staff" show={sp.show} /></>);
+  const [{ user, aal, fn }, sp] = await Promise.all([vaPage('/staff/handovers', ['fleet', 'cs', 'sales']), searchParams]);
+  return (<><PageHead title="Check-ins and check-outs" purpose="What goes out, what comes back and what each one still needs." /><HandoversDue userId={user.id} aal={aal} base="/staff" show={sp.show} closeHref={fn === 'fleet' || fn === 'finance' ? '/staff/past-trips' : undefined} /></>);
 }

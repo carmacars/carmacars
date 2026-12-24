@@ -39,8 +39,11 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
     if (r.ok) { setData(r.data); setError(null); } else { setData(null); setError(r.message); }
   };
   const { bar, rows } = useCarList(useMemo(() => (data?.cars ?? []).map((car) => ({ vehicle_id: car.id, car })), [data])); // REQ-1356
+  const [all, setAll] = useState(false);
   const kept = rows.map((r) => r.car);
-  const cars = kept.filter((c) => !onlyFree || c.available);
+  const match = kept.filter((c) => !onlyFree || c.available);
+  // as the website: a few cars first, so the calendar under the list is near
+  const cars = all ? match : match.slice(0, 6);
   const free = kept.filter((c) => c.available).length;
   return (
     <View testID="availability" style={{ marginBottom: space.lg }}>
@@ -70,7 +73,8 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
                 onPress={() => ctx.open(`${base}/offers/new?car=${c.id}&from=${encodeURIComponent(f.af)}&to=${encodeURIComponent(f.at)}`)} /> : null}
             </View>);
         })}
-        {data && cars.length === 0 ? <Text style={[type.body, { color: color.muted }]}>No car matches. Change the dates or the filters.</Text> : null}
+        {match.length > 6 ? <Button label={all ? 'Show fewer cars' : `Show all ${match.length} cars`} variant="outline" testID="av-all" onPress={() => setAll(!all)} /> : null}
+        {data && match.length === 0 ? <Text style={[type.body, { color: color.muted }]}>No car matches. Change the dates or the filters.</Text> : null}
       </View>
     </View>
   );

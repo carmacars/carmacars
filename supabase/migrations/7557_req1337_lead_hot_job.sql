@@ -2,6 +2,7 @@
 insert into app.lead_hot (lead_id, hot_at, seen_at, due, sig)
 select h.lead_id, now(), now(), false, 'deploy' from app.lead_heat(null) h where h.hot
 on conflict (lead_id) do nothing;
+insert into app.lead_hot_run (ran_at) values (now()) on conflict (id) do nothing;
 
 do $$
 begin

@@ -458,6 +458,13 @@ function Chips({ n }: { n: SNode }) {
 const ACTION_ROWS = ['adm-head__actions', 'bk-head__acts', 'adm-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 const CAR_ROWS = 'features/admin/SortTable.tsx#CarRows';
+/** How many rows a long table shows before Show all (the body's limit, or the fold of its car rows). */
+const foldOf = (n: SNode): number | undefined => {
+  if (n.t === 'text') return undefined;
+  if (n.t === 'c' && (n.c === SORTED_BODY || n.c === CAR_ROWS)) { const v = n.p.limit ?? n.p.fold; return typeof v === 'number' ? v : undefined; }
+  for (const k of n.kids ?? []) { const v = foldOf(k); if (v !== undefined) return v; }
+  return undefined;
+};
 /** The car of each row of a table (REQ-1356), from the body the site drew. */
 const carsOf = (n: SNode): Array<string | null> | null => {
   if (n.t === 'text') return null;
@@ -470,6 +477,8 @@ function TableCards({ n }: { n: SNode }) {
   const ctx = useScreen();
   const sortOf = useSortOf(ctx.path);
   const keeps = useCarKeeps(ctx.path, useMemo(() => carsOf(n), [n]));
+  const [all, setAll] = useState(false);
+  const fold = useMemo(() => foldOf(n), [n]);
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
@@ -488,6 +497,7 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
+  const cut = fold !== undefined && !all && rows.length > fold;
   // only the site's card tables (.adm-table--cards) become cards on a phone; any other table keeps its columns and scrolls
   // (core.css: a table of three or more columns whose cells carry data-label stacks too)
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
@@ -503,7 +513,8 @@ function TableCards({ n }: { n: SNode }) {
   );
   return (
     <View style={{ marginBottom: space.md }}>
-      {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {(cut ? rows.slice(0, fold) : rows).map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {cut ? <Button label={`Show all ${rows.length}`} variant="ghost" size="sm" onPress={() => setAll(true)} testID="table-show-all" /> : null}
     </View>
   );
 }

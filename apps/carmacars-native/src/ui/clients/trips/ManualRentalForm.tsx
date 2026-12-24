@@ -7,7 +7,7 @@ import { getFlag, setFlag } from '@/native';
 import type { ClientComp } from '../types';
 import { AddressInput, DateOnly, DateTime, Details, Info, Pick, Toggle } from './parts';
 import { AddonPicker, InsurerFeesFields, OwnerChoice, RenterOnFile, ShortNoticeWaiver, SourcedChoice, TaxModeToggle, useTaxMode } from './rental-parts';
-import { BILL_TO_INFO, PRICE_TAX_LABEL, money, ownerChoiceInitial, ownerChoicePayload, priceFlags, type Choice, type OwnerDefaults, type PriceTaxSplit } from './pure/format';
+import { BILL_TO_INFO, PRICE_TAX_LABEL, instantOfTorontoInput, money, ownerChoiceInitial, ownerChoicePayload, priceFlags, type Choice, type OwnerDefaults, type PriceTaxSplit, torontoInputOf } from './pure/format';
 import { beforeTax, convertTyped, linesBeforeTax, shownAmount, solveRental, totalDifference, type TaxMode } from './pure/tax-included';
 import { FEE_LABEL, lineHelp } from './pure/price-help';
 import { addonsPayload, type AddonChoice, type AddonOption } from './pure/addons-model';
@@ -41,7 +41,7 @@ export interface MrDraft { f?: Record<string, string>; flags?: { do_not_email: b
   agreement?: 'send' | 'paper'; blocks?: boolean; fees?: Record<string, string>; parts?: PayPart[]; customs?: Array<{ label: string; amount: string; hst: boolean }>;
   rent_mode?: 'trip' | 'day'; rent_day?: string; renter?: Renter | null; renter_id?: string | null; drivers?: Array<{ full_name: string; date_of_birth: string; email: string }>; addons?: AddonChoice[]; choice?: Choice;
   tax_mode?: TaxMode; total?: string; insurer_fees?: Record<string, string> }
-type P = { cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
+type P = { cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; noCredit?: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
   adjusters?: Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }> };
 
 const LIVE_MODE: Record<string, string> = {
@@ -50,14 +50,14 @@ const LIVE_MODE: Record<string, string> = {
   unpaid: 'Recorded on trip now; the balance is collected later.'
 };
 const SOURCES: Array<[string, string]> = [['phone', 'Phone'], ['walk_in', 'Walk-in'], ['turo', 'Turo'], ['partner', 'Partner'], ['insurer', 'Insurer'], ['email', 'Email'], ['other', 'Other']];
-const pad = (n: number) => String(n).padStart(2, '0');
-const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const iso = (s: string | undefined) => (s ? new Date(s).toISOString() : '');
+// the date boxes are Toronto time, whatever the phone's own time zone is
+const local = torontoInputOf;
+const iso = (s: string | undefined) => instantOfTorontoInput(s) ?? '';
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 const cents = (s: string) => (s.trim() ? Math.round(Number(s.replace(/[$,\s]/g, '')) * 100) : undefined);
 function phaseOf(pickup: string | undefined, ret: string | undefined, now = Date.now()): Phase | null {
-  const a = pickup ? new Date(pickup).getTime() : NaN;
-  const b = ret ? new Date(ret).getTime() : NaN;
+  const a = pickup ? new Date(iso(pickup)).getTime() : NaN;
+  const b = ret ? new Date(iso(ret)).getTime() : NaN;
   if (Number.isNaN(a) || Number.isNaN(b) || b <= a) return null;
   return b <= now ? 'past' : a <= now ? 'in_progress' : 'upcoming';
 }
@@ -69,14 +69,14 @@ const PHASE_NOTE: Record<Phase, string> = {
 const FUEL: Array<[string, string]> = [['100', 'Full'], ['88', '7/8'], ['75', '3/4'], ['63', '5/8'], ['50', '1/2'], ['38', '3/8'], ['25', '1/4'], ['13', '1/8'], ['0', 'Empty']];
 
 export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
-  const { cars, base, isAdmin, draft = null, owner = null, adjusters = [] } = p;
+  const { cars, base, isAdmin, noCredit = false, draft = null, owner = null, adjusters = [] } = p;
   const act = usePortalAct();
   const fn = <T,>(name: string, body: Record<string, unknown>) => act<T>('fn', name, body).catch((): ActResult<T> => ({ ok: false, code: 'net', message: 'Not saved: no connection. Try again.' }));
   const supplyRead = <T,>(what: string, q: Record<string, unknown>) => fn<T>('trips.supplyRead', { what, p: q });
   const field = base === '/staff/field';
   const [ownerChoice, setOwnerChoice] = useState(() => ownerChoiceInitial(owner));
-  const [choice, setChoice] = useState<Choice>(isAdmin ? 'for_carmacars' : '');
-  const start0 = useMemo(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); d.setHours(10); return d; }, []);
+  const [choice, setChoice] = useState<Choice>(isAdmin || noCredit ? 'for_carmacars' : '');
+  const start0 = useMemo(() => { return new Date(iso(`${local(new Date(Date.now() + 86_400_000)).slice(0, 10)}T10:00`)); }, []);
   const [f, setF] = useState<Record<string, string>>({ vehicle_id: '', pickup_at: local(start0), return_at: local(new Date(start0.getTime() + 3 * 86_400_000)),
     pickup_method: 'collected', return_method: 'returned', booking_type: 'standard', coverage_option: '1', price_tax: 'plus', source: 'phone', mode: field ? 'link' : 'other_way', method: 'e_transfer',
     received_on: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) });

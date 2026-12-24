@@ -13,6 +13,8 @@ export function taskHref(t: Task): string {
   const n = t.booking_number ? encodeURIComponent(t.booking_number) : null;
   // a visitor who asked for a person: straight to that chat (0078)
   if (['live_chat_waiting', 'chat_request', 'chat_contact', 'visitor_follow_up'].includes(t.task_type)) return t.related_table === 'chat_conversations' && t.related_id ? `/staff/visitors?view=chat&id=${t.related_id}` : '/staff/visitors?view=chat';
+  // REQ-1299: a request waiting for its offer opens at the offer form, not a screen above it
+  if (n && ['booking_request', 'request_open_to_sales'].includes(t.task_type)) return `/staff/bookings/${n}?tab=review&task=${t.id}#rv-send`;
   if (n && BOOKING_REVIEW.includes(t.task_type)) return `/staff/bookings/${n}?task=${t.id}`;
   if (n && VERIFY.includes(t.task_type)) return `/staff/verify/${n}?task=${t.id}`;
   if (n && CHANGES.includes(t.task_type)) return `/staff/bookings/${n}?tab=changes&task=${t.id}`;

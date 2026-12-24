@@ -14285,7 +14285,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a hot lead says why it is hot.
 - Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx
 - Test: supabase/tests/99_offer_claims.sql (REQ-1337 block); web/src/features/sales-leads/model.test.ts
-- Live check: sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where code = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)
+- Live check: sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where rule = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)
 - Done when: each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.
 
 ### REQ-1338 Every staff request notifies the right person (Dec 24 2026)

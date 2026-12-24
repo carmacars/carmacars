@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { meetingAct } from '@/server/actions/meetings';
 import { leadAct } from '@/server/actions/sales-leads';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { Card, t } from '@/features/admin/ui';
 import { TRANSFER_METHODS, type OwnerSteps } from './model';
 
@@ -42,7 +43,7 @@ export function OwnerLeadSteps({ lead, steps, portal = '/staff' }: { lead: strin
   const run = (step: string, mode: 'ask' | 'enter') => start(async () => {
     const p: Record<string, unknown> = { lead, step, mode };
     if (mode === 'enter') {
-      if (step !== 'transfer') p.at = f.at ? new Date(f.at).toISOString() : '';
+      if (step !== 'transfer') p.at = instantOfTorontoInput(f.at) ?? '';
       if (step === 'dropoff') p.place = f.place;
       if (step === 'transfer') p.method = f.method;
     }

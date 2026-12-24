@@ -10,12 +10,13 @@ export const NOISE = /ResizeObserver loop|skipTransition\(\) was called|^Script 
 export type HintDoc = { documentElement: { getAttributeNames(): string[] }; body: { getAttributeNames(): string[]; children: ArrayLike<object> } | null;
   querySelectorAll(sel: string): { length: number } };
 export const HYDRATION = /#4(18|23|25)\b/;
-export function hydrationHints(doc: HintDoc): string {
+/** tz and age (REQ-1302): the browser's time zone and the seconds since the page was asked for: a clock or zone read during render. */
+export function hydrationHints(doc: HintDoc, at?: { tz: string; age: number }): string {
   const ours = (el: object) => Object.keys(el).some((k) => k.startsWith('__react'));
   const name = (el: object) => { const e = el as { tagName?: string; id?: string }; return `${String(e.tagName ?? '?').toLowerCase()}${e.id ? `#${e.id}` : ''}`; };
   const foreign = doc.body ? Array.from(doc.body.children).filter((el) => !ours(el) && !/^(script|style|noscript|link|template)$/i.test(String((el as { tagName?: string }).tagName))).map(name) : [];
   return `hints html[${doc.documentElement.getAttributeNames().join(' ')}] body[${doc.body?.getAttributeNames().join(' ') ?? ''}] foreign[${foreign.slice(0, 8).join(' ')}]`
-    + ` font=${doc.querySelectorAll('font').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}`;
+    + ` font=${doc.querySelectorAll('font').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}${at ? ` tz=${at.tz} age=${at.age}s` : ''}`;
 }
 
 /** REQ-1059 (Dec 22): an error from another window (an iframe, or a script an extension or autofill puts in the page) is not

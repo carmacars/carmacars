@@ -261,7 +261,7 @@ def build():
               blurb='The partner portal, the partner agreement, statements and payouts.')
     g.task('Your partner portal')
     g.steps([
-        'Home shows your partner number, our commission and your cars. CarmaCars adds your cars once we agree which ones join.',
+        'Home shows your partner number, our commission and your cars. Add each car on your Partner desk with its plate or VIN and your price a day; we review it and tell you when it is listed.',
         'Vehicles and Bookings show each car and its rentals. There are no program fees, so there is no Invoices page.',
         'Statements and Payouts: a statement for each month and the payment of your share.',
     ])

@@ -75,5 +75,25 @@ for (const { rel, src } of tsx) {
   }
 }
 
+// REQ-1298: a stylesheet pop-up that keeps its opening transform ("both"/"forwards") holds its fixed children, so the Report a bug
+// copy inside it (features/bug-report) sat on top of Save. On a phone (motion-kit's sheet) that copy is in the flow, not fixed.
+for (const { rel, css: s } of css) if (rel !== 'styles/motion-kit.css') for (const r of rules(s)) {
+  if (/dialog/.test(r.sel) && /\[open\]/.test(r.sel) && /animation\s*:[^;]*\b(both|forwards)\b/.test(r.body)) bad('a pop-up that keeps its opening animation (use backwards)', `${rel}: ${r.sel.slice(0, 80)}`);
+}
+// REQ-1298: a server component cannot call a function or read a list exported by a 'use client' file (it gets a reference: Our claims
+// crashed on the first claim). Plain values live in a plain file beside it.
+const CLIENT = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/;
+for (const { rel, src } of tsx) {
+  if (CLIENT.test(src) || !/async function [A-Z]/.test(src)) continue;
+  for (const m of src.matchAll(/import\s+(?!type)(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*'(@\/|\.\.?\/)([^']+)'/g)) {
+    const at = m[2] === '@/' ? join(SRC, m[3]) : join(SRC, dirname(rel), m[2], m[3]);
+    const t = tsx.find((x) => join(SRC, x.rel) === `${at}.tsx`);
+    if (!t || !CLIENT.test(t.src)) continue;
+    for (const n of m[1].split(',').map((x) => x.trim().split(' as ')[0]).filter((x) => x && !x.startsWith('type '))) {
+      if ((/^[a-z]/.test(n) || new RegExp(`export const ${n}\\s*(:[^=]*)?=\\s*[\\[{'"\\d]`).test(t.src))) bad("a value from a 'use client' file used on the server", `${rel}: ${n} from ${t.rel}`);
+    }
+  }
+}
+
 if (problems.length) { console.error(problems.join('\n')); console.error(`ui-kit rules: ${problems.length} breaches (docs/style-guide.md, REQ-151)`); process.exit(1); }
 console.log(`ui-kit rules: ${css.length} sheets and ${tsx.length} pages follow the kit`);

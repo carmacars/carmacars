@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
-import { $, Badge, BookingLink, Card, Kv, PageHead, Table, t, d } from '@/features/admin/ui';
+import { $, Badge, BookingLink, Card, Kv, PageHead, Table, Tabs, t, d } from '@/features/admin/ui';
 import { InviteRecordButton, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
 import { PARTNER_FIELDS } from '@/features/supply/partner-fields';
@@ -22,16 +22,23 @@ type P = R & { id: string; owner_id: string; partner_number: string; business_na
   money?: { rentals: R[]; open_listed_cents: number; open_kickback_cents: number; open_payable_cents: number };
   /** REQ-220 (5820): the Protection Plan on this partner's cars */
   rentalcover_enabled?: boolean } & PortalDetail;
+const TABS = ['overview', 'cars', 'money', 'files'] as const;
 const pc = (bps: number) => `${bps / 100}%`;
 
 // One partner (migration 0046): the record, its cars and their commission, bookings, statements and payouts, the payout
 // account (Admins only), the partner agreement (portal or paper) and the portal sign-in.
-export async function PartnerView({ userId, base, id }: { userId: string; base: '/admin' | '/staff'; id: string }) {
+// REQ-1301: four tabs (it was one page of 19 cards): what needs a decision first, then the cars, the money and the files.
+export async function PartnerView({ userId, base, id, tab: asked }: { userId: string; base: '/admin' | '/staff'; id: string; tab?: string }) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const user = { id: userId };
   const p = await door<P | null>(user.id, 'ops_read', 'partner', { id });
   if (!p) notFound();
   const refresh = [`${base}/partners/${id}`, `${base}/partners`];
+  const tab = TABS.find((x) => x === asked) ?? 'overview';
+  const at = (x: string) => (x === 'overview' ? `${base}/partners/${id}` : `${base}/partners/${id}?tab=${x}`);
+  const toVerify = (p.policies ?? []).filter((x) => !x.verified).length;
+  const purchase = p.payout_basis === 'purchase';
+  const cards = (part: 'overview' | 'cars' | 'money' | 'files') => <PartnerPortalCards part={part} userId={userId} base={base} id={id} p={p} cars={p.cars} purchase={purchase} />;
   return (
     <>
       <PageHead kicker={<><Link prefetch={false} className="link" href={`${base}/partners`}>Partners</Link> · {p.partner_number}</>} title={<>{p.business_name} <Badge s={p.status} /></>}>
@@ -40,10 +47,12 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
         {base === '/admin' && <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/vehicles/new">Add a car</Link>}
         {base === '/admin' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/settings/partners/${id}`} data-testid="partner-crm-link">CRM link</Link>}
       </PageHead>
+      <Tabs label="Partner" current={at(tab)} items={[[at('overview'), 'Overview'], [at('cars'), 'Cars', p.cars.length], [at('money'), 'Money'], [at('files'), 'Files and insurance', toVerify]]} />
       <div className="adm-cols adm-cols--2">
+        {tab === 'overview' && <>{cards('overview')}
         <Card title="Partner" testId="partner-facts">
           <Kv rows={[['Contact', `${p.contact_name ?? ''}${p.email ? `, ${p.email}` : ''}${p.phone ? `, ${p.phone}` : ''}`], ['Legal name', p.legal_name ?? p.business_name],
-            [p.payout_basis === 'partner_rate' ? 'Kickback' : 'Commission', `${p.commission_effective_bps / 100}%${p.commission_bps == null ? ' (the default in Program settings)' : ''}`],
+            purchase ? ['How we pay', 'We buy each rental: no commission'] : [p.payout_basis === 'partner_rate' ? 'Kickback' : 'Commission', `${p.commission_effective_bps / 100}%${p.commission_bps == null ? ' (the default in Program settings)' : ''}`],
             ['Their insurance', `${p.insurance_company ?? 'Not on file'}${p.insurance_policy ? `, policy ${p.insurance_policy}` : ''}${p.insurance_expiry ? `, expires ${d(p.insurance_expiry)}` : ''}`],
             ['Agreement', <span key="a" data-testid="partner-agreement-status">{p.agreement_status === 'signed' ? `Signed ${p.agreement_method === 'paper' ? 'on paper' : 'in the portal'}${p.agreement_signed_at ? ` on ${d(p.agreement_signed_at)}` : ''}` : p.agreement_status === 'sent' ? 'Opened in the portal, not signed yet' : 'Not signed yet'}</span>]]} />
           {p.insurance_warning && <p className="alert alert--warn" role="note"><span>{p.insurance_warning}. Ask the partner for their current insurance.</span></p>}
@@ -58,8 +67,10 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
           {/* the stored files open for an Admin (/admin/documents); the staff route serves none of a partner's (it answered 404) */}
           {p.agreement_document_id && base === '/admin' && <p className="small"><Link prefetch={false} className="link" href={`${base}/documents/${p.agreement_document_id}`}>Open the signed agreement</Link></p>}
           {/* REQ-157: the partner's own rental agreement, e-signed by the renter with ours (the PDF filler of Company documents) */}
-          {base === '/admin' && <p className="small"><Link prefetch={false} className="link" href="/admin/company-documents#cdoc-partner_rental_agreement" data-testid="partner-rental-agreements">Their rental agreement to e-sign</Link>. <Link prefetch={false} className="link" href="/admin/send-to-sign" data-testid="partner-send-to-sign">Send any PDF to sign</Link></p>}
+          {base === '/admin' && <p className="small"><Link prefetch={false} className="link" href="/admin/company-documents#cdoc-partner_rental_agreement" data-testid="partner-rental-agreements">Their rental agreement to e-sign</Link></p>}
         </Card>
+        </>}
+        {tab === 'money' && <>
         <Card title="Pricing" testId="partner-pricing" aside={<Act ops action="partner_pricing_save" payload={{ id }} label="Edit pricing" testId="partner-pricing-edit" refresh={refresh} fields={[
             { name: 'discount_bps', label: 'Discount on their listed rates, for our base rate (empty: Program settings)', type: 'percent', value: p.discount_bps },
             { name: 'kickback_bps', label: 'Kickback to CarmaCars, of their listed rental (empty: Program settings)', type: 'percent', value: p.kickback_bps },
@@ -75,12 +86,6 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
             : <Kv rows={[['CarmaCars keeps', `${pc(p.commission_effective_bps)} of what the renter paid`], ['Partner is owed', `${pc(10000 - p.commission_effective_bps)} of what the renter paid`]]} />}
           <p className="small muted">Each car keeps its own listed rates (1 to 2 days, 3 or more, 7 or more, a day) and may have its own discount or kickback: Edit on its row. Our rates follow at once.</p>
         </Card>
-        {/* REQ-220 (5820): the Protection Plan (RentalCover) on this partner's cars; a car's own switch wins */}
-        <Card title="Protection Plan" testId="partner-rentalcover" aside={<Act ops action="rentalcover_switch_save" payload={{ partner_id: id }} label="Change" testId="partner-rentalcover-edit" refresh={refresh}
-            fields={[{ name: 'rentalcover_enabled', label: 'Offer the Protection Plan (RentalCover) on this partner\'s cars', type: 'bool', value: p.rentalcover_enabled !== false }]} />}>
-          <p className="small" data-testid="partner-rentalcover-state">{p.rentalcover_enabled !== false ? 'Offered on its cars worth less than the cap.' : 'Not offered, except on its cars marked insurance included.'}</p>
-          <p className="small muted">A car&apos;s own switch (Protection Plan on its row) wins over this. The value cap still applies.</p>
-        </Card>
         {p.payout_basis === 'partner_rate' && p.money && <Card title="Kickback and payable" testId="partner-money">
           <Kv rows={[['Not on a statement yet', `Listed rentals ${$(p.money.open_listed_cents)}, kickback receivable ${$(p.money.open_kickback_cents)}, payable to the partner ${$(p.money.open_payable_cents)}`]]} />
           <Table order="totals by booking, no date" rows={p.money.rentals} empty="No rentals yet." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <><Link prefetch={false} className="link" href={`${base}/bookings/${String(r.booking_number)}`}>{String(r.booking_number)}</Link><br /><span className="small muted">{String(r.vehicle)}</span></> },
@@ -91,7 +96,20 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
             { key: 'on_statement', label: 'Statement', render: (r) => (r.on_statement ? 'On a statement' : 'Next statement') + (r.markup_model ? ' · made on the old markup' : '') }]} />
           <p className="small muted">The partner&apos;s statement shows each rental at their listed rate, the kickback and the amount payable, never our price. Fees, kilometre overage and HST we charge are ours.</p>
         </Card>}
-        <PartnerPortalCards userId={userId} base={base} id={id} p={p} cars={p.cars} purchase={p.payout_basis === 'purchase'} />
+        {cards('money')}
+        <Card title="Statements and payouts">
+          <Table list="partner-statements" rows={p.statements} empty={p.payout_basis === 'purchase' ? 'No statements: this partner is paid the cost written on each booking.' : 'No statements yet. Partner statements are built with the owner statements each month.'} cols={[{ key: 'statement_number', label: 'Statement', render: (r) => <Link prefetch={false} className="link" href={`${base}/statements/${String(r.id)}`}>{String(r.statement_number ?? 'Draft')}</Link> },
+            { key: 'statement_month', label: 'Month', render: (r) => d(r.statement_month) }, { key: 'status', label: 'Status' }, { key: 'payout_cents', label: 'Payout', num: true, render: (r) => $(r.payout_cents) }]} />
+          <Table list="partner-payouts" rows={p.payouts} empty="No payouts yet." cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) }, { key: 'status', label: 'Status' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }]} />
+        </Card>
+        <Card title="Payout account (Admins only)" testId="partner-payout">
+          <Table order="the account in use first" rows={p.payout_accounts} empty="No payout account yet." cols={[{ key: 'method', label: 'Method', render: (r) => (r.method === 'e_transfer' ? `e-Transfer ${String(r.e_transfer_email ?? '')}` : `Bank ${String(r.institution_no ?? '')}-${String(r.transit_no ?? '')} ending ${String(r.account_last4 ?? '')}`) },
+            { key: 'account_holder', label: 'Holder' }, { key: 'verified_at', label: 'Verified', render: (r) => (r.verified_at ? t(r.verified_at) : <Act ops action="partner_payout_verify" payload={{ account_id: r.id }} label="Verify" refresh={refresh} fields={[{ name: 'method', label: 'How it was verified (a call to the number on file)', type: 'text', required: true }]} />) },
+            { key: 'is_current', label: 'In use', render: (r) => (r.is_current ? 'Yes' : 'No') }]} />
+          <PartnerPayoutForm partnerId={id} holder={p.legal_name ?? p.business_name} />
+        </Card>
+        </>}
+        {tab === 'cars' && <>
         <Card title={`Cars (${p.cars.length})`} testId="partner-cars">
           <Table order="cars by name" rows={p.cars} empty="No cars yet." cols={[{ key: 'name', label: 'Car', render: (r) => <><Link prefetch={false} className="link" href={`${base}/vehicles/${String(r.id)}`}>{String(r.name)}</Link>{r.year_approximate ? <span className="small muted"> · year {String(r.year)}, not confirmed</span> : null}{r.insurance_included ? <span className="small"> · insurance included</span> : null}{r.no_credit_card ? <span className="small"> · no credit card</span> : null}{!r.real_photos && r.base_cents != null ? <span className="small muted"> · stand-in photos</span> : null}</> },
             { key: 'base_cents', label: 'Listed a day (1-2, 3+, 7+)', num: true, render: (r) => (r.base_cents == null ? 'None' : `${$(r.base_cents)}, ${$(r.multi_day_cents)}, ${$(r.long_term_cents)}`) },
@@ -123,20 +141,19 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
               { name: 'passengers', label: 'Passengers', type: 'number', min: 1, max: 20, value: r.passengers },
               { name: 'active', label: 'On the site', type: 'bool', value: r.active }]} /> }]} />
         </Card>}
-        <Card title="Payout account (Admins only)" testId="partner-payout">
-          <Table order="the account in use first" rows={p.payout_accounts} empty="No payout account yet." cols={[{ key: 'method', label: 'Method', render: (r) => (r.method === 'e_transfer' ? `e-Transfer ${String(r.e_transfer_email ?? '')}` : `Bank ${String(r.institution_no ?? '')}-${String(r.transit_no ?? '')} ending ${String(r.account_last4 ?? '')}`) },
-            { key: 'account_holder', label: 'Holder' }, { key: 'verified_at', label: 'Verified', render: (r) => (r.verified_at ? t(r.verified_at) : <Act ops action="partner_payout_verify" payload={{ account_id: r.id }} label="Verify" refresh={refresh} fields={[{ name: 'method', label: 'How it was verified (a call to the number on file)', type: 'text', required: true }]} />) },
-            { key: 'is_current', label: 'In use', render: (r) => (r.is_current ? 'Yes' : 'No') }]} />
-          <PartnerPayoutForm partnerId={id} holder={p.legal_name ?? p.business_name} />
+        {cards('cars')}
+        {/* REQ-220 (5820): the Protection Plan (RentalCover) on this partner's cars; a car's own switch wins */}
+        <Card title="Protection Plan" testId="partner-rentalcover" aside={<Act ops action="rentalcover_switch_save" payload={{ partner_id: id }} label="Change" testId="partner-rentalcover-edit" refresh={refresh}
+            fields={[{ name: 'rentalcover_enabled', label: 'Offer the Protection Plan (RentalCover) on this partner\'s cars', type: 'bool', value: p.rentalcover_enabled !== false }]} />}>
+          <p className="small" data-testid="partner-rentalcover-state">{p.rentalcover_enabled !== false ? 'Offered on its cars worth less than the cap.' : 'Not offered, except on its cars marked insurance included.'}</p>
+          <p className="small muted">A car&apos;s own switch (Protection Plan on its row) wins over this. The value cap still applies.</p>
         </Card>
         <Card title="Bookings"><Table list="partner-bookings" rows={p.bookings} empty="No bookings yet." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
           { key: 'vehicle', label: 'Car' }, { key: 'pickup_at', label: 'Pickup', render: (r) => t(r.pickup_at) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }]} /></Card>
-        <Card title="Statements and payouts">
-          <Table list="partner-statements" rows={p.statements} empty={p.payout_basis === 'purchase' ? 'No statements: this partner is paid the cost written on each booking.' : 'No statements yet. Partner statements are built with the owner statements each month.'} cols={[{ key: 'statement_number', label: 'Statement', render: (r) => <Link prefetch={false} className="link" href={`${base}/statements/${String(r.id)}`}>{String(r.statement_number ?? 'Draft')}</Link> },
-            { key: 'statement_month', label: 'Month', render: (r) => d(r.statement_month) }, { key: 'status', label: 'Status' }, { key: 'payout_cents', label: 'Payout', num: true, render: (r) => $(r.payout_cents) }]} />
-          <Table list="partner-payouts" rows={p.payouts} empty="No payouts yet." cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) }, { key: 'status', label: 'Status' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }]} />
-        </Card>
+        </>}
+        {tab === 'files' && <>{cards('files')}
         <Card title="Documents"><Table list="partner-documents" rows={p.documents} empty="No documents." cols={[{ key: 'title', label: 'Title', render: (r) => base === '/admin' ? <Link prefetch={false} className="link" href={`${base}/documents/${String(r.id)}`}>{String(r.title ?? r.kind)}</Link> : String(r.title ?? r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>
+        </>}
       </div>
     </>
   );

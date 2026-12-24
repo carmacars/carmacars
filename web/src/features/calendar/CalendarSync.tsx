@@ -1,4 +1,5 @@
 'use client';
+import './calendar-sync.css';
 import Link from '@/components/Link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -116,18 +117,23 @@ function AddFeed({ car, onDone }: { car: CarRow; onDone: (msg: string) => void }
   );
 }
 
-function Car({ car, minutes, turo, bookingBase }: { car: CarRow; minutes: number; turo: TuroData; bookingBase: string }) {
+function Car({ car, minutes, turo, bookingBase, startOpen }: { car: CarRow; minutes: number; turo: TuroData; bookingBase: string; startOpen: boolean }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const done = (m: string) => { setMsg(m); router.refresh(); };
   const base = car.export.url;
+  // REQ-1300: one line a car, opened on a tap (every car open made one page of 118,000 px on a phone); a broken link opens itself
+  const broken = car.feeds.some((f) => f.enabled && f.status === 'error');
+  const [open, setOpen] = useState(startOpen || broken);
   return (
     <section className="pt-card adm-card cs-car" aria-labelledby={`car-${car.id}`} data-testid={`cs-car-${car.id}`}>
       <div className="cs-car__head">
-        <h2 className="d4" id={`car-${car.id}`}>{car.name}</h2>
-        <span className="small muted">{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · turnaround {hours(car.turnaround_minutes)}</span>
+        <h2 className="d4" id={`car-${car.id}`}><button type="button" className="cs-car__open" aria-expanded={open} onClick={() => setOpen(!open)} data-testid={`cs-open-${car.id}`}>{car.name}</button></h2>
+        <span className="small muted">{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · {broken ? <b className="adm-late">a link is not working</b> : car.feeds.length ? `${car.feeds.length} calendar link${car.feeds.length === 1 ? '' : 's'}` : 'no calendar link'}</span>
       </div>
+      {open && <>
+      <p className="small muted">Turnaround {hours(car.turnaround_minutes)}.</p>
       <TuroCar car={car} enabled={turo.enabled} bookingBase={bookingBase} onDone={done} />
       <div className="cs-cols">
         <div>
@@ -151,6 +157,7 @@ function Car({ car, minutes, turo, bookingBase }: { car: CarRow; minutes: number
             Make a new link</button>
         </div>
       </div>
+      </>}
       {msg && <p className="small" role="status" data-testid="cs-msg">{msg}</p>}
     </section>
   );
@@ -184,7 +191,7 @@ export function CalendarSync({ data, bookingBase }: { data: SyncData; bookingBas
       <div className="field cs-find"><label className="label" htmlFor="cs-q">Find a car</label>
         <input className="input" id="cs-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or plate" /></div>
       <CarBar rows={cars} />
-      <CarItems rows={cars}>{(c) => <Car key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} />}</CarItems>
+      <CarItems rows={cars}>{(c) => <Car key={`${c.id}-${cars.length === 1}`} startOpen={cars.length === 1} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} />}</CarItems>
       {!cars.length && <p className="adm-empty">No car matches.</p>}
     </div>
   );

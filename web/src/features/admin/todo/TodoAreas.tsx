@@ -13,10 +13,14 @@ export function TodoAreas({ sections: every }: { sections: AreaSection[] }) {
   // REQ-1356: with cars chosen, a line stays when one of its cars passes; the counts follow
   const refs = useMemo(() => every.flatMap((s) => s.lines.flatMap((l) => l.cars)), [every]);
   const { keeps } = useCarFilter(refs);
-  const sections = useMemo(() => { let n = 0; return every.map((s) => {
-    const lines = s.lines.filter((l) => { const from = n; n += l.cars.length; return l.cars.length ? l.cars.some((_, i) => keeps(from + i)) : keeps(-1); });
+  const sections = useMemo(() => every.map((s, at) => {
+    const before = every.slice(0, at).flatMap((x) => x.lines).reduce((n, l) => n + l.cars.length, 0);
+    const lines = s.lines.filter((l, i) => {
+      const from = s.lines.slice(0, i).reduce((n, x) => n + x.cars.length, before);
+      return l.cars.length ? l.cars.some((_, c) => keeps(from + c)) : keeps(-1);
+    });
     return lines.length === s.lines.length ? s : { ...s, lines, counts: { 1: 0, 2: 0, 3: 0, ...Object.fromEntries(([1, 2, 3] as const).map((w) => [w, lines.filter((l) => l.when === w).length])) } as Record<When, number> };
-  }); }, [every, keeps]);
+  }), [every, keeps]);
   const [when, setWhen] = useState<'all' | When>('all');
   const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(sections.filter((s) => s.open).map((s) => [s.area, true])));
   const total = (w: 'all' | When) => sections.reduce((n, s) => n + (w === 'all' ? s.lines.length : s.counts[w]), 0);

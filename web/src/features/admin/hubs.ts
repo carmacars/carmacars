@@ -48,7 +48,7 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
     { href: '/admin/sales-leads?tab=team', label: 'Sales team' }, { href: '/admin/lead-generators', label: 'Lead generators' }, { href: '/admin/call-flags', label: 'Call flags' }] },
   { key: 'vehicles', label: 'Vehicles', tabs: [
-    { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' },
+    { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/car-gaps', label: 'Missing details' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' },
     // R50 hotfix 2 (5144): ownership permits uploaded in bulk, each filed on its car
     { href: '/admin/ownership-documents', label: 'Registrations' }],
     actions: [{ href: '/admin/vehicles/new', label: 'Add a car' }, { href: '/admin/vehicles/bulk-rates', label: 'Rates for many cars' }, { href: '/admin/vehicles/samples', label: 'Retire or delete' }, { href: '/admin/vehicles/import-photos', label: 'Import photos from Drive' }] },
@@ -137,7 +137,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/sales-leads', label: 'All leads', fns: 'cs' }, { href: '/staff/sales-leads?mine=1', label: 'My leads', fns: 'cs' }, { href: '/staff/game-leads', label: 'Renter leads', fns: 'cs' }] },
   // REQ-1187 (Abbas cards Dec 18 2026): one Cars item for customer service (Listings, Check-in visits, Owners) and Fleet
   // (Listings, Maintenance and expenses, Owners); each sees only their tabs
-  { key: 'cars', label: 'Cars', tabs: [{ href: '/staff/listings', label: 'Listings', fns: 'cs fleet' }, { href: '/staff/owners', label: 'Owners', fns: 'cs fleet' },
+  { key: 'cars', label: 'Cars', tabs: [{ href: '/staff/listings', label: 'Listings', fns: 'cs fleet' }, { href: '/staff/car-gaps', label: 'Missing details', fns: 'fleet' }, { href: '/staff/owners', label: 'Owners', fns: 'cs fleet' },
     { href: '/staff/check-ins', label: 'Check-in visits', fns: 'cs' }, { href: '/staff/old-photos', label: 'Add old photos', fns: 'cs' },
     { href: '/staff/maintenance', label: 'Maintenance', fns: 'fleet' }, { href: '/staff/expenses', label: 'Expenses', fns: 'fleet' }, { href: '/staff/company-claims', label: 'Our claims', fns: 'fleet' },
     { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs fleet' }, { href: '/staff/owner-forms', label: 'Owner forms', fns: 'cs' }, { href: '/staff/government-forms', label: 'Government forms', fns: 'fleet' },

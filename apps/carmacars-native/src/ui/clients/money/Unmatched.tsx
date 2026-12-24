@@ -5,6 +5,7 @@ import { space, type } from '@/theme';
 import { Button, Card, Chip, Field, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import type { ClientComp, ClientCtx as ScreenCtx } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
+import { More } from './parts';
 
 // The monthly money sync and Unmatched payments of Finance (web features/finance/MoneySync.tsx, REQ-977, and Unmatched.tsx,
 // REQ-976, REQ-1064; REQ-1131: every website feature in the app): the same actions through the same door (ops_do).
@@ -77,8 +78,10 @@ function MatchOne({ r, ctx }: { r: Manual; ctx: ScreenCtx }) {
       <Button label="Match" size="sm" disabled={pending || !booking.trim()} onPress={() => match(false)} testID="um-match" />
       {warn ? <Notice tone="warn"><View style={{ gap: space.xs }}>{warn.map((w, i) => <Text key={i} style={type.body}>{`• ${w}`}</Text>)}
         <Button label="Match anyway" size="sm" disabled={pending} onPress={() => match(true)} /></View></Notice> : null}
-      <Field label="Not a renter's payment: what is it?" value={reason} onChangeText={setReason} />
-      <Button label="Set aside" variant="outline" size="sm" disabled={pending || reason.trim().length < 3} onPress={() => aside(false)} />
+      <More label="Not a renter's payment" testID={`um-aside-${r.id}`}>
+        <Field label="What it is" value={reason} onChangeText={setReason} />
+        <Button label="Set aside" variant="outline" size="sm" disabled={pending || reason.trim().length < 3} onPress={() => aside(false)} />
+      </More>
       <Said m={msg} />
     </View>
   );

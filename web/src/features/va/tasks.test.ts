@@ -19,6 +19,10 @@ test('an assistant: coverage and Protection Plan tasks open the identity and cov
   assert.equal(taskHref({ ...base, task_type: 'verify_renter', booking_number: 'CC-1042' }), '/staff/verify/CC-1042?task=t1');
 });
 
+test('an assistant: a booking request opens on the Send button of its review', () => {
+  assert.equal(taskHref({ ...base, task_type: 'booking_request', booking_number: 'CC-1042' }), '/staff/bookings/CC-1042?tab=review&task=t1#rv-send');
+});
+
 test('an assistant: the other kinds keep their screens', () => {
   assert.equal(taskHref({ ...base, task_type: 'collect_upfront' }), '/staff/money');
   assert.equal(taskHref({ ...base, task_type: 'opening_checks' }), '/staff/checks?kind=opening');

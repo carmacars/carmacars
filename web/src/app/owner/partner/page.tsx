@@ -13,8 +13,8 @@ import { requireOwner } from '@/server/owner/data';
 import { viewAs } from '@/server/view-as';
 import { PackageSignForm } from '@/features/signing/PackageSignForm';
 import { partnerSignBooking } from '@/server/actions/partner-portal';
-import { PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
-import { AgreementFileForm, AvailabilityWayForm, availabilityWords, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
+import { availabilityWords, blockNoteOf, lastBlockedDay, PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
+import { AgreementFileForm, AvailabilityWayForm, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Partner desk', path: '/owner/partner', noindex: true, description: 'Your cars and prices, availability, rules, insurance and agreements.' });
@@ -82,7 +82,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
             {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="adm-list">{/* order: days not free, by date */ d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(b.ends_at, false) : 'further notice'}{b.note ? ` (${b.note})` : ''}{b.mine ? '' : ', set by CarmaCars'}</span>
+                <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(lastBlockedDay(b.ends_at), false) : 'further notice'}{blockNoteOf(b)}{b.mine ? '' : ', set by CarmaCars'}</span>
                 {b.mine && !viewing && <UnblockButton id={b.id} />}</li>))}</ul>}
           </section>
         </section>
@@ -117,7 +117,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
               : <p>{availabilityWords(d.availability_method?.method)}</p>}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your VIN list</h2>
             {newestFirst(d.files.filter((f) => f.kind === 'vin_list'), 'created_at').map((f) => (
-              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VINs, sent {whenTo(f.created_at)}. {f.matched ?? 0} are cars on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VIN{f.vin_count === 1 ? '' : 's'}, sent {whenTo(f.created_at, false)}. {f.matched ?? 0} {f.matched === 1 ? 'is a car' : 'are cars'} on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
             {!viewing && <VinListForm />}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your rental agreements</h2>
             {newestFirst(d.files.filter((f) => f.kind === 'agreement'), 'created_at').map((f) => (

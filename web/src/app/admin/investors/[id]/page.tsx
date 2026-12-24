@@ -13,6 +13,7 @@ import { NameChangeCard } from '@/features/admin/NameChangeCard';
 import { nameChangesFor } from '@/server/self-profile';
 import { InvestmentCountersign, type CountersignRow } from '@/features/admin/LegalActions';
 import { Act } from '@/features/admin/Act';
+import { HOME, statementState } from '@/features/app-words/investor';
 import { BlendedSchedule, type BlendedPlan } from '@/features/investor/BlendedSchedule';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,7 @@ export default async function Investor({ params }: { params: Promise<{ id: strin
           <Act action="investment_repayment_set" payload={{ id: r.id, repayment: r.repayment === 'blended' ? 'monthly_return' : 'blended' }} label={r.repayment === 'blended' ? 'Use monthly Returns' : 'Use blended payments'}
             confirm="Change how this investment is repaid? Only before any Return is recorded on it." refresh={here} testId="investment-repayment" /></> }]} />
         {blended.length > 0 && <BlendedSchedule plans={blended} />}</Card>
-      <Card title="Returns"><Table list="investor-returns" rows={i.returns} empty="None." cols={[{ key: 'return_month', label: 'Month', render: (r) => monthOf(String(r.return_month)) }, { key: 'return_cents', label: 'Return', num: true, render: (r) => $(r.return_cents) }, { key: 'disposition', label: 'Paid or reinvested' }, { key: 'status', label: 'Status' }, { key: 'pdf', label: 'Statement', render: (r) => <a className="link" href={`/files/investor_statement/${String(r.id)}`}>PDF</a> }]} />
+      <Card title="Returns"><Table list="investor-returns" rows={i.returns} empty="None." cols={[{ key: 'return_month', label: 'Month', render: (r) => monthOf(String(r.return_month)) }, { key: 'return_cents', label: 'Return', num: true, render: (r) => $(r.return_cents) }, { key: 'disposition', label: 'Paid or reinvested', render: (r) => (r.disposition === 'reinvest' ? HOME.reinvested : HOME.paidMonthly) }, { key: 'status', label: 'Status', render: (r) => statementState({ status: String(r.status), disposition: String(r.disposition) }) }, { key: 'pdf', label: 'Statement', render: (r) => <a className="link" href={`/files/investor_statement/${String(r.id)}`}>PDF</a> }]} />
         <p className="small">Yearly summaries: {[...new Set(i.returns.map((r) => String(r.return_month).slice(0, 4)))].map((y) => <a key={y} className="link" href={`/files/investor_year/${id}:${y}`} data-testid="investor-year">{y} </a>)}</p></Card>
       <Card title="Documents and payouts"><Table list="investor-documents" rows={i.documents} empty="No documents." cols={[{ key: 'title', label: 'Document' }, { key: 'kind', label: 'Kind' }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} />
         <Table list="investor-payouts" rows={i.payouts} empty="No payouts." cols={[{ key: 'kind', label: 'Payout' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status' }, { key: 'paid_at', label: 'Paid', render: (r) => t(r.paid_at) }]} /></Card>

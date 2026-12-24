@@ -22,7 +22,7 @@ import { signCount } from '@/features/manual/SignPages';
 import { RemoteDuties, type SalesDuties } from '@/features/sales/RemoteDuties';
 import { opensToYou, type ClaimInfo } from '@/features/offers/claim';
 import { StaffDataHealthCard } from '@/features/admin/data-health/DataHealthCard';
-import { SalesDashboard } from '@/features/sales-leads/SalesDashboard';
+import { LeadFollowUps, LeadsNotOpen, SalesDashboard } from '@/features/sales-leads/SalesDashboard';
 import { SalesSteps } from '@/features/sales-leads/SalesSteps';
 import type { Dashboard } from '@/features/sales-leads/model';
 import { ClockCard } from '@/features/staff-clock/ClockCard';
@@ -96,7 +96,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
     ...waiting.filter((r) => r.sample).map((r): WaitingItem => ({ key: `r-${r.id}`, what: 'Sample car request', who: r.renter, detail: `${r.vehicle} · ${r.booking_number}`,
       since: sinceOf(r.waiting_minutes), href: `/staff/sales-leads/${r.lead_id ?? r.id}`, cta: 'Offer a real car', testId: `va-reply-${r.booking_number}` })),
     ...waiting.filter((r) => !r.sample).map((r): WaitingItem => ({ key: `r-${r.id}`, what: 'Booking request', who: <>{r.renter} <span className="muted">{r.returning ? 'returning' : 'new'}</span></>, detail: [`${r.vehicle} · ${r.booking_number}`, r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim && !r.claim.mine ? r.claim.text : null].filter(Boolean).join(' · '),
-      since: sinceOf(r.waiting_minutes), href: `/staff/bookings/${encodeURIComponent(r.booking_number)}`, cta: r.sales_waits || (r.claim && !r.claim.mine) ? 'Open' : 'Send an offer', testId: `va-reply-${r.booking_number}` })),
+      since: sinceOf(r.waiting_minutes), ...(r.sales_waits || (r.claim && !r.claim.mine) ? { href: `/staff/bookings/${encodeURIComponent(r.booking_number)}`, cta: 'Open' } : { href: `/staff/bookings/${encodeURIComponent(r.booking_number)}?tab=review#rv-send`, cta: 'Send an offer' }), testId: `va-reply-${r.booking_number}` })),
     ...all.filter((x) => REPLY[x.task_type]).map((x): WaitingItem => ({ key: x.id, what: REPLY[x.task_type]!.what, who: x.renter_first_name ?? x.title, detail: x.booking_number ?? undefined,
       since: x.created_at, href: taskHref(x), cta: REPLY[x.task_type]!.cta }))
   ].sort((a, b) => a.since.localeCompare(b.since)) : [];
@@ -110,6 +110,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
     && (!sp.only || (sp.only === 'overdue' ? r.overdue : sp.only === 'escalated' ? r.escalated : sp.only === 'today' ? day(r.due_at) === today : true))
     && (!sp.type || r.task_type === sp.type)
     && (!laneDef || laneOf(fn, r.task_type) === laneDef.key));
+  // REQ-1299: a long queue shows its first 20 tasks (84 tasks were 30 phone screens); Show all opens the rest
+  const listed = sp.show === 'all' ? rows : rows.slice(0, 20);
   const count = (b: string) => all.filter((r) => r.bucket === b).length;
   const dateWords = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(now));
   const needs = lanes.reduce((n, l) => n + l.count, 0);
@@ -127,8 +129,6 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       <TownhallCard userId={user.id} />
       {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} />
-      {/* r48 (3261): the staff member's discount, tier and free rental days */}
-      <MyRewardsCard userId={user.id} aal={aal} href="/staff/rewards" />
       <PortalHero testId="va-hero" titleId="va-title" kicker={<>{FN_LABEL[fn]} <span aria-hidden="true">/</span> {dateWords}, Toronto time</>} title="To do"
         lead={needs ? `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you${late ? `, ${late === 1 ? 'one lane is' : `${late} lanes are`} running late` : ''}. Start at Next up and work down.` : 'Your queue is clear. New work appears here by itself.'}
         stats={dg ? <>
@@ -146,17 +146,14 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
 
       {toSign > 0 && <p className="alert alert--warn" role="status" data-testid="va-to-sign"><span>You have {toSign === 1 ? 'a document' : `${toSign} documents`} to sign. <Link prefetch={false} className="link" href="/staff/sign">Read and sign</Link></span></p>}
 
-      <NextUp task={top?.first ?? null} lane={top} now={now} target={tm} userId={user.id} />
+      <NextUp task={top?.first ?? null} lane={top} now={now} target={tm} userId={user.id} waiting={replies.find((r) => r.cta !== 'Open') ?? null} />
+      {leadDash?.leads_open === false && <LeadsNotOpen />}
       <LaneBoard lanes={lanes} now={now} target={tm} />
       {/* r27 consolidation: Admin's Data health, this role's problem lines (fleet: car gaps; customer service: licences;
           Sales: stalled leads; finance: unmatched payments and deposits held). Shown only when something is open. */}
       <StaffDataHealthCard read={read} />
-      {/* REQ-677: the live visitor map and the visitor totals, anonymous, for every staff function */}
-      <VisitorPulse />
 
-      {duties?.mode === 'remote' && <RemoteDuties d={duties} own />}
-      {leadDash && <SalesDashboard d={leadDash} base="/staff/sales-leads" />}
-      {leadDash && <SalesSteps />}
+      <LeadFollowUps rows={leadDash?.follow_ups} base="/staff/sales-leads" />
 
       <div className="va-cols">
         {talk && <ReplyBoard items={replies.slice(0, 8)} now={now} target={tm} more={replies.length > 8 ? <p className="small"><Link prefetch={false} className="link" href="/staff/requests">See all {replies.length}</Link></p> : null} />}
@@ -209,6 +206,15 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
         </section>
       </div>
 
+      {duties?.mode === 'remote' && <RemoteDuties d={duties} own />}
+      {leadDash && leadDash.leads_open !== false && <SalesDashboard d={leadDash} base="/staff/sales-leads" />}
+      {leadDash && leadDash.leads_open !== false && <SalesSteps />}
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous, for every staff function */}
+      <VisitorPulse />
+
+      {/* r48 (3261): the staff member's discount, tier and free rental days */}
+      <MyRewardsCard userId={user.id} aal={aal} href="/staff/rewards" />
+
       <section className="va-section" aria-labelledby="va-all-h">
         <div className="va-section__head"><h2 className="va-section__title" id="va-all-h">Every open task</h2>
           <p className="va-section__note">{all.length} open, most urgent first. Open a task to do it, or take one nobody has yet.</p></div>
@@ -216,7 +222,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
         <ListFilters id="staff-queue" base="/staff" sp={sp.tab === 'all' ? { ...sp, tab: undefined } : sp}
           chips={{ name: 'tab', label: 'Whose', options: [['', `All (${all.length})`], ['mine', `Mine (${count('mine')})`], ['unassigned', `Unassigned (${count('unassigned')})`], ['waiting', `Waiting (${count('waiting')})`]] }}
           kept={['only', 'type']} />
-        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" carOf={(r) => r.id} caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
+        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" carOf={(r) => r.id} caption="Open tasks" rows={listed as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
           { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{r.priority}</Badge> },
           { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{r.title}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
           { key: 'record', label: 'Record', render: (r) => r.booking_number ?? r.plate ?? r.vehicle_name ?? '' },
@@ -226,6 +232,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
           { key: 'procedure_no', label: 'Procedure', render: (r) => r.procedure_no ? `P${r.procedure_no}` : '' },
           { key: 'act', label: 'Actions', render: (r) => <span className="adm-actions"><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/tasks/${r.id}`}>Sheet</Link>
             {r.assigned_to !== user.id && <Act action="task_take" payload={{ id: r.id }} label="Take it" refresh={['/staff']} />}</span> }]} />
+        {rows.length > listed.length && <p><Link prefetch={false} scroll={false} className="btn btn--ghost btn--sm" href={`/staff?${new URLSearchParams([...Object.entries(sp).filter((e): e is [string, string] => !!e[1]), ['show', 'all']]).toString()}`} data-testid="queue-all">Show all {rows.length} tasks</Link></p>}
       </section>
       <Keys items={[['/', fn === 'sales' ? 'find a car' : 'find a renter'], ['g t', 'To do'], ...(talk ? [['g r', 'Requests'] as [string, string]] : []), ['g c', 'Calendar']]} />
     </div>

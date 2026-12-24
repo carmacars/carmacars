@@ -3,6 +3,7 @@ import { page } from '@/server/admin/api';
 import { tabOf } from '@/features/admin/hubs';
 import { PageHead, Tabs } from '@/features/admin/ui';
 import Link from '@/components/Link';
+import { torontoToday } from '@/lib/dates';
 import { SupplierQuoteForm } from '@/features/sourcing/SupplierQuoteForm';
 import { AddItem, QuoteCompare, QuoteEmails, Offered, Suppliers } from '@/features/sourcing/SupplierQuotes';
 import type { Board, QuoteEmail } from '@/features/sourcing/quote';
@@ -30,7 +31,7 @@ export default async function SupplierQuotesPage({ searchParams }: { searchParam
     {tab === 'suppliers' && <Suppliers b={b} />}
     {tab === 'add' && <>
       {!email && !quote && <QuoteEmails rows={mails} />}
-      <SupplierQuoteForm key={`${sp.quote ?? ''}${sp.email ?? ''}`} quote={quote} item={uuid(sp.item)} email={mail ? { id: mail.id, body: mail.body ?? '', from: mail.from, supplier_id: mail.supplier_id } : null}
+      <SupplierQuoteForm day={torontoToday()} key={`${sp.quote ?? ''}${sp.email ?? ''}`} quote={quote} item={uuid(sp.item)} email={mail ? { id: mail.id, body: mail.body ?? '', from: mail.from, supplier_id: mail.supplier_id } : null}
         ctx={{ items: b.items.filter((i) => !i.closed || i.id === quote?.item_id).map((i) => ({ id: i.id, title: i.title })), suppliers: b.suppliers.map(({ id, name, platform, alipay, credit_card, other_payment }) => ({ id, name, platform, alipay, credit_card, other_payment })) }} />
     </>}
   </>);

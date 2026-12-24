@@ -14,13 +14,15 @@ export type MissingRow = { booking_id: string; booking_number: string; kind: 'pi
 // add the photos and readings there; an Admin and Fleet see every one and give it to a field staff member.
 export async function MissingHandovers({ userId, aal, mode, base }: { userId: string; aal?: 'aal1' | 'aal2' | null; mode: 'admin' | 'fleet' | 'field'; base: '/admin' | '/staff' }) {
   const rows = await door<MissingRow[]>(userId, 'ops_read', 'handover_missing', {}, aal).catch(() => [] as MissingRow[]);
+  // REQ-1300: an empty card took the top of the field person's Today; Add old photos stays in the links at its end
+  if (mode === 'field' && !rows.length) return null;
   const assign = mode !== 'field';
   const staff = assign ? (await door<{ staff: Array<{ id: string; name: string }> }>(userId, 'ops_read', 'field_staff', {}, aal).catch(() => ({ staff: [] }))).staff : [];
   const word = (k: MissingRow['kind']) => (k === 'pickup' ? 'Check-in' : 'Check-out');
   return (
     <Card title={`Missing check-in and check-out (${rows.length})`} testId="missing-handovers">
       <p className="small muted">{mode === 'field' ? 'Past rentals you handled or were given: add the photos, the odometer and the fuel of each.' : 'Past rentals with no photos and readings for their check-in or check-out. Give each to a field staff member, or add them yourself.'}</p>
-      {rows.length ? <><CarBar rows={rows} /><ul className="adm-list">{<CarItems rows={newestFirst(rows, 'at')}>{(r) => {
+      {rows.length ? <><CarBar rows={rows} /><ul className="adm-list">{<CarItems rows={newestFirst(rows, 'at')} fold={5} foldId="missing-more">{(r) => {
         const href = mode === 'field' ? `/staff/field/jobs/{job}` : `${base}/bookings/${encodeURIComponent(r.booking_number)}/handover/{job}`;
         return (
           <li key={`${r.kind}-${r.booking_id}`} data-testid={`missing-${r.kind}-${r.booking_number}`}>

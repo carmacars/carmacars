@@ -11,10 +11,10 @@ import { fillRead, missing, quoteAccepted, quoteFields, quotePayload, readAnswer
 // it is confirmed in the comparison. The app draws the same form (carmacars-native, clients/claims/SupplierQuoteForm.tsx).
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
 
-export function SupplierQuoteForm({ ctx, quote = null, item = null, email = null }: { ctx: FormCtx; quote?: Quote | null; item?: string | null; email?: { id: string; body: string; from: string; supplier_id: string | null } | null }) {
+export function SupplierQuoteForm({ ctx, day, quote = null, item = null, email = null }: { ctx: FormCtx; /** today, read by the page: the first picture is the same on the server and in the browser */ day: string; quote?: Quote | null; item?: string | null; email?: { id: string; body: string; from: string; supplier_id: string | null } | null }) {
   const router = useRouter();
   const idp = useId().replace(/:/g, '');
-  const first = email ? readQuote(email.body, { today: today(), suppliers: ctx.suppliers }) : null;
+  const first = email ? readQuote(email.body, { today: day, suppliers: ctx.suppliers }) : null;
   const [text, setText] = useState(email?.body ?? '');
   const [vals, setVals] = useState<Vals>(() => {
     const v = startVals(quote, item);

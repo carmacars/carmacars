@@ -181,6 +181,11 @@ create table app.lead_hot (
 alter table app.lead_hot enable row level security;
 create policy admin_all on app.lead_hot to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on app.lead_hot from public, anon, authenticated;
+-- when app.job_lead_hot last ran: a lead turned hot if it was not hot at that look, however long ago the look was
+create table app.lead_hot_run (id boolean primary key default true check (id), ran_at timestamptz not null);
+alter table app.lead_hot_run enable row level security;
+create policy admin_all on app.lead_hot_run to authenticated using (app.is_admin()) with check (app.is_admin());
+revoke all on app.lead_hot_run from public, anon, authenticated;
 
 -- on shift, for a lead alert: in the portal in the last minutes (the "on duty" of the alert rules), clocked in, or inside the Sales hours they set
 create function app.lead_on_shift(p_user uuid, p_now timestamptz default now()) returns boolean
@@ -227,7 +232,9 @@ declare
 begin
   -- customer service or Fleet are on a call with them right now
   if exists (select 1 from lead_holds h where h.lead_id = l.id and h.expires_at > p_now) then return '{"wait": true}'; end if;
-  if v_holder is not null and app.sl_may(v_holder) and not app.staff_is_test(v_holder) and app.lead_on_shift(v_holder, p_now) then
+  if v_holder is not null and app.sl_may(v_holder) and not app.staff_is_test(v_holder) and app.lead_on_shift(v_holder, p_now)
+     -- the alert itself would leave them out (app.staff_alert_users): then the others hear it, so somebody always does
+     and exists (select 1 from app.staff_alert_users('lead_hot', jsonb_build_object('to', jsonb_build_array(v_holder), 'lead_id', l.id))) then
     return jsonb_build_object('to', array[v_holder], 'who', 'holder');
   end if;
   -- a lead somebody claimed, or an Admin gave to one person, cannot be taken by the others: only an Admin can move it
@@ -251,7 +258,10 @@ create function app.job_lead_hot(p_now timestamptz default now()) returns intege
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   s sales_lead_settings := app.sl_settings();
-  v_gap timestamptz := p_now - interval '3 minutes';   -- a page reload is not a new visit
+  -- a page reload is not a new visit. Counted from the last run: after the job stood still, a lead that was hot then is not new
+  v_gap timestamptz := least(p_now, (select x.ran_at from app.lead_hot_run x)) - interval '3 minutes';
+  v_open boolean := app.r49_business_hours(p_now);
+  v_heats integer[];
   v_ids uuid[];
   v_sigs text[];
   v_whys text[];
@@ -261,17 +271,20 @@ declare
   n integer := 0;
 begin
   select coalesce(array_agg(h.lead_id), '{}'), coalesce(array_agg((select string_agg((x ->> 'code') || coalesce(substring(x ->> 'label' from ': .*$'), ''), ',' order by x ->> 'code') from jsonb_array_elements(h.reasons) x)), '{}'),
-         coalesce(array_agg((select string_agg(x ->> 'label', '. ' order by i) from jsonb_array_elements(h.reasons) with ordinality t(x, i) where i <= 3)), '{}')
-    into v_ids, v_sigs, v_whys from app.lead_heat(null, p_now) h where h.hot;
+         coalesce(array_agg((select string_agg(x ->> 'label', '. ' order by i) from jsonb_array_elements(h.reasons) with ordinality t(x, i) where i <= 3)), '{}'), coalesce(array_agg(h.heat), '{}')
+    into v_ids, v_sigs, v_whys, v_heats from app.lead_heat(null, p_now) h where h.hot;
   v_changed := exists (select 1 from unnest(v_ids, v_sigs) w(id, sig) left join app.lead_hot k on k.lead_id = w.id where k.sig is distinct from w.sig)
             or exists (select 1 from app.lead_hot k where k.sig <> '' and k.lead_id <> all (v_ids));
   insert into app.lead_hot as k (lead_id, hot_at, seen_at, due, sig) select w.id, p_now, p_now, true, w.sig from unnest(v_ids, v_sigs) w(id, sig)
   on conflict (lead_id) do update set seen_at = p_now, sig = excluded.sig,
     hot_at = case when k.seen_at < v_gap then p_now else k.hot_at end,
     due = case when k.seen_at < v_gap then coalesce(k.alerted_at <= p_now - make_interval(mins => s.hot_alert_minutes), true) else k.due end;
+  insert into app.lead_hot_run (ran_at) values (p_now) on conflict (id) do update set ran_at = excluded.ran_at;
   update app.lead_hot k set sig = '' where k.sig <> '' and k.lead_id <> all (v_ids);
   if v_changed then perform app.live_add(array['staff:leads']); end if;
-  for r in select l as l, k.hot_at, v_whys[array_position(v_ids, l.id)] why from app.lead_hot k join leads l on l.id = k.lead_id where k.due and k.seen_at = p_now and app.sl_listed(l) order by k.hot_at loop
+  for r in select l as l, k.hot_at, v_whys[array_position(v_ids, l.id)] why from app.lead_hot k join leads l on l.id = k.lead_id where k.due and k.seen_at = p_now and app.sl_listed(l)
+              -- hot only for its pickup day (under the "now" band): many turn hot at midnight, so they stay due until business hours
+              and (v_open or v_heats[array_position(v_ids, l.id)] >= 300) order by k.hot_at loop
     exit when n >= 20;   -- the rest in the next minute
     v_to := app.lead_hot_to(r.l, p_now);
     continue when v_to ? 'wait';
@@ -289,7 +302,7 @@ end $$;
 
 -- the people were chosen when the lead turned hot; here only who is told already is left out, after the notices of the same minute were made
 select pg_temp.patch_fn('app.staff_alert_users(text, jsonb)', $o$begin
-  return query$o$, $n$begin
+  if p_rule = 'staff_request' then$o$, $n$begin
   if p_rule = 'lead_hot' then
     return query select u.id, case when app.user_is_admin(u.id) then 'staff_admin' else 'staff_va_' || coalesce(sp.va_function::text, 'sales') end
                    from users u left join staff_profiles sp on sp.user_id = u.id
@@ -297,7 +310,7 @@ select pg_temp.patch_fn('app.staff_alert_users(text, jsonb)', $o$begin
                     and not app.staff_is_test(u.id) and app.staff_leads_ok(u.id) and not app.lead_told(u.id, (p ->> 'lead_id')::uuid);
     return;
   end if;
-  return query$n$);
+  if p_rule = 'staff_request' then$n$);
 -- and the other way round: "Hot visitor" does not repeat the "Hot lead" the same person got a moment ago about the same customer
 select pg_temp.patch_fn('app.lead_alert_users(text, jsonb)', $o$             else x.audience = 'staff_admin' or x.user_id = v_holder or app.user_va_has(x.user_id, 'cs', 'fleet', 'finance') or not app.user_va_has(x.user_id, 'sales') end;$o$,
 $n$             else x.audience = 'staff_admin' or x.user_id = v_holder or app.user_va_has(x.user_id, 'cs', 'fleet', 'finance') or not app.user_va_has(x.user_id, 'sales') end)
