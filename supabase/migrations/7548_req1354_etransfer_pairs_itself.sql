@@ -11,7 +11,7 @@
 --   4. One e-Transfer is recorded once: a payment already recorded by hand settles its notice, Confirm received records nothing
 --      a second time, and a hand payment is refused when that e-Transfer is already on a booking.
 --   5. An e-Transfer payment with no bank email behind it after a day raises one Admin To do; a voided one goes back on the list.
--- SCHEMA_MARKER 7548.
+-- 7550 fills recorded_payment_ids for the older receipts and starts the job. SCHEMA_MARKER 7548.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -38,10 +38,6 @@ comment on column etransfer_receipts.recorded_payment_ids is '7548 (REQ-1354): t
 alter table etransfer_receipts drop constraint etransfer_receipts_check1;
 alter table etransfer_receipts add constraint etransfer_receipts_check1
   check (status not in ('matched', 'recorded') or (booking_id is not null and (report_id is not null or (status = 'recorded' and recorded_payment_ids <> '{}'))));
-update etransfer_receipts r set recorded_payment_ids = e.payment_ids
-  from etransfer_reports e where e.id = r.report_id and r.status = 'recorded' and e.payment_ids <> '{}'
-   and not exists (select 1 from etransfer_receipts x where x.report_id = r.report_id and x.status = 'recorded' and x.id <> r.id
-                     and (x.id = e.receipt_id or (r.id <> e.receipt_id and x.created_at < r.created_at)));
 
 -- ================================================================ 2. small readers
 -- the bank reference inside a payment's reference: "CA1x (deposit)", "CA1x (part 2)" and "CA1x (credit from CC-1)" are CA1x
@@ -621,9 +617,4 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;
-  if not exists (select 1 from pg_extension where extname = 'pg_cron') then
-    raise warning 'pg_cron is not in this database: the e-Transfer pairing job is not scheduled';
-    return;
-  end if;
-  perform cron.schedule('carmacars-etransfer-pair', '* * * * *', $q$select app.job_etransfer_pair()$q$);
 end $$;
