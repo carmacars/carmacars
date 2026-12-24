@@ -11457,7 +11457,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select 'warn-8eb031e2' = 'warn-8eb031e2' and not exists (select 1 from staff_profiles where user_id = '8eb031e2-4995-4a9c-8af0-55d3b72ecc98' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
 - Live check: sql select 'acad-8eb031e2' = 'acad-8eb031e2' and jsonb_array_length(app.academy_required('8eb031e2-4995-4a9c-8af0-55d3b72ecc98')) = 0
 - Live check: sql select 'agr-8eb031e2' = 'agr-8eb031e2' and not app.agreement_locked('8eb031e2-4995-4a9c-8af0-55d3b72ecc98')
-- Live check: owner Admin > Team > Staff and roles: end the access of each of the 12 inactive accounts of the Dec 12 list; in WhatsApp (Team group > Group info) remove the 5 members with no portal account
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: done
