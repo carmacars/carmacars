@@ -91,7 +91,7 @@ export const HOME = {
   blended: 'Blended payments',
   deckEyebrow: 'For investors',
   deckTitle: 'The CarmaCars investor deck',
-  deckOption1: 'Option 1: interest, paid monthly',
+  deckOption1: 'Option 1: fixed, paid monthly after 6 months',
   deckOption2: 'Option 2: profit share (not open yet)',
   deckRange: (low: number, high: number) => `${low} to ${high}%`,
   deckNotice: 'Offered only to eligible investors under a prospectus exemption. Final terms are set in the signed agreement.',

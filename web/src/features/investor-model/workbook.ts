@@ -121,7 +121,7 @@ export function calculator(wb: Workbook, b: Pick<InvestorBook, 'amount' | 'start
   ic.merge('F4:J4').put('F4', 'Terms in brief', { bold: true, color: WHITE, bg: BLACK, size: 11 });
   for (const c of 'GHIJ') ic.style(`${c}4`, { bg: BLACK });
   // r35: the terms of the 2026 deck (features/deck/pitch.ts)
-  [`Option 1: ${RAISE.option1.lowPct} to ${RAISE.option1.highPct}% a year, paid monthly,`, 'simple interest.', `Option 2: ${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the`,
+  [`Option 1: ${RAISE.option1.lowPct} to ${RAISE.option1.highPct}% a year, fixed,`, 'simple interest, paid monthly.', `Option 2: ${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the`,
     'cars this money puts on the road. Not open yet.', 'Lockup above: the first months, when nothing', 'is earned.', 'Choose Yes above to see the returns reinvested.',
     ...(b.company ? [`Invested with ${b.company}.`] : []), 'Final terms are set in the signed agreement.']
     .forEach((n, i) => ic.merge(`F${5 + i}:J${5 + i}`).put(`F${5 + i}`, n, { size: 9 }));
