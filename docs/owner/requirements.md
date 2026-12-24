@@ -14149,7 +14149,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts
 - Done when: on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.
 ### REQ-1289 Turning a request into an offer is smooth and clear (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 21:13 UTC (Abbas)
 - Owner: "It seems like it’s still not clear enough that you can turn requests into offers for customers. Please make sure that process is very smooth and clear."
 - Found: the same day, CC-10985: sending the offer changed the total from $490.09 to $440.71 with nothing shown, charged the only driver an additional driver fee (the licence reader had moved them from main driver) and emailed them that they added themselves. CC-10981: the connector could not set the agreed price on the request, so a second offer was made (CC-10984) and the request stayed open. CC-10974 stayed open after the renter asked to drop it.
@@ -14157,6 +14157,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7422_req1289_request_to_offer.sql; supabase/migrations/7437_req1289_request_guide_again.sql; supabase/migrations/7440_req1289_request_guide_current.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts
 - Done when: on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.
+- Checked: Dec 24 2026, live connector previews showed the other open offer and took an agreed price (nothing sent); the button and review screen looked at on the train4z77 release build at 375 and 1440.
+- Live check: code web/src/features/bookings-now/RequestsQueue.tsx has "Turn into offer"
+- Live check: code web/src/features/admin/BookingReview.tsx has "Turn this request into an offer"
+- Live check: sql select to_regprocedure('app.send_checks(uuid)') is not null
 
 ### REQ-1294 A partner car with no daily price never shows a made-up one (Dec 24 2026)
 - Status: done
