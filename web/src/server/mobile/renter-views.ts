@@ -4,12 +4,13 @@ import { money } from '@/lib/format';
 import { photoUrl } from '@/lib/photo';
 import { getFleet, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
+import { renterStep } from '@/server/portal/next-step';
 import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, nextStep, progress } from '@/features/portal/status';
 import { nextAction, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
 import { stageMilestones } from '@/features/portal/stage-hints';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
-import { signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
+import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
 import { mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
 import { carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { placeText, priceLabel } from '@/features/portal/Blocks';
@@ -103,7 +104,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
   const photo = (b: BookingSummary) => tripPhoto(photos, b, cover(b.slug));
   const { current, upcoming, past, nearest } = group(list);
   const full = nearest ? await findBooking(user, nearest.booking_number) : null;
-  const step = full ? nextStep(full) : null;
+  const step = full ? await renterStep(full, user.id) : null;
   const balance = full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
     ? Number(((await rpc('renter_balance', { p_booking: full.id, p_by: user.id }, SR).catch(() => null)) as unknown as { balance_cents?: number } | null)?.balance_cents ?? 0) : 0;
   const lic = full && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) ? await licenceState(full.id, user.id) : null;
@@ -177,13 +178,14 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const links = b.agreement && b.drivers.some((d) => d.role === 'additional') ? await bookingDriverLinks(b.id, user.id) : [];
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
-  const step = nextStep(b);
+  const step = await renterStep(b, user.id);
   const balance = open(['confirmed', 'on_rent', 'returned']) ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
   const balanceDue = balance && balance.balance_cents > 0 ? balance.balance_cents : 0;
   const depOwed = b.status === 'on_rent' && b.booking_type !== 'owner' ? ((await rpc('server_my_deposit_pending', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { pending: boolean; amount_cents?: number } | null) : null;
-  const cardState = open(['confirmed', 'on_rent', 'returned']) && b.booking_type !== 'owner' ? await cardPayments() : null;
+  const depositAlone = b.status === 'pending_payment' && depositOnly(signPayOf(b));   // REQ-1313, as on the site
+  const cardState = (depositAlone || open(['confirmed', 'on_rent', 'returned'])) && b.booking_type !== 'owner' ? await cardPayments() : null;
   const cardOff = !!cardState && !cardOn(cardState);
-  const etDep = cardOff && open(['confirmed', 'on_rent']) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
+  const etDep = cardOff && (depositAlone || open(['confirmed', 'on_rent'])) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   const showEtDep = !!etDep && ((etDep.deposit_method === 'e_transfer' && etDep.deposit_cents > 0) || !!etDep.open);
   const licMissing = open(['requested', 'offered', 'pending_payment']) ? renterMissing(await licenceState(b.id, user.id)) : null;
   const rd = await renterDetails(b, user.id);

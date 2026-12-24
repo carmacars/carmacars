@@ -1,6 +1,6 @@
 import type { NextStep, Progress } from './status.ts';
 import type { BookingSummary } from './types.ts';
-import { renterNow, type RenterNow } from './now.ts';
+import { renterNow, sentence, type RenterNow } from './now.ts';
 import { NEED_STATUS, needHref, orderNeeds, type StillNeeded } from './still-needed.ts';
 import type { QuickLink } from './quick-links.ts';
 import { span } from '../../components/portal-ui/time.ts';
@@ -74,7 +74,7 @@ export function nextAction(b: BookingSummary, step: NextStep, opts: {
       ...base,
       kicker: `${DO_NEXT} · ${b.booking_number}`,
       headline: need.status === 'rejected' ? `Send your ${String(need.label ?? 'document').toLowerCase()} again` : (need.label ?? 'Send what is still needed'),
-      detail: need.reason ? `${need.reason}.${when}` : `${act} takes a minute.${when}`,
+      detail: need.reason ? `${sentence(need.reason)}${when}` : `${act} takes a minute.${when}`,
       urgent: true,
       actions: [{ key: 'need', label: act, href: needHref(b.booking_number, need.action.path), primary: true, testId: 'now-need' },
         ...base.actions.map((a) => ({ ...a, primary: false }))]
