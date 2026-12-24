@@ -1,5 +1,5 @@
 import { Circle, HStack, Image, Link, RoundedRectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { background, containerBackground, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { background, containerBackground, fixedSize, font, foregroundStyle, frame, layoutPriority, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { GlanceBoard, GlanceNext, GlanceStat } from '@/shared';
 import type { GlanceProps } from './props';
@@ -169,7 +169,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment) => {
             <Link destination={link(b.chart.path)}>
               <VStack alignment="trailing" spacing={6}>
                 <HStack spacing={5}>
-                  <Text modifiers={[font({ size: 11 }), foregroundStyle(DIM), lineLimit(1)]}>{b.chart.label}</Text>
+                  <Text modifiers={[font({ size: 11 }), foregroundStyle(DIM), lineLimit(1), fixedSize({ horizontal: true, vertical: false })]}>{b.chart.label}</Text>
                   <Text modifiers={[font({ size: 15, weight: 'bold', design: 'rounded' }), foregroundStyle(TONE.green), lineLimit(1), monospacedDigit()]}>{b.chart.value}</Text>
                 </HStack>
                 <Bars h={44} />
