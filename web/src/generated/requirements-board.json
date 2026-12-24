@@ -11638,5 +11638,15 @@
   "done_when": "on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.",
   "reason": "migrations/7422_req1289_request_to_offer.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts",
   "test": "supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1294",
+  "title": "A partner car with no daily price never shows a made-up one (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 01:21 UTC (Abbas)",
+  "done_when": "on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.",
+  "reason": "migrations/7439_req1294_no_price_no_listing.sql",
+  "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1294)"
  }
 ]
