@@ -129,7 +129,7 @@ Next free migration: 7435. Next free REQ: 1293.
 
 ## THIS BLOCK IS CURRENT (Dec 24 02:10Z)
 
-7436: zvypsa (REQ-1219, toll lines with no return statement). 7437: cop6cn (REQ-1289, publish the guide chapter again). Still claimed: 7435/REQ-1293 b8a0q5. Live through 4z73; 1e9dek's 7425, 7426 are in 4z74. Next free migration: 7438. Next free REQ: 1294.
+7436: zvypsa (REQ-1219, toll lines with no return statement). 7437: cop6cn (REQ-1289, publish the guide chapter again). 7438: uhma6p (REQ-1291 temporary licence hotfix). Still claimed: 7435/REQ-1293 b8a0q5. Live through 4z73; 1e9dek's 7425, 7426 are in 4z74. Next free migration: 7439. Next free REQ: 1294.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
