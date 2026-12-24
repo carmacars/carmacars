@@ -1,1 +1,2 @@
 23:45:56 Simulator up, load 321
+23:49:27 app installed
