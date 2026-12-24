@@ -217,13 +217,13 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
           kept={['only', 'type']} />
         <Table<Task & Record<string, unknown>> testId="queue" caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
           { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{r.priority}</Badge> },
-          { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{r.title}</Link>{r.escalated ? <span className="ad-flag ad-flag--red">escalated</span> : null}</> },
+          { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{r.title}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
           { key: 'record', label: 'Record', render: (r) => r.booking_number ?? r.plate ?? r.vehicle_name ?? '' },
-          { key: 'due_at', label: 'Due', render: (r) => <span className={r.overdue ? 'ad-late' : undefined}>{t(r.due_at)}</span> },
+          { key: 'due_at', label: 'Due', render: (r) => <span className={r.overdue ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
           { key: 'created_at', label: 'Waiting', render: (r) => <WaitTimer since={r.created_at} now={now} /> },
           { key: 'assignee_name', label: 'Assigned to', render: (r) => r.assigned_to === user.id ? 'me' : (r.assignee_name ?? '') },
           { key: 'procedure_no', label: 'Procedure', render: (r) => r.procedure_no ? `P${r.procedure_no}` : '' },
-          { key: 'act', label: 'Actions', render: (r) => <span className="ad-actions"><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/tasks/${r.id}`}>Sheet</Link>
+          { key: 'act', label: 'Actions', render: (r) => <span className="adm-actions"><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/tasks/${r.id}`}>Sheet</Link>
             {r.assigned_to !== user.id && <Act action="task_take" payload={{ id: r.id }} label="Take it" refresh={['/staff']} />}</span> }]} />
       </section>
       <Keys items={[['/', fn === 'sales' ? 'find a car' : 'find a renter'], ['g t', 'To do'], ...(talk ? [['g r', 'Requests'] as [string, string]] : []), ['g c', 'Calendar']]} />

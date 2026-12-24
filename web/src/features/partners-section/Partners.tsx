@@ -44,7 +44,7 @@ export async function PartnersView({ userId, base, month }: { userId: string; ba
         { key: 'vehicles', label: 'Cars', num: true },
         { key: 'commission_effective_bps', label: 'Commission', num: true, render: (r) => `${r.commission_effective_bps / 100}%${r.commission_is_default ? ' (default)' : ''}` },
         { key: 'agreement_status', label: 'Agreement', render: (r) => r.agreement_status.replace(/_/g, ' ') },
-        { key: 'insurance_warning', label: 'Insurance', render: (r) => r.insurance_warning ? <span className="ad-flag ad-flag--red">{r.insurance_warning}</span> : 'On file' },
+        { key: 'insurance_warning', label: 'Insurance', render: (r) => r.insurance_warning ? <span className="adm-flag adm-flag--red">{r.insurance_warning}</span> : 'On file' },
         { key: 'has_portal', label: 'Portal', render: (r) => (r.has_portal ? 'Yes' : 'No') }, { key: 'status', label: 'Status' }]} />
     </>
   );

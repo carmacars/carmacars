@@ -1188,6 +1188,10 @@
      "The weekly check of 30 accident questions in AI engines can now be recorded through the connector.",
      "Public pages keep loading while an update goes live.",
      "Public pages no longer fail when the website's inner connection drops once.",
+     "The CarmaCars widget on your iPhone now shows what needs you, and the black box on the Lock Screen is gone. Update the app to 1.0.32 and open it once.",
+     "Payroll hours, tables and cards no longer disappear in a browser with an ad blocker.",
+     "An owner's Money tab in Admin shows its three figures, its filter and its lines in the site's design again (they ran together as plain text).",
+     "The staff More menu on a booking, Field jobs, the Marketing report and the search page's meter have their layout back.",
      "The waiting 407 tolls have their statement and are charged by themselves: the deposit first, a pay link for the rest.",
      "Km and gas are billed only when the odometer and fuel are recorded at pickup and at return.",
      "The ticket sweep To do closes by itself with what each city showed.",
@@ -1215,6 +1219,9 @@
      "The \"Emails\" site alert no longer counts emails that bounced. It means the site has trouble sending."
     ],
     "staff": [
+     "The CarmaCars widget on your iPhone now shows your day instead of \"Sign in\". Update the app to 1.0.32 and open it once.",
+     "Pages no longer look empty in a browser with an ad blocker. Add a rental and lead pages show every box again.",
+     "A chat that ends with \"thanks\" no longer shows as unanswered.",
      "Fleet and field: enter the odometer and fuel at every pickup and return. The To do stays open until both are in.",
      "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
      "An email from anyone at an insurance company lists that company's rentals on Unmatched",
@@ -1222,6 +1229,8 @@
      "Watch page on a live visitor shows their page.",
      "Alerts about one person are one card.",
      "Field staff: Create, then Upload a receipt, opens the receipt form from Today.",
+     "In the app you can fill in an offer by speaking: tap Fill by voice, say the quote, check it, and it fills the form.",
+     "Pull down on any app screen, chats too, to refresh it.",
      "Renters who rented before December can pay by card again, on their booking and with a payment link.",
      "If your bank account is missing its institution or transit number, your home page asks for it. Your pay goes out by itself once you save both.",
      "Licence photos the site missed are read again by themselves, and the To do then says what is left to check.",
@@ -1235,17 +1244,32 @@
      "Field: at the check-in, \"Card hold: hand this phone to the renter\" now shows for long rentals too.",
      "If your portal sent you back to the academy for one new section after you had finished, it is open again."
     ],
+    "owners": [
+     "The CarmaCars widget on your iPhone now shows this month's earnings. Update the app to 1.0.32 and open it once.",
+     "On a phone, a long date on the Money page stays inside its card.",
+     "The forms on the website load their security check with the page again.",
+     "The List your car page shows sooner on a phone."
+    ],
     "renters": [
+     "The CarmaCars widget on your iPhone now shows your trip and its countdown. Update the app to 1.0.32 and open it once.",
+     "Pull down on any app screen, your chat too, to refresh it.",
      "Paying by card works again if you rented with us before December.",
      "The Protection Plan now shows on more cars when you request a booking.",
      "Leave in the middle of a request, your details or signing and come back: what you entered is still there, including your signature.",
      "If your licence photo is unclear or the licence cannot be used, we tell you exactly what to send.",
      "Car photos show sooner on a phone and use less of your data.",
      "Pages answer a tap sooner on a slow phone."
-    ],
-    "owners": [
-     "The forms on the website load their security check with the page again.",
-     "The List your car page shows sooner on a phone."
+    ]
+   }
+  },
+  "u20261224": {
+   "date": "2026-12-24",
+   "seq": 0,
+   "summary": "What went live on December 24, 2026.",
+   "sections": {
+    "staff": [
+     "Shifts in the app: swipe through the week, one day at a time.",
+     "Filters on Payments and reports work in the app."
     ]
    }
   },

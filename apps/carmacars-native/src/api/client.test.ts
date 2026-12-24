@@ -33,6 +33,7 @@ test('a call goes to the route with its parameters, the token and the app versio
   assert.equal(srv.sent[0]!.method, 'GET');
   assert.equal(srv.sent[0]!.headers.authorization, 'Bearer access-1');
   assert.equal(srv.sent[0]!.headers['x-carmacars-app'], '1.0.0 ios');
+  assert.equal(srv.sent[0]!.headers['x-carmacars-skin'], 'adm');
   assert.equal(srv.sent[0]!.body, undefined);
 });
 

@@ -56,11 +56,11 @@ export function BankImport({ accounts, refresh }: { accounts: Account[]; refresh
   });
 
   return (
-    <section className="pt-card ad-card ad-form" aria-labelledby="bi-h" data-testid="bank-import">
+    <section className="pt-card adm-card adm-form" aria-labelledby="bi-h" data-testid="bank-import">
       <h2 className="d4" id="bi-h">Import from RBC online banking</h2>
       <p className="small muted">RBC online banking, the account, Download transactions: CSV (or OFX, which also has the balance). The file stays on this computer; only its lines are saved. Importing the same days again adds nothing.</p>
-      <div className="ad-fields">
-        <div className="field ad-field ad-field--wide">
+      <div className="adm-fields">
+        <div className="field adm-field adm-field--wide">
           <label className="label" htmlFor="bi-file">The download (CSV or OFX)</label>
           <input className="input" id="bi-file" type="file" accept=".csv,.ofx,.qfx,text/csv,application/x-ofx" data-testid="bank-import-file"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void load(f); }} />
@@ -71,12 +71,12 @@ export function BankImport({ accounts, refresh }: { accounts: Account[]; refresh
           {file.parsed.accounts.map((a, i) => {
             const s = totals(a.lines);
             return (
-              <div key={i} className="ad-fields">
+              <div key={i} className="adm-fields">
                 <p className="small">
                   <b>{a.last4 ? `Account ending ${a.last4}` : 'Account'} ({a.currency})</b>: {s.count} line(s), {s.from ?? ''} to {s.to ?? ''}, in {money(s.in_cents, { cents: true })}, out {money(s.out_cents, { cents: true })}
                   {a.balance_cents !== null ? <>, balance {money(a.balance_cents, { cents: true })} on {a.balance_on}</> : null}
                 </p>
-                <div className="field ad-field">
+                <div className="field adm-field">
                   <label className="label" htmlFor={`bi-acct-${i}`}>Account</label>
                   <select className="select" id={`bi-acct-${i}`} value={which[i] ?? ''} onChange={(e) => setWhich({ ...which, [i]: e.target.value })}>
                     <option value="">{a.last4 ? `New: RBC ${a.currency} ending ${a.last4}` : 'Choose the account'}</option>
@@ -87,22 +87,22 @@ export function BankImport({ accounts, refresh }: { accounts: Account[]; refresh
             );
           })}
           {file.parsed.accounts.length === 1 && file.parsed.accounts[0]!.balance_cents === null ? (
-            <div className="ad-fields">
-              <div className="field ad-field"><label className="label" htmlFor="bi-bal">Balance shown in online banking ($)</label>
+            <div className="adm-fields">
+              <div className="field adm-field"><label className="label" htmlFor="bi-bal">Balance shown in online banking ($)</label>
                 <input className="input" id="bi-bal" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="Optional" /></div>
-              <div className="field ad-field"><label className="label" htmlFor="bi-bal-on">Balance as at</label>
+              <div className="field adm-field"><label className="label" htmlFor="bi-bal-on">Balance as at</label>
                 <DateInput className="input" id="bi-bal-on" type="date" value={balanceOn} onChange={(e) => setBalanceOn(e.target.value)} /></div>
             </div>
           ) : null}
           {file.parsed.warnings.map((w) => <p key={w} className="small muted">{w}</p>)}
-          <div className="ad-actions">
+          <div className="adm-actions">
             <button type="button" className="btn btn--primary" onClick={run} disabled={pending} aria-busy={pending} data-testid="bank-import-run">
               {pending ? 'Importing...' : 'Import the lines'}
             </button>
           </div>
         </div>
       ) : null}
-      {err ? <p className="small ad-late" role="alert" data-testid="bank-import-error">{err}</p> : null}
+      {err ? <p className="small adm-late" role="alert" data-testid="bank-import-error">{err}</p> : null}
       {done.length ? (
         <ul className="small" data-testid="bank-import-done" aria-live="polite">
           {done.map((r) => <li key={r.account}>{r.account}: {r.repeat ? 'this file was already imported' : `${r.lines_new} new, ${r.lines_duplicate} already in, ${r.lines_matched} matched by themselves, ${r.lines_unmatched} to match`}</li>)}

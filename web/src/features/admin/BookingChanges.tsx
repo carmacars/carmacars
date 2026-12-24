@@ -61,19 +61,19 @@ export function ProposeChange({ booking, number, pickupAt, returnAt, vehicleId, 
     if (r.ok) { setMsg({ ok: true, text: 'Sent to the renter. The booking moves when they accept.' }); setPrev(null); setNote(''); router.refresh(); } else setMsg({ ok: false, text: r.message });
   });
   return (
-    <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); preview(); }} data-testid="propose-change" aria-label={`Propose a change to booking ${number}`}>
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="pc-pickup">New pickup</label><DateInput className="input" id="pc-pickup" type="datetime-local" value={pickup} onChange={(e) => { setPickup(e.target.value); setPrev(null); }} /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pc-return">New return</label><DateInput className="input" id="pc-return" type="datetime-local" value={ret} onChange={(e) => { setRet(e.target.value); setPrev(null); }} /></div>
-        <div className="field ad-field"><CarPicker id="pc-car" value={car} onChange={(v) => { setCar(v); setPrev(null); }} cars={[...(cars.some((c) => c.id === vehicleId) ? [] : [{ id: vehicleId, label: 'The booking\u2019s car' }]), ...cars.map((c) => ({ id: c.id, label: `${c.name}${c.plate ? ` (${c.plate})` : ''}${c.id === vehicleId ? ', current' : ''}` }))]} /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pc-price">New rental charge ($, before tax)</label>
+    <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); preview(); }} data-testid="propose-change" aria-label={`Propose a change to booking ${number}`}>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="pc-pickup">New pickup</label><DateInput className="input" id="pc-pickup" type="datetime-local" value={pickup} onChange={(e) => { setPickup(e.target.value); setPrev(null); }} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pc-return">New return</label><DateInput className="input" id="pc-return" type="datetime-local" value={ret} onChange={(e) => { setRet(e.target.value); setPrev(null); }} /></div>
+        <div className="field adm-field"><CarPicker id="pc-car" value={car} onChange={(v) => { setCar(v); setPrev(null); }} cars={[...(cars.some((c) => c.id === vehicleId) ? [] : [{ id: vehicleId, label: 'The booking\u2019s car' }]), ...cars.map((c) => ({ id: c.id, label: `${c.name}${c.plate ? ` (${c.plate})` : ''}${c.id === vehicleId ? ', current' : ''}` }))]} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pc-price">New rental charge ($, before tax)</label>
           <input className="input" id="pc-price" inputMode="decimal" placeholder={(rentalCents / 100).toFixed(2)} value={price} onChange={(e) => { setPrice(e.target.value); setPrev(null); }} aria-describedby="pc-price-hint" />
           <p className="hint" id="pc-price-hint">Leave empty: a later return costs the booking&apos;s own price a day, fees and coverage included; other changes are priced at its rates.</p></div>
-        <div className="field ad-field"><label className="label" htmlFor="pc-total">Or the new total ($, HST included)</label>
+        <div className="field adm-field"><label className="label" htmlFor="pc-total">Or the new total ($, HST included)</label>
           <input className="input" id="pc-total" inputMode="decimal" value={total} onChange={(e) => { setTotal(e.target.value); setPrev(null); }} aria-describedby="pc-total-hint" data-testid="propose-total" />
           <p className="hint" id="pc-total-hint">Optional: what the renter pays in all after the change. The rental charge is worked out to land on it.</p></div>
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor="pc-note">Reason, for the renter</label>
-          <textarea className="input ad-textarea" id="pc-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="The car you booked needs a short service. We can keep you in it one more day." /></div>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="pc-note">Reason, for the renter</label>
+          <textarea className="input adm-textarea" id="pc-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="The car you booked needs a short service. We can keep you in it one more day." /></div>
       </div>
       {prev && (
         <div className="stack" data-testid="propose-preview">
@@ -106,7 +106,7 @@ export function DriverLinks({ rows, refresh }: { rows: DriverLinkRow[]; refresh:
   const [pending, start] = useTransition();
   if (!rows.length) return <p className="small muted">No additional driver on this booking.</p>;
   return (
-    <ul className="ad-list" data-testid="driver-links">
+    <ul className="adm-list" data-testid="driver-links">
       {rows.map((r) => (
         <li key={r.signer_id} className="stack" style={{ gap: 'var(--s-2)' }}>
           <span><b>{r.name}</b> {r.email ? <span className="muted small">{r.email}</span> : <span className="muted small">no email on file</span>}</span>

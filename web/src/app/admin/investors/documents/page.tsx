@@ -20,13 +20,13 @@ export default async function AdminInvestorDocuments() {
   const kinds = shownKinds(lib, true);
   return (<>
     <PageHead title="Investor documents"><Link className="btn btn--ghost btn--sm" href="/investor/documents?tab=library" prefetch={false} data-testid="library-as-investors">Open as investors see it</Link><Link className="btn btn--ghost btn--sm" href="/admin/investors" prefetch={false}>Investors</Link></PageHead>
-    <section className="ad-card" aria-labelledby="lib-add" data-testid="library-add">
+    <section className="adm-card" aria-labelledby="lib-add" data-testid="library-add">
       <h2 className="d4" id="lib-add">Add a document</h2>
       <p className="small muted">CarmaCars documents only. PDFs are stored privately and opened by signed-in investors through a link that works for 5 minutes.</p>
       <LibraryUpload kinds={kinds.map((k) => ({ key: k.key, label: k.label }))} testId="library-new" />
     </section>
     {kinds.map((k) => (
-      <section key={k.key} className="ad-card stack" aria-labelledby={`alib-${k.key}`} data-testid={`admin-library-${k.key}`}>
+      <section key={k.key} className="adm-card stack" aria-labelledby={`alib-${k.key}`} data-testid={`admin-library-${k.key}`}>
         <h2 className="d4" id={`alib-${k.key}`}>{k.label}</h2>
         {!k.items.length && <p className="small muted">Nothing in this section yet: investors do not see it.</p>}
         {k.items.map((i) => (

@@ -42,7 +42,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
       <Card title={`${a.person.name}: their choices`} testId="np-person" tone="next"
         aside={<Link prefetch={false} className="link small" href="/admin/settings/notifications">Close</Link>}>
         <p className="small muted">A change here is saved at once and logged with your name. The person sees it on their own page.</p>
-        {a.person.portals.length > 1 && <p className="ad-filters" aria-label="Portal">{a.person.portals.map((p) => (
+        {a.person.portals.length > 1 && <p className="adm-filters" aria-label="Portal">{a.person.portals.map((p) => (
           <Link prefetch={false} key={p} href={`/admin/settings/notifications?user=${a.person!.user_id}&portal=${p}`} aria-current={a.person!.portal === p ? 'page' : undefined}>{PORTAL[p] ?? p}</Link>))}</p>}
         <NotificationPrefs key={`${a.person.user_id}-${a.person.portal}`} initial={a.person} idp="np-for" save={saveNotifyPrefFor.bind(null, a.person.user_id, a.person.portal)} />
       </Card>
@@ -92,7 +92,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
           { key: 'name', label: 'Place', className: 'wrap' }, { key: 'kind', label: 'Kind', render: (x) => KIND[String(x.kind)] ?? String(x.kind) },
           { key: 'where', label: 'Where', render: (x) => `${Number(x.latitude).toFixed(4)}, ${Number(x.longitude).toFixed(4)}` }, { key: 'radius_m', label: 'Within (m)', num: true },
           { key: 'is_active', label: 'Watched', render: (x) => yes(Boolean(x.is_active)) },
-          { key: 'act', label: '', render: (x) => <span className="ad-actions">
+          { key: 'act', label: '', render: (x) => <span className="adm-actions">
             <Act action="tracker_place_save" payload={{ id: x.id }} label="Change" refresh={refresh} done="Saved." testId={`np-place-${String(x.id).slice(0, 8)}`} fields={placeFields(x)} />
             <Act action="tracker_place_remove" payload={{ id: x.id }} label="Remove" variant="quiet" confirm={`Stop watching ${String(x.name)}?`} refresh={refresh} done="Removed." /></span> }]} />
         <Act action="tracker_place_save" label="Add a place" variant="primary" refresh={refresh} done="Added." testId="np-place-add" title="A place to watch" fields={placeFields({})} />

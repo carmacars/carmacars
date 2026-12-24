@@ -22,3 +22,12 @@ export interface ScreenDoc {
   /** The frame's menu (the website's side rail: the role's pages, its counts, the portal switch). */
   menu?: SNode[];
 }
+
+/** Sent by an app build whose styles know the class names adm, adm-* and adm__* (REQ-1126, Dec 2026). */
+export const SKIN_HEADER = 'x-carmacars-skin';
+/** The same page for an app build from before the rename: its styles know ad, ad-* and ad__*. */
+export function oldSkin<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(oldSkin) as T;
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'className' && typeof x === 'string' ? x.replace(/(^|\s)adm(?=[-_\s]|$)/g, '$1ad') : oldSkin(x)])) as T;
+}

@@ -60,7 +60,7 @@ export async function StaffSchedules({ userId, aal, base }: { userId: string; aa
       <Table<Schedule & Record<string, unknown>> rows={v.own as Array<Schedule & Record<string, unknown>>} rowKey={(r) => r.id} empty="Everyone follows their role's schedule." cols={[
         { key: 'name', label: 'Staff member' }, { key: 'function', label: 'Role', render: (r) => fnLabel(r.function) },
         { key: 'days', label: 'Schedule', className: 'wrap', render: (r) => scheduleWords(r) },
-        { key: 'act', label: '', render: (r) => <span className="ad-actions">
+        { key: 'act', label: '', render: (r) => <span className="adm-actions">
           <Act ops action="staff_schedule_save" payload={{ function: r.function, user_id: r.user_id }} label="Change" refresh={R} done="Schedule saved." fields={fields(r)} />
           <Act ops action="staff_schedule_clear" payload={{ id: r.id }} label="Remove" refresh={R} done="Removed: the role's schedule applies." confirm="Remove this person's own schedule?" /></span> }]} />
     </Card>}

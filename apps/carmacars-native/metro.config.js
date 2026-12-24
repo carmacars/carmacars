@@ -13,7 +13,7 @@ module.exports = config;
 
 // The web preview (npx expo export --platform web, used for the side-by-side checks with the site at 375 px): packages that
 // exist only on a phone resolve to an empty module there. The phone builds never take this path.
-const WEB_EMPTY = /^(react-native-pdf|react-native-blob-util|@twilio\/voice-react-native-sdk|@livekit\/react-native|@livekit\/react-native-webrtc|react-native-webrtc|@maplibre\/maplibre-react-native|airwallex-payment-react-native|@react-native-firebase\/.*|react-native-view-shot|@azzapp\/react-native-skia-video)(\/.*)?$/;
+const WEB_EMPTY = /^(react-native-pdf|react-native-blob-util|@twilio\/voice-react-native-sdk|@livekit\/react-native|@livekit\/react-native-webrtc|react-native-webrtc|@maplibre\/maplibre-react-native|airwallex-payment-react-native|@react-native-firebase\/.*|@azzapp\/react-native-skia-video)(\/.*)?$/;
 const resolveDefault = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (ctx, name, platform) => {
   if (platform === 'web' && WEB_EMPTY.test(name)) return { type: 'empty' };

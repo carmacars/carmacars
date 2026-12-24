@@ -56,9 +56,9 @@ export function EtransferReports({ v, docBase }: { v: EtransferView; /** where a
   });
 
   return (
-    <section className="pt-card ad-card stack et-card" aria-labelledby={id('h')} data-testid="etransfer-card">
+    <section className="pt-card adm-card stack et-card" aria-labelledby={id('h')} data-testid="etransfer-card">
       <div className="pt-card__head"><h2 className="d4" id={id('h')}>e-Transfer from the renter</h2>
-        {openReport && <span className="ad-b ad-b--amber" data-testid="etransfer-waiting-chip">Waiting for Finance</span>}</div>
+        {openReport && <span className="adm-b adm-b--amber" data-testid="etransfer-waiting-chip">Waiting for Finance</span>}</div>
 
       {openReport && (
         <div className="stack et-open" data-testid="etransfer-open">
@@ -73,18 +73,18 @@ export function EtransferReports({ v, docBase }: { v: EtransferView; /** where a
           {v.may_decide && v.plan && <p className={`small${v.plan.problem ? ' et-problem' : ''}`} id={id('plan')} data-testid="etransfer-plan">{planWords(v.plan, fmt)}</p>}
           {v.may_decide && (
             <div className="stack">
-              <div className="field ad-field et-ref"><label className="label" htmlFor={id('ref')}>Bank reference (optional)</label>
+              <div className="field adm-field et-ref"><label className="label" htmlFor={id('ref')}>Bank reference (optional)</label>
                 <input className="input" id={id('ref')} value={reference} onChange={(e) => setReference(e.target.value)} placeholder={openReport.report_number} autoComplete="off" data-testid="etransfer-reference" />
                 <p className="hint">Empty: the report number is the reference.</p></div>
-              <div className="ad-actions et-actions">
+              <div className="adm-actions et-actions">
                 <button className="btn btn--primary btn--sm" type="button" disabled={pending || !!v.plan?.problem} aria-busy={pending} aria-describedby={v.plan ? id('plan') : undefined} onClick={() => decide('confirm')} data-testid="etransfer-confirm">{pending && !decline ? 'Recording' : 'Confirm received'}</button>
                 <button className="btn btn--ghost btn--sm" type="button" disabled={pending} aria-expanded={decline} onClick={() => setDecline(!decline)} data-testid="etransfer-decline-open">Not received</button>
               </div>
               {decline && (
-                <form className="ad-form ad-form--narrow stack" aria-label="Not received" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 5) decide('decline'); }} data-testid="etransfer-decline-form">
-                  <div className="field ad-field ad-field--wide"><label className="label" htmlFor={id('why')}>Why (the rep sees it)</label>
+                <form className="adm-form adm-form--narrow stack" aria-label="Not received" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 5) decide('decline'); }} data-testid="etransfer-decline-form">
+                  <div className="field adm-field adm-field--wide"><label className="label" htmlFor={id('why')}>Why (the rep sees it)</label>
                     <textarea className="textarea" id={id('why')} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Nothing from this sender in the bank yet" data-testid="etransfer-decline-reason" /></div>
-                  <div className="ad-actions"><button className="btn btn--primary ad-btn--danger btn--sm" type="submit" disabled={pending || reason.trim().length < 5} aria-busy={pending} aria-describedby={id('why-d')} data-testid="etransfer-decline-go">{pending ? 'Sending back' : 'Send back to the rep'}</button></div>
+                  <div className="adm-actions"><button className="btn btn--primary adm-btn--danger btn--sm" type="submit" disabled={pending || reason.trim().length < 5} aria-busy={pending} aria-describedby={id('why-d')} data-testid="etransfer-decline-go">{pending ? 'Sending back' : 'Send back to the rep'}</button></div>
                   <p className="hint" id={id('why-d')}>{reason.trim().length < 5 ? 'Say why it was not received first (5 characters or more).' : 'Nothing is recorded; the rep is told with your reason.'}</p>
                 </form>)}
             </div>)}
@@ -95,13 +95,13 @@ export function EtransferReports({ v, docBase }: { v: EtransferView; /** where a
       {v.may_report && !openReport && (
         <>
           <p className="small muted">The renter says they sent the e-Transfer? Tell Finance here with a screenshot. Nothing is marked paid until Finance confirms it is in the bank.</p>
-          <div className="ad-actions"><button className="btn btn--ghost btn--sm" type="button" aria-expanded={open} onClick={() => { setOpen(!open); setMsg(null); }} data-testid="etransfer-report-open">Renter sent an e-Transfer</button></div>
+          <div className="adm-actions"><button className="btn btn--ghost btn--sm" type="button" aria-expanded={open} onClick={() => { setOpen(!open); setMsg(null); }} data-testid="etransfer-report-open">Renter sent an e-Transfer</button></div>
           {open && (
-            <form className="ad-form ad-form--narrow stack" aria-label="Renter sent an e-Transfer" data-testid="etransfer-report-form" onSubmit={(e) => { e.preventDefault(); if (!why) send(); }}>
-              <div className="ad-fields">
-                <div className="field ad-field"><label className="label" htmlFor={id('amount')}>Amount sent ($)</label>
+            <form className="adm-form adm-form--narrow stack" aria-label="Renter sent an e-Transfer" data-testid="etransfer-report-form" onSubmit={(e) => { e.preventDefault(); if (!why) send(); }}>
+              <div className="adm-fields">
+                <div className="field adm-field"><label className="label" htmlFor={id('amount')}>Amount sent ($)</label>
                   <input className="input" id={id('amount')} inputMode="decimal" autoComplete="off" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} data-testid="etransfer-amount" /></div>
-                <div className="field ad-field"><label className="label" htmlFor={id('sender')}>Sender&apos;s name (optional)</label>
+                <div className="field adm-field"><label className="label" htmlFor={id('sender')}>Sender&apos;s name (optional)</label>
                   <input className="input" id={id('sender')} autoComplete="off" maxLength={120} value={f.sender} onChange={(e) => setF({ ...f, sender: e.target.value })} data-testid="etransfer-sender" /></div>
               </div>
               <fieldset className="stack et-covers"><legend className="label">It covers</legend>
@@ -109,10 +109,10 @@ export function EtransferReports({ v, docBase }: { v: EtransferView; /** where a
                   <label key={c} className="radio"><input type="radio" name={id('covers')} value={c} checked={f.covers === c} disabled={c !== 'rental' && !v.has_deposit}
                     onChange={() => setF({ ...f, covers: c })} data-testid={`etransfer-covers-${c}`} /><span>{l}{c !== 'rental' && !v.has_deposit ? ' (no deposit on this booking)' : ''}</span></label>))}
               </fieldset>
-              <div className="field ad-field ad-field--wide"><label className="label" htmlFor={id('proof')}>Screenshot or proof</label>
+              <div className="field adm-field adm-field--wide"><label className="label" htmlFor={id('proof')}>Screenshot or proof</label>
                 <input ref={fileRef} className="input" id={id('proof')} type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="etransfer-proof-file" />
                 <p className="hint">The renter&apos;s e-Transfer confirmation: a photo or a PDF, up to 10 MB.</p></div>
-              <div className="ad-actions">
+              <div className="adm-actions">
                 <button className="btn btn--primary btn--sm" type="submit" disabled={pending || !!why} aria-busy={pending} aria-describedby={why ? id('why-r') : undefined} data-testid="etransfer-report-go">{pending ? 'Sending' : 'Send to Finance'}</button>
               </div>
               {why && <p className="hint" id={id('why-r')} data-testid="etransfer-report-why">{why}</p>}
@@ -123,7 +123,7 @@ export function EtransferReports({ v, docBase }: { v: EtransferView; /** where a
         <details className="et-past" data-testid="etransfer-history"><summary className="small">Earlier e-Transfer reports ({past.length})</summary>
           <ul className="stack et-list">{past.map((r) => (
             <li key={r.id} className="small">
-              <span className={`ad-b ${statusTone(r.status)}`}>{statusWords(r.status)}</span>{' '}
+              <span className={`adm-b ${statusTone(r.status)}`}>{statusWords(r.status)}</span>{' '}
               <b>{fmt(r.amount_cents)}</b> for {coversWords(r.covers)}, {r.report_number}, reported {when(r.reported_at)}{r.reported_by_name ? ` by ${r.reported_by_name}` : ''}
               {r.decided_by_name ? `; ${r.status === 'confirmed' ? 'confirmed' : 'sent back'} by ${r.decided_by_name}` : ''}{r.decline_reason ? `: ${r.decline_reason}` : ''}
               {r.proof_document_id && <> · <a className="link" href={`${docBase}/${r.proof_document_id}`} target="_blank" rel="noreferrer">Proof</a></>}

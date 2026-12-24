@@ -54,12 +54,12 @@ export function MarketingPhotos({ vehicle }: { vehicle: string }) {
           if (r.ok) load(); })}>{busy ? 'Being made…' : 'Make the marketing set'}</button>
         {picked.length > 0 && <a className="btn btn--ghost btn--sm" href={zipHref(vehicle, made, off)} download data-testid="marketing-zip">Download ({picked.length}, ZIP)</a>}</p>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-      {data.photos.length > 0 && <ul className="ad-photos" data-testid="marketing-set">{data.photos.map((p) => (
+      {data.photos.length > 0 && <ul className="adm-photos" data-testid="marketing-set">{data.photos.map((p) => (
         <li key={p.id} data-testid="marketing-copy" data-status={p.status}>
           {/* eslint-disable-next-line @next/next/no-img-element -- made at the frame's size by the pipeline */}
           {p.path ? <a href={photoUrl(p.path)} target="_blank" rel="noreferrer"><img src={photoUrl(p.path)} alt={`${label(p.scene)}, ${p.shot.replace(/_/g, ' ')}`} loading="lazy" /></a> : null}
           <p className="small"><b>{label(p.scene)}</b>: {STATUS[p.status]}{p.provider === 'ai' ? ' (image model)' : p.provider === 'local' ? ' (made by the site)' : ''}</p>
-          {p.lifestyle || p.ai_generated ? <p className="small"><span className="ad-b ad-b--light">AI</span>{p.lifestyle ? ` Lifestyle shot: ${POSE[p.lifestyle] ?? p.lifestyle}` : ' Made by Gemini'}</p> : null}
+          {p.lifestyle || p.ai_generated ? <p className="small"><span className="adm-b adm-b--light">AI</span>{p.lifestyle ? ` Lifestyle shot: ${POSE[p.lifestyle] ?? p.lifestyle}` : ' Made by Gemini'}</p> : null}
           {p.status === 'made' && <label className="check small"><input type="checkbox" checked={!off.has(p.id)} data-testid="marketing-pick"
             onChange={(e) => setOff((o) => { const n = new Set(o); if (e.target.checked) n.delete(p.id); else n.add(p.id); return n; })} /> In the ZIP</label>}
           {p.note && p.status !== 'made' && <p className="small muted">{p.note}</p>}
@@ -92,13 +92,13 @@ export function SceneReferences() {
         <li key={s.code} data-testid={`scene-${s.code}`}>
           <p className="row"><b>{s.label}</b><span className="small muted">{s.made === 'local' ? 'made by the site when the image model is not there' : 'needs the image model'}</span>
             {s.auto ? <span className="small" data-testid="scene-auto-ref">Reference photo picked by itself: the widest outside photo of the shareholders&apos; own cars, as taken. Change it if it is not the place.</span>
-              : s.ready ? <span className="small">Reference photo chosen.</span> : s.needs_reference ? <span className="ad-flag ad-flag--red" data-testid="scene-needs-ref">Choose the reference photo: this scene is not used until you do</span> : null}</p>
+              : s.ready ? <span className="small">Reference photo chosen.</span> : s.needs_reference ? <span className="adm-flag adm-flag--red" data-testid="scene-needs-ref">Choose the reference photo: this scene is not used until you do</span> : null}</p>
           <p className="row">
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setOpen(open === s.code ? null : s.code)} data-testid={`scene-pick-${s.code}`}>{s.ready ? 'Change the reference photo' : 'Choose the reference photo'}</button>
             {s.reference && <button className="btn btn--sm btn--quiet" type="button" disabled={pending} onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, clear: true }), 'Reference taken off.'))}>Take it off</button>}</p>
           {open === s.code && <div className="stack">
             <p className="small">Pick a photo of the place (the shareholders&apos; cars first), or upload one.</p>
-            <ul className="ad-photos" data-testid="scene-photos">{d.photos.map((p) => (
+            <ul className="adm-photos" data-testid="scene-photos">{d.photos.map((p) => (
               <li key={p.id}><button type="button" className="btn btn--quiet" disabled={pending} aria-label={`${p.vehicle}, ${p.shot.replace(/_/g, ' ')}`} data-testid="scene-photo"
                 onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, photo: p.id }), `${s.label}: reference photo chosen.`))}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- the photo as taken, through the signed route */}

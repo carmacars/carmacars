@@ -25,12 +25,12 @@ const n = (v: number) => v.toLocaleString('en-CA');
 export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
   return (<>
     <Card title="Audience and sending" testId="mkt-email-stats">
-      <div className="ad-tiles">
-        <div className="ad-tile"><span className="ad-tile__k">Audience</span><b className="ad-tile__v" data-testid="mkt-audience">{n(d.audience)}</b><span className="ad-tile__s">of {n(d.contacts)} addresses may be emailed</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Waiting</span><b className="ad-tile__v" data-testid="mkt-waiting">{n(d.waiting)}</b><span className="ad-tile__s">campaign emails for the next days</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Queued</span><b className="ad-tile__v" data-testid="mkt-queued">{n(d.queued)}</b><span className="ad-tile__s">marketing emails in the email queue</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Sent</span><b className="ad-tile__v" data-testid="mkt-sent">{n(d.sent_7d)}</b><span className="ad-tile__s">last 7 days ({n(d.sent_today)} today, {n(d.sent_30d)} in 30 days)</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Unsubscribed</span><b className="ad-tile__v" data-testid="mkt-unsubscribed">{n(d.unsubscribed)}</b><span className="ad-tile__s">{n(d.unsubscribed_30d)} in the last 30 days; {n(d.bounced)} bounced or complained</span></div>
+      <div className="adm-tiles">
+        <div className="adm-tile"><span className="adm-tile__k">Audience</span><b className="adm-tile__v" data-testid="mkt-audience">{n(d.audience)}</b><span className="adm-tile__s">of {n(d.contacts)} addresses may be emailed</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Waiting</span><b className="adm-tile__v" data-testid="mkt-waiting">{n(d.waiting)}</b><span className="adm-tile__s">campaign emails for the next days</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Queued</span><b className="adm-tile__v" data-testid="mkt-queued">{n(d.queued)}</b><span className="adm-tile__s">marketing emails in the email queue</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Sent</span><b className="adm-tile__v" data-testid="mkt-sent">{n(d.sent_7d)}</b><span className="adm-tile__s">last 7 days ({n(d.sent_today)} today, {n(d.sent_30d)} in 30 days)</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Unsubscribed</span><b className="adm-tile__v" data-testid="mkt-unsubscribed">{n(d.unsubscribed)}</b><span className="adm-tile__s">{n(d.unsubscribed_30d)} in the last 30 days; {n(d.bounced)} bounced or complained</span></div>
       </div>
       <p className="small">Today marketing may send up to <b className="num" data-testid="mkt-daily-max">{n(d.daily_max)}</b> emails of the day&apos;s free capacity of {n(d.day_cap)}, between {d.hours} (Toronto time). Booking, payment and sign-in emails always go first; what does not fit waits for the next day.</p>
       <p className="small muted">Where the addresses came from: {SOURCE.map(([k, l]) => `${l} ${n(d.by_source[k] ?? 0)}`).join(', ')}. An address counts once. Consent basis: given on carmacars.ca.</p>

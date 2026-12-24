@@ -43,8 +43,8 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <Act action="company_statement_email" payload={{ month }} label="Email me the PDFs" done="Sent to your email." refresh={R} testId="company-email" /></>}
     </PageHead>
     <Tabs label="Month" current={`/admin/reports?month=${m}`} items={months.map((x) => [`/admin/reports?month=${x}`, monthOf(`${x}-01`)])} />
-    {!cs ? <p className="ad-empty">No statement for this month yet. Build it.</p> : <>
-      <div className={`ad-tie${cs.statement.ties_ok ? '' : ' is-bad'}`} data-testid="company-ties" role="status">
+    {!cs ? <p className="adm-empty">No statement for this month yet. Build it.</p> : <>
+      <div className={`adm-tie${cs.statement.ties_ok ? '' : ' is-bad'}`} data-testid="company-ties" role="status">
         <b>{cs.statement.ties_ok ? 'The ties pass' : 'The ties do not pass'}</b> · <Badge s={String(cs.statement.status)} /> · built {t(cs.statement.built_at)}
         {problems.length > 0 && <ul className="small">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
       </div>

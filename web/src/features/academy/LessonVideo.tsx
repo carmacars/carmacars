@@ -55,7 +55,7 @@ export function RenderAllVideos() {
   const missing = rows.filter((r) => !r.video);
   const seconds = rows.reduce((s, r) => s + (r.video?.seconds ?? timeline(r.scenes).total), 0);
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="rv-h" data-testid="render-videos">
+    <section className="pt-card adm-card stack" aria-labelledby="rv-h" data-testid="render-videos">
       <h2 className="d4" id="rv-h">Lesson videos</h2>
       <p className="small">{rows.length - missing.length} of {rows.length} lessons have their video: the CarmaCars intro, the brand and the voice reading every scene (about {Math.ceil(seconds / 60)} minutes in all, downloadable from each lesson).
         {missing.length > 0 && <> The other {missing.length} are made on the server by themselves within a few hours; until then the lesson plays as slides with the browser&apos;s voice.</>}</p>

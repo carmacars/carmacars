@@ -1,0 +1,179 @@
+{
+ "GET /config": {
+  "ok": true,
+  "data": {
+   "site_url": "http://localhost:3000",
+   "brand": "CarmaCars",
+   "phone": "+14165550100",
+   "email": null,
+   "payments": "fake",
+   "phone_sign_in": {
+    "enabled": true,
+    "us_allowed": false,
+    "code_length": 6
+   },
+   "passkeys": {
+    "rp_id": "localhost"
+   },
+   "push": true,
+   "wallet": false,
+   "turnstile": "fake",
+   "min_app_version": "1.0.0",
+   "card_wallets": {
+    "apple": null,
+    "google": false
+   },
+   "mover": null,
+   "movers": [],
+   "rules": {
+    "min_age": 18,
+    "max_days": 365,
+    "notice_minutes": 120,
+    "licence_classes": [
+     "G",
+     "G2"
+    ]
+   },
+   "airports": [
+    {
+     "code": "YYZ",
+     "name": "Toronto Pearson International Airport"
+    },
+    {
+     "code": "YTZ",
+     "name": "Billy Bishop Toronto City Airport"
+    }
+   ],
+   "realtime": null
+  }
+ },
+ "POST /auth/sign-in": {
+  "ok": true,
+  "data": {
+   "access_token": "local-access",
+   "refresh_token": "local-refresh",
+   "expires_at": 4102444800,
+   "user": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "email": "widget.admin@example.test",
+    "phone": null
+   }
+  }
+ },
+ "GET /me": {
+  "ok": true,
+  "data": {
+   "user": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "email": "widget.admin@example.test",
+    "phone": null
+   },
+   "aal": "aal1",
+   "roles": {
+    "va": null,
+    "name": "Widget Admin",
+    "admin": true,
+    "field": false,
+    "owner": false,
+    "staff": true,
+    "renter": false,
+    "manager": false,
+    "greeting": "Widget Admin",
+    "investor": false,
+    "functions": [],
+    "team_size": 0,
+    "payee_only": false,
+    "va_functions": [],
+    "academy_locked": false,
+    "preferred_name": null,
+    "inactive_locked": false,
+    "onboarding_step": "done",
+    "sales_work_mode": null,
+    "academy_required": [],
+    "agreement_locked": false,
+    "onboarding_locked": false,
+    "two_step_required": false
+   },
+   "needs_two_step": false,
+   "deletion": {
+    "allowed": false,
+    "request": null
+   },
+   "push": {
+    "lost": null,
+    "role": "admin",
+    "store": {
+     "ios": null,
+     "android": null
+    },
+    "chosen": false,
+    "topics": [
+     "requests",
+     "bookings",
+     "payments",
+     "handovers",
+     "messages",
+     "alerts",
+     "documents",
+     "leads",
+     "visitors"
+    ],
+    "devices": [],
+    "enabled": true,
+    "defaults": [
+     "requests",
+     "bookings",
+     "payments",
+     "handovers",
+     "messages",
+     "alerts",
+     "documents",
+     "leads",
+     "visitors"
+    ],
+    "this_device": null,
+    "device_topics": null,
+    "turned_off_here": null
+   },
+   "push_available": true
+  }
+ },
+ "GET /glance": {
+  "ok": true,
+  "data": {
+   "at": "2026-12-23T23:19:32.257Z",
+   "cards": [
+    {
+     "who": "admin",
+     "title": "To do",
+     "big": "9",
+     "small": "need you",
+     "lines": [
+      "1 check-in or check-out today"
+     ],
+     "path": "/admin",
+     "until": null
+    },
+    {
+     "who": "staff",
+     "title": "Today",
+     "big": "1",
+     "small": "check-in or check-out",
+     "lines": [
+      "6:55 p.m. Check-in S-00024 2022 Chrysler Pacifica Touring L"
+     ],
+     "path": "/admin",
+     "until": "2026-12-23T23:55:58.819427+00:00"
+    }
+   ],
+   "trip": null,
+   "work": {
+    "kind": "job",
+    "title": "Check-in S-00024",
+    "detail": "2022 Chrysler Pacifica Touring L",
+    "until": "2026-12-23T23:55:58.819427+00:00",
+    "path": "/admin"
+   }
+  }
+ }
+}

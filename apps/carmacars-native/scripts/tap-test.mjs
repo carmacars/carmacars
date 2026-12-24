@@ -10,13 +10,14 @@
 // screen change. Otherwise it is listed as "no effect"; a page error is listed as "crash". Exit 1 on any crash or no effect
 // (a tap that only opens the phone's own app, tel: or mailto:, counts as a pass).
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const APP = arg('app', 'http://localhost:4600');
 const who = arg('who'); const password = arg('password', process.env.TAP_PASSWORD);
 // `tabs` stands for every tab of the signed-in person's tab bar
 let paths = (arg('paths', 'tabs') || '').split(',').filter(Boolean);
+if (arg('paths-file')) paths = paths.concat(JSON.parse(readFileSync(arg('paths-file'), 'utf8')));
 const out = arg('out', '/tmp/tap'); mkdirSync(out, { recursive: true });
 const skip = new RegExp(arg('skip', '^(Sign out|Delete my account|Delete|Remove|Cancel booking|Log out|Back to Admin)$'), 'i');
 const { chromium } = createRequire(import.meta.url)('playwright');

@@ -40,7 +40,7 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
   });
   return (
     <div className="stack" data-testid="ended-trips">
-      <section className="pt-card ad-card stack" aria-label="Close the trips ticked">
+      <section className="pt-card adm-card stack" aria-label="Close the trips ticked">
         <h2 className="d4">Trips ended and not closed ({open.length})</h2>
         <p className="small muted">A trip never checked out or in is closed at its booked times (or the time it came back). The renter gets no email for a back-dated close.</p>
         {open.length > 0 && <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'end' }}>
@@ -54,7 +54,7 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
         </div>}
         {msg && <p className="small" role="status" data-testid="ended-msg">{msg}</p>}
         {open.length === 0 ? <p className="small muted">Every ended trip is closed.</p> : (
-          <div className="ad-table-wrap"><table className="ad-table" data-testid="ended-table">
+          <div className="adm-table-wrap"><table className="adm-table" data-testid="ended-table">
             <thead><tr><th><input type="checkbox" aria-label="Tick every trip" checked={all} onChange={() => setSel(all ? [] : open.map((r) => r.booking_id))} /></th><th>Booking</th><th>Now</th><th>Car</th><th>Renter</th><th>Return due</th><th>Deposit</th></tr></thead>
             <tbody>{open.map((r) => (
               <tr key={r.booking_id}>
@@ -63,16 +63,16 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
                 <td className="small">{r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'}</td>
                 <td>{r.vehicle}{r.plate ? <span className="muted small"> · {r.plate}</span> : null}</td>
                 <td>{r.renter ?? ''}</td>
-                <td className="small">{new Date(r.return_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} <span className="ad-late">{pastDue(r.hours_past)} ago</span></td>
+                <td className="small">{new Date(r.return_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} <span className="adm-late">{pastDue(r.hours_past)} ago</span></td>
                 <td className="small">{moneyLine(r.money)}</td>
               </tr>))}</tbody></table></div>)}
       </section>
-      <section className="pt-card ad-card stack" aria-label="Deposit decisions waiting">
+      <section className="pt-card adm-card stack" aria-label="Deposit decisions waiting">
         <h2 className="d4">Deposit decisions waiting for an Admin ({waiting.length})</h2>
         {waiting.length === 0 ? <p className="small muted">None.</p> : <ul className="mr-list">{waiting.map((r) => (
           <li key={r.booking_id} data-testid={`ended-decision-${r.booking_number}`}>
             <span><b>{r.booking_number}</b>: {DEPOSIT_WORDS[r.decision!.decision]} ({moneyLine(r.money)}), chosen by {r.decision!.by ?? 'staff'}</span>
-            {admin ? <span className="ad-actions"><button type="button" className="btn btn--sm btn--primary" disabled={pending} onClick={() => release(r.booking_id, false)} data-testid={`ended-release-${r.booking_number}`}>Release</button>
+            {admin ? <span className="adm-actions"><button type="button" className="btn btn--sm btn--primary" disabled={pending} onClick={() => release(r.booking_id, false)} data-testid={`ended-release-${r.booking_number}`}>Release</button>
               <button type="button" className="btn btn--sm btn--ghost" disabled={pending} onClick={() => release(r.booking_id, true)}>Release now (tolls window)</button></span>
               : <span className="small muted">An Admin presses Release.</span>}
           </li>))}</ul>}

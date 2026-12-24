@@ -4,9 +4,9 @@ import type { Json } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { PAUSE } from '@/features/usage/model';
-import { aiAnswer, runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
-import { planStep } from '@/features/chat/rules';
-import { PERSON_TAIL } from '@/features/live/chat-words';
+import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
+import { namesCarAndDates, planStep } from '@/features/chat/rules';
+import { PERSON_TAIL, WAITING_TAIL } from '@/features/live/chat-words';
 import { failureNote, handoffFor } from '@/features/chat/reply-path';
 
 // Live chat (migration 0060): the assistant's dependencies on the real database and model. REQ-668 (5585): the chat
@@ -19,7 +19,12 @@ let cache: { at: number; facts: ChatFacts & { budget?: Record<string, unknown> }
 
 export async function chatFacts(): Promise<ChatFacts> {
   if (!cache || Date.now() - cache.at > 5 * 60_000) {
-    const facts = (await rpc('server_chat_facts', {}, SR)) as unknown as ChatFacts;
+    // REQ-1145 (LC-1843, Dec 23): the read timed out once and the visitor was told nobody was there. The last facts still answer; with
+    // none yet, one more try (the first one leaves the pages in the database's memory).
+    const read = () => rpc('server_chat_facts', {}, SR) as unknown as Promise<ChatFacts>;
+    const old = cache?.facts;
+    const facts = await read().catch((e: unknown) => { if (!old) return read(); console.error('chat facts', e instanceof Error ? e.message : e); return null; });
+    if (!facts) { cache = { at: Date.now() - 4 * 60_000, facts: old! }; return old!; }
     // REQ-831: how deposits are taken comes from the live settings, so the chat cannot say what the site no longer does
     facts.pay = ((await rpc('server_chat_pay_facts', {} as never, SR).catch(() => null)) as unknown as ChatFacts['pay'] | null) ?? undefined;
     cache = { at: Date.now(), facts };
@@ -27,7 +32,7 @@ export async function chatFacts(): Promise<ChatFacts> {
   return cache.facts;
 }
 
-export interface VisitorMessageState { ok: boolean; error?: string; id?: number; status?: string; ai?: boolean; ai_reason?: string | null; model?: string; name?: string | null; email?: string | null; phone?: string | null; page?: string | null; car?: string | null; history?: Turn[]; reason?: string | null }
+export interface VisitorMessageState { ok: boolean; error?: string; id?: number; status?: string; ai?: boolean; ai_reason?: string | null; facts_only?: boolean; model?: string; name?: string | null; email?: string | null; phone?: string | null; page?: string | null; car?: string | null; history?: Turn[]; reason?: string | null }
 
 /** A note in the conversation that only staff see (0370). */
 export async function staffNote(token: string, note: string): Promise<void> {
@@ -54,6 +59,7 @@ async function agentDeps(lead: AgentDeps['lead']): Promise<AgentDeps> {
   return {
     facts: await chatFacts(),
     plan: planStep,
+    priced: namesCarAndDates,
     quote: async (vehicle, from, to) => (await rpc('quote_booking', { p_vehicle: vehicle, p_pickup: from, p_return: to, p_options: {} }, { role: 'anon' })) as unknown as QuoteResult,
     search: async (from, to, filters) => (await rpc('search_available', { p_pickup: from, p_return: to, p_filters: filters as Json }, { role: 'anon' })) as unknown as SearchRow[],
     lead,
@@ -108,6 +114,16 @@ export async function answer(token: string, st: VisitorMessageState, text: strin
     await rpc('server_chat_handoff', { p_token: token, p_reason: h.reason, p_escalate: h.escalate, ...(h.quota ? { p_message: PAUSE.chat } : hold ? { p_message: hold } : {}) }, SR);
   }
   return result;
+}
+
+/** REQ-1145: a chat that waits for a person (nobody took it, or an office agent holds it) still gets the site's own answer to a question the
+ *  policies cover, with no model and no price. The person's To do stays; anything else is left to the person. */
+export async function answerWaiting(token: string, st: VisitorMessageState, text: string): Promise<boolean> {
+  const t0 = Date.now();
+  const a = knownAnswer(await chatFacts(), { text, history: st.history ?? [] });
+  if (!a) return false;
+  await rpc('server_chat_ai_reply', { p_token: token, p: { body: `${a.reply} ${WAITING_TAIL}`, facts_only: true, neurons: 0, model: 'policy', ok: true, duration_ms: Date.now() - t0, meta: { faq: a.topic, waiting: true } } as unknown as Json }, SR);
+  return true;
 }
 
 /** The assistant could not run at all (an error before or around the model): recorded, a note for staff, a person. */

@@ -45,6 +45,16 @@ export function sitePath(raw: string | null | undefined, hosts: readonly string[
   return /^\/[^\\\s]*$/.test(p) && !/[\u0000-\u001f]/.test(p) ? p : null;
 }
 
+/** A link pressed on the portal page `path`: the full site path it means, and the part (#id) of this same page it jumps to.
+ *  "#deposits" and "?tab=x" belong to the page shown (REQ-1039, Dec 23: the "#" figure tiles of Finance did nothing). */
+export function onPage(href: string, path: string): { full: string; to: string; hash: string | null } | null {
+  const base = path.split(/[?#]/)[0]!;
+  const full = sitePath(href.startsWith('?') ? `${base}${href}` : href.startsWith('#') ? `${path.split('#')[0]}${href}` : href);
+  if (!full || !PORTAL.test(full) || full.split(/[?#]/)[0] !== base) return null;
+  const [to = full, hash] = full.split('#');
+  return { full, to, hash: hash ? decodeURIComponent(hash) : null };
+}
+
 /** The screen for a path of the site, or the in-app browser. */
 export function targetFor(raw: string | null | undefined, hosts?: readonly string[]): Target {
   const full = sitePath(raw, hosts);

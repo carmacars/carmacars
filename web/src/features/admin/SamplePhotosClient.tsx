@@ -19,13 +19,13 @@ export function SampleUpload() {
       e.preventDefault(); const fd = new FormData(e.currentTarget); const form = e.currentTarget;
       start(async () => { const r = await uploadSamplePhoto(fd); if (!r.ok) { setErr({ ...(r.fieldErrors ?? {}), form: r.fieldErrors ? '' : r.message }); setOk(false); return; } setErr({}); setOk(true); form.reset(); router.refresh(); });
     }}>
-      <div className="ad-fields">
-        <div className={`field ad-field${err.body_type ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-b`}>Body type</label>
+      <div className="adm-fields">
+        <div className={`field adm-field${err.body_type ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-b`}>Body type</label>
           <select className="input" id={`${uid}-b`} name="body_type">{BODY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><p className="error" role="alert">{err.body_type ?? ''}</p></div>
-        <div className={`field ad-field${err.make ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-m`}>Make (optional)</label><input className="input" id={`${uid}-m`} name="make" placeholder="Toyota" /><p className="error" role="alert">{err.make ?? ''}</p></div>
-        <div className="field ad-field"><label className="label" htmlFor={`${uid}-o`}>Model (optional)</label><input className="input" id={`${uid}-o`} name="model" placeholder="RAV4" /></div>
-        <div className="field ad-field"><label className="label" htmlFor={`${uid}-a`}>Description for screen readers (optional)</label><input className="input" id={`${uid}-a`} name="alt" placeholder="A white Toyota RAV4, front three-quarter view" /></div>
-        <div className={`field ad-field${err.file ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-f`}>Photo (JPEG or WebP, landscape)</label><input className="input" id={`${uid}-f`} name="file" type="file" accept="image/jpeg,image/webp" data-testid="sample-file" /><p className="error" role="alert">{err.file ?? ''}</p></div>
+        <div className={`field adm-field${err.make ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-m`}>Make (optional)</label><input className="input" id={`${uid}-m`} name="make" placeholder="Toyota" /><p className="error" role="alert">{err.make ?? ''}</p></div>
+        <div className="field adm-field"><label className="label" htmlFor={`${uid}-o`}>Model (optional)</label><input className="input" id={`${uid}-o`} name="model" placeholder="RAV4" /></div>
+        <div className="field adm-field"><label className="label" htmlFor={`${uid}-a`}>Description for screen readers (optional)</label><input className="input" id={`${uid}-a`} name="alt" placeholder="A white Toyota RAV4, front three-quarter view" /></div>
+        <div className={`field adm-field${err.file ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-f`}>Photo (JPEG or WebP, landscape)</label><input className="input" id={`${uid}-f`} name="file" type="file" accept="image/jpeg,image/webp" data-testid="sample-file" /><p className="error" role="alert">{err.file ?? ''}</p></div>
       </div>
       <p className="small muted">The most specific photo wins: make and model, then make and body type, then body type. A car with none of these shows the built-in picture of its body type.</p>
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="sample-add">{pending ? 'Uploading' : 'Add the photo'}</button>
@@ -61,7 +61,7 @@ export function AdminAccessForm({ allowed }: { allowed: string[] }) {
     <form className="stack" noValidate aria-label="Admin access" data-testid="admin-access-form" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveAdminAccess(text); setMsg(r.ok ? { ok: true, text: 'Saved.' } : { ok: false, text: r.message }); if (r.ok) router.refresh(); }); }}>
       <div className="field"><label className="label" htmlFor={`${uid}-e`}>Addresses that may be an Admin (one per line)</label>
         <textarea className="input" id={`${uid}-e`} rows={3} value={text} onChange={(e) => setText(e.target.value)} data-testid="admin-access-emails" /></div>
-      <div className="row"><button className="btn btn--ghost btn--sm" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save'}</button>{msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}</div>
+      <div className="row"><button className="btn btn--ghost btn--sm" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save'}</button>{msg && <span className={msg.ok ? 'small' : 'adm-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}</div>
     </form>
   );
 }

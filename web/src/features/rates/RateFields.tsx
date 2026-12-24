@@ -61,7 +61,7 @@ export function RateFields({ v, set, context, prefix, delivery = false, optional
     const e = err(k);
     const desc = [o.hint ? `${id(k)}-h` : '', e ? `${id(k)}-e` : ''].filter(Boolean).join(' ') || undefined;
     return (
-      <div className={`field ad-field${e ? ' has-error' : ''}`}>
+      <div className={`field adm-field${e ? ' has-error' : ''}`}>
         <label className="label" htmlFor={id(k)}>{label}</label>
         <input className="input" id={id(k)} inputMode={o.inputMode ?? 'decimal'} value={v[k] ?? ''} placeholder={o.placeholder} list={o.list}
           onChange={(x) => set(k, x.target.value)} aria-invalid={e ? true : undefined} aria-describedby={desc} data-testid={`${prefix}-${k}`} />
@@ -82,7 +82,7 @@ export function RateFields({ v, set, context, prefix, delivery = false, optional
       {s && <p className="small" data-testid={`${prefix}-suggestion`}>{s.text}{' '}
         <button className="btn btn--quiet btn--sm" type="button" data-testid={`${prefix}-use-suggestion`}
           onClick={() => { set('daily', centsInput(s.daily_cents)); set('weekend', centsInput(s.weekend_cents)); set('weekly', centsInput(s.weekly_cents)); set('monthly', centsInput(s.monthly_cents)); }}>Use these</button></p>}
-      <div className="ad-fields">
+      <div className="adm-fields">
         {RATE_FIELDS.map((f) => <Fragment key={f.key}>{input(f.key, `${f.label} ($)`, { hint: f.hint, placeholder: f.key === 'daily' ? undefined : derivedPh(f.key) })}</Fragment>)}
       </div>
       <fieldset className="stack" data-testid={`${prefix}-km`}>
@@ -96,7 +96,7 @@ export function RateFields({ v, set, context, prefix, delivery = false, optional
           <span>Custom for this car</span>
         </label>
         {v.km_mode === 'custom' && (
-          <div className="ad-fields">
+          <div className="adm-fields">
             {input('km_per_day', 'Kilometres included a day', { inputMode: 'numeric', list: id('km-list'), placeholder: d ? String(d.km_per_day) : undefined,
               hint: d?.km_choices?.length ? `Usual choices: ${d.km_choices.join(', ')} km a day. A rental includes this times its days.` : 'A rental includes this times its days.' })}
             <datalist id={id('km-list')}>{(d?.km_choices ?? []).map((k) => <option key={k} value={k} />)}</datalist>
@@ -105,7 +105,7 @@ export function RateFields({ v, set, context, prefix, delivery = false, optional
           </div>)}
         {chk?.km_text && !empty && <p className="small muted" data-testid={`${prefix}-km-text`}>{chk.km_text}</p>}
       </fieldset>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {input('deposit', 'Deposit ($, refundable, taken at pickup)', { list: id('dep-list'), placeholder: d?.deposit_cents != null && !v.deposit ? `Empty: ${money(d.deposit_cents)}` : undefined,
           hint: d?.deposit_tiers?.length ? `Tiers: ${d.deposit_tiers.map((t) => money(t.amount_cents)).join(', ')}, or any amount.` : undefined })}
         <datalist id={id('dep-list')}>{(d?.deposit_tiers ?? []).map((t) => <option key={t.amount_cents} value={centsInput(t.amount_cents)} />)}</datalist>

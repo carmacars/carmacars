@@ -17,9 +17,9 @@ export function LatePanel({ l, fleet, refresh, returning = false }: { l: Late; f
   const t14Ready = l.minutes_late >= 120;
   const disableReady = Boolean(l.t14_at) && now - new Date(l.t14_at!).getTime() >= l.notice_minutes * 60_000;
   return (
-    <Card title={<>Late return: <span className="ad-score--low">{ago(l.minutes_late)}</span></>} tone="warn" testId="late-panel"
+    <Card title={<>Late return: <span className="adm-score--low">{ago(l.minutes_late)}</span></>} tone="warn" testId="late-panel"
       aside={l.renter?.mobile ? <ContactButtons phone={l.renter.mobile} name={l.renter.name} testId="late-renter">Call {l.renter.name.split(' ')[0]}</ContactButtons> : null}>
-      <ol className="ad-steps">{l.steps.map((s) => {
+      <ol className="adm-steps">{l.steps.map((s) => {
         const due = !s.done && new Date(s.at).getTime() <= now;
         return <li key={s.label} className={s.done ? 'is-done' : due ? 'is-due' : ''}><span className="small">{t(s.at)}</span><span>{s.done ? '✓ ' : ''}<b>{s.label}</b></span></li>;
       })}</ol>
@@ -28,7 +28,7 @@ export function LatePanel({ l, fleet, refresh, returning = false }: { l: Late; f
         ['Disable', l.disable ? `${l.disable.status.replace(/_/g, ' ')} (${t(l.disable.created_at)})` : 'not requested'],
         ['Incident', l.incident ? `${l.incident.number}, ${l.incident.status}` : 'none']]} />
       {l.calls.length > 0 && <ul className="small">{l.calls.map((c) => <li key={c.at}>{t(c.at)}: {c.note}{c.by ? ` (${c.by})` : ''}</li>)}</ul>}
-      <div className="ad-actions">
+      <div className="adm-actions">
         {/* r35 (0970): the renter is on the way back: their overdue reminders stop for this return time */}
         {returning && <Act action="late_returning_now" payload={P} label="Returning now" variant="primary" testId="late-returning-now" refresh={refresh}
           confirm="Mark the car returning now? The renter gets no more overdue reminders for this return time." done="Marked returning now." />}

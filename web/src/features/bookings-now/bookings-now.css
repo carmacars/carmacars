@@ -215,7 +215,7 @@
 .rq.is-expired { background: var(--grey-50); }
 .rq__when { grid-area: when; display: grid; gap: 2px; align-content: start; }
 .rq__wait { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.rq__wait .ad-wait { font-weight: 700; }
+.rq__wait .adm-wait { font-weight: 700; }
 .rq__promise { font-size: var(--fs-2xs); color: var(--text-2); }
 .rq__car { grid-area: car; display: grid; gap: 4px; min-width: 0; }
 .rq__dates { font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
@@ -279,8 +279,8 @@
 .bk-filters { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); background: var(--grey-50); }
 .bk-filters__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .bk-filters__k { font-size: var(--fs-xs); font-weight: 650; color: var(--text-2); min-width: 3.5rem; }
-.bk-filters .ad-search { flex: 1 1 18rem; }
-.bk-filters .ad-filters, .bk-filters .ad-tabs { margin: 0; }
+.bk-filters .adm-search { flex: 1 1 18rem; }
+.bk-filters .adm-filters, .bk-filters .adm-tabs { margin: 0; }
 .rq-later { padding: var(--s-3); border: 1px dashed var(--grey-300); border-radius: var(--ui-r-tile); font-size: var(--fs-sm); color: var(--text-2); }
 .rq-later summary { cursor: pointer; font-weight: 650; color: var(--text); }
 .rq-later ul { margin: var(--s-2) 0 0; padding-left: var(--s-4); display: grid; gap: 4px; }
@@ -288,10 +288,10 @@
 /* phone: an odd last tile spans the row; filter chips scroll sideways in one line */
 @media (max-width: 39.99rem) {
   .bn-sum > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .rq-page .bn-bar .ad-filters, .bk-filters__row .ad-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
-  .rq-page .bn-bar .ad-filters a, .bk-filters__row .ad-filters a { flex: none; }
+  .rq-page .bn-bar .adm-filters, .bk-filters__row .adm-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
+  .rq-page .bn-bar .adm-filters a, .bk-filters__row .adm-filters a { flex: none; }
   .bk-filters__row { flex-wrap: nowrap; }
-  .bk-filters__row .ad-filters { min-width: 0; }
+  .bk-filters__row .adm-filters { min-width: 0; }
 }
 .bn > *, .bk-filters > *, .bn-bar > * { min-width: 0; max-width: 100%; }
 .bn { grid-template-columns: minmax(0, 1fr); }

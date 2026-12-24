@@ -29,8 +29,8 @@ export function InviteLinkMaker({ partnerId, email, refresh }: { partnerId?: str
     </div>
   );
   return (
-    <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); make(); }} data-testid="partner-invite-form">
-      <div className="ad-fields">
+    <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); make(); }} data-testid="partner-invite-form">
+      <div className="adm-fields">
         {!partnerId && <div className="field"><label className="label" htmlFor="pi-name">Company name</label><input id="pi-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required /></div>}
         <div className="field"><label className="label" htmlFor="pi-email">Email it to (optional)</label><input id="pi-email" className="input" type="email" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <div className="field"><label className="label" htmlFor="pi-days">Link works for (days)</label><input id="pi-days" className="input" type="number" min={1} max={90} value={days} onChange={(e) => setDays(e.target.value)} /></div>

@@ -24,7 +24,7 @@ export default async function VaToll({ params }: { params: Promise<{ id: string 
       {n.matched_to === 'renter' && !!n.booking_id && !n.charged_at && (n.flow?.can_charge ?? true) && <Act action="toll_charge" payload={{ ids: [id] }} label="Charge the renter" variant="primary" testId="toll-charge"
         confirm="Charge this notice and its administration fee. The deposit is used first; anything above it is billed to the renter." refresh={Rf} />}
     </PageHead>
-    <div className="ad-cols ad-cols--main">
+    <div className="adm-cols adm-cols--main">
       <div className="stack"><TicketSteps id={id} flow={n.flow} refresh={Rf} /></div>
       <Card title="Notice"><Kv rows={[['Issued by', String(n.authority ?? '')], ['Plate', String(n.plate ?? '')], ['When', t(n.occurred_at)], ['Place', String(n.place ?? '')], ['Amount', $(n.amount_cents)], ['Administration fee', $(n.admin_fee_cents)],
         ['Due', d(n.due_on)], ['Matched to', `${label(n.matched_to)} ${String(n.booking_number ?? '')}`], ['Disputed', String(n.dispute_reason ?? '')]]} />

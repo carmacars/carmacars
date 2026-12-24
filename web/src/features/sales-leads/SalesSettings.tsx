@@ -15,7 +15,7 @@ export function SalesSettings({ s }: { s: LeadSettings }) {
       <input className="input" id={`ss-${name}`} name={name} type="number" min={min} max={max} defaultValue={value} required />
       <p className="small muted">{hint}</p></div>);
   return (
-    <form className="pt-card ad-card stack" data-testid="sales-settings" onSubmit={(e) => {
+    <form className="pt-card adm-card stack" data-testid="sales-settings" onSubmit={(e) => {
       e.preventDefault();
       const p = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, k === 'lead_cs_hold_minutes' ? String(v).trim() : Number(v)]));
       start(async () => { const r = await leadAct('sales_lead_settings_save', p); setMsg(r.ok ? { ok: true, text: 'Saved.' } : { ok: false, text: r.message }); if (r.ok) router.refresh(); });
