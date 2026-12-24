@@ -562,6 +562,17 @@ select public.server_phone_sent(jsonb_build_object('id', o.id, 'ok', false, 'err
 select test.eq('REQ-1358: a text that is tried again is nobody''s yet', (select o.status || '/' || m.status from missed_call_replies m join phone_outbox o on o.id = m.outbox_id where m.activity_id = test.rq6mid('ACrq6m2')), 'queued/sent');
 select public.server_phone_sent(jsonb_build_object('id', o.id, 'ok', false, 'permanent', true, 'error', 'refused')) from phone_outbox o where to_number = '+19055550182';
 select test.eq('REQ-1358: a reply that could not reach them becomes a person''s', (select status || '/' || coalesce(answer, 'none') from missed_call_replies where activity_id = test.rq6mid('ACrq6m2')), 'person/none');
+-- taken by Quo, not delivered by the phone company: a person's again
+select test.rq6miss('ACrq6m6', '+16475558186', 'Do you have a van');
+create temp table rq6_van as select e ->> 'claim' c, e ->> 'hold' h from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' = test.rq6mid('ACrq6m6')::text;
+create temp table rq6_van2 as select public.server_missed_call_done(jsonb_build_object('id', test.rq6mid('ACrq6m6'), 'claim', c, 'answer', 'Yes, see carmacars.ca/cars', 'how', 'code', 'topic', 'rent')) from rq6_van;
+select public.server_phone_sent(jsonb_build_object('id', m.outbox_id, 'ok', true, 'quo_id', 'MSrq6m6')) from missed_call_replies m where m.activity_id = test.rq6mid('ACrq6m6');
+update phone_activity set status = 'undelivered' where quo_id = 'MSrq6m6';
+select test.eq('REQ-1358: a reply the phone company did not deliver becomes a person''s', (select status from missed_call_replies where activity_id = test.rq6mid('ACrq6m6')), 'person');
+select test.rq6miss('ACrq6m7', '+18005550187', 'Hello there');
+select test.rq6miss('ACrq6m8', '+16475558188', 'This is Karen, Economical, about a rental');
+select test.eq('REQ-1357: no text to a toll-free number, nor to one that names an insurance company', (select string_agg(e ->> 'hold', ', ' order by e ->> 'hold') from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' in (test.rq6mid('ACrq6m7')::text, test.rq6mid('ACrq6m8')::text)),
+  'a number our automatic texts do not go to, they name an insurance company');
 -- a person called back first: nothing is sent
 select test.rq6miss('ACrq6m4', '+19055550184', 'Do you have an SUV');
 insert into phone_activity (thread_id, kind, direction, started_at) select id, 'call', 'out', now() from phone_threads where number = '+19055550184';

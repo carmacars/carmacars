@@ -52,12 +52,14 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select case when b.status::text in ('confirmed', 'pending_payment') and app.local_date(b.pickup_at) = app.local_date(now()) then 'pickup'
               when b.status::text = 'on_rent' and app.local_date(b.return_at) <= app.local_date(now()) then 'return' end
 $$;
--- a person called them back, talked to them or wrote since (the phone line's own "Sorry we missed your call" text does not count)
+-- a person called them back, talked to them or wrote since, from here or in the Quo app (the phone line's own "Sorry we missed your call" text
+-- and our automatic ones do not count)
 create function app.missed_call_person_since(p_thread uuid, p_from timestamptz) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select exists (select 1 from phone_activity x where x.thread_id = p_thread and x.started_at > p_from
     and ((x.kind = 'call' and (x.answered_at is not null or x.direction = 'out'))
-         or (x.kind = 'text' and x.direction = 'out' and (x.sent_by is not null or x.quo_user_id is not null) and coalesce(x.body, '') !~* 'missed your call')))
+         or (x.kind = 'text' and x.direction = 'out' and (x.sent_by is not null or (x.quo_user_id is not null and x.outbox_id is null and coalesce(x.body, '') !~* '^\s*sorry,? we missed your call'))))
+    and not exists (select 1 from phone_outbox o where x.kind = 'text' and o.thread_id = x.thread_id and o.kind = 'auto_reply' and o.body = x.body))
 $$;
 
 create function app.missed_call_queue() returns trigger
@@ -118,7 +120,7 @@ begin
     if v_why is not null then
       update missed_call_replies set status = case when m.attempts >= 3 and v_why = 'tried three times' then 'person' else 'skipped' end, reason = v_why, done_at = now() where activity_id = m.activity_id;
       -- ours to fix, not the caller's: somebody calls back
-      if v_why = 'tried three times' or (v_why = 'too late' and v_vm) then
+      if v_why = 'tried three times' or (v_why = 'too late' and v_vm and a.started_at > now() - interval '24 hours') then
         perform app.missed_call_person(m.activity_id, v_why = 'tried three times', 'No automatic reply went out, so call them back', 'none');
       end if;
       continue;
@@ -128,7 +130,11 @@ begin
       when t.insurer_id is not null or app.insurer_for_number(t.number) is not null then 'an insurance company'
       when t.owner_id is not null or t.match_kind = 'owner' or exists (select 1 from partners p where app.phone_e164(p.phone) = t.number)
            or exists (select 1 from owners w left join users u on u.id = w.user_id where t.number in (app.phone_e164(w.phone), app.phone_e164(u.phone))) then 'an owner'
-      when t.opted_out_at is not null then 'opted out of texts'
+      when t.opted_out_at is not null or exists (select 1 from renters r where r.id = t.renter_id and r.sms_opt_out_at is not null) then 'opted out of texts'
+      -- a landline of a company, or a number our texts do not go to
+      when app.phone_country(t.number) = 'other' or t.number ~ '^\+1(800|833|844|855|866|877|888)' then 'a number our automatic texts do not go to'
+      when v_vm and t.renter_id is null and exists (select 1 from insurers i, lateral (select btrim(regexp_replace(i.name, '\m(the|insurance|canada|company|group|general|mutual)\M', '', 'gi')) n) c
+             where i.is_active and length(c.n) >= 5 and lower(c.n) <> 'personal' and position(lower(c.n) in lower(a.voicemail_text)) > 0) then 'they name an insurance company'
       when not v_vm and v_calls >= 3 and exists (select 1 from missed_call_replies x where x.thread_id = t.id and x.activity_id <> m.activity_id and x.outbox_id is not null and x.done_at > now() - interval '2 hours')
         then 'answered in the last two hours'
       when (select count(*) from missed_call_replies x where x.thread_id = t.id and x.outbox_id is not null and x.done_at >= app.local_midnight(app.local_date(now())))
@@ -208,6 +214,8 @@ begin
   select * into t from phone_threads where id = m.thread_id;
   if m.hold is not null then v_a := null; end if;
   if v_a is not null then
+    -- the reply to the call itself still waits when the voicemail's words arrive: one text, the one that knows them
+    update phone_outbox set status = 'skipped', status_reason = 'not sent: a newer reply replaces it' where id = m.outbox_id and status = 'queued';
     o := app.phone_outbox_put(t.number, v_a, 'auto_reply', p_booking => m.booking_id, p_renter => t.renter_id, p_send_after => v_when,
            p_status => case when v_paused or v_when > now() then 'queued' else 'sending' end, p_dedupe => 'missed_reply:' || m.activity_id || ':' || md5(v_a));
     -- the phone company refuses our texts for now: the same words go by email
@@ -228,26 +236,34 @@ begin
 end $$;
 
 -- ================================================================ 4. a reply that did not go out after all
+create function app.missed_call_lost(p_outbox uuid) returns void
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare m missed_call_replies;
+begin
+  select * into m from missed_call_replies where outbox_id = p_outbox and answer is not null for update;
+  if m.activity_id is null then return; end if;
+  update missed_call_replies set status = 'person', answer = null, reason = 'Our reply could not reach them' where activity_id = m.activity_id;
+  perform app.missed_call_person(m.activity_id, true, 'Our reply could not reach them, so call them back', 'unreached');
+exception when others then
+  raise warning 'missed call reply % lost, nobody told: %', p_outbox, sqlerrm;
+end $$;
 -- Read at the end of the transaction: a refused text may have gone by email in it (server_phone_sent). A text put back for another try waits.
 create function app.missed_call_text_lost() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare
-  o phone_outbox;
-  m missed_call_replies;
 begin
-  select * into o from phone_outbox where id = new.id;
-  if o.status not in ('failed', 'skipped', 'suppressed') or coalesce(o.status_reason, '') like 'not sent: fell back to email%' or coalesce(o.status_reason, '') like 'not sent: a person answered%' then return null; end if;
-  select * into m from missed_call_replies where outbox_id = o.id and answer is not null for update;
-  if m.activity_id is null then return null; end if;
-  update missed_call_replies set status = 'person', answer = null, reason = 'Our reply could not reach them' where activity_id = m.activity_id;
-  perform app.missed_call_person(m.activity_id, true, 'Our reply could not reach them, so call them back', 'unreached');
-  return null;
-exception when others then
-  raise warning 'missed call reply % lost, nobody told: %', new.id, sqlerrm;
+  if tg_table_name = 'phone_activity' then
+    -- Quo took the text and the phone company did not deliver it (a landline)
+    perform app.missed_call_lost(new.outbox_id);
+  elsif exists (select 1 from phone_outbox o where o.id = new.id and o.status in ('failed', 'skipped', 'suppressed')
+      and coalesce(o.status_reason, '') !~ '^not sent: (fell back to email|a person answered|a newer reply)') then
+    perform app.missed_call_lost(new.id);
+  end if;
   return null;
 end $$;
 create constraint trigger missed_call_text_lost after update of status on phone_outbox deferrable initially deferred
   for each row when (new.kind = 'auto_reply' and new.status in ('failed', 'skipped', 'suppressed') and old.status is distinct from new.status) execute function app.missed_call_text_lost();
+create trigger missed_call_text_lost after update of status on phone_activity
+  for each row when (new.outbox_id is not null and new.status in ('undelivered', 'failed') and old.status is distinct from new.status) execute function app.missed_call_text_lost();
 
 -- a reply that waited for the morning, or for another try, is dropped once a person answered
 alter function app.text_drop_reason(phone_outbox, timestamptz) rename to text_drop_reason_pre7573;
@@ -276,8 +292,8 @@ create function public.server_missed_call_done(p jsonb) returns jsonb
 language sql security definer set search_path = public, app, pg_temp as $$ select app.server_missed_call_done(p) $$;
 
 revoke all on function app.missed_call_booking(uuid), app.missed_call_today(bookings), app.missed_call_person_since(uuid, timestamptz), app.missed_call_queue(), app.server_missed_call_due(integer),
-  app.missed_call_person(uuid, boolean, text, text), app.server_missed_call_done(jsonb), app.missed_call_text_lost(), app.text_drop_reason(phone_outbox, timestamptz), app.text_drop_reason_pre7573(phone_outbox, timestamptz),
+  app.missed_call_person(uuid, boolean, text, text), app.server_missed_call_done(jsonb), app.missed_call_lost(uuid), app.missed_call_text_lost(), app.text_drop_reason(phone_outbox, timestamptz), app.text_drop_reason_pre7573(phone_outbox, timestamptz),
   app.server_jobs_due(), app.server_jobs_due_pre7573(), public.server_missed_call_due(integer), public.server_missed_call_done(jsonb) from public, anon, authenticated;
 grant execute on function app.missed_call_booking(uuid), app.missed_call_today(bookings), app.missed_call_person_since(uuid, timestamptz), app.missed_call_queue(), app.server_missed_call_due(integer),
-  app.missed_call_person(uuid, boolean, text, text), app.server_missed_call_done(jsonb), app.missed_call_text_lost(), app.text_drop_reason(phone_outbox, timestamptz), app.text_drop_reason_pre7573(phone_outbox, timestamptz),
+  app.missed_call_person(uuid, boolean, text, text), app.server_missed_call_done(jsonb), app.missed_call_lost(uuid), app.missed_call_text_lost(), app.text_drop_reason(phone_outbox, timestamptz), app.text_drop_reason_pre7573(phone_outbox, timestamptz),
   app.server_jobs_due(), app.server_jobs_due_pre7573(), public.server_missed_call_due(integer), public.server_missed_call_done(jsonb) to service_role;

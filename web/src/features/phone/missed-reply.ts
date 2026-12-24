@@ -9,25 +9,30 @@ export interface MissedCall { id: string; claim: string; hold: string | null; ca
 export interface MissedPlan { topic: string; answer: string | null; ask: boolean; person: boolean; urgent: boolean; why: string | null }
 
 const RULES: Array<[string, RegExp]> = [
-  ['spam', /\b(press (one|two|\d)|google (business )?(listing|verification)|business (loan|funding)|merchant (services|cash)|seo (services|expert)|final notice|duct cleaning|warranty department)\b/i],
-  ['payment', /\b(pay(ing|ment)?|paid|e-?transfer(red)?|deposit|refund(ed)?|charged?|invoice|receipt|declined|card)\b/i],
+  ['spam', /\b(press (one|two|\d)|google (business )?(listing|verification)|business (loan|funding)|merchant (services|cash)|seo (services|expert)|duct cleaning|warranty department)\b/i],
+  ['payment', /\b(my (card|payment|deposit|invoice|receipt|refund)|(the|a|this|that|my) (payment|refund|charge)|paid|(sent|send|did|do|made|make|took|double|over) ?(the |an? |my )?(payment|e-?transfer|deposit|charge\w*)|e-?transfer(red)?|refund(ed)?|charged|declined|ticket|toll|fine)\b/i],
   ['complaint', /\b(complain\w*|unacceptable|terrible|lawyer|scam|ridiculous|manager)\b/i],
   ['change', /\b(cancel\w*|extend\w*|extension|longer|another (day|week)|extra (day|week)|change (my|the)|reschedul\w*|earlier|running late|be late|late)\b/i],
-  ['handover', /\b(pick(ing)?[ -]?(it |the car |my car )?up|drop(ping)?[ -]?(it |the car )?off|return(ing)?|keys?|locked|here (now|waiting)|waiting (outside|here|for)|where (are you|is the car)|what time|address|deliver\w*)\b/i],
+  ['handover', /\b(pick(ing)?[ -]?(it |the car |my car )?up|drop(ping)?[ -]?(it |the car )?off|return(ing)?(?! (your|a|the|my)? ?(missed )?(phone )?call)|keys?|key ?box|locked|here (now|waiting)|(i'?m|we'?re|i am) (here|outside)|nobody|no one|waiting (outside|here|for)|where (are you|is the car)|what time|address|deliver\w*)\b/i],
   ['job', /\b(job|hiring|interview|resume|position|applied|work for you)\b/i],
-  ['owner', /\b(list(ing)? my (car|vehicle)|put my (car|vehicle)|rent(ing)? out my (car|vehicle)|car owner)\b/i],
+  ['owner', /\b(list(ing)? my (car|vehicle)|put my (car|vehicle)|rent(ing)? (out )?my (car|vehicle)|rent out with you|rent it out|own a (car|fleet)|pay (the )?owners?|car owner)\b/i],
   ['rent', /\b(rent(al|ing)?|book(ing)?|reserv\w+|available|availability|price|prices|quote|how much|rates?|need a (car|van|truck|suv)|looking for a)\b/i]
 ];
-const ACCIDENT = /\b(accident|crash(ed)?|collision|fire|police|towed|tow truck|broke(n)? down|break ?down|flat tire|won'?t start|stolen|hurt|injur(y|ed)|(check )?engine light)\b/i;
+const ACCIDENT = /\b(accident|crash(ed)?|collision|(on|caught) fire|smoking|police|towed|tow truck|broke(n)? down|break ?down|flat|(tire|tyre) (blew|burst|popped)|blew out|(wo|do|does|did|is|are)(n'?t| not) start(ing)?|dead battery|battery (is |was )?dead|warning light|stolen|hurt|injur(y|ed)|(check )?engine light|hit (me|us|my|the car|your car|a (pole|car|curb|wall|deer|person|tree))|damaged|side of the (road|highway))\b/i;
 /** They say they are the insurer. */
 const IS_INSURER = /\b((an?|the|your) (claims? )?(adjuster|examiner|appraiser) (with|from|at|for)|(claims?|rental) (department|representative|specialist|examiner) (at|with|from|here|calling)|(this is|i'?m|i am|calling|call|name is [\w ]{1,40}) (from|with|at) [\w ]{0,40}insurance|(this is|calling from) (the )?claims?( department)?)\b/i;
 /** Words an insurer and a renter both use: from a number we do not know, it may be an insurer. */
 const INSURER_WORDS = /\b(adjuster|claims? (department|number|representative|specialist)|insurance (company|claims?)|rental authorization|insured)\b/i;
+/** Somebody books for a client: an insurer or a body shop we do not know yet. */
+const FOR_CLIENT = /\b(for|with) (a|an|our|my|one of our) (client|insured|policy ?holder|claimant)\b/i;
+const NO_TEXT = /\b(do ?n[o']?t|stop|never) text(ing)?\b/i;
+/** They stand at the car or the office and cannot go on. */
+const WAITING = /\b((i'?m|we'?re|i am|we are|been) (here|outside|waiting)|nobody|no one|locked out|won'?t open|can'?t (open|find)|key ?box)\b/i;
 /** The car is not ours: they were in an accident and need one to rent. */
 const NEEDS_CAR = /\b(need|looking for|want|rent) (to rent )?(a |an )?(rental|replacement|car|suv|van|truck|vehicle)\b/i;
 const STUCK = /\b(stuck|still waiting|next step|did ?n[o']?t (go|work)|does ?n[o']?t (go|work)|not (going|working)|won'?t (go|work)|can'?t|cannot|unable|declined|error|at the car)\b/i;
 export function topicOf(voicemail: string, b: MissedBooking | null = null): string {
-  if (IS_INSURER.test(voicemail) || (!b && INSURER_WORDS.test(voicemail))) return 'insurer';
+  if (IS_INSURER.test(voicemail) || (!b && (INSURER_WORDS.test(voicemail) || FOR_CLIENT.test(voicemail)))) return 'insurer';
   if (ACCIDENT.test(voicemail) && (b?.status === 'on_rent' || !NEEDS_CAR.test(voicemail))) return 'accident';
   return RULES.find(([, re]) => re.test(voicemail))?.[0] ?? 'other';
 }
@@ -52,10 +57,11 @@ export function dress(c: Pick<MissedCall, 'name' | 'voicemail'>, body: string): 
 
 /** The reply, or none. What the caller needs is told to a person also when nothing may be written to them. */
 export function planReply(c: MissedCall): MissedPlan {
-  const p = plan(c);
-  if (c.hold) return { ...p, answer: null, ask: false, person: p.person || !!c.voicemail, why: [p.why, `Nothing automatic was sent: ${c.hold}`].filter(Boolean).join('. ') };
+  let p = plan(c);
   // a third try in two hours is somebody who needs us now
-  return c.calls >= 3 && p.topic !== 'spam' ? { ...p, person: true, urgent: true, why: [`They called ${c.calls} times`, p.why].filter(Boolean).join('. ') } : p;
+  if (c.calls >= 3 && p.topic !== 'spam') p = { ...p, person: true, urgent: true, why: [`They called ${c.calls} times`, p.why].filter(Boolean).join('. ') };
+  const hold = c.hold ?? (NO_TEXT.test(c.voicemail ?? '') ? 'they asked for no text' : null);
+  return hold ? { ...p, answer: null, ask: false, person: p.person || !!c.voicemail, why: [p.why, `Nothing automatic was sent: ${hold}`].filter(Boolean).join('. ') } : p;
 }
 function plan(c: MissedCall): MissedPlan {
   const b = c.booking, today = !!b && (b.pickup_today || b.return_today);
@@ -79,8 +85,8 @@ function plan(c: MissedCall): MissedPlan {
     case 'change': if (/\bcancel/i.test(vm)) return say(`${facts}A person on our team will get back to you about cancelling. ${b ? '' : 'Reply here with your booking number.'}`, { person: true, urgent: today, why: ['They want to cancel', day].filter(Boolean).join('. ') });
       return say(b ? `${facts}A person has to confirm any change. Reply here with the new day and time you need and we will get back to you.` : `Reply here with your booking number and what you would like to change. ${soon}`,
       { person: true, urgent: today, why: day ? `They want to change something. ${day}` : 'They want to change something' });
-    case 'handover': if (b && LIVE.has(b.status)) return say(`${facts}${soon}`, { person: true, urgent: today, why: day ?? 'About a pickup or a return' });
-      return say(b ? `${facts}${soon}` : `Reply here with your booking number. ${soon}`, { person: true, why: b ? 'About a pickup or a return' : 'About a pickup or a return, and we found no booking for this number' });
+    case 'handover': if (b && LIVE.has(b.status)) return say(`${facts}${soon}`, { person: true, urgent: today || WAITING.test(vm), why: day ?? 'About a pickup or a return' });
+      return say(b ? `${facts}${soon}` : `Reply here with your booking number if you have one. ${soon}`, { ask: !b, person: true, urgent: !b && /\b(outside|here now|waiting)\b/i.test(vm), why: b ? 'About a pickup or a return' : 'About a pickup or a return, and we found no booking for this number' });
     case 'job': return say('Our open positions are at carmacars.ca/careers, and you can apply there in a few minutes.');
     case 'owner': return say('You can see what your car could earn and list it at carmacars.ca/list-your-car. Reply here with the year, make and model if you have a question first.');
     // a new renter's question may have an answer in the FAQ or from the assistant; without one, this is where to look
@@ -91,6 +97,7 @@ function plan(c: MissedCall): MissedPlan {
       if (b) return say(`${facts}Is it about that? Reply here with what you need and we will get back to you.`);
       // the phone line's own "Sorry we missed your call" text says as much as we know
       return c.texted ? say(null, { why: 'the phone line texted them already' }) : say('How can we help? Reply here, or see every car and its price at carmacars.ca/cars.');
-    default: return say(`${facts}${soon}`, { ask: !today, person: true, urgent: today, why: day ?? 'The voicemail did not match a rule' });
+    // a renter's own case is a person's: the FAQ and the assistant answer new callers only
+    default: return say(`${facts}${soon}`, { ask: !b, person: true, urgent: today, why: day ?? 'The voicemail did not match a rule' });
   }
 }

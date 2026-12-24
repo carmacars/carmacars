@@ -55,5 +55,14 @@ test('REQ-1358: who needs a person now is never hidden by another word, and noth
   for (const hold of ['opted out of texts', 'an owner', 'an insurance company']) {
     const p = planReply(missed('The car is on fire, there was an accident', { hold })); assert.deepEqual([p.answer, p.person, p.ask, p.urgent], [null, true, false, hold !== 'an insurance company'], hold);
   }
+  const again = planReply(missed(null, { calls: 3, hold: 'answered in the last two hours' })); assert.deepEqual([again.answer, again.person, again.urgent], [null, true, true]);
+  const rent = { ...bk, status: 'on_rent', pickup_today: false };
+  for (const v of ["The car does not start and I'm stuck at the mall", 'The battery is dead, I need help', 'There is a warning light on the dashboard', 'I got a flat, the tire blew out', "Somebody hit me, I'm on the side of the road", 'I hit a pole and the bumper is damaged']) assert.deepEqual(now(v, { booking: rent }), ['accident', true], v);
+  assert.equal(planReply(missed('Hey it is me again, thanks', { booking: rent })).ask, false, 'a renter is never answered by the assistant');
+  assert.deepEqual(now("I'm outside and nobody is here, the key box won't open", { booking: rent }), ['handover', true]);
+  const topics: Array<[string, string]> = [['I was just returning your call', 'other'], ['I got a parking ticket from when I had your car, it says final notice', 'payment'], ['Karen here, I want to set up a rental for a client', 'insurer'],
+    ['Do you take debit card', 'other'], ['How much do you pay owners', 'owner'], ["I have a Tesla I'd like to rent out with you", 'owner'], ['Do you have it in fire engine red', 'other']];
+  for (const [v, t] of topics) assert.equal(topicOf(v), t, v);
+  assert.equal(planReply(missed('Please do not text me, call me')).answer, null);
   assert.deepEqual([planReply(missed(null, { calls: 3 })).urgent, planReply(missed(null, { calls: 2 })).urgent], [true, false]);
 });

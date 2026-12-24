@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { closest, pickAnswer, AI_LABEL } from '@/features/auto-reply/faq';
-import { needsPerson as beyondRules, isOwnCase } from '@/features/chat/guardrails';
+import { escalationFor, needsPerson as beyondRules, isOwnCase } from '@/features/chat/guardrails';
 import { dress, planReply, type MissedCall, type MissedPlan } from '@/features/phone/missed-reply';
 import { faqEntries } from '@/server/auto-reply';
 import { sendTexts } from '@/server/phone';
@@ -13,7 +13,7 @@ const SR = { role: 'service_role' as const };
 
 /** What the FAQ or the assistant says to a voicemail's question, or null. Never for the caller's own case or one a person answers. */
 async function ask(text: string): Promise<{ answer: string; how: 'faq' | 'assistant' } | null> {
-  if (isOwnCase(text) || beyondRules(text)) return null;
+  if (isOwnCase(text) || beyondRules(text) || escalationFor(text)) return null;
   const entries = closest(text, await faqEntries());
   const a = entries.length ? pickAnswer(text, entries, 'sms') : null;
   if (a?.confident) return { answer: a.answer.replace(AI_LABEL.sms.before, '').replace(AI_LABEL.sms.after, ''), how: 'faq' };
