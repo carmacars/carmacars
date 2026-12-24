@@ -246,3 +246,10 @@ test('REQ-1297: the typed pickup is Toronto time, whatever time zone the compute
     }
   } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
 });
+
+test('REQ-1299: a lead\'s number masked for Sales counts as the mobile (the server puts the real one in); half a number does not', () => {
+  const masked = '(905) \u2022\u2022\u2022-\u2022\u202271';
+  assert.equal(missing(base({ mobile: masked }), 'sales').includes('a mobile number'), false);
+  assert.equal(missingFields(base({ mobile: masked }), 'sales', { adding: true }).some((m) => m.field === 'mobile'), false);
+  assert.equal(missing(base({ mobile: '905-555' }), 'sales').includes('a mobile number'), true);
+});

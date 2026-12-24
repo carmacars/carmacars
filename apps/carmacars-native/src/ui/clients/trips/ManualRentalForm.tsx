@@ -41,7 +41,7 @@ export interface MrDraft { f?: Record<string, string>; flags?: { do_not_email: b
   agreement?: 'send' | 'paper'; blocks?: boolean; fees?: Record<string, string>; parts?: PayPart[]; customs?: Array<{ label: string; amount: string; hst: boolean }>;
   rent_mode?: 'trip' | 'day'; rent_day?: string; renter?: Renter | null; renter_id?: string | null; drivers?: Array<{ full_name: string; date_of_birth: string; email: string }>; addons?: AddonChoice[]; choice?: Choice;
   tax_mode?: TaxMode; total?: string; insurer_fees?: Record<string, string> }
-type P = { cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
+type P = { cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; noCredit?: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
   adjusters?: Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }> };
 
 const LIVE_MODE: Record<string, string> = {
@@ -69,13 +69,13 @@ const PHASE_NOTE: Record<Phase, string> = {
 const FUEL: Array<[string, string]> = [['100', 'Full'], ['88', '7/8'], ['75', '3/4'], ['63', '5/8'], ['50', '1/2'], ['38', '3/8'], ['25', '1/4'], ['13', '1/8'], ['0', 'Empty']];
 
 export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
-  const { cars, base, isAdmin, draft = null, owner = null, adjusters = [] } = p;
+  const { cars, base, isAdmin, noCredit = false, draft = null, owner = null, adjusters = [] } = p;
   const act = usePortalAct();
   const fn = <T,>(name: string, body: Record<string, unknown>) => act<T>('fn', name, body).catch((): ActResult<T> => ({ ok: false, code: 'net', message: 'Not saved: no connection. Try again.' }));
   const supplyRead = <T,>(what: string, q: Record<string, unknown>) => fn<T>('trips.supplyRead', { what, p: q });
   const field = base === '/staff/field';
   const [ownerChoice, setOwnerChoice] = useState(() => ownerChoiceInitial(owner));
-  const [choice, setChoice] = useState<Choice>(isAdmin ? 'for_carmacars' : '');
+  const [choice, setChoice] = useState<Choice>(isAdmin || noCredit ? 'for_carmacars' : '');
   const start0 = useMemo(() => { return new Date(iso(`${local(new Date(Date.now() + 86_400_000)).slice(0, 10)}T10:00`)); }, []);
   const [f, setF] = useState<Record<string, string>>({ vehicle_id: '', pickup_at: local(start0), return_at: local(new Date(start0.getTime() + 3 * 86_400_000)),
     pickup_method: 'collected', return_method: 'returned', booking_type: 'standard', coverage_option: '1', price_tax: 'plus', source: 'phone', mode: field ? 'link' : 'other_way', method: 'e_transfer',

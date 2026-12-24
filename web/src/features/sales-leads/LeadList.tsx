@@ -38,7 +38,7 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
           {r.excerpt && <p className="small muted sl-card__text">{r.excerpt}</p>}
           {holdWords(r.hold).text && <p className="small" data-testid="lead-hold">{holdWords(r.hold).text}</p>}
           {r.assigned_name && <p className="small" data-testid="lead-assigned">Assigned to {r.assigned_name}{r.admin_assigned ? ' by an Admin' : ''}</p>}
-          <LeadActions lead={r} admin={admin} people={people} compact />
+          <LeadActions lead={r} admin={admin} people={people} compact base={base} />
           <RenterToggle lead={r.id} portal={portal} renterLink={renterLink} />
         </li>))}
     </ul>

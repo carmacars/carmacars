@@ -344,6 +344,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         title={<>{b.booking_number} <Badge s={b.status} />{depChip && <> <Badge s={depChip.tone}><span data-testid="deposit-chip">{depChip.text}</span></Badge></>}{etOpen && <> <span className="adm-b adm-b--amber" data-testid="etransfer-chip">e-Transfer reported, waiting for Finance</span></>} <BookingKindChips ownerTrip={!notOwner} instant={instantBooking} askedInstant={hist?.book_choice === 'instant' ? (hist.book_choice_note ?? 'Asked to book instantly') : null} />{can.admin && b.readiness?.awaiting_signature === true && <> <Badge s="awaiting_signature" /></>} {can.admin && (b.placeholder?.on ? <span className="adm-flag adm-flag--ph" data-testid="placeholder-flag">placeholder</span> : !b.blocks_calendar && <span className="adm-flag">not blocking</span>)} {can.admin && b.test?.on && <span className="adm-flag" data-testid="test-flag">test</span>}</>}>
         {/* r32: one tap when the car is back (overdue or due today), the late return alert's page included */}
         {can.handover && showReturned(b) && <ReturnedButton booking={b.id} number={b.booking_number} refresh={refresh} testId="returned-top" />}
+        {/* REQ-1299: the call comes before the offer (REQ-583), so Call is the first button of a request or an open offer */}
+        {!can.admin && notOwner && b.renter?.mobile && ['requested', 'offered', 'pending_payment'].includes(b.status) && <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} only="call" inbox={inbox} testId="renter-call-top">Call the renter</ContactButtons>}
         {b.renter?.id && <Link prefetch={false} className="btn btn--ghost btn--sm" href={can.admin ? `/admin/renters/${b.renter.id}` : `/staff/renters?id=${b.renter.id}`} data-testid="renter-profile-link">Renter profile</Link>}
         {b.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages`} data-testid="email-renter-link">Email the renter</Link>}
         {/* Mahad doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
@@ -419,11 +421,13 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         const facts = { status: String(b.status), dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
           paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
           readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null };
-        return (
+        const steps = (
           <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
             <Milestones steps={saleSteps(facts, base)}
               storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" fold />
           </Card></div>);
+        // REQ-1299: a request that still needs its offer: the steps fold, so the offer form is not a screen lower
+        return !can.admin && b.status === 'requested' ? <More summary="From sale to pickup" testId="sale-steps-fold">{steps}</More> : steps;
       })()}
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
@@ -488,7 +492,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   : `${b.renter?.legal_name ?? ''}${b.renter?.bookings ? `, ${b.renter.bookings} past bookings` : ', first booking'}`],
                 // 2026-10-28: the renter's phone and email, to call or write to them (customer service and Sales)
                 ...(can.admin ? [] : [['Phone', b.renter?.mobile ? <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId="request-renter-phone">{b.renter.mobile}</ContactButtons> : null],
-                  ['Email', b.renter?.email ? <RequestMail email={b.renter.email} testId="request-renter-email" /> : null]] as Array<[string, React.ReactNode]>),
+                  ['Email', b.renter?.email ? <RequestMail email={b.renter.email} href={`${base}?tab=messages`} testId="request-renter-email" /> : null]] as Array<[string, React.ReactNode]>),
                 ['Offer', b.current_offer_version ? `version ${b.current_offer_version}${b.offer_expires_at ? `, open until ${t(b.offer_expires_at)}` : ''}` : 'not sent yet'],
                 ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
                   ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]>
@@ -506,7 +510,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             : <span>Requests, offers and payment are fine; the car cannot be handed over until the insurer confirms it (the car&apos;s onboarding).</span>}</p>}
           {/* the renter's licence, uploaded with the request (0130) */}
           {can.renterDocs && <RenterDocs b={b} refresh={[base]} admin={can.admin} />}
-          <ClaimGate testId="claim-gate-review" explain><BookingReview warnings={hasWarnings(sendChecks)} key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
+          <ClaimGate testId="claim-gate-review" explain><BookingReview warnings={hasWarnings(sendChecks)} key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} noCredit={!can.admin && fn !== 'sales'} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
             editable={['requested', 'offered'].includes(b.status) || (b.status === 'pending_payment' && can.editOfferPending)} /></ClaimGate>
         </>
       )}

@@ -72,7 +72,7 @@ export function missing(f: OfferForm, role: Role): string[] {
   if (!f.renter_id) {
     if (!f.full_name.trim()) m.push('the customer\'s name');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) m.push('an email for the offer link');
-    if (f.mobile.replace(/\D/g, '').length < 10) m.push('a mobile number');
+    if (!hasMobile(f.mobile)) m.push('a mobile number');
     if (!f.date_of_birth) m.push('the date of birth');
   }
   if (!f.vehicle_id) m.push('the car');
@@ -84,6 +84,9 @@ export function missing(f: OfferForm, role: Role): string[] {
   return m;
 }
 
+/** REQ-1299: the lead an offer is sent from (?lead=): its name, email and mobile fill the form. */
+export interface OfferLead { id: string; name: string | null; email: string | null; phone: string | null }
+
 /** What is missing, field by field (Release 24, the simplicity pass): the field to show it next to, the words for the
  *  checklist above Send ("Missing: dates, car"), and the sentence next to the field. Same rules as missing(). */
 export interface MissingField { field: 'renter' | 'full_name' | 'email' | 'mobile' | 'date_of_birth' | 'vehicle_id' | 'return_at' | 'price' | 'price_reason' | 'choice'; short: string; say: string }
@@ -94,7 +97,7 @@ export function missingFields(f: OfferForm, role: Role, o: { adding?: boolean } 
     else {
       if (!f.full_name.trim()) m.push({ field: 'full_name', short: 'renter\'s name', say: 'Type the full legal name.' });
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) m.push({ field: 'email', short: 'email', say: 'Type an email: the offer link goes there.' });
-      if (f.mobile.replace(/\D/g, '').length < 10) m.push({ field: 'mobile', short: 'mobile', say: 'Type a mobile number (10 digits).' });
+      if (!hasMobile(f.mobile)) m.push({ field: 'mobile', short: 'mobile', say: 'Type a mobile number (10 digits).' });
       if (!f.date_of_birth) m.push({ field: 'date_of_birth', short: 'date of birth', say: 'Type the date of birth.' });
     }
   }
@@ -121,7 +124,8 @@ export interface OfferTax { after: boolean; bps: number | null; hstFor: (key: st
 /** A mobile number that takes a text (10 digits or more). */
 /** REQ-390 (answered Nov 29: "email"): an offer goes by email by default; text only when staff tick it. */
 export const OFFER_SEND_DEFAULT = { by_email: true, by_text: false } as const;
-export const hasMobile = (m: string | null | undefined) => (m ?? '').replace(/\D/g, '').length >= 10;
+/** REQ-1299: a lead's number masked for Sales ("(647) \u2022\u2022\u2022-\u2022\u202213") counts: the server puts the real one in. */
+export const hasMobile = (m: string | null | undefined) => (m ?? '').includes('\u2022') || (m ?? '').replace(/\D/g, '').length >= 10;
 /** How the link goes: by text by default (2026-11-01); without a mobile number the text becomes an email. */
 export function offerChannels(f: Pick<OfferForm, 'by_email' | 'by_text' | 'mobile'>): { email: boolean; text: boolean } {
   const text = f.by_text && hasMobile(f.mobile);
