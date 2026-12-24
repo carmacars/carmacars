@@ -111,8 +111,7 @@ async function year1(p: YearPage): Promise<Built> {
   const facts = ([['Powertrains', String(d.sp.length || '')], ['Combined', d.sp.length ? (await import('@/features/vehicles/content')).ratingRange(d.sp).split(', or')[0]! : ''], ['Trims', String(p.trims.length || '')], ['Our cars', String(p.inventory.exact.length)]] as Array<[string, string]>).filter(([, v]) => v);
   return doc({ trail: d.trail, h1: `Rent a ${d.name} in ${d.t.city}`, lead: d.lead, facts }, [
     ...board(d.depth), ...specs(`${d.name} specs`, d.sp, d.seats), ...cost(d.sp, p.settings, d.name), ...kit(p, d.sp, d.t), ...await reviews(),
-    ...(d.places.length ? [{ t: 'h', text: `The ${d.name} in your area` } as PageBlock, { t: 'p', text: 'Each page adds the place: travel time to us, parking, transit, tolls and events nearby.', tone: 'muted' } as PageBlock,
-      { t: 'links', chips: true, items: d.places.map((x) => ({ label: x.name, to: `${p.path}/${x.slug}` })) } as PageBlock] : []),
+    ...(d.places.length ? [{ t: 'h', text: `The ${d.name} in your area` } as PageBlock, { t: 'links', chips: true, items: d.places.map((x) => ({ label: x.name, to: `${p.path}/${x.slug}` })) } as PageBlock] : []),
     ...(d.changes.length ? [{ t: 'list', title: `What changed for ${p.year}`, items: d.changes } as PageBlock] : []),
     ...years(`Other ${p.make.name} ${p.model.name} years`, p.other_years),
     { t: 'links', items: [{ label: `Buying a ${d.name}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
