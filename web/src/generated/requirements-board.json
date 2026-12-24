@@ -9146,7 +9146,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 15:15 UTC",
   "done_when": "both lists match, with Abbas approving the removal list.",
-  "reason": "Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: ...",
+  "reason": "Dec 24 live probes (req-live-audit run on claude/project-thread-q9hodp) and the Team group list read Dec 12: the 16 were picked from the portal's onboarding record, not from the group. 12 of them are the 12 of the Dec 12 list; 2 more were in the group on Dec 12 (user ids bb02f...",
   "test": ""
  },
  {
@@ -11603,10 +11603,10 @@
   "id": "REQ-1288",
   "title": "A licence review never stops a renter accepting, signing or paying (Dec 23 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 23 2026 19:11 UTC (Abbas)",
   "done_when": "on the live site and app, a renter whose three photos are sent and not approved, with no expiry date read, accepts the offer and reaches Sign and pay.",
-  "reason": "web/src/features/portal/verify-steps.ts (acceptMissing), web/src/features/portal/LicenceNotice.tsx (renterMissing, used by the site and the app); office-agent/briefs/common.md",
+  "reason": "",
   "test": "web/src/features/portal/verify-steps.test.ts; web/tests/e2e/handover-signing-licence.spec.ts"
  },
  {
@@ -11678,5 +11678,215 @@
   "done_when": "on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.",
   "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/payment-account-provider.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; migrations/7458_req1309_invoice_pay_trouble.sql",
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)"
+ },
+ {
+  "id": "REQ-1331",
+  "title": "Business listings with identical details and LocalBusiness data (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.",
+  "reason": "migrations/7545_req1331_req1334_web_presence.sql (all 20 platforms and the ChatGPT profile on one list, the words from Site settings, a weekly check, an Admin To do when a listing is wrong); web/src/features/web-presence/WebPresence.tsx (Listings, Text to paste); web/...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)"
+ },
+ {
+  "id": "REQ-1332",
+  "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
+  "reason": "migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, search engine position, ChatGPT and search engine AI answers). ...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)"
+ },
+ {
+  "id": "REQ-1333",
+  "title": "Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
+  "reason": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the struc...",
+  "test": "web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs"
+ },
+ {
+  "id": "REQ-1334",
+  "title": "Monthly backlink report and weekly ChatGPT profile check (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a monthly report and a weekly check run on their own and reach Admin.",
+  "reason": "migrations/7545_req1331_req1334_web_presence.sql (app.job_web_presence_month on the 1st, kept and on Admin's To do; app.presence_check_due and presence_check_store); web/scripts/presence-check.mjs in gsc.yml (each live page read once a week); office-agent/briefs/growt...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 14); web/src/lib/car-fit.test.ts"
+ },
+ {
+  "id": "REQ-1329",
+  "title": "Think of improvements for every build, test each thoroughly and build them (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1330",
+  "title": "An agent for every staff type and a website and app for every business (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:15 UTC (Abbas)",
+  "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1335",
+  "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1336",
+  "title": "Every list shows newest first and remembers the chosen sort (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "each list in every portal opens newest first, keeps a Sort control and remembers it.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1337",
+  "title": "Hot leads show why and alert the salesperson on shift (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1338",
+  "title": "Every staff request notifies the right person (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1339",
+  "title": "Upload any PDF for signature from any portal (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1340",
+  "title": "Compare supplier quotes in one place (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1341",
+  "title": "Agent activity view with undo (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1342",
+  "title": "Home page sections are not too tall (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 13 2026 23:54 UTC (Abbas)",
+  "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1343",
+  "title": "No white error page or missing refresh animation while browsing (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 13 2026 21:25 UTC (Abbas)",
+  "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1344",
+  "title": "Tell a renter whether their card covers them and for how much (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 4 2026 20:27 UTC (Abbas)",
+  "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1345",
+  "title": "Upload many car registrations at once (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 18 2026 10:21 UTC (Abbas)",
+  "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1346",
+  "title": "Renters can pay what they owe, including separate invoices (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1347",
+  "title": "The message typed on an offer reaches the offer email (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "an offer sent with a message shows that message in the email.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1348",
+  "title": "Cancel or unassign a field job from the Admin connector (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "the connector can cancel and unassign a field job with a preview first.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1355",
+  "title": "Instagram reel DhEDCSFoWnw: implement it",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 18 2026 10:20 UTC (Abbas)",
+  "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
+  "reason": "",
+  "test": ""
  }
 ]

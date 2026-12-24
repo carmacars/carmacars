@@ -14139,7 +14139,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from partners where lower(btrim(business_name)) = '01 motors' and rentalcover_enabled)
 
 ### REQ-1288 A licence review never stops a renter accepting, signing or paying (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 19:11 UTC (Abbas)
 - Owner: "What happened to the manual license approving shit and not restricting payments?"
 - Found: CC-10980, Dec 23: front, back and selfie were sent, the licence reader had not given an expiry date, and the offer page and the app counted that as a missing licence: "Approve and continue" was replaced by "Upload your licence to accept" while the photos read "In review". The database did not require it (booking_licence_before_payment is off, REQ-294). A role agent also told the renter the offer could be approved after the review.
@@ -14147,6 +14147,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/portal/verify-steps.ts (acceptMissing), web/src/features/portal/LicenceNotice.tsx (renterMissing, used by the site and the app); office-agent/briefs/common.md
 - Test: web/src/features/portal/verify-steps.test.ts; web/tests/e2e/handover-signing-licence.spec.ts
 - Done when: on the live site and app, a renter whose three photos are sent and not approved, with no expiry date read, accepts the offer and reaches Sign and pay.
+- Live check: code web/src/features/portal/verify-steps.ts has "acceptMissing"
+- Checked: Dec 24 (Admin connector): booking CC-10987 had its ID uploaded at 16:07Z, not yet reviewed, and was confirmed and paid at 16:23Z.
 ### REQ-1285 A chauffeur booking takes a card payment with no licence, ID or date of birth (Dec 23 2026)
 - Status: in progress
 - Asked: Dec 23 2026 17:55 UTC, Abbas
@@ -14275,42 +14277,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: none yet; build state not checked in code
 - Test: GAP
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
-
-### REQ-1331 Business listings with identical details and LocalBusiness data (Dec 24 2026)
-- Status: not started
-- Asked: Dec 24 2026, found by the REQ-1223 sweep
-- Owner: "Do this" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
-- Rule: about 20 listing platforms carry the same name, address and phone.
-- Proof: none yet; build state not checked in code
-- Test: GAP
-- Done when: a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.
-
-### REQ-1332 Borrowed authority posts for renter search questions (Dec 24 2026)
-- Status: not started
-- Asked: Dec 24 2026, found by the REQ-1223 sweep
-- Owner: no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
-- Rule: 20 renter search questions each get an honest article, deck and answer on large sites.
-- Proof: none yet; build state not checked in code
-- Test: GAP
-- Done when: the 20 pieces are written and posted, or ready to post with the account named.
-
-### REQ-1333 Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)
-- Status: not started
-- Asked: Dec 24 2026, found by the REQ-1223 sweep
-- Owner: "implement later" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
-- Rule: public images have keyword file names, are WebP under 200 KB and have alt text.
-- Proof: none yet; build state not checked in code
-- Test: GAP
-- Done when: a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.
-
-### REQ-1334 Monthly backlink report and weekly ChatGPT profile check (Dec 24 2026)
-- Status: not started
-- Asked: Dec 24 2026, found by the REQ-1223 sweep
-- Owner: no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
-- Rule: links gained are reported each month; the business profile in ChatGPT is checked each week.
-- Proof: none yet; build state not checked in code
-- Test: GAP
-- Done when: a monthly report and a weekly check run on their own and reach Admin.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
 - Status: not started
