@@ -447,7 +447,9 @@ select test.eq('K the statement takes the balance, not the total',
 select test.eq('K the connector tool is the door action', app.api_action('set_owner_payout_choice') ->> 'name', 'owner_payout_choice');
 
 -- 7455: the owner's own request is in its bookings while it waits; a renter's request is not
-select test.mk_booking('ZRM-RQ1', 'ZRMQ', 'zrm_r5', '2027-03-01 10:00', '2027-03-03 10:00', 'requested', null, 'owner');
+select test.mk_renter('zrm_fm5_as_renter', false);
+update renters set user_id = (select u from zrm_pc), is_owner_account = true where id = test.id('renter:zrm_fm5_as_renter');
+select test.mk_booking('ZRM-RQ1', 'ZRMQ', 'zrm_fm5_as_renter', '2027-03-01 10:00', '2027-03-03 10:00', 'requested', null, 'owner');
 select test.mk_booking('ZRM-RQ2', 'ZRMQ', 'zrm_r5', '2027-03-05 10:00', '2027-03-07 10:00', 'requested', 30000);
 select test.eq('K the owner sees its own request, not a renter''s',
   (select string_agg(x ->> 'booking_number', ',') from jsonb_array_elements(public.owner_portal_bookings((select u from zrm_pc), '2027-03-01', '2027-03-08')) x), 'ZRM-RQ1');
