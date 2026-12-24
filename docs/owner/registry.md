@@ -157,7 +157,7 @@ Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free 
 
 ## THIS BLOCK IS CURRENT (Dec 24 20:17Z)
 
-Blocks: "Test and improve the CarmaCars portals" (claude/project-thread-d7ucft) holds REQ-1297 to 1308 and migrations 7446 to 7457. "Public site and renter journey testing" (claude/project-thread-d9o15o) holds REQ-1309 to 1320 and migrations 7458 to 7469. "Native app improvements" (claude/project-thread-opt8ry) holds REQ-1321, 1322, 1323 and migration 7470. 77fdka holds migrations 7471 to 7520 (older open requests; unused ones come back). 7445 uhma6p, in train4z83. Live through 4z82. Next free migration: 7521. Next free REQ: 1324.
+Blocks: "Test and improve the CarmaCars portals" (claude/project-thread-d7ucft) holds REQ-1297 to 1308 and migrations 7446 to 7457. "Public site and renter journey testing" (claude/project-thread-d9o15o) holds REQ-1309 to 1320 and migrations 7458 to 7469. "Native app improvements" (claude/project-thread-opt8ry) holds REQ-1321, 1322, 1323 and migration 7470. 77fdka holds migrations 7471 to 7520 (older open requests; unused ones come back). be2ath holds REQ-1324 to 1328 and migrations 7521 to 7524 (urgent insurer calls). 7445 uhma6p, in train4z83. Live through 4z82. Next free migration: 7525. Next free REQ: 1329.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
