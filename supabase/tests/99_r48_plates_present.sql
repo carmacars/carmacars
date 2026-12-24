@@ -191,7 +191,7 @@ select test.ok('the real booking''s check-in photo is offered',
 select test.ok('the test booking''s check-in photo is never offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text not like '%dummy-front-left.jpg%'));
 
--- migration 7520 (REQ-144): a person says what a photo shows, and the site's order follows (fixtures start with pv20_)
+-- migration 7597 (REQ-144): a person says what a photo shows, and the site's order follows (fixtures start with pv20_)
 select test.mk_user('pv20_admin', 'admin');
 select test.mk_user('pv20_renter', 'renter');
 select test.mk_owner('pv20_olive');
@@ -218,3 +218,7 @@ select test.throws('a studio render is never filed by hand', format('select app.
   jsonb_build_object('photo', test.id('pv20_render'), 'shot', 'left')), '%own photos%');
 select test.throws('a view that is not on the list is refused', format('select app.photo_view_set(%L, %L::jsonb)', test.id('pv20_admin'),
   jsonb_build_object('photo', test.id('pv20_side'), 'shot', 'odometer')), '%what the photo shows%');
+-- REQ-1202 (7580): every view names its own camera drawing, the three-quarters too
+select test.eq('the guide of each view', (select string_agg(coalesce(substring(app.photo_r48_guide(test.id('vehicle:gs19_car'), s) from '-(q-[a-z]+|[a-z]+)\.jpg$'), 'none'), ',' order by n)
+  from unnest(array['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel']) with ordinality u(s, n)),
+  'side,q-front,q-rear,front,rear,dash,seats,wheel');

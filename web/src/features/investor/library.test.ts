@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { OPTION_TWO_STATE, RAISE, TERMS } from '../app-words/investor-pitch.ts';
 import { downloadName, isPdf, itemHref, PORTAL_DECK, shownKinds, withPortalDeck, validLink, versionLine, type Library } from './library.ts';
 
 const lib: Library = { kinds: [
@@ -36,4 +38,14 @@ test('REQ-478: the portal deck row shows in Pitch deck only while the deck is sh
   assert.deepEqual(withPortalDeck([], false), []);
   assert.equal(withPortalDeck([{ key: 'pitch_deck', label: 'Pitch deck', items: [] }], true).length, 1);
   assert.equal(PORTAL_DECK.href, '/investor/deck');
+});
+
+test('REQ-478: Option 1 states the agreement\'s own terms; the profit share is not offered while no agreement gives one', () => {
+  const agreement = readFileSync(new URL('../../../../docs/source/v2_investment.md', import.meta.url), 'utf8');
+  const one = TERMS.find(([k]) => k.startsWith('Option 1'))![1], two = TERMS.find(([k]) => k.startsWith('Option 2'))![1];
+  assert.equal(`$${RAISE.option1.minimum.toLocaleString('en-CA')}`, /minimum initial investment is (\$[\d,]+\d)/.exec(agreement)![1]);
+  assert.match(agreement, /"\*\*Lockup Period\*\*": the six months/);
+  assert.match(one, /fixed\. Minimum \$20,000\. Nothing is earned in the first 6 months\./);
+  assert.match(agreement, /no share of profit/);
+  assert.ok(two.endsWith(OPTION_TWO_STATE));
 });

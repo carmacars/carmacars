@@ -1,4 +1,4 @@
--- 7500 (REQ-726; Abbas Dec 4 2026: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference;
+-- 7591 (REQ-726; Abbas Dec 4 2026: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference;
 -- never tell the renter they owe it"). app.deposit_waive (5575) does it for one booking when an Admin asks; the bookings of
 -- November were never done by hand. The requirement says every such booking, found with a query.
 --   1. app.deposit_short_waive(): every booking whose car went out (on the road for a day, returned or closed) with an
@@ -7,7 +7,7 @@
 --      moves, the deposit taken stands. Left alone: a booking with no deposit taken; one where an Admin declined a waiver (the renter
 --      pays the rest); one with an e-Transfer waiting to be checked; one whose deposit an Admin set by hand or raised after it was taken.
 --   2. It runs once here for the bookings of the past, then every day.
--- SCHEMA_MARKER 7500. No applied migration is edited.
+-- SCHEMA_MARKER 7591. No applied migration is edited.
 set local check_function_bodies = off;
 
 create function app.deposit_short_waive(p_now timestamptz default now()) returns jsonb
@@ -56,12 +56,12 @@ begin
               jsonb_build_object('waived_cents', v_owed, 'whole', false, 'method', s ->> 'method', 'reason', 'accepted below 2x by staff', 'req', 'REQ-726'));
       v_done := v_done || jsonb_build_object('booking', b.booking_number, 'waived_cents', v_owed);
     exception when others then
-      raise warning '7500: the deposit of % was not waived: %', r.id, sqlerrm;
+      raise warning '7591: the deposit of % was not waived: %', r.id, sqlerrm;
     end;
   end loop;
   return v_done;
 end $$;
-comment on function app.deposit_short_waive(timestamptz) is '7500 (REQ-726): waives the difference on every e-Transfer or cash deposit staff accepted below the offline rule, once the car went out. Nothing is sent and no money moves.';
+comment on function app.deposit_short_waive(timestamptz) is '7591 (REQ-726): waives the difference on every e-Transfer or cash deposit staff accepted below the offline rule, once the car went out. Nothing is sent and no money moves.';
 revoke all on function app.deposit_short_waive(timestamptz) from public, anon, authenticated;
 grant execute on function app.deposit_short_waive(timestamptz) to service_role;
 

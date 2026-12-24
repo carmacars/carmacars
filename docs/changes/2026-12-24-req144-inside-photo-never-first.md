@@ -6,7 +6,7 @@ Checked on the live Cars page on Dec 24: 13 cars led with a steering wheel, a se
 - The photos of 22 cars (18 partner cars in full, one photo each on 4 others) were looked at one by one and are filed under what they show. Their page now leads with the side or front view.
 - Not fixed by this: two cars whose photos all lie on their side, and one car with inside photos only. They need new photos.
 
-Migration 7520. Test: supabase/tests/99_r48_plates_present.sql (7520 block).
+Migration 7597. Test: supabase/tests/99_r48_plates_present.sql (7597 block).
 
 ## Guides
 `admin/fleet-and-listings`: "Say what each photo shows". `va/fleet`: the same in Listings and covering plates. Academy: no lesson covers the Listing tab.

@@ -1,4 +1,4 @@
--- 7515 (REQ-1173, REQ-1145, REQ-669; tests: 99_req556_manager_invite_door.sql, 99_phone_gate.sql, 99_r50_heal.sql).
+-- 7594 (REQ-1173, REQ-1145, REQ-669; tests: 99_req556_manager_invite_door.sql, 99_phone_gate.sql, 99_r50_heal.sql).
 -- REQ-1173: Quo refused every text on Dec 24 (no prepaid credits), and the reply channel page still showed Text as connected, while
 --   a customer's text whose automatic answer only waited in the queue counted as answered. Now, while Quo is paused:
 --   1. app.reply_channel_matrix shows Text as not connected and names what is missing.
@@ -8,14 +8,14 @@
 --      capitals; a sale stays "our holiday sale offer".
 --   4. Eleven GTA events had no promo dates and nobody was told to enter them: the To do lists a promo only once its email day is
 --      known. An event without dates now joins that To do 120 days before the month it is usually held in.
--- SCHEMA_MARKER 7515. No applied migration is edited: functions are patched from their own definition.
+-- SCHEMA_MARKER 7594. No applied migration is edited: functions are patched from their own definition.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7515: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if position(p_old in d) = 0 then raise exception '7594: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
 

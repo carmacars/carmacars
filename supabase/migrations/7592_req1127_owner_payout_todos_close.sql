@@ -1,10 +1,10 @@
--- 7501 (REQ-1127, REQ-1061; Abbas Dec 13 2026: "These shouldn't be manual taps for any owner, ever"). Statements approve
+-- 7592 (REQ-1127, REQ-1061; Abbas Dec 13 2026: "These shouldn't be manual taps for any owner, ever"). Statements approve
 -- themselves and an owner's bank details are used as soon as they are saved, but the To dos that asked a person for those steps
 -- stayed open for weeks after the step was over (Dec 24: "Approve the owner statements for November 2026" with every
 -- statement approved, "Verify new payout details" of an owner already paid, "Payout without a bank account" of payouts that were
 -- cancelled and paid again). app.payout_todos_settle (7443, every 10 minutes) now closes these as well. To dos only: no
 -- statement, account or payout is touched.
--- SCHEMA_MARKER 7501. No applied migration is edited.
+-- SCHEMA_MARKER 7592. No applied migration is edited.
 set local check_function_bodies = off;
 
 create function app.owner_statement_todos_settle() returns integer
@@ -52,7 +52,7 @@ do $$
 declare
   d text := pg_get_functiondef('app.payout_todos_settle()'::regprocedure);
 begin
-  if (length(d) - length(replace(d, 'return n + m;', ''))) / length('return n + m;') <> 1 then raise exception '7501: app.payout_todos_settle is not as expected'; end if;
+  if (length(d) - length(replace(d, 'return n + m;', ''))) / length('return n + m;') <> 1 then raise exception '7592: app.payout_todos_settle is not as expected'; end if;
   execute replace(d, 'return n + m;', 'return n + m + app.owner_statement_todos_settle();');
 end $$;
 select app.payout_todos_settle();

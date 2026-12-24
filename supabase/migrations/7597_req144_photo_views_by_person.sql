@@ -1,4 +1,4 @@
--- 7520 (REQ-144, REQ-001): a person says what a photo shows, so an inside photo never leads a car's page.
+-- 7597 (REQ-144, REQ-001): a person says what a photo shows, so an inside photo never leads a car's page.
 -- What was wrong (live, Dec 24): the partner import (0147) files the first photo it copies as "front_left" and every other one as
 -- a detail, without looking at them. The site leads with the front three-quarter, so 13 cars led with a steering wheel, a seat, a
 -- hood or a photo lying on its side while good outside photos sat behind it. No AI sorts photos any more (REQ-836), so nothing
@@ -7,7 +7,7 @@
 -- is taken from the photo that had it (that one becomes another outside or a detail photo), and the site's order follows at once
 -- (app.photo_rank, vehicle_photos_primary_sync). Studio renders are never touched. The photos of the 22 cars below were looked at
 -- one by one on Dec 24 and are filed here; a photo a person filed meanwhile is left alone.
--- Tests: supabase/tests/99_r48_plates_present.sql (7520 block). SCHEMA_MARKER 7520. No applied migration is edited.
+-- Tests: supabase/tests/99_r48_plates_present.sql (7597 block). SCHEMA_MARKER 7597. No applied migration is edited.
 set local check_function_bodies = off;
 
 -- one photo filed under what it shows; true when it changed
@@ -73,7 +73,7 @@ grant execute on function app.photo_view_file(uuid, uuid, text), app.photo_view_
 do $do$
 declare d text := pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure); a text := E'\nbegin\n'; i integer := position(E'\nbegin\n' in d);
 begin
-  if i = 0 then raise exception '7520: the start of app.door was not found'; end if;
+  if i = 0 then raise exception '7597: the start of app.door was not found'; end if;
   execute overlay(d placing a || $n$  if (p_call = 'ops_do' and p_name = 'photo_view_set') or (p_call = 'ops_read' and p_name = 'photo_views') then
     if coalesce(p, '{}'::jsonb) ? '_va' then perform set_config('app.va_active', coalesce(p ->> '_va', ''), true); end if;
     perform app.door_begin(p_user, p_aal);

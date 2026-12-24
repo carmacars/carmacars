@@ -5,7 +5,7 @@ import { Card } from '@/features/admin/ui';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
 
-// REQ-144 (7520): what each of the car's own photos shows, said by a person (no AI sorts photos). The site leads with the side
+// REQ-144 (7597): what each of the car's own photos shows, said by a person (no AI sorts photos). The site leads with the side
 // or front view, so a wrong label put a steering wheel first. The photos stand in the site's order; choosing a view files the
 // photo there and the order follows. Admin, Fleet and customer service, on the car's Listing tab.
 type Views = { photos: Array<{ id: string; path: string; shot: string; public: boolean }>; views: Array<{ code: string; label: string }> };

@@ -1,4 +1,4 @@
--- 7510 (REQ-1022, Dec 24 live count: 644 open To dos). Three causes of copies and of lost hand-backs:
+-- 7593 (REQ-1022, Dec 24 live count: 644 open To dos). Three causes of copies and of lost hand-backs:
 --   1. A visitor who starts a request for eight cars left eight "Call or message" To dos for one call (28 open for 15
 --      people). A new signal of a person who already has an open follow-up in the same queue is a line on that To do. A
 --      signal of a booking (an offer, a payment) keeps its own To do. A follow-up closes by itself only when every signal
@@ -8,14 +8,14 @@
 --   3. A hand-back closes itself after 2 days (7332). An agent's new note on an open one did not move that time, so a note
 --      an hour old could close with its To do. The 2 days now count from the last note.
 --   4. Once now: the open visitor follow-ups of one person and the open daily rounds of one role are folded.
--- No applied migration is edited: the functions are patched from their live text. SCHEMA_MARKER 7510.
+-- No applied migration is edited: the functions are patched from their live text. SCHEMA_MARKER 7593.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7510: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if position(p_old in d) = 0 then raise exception '7593: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -56,7 +56,7 @@ end $$;
 
 select pg_temp.patch_fn('app.job_visitor_followups_pre0118(timestamptz)'::regprocedure,
   $o$    v_task := app.raise_task(p_type => 'visitor_follow_up', p_title$o$,
-  $n$    -- 7510: a person with an open follow-up gets this as a line on it
+  $n$    -- 7593: a person with an open follow-up gets this as a line on it
     v_task := case when x.booking_id is null then app.visitor_followup_join(x.id, v_queue, p_now) end;
     if v_task is not null then
       update visitor_signals set task_id = v_task where id = x.id;
@@ -66,7 +66,7 @@ select pg_temp.patch_fn('app.job_visitor_followups_pre0118(timestamptz)'::regpro
 select pg_temp.patch_fn('app.job_visitor_followups_pre0118(timestamptz)'::regprocedure,
   $o$   where g.task_id = t.id and g.resolved_at is not null and$o$,
   $n$   where g.task_id = t.id and g.resolved_at is not null
-     and not exists (select 1 from visitor_signals o where o.task_id = t.id and o.resolved_at is null)   -- 7510: every signal on it
+     and not exists (select 1 from visitor_signals o where o.task_id = t.id and o.resolved_at is null)   -- 7593: every signal on it
      and$n$);
 
 -- ================================================================ 2. one open daily round per role
@@ -88,7 +88,7 @@ begin
       update tasks set detail = left(coalesce(detail, '') || E'\n\nThe round before: ' || coalesce(x.detail, ''), 6000), updated_at = now() where id = x.keep_id;
     end if;
     update agent_escalations set task_id = x.keep_id where task_id = x.id;
-    update tasks set status = 'cancelled', completed_at = now(), completion_note = 'Replaced by the newer daily round, which keeps its text (7510)', updated_at = now()
+    update tasks set status = 'cancelled', completed_at = now(), completion_note = 'Replaced by the newer daily round, which keeps its text (7593)', updated_at = now()
      where id = x.id;
     n := n + 1;
   end loop;
@@ -97,14 +97,14 @@ end $$;
 
 select pg_temp.patch_fn('app.agent_op_pre7293(text, text, jsonb, text)'::regprocedure,
   $o$  if e.source in ('staff', 'undo') and e.asked_by is not null then$o$,
-  $n$  if e.source = 'routine' and v_task is not null then perform app.agent_round_fold(e.role); end if;   -- 7510
+  $n$  if e.source = 'routine' and v_task is not null then perform app.agent_round_fold(e.role); end if;   -- 7593
   if e.source in ('staff', 'undo') and e.asked_by is not null then$n$);
 
 -- ================================================================ 3. the 2 days of a hand-back count from its last note
 select pg_temp.patch_fn('app.job_todo_sweep_pre7310(timestamptz)'::regprocedure,
   $o$     and coalesce(t.due_at, t.created_at) < p_now - app.todo_expires_after(t.task_type);$o$,
   $n$     and coalesce(t.due_at, t.created_at) < p_now - app.todo_expires_after(t.task_type)
-     and not (t.task_type in ('agent_handback', 'agent_failed')   -- 7510: a newer note keeps it open
+     and not (t.task_type in ('agent_handback', 'agent_failed')   -- 7593: a newer note keeps it open
               and exists (select 1 from agent_escalations e where e.task_id = t.id and e.finished_at >= p_now - app.todo_expires_after(t.task_type)));$n$);
 
 -- ================================================================ 4. once now
@@ -124,7 +124,7 @@ begin
     continue when x.id = x.keep_id;
     update tasks set detail = left(coalesce(detail, '') || E'\nAlso: ' || x.title || '.', 4000), updated_at = now() where id = x.keep_id;
     update visitor_signals set task_id = x.keep_id where task_id = x.id;
-    update tasks set status = 'cancelled', completed_at = now(), completion_note = 'Folded into the newer follow-up of the same person (7510)', updated_at = now()
+    update tasks set status = 'cancelled', completed_at = now(), completion_note = 'Folded into the newer follow-up of the same person (7593)', updated_at = now()
      where id = x.id;
     n := n + 1;
   end loop;

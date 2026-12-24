@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { Photo } from '@/lib/types';
-import { photoUrl, photoSrcSet } from '@/lib/photo';
+import { photoSrc, photoSrcSet } from '@/lib/photo';
 import { carFitOf } from '@/lib/car-fit';
 import { loopOnSwipe, wrapIndex } from '@/lib/carousel-loop';
 
@@ -103,7 +103,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         {photos.map((g, i) => (
           <li key={g.path} aria-label={`${i + 1} of ${photos.length}`} className={held === i ? 'is-held' : undefined} data-wm={g.sample ? undefined : ""}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl(g.path)} srcSet={photoSrcSet(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt={g.alt} sizes="(min-width: 64rem) 62vw, 100vw"
+            <img src={photoSrc(g)} srcSet={photoSrcSet(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt={g.alt} sizes="(min-width: 64rem) 62vw, 100vw"
               loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" style={fitStyle(g)} />
             {held === i && <a className="btn btn--primary gallery__signin" href={`/sign-in?next=${encodeURIComponent(typeof location === 'undefined' ? '/' : location.pathname)}`} data-testid="gallery-signin">Sign in</a>}
             {g.placeholder && <span className="gallery__sample" data-testid="photos-coming-soon">Photos coming soon</span>}
@@ -121,7 +121,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         {photos.map((g, i) => (
           <li key={g.path}><button type="button" aria-label={`Photo ${i + 1}: ${g.label ?? ''}`} aria-current={i === cur} onClick={() => go(i)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl(g.path)} srcSet={photoSrcSet(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt="" sizes="120px" loading="lazy" decoding="async" style={fitStyle(g)} />
+            <img src={photoSrc(g)} srcSet={photoSrcSet(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt="" sizes="120px" loading="lazy" decoding="async" style={fitStyle(g)} />
           </button></li>
         ))}
       </ul>
