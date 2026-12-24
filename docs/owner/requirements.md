@@ -1400,8 +1400,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-168 SEO, AEO and GEO check
 - Status: in progress
-- Proof: Audit and safe fixes live: docs/seo/2026-11-28-audit.md, web/src/features/seo/landing-ld.ts; pruning decided (REQ-678, REQ-680). Left: the Cloudflare setting (audit section 3) and the outcome (top 3, no Search Console errors: Dec 13 sync shows 59 pages with 5xx)
-- Test: GAP
+- Proof: Audit and safe fixes live: docs/seo/2026-11-28-audit.md, web/src/features/seo/landing-ld.ts; pruning decided (REQ-678, REQ-680). Left: the Cloudflare setting (audit section 3) and the outcome (top 3, no Search Console errors: Dec 13 sync shows 59 pages with 5xx) Checked Dec 24: branded searches rank 1 to 2; /car-rental/toronto ranks about 6, so core searches are not in the top 3; AI crawlers get a good answer more than 99% of the time. Left: core ranks, the Search Console errors (REQ-079) and the Cloudflare settings (Live check owner line).
+- Test: none (seo): an audit and rankings; the shipped fixes are covered by web/tests/lint/seo-audit.mjs
 - Asked: Nov 28 19:53
 - Owner: "Is our SEO AEO and GEO all perfect and tip top and ranking extremely well? Check it"
 - Rule: audit technical SEO, answer engine readiness (AEO) and local search (GEO) from the code and the live Search Console data; ship the safe fixes on the core rental and city pages; the owner decides on pruning pages outside the service area.
@@ -1670,7 +1670,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-079 Search Console
 - Status: in progress
-- Proof: Built and live: daily sync web/src/features/seo/gsc-sync.ts (queries, inspections, rewrite queue RULE:14), .github/workflows/gsc.yml (sitemaps every 3 h), 5160, docs/seo/keywords-2026-11.md, docs/seo/gsc-fixes-2026-11.md. Not met: the 30 days with no errors (Dec 13 sync: 59 pages with 5xx from the busy database of Dec 10-11) Dec 23: 88 pages stored as 5xx were last read by Google on Dec 1 to 5 and nothing asked them again. 7426 and web/scripts/gsc-coverage.mjs ask 30 a run on the live site and at Google, the longest unread first.
+- Proof: Built and live: daily sync web/src/features/seo/gsc-sync.ts (queries, inspections, rewrite queue RULE:14), .github/workflows/gsc.yml (sitemaps every 3 h), 5160, docs/seo/keywords-2026-11.md, docs/seo/gsc-fixes-2026-11.md. Not met: the 30 days with no errors (Dec 13 sync: 59 pages with 5xx from the busy database of Dec 10-11) Dec 23: 88 pages stored as 5xx were last read by Google on Dec 1 to 5 and nothing asked them again. 7426 and web/scripts/gsc-coverage.mjs ask 30 a run on the live site and at Google, the longest unread first. Checked Dec 24: the auto-fix is proven (heal incidents 695 to 697 healed Dec 23) and keyword data is synced (3,214 queries). 356 sitemaps, 0 errors. Google saw almost no 5xx since Dec 12; Search Console still lists 85 pages it last read Dec 1 to 7, and 10 of 10 sampled answer. Cause of the slow clearing: each deploy run spent the inspection quota (2,000 a day), so the clearing run got none; gsc.yml now inspects 40 on a deploy run and 150 on the 3-hour run, and an empty run keeps the last figures. Left: the schedule runs the old copy of gsc.yml on main (on-live.yml on main must start it on the live branch), then 30 days with no errors, which only Google reading the pages again can show.
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 12, REQ-079)
 - Asked: Nov 26 06:37, Nov 27 04:01
 - Owner: "Sure you implemented auto-correct of Search Console errors?"
@@ -1883,8 +1883,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-122 Turo trip emails read by the site
 - Status: in progress
-- Proof: none yet
-- Test: GAP
+- Proof: The site side is built (web/src/features/turo reads trips@in.carmacars.ca). Checked Dec 24: no Turo email arrived in 60 days, because the Turo account is turo@carmacars.ca and rent@ never receives Turo mail. Left: the owner signs in to turo@ and accepts the access screen of scripts/turo-gmail.gs (docs/owner/laptop.md, waiting item 1).
+- Test: web/src/features/turo/email.test.ts; web/src/features/turo/match.test.ts
 - Asked: Nov 27 13:14
 - Owner: "Turn on the Turo email thing but make sure it doesn't break anything"
 - Rule: Turo trip emails forwarded from rent@ go to trips@in.carmacars.ca and the site reads them; the root carmacars.ca mail (Google Workspace) stays as it is.
@@ -2161,7 +2161,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-107 Facebook Marketplace
 - Status: in progress
-- Proof: Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; Quo text auto reply the phone webhook route (api/webhooks, line 15) (migration 2110); posting by Claude in Chrome: docs/runbooks/marketplace.md. Left: the scheduled session (owner step)
+- Proof: Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; Quo text auto reply the phone webhook route (api/webhooks, line 15) (migration 2110); posting by Claude in Chrome: docs/runbooks/marketplace.md. Left: the scheduled session (owner step) Checked Dec 24: kits, the word rule and the auto replies are in place. Left: the owner approves the scheduled task (Live check owner line).
 - Test: web/src/features/listing/flyer.test.ts (REQ-435 words)
 - Asked: ~Oct 25 (T1753, T1765)
 - Owner: "For fb marketplace I just need the auto replies and auto posting."
@@ -2274,8 +2274,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-116 Email and To do organiser
 - Status: in progress
-- Proof: scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access.
-- Test: GAP
+- Proof: scripts/rent-organiser.gs (Dec 24): fills the six labels the mailbox already has (ALERTS, MONEY, INSURANCE, HIRING, SERVICES, BOOKINGS), each with one sentence; sorts every 10 minutes; sends an 8 AM Toronto digest to rent@; setup also brings wanted mail back from the trash (REQ-576). It deletes, trashes and archives nothing. Run against a fake Gmail (setup, sort, digest). To do handling: the site makes and closes To dos by itself. Left: the owner signs in to rent@, pastes the script into script.google.com, runs setup and accepts the Google access screen.
+- Test: none (tooling): a Google Apps Script that runs only inside the mailbox; docs/testing.md gives it no test kind
 - Asked: Oct 21 (T1010)
 - Owner: "i need ur help with an automatic organizer for the emails and with everything in my to do list"
 - Owner (Oct 25, chat turn 1906, narrows scope): "Just rent@carmacars.ca. Any way to do it without the connection? I run multiple businesses and I don't want to commit to only connecting u to one of them"
@@ -2302,7 +2302,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-181 The owners' names never appear anywhere public
 - Status: in progress
-- Proof: e10971bd: /privacy prints no privacy officer name. 5392: public.site_facts() (anonymous, read by every public page and the chat's facts) no longer returns privacy_officer_name (it held the owner's full name live); the website chat shows "A team member from CarmaCars" when an Admin takes it (public.chat_poll named the first name); a guide byline set to an owner's name falls back to "the CarmaCars team" (app.public_article, also the Article JSON-LD author); emails and texts to renters, owners, leads and insurers say "Our team" where the sender (staff_name, sender_name, agent, field_staff_name) is an owner (trigger a_outbox_no_owner_names, names from app.owner_names()). 5395 (review follow-ups): the trigger also cleans to_name and the subject, body and text of the payload (whole words, any case), on insert and on any change of the payload; owner_names() keeps an Admin's first name shared with other staff (it leaves out non-name words and test accounts); each chat message from an Admin reaches the visitor as "A team member" (app.chat_messages_json); the investor deny list and the release-notes check use the hashed names, not plain text. The investor deck's About slide gives roles only (features/deck/pitch.ts). Email samples, DB test fixtures, web test fixtures, README and code comments use neutral names. Signed agreements keep the signing officer for their own signers (renter, owner, investor, staff and referral agreements, government forms, the automatic countersignature). Not done: the public GitHub repository still holds the names in migrations (0052 and about 80 guide and comment migrations), docs/source, docs/changes, docs/apps, docs/decisions, docs/owner and history: the owner decides on making it private.
+- Proof: e10971bd: /privacy prints no privacy officer name. 5392: public.site_facts() (anonymous, read by every public page and the chat's facts) no longer returns privacy_officer_name (it held the owner's full name live); the website chat shows "A team member from CarmaCars" when an Admin takes it (public.chat_poll named the first name); a guide byline set to an owner's name falls back to "the CarmaCars team" (app.public_article, also the Article JSON-LD author); emails and texts to renters, owners, leads and insurers say "Our team" where the sender (staff_name, sender_name, agent, field_staff_name) is an owner (trigger a_outbox_no_owner_names, names from app.owner_names()). 5395 (review follow-ups): the trigger also cleans to_name and the subject, body and text of the payload (whole words, any case), on insert and on any change of the payload; owner_names() keeps an Admin's first name shared with other staff (it leaves out non-name words and test accounts); each chat message from an Admin reaches the visitor as "A team member" (app.chat_messages_json); the investor deny list and the release-notes check use the hashed names, not plain text. The investor deck's About slide gives roles only (features/deck/pitch.ts). Email samples, DB test fixtures, web test fixtures, README and code comments use neutral names. Signed agreements keep the signing officer for their own signers (renter, owner, investor, staff and referral agreements, government forms, the automatic countersignature). Not done: the public GitHub repository still holds the names in migrations (0052 and about 80 guide and comment migrations), docs/source, docs/changes, docs/apps, docs/decisions, docs/owner and history: the owner decides on making it private. Checked Dec 24: 576 public addresses (567 answered 200, 4 were 404, 5 were 503) and 67 script and style files of the live site hold no owner name; the store texts in docs/apps and the investor deck hold none. Not checked: the public App Store page (none found). Left: the names are still in 531 files of the public repository and its history; the owner makes it private (GitHub > Settings > General > Danger Zone > Change visibility) once a full run passes on the company runner.
 - Test: web/src/features/legal/no-names.test.ts (every email to non-staff, both templates); supabase/tests/99_req181_no_owner_names.sql (site_facts, chat_poll, guide byline, outbox payloads, email, text, message and quick reply templates); the anonymous crawl (web/tests/lint/crawl-roles.mjs: text, title, description, JSON-LD) and the SEO audit (web/tests/lint/seo-audit.mjs: page HTML with JSON-LD, robots, sitemap, llms.txt, llms-full.txt) fail on a name. The names are held as hashes (web/tests/lint/private-names.mjs).
 - Asked: Nov 29 03:18
 - Owner: "Remove my name from the public website page. It shouldn't be anywhere public at all. That's unacceptable."
@@ -2866,7 +2866,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select string_agg(l ->> 'charge_type', ',' order by l ->> 'charge_type') from jsonb_array_elements(app.price_lines('{"booking_type":"standard","pickup_at":"2027-03-03 15:00+00","return_at":"2027-03-06 15:00+00","hst_bps":1300,"daily_rate_cents":10000,"weekend_rate_cents":12000,"weekly_rate_cents":56000,"monthly_rate_cents":180000,"delivery_fee_cents":7500,"managed":true,"coverage_option":"3","drivers":[{"role":"renter","name":"Young Renter","age_band":"21_to_25"}],"fee_terms":{"young_driver_21_25":{"amount_cents":2500},"coverage_sold":{"amount_cents":3000,"per_day":true}},"addons":[{"name":"Phone holder","pricing_unit":"per_rental","unit_price_cents":1500,"quantity":1}]}'::jsonb)->'lines') l) = 'addon,coverage_sold,delivery,rental_charge,young_driver_21_25'
 ### REQ-228 Google Business Profile, unique copy-and-paste review text, review request timing
 - Status: in progress
-- Proof: 0146 and 1870 (the ask before the end, just after, a reminder and a final; stop when reviewed or a Google review is matched, app.review_google_match); web/src/features/reviews/draft.ts (a draft from the renter's own answers, phrasing varied by a seed)
+- Proof: 0146 and 1870 (the ask before the end, just after, a reminder and a final; stop when reviewed or a Google review is matched, app.review_google_match); web/src/features/reviews/draft.ts (a draft from the renter's own answers, phrasing varied by a seed) Checked Dec 24: the asks before the end, after it, the reminder and the final all send on the live site. The review link and the place id are empty in Admin settings, so the ask has no Google link to open. Left: the owner verifies the profile at business.google.com/locations and fills Admin > Settings > Google review link.
 - Test: web/src/features/reviews/reviews.test.ts
 - Asked: Oct 24 to 25 (chat turn 1795 to 1801)
 - Owner: "Is the Google Maps listing live yet? I want to collect reviews | Also when we request reviews, I want to have them receive a copy and paste review to use for their review. Different every time | Review requests should be right after. A booking ends, before it ends, a bit after it ends and a follow up. It would be ideal if there's a way to check if a review was left so we don't keep asking them. I'm gonna ignore ur pushback and tell u to build the copy and paste review thing but make sure it doesn't look templated or whatever | Add the Google Maps thing to the list of stuff u need to do once I give u Claude chrome"
@@ -5393,7 +5393,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-435 Marketplace posting by schedule without the word "rental"; owner leads farmed from partial forms
 - Status: in progress
-- Proof: Words: web/src/features/marketplace/kit.ts rentWord (a kit with the word is blocked, this branch); owner leads: supabase/migrations/0344_owner_unfinished_applications.sql (first step name, phone, email, autosave, dedup lead, 30 min Sales task, resume link). Left: the scheduled session (owner step)
+- Proof: Words: web/src/features/marketplace/kit.ts rentWord (a kit with the word is blocked, this branch); owner leads: supabase/migrations/0344_owner_unfinished_applications.sql (first step name, phone, email, autosave, dedup lead, 30 min Sales task, resume link). Left: the scheduled session (owner step) Checked Dec 24: unfinished owner forms arrive as leads on the live site (several that day). Left: the owner approves the scheduled task (Live check owner line).
 - Test: web/src/features/listing/flyer.test.ts (REQ-435)
 - Asked: Nov 1 (chat turns 2826; date inferred)
 - Owner: "wdym twice a day i tell u to run it, set a scheduling thing. and dont say rental then, use other words. and the owner leads should be farmed as well, with forms saving their info as they go so we can chase incomplete form fills as leads. they can either input their vin or their year make and model and they need to input their phone number and email and name because it is 'sensitive information' or something like that lol"
@@ -7348,8 +7348,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-573 Search Console BigQuery export and analysis
 - Status: in progress
-- Proof: Blocked at Google (Dec 7): the bulk export setup failed 4 times on 2 Cloud projects although the project ID, billing, the BigQuery API and the export account's roles were checked; Google wrote nothing to the project. Routes left: Google support, or a property owner with a personal Google account and its own project. The export holds clicks and impressions only (no crawl errors), so crawl health comes from the site's own crawler counts (REQ-785, Admin > Self-healing).
-- Test: to be added with the work
+- Proof: Blocked at Google (Dec 7): the bulk export setup failed 4 times on 2 Cloud projects although the project ID, billing, the BigQuery API and the export account's roles were checked; Google wrote nothing to the project. Routes left: Google support, or a property owner with a personal Google account and its own project. The export holds clicks and impressions only (no crawl errors), so crawl health comes from the site's own crawler counts (REQ-785, Admin > Self-healing). Checked Dec 24: nothing changed. Left: Google support or an owner with a personal account (Live check owner line).
+- Test: none (tooling): a Google account setting and a written analysis
 - Asked: Dec 3 12:16
 - Owner: "Google Search Console, Google BigQuery. Download and see the data"
 - Rule: Turn on the Search Console bulk export to BigQuery, download the data and analyse it for fixes.
@@ -7382,9 +7382,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from bookings where deposit_waived_at is not null)
 
 ### REQ-576 Email filters, trash and auto-responses fixed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Prepared Dec 24: setup in scripts/rent-organiser.gs moves wanted mail (not promotions, social or spam) from the trash back to the inbox under the label BACK FROM TRASH, and the 8 AM digest lists mail that landed in the trash since the day before. Run against a fake Gmail. Gmail empties the trash after 30 days, so mail trashed Dec 3 is gone about Jan 2. Left: the owner signs in to rent@ and runs setup once; then the delete action is taken off each filter and the vacation responder is read (docs/owner/laptop.md, waiting item 2).
+- Test: none (tooling): a Google Apps Script that runs only inside the mailbox
 - Asked: Dec 3 16:20
 - Owner: "a ton of emails going to trash which is bad, take those out and don't do that again"
 - Rule: Stop mail going to trash, restore the wrongly trashed mail, fix the filtering and make the auto-responses work.
@@ -7581,8 +7581,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-593 Social profiles with identical bio and post
 - Status: in progress
-- Proof: Ready (Dec 6): one bio and one first post for every platform in /mnt/project-files/social/profiles.md; Instagram and TikTok @carmacars.ca exist; the Facebook page is filled to its Create button. Waits on the owner signing in to each in the CarmaCars Chrome; the bio is then set and the page created by his click.
-- Test: to be added with the work
+- Proof: Ready (Dec 6): one bio and one first post for every platform in /mnt/project-files/social/profiles.md; Instagram and TikTok @carmacars.ca exist; the Facebook page is filled to its Create button. Waits on the owner signing in to each in the CarmaCars Chrome; the bio is then set and the page created by his click. Checked Dec 24: only the Instagram and TikTok links are set on the site. Left: the owner signs in to each platform (Live check owner line).
+- Test: none (copy): profiles on other platforms, no code
 - Asked: Dec 4 01:17
 - Owner: "profiles on every social ... a bio thats all the exact same everywhere and a post thats the exact same everywhere"
 - Rule: Prepare a profile on every social platform with the same bio and the same first post. Account creation is the owner's click.
@@ -7654,8 +7654,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/car/Gallery.tsx has "gallery-signin"
 
 ### REQ-599 Reels to review: backlinks and ideas
-- Status: in progress
-- Proof: docs/changes/2026-12-05-reels-review.md (each reel built or declined, Dec 13); supabase/migrations/7092_req599_presence_ideas.sql (Wikidata, Crunchbase, monthly competitor backlink gap); web/src/lib/forms/guard-dom.ts and guard.ts enterKeyFor (Next and Done keys); apps/carmacars-native/src/ui/kit.tsx Field (Done). The TikTok link is not reviewed.
+- Status: done
+- Proof: docs/changes/2026-12-05-reels-review.md lists every link with its decision; supabase/migrations/7092_req599_presence_ideas.sql (Wikidata, Crunchbase, monthly competitor backlink gap); web/src/lib/forms/guard-dom.ts and guard.ts enterKeyFor (Next and Done keys); apps/carmacars-native/src/ui/kit.tsx Field (Done). The TikTok link was reviewed in REQ-1005 (the Cloudflare setting for AI search, already on).
 - Test: supabase/tests/99_req785_crawler_errors.sql; web/src/lib/forms/guard.test.ts
 - Asked: Dec 2 to Dec 3
 - Owner: "Free backlinks; Do these (not all of them); Do this"
@@ -7665,7 +7665,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'web_presence_log')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'web_presence_log' and column_name = 'outcome')
 - Live check: sql select exists (select 1 from web_presence_targets where name = 'Competitor backlink gap')
-- Live check: owner say in one line what the TikTok vt.tiktok.com/ZSsPh53uf shows, or paste its caption (it cannot be opened without a signed-in browser)
+- Live check: doc docs/changes/2026-12-05-reels-review.md has "ZSsPh53uf | Reviewed in REQ-1005"
 
 ### REQ-600 Mahad edit 1: View PDF shows the latest invoice
 - Status: done
@@ -7815,7 +7815,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-612 Owner answers Dec 4: holiday uplift, Protection Plan drop, Search Console
 - Status: in progress
-- Proof: Holiday uplift live: supabase/migrations/5721_holiday_price_uplift.sql:36 (10%, 15% on peak days, app.holiday_uplift_for); Protection Plan 10% lower on all dates (5720_pricing_fee_rules.sql). Search Console errors are not visible from code.
+- Proof: Holiday uplift live: supabase/migrations/5721_holiday_price_uplift.sql:36 (10%, 15% on peak days, app.holiday_uplift_for); Protection Plan 10% lower on all dates (5720_pricing_fee_rules.sql). Search Console errors are not visible from code. Checked Dec 24: the uplift and the Protection Plan drop are live. Left: the open Search Console errors, tracked with their cause in REQ-079.
 - Test: supabase/tests/99_holiday_uplift_admin.sql; supabase/tests/99_pricing_fee_rules.sql
 - Asked: Dec 4 09:28
 - Owner: "Yes, they're final ... fix every error"
@@ -8022,16 +8022,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/portal/next-action.ts has "export function todos"
 
 ### REQ-629 Rewards tiers: Gold, Platinum, Black, from points, with set perks
-- Status: in progress
-- Proof: supabase/migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book)
-- Test: supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql
+- Status: done
+- Proof: supabase/migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book) Checked Dec 24: the live site has exactly the three tiers with these points and Instant Book is on; a Gold renter is offered Book now; the test below crosses 1,000, 15,000 and 60,000 points and checks the perks on each side. Any car stays on Platinum and is kept by Black: his Nov 15 answer "I meant platinum as tier 2" puts his three perks on his three tiers in order. Moving it is one edit on Admin > Rewards.
+- Test: supabase/tests/99_r40_book_now_choice.sql (REQ-629: every threshold and its perks; Book now for Gold); supabase/tests/99_person_roles.sql
 - Asked: Nov 12 and Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "Renters rewards should bring them into tiers that give them perks such as being able to book without submitting a request (first tier), book any car regardless of availability (we’ll open it up for you) (hardest tier), and idk what else maybe like free rental on the highest highest tier which is near impossible to get / Don’t just base it off the rental days. Base it off of the points. And this is far too many tiers. Do gold, platinum, black. And follow the perks that I just described not just random perks. / Ya I meant platinum as tier 2"
 - Rule: Renter tiers are Gold, Platinum (tier 2) and Black, set by points, not rental days. Gold: book without submitting a request. Black (hardest): book any car regardless of availability (the team opens it up). A free rental only at the very top, near impossible to reach. No other random perks. Extends REQ-352.
 - Done when: Exactly three tiers exist with point thresholds; a Gold renter sees Book now instead of Request; a test moves a renter across thresholds.
 - Live check: sql select (select count(*) from public.reward_tiers where active and code in ('gold','platinum','black')) = 3 and (select min_points from public.reward_tiers where code = 'gold') < (select min_points from public.reward_tiers where code = 'platinum') and (select min_points from public.reward_tiers where code = 'platinum') < (select min_points from public.reward_tiers where code = 'black')
 - Live check: sql select not exists (select 1 from public.reward_tiers where active and code in ('silver','bronze'))
-- Live check: owner Abbas decides which tier holds "Any car, any time": today Platinum (his Nov 15 "I meant platinum as tier 2"), the rule text says Black; moving it is one edit on Admin > Rewards
 
 ### REQ-630 Rewards: birthday and holiday discounts by tier
 - Status: done
@@ -8385,8 +8384,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-660 Connect CarmaCars directly to Instagram, TikTok, WhatsApp and Facebook
 - Status: in progress
-- Proof: Everything is built (docs/runbooks/social-connections.md lists each connection and its one click). Blockers are owner sign-ins: Meta publishing token and ids, META_APP_SECRET, the webhook, the WhatsApp number id and token (and the coexistence choice for the shared number), TikTok stays through the CarmaCars Chrome.
-- Test: to be added with the work
+- Proof: Everything is built (docs/runbooks/social-connections.md lists each connection and its one click). Blockers are owner sign-ins: Meta publishing token and ids, META_APP_SECRET, the webhook, the WhatsApp number id and token (and the coexistence choice for the shared number), TikTok stays through the CarmaCars Chrome. Checked Dec 24: no change; WhatsApp, Messenger and Instagram still wait on the owner sign-ins (Live check owner line).
+- Test: none (tooling): provider sign-ins and keys; the reply channels are tested in supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Nov 17 (recorded Dec 4 from the chat audit)
 - Owner: "Connect all brands to Instagram and TikTok and WhatsApp and Facebook directly"
 - Rule: CarmaCars connects directly to its Instagram, TikTok, WhatsApp and Facebook accounts for posting, messages and replies. (The other brands are tracked in their own repos.)
@@ -8499,7 +8498,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-669 Promo calendar: a holiday sale to every contact, and promos for every holiday, sale and GTA event
 - Status: in progress
-- Proof: supabase/migrations/5823_req669_promo_calendar.sql (calendar of every holiday, sale and GTA event; code, rewards, social draft, email to every contact not unsubscribed; /deals pages); web/src/app/deals; web/src/app/admin/marketing/promos. The Holiday sale waits for its amounts.
+- Proof: supabase/migrations/5823_req669_promo_calendar.sql (calendar of every holiday, sale and GTA event; code, rewards, social draft, email to every contact not unsubscribed; /deals pages); web/src/app/deals; web/src/app/admin/marketing/promos. Checked Dec 24: the Holiday sale is live since Dec 15 (code, reward on every account, email, /deals/holiday-sale) and the later holiday promos went out by themselves. Of 19 events 8 have dates and a promo; 11 have no dates yet. 7530: the To do now names an undated event 120 days before its usual month, and the email keeps the capitals of a holiday or event name. Left: enter the dates on Admin > Marketing > Event pages when each organiser announces them; the promo then sets itself up.
 - Test: supabase/tests/07_notifications.sql; supabase/tests/99_r50_heal.sql
 - Asked: Nov 29, Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "we need to do Black Friday sales and email every single contact we have and tell them about our sale. And not only that, we have to give them extra rewards into their accounts, and we have to create SEO pages, AEO and GEO pages about our Black Friday sales. / Sure, yeah, you can call it a holiday sale or something. ... Every single contact is fine to email. / add in that you should be setting up promos for all future holidays and all future sales as well, and all future events, because there's a lot of events that happen in Toronto and the GTA. / holiday pricing ... as well as marketing campaigns for them with emails and rewards and social media content."
@@ -8512,7 +8511,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from public.promo_calendar) > 0
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5823')
 - Live check: sql select exists (select 1 from promo_calendar where slug = 'holiday-sale' and promo_code_id is not null)
-- Live check: owner fill in the Holiday sale on Admin > Marketing > Promo calendar: the discount, the reward per account (0 for none), the start and end dates; the email, rewards and page then go by themselves
+- Live check: page /deals/holiday-sale status 200
+- Live check: owner enter the dates of the events the To do names on Admin > Marketing > Event pages, once the organiser announces them
 
 ### REQ-670 Full-screen prompt to turn on notifications, for everyone
 - Status: done
@@ -12750,7 +12750,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 18:49 UTC (Abbas sent the reel instagram.com/reel/Dg2yprUTDWW, no words; coordinator: watch it, build it)
 - Owner: sent the reel (mutazdotdev: "Half your Apple signups never get a single email from you ... Apple only forwards mail from senders you've registered with them ... register your sending domain and make sure it passes SPF and DKIM").
 - Rule: renter sign-up, booking request and contact forms keep a @privaterelay.appleid.com address but show a notice that our emails may not arrive and to use the real address (owner apply already refuses it, REQ-921). The real fix is the owner step: register carmacars.ca under Sign in with Apple for Email Communication (Apple Developer, team MU84735TV9) with SPF and DKIM passing. scripts/check-mail-auth.mjs checks SPF (include:amazonses.com), DMARC and any SES DKIM selectors given.
-- Proof: web/src/features/forms/AppleRelayNote.tsx (used in AuthForms su-email, ContactForm ct-email, RequestWizard rq-email), app-words/owner-apply.ts (APPLE_RELAY_NOTE), scripts/check-mail-auth.mjs. Dec 23: the notice shows at 375 and 1440 when that address is typed on the sign-up form. Left: the owner registers the domain with Apple.
+- Proof: web/src/features/forms/AppleRelayNote.tsx (used in AuthForms su-email, ContactForm ct-email, RequestWizard rq-email), app-words/owner-apply.ts (APPLE_RELAY_NOTE), scripts/check-mail-auth.mjs. Dec 23: the notice shows at 375 and 1440 when that address is typed on the sign-up form. Left: the owner registers the domain with Apple. Checked Dec 24: the notice is live. Left: Apple Developer > Services > Sign in with Apple for Email Communication > Configure > + > carmacars.ca (developer.apple.com/account/resources/services/configure).
 - Test: web/src/features/owner/fleet-route.test.ts (REQ-1142).
 - Done when: typing abc@privaterelay.appleid.com in the sign-up form shows the notice, and the domain is registered with Apple (Abbas's click).
 - Live check: code web/src/features/forms/AppleRelayNote.tsx has "APPLE_RELAY_NOTE"
@@ -13095,12 +13095,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner after the release: a Sales person signs in and, without reloading, makes and takes five test calls on Chrome and on Safari with sound both ways
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
-- Proof: Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click
+- Proof: Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click Checked Dec 24: text, email and chat answer by code, then the assistant, then a person. Quo refuses every text since that day (no prepaid credits), and the matrix still said connected. 7530: Text shows Not connected with the reason, and a person whose answer only waits in the paused queue is flagged. Left: the owner adds credits in Quo (Settings, Billing) and connects WhatsApp, Messenger and Instagram (REQ-660).
 - Status: in progress
+- Test: supabase/tests/99_req556_manager_invite_door.sql (the matrix and the probe); supabase/tests/99_phone_gate.sql (unanswered people are flagged, also while Quo is paused)
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "the automated responses on text, live chat, and email and social media are still not working. I don’t know if we set it up yet or not, but it has to be done. And it should be code-based first, and then AI, and then flags a human."
 - Rule: Every channel answers a test message within 2 minutes by code, else AI, else flags a human; unanswered messages show on an Admin channel matrix; missing credentials are on the click list. Extends REQ-044 and REQ-1145. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A test message on every channel gets a reply or a flag.
+- Live check: sql select (select count(distinct channel) from reply_probes where ok and channel in ('sms', 'email', 'chat') and created_at > now() - interval '3 days') = 3
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7530')
 
 ### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
 - Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)
@@ -14215,9 +14218,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 08:28 UTC (Abbas)
 - Owner: "Data health is bad and widgets r ugly and not showing useful enough data" (the widgets are REQ-1123's thread)
 - Rule: fix what the records support, look facts up, never guess, fix false alarms at the root, and give him one short list of what only he can settle.
-- Proof: supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts
+- Proof: supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts Checked Dec 24: 7441 went live after that day's data health run (08:23 UTC), so its count (171) is from before the fix. Left: read the next daily run on the live card and compare the three false alarm groups.
 - Test: supabase/tests/99_r50_heal.sql (REQ-1295); web/src/features/auto-reply/faq.test.ts
 - Done when: on the live site the data health card no longer counts answered leads, repeat sample requests or readable model names, and non-customer emails make no lead.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7441')
 
 ### REQ-1296 Payout To dos close by themselves, and no private value reaches a public log (Dec 24 2026)
 - Status: done

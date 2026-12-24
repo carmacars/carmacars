@@ -445,6 +445,11 @@ select test.eq('Tell an agent: a chosen role wins', public.server_agent_tell(tes
 select test.throws('Tell an agent: empty words', $$ select public.server_agent_tell(test.id('rq6150_admin'), '  ') $$, 'Say what');
 -- REQ-1173 (7220): the reply channel matrix and the daily live check
 select test.eq('matrix: six channels, WhatsApp not connected without its number id', (select count(*)::text || '/' || bool_or((x ->> 'connected')::boolean and x ->> 'channel' = 'whatsapp')::text from jsonb_array_elements(public.server_reply_channel_matrix()) x), '6/false');
+-- 7530: while Quo refuses every text, Text shows as not connected and names the credits
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;
+select test.eq('matrix: Quo paused means Text is not connected, with the reason', (select (x ->> 'connected') || '/' || ((x ->> 'missing') like 'Quo refuses every text%') from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false/true');
+update phone_provider_state set quo_failed_at = null;
+select test.eq('matrix: Quo working means Text is connected, nothing missing', (select (x ->> 'connected') || '/' || coalesce(x ->> 'missing', 'none') from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'true/none');
 select public.server_reply_probe_record('{"results": [{"channel": "sms", "ok": false, "note": "no answer"}, {"channel": "chat", "ok": true, "by": "code", "ms": 4}]}');
 select test.eq('a failed test of a channel that is on raises the alert; a pass does not',
   (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
